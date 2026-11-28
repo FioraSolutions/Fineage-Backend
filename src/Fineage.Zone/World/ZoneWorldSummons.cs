@@ -519,9 +519,10 @@ public sealed partial class ZoneWorld
                 StopTimedMove(s);
                 BroadcastNpcMove(s, s.X, s.Y, s.Z);
             }
-            if (now < st.NextAttackMs)
+            // NextAttackMs: the post-skill delay; the swing in flight is the attack state (ready-to-act re-thinks).
+            if (now < st.NextAttackMs || !CanStartSwing(s, now))
                 return;
-            SummonSwing(s, st, target, now);
+            SummonSwing(s, target, now);
             return;
         }
 
@@ -562,10 +563,10 @@ public sealed partial class ZoneWorld
         StartNpcMove(s, destX, destY, target.Z, now);
     }
 
-    void SummonSwing(ZoneEntity s, SummonState st, ZoneEntity target, long now)
+    void SummonSwing(ZoneEntity s, ZoneEntity target, long now)
     {
-        int atkMs = ZoneCombat.AttackTimeMs(NpcPAtkSpd(s));
-        st.NextAttackMs = now + atkMs;
+        int pAtkSpd = NpcPAtkSpd(s);
+        int atkMs = ZoneCombat.AttackTimeMs(pAtkSpd);
         var (damage, flags) = NpcMeleeRoll(s, target);
         s.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         var attack = new AttackMsg
@@ -581,8 +582,8 @@ public sealed partial class ZoneWorld
             TargetY = target.Y,
             TargetZ = target.Z
         };
-        FanoutAttack(s, target, attack);
-        QueueMeleeHit(new PendingMeleeHit(s.ObjectId, target.ObjectId, damage, now + atkMs / 2, flags));
+        StartSwing(s, target, attack, atkMs, now, "summon", [new SwingHit(damage, flags, atkMs / 2)],
+            ("npcId", s.NpcId), ("pAtkSpd", pAtkSpd));
     }
 
     /// <summary>Ordered skill: run into cast range, then cast it like an NPC attack skill (owner gets the credit).</summary>

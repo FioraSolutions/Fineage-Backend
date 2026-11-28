@@ -99,7 +99,7 @@ public sealed class NetMoveCancelsAttackTests
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
         long firstSwing = kit.Now.ToUnixTimeMilliseconds();
-        long attackEnd = player.Intent.AttackEndUnixMs;
+        long attackEnd = player.Attack.SwingEndUnixMs;
         Assert.True(attackEnd > firstSwing);
 
         // Playtest 15:15: a ground click next to the mob, then the mob again, every tick (200 ms).
@@ -115,8 +115,10 @@ public sealed class NetMoveCancelsAttackTests
             await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
             int count = rec.Of(nameof(IWorldEventPublisher.FanoutAttackState))
                 .Count(args => Assert.IsType<AttackMsg>(args[1]).AttackerObjectId == player.ObjectId);
+            // Swings start at their exact millisecond (ready-to-act timer), not on the tick that saw them.
+            Assert.True(count - seen <= 1, $"{count - seen} swings in one 200 ms tick");
             for (; seen < count; seen++)
-                swingTimes.Add(kit.Now.ToUnixTimeMilliseconds());
+                swingTimes.Add(player.Attack.SwingStartUnixMs);
         }
 
         long swingMs = attackEnd - firstSwing;

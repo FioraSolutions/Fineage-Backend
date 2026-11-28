@@ -475,8 +475,7 @@ public sealed partial class ZoneWorld
         AbortCast(m, "duel", notify: false);
         if (m.Session != null)
         {
-            m.Intent.AutoAttackTargetId = 0;
-            m.Intent.ClearApproach();
+            AbortAttack(m, "duel");
         }
     }
 

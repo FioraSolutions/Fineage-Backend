@@ -26,7 +26,7 @@ public sealed partial class ZoneWorld
         {
             ActionProtocol.SitStand => ToggleSitStand(player),
             ActionProtocol.WalkRun => ToggleWalkRun(player),
-            ActionProtocol.Attack => TryAttack(session, targetObjectId),
+            ActionProtocol.Attack => RequestAttack(session, targetObjectId, forced: true),
             ActionProtocol.NextTarget => TryNextTarget(session, player),
             ActionProtocol.RideMount => TryRideAction(session, player),
             _ when ActionProtocol.IsPanelSocial(actionId) => FanoutSocial(player, actionId),

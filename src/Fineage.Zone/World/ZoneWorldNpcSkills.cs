@@ -105,8 +105,6 @@ public sealed partial class ZoneWorld
                 MaybeBreakCast(target, damage);
             if (target.CurHp <= 0)
             {
-                if (target.Session != null)
-                    target.Intent.AutoAttackTargetId = 0;
                 ApplyPlayerDeath(target, npc.ObjectId);
             }
         }
@@ -333,8 +331,7 @@ public sealed partial class ZoneWorld
         {
             if (target.Session is { } session)
             {
-                target.Intent.AutoAttackTargetId = 0;
-                target.Intent.ClearApproach();
+                AbortAttack(target, "action-blocked");
             }
             if (!slot.Equals("SLEEP", StringComparison.OrdinalIgnoreCase))
                 AbortCast(target, "control", notify: false);

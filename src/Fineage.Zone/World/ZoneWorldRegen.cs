@@ -126,6 +126,21 @@ public sealed partial class ZoneWorld
     /// boundary of the wall clock so tick time and the wall time handlers read stay a few milliseconds apart. A queued
     /// command wakes the same loop early and is admitted through <see cref="AdmitQueuedCommands"/> before that boundary.
     /// </summary>
+    /// <summary>The live loop's sub-tick combat step; a failure is reported like a stage failure, never ends the loop.</summary>
+    void RunCombatTimersBetweenTicks()
+    {
+        NotePhase("combat-timers");
+        try
+        {
+            RunDueCombatTimers();
+        }
+        catch (Exception ex)
+        {
+            FineageTelemetry.StageFailures.Add(1, new KeyValuePair<string, object?>("stage", CombatTimersStage));
+            ZoneHotPathLogs.SimulationStepFailedOutsideStages(_simulationTicks.Tick, ex);
+        }
+    }
+
     void SimulationLoop(CancellationToken ct)
     {
         Thread.CurrentThread.Name ??= "fineage-simulation";
@@ -139,16 +154,30 @@ public sealed partial class ZoneWorld
             {
                 Volatile.Write(ref _loopHeartbeat, Stopwatch.GetTimestamp());
                 ct.ThrowIfCancellationRequested();
-                long wait = _simulationTicks.MillisecondsUntilNextSimulationTick(_simulationClock.WallUnixMs());
+                long now = _simulationClock.WallUnixMs();
+                long wait = _simulationTicks.MillisecondsUntilNextSimulationTick(now);
+                long timerWait = MillisecondsUntilNextCombatTimer(now);
                 NotePhase("waiting-for-tick");
+                // A hit or a ready-to-act due before the next step runs at its own millisecond (Mobius ThreadPool
+                // HitTask), not on the tick boundary; close to the boundary the step drains it itself.
+                if (timerWait <= 0 && wait >= AdmissionGapMs)
+                {
+                    RunCombatTimersBetweenTicks();
+                    continue;
+                }
                 if (wait >= AdmissionGapMs && _ingress.QueuedDepth > 0)
                 {
                     AdmitQueuedCommands(wait);
                     continue;
                 }
 
-                if (wait > 0 && !WaitForTickOrCommand(wait, ct))
-                    continue;
+                if (wait > 0)
+                {
+                    long sleep = Math.Min(wait, Math.Max(1, timerWait));
+                    // A command woke us, or we woke for a combat timer before the tick: back to the top.
+                    if (!WaitForTickOrCommand(sleep, ct) || sleep < wait)
+                        continue;
+                }
 
                 long started = Stopwatch.GetTimestamp();
                 NotePhase("step");

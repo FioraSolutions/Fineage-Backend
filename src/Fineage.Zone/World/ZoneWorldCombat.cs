@@ -26,8 +26,7 @@ public sealed partial class ZoneWorld
 
         int previous = session.SelectedTargetId;
         session.SelectedTargetId = 0;
-        player.Intent.AutoAttackTargetId = 0;
-        player.Intent.ClearApproach();
+        AbortAttack(player, "target-cancel");
         // Self: close target window. Peers: Mobius TargetUnselected only when a real target was dropped.
         NetBridge?.FanoutTargetUnselected([session.ObjectId], previous);
         if (previous != 0)
@@ -48,36 +47,45 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(session))
             return Task.FromResult<string?>("world");
+        return Task.FromResult(RequestAttack(session, targetObjectId, forced));
+    }
 
-        string? error;
-        long approachMs = 0;
+    /// <summary>
+    /// RequestAttack / the Attack action: Mobius <c>setIntention(ATTACK)</c> + <c>onIntentionAttack</c>. The
+    /// intention is kept unless the attack is refused; whether the swing starts now, after the run to the target or
+    /// at the end of the swing in flight is decided by <see cref="TryAttack"/> alone.
+    /// </summary>
+    string? RequestAttack(ZoneSession session, int targetObjectId, bool forced)
+    {
         if (!_byId.TryGetValue(session.ObjectId, out var player))
+            return "world";
+        var intent = player.Intent;
+        long now0 = NowUnixMs();
+        int requested = targetObjectId > 0 ? targetObjectId : session.SelectedTargetId;
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("combat.req",
+                ("t", now0), ("atk", session.ObjectId), ("tgt", requested), ("forced", forced),
+                ("alreadySwinging", player.Attack.IsAttackingNow(now0)), ("nextSwing", player.Attack.SwingEndUnixMs));
+        var outcome = TryAttack(session, targetObjectId, forced);
+        switch (outcome.Kind)
         {
-            error = "world";
-        }
-        else
-        {
-            var intent = player.Intent;
-            int previous = intent.AutoAttackTargetId;
-            long now0 = NowUnixMs();
-            int requested = targetObjectId > 0 ? targetObjectId : session.SelectedTargetId;
-            bool alreadySwinging = previous > 0 && previous == requested && intent.ApproachTargetId == 0 &&
-                intent.NextAutoAttackUnixMs > now0;
-            // Re-click on the target already being hit: Mobius keeps the running attack, no extra swing.
-            if (CombatTrace.Enabled)
-                CombatTrace.Write("combat.req",
-                    ("t", now0), ("atk", session.ObjectId), ("tgt", requested), ("forced", forced),
-                    ("alreadySwinging", alreadySwinging), ("nextSwing", intent.NextAutoAttackUnixMs));
-            error = alreadySwinging ? null : TryAttack(session, targetObjectId, out approachMs, forced);
-            if (error == null && !alreadySwinging && approachMs >= 0)
-            {
+            case AttackOutcomeKind.Refused:
+                return outcome.Error;
+            case AttackOutcomeKind.Approaching:
+                // Mobius onEvtArrived -> doAttack: the first swing on arrival.
                 intent.AutoAttackTargetId = session.SelectedTargetId;
-                // Approaching: first swing on arrival (Mobius onEvtArrived -> doAttack); else next swing after Pspd.
-                intent.NextAutoAttackUnixMs = NowUnixMs() +
-                    (approachMs > 0 ? approachMs : PlayerAttackTimeMs(session.ObjectId));
-            }
+                intent.NextAutoAttackUnixMs = outcome.ReadyUnixMs;
+                return null;
+            case AttackOutcomeKind.Swung:
+            case AttackOutcomeKind.Waiting:
+                // The next swing comes from the ready-to-act timer at the swing end (or the auto-attack stage once a
+                // cast is over), never from the request itself.
+                intent.AutoAttackTargetId = session.SelectedTargetId;
+                intent.NextAutoAttackUnixMs = 0;
+                return null;
+            default:
+                throw new InvalidOperationException($"Unknown attack outcome {outcome.Kind}.");
         }
-        return Task.FromResult<string?>(error);
     }
 
     string? TrySelectTarget(ZoneSession session, int targetObjectId)
@@ -402,62 +410,55 @@ public sealed partial class ZoneWorld
         return 0;
     }
 
-    string? TryAttack(ZoneSession session, int requestedTargetId) =>
-        TryAttack(session, requestedTargetId, out _, forced: true);
-
     /// <summary>
     /// Interlude RequestAttack: in range -> swing; out of range -> server moveToPawn (run to the target,
     /// MoveToAck to self + watchers) and the swing fires from <see cref="TickAutoAttack"/> on arrival.
-    /// <paramref name="approachMs"/> is the travel time when an approach was started, else 0.
+    /// The outcome says what happened: swung, approaching (arrival time), waiting for the swing in flight or a cast
+    /// (when it ends), or refused (with the error to reject the request with, or none for a plain ActionFailed).
     /// <paramref name="advanceMoves"/> is false from the auto-attack region body, where the movement stages
     /// already settled every mover at this tick and a real advance would relocate inside a body.
     /// </summary>
-    string? TryAttack(ZoneSession session, int requestedTargetId, out long approachMs, bool forced, bool advanceMoves = true)
+    AttackOutcome TryAttack(ZoneSession session, int requestedTargetId, bool forced, bool advanceMoves = true)
     {
-        approachMs = 0;
         if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Session == null)
-            return "world";
+            return AttackOutcome.Refused("world");
         if (player.Dead)
-            return InventoryProtocol.Dead;
+            return AttackOutcome.Refused(InventoryProtocol.Dead);
         // Mobius Creature.isAttackDisabled → isAlikeDead (Player.isAlikeDead includes _isFakeDeath): a prone pawn does
         // not swing; only the sit action, incoming damage or death bring it up.
         if (player.FakeDeath)
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         if (BlocksAttackWhileMounted(player))
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         // Mobius onIntentionAttack: sitting, stunned, sleeping, paralyzed, or physically muted → ActionFailed.
         if (player.Sitting || IsActionBlocked(player) || IsPhysicallyMuted(player))
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         // A new attack replaces AI_INTENTION_INTERACT.
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
         if (player.CastingUntilMs > NowUnixMs())
-            return null; // Mobius: auto-attack waits while casting
+            return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
 
         int targetId = requestedTargetId > 0 ? requestedTargetId : session.SelectedTargetId;
         if (targetId <= 0)
-            return "attack";
+            return AttackOutcome.Refused("attack");
         if (requestedTargetId > 0)
             session.SelectedTargetId = targetId;
 
         if (!_byId.TryGetValue(targetId, out var target))
-            return "attack";
+            return AttackOutcome.Refused("attack");
         if (!IsAttackable(player, target))
-            return "attack";
+            return AttackOutcome.Refused("attack");
         // Mobius: a player cannot attack its own summon.
         if (target.Summon?.OwnerObjectId == player.ObjectId)
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         // Mobius Creature.doAttack (entity/actor/Creature.java:1020 on the pinned CT_0) checks
         // getActingPlayer().isSiegeFriend(target) before the peace and LOS gates. The melee path never consults
@@ -465,23 +466,20 @@ public sealed partial class ZoneWorld
         // SysMsg 2158 and no approach.
         if (SiegeFriendRefused(session, player, target))
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         // Mobius onForcedAttack vs isAutoAttackable: a white player or a party mate needs Ctrl. Without it the
         // request is answered with ActionFailed only — no swing, no approach, no system message.
         if (!forced && NeedsForce(player, target))
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         if (HostilePlayableRefused(session, player, target, badSkill: false))
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         if (!VisibleTo(player.ObjectId, targetId))
-            return "attack";
+            return AttackOutcome.Refused("attack");
         long nowMove = NowUnixMs();
         if (advanceMoves)
         {
@@ -502,23 +500,20 @@ public sealed partial class ZoneWorld
         {
             ShotNotice(session, SysMsgFishingPole,
                 "You look oddly at the fishing pole in disbelief and realize that you can't attack anything with this.");
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         if (SiegeFriendRefused(session, player, target))
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         if (PeacePlayableRefused(session, player, target, notify: false))
         {
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         if (!ZoneCombat.Within(player.X, player.Y, target.X, target.Y, PlayerReach(player, target)))
         {
-            approachMs = ApproachTarget(player, target, PlayerReach(player, target));
-            return approachMs < 0 ? "attack" : null;
+            long approachMs = ApproachTarget(player, target, PlayerReach(player, target));
+            return approachMs < 0 ? AttackOutcome.Refused("attack") : AttackOutcome.Approaching(NowUnixMs() + approachMs);
         }
         if (player.MoveActive)
         {
@@ -530,21 +525,18 @@ public sealed partial class ZoneWorld
         if (!CanSeeTarget(player, target))
         {
             CannotSeeTarget(session);
-            approachMs = -1;
-            return null;
+            return AttackOutcome.Refused();
         }
         // Mobius doAttack / onIntentionAttack: while isAttackingNow (attackEndTime > now) no new swing starts; the
-        // attack intention is kept and the swing fires when the previous one has ended. Without this, move + attack
-        // spam started a fresh swing on every request (playtest 2026-11-28 15:15: swings 200 ms apart at atk 1199).
+        // attack intention is kept and the ready-to-act timer swings at the end of the running one.
         long swingGate = NowUnixMs();
-        if (swingGate < player.Intent.AttackEndUnixMs)
+        if (!CanStartSwing(player, swingGate))
         {
-            approachMs = player.Intent.AttackEndUnixMs - swingGate;
             if (CombatTrace.Enabled)
                 CombatTrace.Write("combat.swing.wait",
-                    ("t", swingGate), ("atk", player.ObjectId), ("tgt", targetId), ("attackEnd", player.Intent.AttackEndUnixMs),
-                    ("waitMs", approachMs));
-            return null;
+                    ("t", swingGate), ("atk", player.ObjectId), ("tgt", targetId), ("attackEnd", player.Attack.SwingEndUnixMs),
+                    ("waitMs", player.Attack.SwingEndUnixMs - swingGate));
+            return AttackOutcome.Waiting(player.Attack.SwingEndUnixMs);
         }
 
         var ps = PlayerStats(player);
@@ -557,8 +549,7 @@ public sealed partial class ZoneWorld
             if (bow != null && EnsureBowArrow(player, bow) == null)
             {
                 OutOfArrows(session);
-                approachMs = -1;
-                return null;
+                return AttackOutcome.Refused();
             }
         }
         // Mobius doAttack: a charged weapon fires its soulshot on this swing (hit or miss) and is uncharged.
@@ -600,30 +591,22 @@ public sealed partial class ZoneWorld
         // Swing now; HP drops at hitTime (Mobius onHitTimer). The attacker's damage lines go out with the hit
         // (Mobius onHitTimer -> sendDamageMessage), not here: sent at swing start they ran half a swing ahead of
         // the HP bar and the hit animation.
-        FanoutAttack(player, target, attack);
+        long now = NowUnixMs();
+        long atk = PlayerAttackTimeMs(player.ObjectId);
+        long firstHitMs = dual ? atk / 4 : atk / 2;
+        ReadOnlySpan<SwingHit> hits = dual
+            ? [new SwingHit(damage, flags, firstHitMs, RechargeShots: true, AttackerLine: true),
+               new SwingHit(damage2, flags2, atk / 2, AttackerLine: true)]
+            : [new SwingHit(damage, flags, firstHitMs, RechargeShots: true, AttackerLine: true)];
+        StartSwing(player, target, attack, atk, now, "player", hits,
+            ("weapon", ps.Weapon.ToString()), ("pAtkSpd", ps.PAtkSpd),
+            ("dmg2", dual ? damage2 : -1), ("flags2", flags2), ("hitDue2", dual ? now + atk / 2 : -1));
         if (ps.Weapon == Fineage.Game.WeaponType.Bow)
             ConsumeBowArrow(player);
-        long now = NowUnixMs();
         player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-        long atk = PlayerAttackTimeMs(player.ObjectId);
-        long prevSwingEnd = player.Intent.AttackEndUnixMs;
-        player.Intent.AttackEndUnixMs = now + atk;
-        long due = now + (dual ? atk / 4 : atk / 2);
-        if (CombatTrace.Enabled)
-            CombatTrace.Write("combat.swing",
-                ("t", now), ("atk", player.ObjectId), ("tgt", targetId), ("kind", "player"), ("weapon", ps.Weapon.ToString()),
-                ("pAtkSpd", ps.PAtkSpd), ("atkMs", atk), ("hitDue", due), ("dmg", damage), ("flags", flags),
-                ("dmg2", dual ? damage2 : -1), ("flags2", flags2), ("hitDue2", dual ? now + atk / 2 : -1),
-                ("nextSwing", player.Intent.NextAutoAttackUnixMs), ("swingEnd", now + atk),
-                ("prevSwingEnd", prevSwingEnd), ("sincePrevEndMs", prevSwingEnd > 0 ? now - prevSwingEnd : -1));
-        QueueMeleeHit(new PendingMeleeHit(player.ObjectId, targetId, damage, due, flags, RechargeShots: true,
-            AttackerLine: true, SwingUnixMs: now));
-        if (dual)
-            QueueMeleeHit(new PendingMeleeHit(player.ObjectId, targetId, damage2, now + atk / 2, flags2,
-                AttackerLine: true, SwingUnixMs: now));
-        QueuePoleSplashHits(player, target, ps, soulshot, due);
+        QueuePoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
 
-        return null;
+        return AttackOutcome.Swung(player.Attack.SwingEndUnixMs);
     }
 
 }

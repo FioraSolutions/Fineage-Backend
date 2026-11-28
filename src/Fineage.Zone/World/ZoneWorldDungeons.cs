@@ -183,8 +183,7 @@ public sealed partial class ZoneWorld
             entity.Heading = face;
         entity.Intent.PendingPickupId = 0;
         entity.Intent.PendingPickupAtUnixMs = 0;
-        entity.Intent.AutoAttackTargetId = 0;
-        entity.Intent.ClearApproach();
+        AbortAttack(entity, "teleport");
         // A running path must not keep ticking from the old cell after the snap.
         SetMoveActive(entity, false);
         entity.MovePath.Clear();

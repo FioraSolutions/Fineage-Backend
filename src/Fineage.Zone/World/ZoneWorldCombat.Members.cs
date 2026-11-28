@@ -85,34 +85,37 @@ public sealed partial class ZoneWorld
             TickAutoAttack(player, now);
     }
 
-    void TickAutoAttack(ZoneEntity player, long now)
+    /// <summary>
+    /// Mobius AI_INTENTION_ATTACK think: validate the intention, run to the target when out of reach, and swing
+    /// through <see cref="TryAttack"/> once the previous swing has ended. Runs from the auto-attack region stage
+    /// (<paramref name="settledByStage"/>: the movement stages already settled every mover at this tick) and from
+    /// the ready-to-act timer at the swing end (world context, movers advanced here).
+    /// </summary>
+    void TickAutoAttack(ZoneEntity player, long now, bool settledByStage = true)
     {
         var session = player.Session;
         if (session == null || player.Intent.AutoAttackTargetId <= 0)
             return;
-        AdvanceMoveSettled(player, now); // Net timed approach: measure reach from where the pawn really is now
+        Advance(player);
         int targetId = player.Intent.AutoAttackTargetId;
         if (player.Dead || !_byId.TryGetValue(targetId, out var target) || target.CurHp <= 0 || session.SelectedTargetId != targetId)
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "target-lost");
             return;
         }
         if (!VisibleTo(player.ObjectId, targetId))
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "target-not-visible");
             return;
         }
         if (target.MoveActive)
-            AdvanceMoveSettled(target, now);
+            Advance(target);
         if (player.Sitting || IsActionBlocked(player) || IsPhysicallyMuted(player) ||
             HostilePlayableRefused(session, player, target, badSkill: false) ||
             SiegeFriendRefused(session, player, target) ||
             PeacePlayableRefused(session, player, target, notify: false))
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "attack-blocked");
             return;
         }
 
@@ -131,8 +134,7 @@ public sealed partial class ZoneWorld
                 long re = ApproachTarget(player, target, PlayerReach(player, target));
                 if (re < 0)
                 {
-                    player.Intent.AutoAttackTargetId = 0;
-                    player.Intent.ClearApproach();
+                    AbortAttack(player, "approach-failed");
                     SendActionFailed(player);
                     return;
                 }
@@ -141,14 +143,10 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        if (now < player.Intent.NextAutoAttackUnixMs)
+        // Approach arrival / backoff re-check, then the swing in flight (Mobius isAttackingNow): the ready-to-act
+        // timer comes back at its end.
+        if (now < player.Intent.NextAutoAttackUnixMs || !CanStartSwing(player, now))
             return;
-        // Previous swing still running (Mobius isAttackingNow): next swing at its end, never earlier.
-        if (now < player.Intent.AttackEndUnixMs)
-        {
-            player.Intent.NextAutoAttackUnixMs = player.Intent.AttackEndUnixMs;
-            return;
-        }
         if (!ZoneCombat.Within(player.X, player.Y, target.X, target.Y, PlayerReach(player, target)))
         {
             if (!ApproachRetryDue(player, target, now))
@@ -163,8 +161,7 @@ public sealed partial class ZoneWorld
             long ms = ApproachTarget(player, target, PlayerReach(player, target));
             if (ms < 0)
             {
-                player.Intent.AutoAttackTargetId = 0;
-                player.Intent.ClearApproach();
+                AbortAttack(player, "approach-failed");
                 SendActionFailed(player);
                 return;
             }
@@ -172,9 +169,17 @@ public sealed partial class ZoneWorld
             return;
         }
         player.Intent.ClearApproach();
-        player.Intent.NextAutoAttackUnixMs = now + PlayerAttackTimeMs(player.ObjectId);
-        if (TryAttack(session, targetId, out _, forced: true, advanceMoves: false) != null)
-            player.Intent.AutoAttackTargetId = 0;
+        var outcome = TryAttack(session, targetId, forced: true, advanceMoves: !settledByStage);
+        if (outcome.Kind == AttackOutcomeKind.Refused && outcome.Error != null)
+            AbortAttack(player, "swing-refused:" + outcome.Error);
+
+        void Advance(ZoneEntity mover)
+        {
+            if (settledByStage)
+                AdvanceMoveSettled(mover, now);
+            else
+                AdvanceMove(mover, now);
+        }
     }
 
     static StatusUpdateMsg StatusFor(ZoneEntity entity) => new()
@@ -183,14 +188,6 @@ public sealed partial class ZoneWorld
         AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp],
         Values = [entity.CurHp, entity.MaxHp]
     };
-
-    readonly List<PendingMeleeHit> _meleeHits = new();
-
-    /// <summary>
-    /// Queues a swing for <see cref="TickMeleeHits"/>. The list is world bookkeeping: inside a region body the add
-    /// waits for the stage barrier, anywhere else it lands at once.
-    /// </summary>
-    void QueueMeleeHit(PendingMeleeHit hit) => AtBarrier(() => _meleeHits.Add(hit));
 
     void QueueAttackerDamageLine(ZoneEntity attacker, ZoneEntity target, int damage, byte flags = 0)
     {
