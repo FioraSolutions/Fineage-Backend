@@ -350,7 +350,7 @@ public sealed partial class ZoneWorld
             TargetZ = victim.Z
         };
         // Swing now; the victim's HP drops at hitTime (Mobius onHitTimer).
-        StartSwing(npc, victim, attack, atkMs, now, "npc", [new SwingHit(damage, flags, atkMs / 2)],
+        StartSwing(npc, victim, attack, atkMs, now, "npc", [new SwingHit(damage, flags, atkMs / 2, RechargeShots: true)],
             ("npcId", npc.NpcId), ("pAtkSpd", pAtkSpd));
     }
 }

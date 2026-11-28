@@ -99,6 +99,10 @@ sealed class ZoneNpcTemplatePayload
     public int NpcSoulShotChance { get; set; }
     public int NpcSpiritShotLeft { get; set; }
     public int NpcSpiritShotChance { get; set; }
+    /// <summary>Mobius <c>Npc._shotsMask</c> SOULSHOTS bit: charged by <c>rechargeShots</c>, kept on a miss.</summary>
+    public bool NpcSoulshotCharged { get; set; }
+    /// <summary>Mobius <c>Npc._shotsMask</c> SPIRITSHOTS bit.</summary>
+    public bool NpcSpiritshotCharged { get; set; }
     public IReadOnlyDictionary<string, double>? DefenceTraits { get; set; }
     public IReadOnlyList<Fineage.Zone.Npcs.NpcAiSkill>? AiSkills { get; set; }
     public IReadOnlyList<Fineage.Zone.Npcs.NpcAiSupportSkill>? AiHealSkills { get; set; }

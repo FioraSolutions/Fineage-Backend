@@ -236,7 +236,7 @@ public sealed partial class ZoneWorld
         double power = combat.PowerAt(level);
         if (!combat.IsPhysical)
         {
-            bool spirit = TryNpcSpiritshot(npc);
+            bool spirit = npc.NpcSpiritshotCharged;
             double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spirit ? 1 : 0);
             int magicLevel = combat.MagicLevelAt(level);
             if (magicLevel <= 0)
@@ -244,27 +244,32 @@ public sealed partial class ZoneWorld
             // NPC mCritRate table not imported — use unarmed base 10‰ (Mobius default).
             var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, targetMDef, power,
                 npc.Level, magicLevel, player.Level, mCritRate: 10, casterIsPlayer: false);
+            DischargeAndRechargeNpcSkillShots(npc, physical: false);
             return damage;
         }
 
-        bool ss = TryNpcSoulshot(npc);
+        bool ss = npc.NpcSoulshotCharged;
         // Blow without blowEffect in catalog → physical skill formula (NPC Mortal Blow).
         var position = ZoneCombat.PositionOf(npc.X, npc.Y, player.X, player.Y, player.Heading);
-        return ZoneCombat.PhysicalSkillDamage(
+        int physical = ZoneCombat.PhysicalSkillDamage(
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), targetPDef, power, ss, crit: false,
             proximity: ZoneCombat.ProximityBonus(position));
+        DischargeAndRechargeNpcSkillShots(npc, physical: true);
+        return physical;
     }
 
-    /// <summary>Mobius <c>Npc.rechargeShots(false, true)</c> for spiritshots.</summary>
-    bool TryNpcSpiritshot(ZoneEntity npc)
+    /// <summary>
+    /// Mobius skill shot cycle: <c>Skill.activateSkill</c> discharges the skill's shot kind after its effects (hit or
+    /// miss), then <c>Creature.onMagicHitTimer</c> calls <c>rechargeShots(useSoulShot, useSpiritShot)</c>.
+    /// </summary>
+    void DischargeAndRechargeNpcSkillShots(ZoneEntity npc, bool physical)
     {
-        if (npc.NpcSpiritShotLeft <= 0 || npc.NpcSpiritShotChance <= 0)
-            return false;
-        if (Rng(_combatRandom, npc).Next(100) >= npc.NpcSpiritShotChance)
-            return false;
-        npc.NpcSpiritShotLeft--;
-        FanoutNpcShotGlow(npc, soul: false);
-        return true;
+        if (physical)
+            npc.NpcSoulshotCharged = false;
+        else
+            npc.NpcSpiritshotCharged = false;
+        if (npc.Summon == null)
+            NpcRechargeShots(npc, physical: physical, magic: !physical);
     }
 
     void FanoutNpcMagicSkillUse(ZoneEntity npc, ZoneEntity target, int skillId, int level, int hitTime, int reuse)
