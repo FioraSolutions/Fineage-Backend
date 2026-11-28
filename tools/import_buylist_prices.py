@@ -6,7 +6,8 @@ Mobius BuyListData: a product costs its XML `price`, or the item's reference pri
 price / 2) on a list that names NPCs is raised to sellPrice. `count` / `restock_delay` map to count /
 restockMinutes. Every list and every product of the XML must be in buylists.json with exactly that price;
 the only products allowed to be absent are the entries tools/check_gm_shop_lists.py removes from the GM shop
-(monster-only and Kamex developer items).
+(monster-only and Kamex developer items). data/buylist-gm-additions.json names the few extra GM-shop products that
+are not in the XML (Mana Potion, Thief Key); they must be present at price 0.
 
 Usage:
   python3 tools/import_buylist_prices.py <L2J_Mobius_CT_0_Interlude> [--write] [--allow-unpinned]
@@ -26,6 +27,7 @@ import mobius_pin  # noqa: E402
 
 BUYLISTS_REL = "dist/game/data/buylists"
 ITEMS_REL = "dist/game/data/stats/items"
+ADDITIONS_JSON = REPO / "data" / "buylist-gm-additions.json"
 
 
 def main(argv: list[str]) -> int:
@@ -41,6 +43,7 @@ def main(argv: list[str]) -> int:
     buy = json.loads(gm.BUYLISTS_JSON.read_text(encoding="utf-8"))
     ours = {l["id"]: l for l in buy["lists"]}
     used, pet_list = gm.gm_lists()
+    additions = {int(k): set(v) for k, v in json.loads(ADDITIONS_JSON.read_text(encoding="utf-8"))["lists"].items()}
     problems: list[str] = []
     seen_lists: set[int] = set()
     fixes = 0
@@ -56,6 +59,13 @@ def main(argv: list[str]) -> int:
             continue
         have = {p["id"]: p for p in row["items"]}
         wanted: set[int] = set()
+        for item_id in sorted(additions.get(list_id, ())):
+            wanted.add(item_id)
+            product = have.get(item_id)
+            if product is None:
+                problems.append(f"list {list_id}: GM addition {item_id} missing from buylists.json")
+            elif product["price"] != 0:
+                problems.append(f"list {list_id}: GM addition {item_id} price {product['price']} != 0")
         for node in doc.iter("item"):
             item_id = int(node.get("id"))
             wanted.add(item_id)

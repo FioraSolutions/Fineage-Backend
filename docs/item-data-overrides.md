@@ -9,6 +9,8 @@ from the pinned Mobius CT 0 Interlude commit (`PINNED_MOBIUS_COMMIT` in `tools/i
 | `tools/import_buylist_prices.py <ct0>` | every buy list and product: price (XML price, else item price, CorrectPrices rule), count, restock |
 | `tools/check_gm_shop_lists.py` | GM shop pages never list monster-only or developer items; `--client-root` checks the client icon file of every listed item |
 
+`data/buylist-gm-additions.json` lists the two products the GM shop carries beyond the XML (Mana Potion 728 in list 9928, Thief Key 1661 in list 9978, free); they must stay in `buylists.json` at price 0.
+
 Run without `--write` to check (CI: `.github/workflows/item-data-check.yml`), with `--write` to regenerate.
 
 ## Why the numbers changed

@@ -5,6 +5,7 @@ obj/
 data/*
 !data/items.json
 !data/item-stat-client-authority.json
+!data/buylist-gm-additions.json
 !data/pledge-skills.json
 !data/clan-halls.json
 !data/castles.json

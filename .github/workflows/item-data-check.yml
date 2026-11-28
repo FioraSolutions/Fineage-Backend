@@ -11,6 +11,7 @@ on:
       - 'data/items.json'
       - 'data/buylists.json'
       - 'data/item-stat-client-authority.json'
+      - 'data/buylist-gm-additions.json'
       - 'data/html/admin/**'
       - 'tools/import_item_stats.py'
       - 'tools/import_buylist_prices.py'
