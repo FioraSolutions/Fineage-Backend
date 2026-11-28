@@ -556,10 +556,9 @@ public sealed partial class ZoneWorld
                 return AttackOutcome.Refused();
             }
         }
-        // Mobius doAttack: a charged weapon fires its soulshot on this swing (hit or miss) and is uncharged.
-        // The next auto shot is recharged in onHitTimer (first hit), so its glow follows the hit, not the swing start.
+        // Mobius doAttack (Creature.java:1122): the Attack packet and the damage rolls use the charge at swing
+        // start (HITFLAG_USESS is set even on a miss). Discharge is decided after the rolls (see below).
         bool soulshot = player.SoulshotCharged;
-        player.SoulshotCharged = false;
         // Mobius doAttack turns the attacker to its target; the target's own facing decides back/side/front.
         player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, target.X, target.Y);
         // Mobius doAttackHitByDual: two independent rolls, each damage / 2. timeToHit is timeAtk/2, then the
@@ -598,6 +597,16 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         long atk = PlayerAttackTimeMs(player.ObjectId);
         long firstHitMs = dual ? atk / 4 : atk / 2;
+        // Mobius doAttackHitByPole ORs splash hits into hitted before the discharge (Creature.java:1456-1517,
+        // 1218-1226). Collect them first so a splash hit still spends the charge, a total miss does not.
+        var splash = CollectPoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
+        bool landed = ZoneCombat.HitLanded(flags)
+            || (dual && ZoneCombat.HitLanded(flags2))
+            || splash.Exists(h => ZoneCombat.HitLanded(h.Flags));
+        // [agent 1] Creature.java:1218-1226: discharge only when at least one hit of this swing landed.
+        // A total miss keeps the charge; onHitTimer still calls rechargeShots, which is a no-op if still charged.
+        if (ZoneCombat.ShouldDischargeSoulshot(soulshot, landed))
+            player.SoulshotCharged = false;
         ReadOnlySpan<SwingHit> hits = dual
             ? [new SwingHit(damage, flags, firstHitMs, RechargeShots: true, AttackerLine: true),
                new SwingHit(damage2, flags2, atk / 2, AttackerLine: true)]
@@ -608,7 +617,8 @@ public sealed partial class ZoneWorld
         if (ps.Weapon == Fineage.Game.WeaponType.Bow)
             ConsumeBowArrow(player);
         player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-        QueuePoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
+        foreach (var hit in splash)
+            QueueMeleeHit(hit);
 
         return AttackOutcome.Swung(player.Attack.SwingEndUnixMs);
     }

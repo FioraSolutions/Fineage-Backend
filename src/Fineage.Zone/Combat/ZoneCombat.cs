@@ -201,6 +201,21 @@ public static partial class ZoneCombat
     /// <summary>Interlude Attack hit flags (client Hit.cs): 0x20 crit, 0x80 miss.</summary>
     public const byte HitFlagCrit = 0x20;
     public const byte HitFlagMiss = 0x80;
+
+    /// <summary>A row of the Attack packet landed (not a miss).</summary>
+    public static bool HitLanded(byte flags) => (flags & HitFlagMiss) == 0;
+
+    /// <summary>
+    /// [agent 1] Mobius <c>Creature.doAttack</c> after the hit rolls (Creature.java:1218-1226): the soulshot
+    /// charge is discharged only when at least one hit of the swing landed. A total miss keeps the charge.
+    /// The Attack packet still carries HITFLAG_USESS: it is built from <c>isChargedShot(SOULSHOTS)</c> at swing
+    /// start (Creature.java:1122) before this decision. Auto-recharge is <c>onHitTimer</c> →
+    /// <c>rechargeShots(true, false)</c> (Creature.java:5248-5250) and is a no-op when still charged.
+    /// Bows are the same path (<c>doAttackHitByBow</c> returns <c>!miss1</c>, Creature.java:1344-1345); the arrow
+    /// is spent either way (Creature.java:1292). Spiritshot is not this path: <c>Skill.activateSkill</c> uncharges
+    /// after the skill applies (Skill.java:1408-1417), whether a target resisted or not.
+    /// </summary>
+    public static bool ShouldDischargeSoulshot(bool charged, bool anyHitLanded) => charged && anyHitLanded;
     /// <summary>Interlude HITFLAG_USESS (0x10) | soulshot grade in the low bits.</summary>
     public const byte HitFlagSoulshot = 0x10;
     /// <summary>Interlude HITFLAG_SHLD: target blocked with a shield.</summary>
