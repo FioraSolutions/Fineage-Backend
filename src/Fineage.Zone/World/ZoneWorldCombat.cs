@@ -469,6 +469,19 @@ public sealed partial class ZoneWorld
             approachMs = -1;
             return null;
         }
+        // Mobius doAttack / onIntentionAttack: while isAttackingNow (attackEndTime > now) no new swing starts; the
+        // attack intention is kept and the swing fires when the previous one has ended. Without this, move + attack
+        // spam started a fresh swing on every request (playtest 2026-11-28 15:15: swings 200 ms apart at atk 1199).
+        long swingGate = NowUnixMs();
+        if (swingGate < player.Intent.AttackEndUnixMs)
+        {
+            approachMs = player.Intent.AttackEndUnixMs - swingGate;
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("combat.swing.wait",
+                    ("t", swingGate), ("atk", player.ObjectId), ("tgt", targetId), ("attackEnd", player.Intent.AttackEndUnixMs),
+                    ("waitMs", approachMs));
+            return null;
+        }
 
         var ps = PlayerStats(player);
         // Mobius doAttack: a bow fires only with an arrow of the matching grade equipped; the arrow is spent on the
@@ -529,13 +542,16 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         long atk = PlayerAttackTimeMs(player.ObjectId);
+        long prevSwingEnd = player.Intent.AttackEndUnixMs;
+        player.Intent.AttackEndUnixMs = now + atk;
         long due = now + (dual ? atk / 4 : atk / 2);
         if (CombatTrace.Enabled)
             CombatTrace.Write("combat.swing",
                 ("t", now), ("atk", player.ObjectId), ("tgt", targetId), ("kind", "player"), ("weapon", ps.Weapon.ToString()),
                 ("pAtkSpd", ps.PAtkSpd), ("atkMs", atk), ("hitDue", due), ("dmg", damage), ("flags", flags),
                 ("dmg2", dual ? damage2 : -1), ("flags2", flags2), ("hitDue2", dual ? now + atk / 2 : -1),
-                ("nextSwing", player.Intent.NextAutoAttackUnixMs));
+                ("nextSwing", player.Intent.NextAutoAttackUnixMs), ("swingEnd", now + atk),
+                ("prevSwingEnd", prevSwingEnd), ("sincePrevEndMs", prevSwingEnd > 0 ? now - prevSwingEnd : -1));
         QueueMeleeHit(new PendingMeleeHit(player.ObjectId, targetId, damage, due, flags, RechargeShots: true,
             AttackerLine: true, SwingUnixMs: now));
         if (dual)

@@ -87,4 +87,42 @@ public sealed class NetMoveCancelsAttackTests
         Assert.False(ZoneCombat.Within(player.X, player.Y, mob.X, mob.Y, 100));
         Assert.Equal(hpBefore - swing.Damage, mob.CurHp);
     }
+
+    [Fact]
+    public async Task Move_then_attack_spam_cannot_beat_the_swing_time()
+    {
+        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+        long firstSwing = kit.Now.ToUnixTimeMilliseconds();
+        long attackEnd = player.Intent.AttackEndUnixMs;
+        Assert.True(attackEnd > firstSwing);
+
+        // Playtest 15:15: a ground click next to the mob, then the mob again, every tick (200 ms).
+        var swingTimes = new List<long> { firstSwing };
+        int seen = 1;
+        long end = firstSwing + 4 * (attackEnd - firstSwing);
+        for (long t = firstSwing + ZoneCombat.AutoAttackTickMs; t <= end; t += ZoneCombat.AutoAttackTickMs)
+        {
+            kit.AdvanceToTickCovering(t);
+            Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX + 5, NetTestKit.ElfY + 5, NetTestKit.ElfZ,
+                CancellationToken.None));
+            Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+            await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+            int count = rec.Of(nameof(IWorldEventPublisher.FanoutAttackState))
+                .Count(args => Assert.IsType<AttackMsg>(args[1]).AttackerObjectId == player.ObjectId);
+            for (; seen < count; seen++)
+                swingTimes.Add(kit.Now.ToUnixTimeMilliseconds());
+        }
+
+        long swingMs = attackEnd - firstSwing;
+        Assert.True(swingTimes.Count >= 3, $"spam should still swing at the attack speed, got {swingTimes.Count}");
+        for (int i = 1; i < swingTimes.Count; i++)
+            Assert.True(swingTimes[i] - swingTimes[i - 1] >= swingMs,
+                $"swing {i} started {swingTimes[i] - swingTimes[i - 1]} ms after the previous one; attack time is {swingMs} ms");
+    }
 }
