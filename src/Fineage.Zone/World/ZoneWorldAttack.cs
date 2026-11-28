@@ -162,6 +162,14 @@ public sealed partial class ZoneWorld
             return;
         if (attacker.Kind == ZoneEntityKind.Player)
         {
+            // Mobius PlayerAI.notifyActionReadyToAct: a saved MOVE_TO is replayed first (setIntentionMoveTo drops
+            // the ATTACK intention), so the next swing is not started.
+            if (attacker.Session != null && attacker.Intent.QueuedMove is { } queued && !IsCasting(attacker, now))
+            {
+                attacker.Intent.QueuedMove = null;
+                TryMove(attacker.Session, queued.DestX, queued.DestY, queued.DestZ);
+                return;
+            }
             if (attacker.Session != null && attacker.Intent.AutoAttackTargetId > 0)
                 TickAutoAttack(attacker, now, settledByStage: false);
             return;
