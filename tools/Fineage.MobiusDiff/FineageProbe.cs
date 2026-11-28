@@ -76,6 +76,8 @@ public static class FineageProbe
         }
         if (scenario.MagicMatrix)
             MagicDamageMatrix.Add(metrics, scenario, attacker, target);
+        if (scenario.BlowMatrix)
+            BlowMatrix.Add(metrics, scenario, attacker, target);
 
         return metrics;
     }
@@ -146,12 +148,15 @@ public static class FineageProbe
         double mAtk = mods.Apply(CombatStat.MAtk, formula.MAtk);
         double mDef = Math.Max(1d, mods.Apply(CombatStat.MDef, formula.MDef));
         double mAtkSpd = Math.Max(1d, mods.Apply(CombatStat.MAtkSpd, formula.MAtkSpd));
-        int accuracy = mods.Apply(CombatStat.Accuracy, formula.Accuracy);
-        int evasion = mods.Apply(CombatStat.Evasion, formula.Evasion);
+        int accuracy = ZoneCombat.RoundedAccuracy(mods.Apply(CombatStat.Accuracy, formula.Accuracy));
+        int evasion = ZoneCombat.RoundedEvasion(mods.Apply(CombatStat.Evasion, formula.Evasion));
         int critPermille = mods.Apply(CombatStat.CritRate, formula.CritRate);
         int mCritPermille = (int)mods.Apply(CombatStat.MCritRate, formula.MagicCritBase) * 10;
         double critDamageMod = mods.Apply(CombatStat.CritDmg, 1d);
         double critDamageAdd = mods.Apply(CombatStat.CritDmgAdd, 0d);
+        double blowRate = mods.Apply(CombatStat.BlowRate, 1d);
+        double CritPos(SkillPosition position) =>
+            PositionalMods(buffs, inventory, position).Apply(CombatStat.CritDmgPos, 1d);
         int attackRange = Math.Max(0, mods.Apply(CombatStat.PAtkRange, gearBases.AttackRange));
         int shieldDef = Math.Max(0, mods.Apply(CombatStat.SDef, gearBases.ShieldDef));
         double shieldRate = mods.Apply(CombatStat.RShld, formula.ShieldRate);
@@ -165,7 +170,21 @@ public static class FineageProbe
             attrs.StrBonus, attrs.DexBonus, attrs.ConBonus, attrs.IntBonus, attrs.WitBonus, attrs.MenBonus,
             mAtk, mDef, mAtkSpd, mCritPermille,
             template.ModifiedHp(level), template.ModifiedMp(level), template.ModifiedCp(level),
-            level, gearBases.Weapon != WeaponType.None);
+            level, gearBases.Weapon != WeaponType.None,
+            blowRate, CritPos(SkillPosition.Front), CritPos(SkillPosition.Side), CritPos(SkillPosition.Behind),
+            gearBases.Weapon);
+    }
+
+    static CombatStatMods PositionalMods(List<BuffSpec> buffs, PlayerInventory inventory, SkillPosition position)
+    {
+        if (buffs.Count == 0)
+            return CombatStatMods.None;
+        var sources = buffs.Select(b => new SkillStatSource(b.SkillId, b.Level, b.Level)).ToArray();
+        return SkillStatEffectCatalog.LoadDefault().CollectPositional(
+            sources,
+            position,
+            wearing: kinds => ConditionUsingItemType.Matches(inventory, kinds),
+            wearingSlot: slots => ConditionUsingItemType.MatchesSlot(inventory, slots));
     }
 
     static ActorSnapshot MeasureNpc(string scenarioId, int npcId, bool playable, GameData data, NpcCatalog npcs)
@@ -181,7 +200,9 @@ public static class FineageProbe
             npc.PAtk, Math.Max(1d, npc.PDef), pAtkSpd, accuracy, evasion, critPermille, 1d, 0d,
             Math.Max(0, npc.AttackRange), npc.ShieldDef, npc.ShieldRate * dexBonus, npc.RandomDamage,
             playable, bow, ZoneCombat.WeaponReuseDelayMs(bow ? WeaponType.Bow : WeaponType.None),
-            MAtk: npc.MAtk, MDef: npc.MDef, MaxHp: npc.Hp, MaxMp: npc.Mp, Level: npc.Level);
+            MAtk: npc.MAtk, MDef: npc.MDef, MaxHp: npc.Hp, MaxMp: npc.Mp, Level: npc.Level,
+            DefenceTraits: npc.DefenceTraits,
+            Raid: npc.Type is "RaidBoss" or "GrandBoss");
     }
 
 
@@ -261,7 +282,14 @@ internal readonly record struct ActorSnapshot(
     int MaxMp = 0,
     int MaxCp = 0,
     int Level = 0,
-    bool Armed = false);
+    bool Armed = false,
+    double BlowRate = 1d,
+    double CritPosFront = 1d,
+    double CritPosSide = 1d,
+    double CritPosBehind = 1d,
+    WeaponType Weapon = WeaponType.None,
+    IReadOnlyDictionary<string, double>? DefenceTraits = null,
+    bool Raid = false);
 
 /// <summary>Normalized metric bag. Values are doubles so the same comparator handles points, permille and HP.</summary>
 public sealed class ActualMetrics : Dictionary<string, double>
@@ -414,4 +442,104 @@ internal static class MagicDamageMatrix
         metrics["damageRandomMax"] = ZoneCombat.MagicDamageFor(
             baseNormal, ZoneCombat.MagicOutcome.Normal, false, 1d, 1 + random / 100d);
     }
+}
+
+/// <summary>
+/// Fineage side of the #979 blow / lethal matrix: the production pure layer (<see cref="ZoneCombat.BlowSuccessRate"/>,
+/// <see cref="ZoneCombat.RollBlowDamage"/>, <see cref="ZoneCombat.RollLethal"/>, <see cref="ZoneCombat.RollBlowSkill"/>)
+/// driven with fixed random streams so each cell is deterministic.
+/// </summary>
+internal static class BlowMatrix
+{
+    sealed class Fixed(params int[] values) : Random
+    {
+        int _i;
+        public override int Next(int maxValue) => values[_i++ % values.Length] % maxValue;
+        public override int Next(int minValue, int maxValue) => minValue + values[_i++ % values.Length] % (maxValue - minValue);
+    }
+
+    public static void Add(ActualMetrics metrics, Scenario scenario, ActorSnapshot a, ActorSnapshot t)
+    {
+        var skills = SkillCombatCatalog.LoadDefault();
+        int skillId = scenario.Blow.SkillId;
+        if (!skills.TryGet(skillId, out var skill) || skill.Blow is not { } effect)
+            throw new InvalidDataException($"{scenario.Id}: blow skill {skillId} is not a modelled blow in skill-combat.json.");
+        int lvl = scenario.Blow.Level;
+        double power = skill.PowerAt(lvl);
+        int magicLevel = skill.MagicLevelAt(lvl);
+        bool backstab = effect == BlowEffect.Backstab;
+
+        metrics["blowPower"] = power;
+        metrics["blowChance"] = skill.BlowChance;
+        metrics["blowBaseCritRate"] = skill.BaseCritRate;
+        metrics["blowIsBackstab"] = backstab ? 1 : 0;
+        metrics["blowMagicLevel"] = magicLevel;
+        metrics["blowTargetLevel"] = t.Level;
+        metrics["blowDexBonus"] = a.DexBonus;
+        metrics["blowRateStat"] = a.BlowRate;
+        metrics["blowCritDamageStat"] = a.CritDamageMod;
+        metrics["blowCritDamageAdd"] = a.CritDamageAdd;
+        metrics["blowCritPermille"] = skill.BaseCritRate * 10 * a.StrBonus;
+        double weaponTrait = ZoneCombat.AttackTraitBonus(a.Weapon == WeaponType.None ? WeaponType.Fist : a.Weapon, t.DefenceTraits);
+        metrics["blowWeaponTrait"] = weaponTrait;
+        metrics["targetPDef"] = t.PDef;
+
+        foreach (var (side, front, behind, critPosRaw) in new[]
+        {
+            ("front", true, false, a.CritPosFront),
+            ("side", false, false, a.CritPosSide),
+            ("behind", false, true, a.CritPosBehind)
+        })
+        {
+            metrics["blowRate_" + side] = ZoneCombat.BlowSuccessRate(skill.BlowChance, a.DexBonus, front, behind, a.BlowRate);
+            metrics["blowAllowed_" + side] = backstab && front ? 0 : 1;
+            double critMod = a.CritDamageMod * ZoneCombat.BlowPositionalCritDamage(critPosRaw);
+            metrics["blowCritPosMod_" + side] = ZoneCombat.BlowPositionalCritDamage(critPosRaw);
+            metrics["blowDamage_" + side] = Damage(effect, a, t.PDef, power, ss: false, crit: false, front, behind, critMod, weaponTrait, skill);
+            metrics["blowDamageSs_" + side] = Damage(effect, a, t.PDef, power, ss: true, crit: false, front, behind, critMod, weaponTrait, skill);
+            metrics["blowDamageCrit_" + side] = Damage(effect, a, t.PDef, power, ss: false, crit: true, front, behind, critMod, weaponTrait, skill);
+            metrics["blowDamageCritSs_" + side] = Damage(effect, a, t.PDef, power, ss: true, crit: true, front, behind, critMod, weaponTrait, skill);
+        }
+
+        double behindMod = a.CritDamageMod * ZoneCombat.BlowPositionalCritDamage(a.CritPosBehind);
+        if (t.ShieldDef > 0)
+        {
+            var block = ZoneCombat.RollBlowDamage(new Fixed(50, 0), effect, a.PAtk, t.PDef, power, false, false, true, 0, 0, a.StrBonus,
+                shieldRate: 1000, shieldDef: t.ShieldDef, critDamageMod: behindMod, weaponTraitBonus: weaponTrait, critDamageAdd: a.CritDamageAdd);
+            metrics["blowDamageShieldBlock_behind"] = block.Damage;
+        }
+
+        metrics["blowDamagePerfectBlock"] = ZoneCombat.RollBlowDamage(new Fixed(99), effect, a.PAtk, t.PDef, power, false, false, true, 0, 0,
+            a.StrBonus, shieldRate: 1000).Damage;
+        metrics["blowDamagePerfectBlockCrit"] = ZoneCombat.RollBlowDamage(new Fixed(99, 0), effect, a.PAtk, t.PDef, power, false, false, true, 0, 10,
+            a.StrBonus, shieldRate: 1000).Damage;
+
+        int random = ZoneCombat.MagicRandomPercent(a.Armed, a.RandomDamage, a.Level);
+        metrics["blowRandomPercent"] = random;
+        // RollBlowDamage draws Next(-r, r+1) as offset (0 -> -r, 2r -> +r) after the shield roll (no shield here).
+        metrics["blowDamageRandomMin_behind"] = ZoneCombat.RollBlowDamage(new Fixed(0), effect, a.PAtk, t.PDef, power, false, false, true, random, 0,
+            a.StrBonus, critDamageMod: behindMod, weaponTraitBonus: weaponTrait, critDamageAdd: a.CritDamageAdd).Damage;
+        metrics["blowDamageRandomMax_behind"] = ZoneCombat.RollBlowDamage(new Fixed(2 * random), effect, a.PAtk, t.PDef, power, false, false, true, random, 0,
+            a.StrBonus, critDamageMod: behindMod, weaponTraitBonus: weaponTrait, critDamageAdd: a.CritDamageAdd).Damage;
+
+        metrics["lethalFull"] = skill.FullLethal;
+        metrics["lethalHalf"] = skill.HalfLethal;
+        double full = Math.Clamp(skill.FullLethal, 0, 100);
+        metrics["lethalFullPct"] = full;
+        metrics["lethalHalfThresholdPct"] = Math.Clamp(full + Math.Clamp(skill.HalfLethal, 0, 100), 0, 100);
+        metrics["lethalMagicLevelBlocked"] = ZoneCombat.RollLethal(new Fixed(0), 100, 0, magicLevel, t.Level, 1000).Outcome == ZoneCombat.LethalOutcome.None ? 1 : 0;
+        metrics["lethalLethalable"] = ZoneCombat.RollLethal(new Fixed(0), 100, 0, 1000, t.Level, 1000, lethalable: !t.Raid).Outcome == ZoneCombat.LethalOutcome.None ? 0 : 1;
+        // Frontal Backstab never lands; the sequencing function must still roll the Lethal effect (roll 0 < full -> HP 1).
+        var failed = ZoneCombat.RollBlowSkill(new Fixed(0), new BlowSkillInput(
+            BlowEffect.Backstab, skill.BlowChance, a.DexBonus, a.BlowRate, Front: true, Behind: false, PSkillEvasion: 0, a.PAtk, t.PDef,
+            power, Soulshot: false, RandomPercent: 0, BaseCritRate: 0, a.StrBonus, ShieldRate: 0, ShieldDef: 0, CritDamageMod: 1d,
+            WeaponTraitBonus: 1d, CritDamageAdd: 0, FullLethal: 100, HalfLethal: 0, MagicLevel: 1000, TargetLevel: t.Level,
+            TargetHp: 1000, Lethalable: true));
+        metrics["lethalRollsAfterBlowFailure"] = !failed.Landed && failed.Lethal == ZoneCombat.LethalOutcome.Full ? 1 : 0;
+    }
+
+    static int Damage(BlowEffect effect, ActorSnapshot a, double pDef, double power, bool ss, bool crit, bool front, bool behind,
+        double critMod, double weaponTrait, SkillCombatData skill) =>
+        ZoneCombat.RollBlowDamage(new Fixed(0), effect, a.PAtk, pDef, power, ss, front, behind, 0,
+            crit ? 10 : 0, a.StrBonus, critDamageMod: critMod, weaponTraitBonus: weaponTrait, critDamageAdd: a.CritDamageAdd).Damage;
 }

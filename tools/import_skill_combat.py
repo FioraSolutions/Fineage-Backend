@@ -7,6 +7,7 @@ must equal it:
 
   name, levels, power[], mpConsume[], mpInitialConsume[], hitTimeMs, coolTimeMs,
   castRange, effectRange, magic, overHit, magicLevel[]
+  baseCritRate, blowChance, blowEffect (FatalBlow/Backstab), fullLethal, halfLethal   (#979 blow slice)
 
 (`magicLevel` -1 is Fineage's "no level check" sentinel and equals CT 0 0/absent.)
 usingKinds, reuseDelayMs and the hand-added fields are not touched or checked here.
@@ -24,6 +25,7 @@ from __future__ import annotations
 import copy
 import json
 import sys
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -40,10 +42,69 @@ GUARDED = (
 )
 
 
-def ct0_row(row: dict, ms: dict) -> dict:
+BLOW_FIELDS = ("baseCritRate", "blowChance", "blowEffect", "fullLethal", "halfLethal")
+
+
+def parse_blow_fields(skills_dir: Path) -> dict[int, dict]:
+    """skillId -> CT 0 baseCritRate / blowChance / FatalBlow|Backstab / Lethal params (scalars only)."""
+    out: dict[int, dict] = {}
+    for xml in sorted(skills_dir.glob("*.xml")):
+        for skill in ET.parse(xml).getroot().iter("skill"):
+            sid = int(skill.get("id"))
+            d = {"baseCritRate": 0, "blowChance": 0, "blowEffect": None, "fullLethal": 0, "halfLethal": 0}
+            for key in ("baseCritRate", "blowChance"):
+                node = skill.find(key)
+                if node is not None:
+                    d[key] = _scalar(sid, key, node.text)
+            effects = skill.find("effects")
+            for eff in effects if effects is not None else []:
+                name = eff.get("name")
+                if name == "FatalBlow":
+                    d["blowEffect"] = "fatalBlow"
+                elif name == "Backstab":
+                    d["blowEffect"] = "backstab"
+                elif name == "Lethal":
+                    for key in ("fullLethal", "halfLethal"):
+                        node = eff.find(key)
+                        if node is not None:
+                            d[key] = _scalar(sid, key, node.text)
+            out[sid] = d
+    return out
+
+
+def _scalar(sid: int, key: str, text: str | None) -> int:
+    try:
+        return int((text or "0").strip())
+    except ValueError:
+        raise SystemExit(f"skill {sid}: {key}={text!r} is a per-level table; extend import_skill_combat.py first")
+
+
+def apply_blow(out: dict, blow: dict) -> None:
+    """Set the blow fields on `out`; zero/absent CT 0 values drop the optional keys."""
+    out["baseCritRate"] = blow["baseCritRate"]
+    for key in ("blowChance", "fullLethal", "halfLethal"):
+        if blow[key]:
+            out[key] = blow[key]
+        else:
+            out.pop(key, None)
+    if blow["blowEffect"]:
+        out["blowEffect"] = blow["blowEffect"]
+    else:
+        out.pop("blowEffect", None)
+
+
+def ct0_row(row: dict, ms: dict, blow: dict | None = None) -> dict:
     """`row` with every guarded field replaced by its CT 0 value."""
     out = copy.deepcopy(row)
+    if blow is not None:
+        apply_blow(out, blow)
     sync.apply_combat(out, ms)
+    # usingKinds / reuseDelayMs are documented as untouched: keep the row's own state.
+    for key in ("usingKinds", "reuseDelayMs"):
+        if key in row:
+            out[key] = row[key]
+        else:
+            out.pop(key, None)
     for key in GUARDED:
         if key == "magicLevel" and all(v < 0 for v in row.get("magicLevel") or [0]) \
                 and all(v <= 0 for v in out.get("magicLevel") or []):
@@ -60,15 +121,16 @@ def ct0_row(row: dict, ms: dict) -> dict:
     return out
 
 
-def drift(raw_rows: list[dict], mobius: dict[int, dict]) -> dict[int, list[str]]:
+def drift(raw_rows: list[dict], mobius: dict[int, dict], blow: dict[int, dict]) -> dict[int, list[str]]:
     bad: dict[int, list[str]] = {}
     for row in raw_rows:
         ms = mobius.get(row["skillId"])
         if ms is None:
             bad[row["skillId"]] = ["not in CT 0 stats/skills"]
             continue
-        want = ct0_row(row, ms)
+        want = ct0_row(row, ms, blow.get(row["skillId"]))
         fields = [k for k in GUARDED if want.get(k) != row.get(k)]
+        fields += [k for k in BLOW_FIELDS if want.get(k, 0 if k != "blowEffect" else None) != row.get(k, 0 if k != "blowEffect" else None)]
         if fields:
             bad[row["skillId"]] = fields
     return bad
@@ -85,10 +147,11 @@ def main() -> int:
         skills_dir = Path(args[0]) if Path(args[0]).name == "skills" else skills_dir
     verified = mobius_pin.require_pinned_ct0(skills_dir, SKILLS_REL, allow_unpinned="--allow-unpinned" in flags)
     mobius = sync.parse_mobius_skills(skills_dir)
+    blow = parse_blow_fields(skills_dir)
 
     raw = COMBAT_JSON.read_text(encoding="utf-8")
     doc = json.loads(raw)
-    bad = drift(doc["skills"], mobius)
+    bad = drift(doc["skills"], mobius, blow)
     print(f"skill-combat.json vs Mobius CT 0 [{verified}]: {len(doc['skills'])} rows, {len(bad)} differ")
     for sid in sorted(bad):
         print(f"  {sid} {next(r['name'] for r in doc['skills'] if r['skillId'] == sid)}: {', '.join(bad[sid])}")
@@ -97,7 +160,7 @@ def main() -> int:
     if not bad:
         return 0
     rows = {r["skillId"]: r for r in doc["skills"]}
-    updated = {sid: ct0_row(rows[sid], mobius[sid]) for sid in bad if sid in mobius}
+    updated = {sid: ct0_row(rows[sid], mobius[sid], blow.get(sid)) for sid in bad if sid in mobius}
     COMBAT_JSON.write_text(sync.replace_skill_objects(raw, updated, indent=1, obj_indent=2), encoding="utf-8")
     print(f"rewrote {len(updated)} rows")
     return 0

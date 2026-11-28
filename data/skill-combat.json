@@ -128,7 +128,7 @@
    "coolTimeMs": 167,
    "reuseDelayMs": 13000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 400,
    "magicLevel": [
@@ -1344,7 +1344,7 @@
    "coolTimeMs": 1000,
    "reuseDelayMs": 25000,
    "castRange": 900,
-   "baseCritRate": 15,
+   "baseCritRate": 20,
    "overHit": true,
    "effectRange": 1400,
    "magicLevel": [
@@ -2125,7 +2125,7 @@
    "coolTimeMs": 733,
    "reuseDelayMs": 17000,
    "castRange": -1,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "magicLevel": [
     38,
@@ -2300,7 +2300,7 @@
    "coolTimeMs": 720,
    "reuseDelayMs": 20000,
    "castRange": -1,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "magicLevel": [
     38,
@@ -3085,7 +3085,7 @@
    "coolTimeMs": 440,
    "reuseDelayMs": 120000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 25,
    "overHit": true,
    "effectRange": 400,
    "magicLevel": [
@@ -3170,7 +3170,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 40,
-   "baseCritRate": 10,
+   "baseCritRate": 0,
    "overHit": false,
    "effectRange": 400,
    "magicLevel": [
@@ -3790,7 +3790,7 @@
    "coolTimeMs": 720,
    "reuseDelayMs": 13000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 400,
    "magicLevel": [
@@ -4370,7 +4370,7 @@
    "coolTimeMs": 720,
    "reuseDelayMs": 13000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 400,
    "magicLevel": [
@@ -4893,7 +4893,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 400,
    "magicLevel": [
@@ -5069,7 +5069,7 @@
    "coolTimeMs": 440,
    "reuseDelayMs": 13000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 400,
    "magicLevel": [
@@ -5553,7 +5553,7 @@
    "coolTimeMs": 1080,
    "reuseDelayMs": 26000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 400,
    "magicLevel": [
@@ -5723,7 +5723,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 900,
-   "baseCritRate": 15,
+   "baseCritRate": 10,
    "overHit": true,
    "effectRange": 1400,
    "magicLevel": [
@@ -5734,7 +5734,9 @@
     "kinds": [
      "BOW"
     ]
-   }
+   },
+   "fullLethal": 6,
+   "halfLethal": 2
   },
   {
    "skillId": 344,
@@ -5755,7 +5757,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
-   "baseCritRate": 20,
+   "baseCritRate": 10,
    "overHit": false,
    "blowEffect": "fatalBlow",
    "blowChance": 20,
@@ -5855,7 +5857,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": -1,
-   "baseCritRate": 25,
+   "baseCritRate": 15,
    "overHit": true,
    "magicLevel": [
     78
@@ -6074,7 +6076,7 @@
    "coolTimeMs": 200,
    "reuseDelayMs": 11000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 90,
    "magicLevel": [
@@ -6143,7 +6145,7 @@
    "coolTimeMs": 200,
    "reuseDelayMs": 11000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": true,
    "effectRange": 90,
    "magicLevel": [
@@ -6212,7 +6214,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 300000,
    "castRange": -1,
-   "baseCritRate": 10,
+   "baseCritRate": 0,
    "overHit": false,
    "magicLevel": [
     55,
@@ -6273,7 +6275,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 300000,
    "castRange": -1,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": false,
    "magicLevel": [
     55,
@@ -11586,7 +11588,9 @@
     85,
     90,
     95
-   ]
+   ],
+   "blowChance": 20,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4068,
@@ -14341,7 +14345,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 115,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4171,
@@ -14759,7 +14765,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 67,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4191,
@@ -18168,7 +18176,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 40,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": false,
    "effectRange": 400,
    "magicLevel": [
@@ -18238,7 +18246,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 600,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": false,
    "effectRange": 1100,
    "magicLevel": [
@@ -18308,7 +18316,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 500,
-   "baseCritRate": 15,
+   "baseCritRate": 0,
    "overHit": false,
    "effectRange": 1000,
    "magicLevel": [
@@ -18394,7 +18402,9 @@
     85,
     90,
     95
-   ]
+   ],
+   "blowChance": 20,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4584,
@@ -19516,7 +19526,9 @@
     78,
     79,
     80
-   ]
+   ],
+   "blowChance": 20,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4710,
@@ -20426,7 +20438,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 115,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4730,
@@ -20496,7 +20510,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 115,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4731,
@@ -20566,7 +20582,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 115,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4732,
@@ -20636,7 +20654,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 115,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4733,
@@ -20706,7 +20726,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 115,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4734,
@@ -21821,7 +21843,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 67,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4750,
@@ -21891,7 +21915,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 67,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4751,
@@ -21961,7 +21987,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 67,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4752,
@@ -22031,7 +22059,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 67,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4753,
@@ -22101,7 +22131,9 @@
     89,
     94,
     99
-   ]
+   ],
+   "blowChance": 67,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 4754,
@@ -24084,7 +24116,7 @@
    "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 150,
-   "baseCritRate": 6,
+   "baseCritRate": 0,
    "overHit": false,
    "effectRange": 225,
    "magicLevel": [
@@ -24906,7 +24938,9 @@
     82,
     84,
     86
-   ]
+   ],
+   "blowChance": 15,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 5082,
@@ -25019,7 +25053,9 @@
     80,
     80,
     80
-   ]
+   ],
+   "blowChance": 15,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 5093,
@@ -25585,7 +25621,9 @@
    "effectRange": 60,
    "magicLevel": [
     84
-   ]
+   ],
+   "blowChance": 115,
+   "blowEffect": "fatalBlow"
   },
   {
    "skillId": 5178,

@@ -31,10 +31,10 @@
     "pAtk": 37.1520000000,
     "pDef": 300.5700000000,
     "pAtkSpd": 416.9000000000,
-    "accuracy": 72.0000000000,
-    "evasion": 72.0000000000,
+    "accuracy": 73.0000000000,
+    "evasion": 73.0000000000,
     "critPermille": 88.0000000000,
-    "hitChancePermille": 780.0000000000,
+    "hitChancePermille": 800.0000000000,
     "critChancePermille": 88.0000000000,
     "damageNoCrit": 14.0000000000,
     "targetPDef": 201.2400000000,
@@ -51,9 +51,9 @@
     "damageSoulshotFront": 28.0000000000,
     "damageCritFront": 28.0000000000,
     "damageCritSoulshotFront": 56.0000000000,
-    "hitChanceFront": 780.0000000000,
-    "hitChanceSide": 819.0000000000,
-    "hitChanceBehind": 858.0000000000,
-    "hitChanceBaseUnclamped": 780.0000000000
+    "hitChanceFront": 800.0000000000,
+    "hitChanceSide": 840.0000000000,
+    "hitChanceBehind": 880.0000000000,
+    "hitChanceBaseUnclamped": 800.0000000000
   }
 }
