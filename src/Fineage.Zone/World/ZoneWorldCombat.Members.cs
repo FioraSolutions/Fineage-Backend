@@ -268,12 +268,19 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius MagicSkillLaunched broadcast at hitTime.</summary>
-    void FanoutSkillLaunched(ZoneEntity caster, int skillId, int level, params ZoneEntity[] targets)
+    void FanoutSkillLaunched(ZoneEntity caster, int skillId, int level, params ZoneEntity[] targets) =>
+        FanoutSkillLaunched(caster, skillId, level, targets, []);
+
+    /// <summary>MagicSkillLaunched of a damage skill: the target row (damage + hit flags) rides on the packet.</summary>
+    void FanoutSkillHitLaunched(ZoneEntity caster, int skillId, int level, ZoneEntity target, int damage, byte flags) =>
+        FanoutSkillLaunched(caster, skillId, level, [target], [new SkillHitRow(target.ObjectId, damage, flags)]);
+
+    void FanoutSkillLaunched(ZoneEntity caster, int skillId, int level, ZoneEntity[] targets, SkillHitRow[] hits)
     {
         if (skillId <= 0 || NetBridge == null)
             return;
         if (ActorAudience(caster, targets.Length > 0 ? targets[0] : null) is { Count: > 0 } netWatchers)
             NetBridge.FanoutMagicSkillLaunched(netWatchers, caster.ObjectId, skillId, Math.Max(1, level),
-                targets.Select(t => t.ObjectId).ToArray());
+                targets.Select(t => t.ObjectId).ToArray(), hits);
     }
 }

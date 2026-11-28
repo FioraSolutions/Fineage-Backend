@@ -157,8 +157,9 @@ public sealed partial class ZoneWorld
         if (!CanSeeTarget(npc, target))
             return;
 
-        FanoutSkillLaunched(npc, hit.Combat.SkillId, hit.Level, target);
-        int damage = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
+        var roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
+        int damage = roll.Damage;
+        FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
         ZoneHotPathLogs.NpcSkillHit(hit.Combat.SkillId, hit.Level, damage);
         // The target may be owned by another region: HP, triggers, death land at the stage barrier.
         Post(new SkillDamageMessage(npc.ObjectId, target.ObjectId, damage, hit.Combat.SkillId, hit.Level, now));
@@ -217,7 +218,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius NPC skill damage vs a player using template P.Atk/M.Atk and player defence.</summary>
-    internal int RollNpcSkillDamage(ZoneEntity npc, ZoneEntity player, SkillCombatData combat, int level)
+    internal SkillHitRoll RollNpcSkillDamage(ZoneEntity npc, ZoneEntity player, SkillCombatData combat, int level)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - combat.MpAt(level));
         bool npcTarget = player.Kind == ZoneEntityKind.Npc;
@@ -245,7 +246,7 @@ public sealed partial class ZoneWorld
             var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, targetMDef, power,
                 npc.Level, magicLevel, player.Level, mCritRate: 10, casterIsPlayer: false);
             DischargeAndRechargeNpcSkillShots(npc, physical: false);
-            return damage;
+            return new SkillHitRoll(damage, 0);
         }
 
         bool ss = npc.NpcSoulshotCharged;
@@ -255,7 +256,7 @@ public sealed partial class ZoneWorld
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), targetPDef, power, ss, crit: false,
             proximity: ZoneCombat.ProximityBonus(position));
         DischargeAndRechargeNpcSkillShots(npc, physical: true);
-        return physical;
+        return new SkillHitRoll(physical, ss ? ZoneCombat.HitFlagSoulshot : (byte)0);
     }
 
     /// <summary>

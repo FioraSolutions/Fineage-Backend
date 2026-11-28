@@ -307,7 +307,8 @@ interface IWorldEventPublisher
     void FanoutShowBoard(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.ShowBoardMsg board);
 
     /// <summary>Interlude MagicSkillLaunched at hitTime: caster + everyone who sees the caster.</summary>
-    void FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds);
+    void FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds,
+        SkillHitRow[] hits);
 
     /// <summary>Interlude MagicSkillCanceled: caster + everyone who sees the caster.</summary>
     void FanoutMagicSkillCanceled(IReadOnlyList<int> watcherObjectIds, int objectId);
@@ -404,3 +405,6 @@ interface IWorldEventPublisher
     /// <summary>Mobius <c>ExPCCafePointInfo</c>.</summary>
     void FanoutPcCafePointInfo(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.PcCafePointInfoMsg info);
 }
+
+/// <summary>One target row of a damage skill at hitTime (MagicSkillLaunched): damage and Interlude hit flags.</summary>
+public readonly record struct SkillHitRow(int TargetObjectId, int Damage, byte Flags);
