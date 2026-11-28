@@ -49,6 +49,21 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
     [Fact]
     public async Task PlanDiff_reuses_buffers_and_allocates_less_than_orderby()
     {
+        // Allocation budget is for the Release path; the Debug combat trace (aoi.forget lines) allocates per forget.
+        bool trace = Fineage.Zone.Combat.CombatTrace.Enabled;
+        Fineage.Zone.Combat.CombatTrace.Enabled = false;
+        try
+        {
+            await PlanDiffAllocationsAsync();
+        }
+        finally
+        {
+            Fineage.Zone.Combat.CombatTrace.Enabled = trace;
+        }
+    }
+
+    async Task PlanDiffAllocationsAsync()
+    {
         var (kit, session, self, ids) = await BuildWorldAsync();
         var live = ids.Where(id => kit.World.TryGetEntityById(id, out _)).ToList();
         var map = new EntityIdMap();

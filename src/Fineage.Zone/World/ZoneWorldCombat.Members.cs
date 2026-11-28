@@ -143,6 +143,12 @@ public sealed partial class ZoneWorld
 
         if (now < player.Intent.NextAutoAttackUnixMs)
             return;
+        // Previous swing still running (Mobius isAttackingNow): next swing at its end, never earlier.
+        if (now < player.Intent.AttackEndUnixMs)
+        {
+            player.Intent.NextAutoAttackUnixMs = player.Intent.AttackEndUnixMs;
+            return;
+        }
         if (!ZoneCombat.Within(player.X, player.Y, target.X, target.Y, PlayerReach(player, target)))
         {
             if (!ApproachRetryDue(player, target, now))

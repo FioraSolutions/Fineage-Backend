@@ -89,6 +89,9 @@ public sealed class NetConnection : IAsyncDisposable
     /// <summary>Who is on this socket (account / character), for disconnect and overflow logs.</summary>
     public void SetPeerLabel(string label) => Volatile.Write(ref _peerLabel, label);
 
+    /// <summary>Zone object id this connection is bound to (0 before EnterWorld).</summary>
+    public int BoundObjectId => Volatile.Read(ref _boundObjectId);
+
     /// <summary>connectionId, endpoint, bound object and the peer label, for logs.</summary>
     public string Describe()
     {
@@ -449,10 +452,26 @@ public sealed class NetConnection : IAsyncDisposable
         }
     }
 
+    /// <summary>
+    /// Diagnostics hook: called on the pump right before each frame goes to the socket (the actual send time, after
+    /// coalescing). The zone's combat trace sets it; null costs one read per batch.
+    /// </summary>
+    public static Action<NetConnection, PacketEnvelope>? OutboundTrace { get; set; }
+
     async Task WriteCombinedAsync(List<PacketEnvelope> frames)
     {
         if (frames.Count == 0)
             return;
+
+        Action<NetConnection, PacketEnvelope>? trace = OutboundTrace;
+        if (trace != null)
+        {
+            for (int i = 0; i < frames.Count; i++)
+            {
+                try { trace(this, frames[i]); }
+                catch (Exception) { }
+            }
+        }
 
         // A taken snapshot can be larger than one socket write. Split at the frame and byte bounds.
         int offset = 0;

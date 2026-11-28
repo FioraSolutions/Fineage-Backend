@@ -7,15 +7,64 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed class PlayerIntent
 {
+    readonly ZoneEntity? _owner;
+    int _autoAttackTargetId;
+    int _approachTargetId;
+
+    public PlayerIntent()
+    {
+    }
+
+    internal PlayerIntent(ZoneEntity owner) => _owner = owner;
+
     /// <summary>Interlude-style auto attack: target kept swinging at until it dies or the player stops.</summary>
-    public int AutoAttackTargetId { get; set; }
+    public int AutoAttackTargetId
+    {
+        get => _autoAttackTargetId;
+        set
+        {
+            if (value != _autoAttackTargetId)
+                TraceChange("attack", _autoAttackTargetId, value);
+            _autoAttackTargetId = value;
+        }
+    }
+
     public long NextAutoAttackUnixMs { get; set; }
+
+    /// <summary>
+    /// <see cref="Combat.CombatTrace"/> <c>intent</c> line for a player's attack / approach target change, with the
+    /// method that made it (Debug only: the stack walk is skipped when the trace is off).
+    /// </summary>
+    void TraceChange(string field, int from, int to)
+    {
+        if (!Combat.CombatTrace.Enabled || _owner is not { Kind: ZoneEntityKind.Player })
+            return;
+        string site = new System.Diagnostics.StackFrame(2, false).GetMethod()?.Name ?? "?";
+        Combat.CombatTrace.Write("intent",
+            ("obj", _owner.ObjectId), ("field", field), ("from", from), ("to", to), ("site", site));
+    }
+
+    /// <summary>
+    /// Mobius <c>Creature._attackEndTime</c>: when the current swing ends (swing start + attack time). Survives a
+    /// cancel (move order, target change): a new swing may not start before it, so cancel + re-attack cannot beat
+    /// the attack speed. Unlike <see cref="NextAutoAttackUnixMs"/> nothing but a swing writes it.
+    /// </summary>
+    public long AttackEndUnixMs { get; set; }
 
     /// <summary>
     /// Mobius AI_INTENTION_ATTACK + moveToPawn in flight: sticky approach. While now &lt; ApproachArriveUnixMs the
     /// pawn is running from (ApproachOriginX/Y) to (ApproachDestX/Y) toward target last seen at ApproachTargetX/Y.
     /// </summary>
-    public int ApproachTargetId { get; set; }
+    public int ApproachTargetId
+    {
+        get => _approachTargetId;
+        set
+        {
+            if (value != _approachTargetId)
+                TraceChange("approach", _approachTargetId, value);
+            _approachTargetId = value;
+        }
+    }
     public long ApproachArriveUnixMs { get; set; }
     public int ApproachOriginX { get; set; }
     public int ApproachOriginY { get; set; }
