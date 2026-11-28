@@ -183,6 +183,9 @@ $ git ls-tree -r --name-only main -- src/Fineage.Net.Contract | wc -l   # 0
   `EtcStatusUpdateNetMsg.DeathPenalty` теперь несёт уровень, а не 0. Уровень переживает релог:
   колонка `characters.death_penalty_level` (миграция `005_character_death_penalty.sql`,
   `Player.java:337`/`:6578`), `IAccountStore.TrySaveDeathPenalty`.
+  **Lucky (skill 194)**: `Player.isLucky()` = уровень ≤ 9 и скилл 194 — `doDie` пропускает
+  `calculateDeathExpPenalty`, `calculateDeathPenaltyBuffLevel` выходит до броска (`Player.java:5166`, `:12423`,
+  `:5570`). `ZoneWorld.IsLucky` делает то же: новичок до 9 уровня не теряет опыт и не получает Death Penalty.
 - `D3` **`medium`** — CP существует только как поле отображения: `CurCp` всегда равен `MaxCp`
   (`ZoneWorld.cs:1196`–`:1197`, `NetEnterWorldProjector.cs:115`–`:116`), в `ZoneEntity` нет счётчика
   CP, урон по CP не идёт, CP-регена нет. Колонка в окне есть, механики нет.

@@ -73,6 +73,29 @@ public sealed class NetMoveCancelsAttackTests
             a => a.AttackerObjectId == player.ObjectId);
     }
 
+    /// <summary>
+    /// A move that is only saved behind the swing never reconciles the knownlist. The diff scratch must then read "no
+    /// change"; an empty After set made <c>PlanDiff</c> despawn the whole knownlist on the client while the mobs kept
+    /// hitting (playtest 2026-11-28: 26 EntityDespawn in one frame).
+    /// </summary>
+    [Fact]
+    public async Task Deferred_move_leaves_the_knownlist_diff_empty()
+    {
+        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+
+        kit.World.BeginKnownlistDiff(session);
+        Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX + 10, NetTestKit.ElfY + 10, NetTestKit.ElfZ,
+            CancellationToken.None));
+        kit.World.EndKnownlistDiff();
+
+        Assert.NotNull(player.Intent.QueuedMove);
+        Assert.Contains(MobId, kit.World.KnownlistDiffBefore);
+        Assert.True(kit.World.KnownlistDiffBefore.SetEquals(kit.World.KnownlistDiffAfter));
+    }
+
     [Fact]
     public async Task Newer_attack_click_replaces_a_move_saved_during_the_swing()
     {
