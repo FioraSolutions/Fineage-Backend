@@ -117,6 +117,106 @@ public static class AtomicJsonFile
         return LoadCore<T>(path, system, expectedSchemaVersion, options, versionOptional: true);
     }
 
+    /// <summary>The version key the pre-#984 writers saved for snapshots without a naming policy (<c>"Version"</c>, PascalCase).</summary>
+    public const string PreSchemaVersionKey = "Version";
+
+    /// <summary>
+    /// <see cref="LoadStrict"/> that also reads the format written before #984 (Seven Signs, olympiad, lottery, monster
+    /// race, fishing championship, punishments): a top-level <c>"Version": 1</c> in PascalCase and no
+    /// <c>schemaVersion</c>. A file is taken as that legacy format only when it is a JSON object with no
+    /// <c>schemaVersion</c>, an integer <c>Version</c> equal to <paramref name="expectedSchemaVersion"/>, and no
+    /// top-level key the snapshot does not know (<paramref name="createFresh"/> lists the known ones). Any other
+    /// unversioned file throws <see cref="StateFileException"/> naming the system and the file; nothing is defaulted.
+    /// A file that carries <c>schemaVersion</c> is read exactly as <see cref="LoadStrict"/> reads it.
+    /// </summary>
+    public static T LoadStrictOrPreSchema<T>(
+        string path,
+        string system,
+        int expectedSchemaVersion,
+        JsonSerializerOptions options,
+        Func<T> createFresh)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(createFresh);
+        if (!File.Exists(path))
+            throw new StateFileException(system, path, "file is missing");
+
+        string json;
+        try
+        {
+            json = File.ReadAllText(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new StateFileException(system, path, "could not read the file: " + ex.Message, ex);
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || root.TryGetProperty("schemaVersion", out _)
+                || !root.TryGetProperty(PreSchemaVersionKey, out var versionElement))
+                return LoadCore<T>(path, system, expectedSchemaVersion, options);
+
+            if (versionElement.ValueKind != JsonValueKind.Number
+                || !versionElement.TryGetInt32(out int version)
+                || version != expectedSchemaVersion)
+            {
+                throw new StateFileException(
+                    system,
+                    path,
+                    $"missing schemaVersion, and the pre-#984 '{PreSchemaVersionKey}' key is {versionElement.GetRawText()}; "
+                    + $"only {PreSchemaVersionKey} {expectedSchemaVersion} is a known legacy layout");
+            }
+
+            var known = KnownKeys(createFresh(), options);
+            var unknown = root.EnumerateObject()
+                .Select(p => p.Name)
+                .Where(name => name != PreSchemaVersionKey && !known.Contains(name))
+                .ToArray();
+            if (unknown.Length > 0)
+            {
+                throw new StateFileException(
+                    system,
+                    path,
+                    $"missing schemaVersion, and the file does not match the pre-#984 layout (unexpected key(s): {string.Join(", ", unknown)}; "
+                    + $"known: {PreSchemaVersionKey}, {string.Join(", ", known.Order(StringComparer.Ordinal))})");
+            }
+
+            Console.WriteLine(
+                $"[STATE] World state '{system}': '{path}' is in the pre-#984 layout ({PreSchemaVersionKey}={version}, no schemaVersion); reading it as schemaVersion {expectedSchemaVersion}");
+            T data;
+            try
+            {
+                data = JsonSerializer.Deserialize<T>(json, options)
+                    ?? throw new StateFileException(system, path, "deserialized to null");
+            }
+            catch (JsonException ex)
+            {
+                throw new StateFileException(system, path, "does not match the snapshot schema: " + ex.Message, ex);
+            }
+
+            return data;
+        }
+        catch (JsonException ex)
+        {
+            throw new StateFileException(system, path, "invalid JSON: " + ex.Message, ex);
+        }
+    }
+
+    /// <summary>The top-level keys a snapshot serializes under <paramref name="options"/>, without <c>schemaVersion</c>.</summary>
+    static HashSet<string> KnownKeys<T>(T fresh, JsonSerializerOptions options)
+    {
+        using var element = JsonSerializer.SerializeToDocument(fresh, options);
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var property in element.RootElement.EnumerateObject())
+            if (property.Name != "schemaVersion")
+                keys.Add(property.Name);
+        return keys;
+    }
+
     static T LoadCore<T>(string path, string system, int expectedSchemaVersion, JsonSerializerOptions options, bool versionOptional = false)
     {
         string json;

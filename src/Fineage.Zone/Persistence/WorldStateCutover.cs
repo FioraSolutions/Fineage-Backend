@@ -135,8 +135,8 @@ public static class WorldStateCutover
     }
 
     /// <summary>
-    /// <see cref="IWorldStateKind.SharesNameWithContent"/>: a JSON object with neither <c>schemaVersion</c> nor
-    /// <c>version</c> is the content catalog of the same name. Anything else (a versioned snapshot, or a file that is
+    /// <see cref="IWorldStateKind.SharesNameWithContent"/>: a JSON object with none of <c>schemaVersion</c>, <c>version</c>
+    /// or the pre-#984 PascalCase <c>Version</c> is the content catalog of the same name. Anything else (a versioned snapshot, or a file that is
     /// not a JSON object at all) is treated as a legacy sidecar and read strictly.
     /// </summary>
     static bool IsContentCatalog(string full)
@@ -146,7 +146,8 @@ public static class WorldStateCutover
             using var json = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(full));
             return json.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
                    && !json.RootElement.TryGetProperty("schemaVersion", out _)
-                   && !json.RootElement.TryGetProperty("version", out _);
+                   && !json.RootElement.TryGetProperty("version", out _)
+                   && !json.RootElement.TryGetProperty(AtomicJsonFile.PreSchemaVersionKey, out _);
         }
         catch (System.Text.Json.JsonException)
         {
