@@ -551,22 +551,19 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius <c>doAttackHitByPole</c>: up to <c>AtkCountMax - 1</c> extra targets in melee reach,
-    /// skipped entirely while <c>PolearmSingleTarget</c> (Focus Attack) is on the bar.
+    /// [agent 1] Mobius <c>doAttackHitByPole</c>: up to <c>AtkCountMax - 1</c> extra targets in melee reach,
+    /// skipped while <c>PolearmSingleTarget</c> (Focus Attack) is on the bar. Candidates come from the attacker's
+    /// visible set in ascending object id. The caller decides soulshot discharge from these rolls (a splash hit
+    /// counts as hitted, Creature.java:1456-1517 / 1218-1226) and queues them after <c>StartSwing</c>.
     /// </summary>
-    /// <summary>
-    /// Mobius polearm splash: up to <c>AtkCountMax - 1</c> extra targets in reach. Candidates come from the
-    /// attacker's visible set (a splash target must be visible anyway) in ascending object id, and reach uses the
-    /// swing's own <paramref name="ps"/>. This used to walk every entity in the world and rebuild the attacker's full
-    /// stat line per candidate: ~38k stat rebuilds per pole swing at 200 players, the 200-300 ms attack ticks.
-    /// </summary>
-    void QueuePoleSplashHits(ZoneEntity player, ZoneEntity primary, PlayerCombatStats ps, bool soulshot, long due)
+    List<PendingMeleeHit> CollectPoleSplashHits(ZoneEntity player, ZoneEntity primary, PlayerCombatStats ps, bool soulshot, long due)
     {
+        var hits = new List<PendingMeleeHit>();
         if (ps.Weapon != WeaponType.Pole || HasPolearmSingleTarget(player))
-            return;
+            return hits;
         int extra = Math.Max(0, ps.AtkCountMax - 1);
         if (extra <= 0)
-            return;
+            return hits;
         var visible = t_splashCandidates ??= [];
         visible.Clear();
         _aoi.CollectVisible(player.ObjectId, visible);
@@ -596,9 +593,11 @@ public sealed partial class ZoneWorld
                 continue;
             var (damage, flags) = RollPlayerMelee(player, ps, entity, soulshot);
             // Mobius onHitTimer -> sendDamageMessage per splash target, at hit time.
-            QueueMeleeHit(new PendingMeleeHit(player.ObjectId, entity.ObjectId, damage, due, flags, AttackerLine: true));
+            hits.Add(new PendingMeleeHit(player.ObjectId, entity.ObjectId, damage, due, flags, AttackerLine: true));
             queued++;
         }
+
+        return hits;
     }
 
     [ThreadStatic] static List<int>? t_splashCandidates;

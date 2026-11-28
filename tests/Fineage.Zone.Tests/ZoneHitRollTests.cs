@@ -51,4 +51,22 @@ public sealed class ZoneHitRollTests
         var (_, flags) = ZoneCombat.RollMelee(new Scripted(0, 600, 0), 10, 10, 10, 10, 2000, 0);
         Assert.Equal(0, flags);
     }
+
+
+    [Fact]
+    public void Soulshot_is_discharged_only_when_a_hit_of_the_swing_landed()
+    {
+        // Mobius Creature.doAttack 1218-1226: !hitted keeps the charge; any landed hit uncharges.
+        Assert.False(ZoneCombat.ShouldDischargeSoulshot(charged: false, anyHitLanded: true));
+        Assert.False(ZoneCombat.ShouldDischargeSoulshot(charged: true, anyHitLanded: false));
+        Assert.True(ZoneCombat.ShouldDischargeSoulshot(charged: true, anyHitLanded: true));
+        Assert.True(ZoneCombat.HitLanded(0));
+        Assert.True(ZoneCombat.HitLanded(ZoneCombat.HitFlagCrit | ZoneCombat.HitFlagSoulshot));
+        Assert.False(ZoneCombat.HitLanded(ZoneCombat.HitFlagMiss | ZoneCombat.HitFlagSoulshot));
+        // Dual / pole: one landed row spends the charge (doAttackHitByDual 1424-1425, doAttackHitByPole 1516-1517).
+        Assert.True(ZoneCombat.ShouldDischargeSoulshot(true,
+            ZoneCombat.HitLanded(ZoneCombat.HitFlagMiss) || ZoneCombat.HitLanded(0)));
+        Assert.False(ZoneCombat.ShouldDischargeSoulshot(true,
+            ZoneCombat.HitLanded(ZoneCombat.HitFlagMiss) || ZoneCombat.HitLanded(ZoneCombat.HitFlagMiss)));
+    }
 }
