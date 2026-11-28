@@ -35,15 +35,14 @@ public sealed partial class ZoneWorld
             TraceHitDropped(hit, now, "target-gone-or-dead");
             return;
         }
-        // Mobius onHitTimer has no second range gate (the swing already started in range). We still drop the
-        // hit if the target has left the same attack reach used to start the swing — no extra HitRangeTolerance,
-        // which previously let a dagger land from ~120 instead of weapon 40 + collisions.
-        int reach = AttackReachAgainst(attacker, target);
-        if (!ZoneCombat.Within(attacker.X, attacker.Y, target.X, target.Y, reach))
+        // Mobius onHitTimer has no reach gate: the swing started in range and lands even if either side has run
+        // off since (only !isInSurroundingRegion aborts). Dropping it on reach is what made the client show a hit
+        // the server never applied (playtest 2026-11-28: 27 dmg shown, mob HP unchanged, dist 78 > reach 59).
+        if (attacker.InstanceId != target.InstanceId ||
+            !ZoneCombat.Within(attacker.X, attacker.Y, target.X, target.Y, ZoneCombat.SurroundingRegionRange))
         {
-            // The client already showed this swing's damage from the Attack packet; this line is the desync.
-            TraceHitDropped(hit, now, "target-left-reach",
-                ("dist", (int)Math.Sqrt(Math.Pow(attacker.X - (double)target.X, 2) + Math.Pow(attacker.Y - (double)target.Y, 2))), ("reach", reach));
+            TraceHitDropped(hit, now, "target-left-region",
+                ("dist", (int)Math.Sqrt(Math.Pow(attacker.X - (double)target.X, 2) + Math.Pow(attacker.Y - (double)target.Y, 2))));
             return;
         }
         // Mobius onHitTimer -> sendDamageMessage: the attacker's own damage / miss / crit lines at hit time.
