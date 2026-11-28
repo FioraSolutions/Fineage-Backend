@@ -34,29 +34,54 @@ public sealed partial class ZoneWorld
             shieldDef = ps.ShieldDef;
         }
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
-        // Mobius Npc.rechargeShots(physical): chance vs SoulShotRate, then stock--; charged for this swing.
-        bool ss = TryNpcSoulshot(npc);
+        // Mobius doAttack: the swing carries the charge rechargeShots left on the NPC (Attack isChargedShot).
+        bool ss = npc.NpcSoulshotCharged;
         var position = ZoneCombat.PositionOf(npc.X, npc.Y, player.X, player.Y, player.Heading);
-        return ZoneCombat.RollMelee(Rng(_combatRandom, npc), StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, NpcAccuracy(npc), evasion,
+        var roll = ZoneCombat.RollMelee(Rng(_combatRandom, npc), StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, NpcAccuracy(npc), evasion,
             NpcCritPermille(npc), npc.RandomDamage, ss, 0, shieldRate, shieldDef, false,
             ZoneCombat.HitConditionBonus(npc.X, npc.Y, npc.Z, player.X, player.Y, player.Z, player.Heading, IsNight),
             StatMods(npc).Apply(CombatStat.CritDmg, 1d),
             weaponTraitBonus: 1d,
             critDamageAdd: 0,
             proximity: ZoneCombat.ProximityBonus(position));
+        // Mobius Creature.doAttack: "If we didn't miss the hit, discharge the soulshots" — a miss keeps the charge.
+        if (ss && ZoneCombat.HitLanded(roll.Flags))
+            npc.NpcSoulshotCharged = false;
+        return roll;
     }
 
-    /// <summary>Mobius <c>Npc.rechargeShots(true, false)</c>: fire one soulshot if stock and chance allow.</summary>
-    bool TryNpcSoulshot(ZoneEntity npc)
+    /// <summary>
+    /// Mobius <c>Npc.rechargeShots(physical, magic)</c>: per requested kind, roll <c>Rnd.get(100) &gt; chance</c>
+    /// against the stock; a pass spends one shot, shows the glow (2154 / 2061) and sets the charge. A failed or
+    /// empty soulshot roll returns before the spiritshot one, exactly like the Java early <c>return</c>.
+    /// </summary>
+    void NpcRechargeShots(ZoneEntity npc, bool physical, bool magic)
     {
-        if (npc.NpcSoulShotLeft <= 0 || npc.NpcSoulShotChance <= 0)
-            return false;
-        if (Rng(_combatRandom, npc).Next(100) >= npc.NpcSoulShotChance)
-            return false;
-        npc.NpcSoulShotLeft--;
-        FanoutNpcShotGlow(npc, soul: true);
-        return true;
+        if (npc.NpcSoulShotLeft <= 0 && npc.NpcSpiritShotLeft <= 0)
+            return;
+        if (physical)
+        {
+            if (npc.NpcSoulShotLeft == 0 || Rng(_combatRandom, npc).Next(100) > npc.NpcSoulShotChance)
+                return;
+            npc.NpcSoulShotLeft--;
+            FanoutNpcShotGlow(npc, soul: true);
+            npc.NpcSoulshotCharged = true;
+        }
+        if (magic)
+        {
+            if (npc.NpcSpiritShotLeft == 0 || Rng(_combatRandom, npc).Next(100) > npc.NpcSpiritShotChance)
+                return;
+            npc.NpcSpiritShotLeft--;
+            FanoutNpcShotGlow(npc, soul: false);
+            npc.NpcSpiritshotCharged = true;
+        }
     }
+
+    internal void NpcMeleeSwingForTest(ZoneEntity npc, ZoneEntity victim, long now) =>
+        RunStepForTest(() => NpcMeleeSwing(npc, victim, now));
+
+    internal void NpcRechargeShotsForTest(ZoneEntity npc, bool physical, bool magic) =>
+        RunStepForTest(() => NpcRechargeShots(npc, physical, magic));
 
     /// <summary>
     /// One combat cadence on demand (tests): the every-step stages the live loop runs, at the current tick, without

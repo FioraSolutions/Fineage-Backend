@@ -110,7 +110,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 1. ~~Physical-skill crit/evasion stat mods (CRITICAL_DAMAGE, BLOW_RATE, P_SKILL_EVASION)~~ — done.
 2. ~~Night game clock (GameTimeTaskManager) for the −10% dark bonus~~ — done (`ZoneGameTime`, HitConditionBonus night).
 3. ~~magicLvl in skill-combat.json + mcrit stat mods~~ — done (slice 10 follow-up).
-4. ~~NPC soulshots~~ — melee stock+chance (`gen_npc_shots.py`); ~~spiritshots on NPC magic~~ (`TryNpcSpiritshot` in `ZoneWorldNpcSkills`); SS glow / boss materialize still open.
+4. ~~NPC soulshots~~ — melee stock+chance (`gen_npc_shots.py`); ~~spiritshots on NPC magic~~ (`NpcRechargeShots` / `DischargeAndRechargeNpcSkillShots`); SS glow / boss materialize still open.
 5. ~~Weapon vulnerabilities (NPC passive traits)~~ — done (#261).
 6. ~~NPC blow/magic skills on players (#259)~~ — attack via `gen_npc_ai_skills.py`; HEAL/BUFF/DEBUFF/IMMOBILIZE/silence + clan heal + SUICIDE via `gen_npc_ai_support.py`. Sleep/stun/paralyze block move+skills; root blocks move; silence blocks skills. Suicide = HP&lt;30% + skill chance + aura MagicalAttack then self-die. RES N/A on Interlude NPC skillLists.
 7. **Pets / summons** — next large combat feature (matrix #17).
@@ -118,8 +118,8 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 ## Slice — NPC soulshots (Mobius `Npc.rechargeShots`)
 
 - `npcs.json` carries `soulShot` / `soulShotChance` / `spiritShot` / `spiritShotChance` from Mobius `<param name="SoulShot|…">` (~1355 templates).
-- On NPC melee, `TryNpcSoulshot`: if stock &gt; 0 and `Rnd(100) &lt; chance`, decrement stock and double P.Atk for that swing (Attack soulshot flag).
-- Gaps: no MagicSkillUse 2154 glow fan-out; raid boss materialize path does not copy shot stock from template. Spiritshots consume on NPC magic via `TryNpcSpiritshot`.
+- NPC shot cycle (Mobius `Npc.rechargeShots`, `Creature.doAttack` / `onHitTimer` / `onMagicHitTimer`): `NpcRechargeShots` rolls `Rnd(100) > chance` against stock at hit time (hit or miss) and at the end of each NPC skill, setting `NpcSoulshotCharged` / `NpcSpiritshotCharged`; a melee swing uses the charge and spends it only if the hit lands (a miss keeps it); a skill spends its shot kind whether it hits or not.
+- Gaps: no MagicSkillUse 2154 glow fan-out; raid boss materialize path does not copy shot stock from template. Spiritshots charge/discharge via the same cycle.
 
 ## Slice — CRITICAL_DAMAGE / BLOW_RATE / P_SKILL_EVASION + IG night
 
