@@ -62,6 +62,10 @@ public sealed partial class GameData
         public int Spiritshots { get; set; }
         public bool Spiritshot { get; set; }
         public bool BlessedSpiritshot { get; set; }
+        /// <summary>Mobius <c>for_npc</c>: monster weapons and pet gear.</summary>
+        public bool ForNpc { get; set; }
+        /// <summary>Mobius XML comment "A temporary item for Kamex": developer leftovers with test stats.</summary>
+        public bool Temporary { get; set; }
     }
 
     sealed class KitFileDto

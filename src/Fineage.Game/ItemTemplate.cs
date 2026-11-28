@@ -44,7 +44,11 @@ public sealed record ItemTemplate(
     int Spiritshots = 0,
     bool IsSpiritshot = false,
     bool IsBlessedSpiritshot = false,
-    bool QuestItem = false)
+    bool QuestItem = false,
+    /// <summary>Mobius <c>for_npc</c>: only monsters or pets use it (monster weapons, pet gear).</summary>
+    bool ForNpc = false,
+    /// <summary>Mobius "A temporary item for Kamex": a developer leftover with test stats, never obtainable.</summary>
+    bool Temporary = false)
 {
     /// <summary>
     /// Mobius <c>is_questitem</c>: lives in the quest tab, cannot be dropped, traded, sold or stored

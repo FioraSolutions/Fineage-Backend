@@ -30,7 +30,10 @@ public sealed class NpcRegenTests
     static async Task<(NetTestKit Kit, ZoneEntity Mob, NetBridgeRecorder Rec)> SetupAsync()
     {
         var kit = new NetTestKit(Map(), "regen");
-        await kit.EnterAsync();
+        var (_, me) = await kit.EnterAsync();
+        // The starter mystic wears robes that add Max MP; start full so only the mob's own regen can fan out.
+        me.CurHp = me.MaxHp;
+        me.CurMp = me.MaxMp;
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

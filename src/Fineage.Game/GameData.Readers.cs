@@ -92,7 +92,9 @@ public sealed partial class GameData
                 Math.Max(0, row.Spiritshots),
                 row.Spiritshot,
                 row.BlessedSpiritshot,
-                row.Quest));
+                row.Quest,
+                row.ForNpc,
+                row.Temporary));
         }
 
         try
