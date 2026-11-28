@@ -71,7 +71,9 @@ public sealed class FolkCombatGateTests
     [Fact]
     public async Task Hitting_guard_still_aggros_even_when_xml_attackable_is_false()
     {
-        var kit = new NetTestKit(Village(), "folk-gate");
+        // A hit is what hates the attacker (Mobius onHitTimer: EVT_ATTACKED / reduceCurrentHp sit inside !miss), and a
+        // level 80 guard evades a level 1 swing most of the time, so the roll is pinned to land.
+        var kit = new NetTestKit(Village(), "folk-gate", combatRandom: new LandingRolls());
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(GuardId, out var guard));
         Assert.False(guard.Attackable);
@@ -87,5 +89,11 @@ public sealed class FolkCombatGateTests
         Assert.True(
             guard.CurHp < guard.MaxHp || guard.HateList.ContainsKey(player.ObjectId) || guard.AggroTargetId == player.ObjectId,
             "Guard must take damage or hate the attacker (Mobius Attackable), even with XML attackable=false");
+    }
+
+    sealed class LandingRolls : Random
+    {
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
     }
 }

@@ -563,6 +563,7 @@ public sealed partial class ZoneWorld
         player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, target.X, target.Y);
         // Mobius doAttackHitByDual: two independent rolls, each damage / 2. timeToHit is timeAtk/2, then the
         // hits are scheduled at sAtk/2 and sAtk, so timeAtk/4 and timeAtk/2. One Attack packet (the swing).
+        // A bow hit lands at the full timeAtk (doAttackHitByBow HitTask delay sAtk = timeAtk), not timeAtk/2.
         bool dual = ps.Weapon is Fineage.Game.WeaponType.Dual or Fineage.Game.WeaponType.Fist;
         var (damage, flags) = RollPlayerMelee(player, ps, target, soulshot);
         int damage2 = 0;
@@ -596,7 +597,9 @@ public sealed partial class ZoneWorld
         // the HP bar and the hit animation.
         long now = NowUnixMs();
         long atk = PlayerAttackTimeMs(player.ObjectId);
-        long firstHitMs = dual ? atk / 4 : atk / 2;
+        // atk is the swing-to-swing interval (a bow adds its reuse); the hit rows key off timeAtk alone.
+        long timeAtk = ZoneCombat.AttackTimeMs(ps.PAtkSpdPrecise);
+        long firstHitMs = ZoneCombat.FirstHitDelayMs(ps.Weapon, timeAtk);
         // Mobius doAttackHitByPole ORs splash hits into hitted before the discharge (Creature.java:1456-1517,
         // 1218-1226). Collect them first so a splash hit still spends the charge, a total miss does not.
         var splash = CollectPoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
@@ -609,11 +612,11 @@ public sealed partial class ZoneWorld
             player.SoulshotCharged = false;
         ReadOnlySpan<SwingHit> hits = dual
             ? [new SwingHit(damage, flags, firstHitMs, RechargeShots: true, AttackerLine: true),
-               new SwingHit(damage2, flags2, atk / 2, AttackerLine: true)]
+               new SwingHit(damage2, flags2, timeAtk / 2, AttackerLine: true)]
             : [new SwingHit(damage, flags, firstHitMs, RechargeShots: true, AttackerLine: true)];
         StartSwing(player, target, attack, atk, now, "player", hits,
             ("weapon", ps.Weapon.ToString()), ("pAtkSpd", ps.PAtkSpd),
-            ("dmg2", dual ? damage2 : -1), ("flags2", flags2), ("hitDue2", dual ? now + atk / 2 : -1));
+            ("dmg2", dual ? damage2 : -1), ("flags2", flags2), ("hitDue2", dual ? now + timeAtk / 2 : -1));
         if (ps.Weapon == Fineage.Game.WeaponType.Bow)
             ConsumeBowArrow(player);
         player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;

@@ -55,11 +55,13 @@ public sealed partial class ZoneWorld
 
         if (hit.Damage <= 0)
         {
-            // Miss (Attack carried HitFlagMiss): no HP change / StatusUpdate, but the fight and hate still start.
+            // Miss (Attack carried HitFlagMiss): no HP change / StatusUpdate. Mobius onHitTimer on a miss only sends
+            // EVT_EVADED to the target AI (a no-op in CreatureAI/AttackableAI, Creature.java:4842-4848); EVT_ATTACKED,
+            // reduceCurrentHp and so hate sit inside `if (!miss && damage > 0)` (Creature.java:4886, 4955-4959). So a
+            // miss starts the attacker's stance (doAttack) and, against a player, that player's auto-attack stance
+            // (onHitTimer clientStartAutoAttack), but never puts hate on an NPC. An aggressive mob still aggros by range.
             attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-            if (target.Kind == ZoneEntityKind.Npc && target.Summon == null)
-                AddHate(target, attacker);
             return;
         }
 
