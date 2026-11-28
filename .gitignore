@@ -4,6 +4,7 @@ obj/
 # The game catalogs are tracked JSON (not Mobius XML).
 data/*
 !data/items.json
+!data/item-stat-client-authority.json
 !data/pledge-skills.json
 !data/clan-halls.json
 !data/castles.json
