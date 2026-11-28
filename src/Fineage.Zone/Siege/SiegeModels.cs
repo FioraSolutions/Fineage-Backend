@@ -34,6 +34,18 @@ public sealed class CastleSiege
     public bool ScheduleAccepted { get; internal set; }
     public bool InProgress { get; internal set; }
     public long EndsUnixMs { get; internal set; }
+
+    /// <summary>
+    /// Mobius <c>Castle._isFirstMidVictory</c>: false when the siege starts, true from the first mid victory (an
+    /// attacking clan takes the castle while the siege keeps running) until the siege ends. Attackers are temporary
+    /// allies only while it is false; afterwards they may fight each other.
+    /// <para>
+    /// Mobius keeps this in memory only — it is not saved to the database, so a zone restart mid-siege starts the
+    /// flag at false again exactly like <c>Siege.loadSiegeClan</c>. It is deliberately not part of
+    /// <see cref="CastleSave"/> for the same reason.
+    /// </para>
+    /// </summary>
+    public bool FirstMidVictory { get; internal set; }
     /// <summary>Mobius <c>castle.treasury</c>: shop / gatekeeper tax and the lord's deposits.</summary>
     public long Treasury { get; internal set; }
     /// <summary>Mobius <c>castle_doorupgrade</c>: door id → HP ratio (2 / 3 / 5). Reset when the castle changes hands.</summary>

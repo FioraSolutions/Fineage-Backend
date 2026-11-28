@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Protocol;
 
 namespace Fineage.Zone.World;
 
@@ -239,8 +240,15 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// L2J <c>isAutoAttackable</c> between two players: hostile without Ctrl when the target is flagged or has karma,
-    /// or when both stand in a PVP zone — never a party mate.
+    /// L2J <c>isAutoAttackable</c> between two players, in the pinned Mobius CT_0 order
+    /// (<c>Player.java:8344-8470</c>): duel, party, then — for two different clans of a running siege — the siege
+    /// sides, then mutual war, then the arena-only PVP pair, then same clan / same alliance, then the siege PVP
+    /// zone, and finally the PvP flag / karma fallback.
+    /// <para>
+    /// The siege branch is the reason a plain click on a siege ally only selects it: same-side defenders are never
+    /// auto-attackable, and two attackers only after the castle's first mid victory. A Ctrl attack on such an ally is
+    /// answered by <see cref="SiegeFriendRefused"/> with SysMsg 2158.
+    /// </para>
     /// </summary>
     bool PlayerAutoAttackable(ZoneEntity attacker, ZoneEntity target)
     {
@@ -249,14 +257,59 @@ public sealed partial class ZoneWorld
         // Mobius Player.isAutoAttackable: the other side of a running duel is hostile without Ctrl.
         if (DuelFoes(attacker, target))
             return true;
+        // Party checks run before the Olympiad and every clan/siege rule. NOTE: Mobius also runs them before the
+        // arena and siege bits, so a party mate is never auto-attackable even in a siege.
         if (SameParty(attacker.ObjectId, target.ObjectId))
             return false;
-        // Mobius Player.isAutoAttackable: members of clans at mutual war are hostile without Ctrl.
-        if (AtMutualWar(attacker, target))
+        int attackerClan = attacker.ClanId;
+        int targetClan = target.ClanId;
+        if (attackerClan > 0 && targetClan > 0 && attackerClan != targetClan)
+        {
+            if (SiegeSideAutoAttackable(attacker, target) is { } siegeSide)
+                return siegeSide;
+            if (AtMutualWar(attacker, target))
+                return true;
+        }
+        // Mobius: an arena (PVP zone but not a siege) makes clan mates hostile unless they are in the same party.
+        if (InArenaOnly(attacker) && InArenaOnly(target))
+            return true;
+        if (attackerClan > 0 && attackerClan == targetClan)
+            return false;
+        int targetAlly = targetClan > 0 ? AllyOfClan(targetClan) : 0;
+        if (targetAlly != 0 && targetAlly == AllyOfClan(attackerClan))
+            return false;
+        // Mobius: both inside a siege PVP zone and different sides → hostile without Ctrl.
+        if (InActiveSiegePvp(attacker.X, attacker.Y, attacker.Z) && InActiveSiegePvp(target.X, target.Y, target.Z))
             return true;
         if (target.PvpFlagged || target.Karma > 0)
             return true;
         return target.InstanceId != 0 || (InPvpArea(attacker) && InPvpArea(target));
+    }
+
+    /// <summary>
+    /// Mobius <c>Player.isAutoAttackable</c> siege pair. Returns null when the two clans are not both registered on
+    /// the running siege that covers the target, so the caller falls through to the war rule.
+    /// </summary>
+    bool? SiegeSideAutoAttackable(ZoneEntity attacker, ZoneEntity target)
+    {
+        // Mobius: SiegeManager.getSiege(getX(), getY(), getZ()) — the running siege at the target's own position.
+        int positionCastle = ActiveSiegeCastle(target.X, target.Y, target.Z);
+        if (positionCastle <= 0)
+            return null;
+        int attackerSide = SiegeSide(attacker.ClanId, positionCastle);
+        int targetSide = SiegeSide(target.ClanId, positionCastle);
+        if (attackerSide == 0 || targetSide == 0)
+            return null;
+        if (attackerSide == SiegeProtocol.StateDefender && targetSide == SiegeProtocol.StateDefender)
+            return false;
+        if (attackerSide == SiegeProtocol.StateAttacker && targetSide == SiegeProtocol.StateAttacker)
+        {
+            // Mobius reads the mid-victory flag from CastleManager.getCastleById(_siegeSide) — the target's registration.
+            int sideCastle = RegisteredSiegeSide(target.ClanId);
+            var castle = sideCastle > 0 ? _siege.ReadBoard.Find(sideCastle) : null;
+            return castle != null && castle.FirstMidVictory;
+        }
+        return null;
     }
 
     /// <summary>

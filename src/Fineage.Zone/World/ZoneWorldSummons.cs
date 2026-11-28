@@ -789,6 +789,10 @@ public sealed partial class ZoneWorld
             return false;
         if (HostilePlayableRefused(session, owner, victim, badSkill: false))
             return false;
+        // Mobius Summon.doAttack goes through Creature.doAttack, which judges getActingPlayer().isSiegeFriend(target):
+        // a summon cannot hit a siege ally its owner could not hit either.
+        if (SiegeFriendRefused(session, owner, victim))
+            return false;
         if (PeacePlayableRefused(session, owner, victim, notify: true))
             return false;
         return true;

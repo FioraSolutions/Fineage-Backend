@@ -32,6 +32,20 @@ public sealed class SiegeActor(SiegeBoard board) : GlobalActor<SiegeTransition>(
         }
     }
 
+    /// <summary>
+    /// The board for a read from a region body. The board mutates only on the scheduler thread and at the stage
+    /// barrier, so a body reading it sees a stable snapshot: combat asks "is this point inside a running siege,
+    /// which side is this clan on" every swing from the auto-attack region stage.
+    /// </summary>
+    public SiegeBoard ReadBoard
+    {
+        get
+        {
+            RequireActorThread(readOnly: true);
+            return _board;
+        }
+    }
+
     protected override void OnStep(long nowUnixMs, List<SiegeTransition> effects)
     {
         foreach (var castle in _board.Castles)

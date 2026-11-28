@@ -26,6 +26,8 @@ public sealed partial class SiegeBoard
     void Finish(CastleSiege castle, long nowUnixMs)
     {
         castle.Registrations.Clear();
+        // Mobius Siege.endSiege: _castle.setFirstMidVictory(false). A new siege always starts pre-mid.
+        castle.FirstMidVictory = false;
         ScheduleOne(castle, nowUnixMs);
         Refresh(nowUnixMs);
     }
