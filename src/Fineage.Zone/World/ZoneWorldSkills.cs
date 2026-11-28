@@ -127,15 +127,9 @@ public sealed partial class ZoneWorld
                 }
                 return LearnPledgeSkill(session, player, skillId, level);
             }
-            if (skillType == AcquireSkillTypeTransfer)
-            {
-                if (informing)
-                {
-                    PublishTransferSkillInfo(session, player, skillId, level);
-                    return null;
-                }
-                return LearnTransferSkill(session, player, skillId, level);
-            }
+            // Mobius CT0 AcquireSkillType has USUAL / FISHING / PLEDGE only (no transfer skills in Interlude).
+            if (skillType != AcquireSkillTypeUsual)
+                return "bad_request";
             if (informing)
             {
                 PublishAcquireSkillInfo(session, player, skillId, level, skillType);

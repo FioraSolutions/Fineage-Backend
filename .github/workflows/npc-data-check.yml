@@ -13,7 +13,6 @@ on:
       - 'tools/import_skill_combat.py'
       - 'tools/mobius_pin.py'
       - 'scripts/sync_skill_defs_from_mobius.py'
-      - 'scripts/gen_transfer_skill_trees.py'
       - 'docs/data/skill-combat-ct0.md'
       - 'tools/import_npc_templates.py'
       - 'tools/regen_npcs.py'
