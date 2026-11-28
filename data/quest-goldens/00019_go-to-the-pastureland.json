@@ -1,0 +1,134 @@
+{
+ "questId": 19,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 19
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31302,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "19": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 19
+   },
+   "page": "31302-00.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31302,
+   "event": "31302-01",
+   "expect": {
+    "items": {
+     "7547": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "19": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 19
+   },
+   "page": "31302-01.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31537,
+   "expect": {
+    "items": {
+     "7547": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "19": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 19
+   },
+   "page": "31537-00.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31537,
+   "event": "019_finish",
+   "expect": {
+    "items": {},
+    "adena": 30000,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "19": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 19
+   },
+   "page": "31537-01.htm"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 30000,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "19": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 19
+ },
+ "variant": "human-fighter",
+ "script": "Q00019_GoToThePastureland",
+ "questItems": [
+  7547
+ ],
+ "startNpcs": [
+  31302
+ ],
+ "talkNpcs": [
+  31302,
+  31537
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "go-to-the-pastureland"
+}

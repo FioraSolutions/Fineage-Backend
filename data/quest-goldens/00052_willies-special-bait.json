@@ -1,0 +1,160 @@
+{
+ "questId": 52,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 52
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31574,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "52": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 52
+   },
+   "page": "31574-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31574,
+   "event": "31574-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "52": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 52
+   },
+   "page": "31574-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20573,
+   "expect": {
+    "items": {
+     "7623": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "52": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 52
+   },
+   "repeat": 100
+  },
+  {
+   "kind": "talk",
+   "npcId": 31574,
+   "expect": {
+    "items": {
+     "7623": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "52": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 52
+   },
+   "page": "31574-04.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31574,
+   "event": "31574-07",
+   "expect": {
+    "items": {
+     "7612": 4
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "52": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 52
+   },
+   "page": "31574-06.htm"
+  }
+ ],
+ "final": {
+  "items": {
+   "7612": 4
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "52": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 52
+ },
+ "variant": "human-fighter",
+ "script": "Q00052_WilliesSpecialBait",
+ "questItems": [
+  7623
+ ],
+ "startNpcs": [
+  31574
+ ],
+ "talkNpcs": [
+  31574
+ ],
+ "killNpcs": [
+  20573
+ ],
+ "firstTalkNpcs": [],
+ "slug": "willies-special-bait"
+}

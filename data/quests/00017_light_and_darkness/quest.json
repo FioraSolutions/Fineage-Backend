@@ -11,21 +11,20 @@
       "npcId": 31517,
       "hook": "talk",
       "when": "absent",
-      "maxLevel": 60,
       "htmlFile": "31517-talk-000.htm"
-    },
-    {
-      "npcId": 31517,
-      "hook": "talk",
-      "when": "absent",
-      "minLevel": 61,
-      "htmlFile": "31517-talk-001.htm"
     },
     {
       "npcId": 31517,
       "hook": "event",
       "when": "absent",
-      "event": "31517-04",
+      "event": "31517-01",
+      "htmlFile": "31517-event-31517-01-001.htm"
+    },
+    {
+      "npcId": 31517,
+      "hook": "event",
+      "when": "absent",
+      "event": "31517-02",
       "minLevel": 61,
       "ops": [
         {
@@ -44,7 +43,7 @@
           "cond": 1
         }
       ],
-      "htmlFile": "31517-event-31517-04-002.htm"
+      "htmlFile": "31517-event-31517-02-002.htm"
     },
     {
       "npcId": 31517,
@@ -54,8 +53,8 @@
       "ops": [
         {
           "op": "give_exp_sp",
-          "exp": 105527,
-          "sp": 0
+          "exp": 697040,
+          "sp": 54887
         },
         {
           "op": "complete"
@@ -67,41 +66,51 @@
       "npcId": 31517,
       "hook": "talk",
       "when": "started",
-      "hasItem": 7168,
-      "htmlFile": "31517-talk-004.htm"
+      "cond": 1,
+      "maxCond": 4,
+      "lacksItems": [
+        7168
+      ],
+      "htmlFile": "31517-talk-c1-004.htm"
     },
     {
       "npcId": 31517,
       "hook": "talk",
       "when": "started",
-      "lacksItems": [
-        7168
-      ],
-      "ops": [
-        {
-          "op": "exit"
-        }
-      ],
-      "htmlFile": "31517-talk-005.htm"
+      "cond": 1,
+      "maxCond": 4,
+      "hasItem": 7168,
+      "htmlFile": "31517-talk-c1-005.htm"
     },
     {
       "npcId": 31508,
       "hook": "talk",
       "when": "started",
       "cond": 1,
+      "hasItem": 7168,
       "htmlFile": "31508-talk-c1-006.htm"
     },
     {
       "npcId": 31508,
       "hook": "talk",
       "when": "started",
+      "cond": 1,
+      "lacksItems": [
+        7168
+      ],
+      "htmlFile": "31508-talk-c1-007.htm"
+    },
+    {
+      "npcId": 31508,
+      "hook": "talk",
+      "when": "started",
       "minCond": 2,
-      "htmlFile": "31508-talk-007.htm"
+      "htmlFile": "31508-talk-008.htm"
     },
     {
       "npcId": 31508,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31508-02",
       "cond": 1,
       "hasItem": 7168,
@@ -116,17 +125,6 @@
           "cond": 2
         }
       ],
-      "htmlFile": "31508-event-31508-02-c1-008.htm"
-    },
-    {
-      "npcId": 31508,
-      "hook": "event",
-      "when": "started",
-      "event": "31508-02",
-      "cond": 1,
-      "lacksItems": [
-        7168
-      ],
       "htmlFile": "31508-event-31508-02-c1-009.htm"
     },
     {
@@ -134,19 +132,30 @@
       "hook": "talk",
       "when": "started",
       "cond": 2,
+      "hasItem": 7168,
       "htmlFile": "31509-talk-c2-010.htm"
     },
     {
       "npcId": 31509,
       "hook": "talk",
       "when": "started",
+      "cond": 2,
+      "lacksItems": [
+        7168
+      ],
+      "htmlFile": "31509-talk-c2-011.htm"
+    },
+    {
+      "npcId": 31509,
+      "hook": "talk",
+      "when": "started",
       "minCond": 3,
-      "htmlFile": "31509-talk-011.htm"
+      "htmlFile": "31509-talk-012.htm"
     },
     {
       "npcId": 31509,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31509-02",
       "cond": 2,
       "hasItem": 7168,
@@ -161,17 +170,6 @@
           "cond": 3
         }
       ],
-      "htmlFile": "31509-event-31509-02-c2-012.htm"
-    },
-    {
-      "npcId": 31509,
-      "hook": "event",
-      "when": "started",
-      "event": "31509-02",
-      "cond": 2,
-      "lacksItems": [
-        7168
-      ],
       "htmlFile": "31509-event-31509-02-c2-013.htm"
     },
     {
@@ -179,19 +177,30 @@
       "hook": "talk",
       "when": "started",
       "cond": 3,
+      "hasItem": 7168,
       "htmlFile": "31510-talk-c3-014.htm"
     },
     {
       "npcId": 31510,
       "hook": "talk",
       "when": "started",
+      "cond": 3,
+      "lacksItems": [
+        7168
+      ],
+      "htmlFile": "31510-talk-c3-015.htm"
+    },
+    {
+      "npcId": 31510,
+      "hook": "talk",
+      "when": "started",
       "minCond": 4,
-      "htmlFile": "31510-talk-015.htm"
+      "htmlFile": "31510-talk-016.htm"
     },
     {
       "npcId": 31510,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31510-02",
       "cond": 3,
       "hasItem": 7168,
@@ -206,17 +215,6 @@
           "cond": 4
         }
       ],
-      "htmlFile": "31510-event-31510-02-c3-016.htm"
-    },
-    {
-      "npcId": 31510,
-      "hook": "event",
-      "when": "started",
-      "event": "31510-02",
-      "cond": 3,
-      "lacksItems": [
-        7168
-      ],
       "htmlFile": "31510-event-31510-02-c3-017.htm"
     },
     {
@@ -224,19 +222,30 @@
       "hook": "talk",
       "when": "started",
       "cond": 4,
+      "hasItem": 7168,
       "htmlFile": "31511-talk-c4-018.htm"
     },
     {
       "npcId": 31511,
       "hook": "talk",
       "when": "started",
+      "cond": 4,
+      "lacksItems": [
+        7168
+      ],
+      "htmlFile": "31511-talk-c4-019.htm"
+    },
+    {
+      "npcId": 31511,
+      "hook": "talk",
+      "when": "started",
       "minCond": 5,
-      "htmlFile": "31511-talk-019.htm"
+      "htmlFile": "31511-talk-020.htm"
     },
     {
       "npcId": 31511,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31511-02",
       "cond": 4,
       "hasItem": 7168,
@@ -250,17 +259,6 @@
           "op": "set_cond",
           "cond": 5
         }
-      ],
-      "htmlFile": "31511-event-31511-02-c4-020.htm"
-    },
-    {
-      "npcId": 31511,
-      "hook": "event",
-      "when": "started",
-      "event": "31511-02",
-      "cond": 4,
-      "lacksItems": [
-        7168
       ],
       "htmlFile": "31511-event-31511-02-c4-021.htm"
     }

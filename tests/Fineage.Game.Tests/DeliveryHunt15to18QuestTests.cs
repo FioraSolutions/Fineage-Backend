@@ -78,7 +78,9 @@ public sealed class DeliveryHunt15to18QuestTests
         var me = Any(15);
         Assert.True(m.AdvEvent(j, bag, Q, Carlon, "30350-04", me).Ok);
         Assert.True(m.AdvEvent(j, bag, Q, Haprock, "30255-04", me).Ok);
-        Assert.Equal(3000, bag.CountOf(57));
+        // Mobius Q00167_DwarvenKinship onAdvEvent "30255-04.html": Haprock pays giveAdena(player, 15000, true) and
+        // exits; nothing in that case block pays 3000. The test expected 3000, which no script line gives.
+        Assert.Equal(15000, bag.CountOf(57));
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
 

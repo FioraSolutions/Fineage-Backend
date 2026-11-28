@@ -1,0 +1,214 @@
+{
+ "questId": 152,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 152
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30035,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "152": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 152
+   },
+   "page": "30035-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30035,
+   "event": "30035-03",
+   "expect": {
+    "items": {
+     "1008": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "152": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 152
+   },
+   "page": "30035-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30283,
+   "expect": {
+    "items": {
+     "1008": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "152": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 152
+   },
+   "page": "30283-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30283,
+   "event": "30283-02",
+   "expect": {
+    "items": {
+     "1009": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "152": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 152
+   },
+   "page": "30283-02.html"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20016,
+   "expect": {
+    "items": {
+     "1009": 1,
+     "1010": 5
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "152": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 152
+   },
+   "repeat": 5
+  },
+  {
+   "kind": "talk",
+   "npcId": 30283,
+   "expect": {
+    "items": {
+     "1009": 1,
+     "1011": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "152": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 152
+   },
+   "page": "30283-04.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30035,
+   "expect": {
+    "items": {
+     "23": 1
+    },
+    "adena": 0,
+    "exp": 5000,
+    "sp": 0,
+    "rows": {
+     "152": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 152
+   },
+   "page": "30035-05.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "23": 1
+  },
+  "adena": 0,
+  "exp": 5000,
+  "sp": 0,
+  "rows": {
+   "152": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 152
+ },
+ "variant": "human-fighter",
+ "script": "Q00152_ShardsOfGolem",
+ "questItems": [
+  1008,
+  1009,
+  1010,
+  1011
+ ],
+ "startNpcs": [
+  30035
+ ],
+ "talkNpcs": [
+  30035,
+  30283
+ ],
+ "killNpcs": [
+  20016
+ ],
+ "firstTalkNpcs": [],
+ "slug": "shards-of-golem"
+}

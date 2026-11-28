@@ -27,7 +27,10 @@ public sealed class CalcHunt12to20QuestTests
         m.OnKill(j, bag, 20025, me);
         Assert.Equal(1, bag.CountOf(Perfect));
         Assert.Equal(2, j.Find(Q)!.Cond);
-        Assert.True(bag.CountOf(Cracked) >= 1);
+        // Mobius Q00169_OffspringOfNightmares onKill: `if (getRandom(10) > 7 && !hasQuestItems(PERFECT_SKULL))
+        // giveItems(PERFECT_SKULL)` … `else if (getRandom(10) > 4) giveItems(CRACKED_SKULL)`. The branches are
+        // exclusive, so a kill that yields the perfect skull never also yields a cracked one.
+        Assert.Equal(0, bag.CountOf(Cracked));
         var done = m.AdvEvent(j, bag, Q, Vlasty, "30145-07", me);
         Assert.True(done.Ok);
         Assert.Equal(17475, done.Exp);

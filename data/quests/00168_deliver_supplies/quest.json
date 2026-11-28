@@ -178,7 +178,6 @@
       "cond": 3,
       "hasItem": 1155,
       "hasItems": [
-        1156,
         1157
       ],
       "ops": [
@@ -206,7 +205,6 @@
       "cond": 3,
       "hasItem": 1156,
       "hasItems": [
-        1155,
         1157
       ],
       "ops": [

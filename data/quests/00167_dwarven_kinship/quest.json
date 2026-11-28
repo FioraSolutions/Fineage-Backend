@@ -110,13 +110,8 @@
       "hasItem": 1076,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1076,
-          "count": 1
-        },
-        {
           "op": "give_adena",
-          "count": 3000
+          "count": 15000
         },
         {
           "op": "complete"

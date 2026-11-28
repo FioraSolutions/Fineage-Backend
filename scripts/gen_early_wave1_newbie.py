@@ -111,10 +111,17 @@ def q002():
           races=[0, 1], minLevel=2, ops=START + [give(L1), cond(1)]),
         d(ARUJIEN, "event", "30223-08.htm", when="started", event="30223-08", cond=3,
           hasItem=L3, ops=[take(L3), give(POETRY), cond(4)]),
-        d(ARUJIEN, "event", "30223-09.htm", when="started", event="30223-09", cond=4, hasItem=POETRY,
+        # Mobius Q00002 onAdvEvent "30223-09.html": no cond and no item gate at all — the player who chose "tell him
+        # to forget Greenis" on the cond-3 page is paid 450 + 1850 adena, 4254 exp / 335 SP, and the quest ends.
+        # The port required cond 4 and the poetry book here, so the page was unreachable (the book only exists on
+        # the other branch of the same page). It is clicked from the cond-3 greeting, so the row exists and is
+        # STARTED: no cond gate of its own, but the phase must still be the started one.
+        d(ARUJIEN, "event", "30223-09.htm", when="started", event="30223-09",
           ops=[{"op": "give_adena", "count": 450}, {"op": "complete"},
                {"op": "give_exp_sp", "exp": 4254, "sp": 335}, {"op": "give_adena", "count": 1850}]),
-        d(ARUJIEN, "event", "30223-03.htm", when="started", event="30223-03"),
+        # Mobius Q00002 case "30223-03.html": an echo page that changes nothing (``break`` with no ops), reached from
+        # the greeting page while the row is still Mobius CREATED — which this engine models as "no row".
+        d(ARUJIEN, "event", "30223-03.htm", when="absent", event="30223-03"),
         d(ARUJIEN, "talk", "30223-05.htm", cond=1),
         d(ARUJIEN, "talk", "30223-06.htm", cond=2),
         d(ARUJIEN, "talk", "30223-07.htm", cond=3),
@@ -356,16 +363,21 @@ def q009():
     PETUKAI, TANAPI, TAMIL = 30583, 30571, 30576
     SOE, MARK = 7559, 7570
     dialogs = [
+        # Mobius Q00009 onTalk PETUKAI (CREATED): level and race choose the page; the page an orc clicks to accept is
+        # 30583-04.htm (onAdvEvent), which is also the only bypass that starts the quest. The port invented
+        # "30583-01a" for that bypass and left the real page unreachable. The refusal texts are the Mobius files
+        # (30583-02.html / 30583-03.html), loaded through the same loader so their real names land on disk.
         d(PETUKAI, "talk", "30583-01.htm", when="absent", races=[3], minLevel=3),
-        d(PETUKAI, "talk", "30583-01.htm", when="absent", races=[0, 1, 2, 4], minLevel=3),
-        d(PETUKAI, "talk", "30583-01a.htm", when="absent", races=[0, 1, 2, 4]),
-        d(PETUKAI, "event", "30583-01a.htm", when="absent", event="30583-01a", races=[3], minLevel=3, ops=START + [cond(1)]),
-        d(PETUKAI, "talk", "30583-00.htm", cond=1),
-        d(TANAPI, "event", "30571-01a.htm", when="started", event="30571-01a", cond=1, ops=[cond(2)]),
-        d(TAMIL, "event", "30576-01.htm", when="started", event="30576-01", cond=2,
+        d(PETUKAI, "talk", "30583-02.html", when="absent", races=[0, 1, 2, 4], minLevel=3),
+        d(PETUKAI, "talk", "30583-03.html", when="absent", maxLevel=2),
+        d(PETUKAI, "event", "30583-04.htm", when="absent", event="30583-04", races=[3], minLevel=3,
+          ops=START + [cond(1)]),
+        d(PETUKAI, "talk", "30583-05.htm", cond=1),
+        d(TANAPI, "event", "30571-02.htm", when="absent", event="30571-02", cond=1, ops=[cond(2)]),
+        d(TAMIL, "event", "30576-02.htm", when="absent", event="30576-02", cond=2,
           ops=[give(MARK), give(SOE), {"op": "complete"}]),
         d(TANAPI, "talk", "30571-01.htm", cond=1),
-        d(TANAPI, "talk", "30571-00.htm", cond=2),
+        d(TANAPI, "talk", "30571-01.htm", cond=2),
         d(TAMIL, "talk", "30576-01.htm", cond=2),
     ]
     return {
@@ -442,7 +454,9 @@ def q153():
           ops=START + [give(DL), give(BOX), give(CLOTH), give(POT), cond(1)]),
         d(ARNOLD, "talk", "30041-03.htm", cond=1),
         d(ARNOLD, "talk", "30041-04.htm", cond=2, hasItems=[DL, RJ, RS, RR],
-          ops=[take(DL), take(RJ), take(RS), take(RR), give(RING, 2), give(SS, 3),
+          # Mobius Q00153 onTalk (State.STARTED / isCond(2)): four receipts out, two rings and 600 exp in.
+          # The soulshots come from Silvia's hand-in only; Arnold paying them too was a porting slip.
+          ops=[take(DL), take(RJ), take(RS), take(RR), give(RING, 2),
                {"op": "give_exp_sp", "exp": 600, "sp": 0}, {"op": "complete"}]),
     ]
     dialogs.extend(_q153_deliver(d, JACKSON, BOX, RJ, "30002-01.htm", "30002-02.htm"))
@@ -544,9 +558,14 @@ def q168():
         d(HARANT, "talk", "30360-01.htm", cond=1, hasItem=JLETTER,
           ops=[take(JLETTER), give(B1), give(B2), give(B3), cond(2)]),
         d(HARANT, "talk", "30360-02.htm", cond=2),
-        d(ROSELYN, "talk", "30355-01.htm", cond=3, hasItem=B2, hasItems=[B3, SWORD],
+        # Mobius Q00168 onTalk ROSELYN/KRISTIN: ``if (isCond(3) && hasQuestItems(player, SENTRIES.get(npc)))`` —
+        # each sentry wants only its *own* blade (ROSELYN B2, KRISTIN B3). Handing in the blade gives one
+        # OLD_BRONZE_SWORD, and cond 4 is set once the player holds two of them, so the second visit is the row
+        # that already holds a sword. The pack used to demand the *other* sentry's blade here as well, which no
+        # real player state can satisfy at that point.
+        d(ROSELYN, "talk", "30355-01.htm", cond=3, hasItem=B2, hasItems=[SWORD],
           ops=[take(B2), give(SWORD), cond(4)]),
-        d(KRISTIN, "talk", "30357-01.htm", cond=3, hasItem=B3, hasItems=[B2, SWORD],
+        d(KRISTIN, "talk", "30357-01.htm", cond=3, hasItem=B3, hasItems=[SWORD],
           ops=[take(B3), give(SWORD), cond(4)]),
         d(ROSELYN, "talk", "30355-01.htm", cond=3, hasItem=B2, lacksItems=[SWORD],
           ops=[take(B2), give(SWORD)]),

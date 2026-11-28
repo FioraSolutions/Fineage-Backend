@@ -1,0 +1,189 @@
+{
+ "questId": 3,
+ "draws": "always",
+ "player": {
+  "race": "DARK_ELF",
+  "level": 78,
+  "classId": 31
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 3
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30141,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "3": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 3
+   },
+   "page": "30141-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30141,
+   "event": "30141-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "3": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 3
+   },
+   "page": "30141-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20031,
+   "expect": {
+    "items": {
+     "1081": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "3": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 3
+   }
+  },
+  {
+   "kind": "kill",
+   "npcId": 20041,
+   "expect": {
+    "items": {
+     "1081": 1,
+     "1082": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "3": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 3
+   }
+  },
+  {
+   "kind": "kill",
+   "npcId": 20048,
+   "expect": {
+    "items": {
+     "1081": 1,
+     "1082": 1,
+     "1083": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "3": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 3
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30141,
+   "expect": {
+    "items": {
+     "956": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "3": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 3
+   },
+   "page": "30141-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "956": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "3": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 3
+ },
+ "variant": "dark-elf-fighter",
+ "script": "Q00003_WillTheSealBeBroken",
+ "questItems": [
+  1081,
+  1082,
+  1083
+ ],
+ "startNpcs": [
+  30141
+ ],
+ "talkNpcs": [
+  30141
+ ],
+ "killNpcs": [
+  20031,
+  20041,
+  20046,
+  20048,
+  20052,
+  20057
+ ],
+ "firstTalkNpcs": [],
+ "slug": "will-the-seal-be-broken"
+}

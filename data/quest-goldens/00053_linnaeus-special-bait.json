@@ -1,0 +1,160 @@
+{
+ "questId": 53,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 53
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31577,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "53": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 53
+   },
+   "page": "31577-0.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31577,
+   "event": "31577-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "53": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 53
+   },
+   "page": "31577-1.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20670,
+   "expect": {
+    "items": {
+     "7624": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "53": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 53
+   },
+   "repeat": 100
+  },
+  {
+   "kind": "talk",
+   "npcId": 31577,
+   "expect": {
+    "items": {
+     "7624": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "53": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 53
+   },
+   "page": "31577-2.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31577,
+   "event": "31577-07",
+   "expect": {
+    "items": {
+     "7613": 4
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "53": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 53
+   },
+   "page": "31577-3.htm"
+  }
+ ],
+ "final": {
+  "items": {
+   "7613": 4
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "53": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 53
+ },
+ "variant": "human-fighter",
+ "script": "Q00053_LinnaeusSpecialBait",
+ "questItems": [
+  7624
+ ],
+ "startNpcs": [
+  31577
+ ],
+ "talkNpcs": [
+  31577
+ ],
+ "killNpcs": [
+  20670
+ ],
+ "firstTalkNpcs": [],
+ "slug": "linnaeus-special-bait"
+}

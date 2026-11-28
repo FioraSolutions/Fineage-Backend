@@ -90,6 +90,13 @@ public sealed partial class QuestCatalog
         public bool? InRiftPeace { get; set; }
         public bool? InRift { get; set; }
         public int MaxStarted { get; set; }
+        /// <summary>
+        /// Mobius <c>player.getQuestState(OtherQuest.class.getSimpleName())</c> gate: the other quest's row in the
+        /// journal must be in this phase ("started" / "completed" / "present"). Null = no cross-quest gate.
+        /// </summary>
+        public int? RequiresQuest { get; set; }
+        /// <summary>Required phase of <see cref="RequiresQuest"/>: <c>started</c> or <c>completed</c>.</summary>
+        public string? RequiresQuestPhase { get; set; }
     }
 
     sealed class ScheduledSayDto
@@ -112,6 +119,8 @@ public sealed partial class QuestCatalog
         public double? Chance { get; set; }
         public int? Limit { get; set; }
         public int? CondAtLimit { get; set; }
+        /// <summary><c>drop_item</c>: the item of the drop whose <c>else</c> branch this one is (Mobius <c>else if</c> chain).</summary>
+        public int? ElseOf { get; set; }
         public int? RewardItemId { get; set; }
         public int? Per { get; set; }
         public int? BonusMin { get; set; }

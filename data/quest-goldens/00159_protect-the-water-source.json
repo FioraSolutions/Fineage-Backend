@@ -1,0 +1,274 @@
+{
+ "questId": 159,
+ "draws": "always",
+ "player": {
+  "race": "ELF",
+  "level": 78,
+  "classId": 18
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 159
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30154,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 159
+   },
+   "page": "30154-03.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30154,
+   "event": "30154-04",
+   "expect": {
+    "items": {
+     "1071": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 159
+   },
+   "page": "30154-04.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 27017,
+   "expect": {
+    "items": {
+     "1035": 1,
+     "1071": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 159
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30154,
+   "expect": {
+    "items": {
+     "1072": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 159
+   },
+   "page": "30154-06.html"
+  },
+  {
+   "kind": "kill",
+   "npcId": 27017,
+   "expect": {
+    "items": {
+     "1035": 1,
+     "1072": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 159
+   }
+  },
+  {
+   "kind": "kill",
+   "npcId": 27017,
+   "expect": {
+    "items": {
+     "1035": 2,
+     "1072": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 159
+   }
+  },
+  {
+   "kind": "kill",
+   "npcId": 27017,
+   "expect": {
+    "items": {
+     "1035": 3,
+     "1072": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 159
+   }
+  },
+  {
+   "kind": "kill",
+   "npcId": 27017,
+   "expect": {
+    "items": {
+     "1035": 4,
+     "1072": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 159
+   }
+  },
+  {
+   "kind": "kill",
+   "npcId": 27017,
+   "expect": {
+    "items": {
+     "1035": 5,
+     "1072": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 159
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30154,
+   "expect": {
+    "items": {},
+    "adena": 18250,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "159": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 159
+   },
+   "page": "30154-08.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 18250,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "159": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 159
+ },
+ "variant": "elf-fighter",
+ "script": "Q00159_ProtectTheWaterSource",
+ "questItems": [
+  1035,
+  1071,
+  1072
+ ],
+ "startNpcs": [
+  30154
+ ],
+ "talkNpcs": [
+  30154
+ ],
+ "killNpcs": [
+  27017
+ ],
+ "firstTalkNpcs": [],
+ "slug": "protect-the-water-source"
+}

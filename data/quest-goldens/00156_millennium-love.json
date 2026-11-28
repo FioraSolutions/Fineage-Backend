@@ -1,0 +1,175 @@
+{
+ "questId": 156,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 156
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30368,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "156": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 156
+   },
+   "page": "30368-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30368,
+   "event": "30368-02",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "156": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 156
+   },
+   "page": "30368-02.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30368,
+   "event": "30368-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "156": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 156
+   },
+   "page": "30368-03.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30368,
+   "event": "30368-04",
+   "expect": {
+    "items": {
+     "1022": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "156": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 156
+   },
+   "page": "30368-05.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30369,
+   "expect": {
+    "items": {
+     "1022": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "156": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 156
+   },
+   "page": "30369-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30369,
+   "event": "30369-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 3000,
+    "sp": 0,
+    "rows": {
+     "156": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 156
+   },
+   "page": "30369-03.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 0,
+  "exp": 3000,
+  "sp": 0,
+  "rows": {
+   "156": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 156
+ },
+ "variant": "human-fighter",
+ "script": "Q00156_MillenniumLove",
+ "questItems": [
+  1022,
+  1023
+ ],
+ "startNpcs": [
+  30368
+ ],
+ "talkNpcs": [
+  30368,
+  30369
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "millennium-love"
+}

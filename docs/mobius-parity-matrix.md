@@ -34,14 +34,14 @@ behavioural parity or production verification.
 | Level | ✅ verified | 🟡 partial | unverified / ❌ | n/a | Total |
 |-------|------------:|-----------:|----------------:|----:|------:|
 | Implemented | 104 | 2 | 0 | 3 | 109 |
-| Parity verified | 4 | 6 | 96 | 3 | 109 |
+| Parity verified | 4 | 7 | 95 | 3 | 109 |
 | Production verified | 0 | 0 | 106 | 3 | 109 |
 
 **Current claim:** 104 of 109 systems are implemented; 4 have full linked parity evidence (movement A/B #1051,
-weight penalty, mob death AggroList clear #1105, and the WorldRegion 90 s AI lease #1106) and 6 have partial linked
+weight penalty, mob death AggroList clear #1105, and the WorldRegion 90 s AI lease #1106) and 7 have partial linked
 parity evidence (physical auto-attack matrix, rows 16/17/72, the magic damage matrix, row 20, #979, character-create
-initial equipment, row 2, and the castle-siege friend slice, row 92, #1052); **no system has linked production
-evidence**. Row 32 additionally has
+initial equipment, row 2, the castle-siege friend slice, row 92, #1052, and the quest golden catalogue, row 84,
+#981); **no system has linked production evidence**. Row 32 additionally has
 the #1104 lost-target disengage evidence (walk-home drift gate + arrival). The 0 production rows are intentionally
 unverified, not failures. The old 92/4/9/3 counter was stale; the validator now derives these counts from
 the rows.
@@ -146,7 +146,7 @@ Status cells are independent. `✅`/`🟡` in a status column must carry an evid
 | 82 | Skill learn trees (CT0 has no transfer skills) | ✅ [src](../src/Fineage.Game/Skills/SkillTreeCatalog.cs) | unverified | unverified | — | `SkillTreeData` → `ZoneWorld` skill learn. Default `FINEAGE_TRAINER_SP_LEARN` is Mobius SP purchase at trainers (#1049 / #1064); load-test bots seed `LearnedSkills` (#1063) |
 | 83 | NPC HTML, teleport, warehouse, buff, territory status | ✅ [src](../src/Fineage.Zone/World/ZoneWorldNpcServices.cs) | unverified | unverified | — | `handlers/bypass/npc/{Buy,Sell,Link,Teleport,SupportMagic,TerritoryStatus}.java` → `BypassRegistry`, `ZoneWorldNpcServices` |
 | **Quests** |
-| 84 | Quest packs | ✅ [src](../tools/quest_status.py) | unverified | unverified | — | 344 Mobius quest scripts → 344 implemented, 0 partial, 0 stub, 0 missing (`tools/quest_status.py`). The heuristic checks talk NPCs, kill targets, and engine calls, not drop rates. Implementation counter only — structural wiring, not behavioral parity. |
+| 84 | Quest packs | ✅ [src](../tools/quest_status.py) | 🟡 [golden scenarios](../tests/Fineage.Game.Tests/QuestGoldenScenarioTests.cs) | unverified | — | 344 Mobius quest scripts → 317 implemented / 27 partial / 0 stub / 0 missing (`tools/quest_status.py`). Three counters now tell three different claims: structural wiring, `golden-covered` (47 quests whose Mobius script was executed by `tools/quest_golden/` and whose answer is replayed against `QuestMachine` step by step — rows, cond, vars, bag, adena, exp, SP), and `e2e-covered` (7 quests walked over the live Net path in `tests/Fineage.Zone.Tests`). Every quest without a golden is listed in `data/quest-goldens/manifest.json` with the concrete reason. Partial: the golden covers the dialog/kill walk, not spawn/timer/route hooks (`no-golden` reasons name them). |
 | **PvE endgame** |
 | 85 | Seven Signs periods, stones, catacombs | ✅ [src](../src/Fineage.Zone/World/ZoneWorldSevenSigns.cs) | unverified | unverified | — | `SevenSigns.java` → `SevenSignsEngine`, `ZoneWorldDungeons` |
 | 86 | Festival of Darkness | ✅ [src](../src/Fineage.Zone/World/ZoneWorldFestival.cs) | unverified | unverified | — | `SevenSignsFestival` → `ZoneWorldFestival` |
