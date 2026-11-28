@@ -1,0 +1,152 @@
+{
+  "id": "blow-rogue-40-lethalblow-vs-raid-kutus",
+  "description": "#979 blow goldens: Lethal Blow (CT0 baseCritRate 10, trait DEATH, lethal 8/2) vs raid boss Greyclaw Kutus: not lethalable.",
+  "blowMatrix": true,
+  "blow": {
+    "skillId": 344,
+    "level": 1
+  },
+  "seed": 9782026,
+  "samples": 0,
+  "attacker": {
+    "kind": "player",
+    "classId": 7,
+    "level": 40,
+    "gear": [
+      {
+        "slot": "rhand",
+        "itemId": 1306,
+        "enchant": 0
+      },
+      {
+        "slot": "chest",
+        "itemId": 58,
+        "enchant": 0
+      },
+      {
+        "slot": "legs",
+        "itemId": 59,
+        "enchant": 0
+      },
+      {
+        "slot": "gloves",
+        "itemId": 61,
+        "enchant": 0
+      },
+      {
+        "slot": "feet",
+        "itemId": 62,
+        "enchant": 0
+      }
+    ],
+    "buffs": []
+  },
+  "target": {
+    "kind": "npc",
+    "npcId": 25001
+  },
+  "contact": {
+    "side": "behind",
+    "soulshot": false
+  },
+  "oracle": {
+    "kind": "mobius-formula-java",
+    "reference": "ref/mobius-ct0-interlude",
+    "golden": "tools/Fineage.MobiusDiff/oracles/blow-rogue-40-lethalblow-vs-raid-kutus.json"
+  },
+  "metrics": [
+    "blowPower",
+    "blowChance",
+    "blowBaseCritRate",
+    "blowIsBackstab",
+    "blowMagicLevel",
+    "blowTargetLevel",
+    "blowDexBonus",
+    "blowRateStat",
+    "blowCritDamageStat",
+    "blowCritDamageAdd",
+    "blowCritPermille",
+    "blowWeaponTrait",
+    "targetPDef",
+    "blowRate_front",
+    "blowAllowed_front",
+    "blowCritPosMod_front",
+    "blowDamage_front",
+    "blowDamageSs_front",
+    "blowDamageCrit_front",
+    "blowDamageCritSs_front",
+    "blowRate_side",
+    "blowAllowed_side",
+    "blowCritPosMod_side",
+    "blowDamage_side",
+    "blowDamageSs_side",
+    "blowDamageCrit_side",
+    "blowDamageCritSs_side",
+    "blowRate_behind",
+    "blowAllowed_behind",
+    "blowCritPosMod_behind",
+    "blowDamage_behind",
+    "blowDamageSs_behind",
+    "blowDamageCrit_behind",
+    "blowDamageCritSs_behind",
+    "blowDamageShieldBlock_behind",
+    "blowDamagePerfectBlock",
+    "blowDamagePerfectBlockCrit",
+    "blowRandomPercent",
+    "blowDamageRandomMin_behind",
+    "blowDamageRandomMax_behind",
+    "lethalFull",
+    "lethalHalf",
+    "lethalFullPct",
+    "lethalHalfThresholdPct",
+    "lethalMagicLevelBlocked",
+    "lethalLethalable",
+    "lethalRollsAfterBlowFailure"
+  ],
+  "tolerances": {
+    "default": {
+      "absolute": 0.0,
+      "relative": 0.0
+    },
+    "blowCritPermille": {
+      "absolute": 0.01,
+      "relative": 0.0
+    },
+    "blowDexBonus": {
+      "absolute": 1e-09,
+      "relative": 0.0
+    },
+    "blowRate_front": {
+      "absolute": 0.001,
+      "relative": 0.0
+    },
+    "blowRate_side": {
+      "absolute": 0.001,
+      "relative": 0.0
+    },
+    "blowRate_behind": {
+      "absolute": 0.001,
+      "relative": 0.0
+    },
+    "blowWeaponTrait": {
+      "absolute": 1e-06,
+      "relative": 0.0
+    },
+    "blowCritPosMod_front": {
+      "absolute": 1e-09,
+      "relative": 0.0
+    },
+    "blowCritPosMod_side": {
+      "absolute": 1e-09,
+      "relative": 0.0
+    },
+    "blowCritPosMod_behind": {
+      "absolute": 1e-09,
+      "relative": 0.0
+    },
+    "targetPDef": {
+      "absolute": 0.01,
+      "relative": 0.0
+    }
+  }
+}

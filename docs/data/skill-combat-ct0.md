@@ -30,5 +30,7 @@ and CT 0's `effectRange` 200 (missing in the file) added.
 ## Guarded fields (`skill-combat.json`)
 
 `name, levels, power[], mpConsume[], mpInitialConsume[], hitTimeMs, coolTimeMs, castRange, effectRange, magic,
-overHit, magicLevel[]`. `magicLevel` -1 is Fineage's "no level check" sentinel (== CT 0 0). `usingKinds`,
-`reuseDelayMs` and the hand-added fields (`kind`, `blow*`, lethal, `castCondition`) are not checked.
+overHit, magicLevel[], baseCritRate, blowChance, blowEffect, fullLethal, halfLethal` (blow slice, #979: each is compared
+against the CT 0 skill XML — `baseCritRate` 0 when absent, blow effect from `<effect name="FatalBlow|Backstab">`, Lethal chances from
+`<effect name="Lethal">`). `magicLevel` -1 is Fineage's "no level check" sentinel (== CT 0 0). `usingKinds`,
+`reuseDelayMs` and the hand-added fields (`kind`, `castCondition`) are not checked.

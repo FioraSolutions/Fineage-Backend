@@ -31,8 +31,8 @@
     "pAtk": 37.1520000000,
     "pDef": 300.5700000000,
     "pAtkSpd": 416.9000000000,
-    "accuracy": 72.0000000000,
-    "evasion": 72.0000000000,
+    "accuracy": 73.0000000000,
+    "evasion": 73.0000000000,
     "critPermille": 88.0000000000,
     "hitChancePermille": 980.0000000000,
     "critChancePermille": 88.0000000000,
@@ -54,6 +54,6 @@
     "hitChanceFront": 980.0000000000,
     "hitChanceSide": 980.0000000000,
     "hitChanceBehind": 980.0000000000,
-    "hitChanceBaseUnclamped": 1140.0000000000
+    "hitChanceBaseUnclamped": 1160.0000000000
   }
 }
