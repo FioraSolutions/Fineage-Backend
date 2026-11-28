@@ -8,18 +8,6 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    void TickMeleeHits(long now)
-    {
-        if (_meleeHits.Count == 0)
-            return;
-        var due = _meleeHits.Where(h => h.DueUnixMs <= now).ToList();
-        if (due.Count == 0)
-            return;
-        _meleeHits.RemoveAll(h => h.DueUnixMs <= now);
-        foreach (var hit in due)
-            ResolveMeleeHit(hit, now);
-    }
-
     void ResolveMeleeHit(PendingMeleeHit hit, long now)
     {
         if (!_byId.TryGetValue(hit.AttackerId, out var attacker) || attacker.CurHp <= 0 || attacker.Dead)
@@ -54,6 +42,7 @@ public sealed partial class ZoneWorld
                 ("due", hit.DueUnixMs), ("lateMs", now - hit.DueUnixMs),
                 ("sinceSwingMs", hit.SwingUnixMs > 0 ? now - hit.SwingUnixMs : -1),
                 ("hpBefore", target.CurHp), ("line", hit.AttackerLine));
+        MeleeHitAppliedForTest?.Invoke(hit, now);
 
         // Mobius Creature.doAttack: any swing at a playable (hit or miss) runs updatePvPStatus on the players behind
         // both sides (a summon acts for its owner, a hit on a summon is a hit on its owner).
@@ -117,8 +106,6 @@ public sealed partial class ZoneWorld
             {
                 attacker.Summon.TargetId = 0;
             }
-            if (target.Session != null)
-                target.Intent.AutoAttackTargetId = 0;
             ApplyPlayerDeath(target, attacker.ObjectId);
         }
     }

@@ -19,7 +19,7 @@ public sealed partial class ZoneWorld
             TickNpcMovement(now);
             RunNpcThinkTick(now);
             _simulationTicks.RunNow(_pendingHitStage, now);
-            TickMeleeHits(now);
+            DrainCombatTimers(new TickContext(_simulationTicks.Tick, now, now));
             _simulationTicks.RunNow(_aggressionStage, now);
             TickLeash(now);
             _simulationTicks.RunNow(_mobAttackStage, now);
@@ -212,8 +212,6 @@ public sealed partial class ZoneWorld
             return dealt;
         }
 
-        if (target.Session != null)
-            target.Intent.AutoAttackTargetId = 0;
         ApplyPlayerDeath(target, attacker.ObjectId);
         return dealt;
     }
@@ -298,31 +296,15 @@ public sealed partial class ZoneWorld
             StopTimedMove(npc);
             BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
         }
-        if (now < npc.NextMobAttackMs || npc.CastingUntilMs > now)
+        // NextMobAttackMs: think delays (first strike, target switch, skill reuse); the swing in flight is the attack
+        // state (Mobius isAttackingNow), whose ready-to-act timer brings the mob back here at its end.
+        if (now < npc.NextMobAttackMs || npc.CastingUntilMs > now || !CanStartSwing(npc, now))
             return;
         // Mobius thinkAttack: SUICIDE (HP&lt;30%), then HEAL/BUFF/control/debuff, then ATTACK skill chance.
         // Against a summon only the melee swing is used here (NPC skill paths roll against a player).
         if (summonTarget)
         {
-            int swingMs = ZoneCombat.AttackTimeMs(NpcPAtkSpd(npc));
-            npc.NextMobAttackMs = now + swingMs;
-            var (sDamage, sFlags) = NpcMeleeRoll(npc, player);
-            // The victim may be owned by another region: the combat-stance write lands at the stage barrier.
-            AtBarrier(() => player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis);
-            FanoutAttack(npc, player, new AttackMsg
-            {
-                AttackerObjectId = npc.ObjectId,
-                TargetObjectId = player.ObjectId,
-                Damage = sDamage,
-                Flags = sFlags,
-                AttackerX = npc.X,
-                AttackerY = npc.Y,
-                AttackerZ = npc.Z,
-                TargetX = player.X,
-                TargetY = player.Y,
-                TargetZ = player.Z
-            });
-            QueueMeleeHit(new PendingMeleeHit(npc.ObjectId, player.ObjectId, sDamage, now + swingMs / 2, sFlags));
+            NpcMeleeSwing(npc, player, now);
             return;
         }
         if (TryNpcSuicideSkill(npc, player, now))
@@ -340,32 +322,35 @@ public sealed partial class ZoneWorld
         // Mobius AttackableAI: skill chance before the melee swing.
         if (TryNpcSkillInsteadOfMelee(npc, player, now))
             return;
-        int npcAtkMs = ZoneCombat.AttackTimeMs(NpcPAtkSpd(npc));
-        npc.NextMobAttackMs = now + npcAtkMs;
+        NpcMeleeSwing(npc, player, now);
+    }
 
-        var (damage, flags) = NpcMeleeRoll(npc, player);
-        AtBarrier(() => player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis);
-
+    /// <summary>
+    /// Mobius <c>Npc.doAttack</c> (monster or summon victim alike): one swing of <c>500000/pAtkSpd</c> ms whose hit
+    /// lands at half of it, through the shared attack pipeline.
+    /// </summary>
+    void NpcMeleeSwing(ZoneEntity npc, ZoneEntity victim, long now)
+    {
+        int pAtkSpd = NpcPAtkSpd(npc);
+        int atkMs = ZoneCombat.AttackTimeMs(pAtkSpd);
+        var (damage, flags) = NpcMeleeRoll(npc, victim);
+        // The victim may be owned by another region: the combat-stance write lands at the stage barrier.
+        AtBarrier(() => victim.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis);
         var attack = new AttackMsg
         {
             AttackerObjectId = npc.ObjectId,
-            TargetObjectId = player.ObjectId,
+            TargetObjectId = victim.ObjectId,
             Damage = damage,
             Flags = flags,
             AttackerX = npc.X,
             AttackerY = npc.Y,
             AttackerZ = npc.Z,
-            TargetX = player.X,
-            TargetY = player.Y,
-            TargetZ = player.Z
+            TargetX = victim.X,
+            TargetY = victim.Y,
+            TargetZ = victim.Z
         };
-        // Swing now; player HP drops at hitTime (Mobius onHitTimer).
-        FanoutAttack(npc, player, attack);
-        if (CombatTrace.Enabled)
-            CombatTrace.Write("combat.swing",
-                ("t", now), ("atk", npc.ObjectId), ("tgt", player.ObjectId), ("kind", "npc"), ("npcId", npc.NpcId),
-                ("pAtkSpd", NpcPAtkSpd(npc)), ("atkMs", npcAtkMs), ("hitDue", now + npcAtkMs / 2), ("dmg", damage), ("flags", flags));
-        QueueMeleeHit(new PendingMeleeHit(npc.ObjectId, player.ObjectId, damage, now + npcAtkMs / 2, flags, SwingUnixMs: now));
+        // Swing now; the victim's HP drops at hitTime (Mobius onHitTimer).
+        StartSwing(npc, victim, attack, atkMs, now, "npc", [new SwingHit(damage, flags, atkMs / 2)],
+            ("npcId", npc.NpcId), ("pAtkSpd", pAtkSpd));
     }
-
 }

@@ -236,11 +236,10 @@ public sealed partial class ZoneWorld
         }
         // No "still in reach of the target keeps the fight" exception: Mobius drops ATTACK on any MoveTo, and with it
         // a keyboard step or a click next to the mob kept auto-attack alive and dragged the player back to swing.
-        intent.AutoAttackTargetId = 0;
+        AbortAttack(player, "move");
         intent.PendingCastSkillId = 0;
         intent.PendingCastTargetId = 0;
         intent.PendingCastAtUnixMs = 0;
-        intent.ClearApproach();
     }
 
     /// <summary>Interlude ActionFailed equivalent on V2: SystemMessage 22 so the client unlocks and shows why.</summary>

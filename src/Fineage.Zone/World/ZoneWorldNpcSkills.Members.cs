@@ -212,8 +212,6 @@ public sealed partial class ZoneWorld
                 npc.HateList.Remove(target.ObjectId);
                 SetAggroTarget(npc, MostHated(npc));
             }
-            if (target.Session != null)
-                target.Intent.AutoAttackTargetId = 0;
             ApplyPlayerDeath(target, npc.ObjectId);
         }
     }

@@ -278,7 +278,7 @@ public sealed partial class ZoneWorld
             return;
         if (npc.AggroTargetId > 0)
         {
-            _meleeHits.RemoveAll(h => h.AttackerId == npc.ObjectId);
+            AbortAttack(npc, "pacified", dropSwingInFlight: true);
             npc.NextMobAttackMs = now + ZoneCombat.HitTimeMs(NpcPAtkSpd(npc));
             npc.Chasing = false;
             StopTimedMove(npc);

@@ -79,8 +79,7 @@ public sealed partial class ZoneWorld
 
         if (actor.Session is not { } live)
             return;
-        actor.Intent.AutoAttackTargetId = 0;
-        actor.Intent.ClearApproach();
+        AbortAttack(actor, "forced-move");
         StartTimedMove(actor, live, new MoveToMsg
         {
             ObjectId = actor.ObjectId,

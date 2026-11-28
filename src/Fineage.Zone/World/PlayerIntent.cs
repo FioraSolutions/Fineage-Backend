@@ -29,6 +29,10 @@ public sealed class PlayerIntent
         }
     }
 
+    /// <summary>
+    /// When the auto-attack re-checks an approach: arrival of the run to the target, or the end of a failed-approach
+    /// backoff. Not the swing cadence: that is the attacker's <see cref="ZoneEntity.Attack"/> state.
+    /// </summary>
     public long NextAutoAttackUnixMs { get; set; }
 
     /// <summary>
@@ -43,13 +47,6 @@ public sealed class PlayerIntent
         Combat.CombatTrace.Write("intent",
             ("obj", _owner.ObjectId), ("field", field), ("from", from), ("to", to), ("site", site));
     }
-
-    /// <summary>
-    /// Mobius <c>Creature._attackEndTime</c>: when the current swing ends (swing start + attack time). Survives a
-    /// cancel (move order, target change): a new swing may not start before it, so cancel + re-attack cannot beat
-    /// the attack speed. Unlike <see cref="NextAutoAttackUnixMs"/> nothing but a swing writes it.
-    /// </summary>
-    public long AttackEndUnixMs { get; set; }
 
     /// <summary>
     /// Mobius AI_INTENTION_ATTACK + moveToPawn in flight: sticky approach. While now &lt; ApproachArriveUnixMs the

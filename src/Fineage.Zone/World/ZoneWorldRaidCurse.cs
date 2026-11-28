@@ -39,9 +39,7 @@ public sealed partial class ZoneWorld
         FanoutSkillLaunched(raid, skillId, 1, credit);
         ApplyAbnormalFromSkill(template, levelData, credit, now, attacker: raid, force: true);
 
-        credit.Intent.AutoAttackTargetId = 0;
-        credit.Intent.ClearApproach();
-        _meleeHits.RemoveAll(h => h.AttackerId == credit.ObjectId);
+        AbortAttack(credit, "raid-curse", dropSwingInFlight: true);
         AbortCast(credit, "raid-curse", notify: false);
 
         ZoneLog.Info(

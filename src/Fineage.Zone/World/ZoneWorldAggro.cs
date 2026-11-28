@@ -185,8 +185,7 @@ public sealed partial class ZoneWorld
     {
         if (_byId.TryGetValue(session.ObjectId, out var player))
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "no-los");
         }
         ShotNotice(session, SysMsgCannotSeeTarget, "Cannot see target.");
     }
