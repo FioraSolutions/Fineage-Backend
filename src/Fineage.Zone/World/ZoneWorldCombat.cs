@@ -294,35 +294,90 @@ public sealed partial class ZoneWorld
         int castleId = SiegeAreas.CastleAt(x, y, z);
         if (castleId <= 0)
             return 0;
-        var castle = _siege.Board.Find(castleId);
+        var castle = _siege.ReadBoard.Find(castleId);
         return castle != null && castle.InProgress ? castleId : 0;
     }
 
     bool InActiveSiegePvp(int x, int y, int z) => ActiveSiegeCastle(x, y, z) > 0;
 
     /// <summary>
-    /// Mobius <c>Player.isSiegeFriend</c> after the first mid victory: same castle, same side.
-    /// Attackers are allies only while the castle has no owner. Defenders (including the owner) always are.
-    /// The pre-mid branch that treats every player as a friend is not applied: that flag starts false and flips
-    /// on the first capture, which this server does not track, so it would block siege PvP for the whole fight.
+    /// Mobius <c>Player.isSiegeFriend</c> on the pinned CT_0 source
+    /// (<c>5c019037</c>, <c>entity/actor/Player.java:1558-1599</c>):
+    /// <code>
+    /// if (_siegeState == 0 || !isInsideZone(ZoneId.SIEGE)) return false;
+    /// Castle castle = CastleManager.getCastleById(_siegeSide);
+    /// if (castle == null) return false;
+    /// Player targetPlayer = target.asPlayer();
+    /// if (targetPlayer == null || targetPlayer == this) return false;
+    /// if (targetPlayer.siegeSide != _siegeSide || _siegeState != targetPlayer.siegeState) return false;
+    /// if (_siegeState == 1) {
+    ///     if (!castle.isFirstMidVictory() &amp;&amp; (_siegeState == targetPlayer.getSiegeState())) return true;
+    ///     return castle.getOwner() == null;
+    /// }
+    /// return true;                                      // both defenders
+    /// </code>
+    /// The pinned source orders it differently from the old local copy: the castle lookup and the "is the target a
+    /// player / not me" checks come first, and the mid-victory shortcut sits <em>inside</em> the attacker branch,
+    /// after the same-side test. Behaviour is the same truth table.
+    /// <para>
+    /// Truth table for two players of the same running siege, attacker inside the siege polygon: pre-mid attacker ×
+    /// attacker → friends; defender × defender → friends for the whole siege; post-mid attacker × attacker → friends
+    /// only while the castle has no owner; attacker × defender → never friends at any stage. A clan with no siege
+    /// registration is never a friend, and nobody outside the polygon is.
+    /// </para>
+    /// <c>asPlayer()</c> means a summon is never judged: only Player × Player.
     /// </summary>
     bool SiegeFriendRefused(ZoneSession session, ZoneEntity attacker, ZoneEntity target)
     {
         if (attacker.Kind != ZoneEntityKind.Player || target.Kind != ZoneEntityKind.Player)
             return false;
-        int castleId = ActiveSiegeCastle(attacker.X, attacker.Y, attacker.Z);
+        if (ReferenceEquals(attacker, target))
+            return false;
+        // Mobius: !isInsideZone(SIEGE) → not friends. Any running siege polygon counts.
+        if (ActiveSiegeCastle(attacker.X, attacker.Y, attacker.Z) <= 0)
+            return false;
+        // Mobius _siegeSide: the castle whose running siege the player's clan is registered on.
+        int castleId = RegisteredSiegeSide(attacker.ClanId);
         if (castleId <= 0)
+            return false;
+        var castle = _siege.ReadBoard.Find(castleId);
+        if (castle == null)
             return false;
         int state = SiegeSide(attacker.ClanId, castleId);
         int other = SiegeSide(target.ClanId, castleId);
-        if (state == 0 || other == 0 || state != other)
+        if (state == 0 || other != state)
             return false;
-        var castle = _siege.Board.Find(castleId);
-        if (castle != null && state == SiegeProtocol.Attacker && castle.OwnerClanId > 0)
+        if (state == SiegeProtocol.StateAttacker)
+        {
+            if (!castle.FirstMidVictory)
+                return RefuseSiegeFriend(session);
+            if (castle.OwnerClanId == 0)
+                return RefuseSiegeFriend(session);
             return false;
+        }
+        // Both are defenders (the owner clan counts as one): friends for the whole siege.
+        return RefuseSiegeFriend(session);
+    }
+
+    bool RefuseSiegeFriend(ZoneSession session)
+    {
         ShotNotice(session, SysMsgSiegeFriend,
             "Force attack is impossible against a temporary allied member during a siege.");
         return true;
+    }
+
+    /// <summary>Mobius <c>_siegeSide</c>: the castle whose running siege this clan is registered on, else 0.</summary>
+    internal int RegisteredSiegeSide(int clanId)
+    {
+        if (clanId <= 0)
+            return 0;
+        foreach (var castle in _siege.ReadBoard.Castles)
+        {
+            if (castle.InProgress && SiegeSide(clanId, castle.Id) != 0)
+                return castle.Id;
+        }
+
+        return 0;
     }
 
     /// <summary>0 outside the fight, 1 attacker, 2 defender. Owner clan counts as a defender.</summary>
@@ -330,7 +385,7 @@ public sealed partial class ZoneWorld
     {
         if (clanId <= 0)
             return 0;
-        var castle = _siege.Board.Find(castleId);
+        var castle = _siege.ReadBoard.Find(castleId);
         if (castle == null || !castle.InProgress)
             return 0;
         if (castle.OwnerClanId == clanId)
@@ -404,8 +459,17 @@ public sealed partial class ZoneWorld
             approachMs = -1;
             return null;
         }
-        // Mobius onForcedAttack vs isAutoAttackable: a white player or a party mate needs Ctrl. A plain click is
-        // answered with ActionFailed (no swing, no approach, no reject).
+        // Mobius Creature.doAttack (entity/actor/Creature.java:1020 on the pinned CT_0) checks
+        // getActingPlayer().isSiegeFriend(target) before the peace and LOS gates. The melee path never consults
+        // isAutoAttackable to decide, so both a plain click and a Ctrl click on a siege ally are answered with
+        // SysMsg 2158 and no approach.
+        if (SiegeFriendRefused(session, player, target))
+        {
+            approachMs = -1;
+            return null;
+        }
+        // Mobius onForcedAttack vs isAutoAttackable: a white player or a party mate needs Ctrl. Without it the
+        // request is answered with ActionFailed only — no swing, no approach, no system message.
         if (!forced && NeedsForce(player, target))
         {
             approachMs = -1;

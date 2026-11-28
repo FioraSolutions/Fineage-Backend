@@ -34,13 +34,14 @@ behavioural parity or production verification.
 | Level | ✅ verified | 🟡 partial | unverified / ❌ | n/a | Total |
 |-------|------------:|-----------:|----------------:|----:|------:|
 | Implemented | 104 | 2 | 0 | 3 | 109 |
-| Parity verified | 4 | 5 | 97 | 3 | 109 |
+| Parity verified | 4 | 6 | 96 | 3 | 109 |
 | Production verified | 0 | 0 | 106 | 3 | 109 |
 
 **Current claim:** 104 of 109 systems are implemented; 4 have full linked parity evidence (movement A/B #1051,
-weight penalty, mob death AggroList clear #1105, and the WorldRegion 90 s AI lease #1106) and 5 have partial linked
-parity evidence (physical auto-attack matrix, rows 16/17/72, the magic damage matrix, row 20, #979, and
-character-create initial equipment, row 2); **no system has linked production evidence**. Row 32 additionally has
+weight penalty, mob death AggroList clear #1105, and the WorldRegion 90 s AI lease #1106) and 6 have partial linked
+parity evidence (physical auto-attack matrix, rows 16/17/72, the magic damage matrix, row 20, #979, character-create
+initial equipment, row 2, and the castle-siege friend slice, row 92, #1052); **no system has linked production
+evidence**. Row 32 additionally has
 the #1104 lost-target disengage evidence (walk-home drift gate + arrival). The 0 production rows are intentionally
 unverified, not failures. The old 92/4/9/3 counter was stale; the validator now derives these counts from
 the rows.
@@ -155,7 +156,7 @@ Status cells are independent. `✅`/`🟡` in a status column must carry an evid
 | 90 | Lottery | ✅ [src](../src/Fineage.Zone/World/ZoneWorldLottery.cs) | unverified | unverified | — | `LotteryManager.java` → `ZoneWorldLottery` |
 | 91 | Raid boss points | ✅ [src](../src/Fineage.Zone/World/ZoneWorldRaidBossPoints.cs) | unverified | unverified | — | `RaidBossPointsManager.java` → `RaidBossPointsManager` and ranking HTML for npc 31603 |
 | **Castle and siege** |
-| 92 | Castle siege, towers, hired guards, HQ | ✅ [src](../src/Fineage.Zone/World/ZoneWorldSiege.cs) | unverified | unverified | — | `Siege.java`, `SiegeGuardManager.java` → `ZoneWorldSiege.Battle` `SpawnHiredSiegeGuards` |
+| 92 | Castle siege, towers, hired guards, HQ | ✅ [src](../src/Fineage.Zone/World/ZoneWorldSiege.cs) | 🟡 [SiegeFriendTruthTableTests](../tests/Fineage.Zone.Tests/SiegeFriendTruthTableTests.cs) | unverified | — | `Siege.java`, `SiegeGuardManager.java` → `ZoneWorldSiege.Battle` `SpawnHiredSiegeGuards`. **Siege friend slice (#1052): parity verified** — the `Player.isSiegeFriend` truth table on pinned CT0 `5c019037` (`entity/actor/Player.java:1558-1599`, `Castle._isFirstMidVictory` at `Castle.java:84/406-413`, set in `Siege.midVictory` `Siege.java:456`, cleared in `Siege.endSiege` `Siege.java:333`) plus the siege branch of `Player.isAutoAttackable` (`Player.java:8344+`) is asserted cell by cell: pre-mid attacker×attacker friends, defender×defender friends all siege, attacker×defender enemies, post-mid attacker×attacker → friends only on an unowned castle, neutral clan never a friend, outside the polygon nobody is, and the 2158 refusal / landed-hit packet paths. Towers, hired guards and HQ stay unverified at parity. |
 | 93 | Mercenary tickets and siege golem | ✅ [src](../src/Fineage.Zone/World/ZoneWorldMercTickets.cs) | unverified | unverified | — | `MercTicketManager.java`, siege-golem condition → `ZoneWorldMercTickets`, `ZoneWorldSummons` |
 | 94 | Clan hall auction and functions | ✅ [src](../src/Fineage.Zone/World/ZoneWorldPledge.Halls.cs) | unverified | unverified | — | `ClanHallAuctionManager.java` → `ClanHallAuctionActor`, `ZoneWorldPledge.HallFunctions`, `AgitDecoInfo` |
 | 95 | Clan hall siege | ✅ [src](../src/Fineage.Zone/Clan/ChSiegeActor.cs) | unverified | unverified | — | `CHSiegeManager.java` → `ChSiegeActor` |
