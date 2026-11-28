@@ -171,6 +171,20 @@ public static partial class ZoneCombat
     public static int HitTimeMs(int pAtkSpd) => AttackTimeMs(pAtkSpd) / 2;
 
     /// <summary>
+    /// Mobius <c>Creature.doAttack</c> delay of a player swing's first hit row, from the swing start. <paramref name="timeAtkMs"/>
+    /// is <c>calculateTimeBetweenAttacks</c> alone, without the bow reuse. Bow: <c>doAttackHitByBow</c> schedules its
+    /// HitTask at <c>sAtk = timeAtk</c> (<c>Creature.java:1240</c>), the arrow is the hit. Dual / fist:
+    /// <c>doAttackHitByDual</c> first hit at <c>timeAtk / 4</c> (the second at <c>timeAtk / 2</c>). Everything else:
+    /// <c>timeToHit = timeAtk / 2</c>.
+    /// </summary>
+    public static long FirstHitDelayMs(WeaponType weapon, long timeAtkMs) => weapon switch
+    {
+        WeaponType.Bow => timeAtkMs,
+        WeaponType.Dual or WeaponType.Fist => timeAtkMs / 4,
+        _ => timeAtkMs / 2,
+    };
+
+    /// <summary>
     /// Mobius <c>Weapon</c> constructor: a ranged weapon with <c>reuse_delay</c> 0 defaults to 1500 ms.
     /// Interlude items.json does not store the field, so bows use this default.
     /// </summary>
