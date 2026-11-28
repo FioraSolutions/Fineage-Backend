@@ -51,8 +51,10 @@ public sealed class WorldStateKind<T> : IWorldStateKind
         Func<T> createFresh,
         Action<T>? normalize = null,
         bool legacyUnversioned = false,
-        bool sharesNameWithContent = false)
+        bool sharesNameWithContent = false,
+        bool preSchemaPascalVersion = false)
     {
+        PreSchemaPascalVersion = preSchemaPascalVersion;
         SharesNameWithContent = sharesNameWithContent;
         System = system;
         LegacyFileName = legacyFileName;
@@ -80,6 +82,13 @@ public sealed class WorldStateKind<T> : IWorldStateKind
 
     public bool SharesNameWithContent { get; }
 
+    /// <summary>
+    /// The pre-#984 writer saved this snapshot without a naming policy, so its sidecar says <c>"Version": 1</c> in
+    /// PascalCase and has no <c>schemaVersion</c>. <see cref="ReadLegacy"/> reads that layout explicitly
+    /// (<see cref="AtomicJsonFile.LoadStrictOrPreSchema{T}"/>); a camelCase writer's lowercase <c>version</c> is read by every kind.
+    /// </summary>
+    public bool PreSchemaPascalVersion { get; }
+
     public WorldStateSlot<T> Slot(WorldStateStore store) => new(store, System, SchemaVersion, Options, CreateFresh, Normalize);
 
     /// <summary>One saved document of this system, strictly (<see cref="WorldStateStore.Parse{T}"/>).</summary>
@@ -94,7 +103,9 @@ public sealed class WorldStateKind<T> : IWorldStateKind
     {
         T data = LegacyUnversioned
             ? AtomicJsonFile.LoadUnversionedStrict<T>(path, System, SchemaVersion, Options)
-            : AtomicJsonFile.LoadStrict<T>(path, System, SchemaVersion, Options);
+            : PreSchemaPascalVersion
+                ? AtomicJsonFile.LoadStrictOrPreSchema(path, System, SchemaVersion, Options, CreateFresh)
+                : AtomicJsonFile.LoadStrict<T>(path, System, SchemaVersion, Options);
         data.SchemaVersion = SchemaVersion;
         Normalize?.Invoke(data);
         return JsonSerializer.Serialize(data, Options);
@@ -119,7 +130,8 @@ public static class WorldStateCatalog
 
     public static WorldStateKind<SevenSignsSnapshot> SevenSigns { get; } = new(
         WorldStateSystems.SevenSigns, "seven-signs.json", 1, Plain(), static () => new(),
-        static data => data.Players ??= []);
+        static data => data.Players ??= [],
+        preSchemaPascalVersion: true);
 
     public static WorldStateKind<OlympiadSnapshot> Olympiad { get; } = new(
         WorldStateSystems.Olympiad, "olympiad.json", 1, Plain(), static () => new(),
@@ -130,7 +142,8 @@ public static class WorldStateCatalog
             data.Heroes ??= [];
             data.LastPeriod ??= [];
             data.Passes ??= [];
-        });
+        },
+        preSchemaPascalVersion: true);
 
     public static WorldStateKind<LotterySnapshot> Lottery { get; } = new(
         WorldStateSystems.Lottery, "lottery.json", 1, new JsonSerializerOptions(), static () => new(),
@@ -138,7 +151,8 @@ public static class WorldStateCatalog
         {
             data.Draws ??= [];
             data.Tickets ??= [];
-        });
+        },
+        preSchemaPascalVersion: true);
 
     public static WorldStateKind<RaidBossPointsSnapshot> RaidBossPoints { get; } = new(
         WorldStateSystems.RaidBossPoints, "raid-boss-points-store.json", 1, CamelCase(), static () => new(),
@@ -151,7 +165,7 @@ public static class WorldStateCatalog
 
     public static WorldStateKind<PunishmentSnapshot> Punishment { get; } = new(
         WorldStateSystems.Punishment, "punishments.json", PunishmentStateJson.SchemaVersion, PunishmentStateJson.Options,
-        static () => new(), static data => data.Rows ??= []);
+        static () => new(), static data => data.Rows ??= [], preSchemaPascalVersion: true);
 
     public static WorldStateKind<MonsterRaceSnapshot> MonsterRace { get; } = new(
         WorldStateSystems.MonsterRace, "monster-race-state.json", 1, new JsonSerializerOptions(), static () => new(),
@@ -161,7 +175,8 @@ public static class WorldStateCatalog
             data.BetsPerLane ??= new();
             data.Runners ??= [];
             data.Speeds ??= [];
-        });
+        },
+        preSchemaPascalVersion: true);
 
     public static WorldStateKind<FishingChampionshipSnapshot> FishingChampionship { get; } = new(
         WorldStateSystems.FishingChampionship, "fishing-championship.json", 1, new JsonSerializerOptions(), static () => new(),
@@ -170,7 +185,8 @@ public static class WorldStateCatalog
             data.Current ??= [];
             data.Winners ??= [];
         },
-        sharesNameWithContent: true);
+        sharesNameWithContent: true,
+        preSchemaPascalVersion: true);
 
     public static WorldStateKind<PcCafeSnapshot> PcCafe { get; } = new(
         WorldStateSystems.PcCafe, "pc-cafe.json", 1, new JsonSerializerOptions(), static () => new(),
