@@ -25,7 +25,7 @@
       "npcId": 31274,
       "hook": "event",
       "when": "absent",
-      "event": "31274-2",
+      "event": "31274-02",
       "minLevel": 74,
       "ops": [
         {
@@ -44,26 +44,29 @@
           "cond": 1
         }
       ],
-      "htmlFile": "31274-event-31274-2-002.htm"
+      "htmlFile": "31274-event-31274-02-002.htm"
     },
     {
       "npcId": 31274,
       "hook": "talk",
       "when": "started",
-      "htmlFile": "31274-talk-003.htm"
+      "cond": 1,
+      "htmlFile": "31274-talk-c1-003.htm"
     },
     {
       "npcId": 31539,
       "hook": "talk",
       "when": "started",
+      "cond": 1,
       "hasItem": 7263,
-      "htmlFile": "31539-talk-004.htm"
+      "htmlFile": "31539-talk-c1-004.htm"
     },
     {
       "npcId": 31539,
       "hook": "event",
-      "when": "started",
-      "event": "31539-1",
+      "when": "present",
+      "event": "31539-01",
+      "cond": 1,
       "hasItem": 7263,
       "ops": [
         {
@@ -73,13 +76,28 @@
         },
         {
           "op": "give_adena",
-          "count": 82656
+          "count": 157834
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 589092,
+          "sp": 58794
         },
         {
           "op": "complete"
         }
       ],
-      "htmlFile": "31539-event-31539-1-005.htm"
+      "htmlFile": "31539-event-31539-01-c1-005.htm"
+    },
+    {
+      "npcId": 31539,
+      "hook": "talk",
+      "when": "started",
+      "cond": 1,
+      "lacksItems": [
+        7263
+      ],
+      "htmlFile": "31539-talk-c1-006.htm"
     }
   ]
 }

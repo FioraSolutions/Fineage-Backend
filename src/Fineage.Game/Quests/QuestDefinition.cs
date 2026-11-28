@@ -17,7 +17,14 @@ public enum QuestWhen
     Any,
     Created,
     Started,
-    Completed
+    Completed,
+    /// <summary>
+    /// Mobius <c>getQuestState(player, false) != null</c>: the quest row exists in any state, the player has taken the
+    /// quest at least once (a repeatable quest's row is created before it is started). Distinct from
+    /// <see cref="Any"/>, which also matches a player who has never spoken to the quest NPC, and from
+    /// <see cref="Started"/>, which excludes a row that was created but not started yet.
+    /// </summary>
+    Present
 }
 
 public abstract record QuestOp;
@@ -54,8 +61,29 @@ public sealed record ExitOp : QuestOp;
 /// <summary>
 /// Mobius <c>giveItemRandomly(player, npc, item, count, limit, chance, playSound)</c> on kill:
 /// roll <c>chance</c>, never above <c>limit</c> (0 = no cap), ItemGet sound, Middle + <c>condAtLimit</c> when the cap is reached.
+///
+/// <see cref="ElseOf"/> is the Mobius <c>else if</c> chain: a drop written in the <c>else</c> branch of another drop
+/// only rolls when that earlier drop did <b>not</b> give its item (Q169: a perfect skull on
+/// <c>getRandom(10) &gt; 7</c>, otherwise a cracked skull on <c>getRandom(10) &gt; 4</c> — the two are exclusive, so one
+/// kill can never yield both). The field names the earlier drop's item, which is what the script's branch tested.
 /// </summary>
-public sealed record DropItemOp(int ItemId, int Count, double Chance, int Limit, int? CondAtLimit) : QuestOp;
+public sealed record DropItemOp(int ItemId, int Count, double Chance, int Limit, int? CondAtLimit)
+    : QuestOp
+{
+    /// <summary>The item of the drop whose <c>else</c> branch this drop lives in, or <c>null</c> for an unconditional drop.</summary>
+    public int? ElseOf { get; init; }
+}
+
+/// <summary>
+/// Mobius <c>giveItem(player, qs, item, getRegisteredItemIds())</c>: after a drop, raise the quest cond to
+/// <see cref="Cond"/> once the player holds <b>every</b> item in <see cref="ItemIds"/>.
+///
+/// This is not <see cref="DropItemOp.CondAtLimit"/>, which fires when one item reaches its own cap. Mobius's
+/// registered-items helper sets the cond on the last of a set ("give the eye, the stone and the blood, then cond 2"),
+/// and the cond is about the set, not about any single drop limit. Packs spell it as a separate op after the drops so
+/// one shared rule covers every quest that uses that helper.
+/// </summary>
+public sealed record CondAtItemsOp(IReadOnlyList<int> ItemIds, int Cond) : QuestOp;
 
 /// <summary>
 /// Hand in every <c>ItemId</c> for <c>Per</c> x <c>RewardItemId</c> each, plus <c>BonusAdena</c> when at least <c>BonusMin</c>
@@ -232,6 +260,14 @@ public sealed record QuestDialog(
     bool? InRiftPeace = null,
     bool? InRift = null,
     int MaxStarted = 0,
+    /// <summary>
+    /// Mobius <c>player.getQuestState(Other.class.getSimpleName())</c>: the id of that other quest. With
+    /// <paramref name="RequiresQuestPhase"/> this gates the row on another quest's row in the journal, which is how
+    /// Interlude chains one quest to another (Q17 Light and Darkness only opens once Q15 Sweet Whispers is done).
+    /// </summary>
+    int RequiresQuest = 0,
+    /// <summary>Phase the <paramref name="RequiresQuest"/> row must have: <c>started</c> or <c>completed</c>.</summary>
+    string? RequiresQuestPhase = null,
     /// <summary>Mobius <c>st.getCond() &gt;= n</c> lower bound (0 = none); applied after <see cref="Cond"/>.</summary>
     int MinCond = 0,
     /// <summary>Mobius <c>st.getCond() &lt;= n</c> upper bound (0 = none); applied after <see cref="Cond"/>.</summary>
@@ -260,6 +296,12 @@ public readonly record struct QuestActor(int Race, int Level, int ClassId = -1, 
 
     /// <summary>Mobius <c>checkIfInRiftZone</c> outer band (type 0 room 1).</summary>
     public bool? InRift { get; init; }
+
+    /// <summary>Cross-quest gate: another quest's id whose row must be <see cref="RequiresQuestPhase"/> (0 = no gate).</summary>
+    public int RequiresQuest { get; init; }
+
+    /// <summary>Phase the <see cref="RequiresQuest"/> row must have: <c>started</c> or <c>completed</c>.</summary>
+    public string? RequiresQuestPhase { get; init; }
 
     /// <summary>Active started quest rows (Mobius <c>getAllActiveQuests().size()</c>).</summary>
     public int StartedQuestCount { get; init; }

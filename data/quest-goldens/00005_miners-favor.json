@@ -1,0 +1,256 @@
+{
+ "questId": 5,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 5
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30554,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "5": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 5
+   },
+   "page": "30554-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30554,
+   "event": "30554-03",
+   "expect": {
+    "items": {
+     "1547": 1,
+     "1552": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "5": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 5
+   },
+   "page": "30554-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30517,
+   "expect": {
+    "items": {
+     "1547": 1,
+     "1550": 1,
+     "1552": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "5": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 5
+   },
+   "page": "30517-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30518,
+   "expect": {
+    "items": {
+     "1547": 1,
+     "1548": 1,
+     "1550": 1,
+     "1552": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "5": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 5
+   },
+   "page": "30518-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30520,
+   "expect": {
+    "items": {
+     "1547": 1,
+     "1548": 1,
+     "1550": 1,
+     "1551": 1,
+     "1552": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "5": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 5
+   },
+   "page": "30520-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30526,
+   "expect": {
+    "items": {
+     "1547": 1,
+     "1548": 1,
+     "1550": 1,
+     "1551": 1,
+     "1552": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "5": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 5
+   },
+   "page": "30526-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30526,
+   "event": "30526-02",
+   "expect": {
+    "items": {
+     "1547": 1,
+     "1548": 1,
+     "1549": 1,
+     "1550": 1,
+     "1551": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "5": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 5
+   },
+   "page": "30526-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30554,
+   "expect": {
+    "items": {
+     "906": 1
+    },
+    "adena": 2466,
+    "exp": 5672,
+    "sp": 446,
+    "rows": {
+     "5": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 5
+   },
+   "page": "30554-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "906": 1
+  },
+  "adena": 2466,
+  "exp": 5672,
+  "sp": 446,
+  "rows": {
+   "5": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 5
+ },
+ "variant": "human-fighter",
+ "script": "Q00005_MinersFavor",
+ "questItems": [
+  1547,
+  1548,
+  1549,
+  1550,
+  1551,
+  1552
+ ],
+ "startNpcs": [
+  30554
+ ],
+ "talkNpcs": [
+  30517,
+  30518,
+  30520,
+  30526,
+  30554
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "miners-favor"
+}

@@ -1,0 +1,227 @@
+{
+ "questId": 7,
+ "draws": "always",
+ "player": {
+  "race": "ELF",
+  "level": 78,
+  "classId": 18
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 7
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30146,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 7
+   },
+   "page": "30146-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30146,
+   "event": "30146-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 7
+   },
+   "page": "30146-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30148,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 7
+   },
+   "page": "30148-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30148,
+   "event": "30148-02",
+   "expect": {
+    "items": {
+     "7572": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 7
+   },
+   "page": "30148-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30154,
+   "expect": {
+    "items": {
+     "7572": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 7
+   },
+   "page": "30154-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30154,
+   "event": "30154-02",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 7
+   },
+   "page": "30154-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30146,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 7
+   },
+   "page": "30146-05.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30146,
+   "event": "30146-06",
+   "expect": {
+    "items": {
+     "7559": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "7": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 7
+   },
+   "page": "30146-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "7559": 1,
+   "7570": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "7": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 7
+ },
+ "variant": "elf-fighter",
+ "script": "Q00007_ATripBegins",
+ "questItems": [
+  7572
+ ],
+ "startNpcs": [
+  30146
+ ],
+ "talkNpcs": [
+  30146,
+  30148,
+  30154
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "a-trip-begins"
+}

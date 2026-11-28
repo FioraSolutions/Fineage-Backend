@@ -45,7 +45,8 @@
       "npcId": 31314,
       "hook": "talk",
       "when": "started",
-      "htmlFile": "31314-talk-003.htm"
+      "cond": 1,
+      "htmlFile": "31314-talk-c1-003.htm"
     },
     {
       "npcId": 31315,
@@ -57,7 +58,7 @@
     {
       "npcId": 31315,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31315-02",
       "cond": 1,
       "ops": [
@@ -91,7 +92,7 @@
     {
       "npcId": 31555,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31555-02",
       "cond": 2,
       "hasItem": 7245,
@@ -103,12 +104,12 @@
         },
         {
           "op": "give_adena",
-          "count": 15000
+          "count": 40000
         },
         {
           "op": "give_exp_sp",
-          "exp": 50000,
-          "sp": 0
+          "exp": 126668,
+          "sp": 11731
         },
         {
           "op": "complete"

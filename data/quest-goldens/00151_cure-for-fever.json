@@ -1,0 +1,162 @@
+{
+ "questId": 151,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 151
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30050,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "151": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 151
+   },
+   "page": "30050-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30050,
+   "event": "30050-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "151": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 151
+   },
+   "page": "30050-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20103,
+   "expect": {
+    "items": {
+     "703": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "151": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 151
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30032,
+   "expect": {
+    "items": {
+     "704": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "151": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 151
+   },
+   "page": "30032-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30050,
+   "expect": {
+    "items": {
+     "102": 1
+    },
+    "adena": 0,
+    "exp": 13106,
+    "sp": 613,
+    "rows": {
+     "151": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 151
+   },
+   "page": "30050-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "102": 1
+  },
+  "adena": 0,
+  "exp": 13106,
+  "sp": 613,
+  "rows": {
+   "151": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 151
+ },
+ "variant": "human-fighter",
+ "script": "Q00151_CureForFever",
+ "questItems": [
+  703,
+  704
+ ],
+ "startNpcs": [
+  30050
+ ],
+ "talkNpcs": [
+  30032,
+  30050
+ ],
+ "killNpcs": [
+  20103,
+  20106,
+  20108
+ ],
+ "firstTalkNpcs": [],
+ "slug": "cure-for-fever"
+}

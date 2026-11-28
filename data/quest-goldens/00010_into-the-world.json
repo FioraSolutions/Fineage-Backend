@@ -1,0 +1,270 @@
+{
+ "questId": 10,
+ "draws": "always",
+ "player": {
+  "race": "DWARF",
+  "level": 78,
+  "classId": 53
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 10
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30533,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 10
+   },
+   "page": "30533-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30533,
+   "event": "30533-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30533-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30520,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30520-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30520,
+   "event": "30520-02",
+   "expect": {
+    "items": {
+     "7574": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30520-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30650,
+   "expect": {
+    "items": {
+     "7574": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30650-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30650,
+   "event": "30650-02",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30650-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30520,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30520-04.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30520,
+   "event": "30520-05",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30520-05.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30533,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 10
+   },
+   "page": "30533-05.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30533,
+   "event": "30533-06",
+   "expect": {
+    "items": {
+     "7559": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "10": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 10
+   },
+   "page": "30533-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "7559": 1,
+   "7570": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "10": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 10
+ },
+ "variant": "dwarf-fighter",
+ "script": "Q00010_IntoTheWorld",
+ "questItems": [
+  7574
+ ],
+ "startNpcs": [
+  30533
+ ],
+ "talkNpcs": [
+  30520,
+  30533,
+  30650
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "into-the-world"
+}

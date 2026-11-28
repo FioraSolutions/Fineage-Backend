@@ -32,12 +32,7 @@
       "npcId": 30583,
       "hook": "talk",
       "when": "absent",
-      "races": [
-        0,
-        1,
-        2,
-        4
-      ],
+      "maxLevel": 2,
       "htmlFile": "30583-talk-002.htm"
     },
     {
@@ -73,7 +68,7 @@
     {
       "npcId": 30571,
       "hook": "event",
-      "when": "started",
+      "when": "absent",
       "event": "30571-02",
       "cond": 1,
       "ops": [
@@ -87,7 +82,7 @@
     {
       "npcId": 30576,
       "hook": "event",
-      "when": "started",
+      "when": "absent",
       "event": "30576-02",
       "cond": 2,
       "ops": [

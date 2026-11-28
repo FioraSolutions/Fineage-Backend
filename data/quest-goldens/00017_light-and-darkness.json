@@ -1,0 +1,390 @@
+{
+ "questId": 17,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "15": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 17
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31517,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 17
+   },
+   "page": "31517-00.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31517,
+   "event": "31517-01",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 17
+   },
+   "page": "31517-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31517,
+   "event": "31517-02",
+   "expect": {
+    "items": {
+     "7168": 4
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31517-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31508,
+   "expect": {
+    "items": {
+     "7168": 4
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31508-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31508,
+   "event": "31508-02",
+   "expect": {
+    "items": {
+     "7168": 3
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31508-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31509,
+   "expect": {
+    "items": {
+     "7168": 3
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31509-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31509,
+   "event": "31509-02",
+   "expect": {
+    "items": {
+     "7168": 2
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31509-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31510,
+   "expect": {
+    "items": {
+     "7168": 2
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31510-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31510,
+   "event": "31510-02",
+   "expect": {
+    "items": {
+     "7168": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31510-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31511,
+   "expect": {
+    "items": {
+     "7168": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31511-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31511,
+   "event": "31511-02",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 1,
+      "cond": 5,
+      "vars": {
+       "cond": "5"
+      }
+     }
+    },
+    "questId": 17
+   },
+   "page": "31511-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31517,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 697040,
+    "sp": 54887,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "17": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 17
+   },
+   "page": "31517-03.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 0,
+  "exp": 697040,
+  "sp": 54887,
+  "rows": {
+   "15": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   },
+   "17": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 17
+ },
+ "variant": "human-fighter",
+ "script": "Q00017_LightAndDarkness",
+ "questItems": [
+  7168
+ ],
+ "startNpcs": [
+  31517
+ ],
+ "talkNpcs": [
+  31508,
+  31509,
+  31510,
+  31511,
+  31517
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "light-and-darkness"
+}

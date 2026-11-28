@@ -25,6 +25,8 @@ data/*
 !data/stat-bonuses.json
 !data/quests/
 !data/quests/**
+!data/quest-goldens/
+!data/quest-goldens/**
 !data/mobius-quest-dialogs/
 !data/mobius-quest-dialogs/**
 !data/skills.json

@@ -1,0 +1,188 @@
+{
+ "questId": 154,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 154
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30312,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "154": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 154
+   },
+   "page": "30312-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30312,
+   "event": "30312-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "154": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 154
+   },
+   "page": "30312-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20481,
+   "expect": {
+    "items": {
+     "1032": 10
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "154": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 154
+   },
+   "repeat": 10
+  },
+  {
+   "kind": "talk",
+   "npcId": 30051,
+   "expect": {
+    "items": {
+     "1033": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "154": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 154
+   },
+   "page": "30051-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30055,
+   "expect": {
+    "items": {
+     "1034": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "154": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 154
+   },
+   "page": "30055-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30312,
+   "expect": {
+    "items": {
+     "113": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 1000,
+    "rows": {
+     "154": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 154
+   },
+   "page": "30312-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "113": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 1000,
+  "rows": {
+   "154": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 154
+ },
+ "variant": "human-fighter",
+ "script": "Q00154_SacrificeToTheSea",
+ "questItems": [
+  1032,
+  1033,
+  1034
+ ],
+ "startNpcs": [
+  30312
+ ],
+ "talkNpcs": [
+  30051,
+  30055,
+  30312
+ ],
+ "killNpcs": [
+  20481,
+  20544,
+  20545
+ ],
+ "firstTalkNpcs": [],
+ "slug": "sacrifice-to-the-sea"
+}

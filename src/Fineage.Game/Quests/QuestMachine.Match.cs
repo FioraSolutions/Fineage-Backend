@@ -4,14 +4,14 @@ namespace Fineage.Game.Quests;
 
 public sealed partial class QuestMachine
 {
-    static QuestDialog? Find(QuestDefinition quest, QuestHook hook, int npcId, string eventName, QuestProgress? state, QuestActor? actor = null, PlayerInventory? inventory = null, Func<double>? random = null, string? ownedMode = null)
+    static QuestDialog? Find(QuestDefinition quest, QuestHook hook, int npcId, string eventName, QuestProgress? state, QuestActor? actor = null, PlayerInventory? inventory = null, Func<double>? random = null, string? ownedMode = null, QuestJournal? journal = null)
     {
         if (!quest.DialogsByKey.TryGetValue(QuestDialogKey.Of(hook, npcId, eventName), out var candidates))
             return null;
 
         foreach (var dialog in candidates)
         {
-            if (!Reaches(dialog, state, actor, inventory, ownedMode))
+            if (!Reaches(dialog, state, actor, inventory, ownedMode, journal))
                 continue;
             // Random branches roll only when the engine acts (talk / event / kill), never on a quest-list probe.
             if (dialog.Chance is double chance && random != null && random() >= chance)
@@ -26,12 +26,14 @@ public sealed partial class QuestMachine
     /// The non-rolling gates of one step: owned mode, journal state, actor, and inventory. <see cref="Find"/> adds the
     /// chance roll on top; a quest-list probe asks this alone, so it never consumes a draw.
     /// </summary>
-    static bool Reaches(QuestDialog dialog, QuestProgress? state, QuestActor? actor, PlayerInventory? inventory, string? ownedMode)
+    static bool Reaches(QuestDialog dialog, QuestProgress? state, QuestActor? actor, PlayerInventory? inventory, string? ownedMode, QuestJournal? journal = null)
     {
         // Owned steps run only for the owner of a quest spawn: "solo" credit also allows "any" rows.
         if (ownedMode == null ? dialog.Owned != null : dialog.Owned == null || (dialog.Owned == "solo" && ownedMode != "solo"))
             return false;
         if (!WhenMatches(dialog, state))
+            return false;
+        if (!RequiresQuestMatches(dialog, journal))
             return false;
         if (!ActorMatches(dialog, actor))
             return false;
@@ -189,6 +191,28 @@ public sealed partial class QuestMachine
     static int IntVar(QuestProgress? state, string key) =>
         state?.Get(key) is { } raw && int.TryParse(raw, out int value) ? value : 0;
 
+    /// <summary>
+    /// Mobius <c>player.getQuestState(Other.class.getSimpleName())</c> gate: another quest's row in the same journal
+    /// must be in the phase this row declares. Interlude chains quests this way (Q17 answers "Quest Sweet Whispers
+    /// needs to be finished first" while Q15 is not completed), so the check reads the journal, not this quest's row.
+    /// A row with no phase declared is unconditional; a phase with no other quest is rejected when the pack loads.
+    /// </summary>
+    static bool RequiresQuestMatches(QuestDialog dialog, QuestJournal? journal)
+    {
+        if (dialog.RequiresQuest <= 0)
+            return true;
+        // A call site without a journal (quest-list probing) cannot prove the prerequisite: refuse, like a missing row.
+        QuestPhase? required = dialog.RequiresQuestPhase switch
+        {
+            "started" => QuestPhase.Started,
+            "completed" => QuestPhase.Completed,
+            _ => null
+        };
+        if (required is null || journal is null)
+            return false;
+        return journal.Find(dialog.RequiresQuest)?.Phase == required;
+    }
+
     static bool VarsMatch(QuestDialog dialog, QuestProgress? state)
     {
         foreach (var (key, min) in dialog.VarAtLeast ?? new Dictionary<string, int>())
@@ -224,6 +248,11 @@ public sealed partial class QuestMachine
                 break;
             case QuestWhen.Completed:
                 if (state == null || state.Phase != QuestPhase.Completed)
+                    return false;
+                break;
+            case QuestWhen.Present:
+                // Mobius getQuestState(player, false) != null: the row exists, whatever its phase.
+                if (state == null)
                     return false;
                 break;
         }
@@ -307,6 +336,8 @@ public sealed partial class QuestMachine
         public QuestPhase Phase;
         public Dictionary<string, string> Vars;
         public Dictionary<int, int> Delta { get; } = [];
+        /// <summary>Items this action's drops actually gave, so a chained <c>elseOf</c> drop can skip itself.</summary>
+        public HashSet<int> Drops { get; } = [];
         public List<string> Sounds { get; } = [];
         public List<QuestLine> Lines { get; } = [];
         public List<int> Spawns { get; } = [];

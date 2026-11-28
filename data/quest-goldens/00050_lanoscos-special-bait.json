@@ -1,0 +1,160 @@
+{
+ "questId": 50,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 50
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31570,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "50": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 50
+   },
+   "page": "31570-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31570,
+   "event": "31570-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "50": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 50
+   },
+   "page": "31570-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 21026,
+   "expect": {
+    "items": {
+     "7621": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "50": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 50
+   },
+   "repeat": 100
+  },
+  {
+   "kind": "talk",
+   "npcId": 31570,
+   "expect": {
+    "items": {
+     "7621": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "50": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 50
+   },
+   "page": "31570-04.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31570,
+   "event": "31570-07",
+   "expect": {
+    "items": {
+     "7610": 4
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "50": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 50
+   },
+   "page": "31570-06.htm"
+  }
+ ],
+ "final": {
+  "items": {
+   "7610": 4
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "50": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 50
+ },
+ "variant": "human-fighter",
+ "script": "Q00050_LanoscosSpecialBait",
+ "questItems": [
+  7621
+ ],
+ "startNpcs": [
+  31570
+ ],
+ "talkNpcs": [
+  31570
+ ],
+ "killNpcs": [
+  21026
+ ],
+ "firstTalkNpcs": [],
+ "slug": "lanoscos-special-bait"
+}

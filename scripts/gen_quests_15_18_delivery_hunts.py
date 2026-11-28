@@ -151,7 +151,7 @@ def q167():
             event="30255-04",
             cond=1,
             hasItem=C_LETTER,
-            ops=[take(C_LETTER), adena(3000), {"op": "complete"}],
+            ops=[adena(15000), {"op": "complete"}],
         ),
         d(HAPROCK, "talk", "30255-05.htm", cond=2, hasItem=N_LETTER),
         d(NORMAN, "talk", "30210-01.htm", cond=2, hasItem=N_LETTER),

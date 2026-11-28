@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -13,12 +14,18 @@ META_PATH = QUESTS_DIR / "_meta.json"
 
 MOBIUS_CT0_CACHE = ROOT / ".cache/l2j-mobius/L2J_Mobius_CT_0_Interlude"
 VENDORED_MOBIUS_QUEST_DIALOGS = ROOT / "data/mobius-quest-dialogs/scripts/quests"
+# The pinned CT0 checkout always wins. The vendored copy is only a CI fallback for runners with no ``ref/``
+# checkout, and it is checked for the CT0 dialog dialect before any page is served from it (see
+# :func:`_require_ct0_dialect`): a page from a later chronicle spells its links ``bypass Script`` instead of
+# ``bypass -h Quest``, and serving one would silently port another chronicle's text and events.
 MOBIUS_QUEST_ROOT_CANDIDATES = (
     MOBIUS_CT0_CACHE / "dist/game/data/scripts/quests",
-    VENDORED_MOBIUS_QUEST_DIALOGS,
     ROOT / "ref/mobius-ct0-interlude/dist/game/data/scripts/quests",
     ROOT / "ref/mobius-ct0-interlude/data/scripts/quests",
+    VENDORED_MOBIUS_QUEST_DIALOGS,
 )
+CT0_LINK = re.compile(r"bypass -h Quest\b")
+LATER_CHRONICLE_LINK = re.compile(r"bypass Script\b")
 
 
 def mobius_quest_source_root() -> pathlib.Path:
@@ -35,21 +42,59 @@ def mobius_quest_source_root() -> pathlib.Path:
     )
 
 
+def _mobius_html_candidates(src: pathlib.Path, name: str) -> list[pathlib.Path]:
+    """The files a Mobius dialog reference can mean: the literal name, then both extensions for its stem.
+
+    Mobius stores some pages as ``.htm`` and some as ``.html``, and a script may name either ("30583-05.htm" for a
+    file stored as ``30583-05.html``). The port has to follow the script's intent, not the extension it happened to
+    type, so both are tried for the same stem.
+    """
+    stem = os.path.splitext(name)[0]
+    out = [src / name]
+    for ext in (".htm", ".html"):
+        candidate = src / f"{stem}{ext}"
+        if candidate not in out:
+            out.append(candidate)
+    bare = src / stem
+    if bare not in out:
+        out.append(bare)
+    return out
+
+
+def _require_ct0_dialect(path: pathlib.Path, text: str) -> str:
+    """Refuse a dialog page that belongs to a later chronicle.
+
+    CT0 pages link with ``bypass -h Quest <script> <page>``. A later chronicle spells the same link
+    ``bypass Script <script> <page>``; porting such a page would carry another chronicle's text, events and rewards
+    into the CT0 quest. There is no correct automatic rewrite, so the page is rejected by name instead.
+    """
+    if LATER_CHRONICLE_LINK.search(text) and not CT0_LINK.search(text):
+        raise SystemExit(
+            f"{path} is not a CT0 Interlude dialog page: it uses the later-chronicle "
+            f"`bypass Script` link instead of `bypass -h Quest`. Re-import the pinned CT0 tree "
+            f"(python3 scripts/import_mobius_quest_html.py) or fix the vendored snapshot."
+        )
+    return text
+
+
 def mobius_quest_html(qroot: pathlib.Path, script: str, qid: int, name: str) -> str:
-    """Load one Mobius quest dialog and rewrite Quest bypass links for Fineage."""
-    src = qroot / script
-    if re.search(r"\.html?$", name, re.I):
-        candidates = [src / name]
-    else:
-        candidates = [src / f"{name}{ext}" for ext in ("", ".htm", ".html")]
-    for path in candidates:
-        if path.is_file():
-            text = path.read_text(encoding="utf-8").strip()
-            return re.sub(
-                rf"bypass -h Quest {re.escape(script)} ([A-Za-z0-9_\-]+)(?:\.html?)?",
-                lambda m: f"quest_event:{qid}:{m.group(1)}",
-                text,
-            )
+    """Load one Mobius quest dialog and rewrite Quest bypass links for Fineage.
+
+    The pinned Mobius tree is searched first; the vendored copy is a CI fallback for runners without ``ref/``, and
+    every page read from it must pass the CT0 dialect check. A page the pinned tree does not have is an error: no
+    other chronicle may stand in for it.
+    """
+    roots = [qroot] + [root for root in MOBIUS_QUEST_ROOT_CANDIDATES if root != qroot]
+    for root in roots:
+        src = root / script
+        for path in _mobius_html_candidates(src, name):
+            if path.is_file():
+                text = _require_ct0_dialect(path, path.read_text(encoding="utf-8").strip())
+                return re.sub(
+                    rf"bypass -h Quest {re.escape(script)} ([A-Za-z0-9_\-]+)(?:\.html?)?",
+                    lambda m: f"quest_event:{qid}:{m.group(1)}",
+                    text,
+                )
     raise SystemExit(f"{script}: missing html {name}")
 
 
@@ -62,6 +107,81 @@ def mobius_quest_root() -> pathlib.Path:
         "Quest dialog source missing. Run: python3 scripts/import_mobius_quest_html.py "
         "(requires Mobius CT0 under .cache/l2j-mobius/L2J_Mobius_CT_0_Interlude)."
     )
+
+
+def mobius_quest_java(script: str) -> pathlib.Path:
+    """The pinned Mobius ``<script>.java``, resolved from the live cache or the vendored reference tree."""
+    for root in MOBIUS_QUEST_ROOT_CANDIDATES:
+        path = root / script / f"{script}.java"
+        if path.is_file():
+            return path
+    raise FileNotFoundError(
+        f"Mobius quest script {script}.java is missing from every known Mobius tree: "
+        + ", ".join(str(p) for p in MOBIUS_QUEST_ROOT_CANDIDATES))
+
+
+def mobius_case_span(text: str, label: str) -> tuple[int, int] | None:
+    """Character span of one ``case "<label>":`` block (up to the next ``case``/``default`` label).
+
+    Mobius puts a page's whole effect inside its own ``case`` block of ``onAdvEvent``. Reading rewards from that
+    span keeps a branch's numbers attached to the branch: a script that pays 450 on one page and 1850 on another is
+    two different answers, and a generator that merged them would invent a third.
+    """
+    labels = [(m.start(), m.group(1)) for m in re.finditer(r'case\s+"([^"]+)"\s*:', text)]
+    for index, (start, name) in enumerate(labels):
+        if name != label:
+            continue
+        end = labels[index + 1][0] if index + 1 < len(labels) else len(text)
+        default = text.find("default:", start, end)
+        return start, (default if default != -1 else end)
+    return None
+
+
+def mobius_quest_rewards(script: str, event: str | None = None) -> list[dict]:
+    """Every ``giveAdena`` / ``addExpAndSp`` / ``rewardItems`` call of one Mobius quest script, in source order.
+
+    A quest generator must not type reward numbers by hand: it asks the pinned Mobius script for them. Each entry
+    keeps the Java line number so a divergence report can point at the original. Items resolve through the script's
+    own ``private static final int NAME = value;`` and ``ItemHolder(NAME, id)`` constants. With ``event`` the
+    answer is only the reward calls inside that page's case block; a page the script never handles raises instead
+    of returning an empty list.
+    """
+    text = mobius_quest_java(script).read_text(encoding="utf-8", errors="replace")
+    span = None
+    if event is not None:
+        span = mobius_case_span(text, event)
+        if span is None:
+            raise ValueError(f"Mobius script {script} has no case block for page {event!r}")
+    consts: dict[str, int] = {}
+    for m in re.finditer(r"(?:static\s+final\s+)?(?:int|ItemHolder)\s+([A-Z0-9_]+)\s*=\s*"
+                         r"(?:new\s+ItemHolder\(\s*|)(\d+)", text):
+        consts[m.group(1)] = int(m.group(2))
+    out: list[dict] = []
+    for m in re.finditer(r"(giveAdena|addExpAndSp|rewardItems)\s*\(([^;]*)\)\s*;", text):
+        if span is not None and not (span[0] <= m.start() < span[1]):
+            continue
+        kind, args = m.group(1), m.group(2)
+        line = text.count("\n", 0, m.start()) + 1
+        parts = [p.strip() for p in re.split(r",(?![^()]*\))", args)]
+        if kind == "giveAdena":
+            out.append({"kind": "adena", "amount": _mobius_int(parts[1], consts), "line": line})
+        elif kind == "addExpAndSp":
+            out.append({"kind": "exp_sp", "exp": _mobius_int(parts[1], consts),
+                        "sp": _mobius_int(parts[2], consts), "line": line})
+        else:
+            out.append({"kind": "item", "itemId": _mobius_int(parts[1], consts),
+                        "count": _mobius_int(parts[2], consts), "line": line})
+    return out
+
+
+def _mobius_int(token: str, consts: dict[str, int]) -> int:
+    token = token.strip()
+    if token in consts:
+        return consts[token]
+    m = re.fullmatch(r"-?\d+(?:\s*\*\s*\d+|)", token)
+    if not m:
+        raise ValueError(f"reward argument {token!r} is not a literal or a script constant")
+    return int(eval(token, {"__builtins__": {}}, {}))  # noqa: S307 - digits and '*' only (regex above)
 
 
 def slugify(name: str) -> str:
@@ -136,11 +256,29 @@ def find_quest_dir(quest_id: int) -> pathlib.Path | None:
     return None
 
 
+def normalize_dialogs(quest: dict) -> None:
+    """Reject the two ``when`` values an ``event`` row can never match, in place.
+
+    Mobius ``onAdvEvent`` begins with ``getQuestState(player, false)`` and returns when the row is missing, so the
+    state an event row runs in is whatever its ``case`` block already requires: a page that starts the quest or is
+    reached from a greeting runs with the row still ``CREATED`` in Mobius, which this engine models as "no row"
+    (``absent``), while a page that only exists at ``isCond(n)`` runs in ``STARTED``. The generator that knows the
+    branch writes that value; what must not survive is ``any`` (matches a player who never spoke to the NPC) and
+    ``completed`` (Mobius answers ``getAlreadyCompletedMsg`` and no ``case`` runs) on an ``event`` row.
+    """
+    for row in quest.get("dialogs") or []:
+        if row.get("hook") != "event":
+            continue
+        if row.get("when") in (None, "", "any", "completed"):
+            row["when"] = "absent"
+
+
 def upsert_quest(quest: dict) -> pathlib.Path:
     """Write one quest pack folder (replace existing id folder). Returns folder path."""
     qid = int(quest["id"])
     name = quest["name"]
     ensure_meta()
+    normalize_dialogs(quest)
     for old in list(QUESTS_DIR.iterdir()) if QUESTS_DIR.is_dir() else []:
         if old.is_dir() and old.name.startswith(f"{qid:05d}_"):
             shutil.rmtree(old)

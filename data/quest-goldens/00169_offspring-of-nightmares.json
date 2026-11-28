@@ -1,0 +1,161 @@
+{
+ "questId": 169,
+ "draws": "always",
+ "player": {
+  "race": "DARK_ELF",
+  "level": 78,
+  "classId": 31
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 169
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30145,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "169": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 169
+   },
+   "page": "30145-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30145,
+   "event": "30145-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "169": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 169
+   },
+   "page": "30145-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20025,
+   "expect": {
+    "items": {
+     "1031": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "169": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 169
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30145,
+   "expect": {
+    "items": {
+     "1031": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "169": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 169
+   },
+   "page": "30145-06.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30145,
+   "event": "30145-07",
+   "expect": {
+    "items": {
+     "31": 1
+    },
+    "adena": 17030,
+    "exp": 17475,
+    "sp": 818,
+    "rows": {
+     "169": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 169
+   },
+   "page": "30145-07.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "31": 1
+  },
+  "adena": 17030,
+  "exp": 17475,
+  "sp": 818,
+  "rows": {
+   "169": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 169
+ },
+ "variant": "dark-elf-fighter",
+ "script": "Q00169_OffspringOfNightmares",
+ "questItems": [
+  1030,
+  1031
+ ],
+ "startNpcs": [
+  30145
+ ],
+ "talkNpcs": [
+  30145
+ ],
+ "killNpcs": [
+  20025,
+  20105
+ ],
+ "firstTalkNpcs": [],
+ "slug": "offspring-of-nightmares"
+}
