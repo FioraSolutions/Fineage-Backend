@@ -71,6 +71,11 @@ public static partial class ZoneCombat
     public const int ApproachRetryMaxMs = 1_000;
     /// <summary>Tolerance at hitTime: swing lands only if attacker is still within melee range + this.</summary>
     public const int HitRangeTolerance = 40;
+    /// <summary>
+    /// Mobius <c>isInSurroundingRegion</c> at hitTime: the 3x3 world regions (2048 each) around the attacker. A
+    /// pending hit lands unless the target has left that; reach is checked only when the swing starts.
+    /// </summary>
+    public const int SurroundingRegionRange = 4096;
     /// <summary>Client MoveTo within this of the approach path is a position sync, not a cancel.</summary>
     public const int ApproachPathTolerance = 80;
     /// <summary>Fallback physical stats when a template has none (Interlude fighter base / Gremlin).</summary>

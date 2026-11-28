@@ -71,11 +71,9 @@ public sealed partial class ZoneWorld
         if (!WithinMoveRequest(entity.X, entity.Y, move.DestX, move.DestY))
             return "range";
 
-        if (IsApproachSync(session, move))
-        {
-            // Client reporting its run along our moveToPawn path: keep the sticky approach and server dest.
-            return null;
-        }
+        // Mobius PlayerAI.setIntentionMoveTo: every MoveToLocation replaces ATTACK / CAST / PICK_UP. The client only
+        // sends MoveTo for a ground click or a keyboard step (position sync is ValidatePosition), so there is no
+        // "approach sync" to keep: treating clicks near the approach path as sync swallowed the cancel.
         CancelAttackIntentionOnMove(session, move);
         // Mobius NextAction(EVT_ARRIVED, MOVE_TO, sitDown): a fresh move order cancels the pending sit.
         entity.Intent.SitOnArrive = false;

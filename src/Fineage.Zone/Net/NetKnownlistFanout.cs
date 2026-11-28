@@ -69,6 +69,10 @@ sealed class NetKnownlistFanout
             CountDiff(beforeIds, afterIds, out int entered, out int left);
             if (entered == 0 && left == 0)
                 return NoDiff;
+            if (left > 0 && Fineage.Zone.Combat.CombatTrace.Enabled)
+                Fineage.Zone.Combat.CombatTrace.Write("aoi.forget",
+                    ("self", zoneSession.ObjectId), ("left", left), ("entered", entered), ("before", beforeCount), ("after", afterCount),
+                    ("x", zoneSession.X), ("y", zoneSession.Y), ("path", "move-diff"));
 
             frameLimit = entered * FramesPerEnter + left * FramesPerLeave;
             frameBuf = ArrayPool<NetFrame>.Shared.Rent(frameLimit);

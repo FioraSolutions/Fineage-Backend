@@ -215,19 +215,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Client MoveTo that lies on the current approach leg is a position report, not a new order.</summary>
-    bool IsApproachSync(ZoneSession session, MoveToMsg move)
-    {
-        if (!_byId.TryGetValue(session.ObjectId, out var player))
-            return false;
-        var intent = player.Intent;
-        if (intent.ApproachTargetId <= 0 || NowUnixMs() >= intent.ApproachArriveUnixMs)
-            return false;
-        return ZoneCombat.DistanceToSegment(move.DestX, move.DestY,
-            intent.ApproachOriginX, intent.ApproachOriginY,
-            intent.ApproachDestX, intent.ApproachDestY) <= ZoneCombat.ApproachPathTolerance;
-    }
-
-    /// <summary>Mobius: RequestMoveToLocation sets AI_INTENTION_MOVE_TO, dropping ATTACK/CAST unless still in melee.</summary>
+    /// <summary>Mobius PlayerAI.setIntentionMoveTo: RequestMoveToLocation sets AI_INTENTION_MOVE_TO, dropping ATTACK/CAST.</summary>
     void CancelAttackIntentionOnMove(ZoneSession session, MoveToMsg move)
     {
         if (!_byId.TryGetValue(session.ObjectId, out var player))
@@ -237,14 +225,17 @@ public sealed partial class ZoneWorld
         intent.PendingPickupId = 0;
         intent.PendingPickupAtUnixMs = 0;
         int targetId = intent.AutoAttackTargetId > 0 ? intent.AutoAttackTargetId : intent.PendingCastTargetId;
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("combat.move",
+                ("atk", player.ObjectId), ("dest", $"{move.DestX},{move.DestY}"), ("cancelTgt", targetId),
+                ("approach", intent.ApproachTargetId));
         if (targetId <= 0)
         {
             intent.ClearApproach();
             return;
         }
-        if (_byId.TryGetValue(targetId, out var target) &&
-            ZoneCombat.Within(move.DestX, move.DestY, target.X, target.Y, PlayerReach(player, target)))
-            return; // shuffling next to the target keeps the fight
+        // No "still in reach of the target keeps the fight" exception: Mobius drops ATTACK on any MoveTo, and with it
+        // a keyboard step or a click next to the mob kept auto-attack alive and dragged the player back to swing.
         intent.AutoAttackTargetId = 0;
         intent.PendingCastSkillId = 0;
         intent.PendingCastTargetId = 0;
