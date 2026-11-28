@@ -26,3 +26,7 @@ None: every row in `data/skills.json` matches Mobius CT_0 Interlude id, name, an
 | `skill-trees.json` distinct skill ids | 622 |
 | Removed transfer-tree rows | 4 (2 unique skill ids × 2 classes) |
 | Non-Interlude `skillId` references after purge | 0 |
+
+## Transfer skills removed entirely (#979 follow-up)
+
+`data/skill-transfer-trees.json`, its generator (`scripts/gen_transfer_skill_trees.py`), `TransferSkillTreeCatalog` / `TransferSkills`, the pomander use path and the AcquireSkill type 5 branch were deleted: CT0 Interlude has no transfer skills (its `AcquireSkillType` is USUAL / FISHING / PLEDGE). An AcquireSkill request with any other type is now refused (`bad_request`); trainers show no transfer entries. Certificate items 15307+ still exist in `items.json` as inert items (not CT0; separate cleanup).
