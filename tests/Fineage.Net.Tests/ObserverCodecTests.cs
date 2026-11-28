@@ -62,6 +62,20 @@ public sealed class ObserverCodecTests
         Assert.Equal(1177, launched.SkillId);
         Assert.Equal(3, launched.SkillLevel);
         Assert.Equal(new[] { 21, 22 }, launched.TargetObjectIds);
+        Assert.Empty(launched.Hits);
+
+        var hit = NetCodec.DecodeMagicSkillLaunched(NetCodec.EncodeMagicSkillLaunched(new MagicSkillLaunchedNetMsg
+        {
+            CasterObjectId = 11,
+            SkillId = 3,
+            SkillLevel = 1,
+            TargetObjectIds = [21],
+            Hits = [new SkillHitNet { TargetObjectId = 21, Damage = 93, Flags = 0x30 }]
+        }));
+        var row = Assert.Single(hit.Hits);
+        Assert.Equal(21, row.TargetObjectId);
+        Assert.Equal(93, row.Damage);
+        Assert.Equal(0x30, row.Flags);
 
         Assert.Equal(11, NetCodec.DecodeMagicSkillCanceled(NetCodec.EncodeMagicSkillCanceled(new MagicSkillCanceledNetMsg { ObjectId = 11 })).ObjectId);
 

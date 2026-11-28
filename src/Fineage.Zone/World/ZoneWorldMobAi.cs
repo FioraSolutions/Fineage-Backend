@@ -94,15 +94,16 @@ public sealed partial class ZoneWorld
                 AbortCast(player, "item-consume", notify: false);
                 return;
             }
-
-            // Mobius onMagicLaunchedTimer → broadcastPacket(MagicSkillLaunched) to the caster's knownlist.
-            FanoutSkillLaunched(player, hit.Combat.SkillId, hit.Level, target);
-            ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
         }
 
-        int damage = hit.Combat != null ? RollSkillDamage(player, target, hit.Combat, hit.Level) : hit.Damage;
+        // Mobius rolls in onMagicHitTimer, at the same hitTime as onMagicLaunchedTimer: the roll is taken first so the
+        // MagicSkillLaunched broadcast to the caster's knownlist carries the target row the client presents.
+        var roll = hit.Combat != null ? RollSkillDamage(player, target, hit.Combat, hit.Level) : new SkillHitRoll(hit.Damage, 0);
+        int damage = roll.Damage;
         if (hit.Combat != null)
         {
+            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
+            ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
             // Mobius Player.sendDamageMessage after a damage skill: the caster sees its own number.
             if (damage > 0)

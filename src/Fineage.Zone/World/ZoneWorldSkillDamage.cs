@@ -60,16 +60,22 @@ public sealed partial class ZoneWorld
     internal static double DeathLinkPowerMul(int curHp, int maxHp) =>
         maxHp <= 0 ? 1d : Math.Max(0d, 2d - 2d * Math.Clamp(curHp, 0, maxHp) / (double)maxHp);
 
-    int RollSkillDamage(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources = true)
+    /// <summary>
+    /// One target row of a damage skill: the damage and the Interlude hit flags (miss = dodged / blow failed, crit,
+    /// shield, soulshot) the client presents at the skill clip's AnimNotify_AttackShot / arrow arrival.
+    /// </summary>
+    internal readonly record struct SkillHitRoll(int Damage, byte Flags);
+
+    SkillHitRoll RollSkillDamage(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources = true)
     {
-        int damage = RollSkillDamageCore(player, target, combat, level, consumeResources);
+        var roll = RollSkillDamageCore(player, target, combat, level, consumeResources);
         // Lethal Shot (343): PhysicalDamage + Lethal. Blow skills roll their own Lethal inside RollBlow.
         if (combat.IsPhysical && combat.Blow == null && (combat.FullLethal > 0 || combat.HalfLethal > 0))
-            damage += RollSkillLethal(player, target, combat, level, damage);
-        return damage;
+            roll = roll with { Damage = roll.Damage + RollSkillLethal(player, target, combat, level, roll.Damage) };
+        return roll;
     }
 
-    int RollSkillDamageCore(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources)
+    SkillHitRoll RollSkillDamageCore(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources)
     {
         if (consumeResources)
             player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
@@ -98,7 +104,7 @@ public sealed partial class ZoneWorld
                 ShieldRateInArc(target, player, NpcShieldRate(target), 0),
                 ps.Weapon == Fineage.Game.WeaponType.Bow);
             if (magicShield == ZoneCombat.ShieldResult.Perfect)
-                return 1;
+                return new SkillHitRoll(1, ZoneCombat.HitFlagShield);
             if (magicShield == ZoneCombat.ShieldResult.Block)
                 mDef += target.ShieldDef;
             int randomPercent = ZoneCombat.MagicRandomPercent(
@@ -109,11 +115,14 @@ public sealed partial class ZoneWorld
                 randomPercent: randomPercent);
             if (player.Session != null)
                 MagicOutcomeNotice(player.Session, target, combat, outcome);
-            return damage;
+            return new SkillHitRoll(damage, (byte)(
+                (outcome == ZoneCombat.MagicOutcome.Critical ? ZoneCombat.HitFlagCrit : 0)
+                | (magicShield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)));
         }
 
         bool ss = player.SoulshotCharged;
         player.SoulshotCharged = false;
+        byte ssFlag = ss ? ZoneCombat.HitFlagSoulshot : (byte)0;
         if (ss)
             RechargeAutoShots(player);
         // FatalBlow / Backstab run calcPhysicalSkillEvasion inside their own calcSuccess, and the Lethal effect of the
@@ -127,14 +136,14 @@ public sealed partial class ZoneWorld
         {
             if (player.Session != null)
                 ShotNotice(player.Session, SysMsgSkillDodged, $"{target.Name} dodges the attack.");
-            return 0;
+            return new SkillHitRoll(0, (byte)(ZoneCombat.HitFlagMiss | ssFlag));
         }
         double pDef = NpcPDef(target);
         var shield = ZoneCombat.RollShield(Rng(_combatRandom, player),
             ShieldRateInArc(target, player, NpcShieldRate(target), 0),
             ps.Weapon == Fineage.Game.WeaponType.Bow);
         if (shield == ZoneCombat.ShieldResult.Perfect)
-            return 1;
+            return new SkillHitRoll(1, (byte)(ZoneCombat.HitFlagShield | ssFlag));
         if (shield == ZoneCombat.ShieldResult.Block)
             pDef += target.ShieldDef;
         double str = EffectiveAttributes(player).StrBonus;
@@ -149,9 +158,12 @@ public sealed partial class ZoneWorld
         double critDamageMod = positional.IsEmpty
             ? ps.CritDmg
             : ps.CritDmg * positional.Apply(CombatStat.CritDmgPos, 1d);
-        return ZoneCombat.PhysicalSkillDamage(ps.PAtkPrecise, pDef, power, ss, crit, critDamageMod,
+        int physical = ZoneCombat.PhysicalSkillDamage(ps.PAtkPrecise, pDef, power, ss, crit, critDamageMod,
             ZoneCombat.AttackTraitBonus(ps.Weapon, defenceTraits, attackTraits), ps.CritDmgAdd,
             ZoneCombat.ProximityBonus(position));
+        return new SkillHitRoll(physical, (byte)(ssFlag
+            | (crit ? ZoneCombat.HitFlagCrit : 0)
+            | (shield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)));
     }
 
     public const int SysMsgLethalSuccess = 1668;
@@ -160,7 +172,7 @@ public sealed partial class ZoneWorld
     /// Mobius FatalBlow / Backstab + Lethal effects for a player blow skill on a mob (<see cref="ZoneCombat.RollBlowSkill"/>:
     /// each instant effect has its own <c>calcSuccess</c>, so Lethal still rolls after a failed blow).
     /// </summary>
-    int RollBlow(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, BlowEffect blow,
+    SkillHitRoll RollBlow(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, BlowEffect blow,
         PlayerCombatStats ps, bool ss)
     {
         bool front = ZoneCombat.IsInFrontOf(player.X, player.Y, target.X, target.Y, target.Heading);
@@ -194,7 +206,11 @@ public sealed partial class ZoneWorld
                 ShotNotice(player.Session, SysMsgCriticalHit, "Critical hit!");
             LethalNotice(player, result.Lethal);
         }
-        return result.Damage + result.LethalExtra;
+        int total = result.Damage + result.LethalExtra;
+        // A dodged or failed blow that took no HP (no Lethal either) is a miss row: no hit reaction on the client.
+        return new SkillHitRoll(total, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)
+            | (total <= 0 ? ZoneCombat.HitFlagMiss : 0)
+            | (result.Outcome == ZoneCombat.BlowOutcome.Critical ? ZoneCombat.HitFlagCrit : 0)));
     }
 
     void LethalNotice(ZoneEntity player, ZoneCombat.LethalOutcome lethal)
