@@ -20,8 +20,18 @@ public class WeaponAttackRangeParityTests
     //  * 8190 Demonic Sword Zariche and 8689 Blood Sword Akamanah carry pAtkRange 60.
     static readonly Dictionary<int, int> RangeByIdInXml = new()
     {
-        [136] = 0, [137] = 0, [138] = 0, [139] = 0, [140] = 0, [141] = 0, [163] = 0, [170] = 0, [8763] = 0, [6917] = 0,
-        [8190] = 60, [8689] = 60,
+        [136] = 0,
+        [137] = 0,
+        [138] = 0,
+        [139] = 0,
+        [140] = 0,
+        [141] = 0,
+        [163] = 0,
+        [170] = 0,
+        [8763] = 0,
+        [6917] = 0,
+        [8190] = 60,
+        [8689] = 60,
     };
 
     static IEnumerable<ItemTemplate> Weapons() =>
