@@ -7,9 +7,11 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Mobius PlayerAI.setIntentionMoveTo: a MoveToLocation drops the ATTACK intention, wherever it points. And Mobius
-/// onHitTimer has no reach gate, so a swing already started lands even if the attacker walked off meanwhile
-/// (playtest 2026-11-28: a click next to the mob kept auto-attack alive; a hit shown by the client was dropped).
+/// Mobius PlayerAI.setIntentionMoveTo: a MoveToLocation drops the ATTACK intention, wherever it points, but while
+/// <c>isAttackingNow()</c> it is only saved (<c>_savedIntention = MOVE_TO</c>, ActionFailed) and replayed by
+/// <c>notifyActionReadyToAct</c> at the swing end. Mobius onHitTimer has no reach gate, so the swing in flight lands
+/// even if the attacker walks off right after it (playtest 2026-11-28: a click next to the mob kept auto-attack
+/// alive; a move-click mid-swing cut the swing animation on the client while the hit still landed).
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class NetMoveCancelsAttackTests
@@ -40,9 +42,21 @@ public sealed class NetMoveCancelsAttackTests
         Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)));
         Assert.Equal(MobId, player.Intent.AutoAttackTargetId);
 
-        // A keyboard step / click that stays inside melee reach of the mob is still a move order.
+        long swingEnd = player.Attack.SwingEndUnixMs;
+        // A keyboard step / click that stays inside melee reach of the mob is still a move order — but while the
+        // swing runs it is only saved: no movement, auto-attack target kept until the swing end.
+        int x0 = player.X, y0 = player.Y;
         Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX + 10, NetTestKit.ElfY + 10, NetTestKit.ElfZ,
             CancellationToken.None));
+        Assert.NotNull(player.Intent.QueuedMove);
+        Assert.Equal(MobId, player.Intent.AutoAttackTargetId);
+        Assert.Equal((x0, y0), (player.X, player.Y));
+        Assert.False(player.MoveActive);
+
+        // At the swing end the saved move replaces the ATTACK intention (and no further swing starts).
+        kit.AdvanceToTickCovering(swingEnd);
+        kit.World.RunCombatTimersUntilForTest(swingEnd);
+        Assert.Null(player.Intent.QueuedMove);
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
         Assert.Equal(0, player.Intent.ApproachTargetId);
 
@@ -57,6 +71,24 @@ public sealed class NetMoveCancelsAttackTests
         Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState))
             .Select(args => Assert.IsType<AttackMsg>(args[1])),
             a => a.AttackerObjectId == player.ObjectId);
+    }
+
+    [Fact]
+    public async Task Newer_attack_click_replaces_a_move_saved_during_the_swing()
+    {
+        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        var (bridge, _) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX + 10, NetTestKit.ElfY + 10, NetTestKit.ElfZ,
+            CancellationToken.None));
+        Assert.NotNull(player.Intent.QueuedMove);
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+        Assert.Null(player.Intent.QueuedMove);
+        Assert.Equal(MobId, player.Intent.AutoAttackTargetId);
     }
 
     [Fact]
@@ -75,10 +107,10 @@ public sealed class NetMoveCancelsAttackTests
         int hpBefore = mob.CurHp;
         long swingAt = kit.Now.ToUnixTimeMilliseconds();
 
-        // Run away right after the swing started; the timed move carries the player out of reach before hitTime.
+        // Run away right after the swing started: the move is saved, the swing lands, then the player runs off.
         Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX - 600, NetTestKit.ElfY, NetTestKit.ElfZ,
             CancellationToken.None));
-        for (long t = swingAt + ZoneCombat.AutoAttackTickMs; t <= swingAt + ZoneCombat.AutoAttackIntervalMs; t += ZoneCombat.AutoAttackTickMs)
+        for (long t = swingAt + ZoneCombat.AutoAttackTickMs; t <= swingAt + 3 * ZoneCombat.AutoAttackIntervalMs; t += ZoneCombat.AutoAttackTickMs)
         {
             kit.AdvanceToTickCovering(t);
             await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
