@@ -28,6 +28,15 @@ public sealed partial class ZoneWorld
         if (!_byId.TryGetValue(killerObjectId, out var killer))
             return;
 
+        // Mobius Player.isLucky(): level <= 9 and carrying skill 194 "Lucky" ("Prevents the Death Penalty while you
+        // are Level 9 or lower"). doDie skips calculateDeathExpPenalty for a lucky character and
+        // calculateDeathPenaltyBuffLevel returns before the roll, so a newbie loses neither exp nor gets a penalty.
+        if (IsLucky(player))
+        {
+            ZoneLog.Info($"[death] lucky object={player.ObjectId} level={player.Level}: no exp loss, no death penalty");
+            return;
+        }
+
         // Mobius CT_0 Player.doDie: exp is lost on any death (PvE, PvP and PK) unless the victim stands in a
         // non-siege PVP zone (arena). calculateDeathPenaltyBuffLevel skips PVP / siege zones and, for a playable
         // killer, only rolls when the victim carries karma.
@@ -53,6 +62,13 @@ public sealed partial class ZoneWorld
         ApplyDeathExpLoss(player, killer);
         RollDeathPenalty(player, killer);
     }
+
+    /// <summary>Mobius <c>CommonSkill.LUCKY</c> (194): the newbie passive every class tree auto-grants at level 1.</summary>
+    internal const int LuckySkillId = 194;
+
+    /// <summary>Mobius <c>Player.isLucky()</c>: <c>getLevel() &lt;= 9 &amp;&amp; isAffectedBySkill(LUCKY)</c>.</summary>
+    internal static bool IsLucky(ZoneEntity player) =>
+        player.Level <= 9 && player.KnownSkills.ContainsKey(LuckySkillId);
 
     /// <summary>
     /// Mobius <c>Player.calculateDeathExpPenalty</c>: the bar of the level the character is on is what the share is
