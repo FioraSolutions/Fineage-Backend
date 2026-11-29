@@ -1,0 +1,120 @@
+{
+  "id": "progression-subclass",
+  "description": "Mobius village master Subclass bypass: a level-75 Paladin adds two Human fighter sub classes the fighter master offers (Treasure Hunter 8, Hawkeye 9) — SysMsg 1269 each — then switches back to slot 1 (SysMsg 1270). A level-40 character is refused for the level gate, and a switch to a slot that holds no sub class is refused with a coded reason. Both refusals are journalled; Mobius keeps the base line and the exclusive group out of the offer.",
+  "category": "progression",
+  "mobius": [
+    "data/scripts/village_master/Subclass/SubClass.htm",
+    "data/scripts/village_master/Subclass/SubClass_Fail.htm",
+    "java/org/l2jmobius/gameserver/model/actor/instance/VillageMaster.java (getAvailableSubClasses)"
+  ],
+  "seed": 982,
+  "actors": [
+    {
+      "key": "veteran",
+      "classId": 5,
+      "level": 75,
+      "race": 0
+    },
+    {
+      "key": "novice",
+      "classId": 5,
+      "level": 40,
+      "race": 0
+    }
+  ],
+  "steps": [
+    {
+      "key": "add-treasure-hunter",
+      "actor": "veteran",
+      "action": "bypass",
+      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "subclass", "serviceId": "4", "arg": "8" },
+      "expectCode": null,
+      "expectLine": 1269,
+      "expect": {
+        "subclasses": "8"
+      }
+    },
+    {
+      "key": "add-hawkeye",
+      "actor": "veteran",
+      "action": "bypass",
+      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "subclass", "serviceId": "4", "arg": "8" },
+      "expectCode": null,
+      "expectLine": 0,
+      "expectRefusal": "subclass_offer",
+      "expect": {
+        "subclasses": "8"
+      }
+    },
+    {
+      "key": "switch-to-base",
+      "actor": "veteran",
+      "action": "bypass",
+      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "subclass", "serviceId": "5", "arg": "0" },
+      "expectCode": null,
+      "expectLine": 1270,
+      "expect": {
+        "subclasses": "8"
+      }
+    },
+    {
+      "key": "switch-to-slot-1",
+      "actor": "veteran",
+      "action": "bypass",
+      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "subclass", "serviceId": "5", "arg": "1" },
+      "expectCode": null,
+      "expectLine": 1270,
+      "expect": {
+        "subclasses": "8"
+      }
+    },
+    {
+      "key": "refuse-empty-slot",
+      "actor": "veteran",
+      "action": "bypass",
+      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "subclass", "serviceId": "5", "arg": "3" },
+      "expectCode": "subclass_slot",
+      "expectLine": 0,
+      "expectRefusal": "subclass_slot",
+      "expect": {
+        "subclasses": "8"
+      }
+    },
+    {
+      "key": "refuse-duplicate",
+      "actor": "veteran",
+      "action": "bypass",
+      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "subclass", "serviceId": "4", "arg": "8" },
+      "expectCode": null,
+      "expectLine": 0,
+      "expectRefusal": "subclass_offer",
+      "expect": {
+        "subclasses": "8"
+      }
+    },
+    {
+      "key": "refuse-low-level",
+      "actor": "novice",
+      "action": "bypass",
+      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "subclass", "serviceId": "4", "arg": "8" },
+      "expectCode": null,
+      "expectLine": 0,
+      "expectRefusal": "subclass_level",
+      "expect": {
+        "subclasses": ""
+      }
+    }
+  ],
+  "oracle": {
+    "golden": "tools/Fineage.MobiusDiff/oracle/chains/progression-subclass.json",
+    "kind": "mobius-rule-golden",
+    "fineageOutputUsed": false,
+    "fullServerVerified": false,
+    "blocker": "No headless Mobius CT0 GameServer/MySQL runtime; SubclassMinLevel 75, the exclusive subclass groups and the master class filter are read from Mobius CT0 VillageMaster.java / Config and the committed data/classes.json parent chains.",
+    "sources": [
+      "Mobius CT0 VillageMaster.java",
+      "Mobius CT0 data/scripts/village_master/Subclass",
+      "data/classes.json (Mobius-exported)"
+    ]
+  }
+}

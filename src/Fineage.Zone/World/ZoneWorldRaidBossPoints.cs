@@ -63,7 +63,8 @@ public sealed partial class ZoneWorld
     string? ShowRaidBossRanking(ZoneSession session, ZoneEntity player, ZoneEntity npc)
     {
         if (!_raidBossPoints.Catalog.IsRankingNpc(npc.NpcId))
-            return "bad_request";
+            return Refuse(session, "raid-points", "ranking", "raid_ranking_npc", 0,
+                $"npc {npc.NpcId} is not a raid boss ranking npc");
 
         string path = _raidBossPoints.Catalog.RankingPage;
         if (!TryPage(session.Language, path, out var template))

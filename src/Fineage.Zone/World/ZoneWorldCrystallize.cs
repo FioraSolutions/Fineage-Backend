@@ -32,24 +32,36 @@ public sealed partial class ZoneWorld
         {
             SelfLine(session, CrystallizeProtocol.StoreBlocked,
                 "While operating a private store or workshop, you cannot discard, destroy, or trade an item.");
+            RecordRefusal(session, "crystallize", "item", CrystallizeProtocol.StoreOpen, CrystallizeProtocol.StoreBlocked,
+                "While operating a private store or workshop, you cannot discard, destroy, or trade an item.");
             return CrystallizeProtocol.StoreOpen;
         }
 
         var item = player.Inventory.Find(objectId);
         if (item == null)
+        {
+            // Mobius answers ActionFailed and nothing else; the rejection code is that failed action, and the journal
+            // still names the reason so the operator is never left with a silent no-op.
+            RecordRefusal(session, "crystallize", "item", InventoryProtocol.NotOwned, 0,
+                $"object {objectId} is not in the bag");
             return InventoryProtocol.NotOwned;
+        }
         if (count > item.Count)
             count = item.Count;
 
         if (item.IsAugmented || CrystallizeRules.IsHeroOnly(item.Template))
         {
             ZoneLog.Error($"[crystallize] item {item.ItemId} obj={item.ObjectId} cannot be crystallized (augmented={item.IsAugmented} hero={CrystallizeRules.IsHeroOnly(item.Template)})");
+            RecordRefusal(session, "crystallize", "item", CrystallizeProtocol.NotCrystallizable, 0,
+                $"item {item.ItemId} is augmented or hero-only");
             return CrystallizeProtocol.NotCrystallizable;
         }
 
         if (!EnchantRules.IsCrystallizable(item.Template))
         {
             ZoneLog.Error($"[crystallize] item {item.ItemId} is not crystallizable (grade={item.Template.Crystal} crystalCount={item.Template.CrystalCount})");
+            RecordRefusal(session, "crystallize", "item", CrystallizeProtocol.NotCrystallizable, 0,
+                $"item {item.ItemId} grade {item.Template.Crystal} is not crystallizable");
             return CrystallizeProtocol.NotCrystallizable;
         }
 
@@ -58,6 +70,8 @@ public sealed partial class ZoneWorld
         {
             ZoneLog.Error($"[crystallize] item {item.ItemId} grade={item.Template.Crystal} needs skill {CrystallizeRules.SkillId} level {CrystallizeRules.RequiredSkillLevel(item.Template.Crystal)}, have {skillLevel}");
             SelfLine(session, CrystallizeProtocol.SkillLow, "You may not crystallize this item. Your crystallization skill level is too low.");
+            RecordRefusal(session, "crystallize", "item", CrystallizeProtocol.SkillTooLow, CrystallizeProtocol.SkillLow,
+                "You may not crystallize this item. Your crystallization skill level is too low.");
             return CrystallizeProtocol.SkillTooLow;
         }
 
@@ -65,8 +79,11 @@ public sealed partial class ZoneWorld
         if (crystalId == 0)
         {
             ZoneLog.Error($"[crystallize] item {item.ItemId} grade={item.Template.Crystal} has no crystal item");
+            RecordRefusal(session, "crystallize", "item", CrystallizeProtocol.MissingCrystal, 0,
+                $"grade {item.Template.Crystal} has no crystal item row");
             return CrystallizeProtocol.MissingCrystal;
         }
+
 
         var crystalTemplate = _game.Items.Require(crystalId);
 
@@ -74,6 +91,8 @@ public sealed partial class ZoneWorld
         if (yield < 1)
         {
             ZoneLog.Error($"[crystallize] item {item.ItemId} enchant={item.EnchantLevel} count={count} produced no crystals");
+            RecordRefusal(session, "crystallize", "item", CrystallizeProtocol.NotCrystallizable, 0,
+                $"item {item.ItemId} enchant {item.EnchantLevel} count {count} produced no crystals");
             return CrystallizeProtocol.NotCrystallizable;
         }
 
@@ -125,7 +144,11 @@ public sealed partial class ZoneWorld
             },
             _ => itemId);
         if (!done)
+        {
+            RecordRefusal(session, "crystallize", "item", CrystallizeProtocol.NotCrystallizable, 0,
+                $"ledger refused the crystallize of item {itemId}");
             return CrystallizeProtocol.NotCrystallizable;
+        }
 
         ZoneLog.Info($"crystallize object={session.ObjectId} item={itemId} x{count} crystals={crystalId} x{yield}");
         return null;

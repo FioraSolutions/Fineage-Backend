@@ -47,11 +47,13 @@ public sealed partial class ZoneWorld
     {
         bool resolved = _game.Recipes.TryGetByRecipeItem(item.ItemId, out var recipe);
         if (CraftRules.LearnScrollError(resolved, resolved && player.KnownRecipes.Contains(recipe!.Id)) is { } learnError)
-            return learnError;
+            return Refuse(session, "craft", "learn-scroll", learnError, 0,
+                $"recipe scroll item {item.ItemId}: {learnError}");
         if (player.Inventory == null)
-            return InventoryProtocol.Blocked;
+            return Refuse(session, "craft", "learn-scroll", InventoryProtocol.Blocked, 0, "no inventory");
         if (!RecordConsumeOne(player, item, recipe.Id, out bool removedEntirely))
-            return InventoryProtocol.Blocked;
+            return Refuse(session, "craft", "learn-scroll", InventoryProtocol.Blocked, 0,
+                $"recipe scroll item {item.ItemId} could not be consumed");
 
         player.KnownRecipes.Add(recipe.Id);
         PersistKnownRecipes(session, player);
@@ -135,12 +137,13 @@ public sealed partial class ZoneWorld
                 skillLevelOk: skillOk,
                 curMp: player.CurMp,
                 mpConsume: recipeKnown ? recipe!.MpConsume : 0) is { } makeError)
-            return makeError;
+            return Refuse(session, "craft", "make-self", makeError, 0, $"recipe {request.RecipeId}: {makeError}");
 
         foreach (var ing in recipe!.Ingredients)
         {
             if (player.Inventory.CountOf(ing.ItemId) < ing.Count)
-                return CraftProtocol.Materials;
+                return Refuse(session, "craft", "make-self", CraftProtocol.Materials, 0,
+                    $"recipe {recipe.Id} wants {ing.Count} of item {ing.ItemId}");
         }
 
         // Weight/slots for the product (Mobius validates capacity before consume).
@@ -157,9 +160,9 @@ public sealed partial class ZoneWorld
         // IncomingDenyOf uses FindByItemId for stackables — product object id unused.
         var deny = IncomingDenyOf(player, productOffers);
         if (deny == TradeRules.IncomingDeny.Weight)
-            return PrivateStoreProtocol.Weight;
+            return Refuse(session, "craft", "make-self", PrivateStoreProtocol.Weight, 0, "bag weight limit");
         if (deny == TradeRules.IncomingDeny.Slots)
-            return PrivateStoreProtocol.Slots;
+            return Refuse(session, "craft", "make-self", PrivateStoreProtocol.Slots, 0, "bag slot limit");
 
         var move = BeginCraft(player, null, recipe.Id, out var bagBefore);
         var changes = new List<InventoryUpdateEntryMsg>();
@@ -170,10 +173,12 @@ public sealed partial class ZoneWorld
             {
                 var stack = player.Inventory.FindByItemId(ing.ItemId);
                 if (stack == null)
-                    return CraftProtocol.Materials;
+                    return Refuse(session, "craft", "make-self", CraftProtocol.Materials, 0,
+                        $"recipe {recipe.Id} lost stack of item {ing.ItemId} during consume");
                 int take = Math.Min(left, stack.Count);
                 if (!player.Inventory.TryRemoveFromStack(stack, take, out bool gone))
-                    return CraftProtocol.Materials;
+                    return Refuse(session, "craft", "make-self", CraftProtocol.Materials, 0,
+                        $"recipe {recipe.Id} could not take {take} of item {ing.ItemId}");
                 if (gone)
                     changes.Add(InventoryMessages.RemoveRow(stack, -1));
                 else
