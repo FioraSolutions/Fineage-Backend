@@ -1,0 +1,94 @@
+{
+  "id": "economy-craft",
+  "description": "Mobius self-craft (RequestRecipeItemMakeSelf + RecipeItemMakeInfo): a dwarf with create-item skill 172 level 1 and recipes 1 and 26 in the book makes 500 wooden arrows twice, consuming 4 charcoal and 2 coal and 30 MP each time; the same recipe with the ingredients gone is refused as craft_materials; recipe 26, which needs create-item level 2, is refused as craft_skill. Every refusal is coded and journalled.",
+  "category": "economy",
+  "mobius": [
+    "java/org/l2jmobius/gameserver/network/clientpackets/RequestRecipeItemMakeSelf.java",
+    "java/org/l2jmobius/gameserver/model/RecipeList.java (makeItem / checkRecipe)",
+    "java/org/l2jmobius/gameserver/model/actor/Player.java (isAbleToCraft)"
+  ],
+  "seed": 982,
+  "actors": [
+    {
+      "key": "crafter",
+      "classId": 54,
+      "level": 40,
+      "race": 3,
+      "learnedSkills": {
+        "172": 1
+      },
+      "knownRecipes": [1, 26],
+      "items": [
+        { "itemId": 1864, "count": 8 },
+        { "itemId": 1869, "count": 4 },
+        { "itemId": 1880, "count": 2 },
+        { "itemId": 1868, "count": 25 }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "key": "make-arrows-1",
+      "actor": "crafter",
+      "action": "recipe-make",
+      "args": { "recipeId": "1" },
+      "expectCode": null,
+      "expectLine": 0,
+      "expect": {
+        "count:17": "500",
+        "count:1864": "4",
+        "count:1869": "2"
+      }
+    },
+    {
+      "key": "make-arrows-2",
+      "actor": "crafter",
+      "action": "recipe-make",
+      "args": { "recipeId": "1" },
+      "expectCode": null,
+      "expectLine": 0,
+      "expect": {
+        "count:17": "1000",
+        "count:1864": "0",
+        "count:1869": "0"
+      }
+    },
+    {
+      "key": "refuse-materials",
+      "actor": "crafter",
+      "action": "recipe-make",
+      "args": { "recipeId": "1" },
+      "expectCode": "craft_materials",
+      "expectLine": 0,
+      "expectRefusal": "craft_materials",
+      "expect": {
+        "count:17": "1000"
+      }
+    },
+    {
+      "key": "refuse-skill-level",
+      "actor": "crafter",
+      "action": "recipe-make",
+      "args": { "recipeId": "26" },
+      "expectCode": "craft_skill",
+      "expectLine": 0,
+      "expectRefusal": "craft_skill",
+      "expect": {
+        "count:1884": "0"
+      }
+    }
+  ],
+  "oracle": {
+    "golden": "tools/Fineage.MobiusDiff/oracle/chains/economy-craft.json",
+    "kind": "mobius-rule-golden",
+    "fineageOutputUsed": false,
+    "fullServerVerified": false,
+    "blocker": "No headless Mobius CT0 GameServer runtime; the recipe rows (1: 4x1864 + 2x1869 + 30 MP -> 500x17 at 100%; 26: level 2, 2x1880 + 25x1868 + 20 MP -> 20x1884) are data/recipes.json derived from Mobius Recipes.xml, and the refusal order is RecipeList.makeItem / Player.isAbleToCraft.",
+    "sources": [
+      "Mobius CT0 RequestRecipeItemMakeSelf.java",
+      "Mobius CT0 RecipeList.java",
+      "data/recipes.json (Mobius Recipes.xml)",
+      "src/Fineage.Zone/Craft/CraftRules.cs"
+    ]
+  }
+}

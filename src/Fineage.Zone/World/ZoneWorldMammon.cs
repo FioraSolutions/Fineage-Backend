@@ -134,15 +134,18 @@ public sealed partial class ZoneWorld
         switch (winner)
         {
             case SevenSignsCabal.Dawn when cabal != winner || cabal != owner:
-                SelfLine(session, SevenSignsProtocol.OnlyDawnMessage, "Only a Lord of Dawn may use this.");
+                Refuse(session, "mammon", "talk", "mammon_dawn_only", SevenSignsProtocol.OnlyDawnMessage,
+                    "Only a Lord of Dawn may use this.");
                 return false;
             case SevenSignsCabal.Dusk when cabal != winner || cabal != owner:
-                SelfLine(session, SevenSignsProtocol.OnlyDuskMessage, "Only a Revolutionary of Dusk may use this.");
+                Refuse(session, "mammon", "talk", "mammon_dusk_only", SevenSignsProtocol.OnlyDuskMessage,
+                    "Only a Revolutionary of Dusk may use this.");
                 return false;
             case SevenSignsCabal.Dawn or SevenSignsCabal.Dusk:
                 return true;
             default:
-                SelfLine(session, SevenSignsProtocol.QuestEventPeriodMessage, "This is a quest event period.");
+                Refuse(session, "mammon", "talk", "mammon_quest_period", SevenSignsProtocol.QuestEventPeriodMessage,
+                    "This is a quest event period.");
                 return false;
         }
     }

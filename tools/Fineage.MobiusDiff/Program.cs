@@ -44,6 +44,8 @@ public static class Program
         string root = RepoPaths.FindRoot();
         if (args.Any(static a => a is "--ai-all" or "--ai-scene" or "--refresh-ai-oracle" or "--ai-report-dir"))
             return AiProgram.Run(root, args);
+        if (args.Any(static a => a is "--chain-all" or "--chain-scene" or "--refresh-chain-golden" or "--chain-report-dir"))
+            return ChainProgram.RunAsync(root, args).GetAwaiter().GetResult();
 
         string? scenarioPath = null;
         bool all = false;

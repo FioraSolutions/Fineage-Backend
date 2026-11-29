@@ -1,0 +1,194 @@
+{
+  "Scenario": "economy-craft",
+  "Oracle": {
+    "Golden": "tools/Fineage.MobiusDiff/oracle/chains/economy-craft.json",
+    "Kind": "mobius-rule-golden",
+    "FineageOutputUsed": false,
+    "FullServerVerified": false,
+    "Blocker": "No headless Mobius CT0 GameServer runtime; the recipe rows (1: 4x1864 \u002B 2x1869 \u002B 30 MP -\u003E 500x17 at 100%; 26: level 2, 2x1880 \u002B 25x1868 \u002B 20 MP -\u003E 20x1884) are data/recipes.json derived from Mobius Recipes.xml, and the refusal order is RecipeList.makeItem / Player.isAbleToCraft.",
+    "Sources": [
+      "Mobius CT0 RequestRecipeItemMakeSelf.java",
+      "Mobius CT0 RecipeList.java",
+      "data/recipes.json (Mobius Recipes.xml)",
+      "src/Fineage.Zone/Craft/CraftRules.cs"
+    ]
+  },
+  "Rows": [
+    {
+      "Step": "make-arrows-1",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-1",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-1",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-1",
+      "Check": "count:17",
+      "Expected": "500",
+      "Actual": "500",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-1",
+      "Check": "count:1864",
+      "Expected": "4",
+      "Actual": "4",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-1",
+      "Check": "count:1869",
+      "Expected": "2",
+      "Actual": "2",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-2",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-2",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-2",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-2",
+      "Check": "count:17",
+      "Expected": "1000",
+      "Actual": "1000",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-2",
+      "Check": "count:1864",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "make-arrows-2",
+      "Check": "count:1869",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-materials",
+      "Check": "code",
+      "Expected": "craft_materials",
+      "Actual": "craft_materials",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-materials",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-materials",
+      "Check": "refusal",
+      "Expected": "craft_materials",
+      "Actual": "craft_materials",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-materials",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-materials",
+      "Check": "count:17",
+      "Expected": "1000",
+      "Actual": "1000",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-skill-level",
+      "Check": "code",
+      "Expected": "craft_skill",
+      "Actual": "craft_skill",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-skill-level",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-skill-level",
+      "Check": "refusal",
+      "Expected": "craft_skill",
+      "Actual": "craft_skill",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-skill-level",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-skill-level",
+      "Check": "count:1884",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    }
+  ]
+}

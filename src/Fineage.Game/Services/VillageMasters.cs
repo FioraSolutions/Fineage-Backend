@@ -115,7 +115,10 @@ public sealed class VillageMasterCatalog
         foreach (var guard in change.Guards)
         {
             if (guard.Categories.Count > 0 && guard.Categories.All(category => InCategory(category, who.ClassId)))
-                return new VillageMasterResult(change.Script, Page(change, npcId, guard.Page));
+            {
+                return new VillageMasterResult(change.Script, Page(change, npcId, guard.Page),
+                    Refusal: VillageMasterRefusal.Guarded);
+            }
         }
 
         if (option.FromClass != who.ClassId)
@@ -125,9 +128,15 @@ public sealed class VillageMasterCatalog
         int have = option.ProofItemIds.Count(item => countOf(item) > 0);
         bool allProofs = have == proofs;
         if (who.Level < option.MinLevel)
-            return new VillageMasterResult(change.Script, Page(change, npcId, allProofs ? option.LowLevel : option.LowLevelNoProof));
+        {
+            return new VillageMasterResult(change.Script, Page(change, npcId, allProofs ? option.LowLevel : option.LowLevelNoProof),
+                Refusal: VillageMasterRefusal.LevelTooLow);
+        }
         if (!allProofs)
-            return new VillageMasterResult(change.Script, Page(change, npcId, option.NoProof));
+        {
+            return new VillageMasterResult(change.Script, Page(change, npcId, option.NoProof),
+                Refusal: VillageMasterRefusal.MissingProof);
+        }
         return new VillageMasterResult(change.Script, Page(change, npcId, option.Success), option, change.RewardItemId, change.RewardCount);
     }
 

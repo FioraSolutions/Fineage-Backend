@@ -109,14 +109,34 @@ public sealed partial class ZoneWorld
         return rows;
     }
 
+    /// <summary>
+    /// Test: enter with a sub class slot already active, so a rule that needs an active sub class at 75 can be reached
+    /// without first adding one through the village master. Runs the same switch path a "Subclass 5 N" bypass does.
+    /// </summary>
+    internal bool ActivateSubclassForTest(ZoneSession session, int index)
+    {
+        using (_affinity.Step())
+        {
+            if (!_byId.TryGetValue(session.ObjectId, out var player))
+                return false;
+            SetActiveClass(session, player, index, announce: false);
+            return player.ClassIndex == index;
+        }
+    }
+
     string? SubclassBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, int choice, string args)
     {
         if (!IsVillageMasterNpc(npc))
-            return "bad_request";
+            return Refuse(session, "subclass", "bypass", "subclass_master", 0,
+                "Only a village master may change a sub class.");
         long now = NowUnixMs();
+        // A bypass is an HTML dialog, not a packet the client awaits a Reject for: the refusal is the line plus the
+        // page, and the handler still answers null so the client keeps the dialog. RecordRefusal names it for the log.
         if (player.CastingUntilMs > now)
         {
             Notice(session, SubclassCastingMessageId, "Sub classes may not be created or changed while a skill is in use.");
+            RecordRefusal(session, "subclass", "bypass", "subclass_casting", SubclassCastingMessageId,
+                "Sub classes may not be created or changed while a skill is in use.");
             return null;
         }
         // Mobius: an Olympiad registration is withdrawn first.
@@ -124,11 +144,15 @@ public sealed partial class ZoneWorld
         if (player.Inventory != null && player.Inventory.Items.Count >= InventoryLimit(player) * 0.9)
         {
             Notice(session, SubclassInventoryMessageId, "A sub-class cannot be created or changed because you have exceeded your inventory limit.");
+            RecordRefusal(session, "subclass", "bypass", "subclass_inventory", SubclassInventoryMessageId,
+                "A sub-class cannot be created or changed because you have exceeded your inventory limit.");
             return null;
         }
         if (player.WeightPenaltyLevel >= 2)
         {
             Notice(session, SubclassWeightMessageId, "A sub-class cannot be created or changed while you are over your weight limit.");
+            RecordRefusal(session, "subclass", "bypass", "subclass_weight", SubclassWeightMessageId,
+                "A sub-class cannot be created or changed while you are over your weight limit.");
             return null;
         }
 
@@ -177,13 +201,30 @@ public sealed partial class ZoneWorld
                 }
                 break;
             case 4:
-                if (!CanAddSubclass(player, subs) || !IsValidNewSubclass(player, npc, one))
+                if (!CanAddSubclass(player, subs))
                 {
+                    // Mobius shows SubClass_Fail.htm for the level / slot / quest gate. The page is the reason, and the
+                    // journal names which gate closed so the operator sees the same decision.
+                    string gate = subs.Count >= MaxSubclasses ? "subclass_slots"
+                        : player.Level < SubclassMinLevel ? "subclass_level"
+                        : "subclass_quest";
+                    RecordRefusal(session, "subclass", "add", gate, 0, "SubClass_Fail.htm");
+                    page = Page(session, "SubClass_Fail.htm");
+                    break;
+                }
+                if (!IsValidNewSubclass(player, npc, one))
+                {
+                    // Mobius warns on an id the master does not offer (isValidNewSubClass) and shows the same fail page.
+                    RecordRefusal(session, "subclass", "add", "subclass_offer", 0,
+                        $"class {one} is not offered by this master");
                     page = Page(session, "SubClass_Fail.htm");
                     break;
                 }
                 if (!AddSubclass(session, player, one, subs.Count + 1))
-                    return "bad_request";
+                {
+                    return Refuse(session, "subclass", "add", "bad_request", 0,
+                        $"could not add class {one} in slot {subs.Count + 1}");
+                }
                 Notice(session, SubclassAddedMessageId, "The new sub class has been added.");
                 page = Page(session, "SubClass_AddOk.htm");
                 break;
@@ -194,7 +235,10 @@ public sealed partial class ZoneWorld
                     break;
                 }
                 if (one != 0 && subs.All(s => s.Index != one))
-                    return "bad_request";
+                {
+                    return Refuse(session, "subclass", "switch", "subclass_slot", 0,
+                        $"no sub class in slot {one}");
+                }
                 SetActiveClass(session, player, one);
                 Notice(session, SubclassTransferMessageId, "The transfer of sub class has been completed.");
                 return null; // Mobius: no page after a plain switch.
