@@ -1,0 +1,227 @@
+{
+ "questId": 6,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 6
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30006,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 6
+   },
+   "page": "30006-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30006,
+   "event": "30006-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 6
+   },
+   "page": "30006-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30033,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 6
+   },
+   "page": "30033-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30033,
+   "event": "30033-02",
+   "expect": {
+    "items": {
+     "7571": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 6
+   },
+   "page": "30033-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30311,
+   "expect": {
+    "items": {
+     "7571": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 6
+   },
+   "page": "30311-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30311,
+   "event": "30311-02",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 6
+   },
+   "page": "30311-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30006,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 6
+   },
+   "page": "30006-05.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30006,
+   "event": "30006-06",
+   "expect": {
+    "items": {
+     "7559": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 6
+   },
+   "page": "30006-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "7559": 1,
+   "7570": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "6": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 6
+ },
+ "variant": "human-fighter",
+ "script": "Q00006_StepIntoTheFuture",
+ "questItems": [
+  7571
+ ],
+ "startNpcs": [
+  30006
+ ],
+ "talkNpcs": [
+  30006,
+  30033,
+  30311
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "step-into-the-future"
+}

@@ -1,0 +1,227 @@
+{
+ "questId": 1,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 1
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30048,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "1": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 1
+   },
+   "page": "30048-02.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30048,
+   "event": "30048-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "1": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 1
+   },
+   "page": "30048-03.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30048,
+   "event": "30048-04",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "1": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 1
+   },
+   "page": "30048-04.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30048,
+   "event": "30048-06",
+   "expect": {
+    "items": {
+     "687": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "1": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 1
+   },
+   "page": "30048-06.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30006,
+   "expect": {
+    "items": {
+     "688": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "1": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 1
+   },
+   "page": "30006-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30048,
+   "expect": {
+    "items": {
+     "1079": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "1": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 1
+   },
+   "page": "30048-08.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30033,
+   "expect": {
+    "items": {
+     "1080": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "1": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 1
+   },
+   "page": "30033-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30048,
+   "expect": {
+    "items": {
+     "906": 1
+    },
+    "adena": 2466,
+    "exp": 5672,
+    "sp": 446,
+    "rows": {
+     "1": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 1
+   },
+   "page": "30048-10.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "906": 1
+  },
+  "adena": 2466,
+  "exp": 5672,
+  "sp": 446,
+  "rows": {
+   "1": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 1
+ },
+ "variant": "human-fighter",
+ "script": "Q00001_LettersOfLove",
+ "questItems": [
+  687,
+  688,
+  1079,
+  1080
+ ],
+ "startNpcs": [
+  30048
+ ],
+ "talkNpcs": [
+  30006,
+  30033,
+  30048
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "letters-of-love"
+}

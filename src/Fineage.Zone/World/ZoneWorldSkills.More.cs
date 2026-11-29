@@ -56,7 +56,8 @@ public sealed partial class ZoneWorld
         {
             // Mobius RequestAcquireSkill refuses a row that is not on offer and re-sends the list.
             PublishAcquireSkillList(session, player, rows);
-            return "bad_request";
+            return Refuse(session, "trainer", "learn", TrainerProtocol.Unknown, 0,
+                $"skill {skillId} is not on the trainer list for class {player.ClassId} level {player.Level}");
         }
 
         var inventory = player.Inventory!;
@@ -64,12 +65,19 @@ public sealed partial class ZoneWorld
         if (block != LearnBlock.None)
         {
             // Mobius checkPlayerSkill order: 278 for SP, 276 for a missing prerequisite or item.
+            string code = block switch
+            {
+                LearnBlock.Level => TrainerProtocol.Level,
+                LearnBlock.Sp => TrainerProtocol.Sp,
+                _ => TrainerProtocol.Materials
+            };
             if (block == LearnBlock.Level)
-                Notice(session, SkillLevelRequirementMessageId, "You do not meet the skill level requirements.");
+                Refuse(session, "trainer", "learn", code, SkillLevelRequirementMessageId,
+                    "You do not meet the skill level requirements.");
             else if (block == LearnBlock.Sp)
-                Notice(session, 278, "You do not have enough SP to learn this skill.");
+                Refuse(session, "trainer", "learn", code, 278, "You do not have enough SP to learn this skill.");
             else
-                Notice(session, PrerequisiteMessageId,
+                Refuse(session, "trainer", "learn", code, PrerequisiteMessageId,
                     "You do not have the necessary materials or prerequisites to learn this skill.");
             PublishAcquireSkillList(session, player, rows);
             return null;

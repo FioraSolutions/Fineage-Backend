@@ -2,6 +2,7 @@ using Fineage.Accounts;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol;
+using Fineage.Zone.Combat;
 using Fineage.Zone.World;
 using NetReject = Fineage.Net.Contract.RejectMsg;
 namespace Fineage.Zone.Net;
@@ -32,6 +33,8 @@ public sealed partial class NetZoneServer
                 }
 
                 idle.Touch();
+                if (CombatTrace.Enabled)
+                    NetPacketTrace.Inbound(zoneSession.ObjectId, envelope);
                 try
                 {
                     switch (envelope.Opcode)

@@ -58,7 +58,7 @@
     {
       "npcId": 31256,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31256-02",
       "cond": 1,
       "ops": [
@@ -92,7 +92,7 @@
     {
       "npcId": 31371,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31371-02",
       "cond": 2,
       "hasItem": 7231,
@@ -104,8 +104,8 @@
         },
         {
           "op": "give_exp_sp",
-          "exp": 79761,
-          "sp": 0
+          "exp": 233125,
+          "sp": 18142
         },
         {
           "op": "complete"

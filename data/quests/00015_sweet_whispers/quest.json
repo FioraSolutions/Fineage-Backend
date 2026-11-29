@@ -43,7 +43,8 @@
       "npcId": 31302,
       "hook": "talk",
       "when": "started",
-      "htmlFile": "31302-talk-003.htm"
+      "cond": 1,
+      "htmlFile": "31302-talk-c1-003.htm"
     },
     {
       "npcId": 31518,
@@ -55,7 +56,7 @@
     {
       "npcId": 31518,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31518-01",
       "cond": 1,
       "ops": [
@@ -83,14 +84,14 @@
     {
       "npcId": 31517,
       "hook": "event",
-      "when": "started",
+      "when": "present",
       "event": "31517-01",
       "cond": 2,
       "ops": [
         {
           "op": "give_exp_sp",
-          "exp": 60217,
-          "sp": 0
+          "exp": 350531,
+          "sp": 28204
         },
         {
           "op": "complete"

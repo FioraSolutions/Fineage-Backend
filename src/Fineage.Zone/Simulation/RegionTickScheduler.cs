@@ -185,6 +185,26 @@ public sealed class RegionTickScheduler
     }
 
     /// <summary>
+    /// Runs the registered stage named <paramref name="name"/> at simulation time <paramref name="simulationUnixMs"/>
+    /// inside the current tick, without advancing <see cref="Tick"/>: the live loop's sub-tick combat timers (a hit or a
+    /// swing due between two step boundaries runs at its own millisecond).
+    /// </summary>
+    public void RunAt(string name, long simulationUnixMs, long wallUnixMs)
+    {
+        var entry = _stages.FirstOrDefault(s => s.Name == name)
+            ?? throw new InvalidOperationException($"Simulation stage '{name}' is not registered on this scheduler.");
+        var tick = new TickContext(Tick, simulationUnixMs, wallUnixMs);
+        List<StageFailure> failures = [];
+        using (Clock.Pin(tick))
+            failures.AddRange(entry.Run(this, tick));
+        Report(failures);
+        if (failures.Count > 0)
+            throw new AggregateException(
+                $"Stage '{name}' failed at {simulationUnixMs} in tick {Tick} in {failures.Count} scope(s): {string.Join("; ", failures)}",
+                failures.Select(f => f.Error));
+    }
+
+    /// <summary>
     /// Runs every stage registered with <paramref name="periodTicks"/>, in registration order, after
     /// <see cref="Resume"/>, at the resulting tick (test and admin hooks for one cadence). Failures are reported and
     /// rethrown.

@@ -43,10 +43,31 @@ public sealed record ClassChangeScript(
     int RewardCount);
 
 /// <summary>
+/// Why a village-master page is not a transfer. Mobius has no line for these: the page itself is the answer, so this
+/// enum is what the refusal journal and the chains use to tell one branch from another.
+/// </summary>
+public enum VillageMasterRefusal
+{
+    None = 0,
+    /// <summary>A category guard matched (the character already made this change).</summary>
+    Guarded,
+    /// <summary>The character's level is below the option's minLevel (the low / lowNoProof pages).</summary>
+    LevelTooLow,
+    /// <summary>A proof item the option needs is missing (the noProof page).</summary>
+    MissingProof
+}
+
+/// <summary>
 /// What the world does after a village-master bypass: show <see cref="Page"/> (a file under
 /// <c>html/village_master/&lt;script&gt;/</c>); when <see cref="Change"/> is set, take the proof, set the class, and give the coupon first.
 /// </summary>
-public sealed record VillageMasterResult(string Script, string Page, ClassChangeOption? Change = null, int RewardItemId = 0, int RewardCount = 0)
+public sealed record VillageMasterResult(
+    string Script,
+    string Page,
+    ClassChangeOption? Change = null,
+    int RewardItemId = 0,
+    int RewardCount = 0,
+    VillageMasterRefusal Refusal = VillageMasterRefusal.None)
 {
     public string HtmlPath => $"village_master/{Script}/{Page}";
 }

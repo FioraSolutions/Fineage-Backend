@@ -97,8 +97,6 @@
       "hook": "event",
       "when": "started",
       "event": "30223-09",
-      "cond": 4,
-      "hasItem": 689,
       "ops": [
         {
           "op": "give_adena",
@@ -117,12 +115,12 @@
           "count": 1850
         }
       ],
-      "htmlFile": "30223-event-30223-09-c4-005.htm"
+      "htmlFile": "30223-event-30223-09-005.htm"
     },
     {
       "npcId": 30223,
       "hook": "event",
-      "when": "started",
+      "when": "absent",
       "event": "30223-03",
       "htmlFile": "30223-event-30223-03-006.htm"
     },

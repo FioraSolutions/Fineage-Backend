@@ -94,6 +94,9 @@ public sealed partial class SiegeBoard
         castle.RegistrationClosed = true;
         castle.InProgress = true;
         castle.EndsUnixMs = nowUnixMs + Settings.LengthMinutes * 60_000L;
+        // Mobius Siege.endSiege clears Castle._isFirstMidVictory; a fresh siege therefore starts before the first
+        // mid victory. Set it here as well so a resumed/restored siege can never inherit a stale flag.
+        castle.FirstMidVictory = false;
         return SiegeStartKind.Started;
     }
 
@@ -199,9 +202,17 @@ public sealed partial class SiegeBoard
             }
         }
 
+        // Mobius Siege.midVictory tail: _castle.setFirstMidVictory(true). From here the siege is past its first mid
+        // victory, so attacker clans are no longer temporary allies and may fight each other.
+        castle.FirstMidVictory = true;
         return null;
     }
 
+    /// <summary>
+    /// Removes a clan from every castle. Mobius <c>Castle.removeOwner</c> also runs <c>Siege.midVictory</c> while the
+    /// siege is in progress, but by then <c>_castle.getOwnerId()</c> is already 0, so that method skips its whole
+    /// update block and never reaches <c>setFirstMidVictory(true)</c>: the mid-victory flag is deliberately untouched.
+    /// </summary>
     public void ReleaseClan(int clanId)
     {
         if (clanId <= 0)

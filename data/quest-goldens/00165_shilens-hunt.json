@@ -1,0 +1,139 @@
+{
+ "questId": 165,
+ "draws": "always",
+ "player": {
+  "race": "DARK_ELF",
+  "level": 78,
+  "classId": 31
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 165
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30348,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "165": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 165
+   },
+   "page": "30348-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30348,
+   "event": "30348-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "165": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 165
+   },
+   "page": "30348-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20456,
+   "expect": {
+    "items": {
+     "1160": 13
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "165": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 165
+   },
+   "repeat": 13
+  },
+  {
+   "kind": "talk",
+   "npcId": 30348,
+   "expect": {
+    "items": {
+     "1060": 5
+    },
+    "adena": 0,
+    "exp": 1000,
+    "sp": 0,
+    "rows": {
+     "165": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 165
+   },
+   "page": "30348-05.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "1060": 5
+  },
+  "adena": 0,
+  "exp": 1000,
+  "sp": 0,
+  "rows": {
+   "165": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 165
+ },
+ "variant": "dark-elf-fighter",
+ "script": "Q00165_ShilensHunt",
+ "questItems": [
+  1160
+ ],
+ "startNpcs": [
+  30348
+ ],
+ "talkNpcs": [
+  30348
+ ],
+ "killNpcs": [
+  20456,
+  20529,
+  20532,
+  20536
+ ],
+ "firstTalkNpcs": [],
+ "slug": "shilens-hunt"
+}

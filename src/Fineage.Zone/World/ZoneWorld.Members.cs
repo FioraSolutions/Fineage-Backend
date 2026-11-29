@@ -65,17 +65,29 @@ public sealed partial class ZoneWorld
             entity.Intent.QueuedMove = move;
             return null;
         }
+        long moveNow = NowUnixMs();
+        if (entity.Attack.IsAttackingNow(moveNow))
+        {
+            // Mobius PlayerAI.setIntentionMoveTo: isAllSkillsDisabled() || isCastingNow() || isAttackingNow() →
+            // clientActionFailed(); _savedIntention = MOVE_TO; _savedMoveTo = loc; return. The swing (and the hit it
+            // already scheduled) finishes; notifyActionReadyToAct replays the move at the swing end (OnReadyToAct).
+            // The newest click replaces the saved one, as _savedMoveTo does.
+            entity.Intent.QueuedMove = move;
+            if (CombatTrace.Enabled)
+                CombatTrace.Write("combat.move-queued",
+                    ("t", moveNow), ("atk", entity.ObjectId), ("dest", $"{move.DestX},{move.DestY}"),
+                    ("swingEnd", entity.Attack.SwingEndUnixMs));
+            return null;
+        }
         entity.Intent.QueuedMove = null;
         // Sanity clamp for a single client move request, not a region gate: a click can be far away
         // (click-to-move across a village) and the same code runs for every spawn map.
         if (!WithinMoveRequest(entity.X, entity.Y, move.DestX, move.DestY))
             return "range";
 
-        if (IsApproachSync(session, move))
-        {
-            // Client reporting its run along our moveToPawn path: keep the sticky approach and server dest.
-            return null;
-        }
+        // Mobius PlayerAI.setIntentionMoveTo: every MoveToLocation replaces ATTACK / CAST / PICK_UP. The client only
+        // sends MoveTo for a ground click or a keyboard step (position sync is ValidatePosition), so there is no
+        // "approach sync" to keep: treating clicks near the approach path as sync swallowed the cancel.
         CancelAttackIntentionOnMove(session, move);
         // Mobius NextAction(EVT_ARRIVED, MOVE_TO, sitDown): a fresh move order cancels the pending sit.
         entity.Intent.SitOnArrive = false;

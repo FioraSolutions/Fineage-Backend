@@ -1,0 +1,275 @@
+{
+ "questId": 4,
+ "draws": "always",
+ "player": {
+  "race": "ORC",
+  "level": 78,
+  "classId": 44
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 4
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30578,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 4
+   },
+   "page": "30578-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30578,
+   "event": "30578-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 4
+   },
+   "page": "30578-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30559,
+   "expect": {
+    "items": {
+     "1545": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 4
+   },
+   "page": "30559-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30560,
+   "expect": {
+    "items": {
+     "1544": 1,
+     "1545": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 4
+   },
+   "page": "30560-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30562,
+   "expect": {
+    "items": {
+     "1543": 1,
+     "1544": 1,
+     "1545": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 4
+   },
+   "page": "30562-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30566,
+   "expect": {
+    "items": {
+     "1541": 1,
+     "1543": 1,
+     "1544": 1,
+     "1545": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 4
+   },
+   "page": "30566-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30585,
+   "expect": {
+    "items": {
+     "1541": 1,
+     "1542": 1,
+     "1543": 1,
+     "1544": 1,
+     "1545": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 4
+   },
+   "page": "30585-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30587,
+   "expect": {
+    "items": {
+     "1541": 1,
+     "1542": 1,
+     "1543": 1,
+     "1544": 1,
+     "1545": 1,
+     "1546": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "4": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 4
+   },
+   "page": "30587-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30578,
+   "expect": {
+    "items": {
+     "4": 1
+    },
+    "adena": 1850,
+    "exp": 4254,
+    "sp": 335,
+    "rows": {
+     "4": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 4
+   },
+   "page": "30578-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "4": 1
+  },
+  "adena": 1850,
+  "exp": 4254,
+  "sp": 335,
+  "rows": {
+   "4": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 4
+ },
+ "variant": "orc-fighter",
+ "script": "Q00004_LongLiveThePaagrioLord",
+ "questItems": [
+  1541,
+  1542,
+  1543,
+  1544,
+  1545,
+  1546
+ ],
+ "startNpcs": [
+  30578
+ ],
+ "talkNpcs": [
+  30559,
+  30560,
+  30562,
+  30566,
+  30578,
+  30585,
+  30587
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "long-live-the-paagrio-lord"
+}

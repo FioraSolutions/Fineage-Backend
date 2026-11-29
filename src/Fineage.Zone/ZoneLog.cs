@@ -54,6 +54,21 @@ static class ZoneLog
             ("packet", session.LastPacketId),
             ("code", code));
 
+    /// <summary>
+    /// One structured refusal line: the same fields the refusal journal keeps, so a log search by subsystem or code
+    /// finds every player-facing refusal without grepping subsystem-specific prose.
+    /// </summary>
+    public static void Refusal(
+        int session, string character, string subsystem, string action, string code, int lineId, string line) =>
+        FineageLogging.Write(Category, "Warning", "Refusal",
+            ("session", session),
+            ("character", character),
+            ("subsystem", subsystem),
+            ("action", action),
+            ("code", code),
+            ("line", lineId),
+            ("reason", line));
+
     public static void Fault(ZoneSession session, ushort packet, Exception ex) =>
         FineageLogging.Write(Category, "Error", "PacketError",
             ("session", session.WireSessionId),

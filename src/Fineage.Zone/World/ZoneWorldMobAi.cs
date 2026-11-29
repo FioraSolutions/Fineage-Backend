@@ -19,7 +19,7 @@ public sealed partial class ZoneWorld
             TickNpcMovement(now);
             RunNpcThinkTick(now);
             _simulationTicks.RunNow(_pendingHitStage, now);
-            TickMeleeHits(now);
+            DrainCombatTimers(new TickContext(_simulationTicks.Tick, now, now));
             _simulationTicks.RunNow(_aggressionStage, now);
             TickLeash(now);
             _simulationTicks.RunNow(_mobAttackStage, now);
@@ -94,15 +94,16 @@ public sealed partial class ZoneWorld
                 AbortCast(player, "item-consume", notify: false);
                 return;
             }
-
-            // Mobius onMagicLaunchedTimer → broadcastPacket(MagicSkillLaunched) to the caster's knownlist.
-            FanoutSkillLaunched(player, hit.Combat.SkillId, hit.Level, target);
-            ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
         }
 
-        int damage = hit.Combat != null ? RollSkillDamage(player, target, hit.Combat, hit.Level) : hit.Damage;
+        // Mobius rolls in onMagicHitTimer, at the same hitTime as onMagicLaunchedTimer: the roll is taken first so the
+        // MagicSkillLaunched broadcast to the caster's knownlist carries the target row the client presents.
+        var roll = hit.Combat != null ? RollSkillDamage(player, target, hit.Combat, hit.Level) : new SkillHitRoll(hit.Damage, 0);
+        int damage = roll.Damage;
         if (hit.Combat != null)
         {
+            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
+            ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
             // Mobius Player.sendDamageMessage after a damage skill: the caster sees its own number.
             if (damage > 0)
@@ -212,8 +213,6 @@ public sealed partial class ZoneWorld
             return dealt;
         }
 
-        if (target.Session != null)
-            target.Intent.AutoAttackTargetId = 0;
         ApplyPlayerDeath(target, attacker.ObjectId);
         return dealt;
     }
@@ -298,31 +297,15 @@ public sealed partial class ZoneWorld
             StopTimedMove(npc);
             BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
         }
-        if (now < npc.NextMobAttackMs || npc.CastingUntilMs > now)
+        // NextMobAttackMs: think delays (first strike, target switch, skill reuse); the swing in flight is the attack
+        // state (Mobius isAttackingNow), whose ready-to-act timer brings the mob back here at its end.
+        if (now < npc.NextMobAttackMs || npc.CastingUntilMs > now || !CanStartSwing(npc, now))
             return;
         // Mobius thinkAttack: SUICIDE (HP&lt;30%), then HEAL/BUFF/control/debuff, then ATTACK skill chance.
         // Against a summon only the melee swing is used here (NPC skill paths roll against a player).
         if (summonTarget)
         {
-            int swingMs = ZoneCombat.AttackTimeMs(NpcPAtkSpd(npc));
-            npc.NextMobAttackMs = now + swingMs;
-            var (sDamage, sFlags) = NpcMeleeRoll(npc, player);
-            // The victim may be owned by another region: the combat-stance write lands at the stage barrier.
-            AtBarrier(() => player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis);
-            FanoutAttack(npc, player, new AttackMsg
-            {
-                AttackerObjectId = npc.ObjectId,
-                TargetObjectId = player.ObjectId,
-                Damage = sDamage,
-                Flags = sFlags,
-                AttackerX = npc.X,
-                AttackerY = npc.Y,
-                AttackerZ = npc.Z,
-                TargetX = player.X,
-                TargetY = player.Y,
-                TargetZ = player.Z
-            });
-            QueueMeleeHit(new PendingMeleeHit(npc.ObjectId, player.ObjectId, sDamage, now + swingMs / 2, sFlags));
+            NpcMeleeSwing(npc, player, now);
             return;
         }
         if (TryNpcSuicideSkill(npc, player, now))
@@ -340,28 +323,35 @@ public sealed partial class ZoneWorld
         // Mobius AttackableAI: skill chance before the melee swing.
         if (TryNpcSkillInsteadOfMelee(npc, player, now))
             return;
-        int npcAtkMs = ZoneCombat.AttackTimeMs(NpcPAtkSpd(npc));
-        npc.NextMobAttackMs = now + npcAtkMs;
+        NpcMeleeSwing(npc, player, now);
+    }
 
-        var (damage, flags) = NpcMeleeRoll(npc, player);
-        AtBarrier(() => player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis);
-
+    /// <summary>
+    /// Mobius <c>Npc.doAttack</c> (monster or summon victim alike): one swing of <c>500000/pAtkSpd</c> ms whose hit
+    /// lands at half of it, through the shared attack pipeline.
+    /// </summary>
+    void NpcMeleeSwing(ZoneEntity npc, ZoneEntity victim, long now)
+    {
+        int pAtkSpd = NpcPAtkSpd(npc);
+        int atkMs = ZoneCombat.AttackTimeMs(pAtkSpd);
+        var (damage, flags) = NpcMeleeRoll(npc, victim);
+        // The victim may be owned by another region: the combat-stance write lands at the stage barrier.
+        AtBarrier(() => victim.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis);
         var attack = new AttackMsg
         {
             AttackerObjectId = npc.ObjectId,
-            TargetObjectId = player.ObjectId,
+            TargetObjectId = victim.ObjectId,
             Damage = damage,
             Flags = flags,
             AttackerX = npc.X,
             AttackerY = npc.Y,
             AttackerZ = npc.Z,
-            TargetX = player.X,
-            TargetY = player.Y,
-            TargetZ = player.Z
+            TargetX = victim.X,
+            TargetY = victim.Y,
+            TargetZ = victim.Z
         };
-        // Swing now; player HP drops at hitTime (Mobius onHitTimer).
-        FanoutAttack(npc, player, attack);
-        QueueMeleeHit(new PendingMeleeHit(npc.ObjectId, player.ObjectId, damage, now + npcAtkMs / 2, flags));
+        // Swing now; the victim's HP drops at hitTime (Mobius onHitTimer).
+        StartSwing(npc, victim, attack, atkMs, now, "npc", [new SwingHit(damage, flags, atkMs / 2, RechargeShots: true)],
+            ("npcId", npc.NpcId), ("pAtkSpd", pAtkSpd));
     }
-
 }

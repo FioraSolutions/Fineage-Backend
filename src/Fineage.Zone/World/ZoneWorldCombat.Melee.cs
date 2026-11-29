@@ -8,33 +8,43 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    void TickMeleeHits(long now)
-    {
-        if (_meleeHits.Count == 0)
-            return;
-        var due = _meleeHits.Where(h => h.DueUnixMs <= now).ToList();
-        if (due.Count == 0)
-            return;
-        _meleeHits.RemoveAll(h => h.DueUnixMs <= now);
-        foreach (var hit in due)
-            ResolveMeleeHit(hit, now);
-    }
-
     void ResolveMeleeHit(PendingMeleeHit hit, long now)
     {
         if (!_byId.TryGetValue(hit.AttackerId, out var attacker) || attacker.CurHp <= 0 || attacker.Dead)
+        {
+            TraceHitDropped(hit, now, "attacker-gone-or-dead");
             return;
+        }
         // Mobius onHitTimer: recharge auto shots at hit time — also when the target died or left reach meanwhile.
         if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Player)
             RechargeAutoShots(attacker);
+        else if (hit.RechargeShots && attacker.Kind == ZoneEntityKind.Npc && attacker.Summon == null)
+            NpcRechargeShots(attacker, physical: true, magic: false);
         if (!_byId.TryGetValue(hit.TargetId, out var target) || target.CurHp <= 0 || target.Dead)
+        {
+            TraceHitDropped(hit, now, "target-gone-or-dead");
             return;
-        // Mobius onHitTimer has no second range gate (the swing already started in range). We still drop the
-        // hit if the target has left the same attack reach used to start the swing — no extra HitRangeTolerance,
-        // which previously let a dagger land from ~120 instead of weapon 40 + collisions.
-        int reach = AttackReachAgainst(attacker, target);
-        if (!ZoneCombat.Within(attacker.X, attacker.Y, target.X, target.Y, reach))
+        }
+        // Mobius onHitTimer has no reach gate: the swing started in range and lands even if either side has run
+        // off since (only !isInSurroundingRegion aborts). Dropping it on reach is what made the client show a hit
+        // the server never applied (playtest 2026-11-28: 27 dmg shown, mob HP unchanged, dist 78 > reach 59).
+        if (attacker.InstanceId != target.InstanceId ||
+            !ZoneCombat.Within(attacker.X, attacker.Y, target.X, target.Y, ZoneCombat.SurroundingRegionRange))
+        {
+            TraceHitDropped(hit, now, "target-left-region",
+                ("dist", (int)Math.Sqrt(Math.Pow(attacker.X - (double)target.X, 2) + Math.Pow(attacker.Y - (double)target.Y, 2))));
             return;
+        }
+        // Mobius onHitTimer -> sendDamageMessage: the attacker's own damage / miss / crit lines at hit time.
+        if (hit.AttackerLine)
+            QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
+        if (CombatTrace.Enabled)
+            CombatTrace.Write("combat.hit",
+                ("t", now), ("atk", hit.AttackerId), ("tgt", hit.TargetId), ("dmg", hit.Damage), ("flags", hit.Flags),
+                ("due", hit.DueUnixMs), ("lateMs", now - hit.DueUnixMs),
+                ("sinceSwingMs", hit.SwingUnixMs > 0 ? now - hit.SwingUnixMs : -1),
+                ("hpBefore", target.CurHp), ("line", hit.AttackerLine));
+        MeleeHitAppliedForTest?.Invoke(hit, now);
 
         // Mobius Creature.doAttack: any swing at a playable (hit or miss) runs updatePvPStatus on the players behind
         // both sides (a summon acts for its owner, a hit on a summon is a hit on its owner).
@@ -47,11 +57,13 @@ public sealed partial class ZoneWorld
 
         if (hit.Damage <= 0)
         {
-            // Miss (Attack carried HitFlagMiss): no HP change / StatusUpdate, but the fight and hate still start.
+            // Miss (Attack carried HitFlagMiss): no HP change / StatusUpdate. Mobius onHitTimer on a miss only sends
+            // EVT_EVADED to the target AI (a no-op in CreatureAI/AttackableAI, Creature.java:4842-4848); EVT_ATTACKED,
+            // reduceCurrentHp and so hate sit inside `if (!miss && damage > 0)` (Creature.java:4886, 4955-4959). So a
+            // miss starts the attacker's stance (doAttack) and, against a player, that player's auto-attack stance
+            // (onHitTimer clientStartAutoAttack), but never puts hate on an NPC. An aggressive mob still aggros by range.
             attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-            if (target.Kind == ZoneEntityKind.Npc && target.Summon == null)
-                AddHate(target, attacker);
             return;
         }
 
@@ -98,8 +110,6 @@ public sealed partial class ZoneWorld
             {
                 attacker.Summon.TargetId = 0;
             }
-            if (target.Session != null)
-                target.Intent.AutoAttackTargetId = 0;
             ApplyPlayerDeath(target, attacker.ObjectId);
         }
     }
@@ -245,6 +255,19 @@ public sealed partial class ZoneWorld
         }
 
         return true;
+    }
+
+    static void TraceHitDropped(PendingMeleeHit hit, long now, string reason, params (string Key, object? Value)[] extra)
+    {
+        if (!CombatTrace.Enabled)
+            return;
+        var fields = new List<(string Key, object? Value)>
+        {
+            ("t", now), ("atk", hit.AttackerId), ("tgt", hit.TargetId), ("dmg", hit.Damage), ("flags", hit.Flags),
+            ("due", hit.DueUnixMs), ("lateMs", now - hit.DueUnixMs), ("reason", reason)
+        };
+        fields.AddRange(extra);
+        CombatTrace.Write("combat.hit.dropped", fields.ToArray());
     }
 
     void DespawnNpc(ZoneEntity npc)

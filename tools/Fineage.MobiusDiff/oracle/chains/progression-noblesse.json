@@ -1,0 +1,234 @@
+{
+  "Scenario": "progression-noblesse",
+  "Oracle": {
+    "Golden": "tools/Fineage.MobiusDiff/oracle/chains/progression-noblesse.json",
+    "Kind": "mobius-rule-golden",
+    "FineageOutputUsed": false,
+    "FullServerVerified": false,
+    "Blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the gate (Q247 cond 2\u002B), the certification costs (SP = give_exp_sp.sp, adena = 10x SP) and the tiara 7694 come from the committed Q247 dialog data exported from Mobius, and setNoble from Player.java.",
+    "Sources": [
+      "data/quests/00247_possessorofaprecioussoul4/quest.json (Mobius Q247)",
+      "Mobius CT0 Player.setNoble",
+      "src/Fineage.Game/Quests/NoblesseGrant.cs",
+      "src/Fineage.Zone/World/ZoneWorldNoblesse.cs"
+    ]
+  },
+  "Rows": [
+    {
+      "Step": "refuse-before-gate",
+      "Check": "code",
+      "Expected": "noblesse_gate",
+      "Actual": "noblesse_gate",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-before-gate",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-before-gate",
+      "Check": "refusal",
+      "Expected": "noblesse_gate",
+      "Actual": "noblesse_gate",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-before-gate",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-before-gate",
+      "Check": "noble",
+      "Expected": "false",
+      "Actual": "false",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-active-subclass",
+      "Check": "code",
+      "Expected": "noblesse_subclass",
+      "Actual": "noblesse_subclass",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-active-subclass",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-active-subclass",
+      "Check": "refusal",
+      "Expected": "noblesse_subclass",
+      "Actual": "noblesse_subclass",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-active-subclass",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-active-subclass",
+      "Check": "noble",
+      "Expected": "false",
+      "Actual": "false",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "activate-subclass",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "activate-subclass",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "activate-subclass",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "activate-subclass",
+      "Check": "subclasses",
+      "Expected": "8",
+      "Actual": "8",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "activate-subclass",
+      "Check": "level",
+      "Expected": "75",
+      "Actual": "75",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "certify",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "certify",
+      "Check": "line",
+      "Expected": "32",
+      "Actual": "32",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "certify",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "certify",
+      "Check": "noble",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "certify",
+      "Check": "sp",
+      "Expected": "1",
+      "Actual": "1",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "certify",
+      "Check": "adena",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "certify",
+      "Check": "count:7694",
+      "Expected": "1",
+      "Actual": "1",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-already-noble",
+      "Check": "code",
+      "Expected": "noblesse_already",
+      "Actual": "noblesse_already",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-already-noble",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-already-noble",
+      "Check": "refusal",
+      "Expected": "noblesse_already",
+      "Actual": "noblesse_already",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-already-noble",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-already-noble",
+      "Check": "noble",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    }
+  ]
+}

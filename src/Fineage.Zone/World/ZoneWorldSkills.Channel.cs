@@ -148,7 +148,7 @@ public sealed partial class ZoneWorld
                 continue;
             if (!VisibleTo(caster.ObjectId, entity.ObjectId) && entity.Kind == ZoneEntityKind.Player)
                 continue;
-            int damage = RollSkillDamage(caster, entity, data, caster.ChannelSkillLevel, consumeResources: false);
+            int damage = RollSkillDamage(caster, entity, data, caster.ChannelSkillLevel, consumeResources: false).Damage;
             if (damage <= 0)
                 continue;
             if (entity.Kind == ZoneEntityKind.Player)

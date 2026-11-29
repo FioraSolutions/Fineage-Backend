@@ -15,6 +15,9 @@ on:
       - 'tools/check_parity_matrix.py'
       - 'tools/check_retail_opcode_map.py'
       - 'tools/quest_status.py'
+      - 'data/quest-goldens/**'
+      - 'tests/Fineage.Game.Tests/QuestGoldenScenarioTests.cs'
+      - 'tests/Fineage.Zone.Tests/*.cs'
       - '.github/workflows/docs-parity-matrix.yml'
   push:
     branches: [main, dev]
@@ -36,3 +39,6 @@ jobs:
 
       - name: Retail opcode map agrees with wire-coverage.md
         run: python3 tools/check_retail_opcode_map.py
+
+      - name: Quest golden catalogue agrees with data/quest-goldens
+        run: python3 tools/quest_status.py --check

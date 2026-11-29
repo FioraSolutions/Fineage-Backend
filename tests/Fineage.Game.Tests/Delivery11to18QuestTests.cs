@@ -37,11 +37,11 @@ public sealed class Delivery11to18QuestTests
         Assert.Equal(1, bag.CountOf(Box));
         Assert.Equal(2, j.Find(Q)!.Cond);
 
-        // Wahkan takes the box; Mobius exp 79761 and one-time completion.
+        // Wahkan takes the box; Mobius exp 233125 / sp 18142 and one-time completion.
         var done = m.AdvEvent(j, bag, Q, Wahkan, "31371-02", Any(74));
         Assert.True(done.Ok);
-        Assert.Equal(79761, done.Exp);
-        Assert.Equal(0, done.Sp);
+        Assert.Equal(233125, done.Exp);
+        Assert.Equal(18142, done.Sp);
         Assert.Equal(0, bag.CountOf(Box));
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
@@ -57,7 +57,8 @@ public sealed class Delivery11to18QuestTests
         Assert.Equal(1, bag.CountOf(Box));
         var done = m.AdvEvent(j, bag, Q, Ashanuk, "31378-02", Any(74));
         Assert.True(done.Ok);
-        Assert.Equal(79761, done.Exp);
+        Assert.Equal(233125, done.Exp);
+        Assert.Equal(18142, done.Sp);
         Assert.Equal(0, bag.CountOf(Box));
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
@@ -68,15 +69,16 @@ public sealed class Delivery11to18QuestTests
         var (m, bag, j) = Setup();
         const int Q = 13, Fundin = 31274, Vulcan = 31539, Package = 7263;
 
-        Assert.False(m.AdvEvent(j, bag, Q, Fundin, "31274-2", Any(73)).Ok);
-        Assert.True(m.AdvEvent(j, bag, Q, Fundin, "31274-2", Any(74)).Ok);
+        Assert.False(m.AdvEvent(j, bag, Q, Fundin, "31274-02", Any(73)).Ok);
+        Assert.True(m.AdvEvent(j, bag, Q, Fundin, "31274-02", Any(74)).Ok);
         Assert.Equal(1, bag.CountOf(Package));
 
         long adenaBefore = bag.CountOf(57);
-        var done = m.AdvEvent(j, bag, Q, Vulcan, "31539-1", Any(74));
+        var done = m.AdvEvent(j, bag, Q, Vulcan, "31539-01", Any(74));
         Assert.True(done.Ok);
         Assert.Equal(0, bag.CountOf(Package));
-        Assert.Equal(adenaBefore + 82656, bag.CountOf(57));
+        // Mobius Q00013_ParcelDelivery onAdvEvent "31539-01.html": giveAdena(player, 157834, true).
+        Assert.Equal(adenaBefore + 157834, bag.CountOf(57));
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
 
@@ -86,12 +88,13 @@ public sealed class Delivery11to18QuestTests
         var (m, bag, j) = Setup();
         const int Q = 14, Liesel = 31263, Ghost = 31538, Letter = 7253;
 
-        Assert.True(m.AdvEvent(j, bag, Q, Liesel, "31263-2", Any(74)).Ok);
+        Assert.True(m.AdvEvent(j, bag, Q, Liesel, "31263-02", Any(74)).Ok);
         Assert.Equal(1, bag.CountOf(Letter));
         long adenaBefore = bag.CountOf(57);
-        Assert.True(m.AdvEvent(j, bag, Q, Ghost, "31538-1", Any(74)).Ok);
+        Assert.True(m.AdvEvent(j, bag, Q, Ghost, "31538-01", Any(74)).Ok);
         Assert.Equal(0, bag.CountOf(Letter));
-        Assert.Equal(adenaBefore + 113228, bag.CountOf(57));
+        // Mobius Q00014 WhereaboutsOfTheArchaeologist "31538-01.html": giveAdena(player, 136928, true).
+        Assert.Equal(adenaBefore + 136928, bag.CountOf(57));
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
 
@@ -112,7 +115,9 @@ public sealed class Delivery11to18QuestTests
 
         var done = m.AdvEvent(j, bag, Q, Hierarch, "31517-01", Any(60));
         Assert.True(done.Ok);
-        Assert.Equal(60217, done.Exp);
+        // Mobius Q00015_SweetWhispers "31517-01.html": addExpAndSp(player, 350531, 28204).
+        Assert.Equal(350531, done.Exp);
+        Assert.Equal(28204, done.Sp);
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
 
@@ -122,7 +127,7 @@ public sealed class Delivery11to18QuestTests
         var (m, bag, j) = Setup();
         const int Q = 16, Hierarch = 31517, Crystal = 7167;
 
-        Assert.True(m.AdvEvent(j, bag, Q, Hierarch, "31517-2", Any(62)).Ok);
+        Assert.True(m.AdvEvent(j, bag, Q, Hierarch, "31517-02", Any(62)).Ok);
         Assert.Equal(5, bag.CountOf(Crystal));
 
         for (int k = 1; k <= 5; k++)
@@ -131,32 +136,35 @@ public sealed class Delivery11to18QuestTests
             Assert.Equal(k, j.Find(Q)!.Cond);
             var talk = m.Talk(j, bag, Q, altar, Any(62));
             Assert.True(talk.Ok);
-            Assert.True(m.AdvEvent(j, bag, Q, altar, $"{altar}-1", Any(62)).Ok);
+            Assert.True(m.AdvEvent(j, bag, Q, altar, $"{altar}-01", Any(62)).Ok);
             Assert.Equal(5 - k, bag.CountOf(Crystal));
             Assert.Equal(k + 1, j.Find(Q)!.Cond);
         }
 
         var done = m.Talk(j, bag, Q, Hierarch, Any(62));
         Assert.True(done.Ok);
-        Assert.Equal(221958, done.Exp);
+        // Mobius Q00016 onTalk STARTED, HIERARCH at cond 6: addExpAndSp(player, 865187, 69172).
+        Assert.Equal(865187, done.Exp);
+        Assert.Equal(69172, done.Sp);
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
 
     [Fact]
-    public void Q16_hierarch_quits_when_crystals_gone()
+    public void Q16_hierarch_keeps_the_row_when_crystals_are_gone()
     {
         var (m, bag, j) = Setup();
         const int Q = 16, Hierarch = 31517, Crystal = 7167;
 
-        Assert.True(m.AdvEvent(j, bag, Q, Hierarch, "31517-2", Any(62)).Ok);
+        Assert.True(m.AdvEvent(j, bag, Q, Hierarch, "31517-02", Any(62)).Ok);
         Assert.True(bag.TryTake(Crystal, 5, new List<BagTouch>()));
 
-        // Mobius st.exitQuest(true): the started row is deleted, quest can be retaken.
-        var quit = m.Talk(j, bag, Q, Hierarch, Any(62));
-        Assert.True(quit.Ok);
-        Assert.Null(j.Find(Q));
-        Assert.True(m.AdvEvent(j, bag, Q, Hierarch, "31517-2", Any(62)).Ok);
-        Assert.NotNull(j.Find(Q));
+        // Mobius Q00016 onTalk STARTED/HIERARCH has one exit — ``exitQuest(false, true)`` at cond 6. Below that it
+        // answers 31517-02a.html ("you haven't finished your job yet") and the started row stays. There is no
+        // ``exitQuest(true)`` path in the script, so a missing crystal does not delete the quest.
+        var wait = m.Talk(j, bag, Q, Hierarch, Any(62));
+        Assert.True(wait.Ok);
+        Assert.Equal(QuestPhase.Started, j.Find(Q)!.Phase);
+        Assert.Equal(1, j.Find(Q)!.Cond);
     }
 
     [Fact]
@@ -165,15 +173,17 @@ public sealed class Delivery11to18QuestTests
         var (m, bag, j) = Setup();
         const int Q = 17, Hierarch = 31517, Blood = 7168;
 
-        Assert.True(m.AdvEvent(j, bag, Q, Hierarch, "31517-04", Any(61)).Ok);
+        Assert.True(m.AdvEvent(j, bag, Q, Hierarch, "31517-02", Any(61)).Ok);
         Assert.Equal(4, bag.CountOf(Blood));
 
         for (int k = 1; k <= 4; k++)
         {
             int altar = 31507 + k;
-            // Mobius: the altar event without blood shows the retry page and keeps cond.
+            // Mobius Q00017 onTalk STARTED/<altar>: at this step the altar serves "<npc>-00.html" when the blood is
+            // held and "<npc>-02.html" (the retry page) when it is not, and the cond stays. Only the bypass on
+            // "-00.html" can consume a blood, so an empty hand never advances the step.
             Assert.True(bag.TryTake(Blood, bag.CountOf(Blood), new List<BagTouch>()));
-            var retry = m.AdvEvent(j, bag, Q, altar, $"{altar}-02", Any(61));
+            var retry = m.Talk(j, bag, Q, altar, Any(61));
             Assert.True(retry.Ok);
             Assert.Equal(k, j.Find(Q)!.Cond);
             bag.Add(Blood, 4 - k + 1);
@@ -184,7 +194,9 @@ public sealed class Delivery11to18QuestTests
 
         var done = m.Talk(j, bag, Q, Hierarch, Any(61));
         Assert.True(done.Ok);
-        Assert.Equal(105527, done.Exp);
+        // Mobius Q00017 onTalk STARTED/HIERARCH at cond 5: addExpAndSp(player, 697040, 54887).
+        Assert.Equal(697040, done.Exp);
+        Assert.Equal(54887, done.Sp);
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
 
@@ -202,9 +214,11 @@ public sealed class Delivery11to18QuestTests
         long adenaBefore = bag.CountOf(57);
         var done = m.AdvEvent(j, bag, Q, Abercrombie, "31555-02", Any(66));
         Assert.True(done.Ok);
-        Assert.Equal(50000, done.Exp);
+        // Mobius Q00018 "31555-02.html": giveAdena(player, 40000, true) + addExpAndSp(player, 126668, 11731).
+        Assert.Equal(126668, done.Exp);
+        Assert.Equal(11731, done.Sp);
         Assert.Equal(0, bag.CountOf(Box));
-        Assert.Equal(adenaBefore + 15000, bag.CountOf(57));
+        Assert.Equal(adenaBefore + 40000, bag.CountOf(57));
         Assert.Equal(QuestPhase.Completed, j.Find(Q)!.Phase);
     }
 }

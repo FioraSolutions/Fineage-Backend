@@ -54,6 +54,9 @@ public sealed partial class NetZoneServer
     readonly SessionLifecyclePacketHandler _session;
     readonly NetWorldEventPublisher _events;
 
+    // Combat trace (Debug default): net.tx line per frame written to a client socket.
+    static NetZoneServer() => Combat.NetPacketTrace.Install();
+
     public NetZoneServer(
         IHandoffStore handoff,
         ZoneWorld world,

@@ -160,6 +160,25 @@ public sealed partial class ZoneWorld
         }
     }
 
+    /// <summary>
+    /// Test: run one service intent with an explicit service id against a stand-in NPC. Subclass and noblesse read the
+    /// id (the page number) and the trailing text separately, so the chain probe must set both.
+    /// </summary>
+    internal string? ApplyNpcServiceForTest(
+        ZoneSession session,
+        ZoneEntity npc,
+        string intent,
+        int serviceId,
+        string serviceArg)
+    {
+        using (_affinity.Step())
+        {
+            if (!_byId.TryGetValue(session.ObjectId, out var player))
+                return "world";
+            return ApplyNpcService(session, player, npc, BypassReply.ServiceCall(intent, serviceArg, serviceId));
+        }
+    }
+
     string? ShowTerritoryStatus(ZoneSession session, ZoneEntity player, ZoneEntity npc)
     {
         var template = Fineage.Zone.Siege.CastleCatalog.Find(npc.MerchantCastleId);

@@ -69,11 +69,13 @@
       "hook": "talk",
       "when": "started",
       "cond": 1,
-      "atLeast": {
-        "1081": 1,
-        "1082": 1,
-        "1083": 1
-      },
+      "htmlFile": "30141-talk-c1-004.htm"
+    },
+    {
+      "npcId": 30141,
+      "hook": "talk",
+      "when": "started",
+      "cond": 2,
       "ops": [
         {
           "op": "take_item",
@@ -99,22 +101,14 @@
           "op": "complete"
         }
       ],
-      "htmlFile": "30141-talk-c1-004.htm"
-    },
-    {
-      "npcId": 30141,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "htmlFile": "30141-talk-c1-005.htm"
+      "htmlFile": "30141-talk-c2-005.htm"
     },
     {
       "npcId": 30141,
       "hook": "event",
-      "when": "started",
+      "when": "absent",
       "event": "30141-05",
-      "cond": 1,
-      "htmlFile": "30141-event-30141-05-c1-006.htm"
+      "htmlFile": "30141-event-30141-05-006.htm"
     },
     {
       "npcId": 20031,
@@ -130,6 +124,15 @@
           "count": 1,
           "chance": 1.0,
           "limit": 1
+        },
+        {
+          "op": "cond_at_items",
+          "items": [
+            1081,
+            1082,
+            1083
+          ],
+          "cond": 2
         }
       ]
     },
@@ -147,6 +150,15 @@
           "count": 1,
           "chance": 1.0,
           "limit": 1
+        },
+        {
+          "op": "cond_at_items",
+          "items": [
+            1081,
+            1082,
+            1083
+          ],
+          "cond": 2
         }
       ]
     },
@@ -164,6 +176,15 @@
           "count": 1,
           "chance": 1.0,
           "limit": 1
+        },
+        {
+          "op": "cond_at_items",
+          "items": [
+            1081,
+            1082,
+            1083
+          ],
+          "cond": 2
         }
       ]
     },
@@ -181,6 +202,15 @@
           "count": 1,
           "chance": 1.0,
           "limit": 1
+        },
+        {
+          "op": "cond_at_items",
+          "items": [
+            1081,
+            1082,
+            1083
+          ],
+          "cond": 2
         }
       ]
     },
@@ -198,6 +228,15 @@
           "count": 1,
           "chance": 1.0,
           "limit": 1
+        },
+        {
+          "op": "cond_at_items",
+          "items": [
+            1081,
+            1082,
+            1083
+          ],
+          "cond": 2
         }
       ]
     },
@@ -215,6 +254,15 @@
           "count": 1,
           "chance": 1.0,
           "limit": 1
+        },
+        {
+          "op": "cond_at_items",
+          "items": [
+            1081,
+            1082,
+            1083
+          ],
+          "cond": 2
         }
       ]
     }

@@ -25,6 +25,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -155,6 +156,46 @@ def walk_ops(node, out: set[str]):
             walk_ops(v, out)
 
 
+def load_goldens() -> tuple[dict[int, dict], list[str]]:
+    """Reads the generated golden catalogue. Returns (id -> manifest entry, problems with the files on disk)."""
+    path = os.path.join(ROOT, "data", "quest-goldens", "manifest.json")
+    if not os.path.exists(path):
+        return {}, ["data/quest-goldens/manifest.json is missing: run tools/quest_golden/emit.py"]
+    manifest = json.load(open(path, encoding="utf-8"))
+    entries = {int(q["id"]): q for q in manifest["quests"]}
+    problems: list[str] = []
+    listed = set()
+    for qid, entry in entries.items():
+        if entry["status"] == "golden":
+            listed.add(entry["file"])
+            if not os.path.exists(os.path.join(ROOT, "data", "quest-goldens", entry["file"])):
+                problems.append(f"Q{qid}: manifest lists {entry['file']}, which is not on disk")
+        elif not entry.get("reason"):
+            problems.append(f"Q{qid}: no-golden without a reason")
+    for name in sorted(os.listdir(os.path.join(ROOT, "data", "quest-goldens"))):
+        if re.match(r"\d{5}_", name) and name not in listed:
+            problems.append(f"{name} is not in the manifest")
+    counts = manifest.get("counts") or {}
+    if counts.get("golden") != sum(1 for q in entries.values() if q["status"] == "golden"):
+        problems.append("manifest counts.golden does not match its entries")
+    return entries, problems
+
+
+def load_e2e() -> set[int]:
+    """Quests whose whole chain is walked in the zone integration suite (``tests/Fineage.Zone.Tests``).
+
+    An E2E test is a real world: character enters, talks over Net, kills, receives packets. The quest ids are read
+    from the test sources by the ``QuestE2E(<ids>)`` marker on the test class, so the counter cannot drift from the
+    tests: adding a chain means adding the attribute, and ``--check`` recomputes it from the same files CI runs.
+    """
+    covered: set[int] = set()
+    for path in glob.glob(os.path.join(ROOT, "tests", "Fineage.Zone.Tests", "*.cs")):
+        text = open(path, encoding="utf-8", errors="replace").read()
+        for m in re.finditer(r"\[QuestE2E\(([^)]*)\)\]", text):
+            covered.update(int(x) for x in re.findall(r"\d+", m.group(1)))
+    return covered
+
+
 def parse_pack(folder: str) -> dict:
     q = json.load(open(os.path.join(folder, "quest.json"), encoding="utf-8"))
     ops: set[str] = set()
@@ -189,14 +230,34 @@ def auto_ported_ids() -> set[int]:
     return {qid for qid, c in last.items() if c in auto_commits}
 
 
+def default_mobius() -> str:
+    """The pinned Mobius CT0 checkout, in the order CI and a workstation keep it."""
+    candidates = (
+        os.path.join(ROOT, ".cache/l2j-mobius/L2J_Mobius_CT_0_Interlude"),
+        os.path.join(ROOT, "ref/mobius-ct0-interlude"),
+    )
+    for path in candidates:
+        if os.path.isdir(os.path.join(path, "dist/game/data/scripts/quests")):
+            return path
+    return candidates[0]
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument(
-        "--mobius",
-        default=os.path.join(ROOT, ".cache/l2j-mobius/L2J_Mobius_CT_0_Interlude"),
-    )
+    ap.add_argument("--mobius", default=default_mobius())
     ap.add_argument("--out", default=os.path.join(ROOT, "docs", "QUEST_STATUS.md"))
+    ap.add_argument("--check", action="store_true",
+                    help="Exit non-zero when the golden catalogue is inconsistent; used by CI.")
     args = ap.parse_args()
+    goldens, golden_problems = load_goldens()
+    if args.check and golden_problems:
+        for problem in golden_problems:
+            print(problem, file=sys.stderr)
+        raise SystemExit(1)
+    if args.check and not os.path.isdir(os.path.join(args.mobius, "dist/game/data/scripts/quests")):
+        # A CI runner without the pinned Mobius checkout can still gate the golden catalogue.
+        print(f"{len(goldens)} golden entries verified; Mobius tree absent at {args.mobius}")
+        return
     qdir = os.path.join(args.mobius, "dist/game/data/scripts/quests")
     mobius: dict[int, tuple[str, dict]] = {}
     for d in sorted(os.listdir(qdir)):
@@ -212,6 +273,7 @@ def main() -> None:
     saga_ids = {s["id"] for s in json.load(open(saga_path))["sagas"]} if os.path.exists(saga_path) else set()
     auto = auto_ported_ids()
     hand = {i for i in packs if i not in auto}
+    e2e = load_e2e()
 
     rows = []
     counts = {"implemented": 0, "partial": 0, "stub": 0, "missing": 0}
@@ -251,35 +313,70 @@ def main() -> None:
                 notes.append("timers")
             notes.append("hand-ported" if qid in hand else "auto-port")
         counts[status] += 1
-        rows.append((qid, name, mo["level"], kind_of(qid, mo["repeatable"]), status, "; ".join(notes)))
+        # Coverage is a separate axis from wiring: a structurally implemented quest can still have no golden
+        # (its Mobius script finishes through a spawned helper, a timer, a walking route) and vice versa.
+        golden_entry = goldens.get(qid)
+        golden = "golden" if golden_entry and golden_entry["status"] == "golden" else "no-golden"
+        rows.append((qid, name, mo["level"], kind_of(qid, mo["repeatable"]), status, golden,
+                     "e2e" if qid in e2e else "—", "; ".join(notes)))
 
     extra = sorted(i for i in packs if i not in mobius)
     total = len(rows)
+    structural = counts["implemented"]
+    golden_count = sum(1 for r in rows if r[5] == "golden")
+    e2e_count = sum(1 for r in rows if r[6] == "e2e")
+    no_golden = {qid: entry for qid, entry in goldens.items()
+                 if entry["status"] == "no-golden" and qid in mobius}
+    reasons: dict[str, int] = {}
+    for entry in no_golden.values():
+        key = entry.get("reason", "")
+        for token in ("AbstractSagaQuest", "parse:", "search exhausted", "datapack cannot address",
+                      "random value used", "no talk NPC", "walk dead-ends", "no completion"):
+            if key.startswith(token) or token in key:
+                reasons[token] = reasons.get(token, 0) + 1
+                break
+        else:
+            reasons["other"] = reasons.get("other", 0) + 1
     with open(args.out, "w", encoding="utf-8") as f:
         f.write("# Quest status vs Mobius CT_0 Interlude\n\n")
         f.write("Generated by `tools/quest_status.py` from `dist/game/data/scripts/quests` (ids, NPC / monster ids, level\n"
                 "gates and engine calls only) and `data/quests/`. Re-run after every quest batch.\n\n")
-        f.write("**What these counters prove:** implementation/wiring only. **implemented (structural)** — every "
-                "Mobius talk NPC and kill target is wired, the quest starts and ends, and special mechanics the script "
-                "uses (quest spawns, class change, teleport) are present. **partial** — loads and runs but something from "
-                "that list is missing (see notes). **stub** — folder exists but the quest cannot be started. "
-                "**missing** — no pack. `auto-port` marks the structural port of #303/#304, `hand-ported` a curated "
-                "generator. This heuristic does **not** prove behavioral parity (drop rates, reward amounts, dialogue "
-                "order, timers), and it is not production verification. Those statuses are tracked separately in "
-                "[`mobius-parity-matrix.md`](mobius-parity-matrix.md).\n\n")
+        f.write("## Three counters, three different claims\n\n")
+        f.write("| Counter | Count | What it proves |\n|---|---|---|\n")
+        f.write(f"| structural | {structural} | ids and engine features are wired (talk NPCs, kill targets, start and "
+                f"completion ops, quest spawns / class change / teleport). It never looks at rewards or state "
+                f"transitions. |\n")
+        f.write(f"| golden-covered | {golden_count} | the pinned Mobius script itself was executed and its answer "
+                f"replayed against `QuestMachine` (`data/quest-goldens/*.json`, "
+                f"`tests/Fineage.Game.Tests/QuestGoldenScenarioTests.cs`). A golden asserts every step's rows, "
+                f"cond, vars, bag, adena, exp and SP. |\n")
+        f.write(f"| e2e-covered | {e2e_count} | the quest runs in a live zone world over the Net path "
+                f"(`[QuestE2E(...)]` in `tests/Fineage.Zone.Tests`): character enters, talks, kills, receives "
+                f"packets and the ledger / journal are checked. |\n")
+        f.write(f"| **total Mobius quests** | **{total}** | |\n\n")
+        f.write("A quest can be structurally implemented and still have no golden: its Mobius script finishes through a "
+                "spawned helper, a timer, a walking route or an `onCreatureSee` hook, which a dialog walk cannot "
+                "replay. Those are recorded as `no-golden` with that reason, never silently skipped.\n\n")
+        f.write("### Structural implementation breakdown\n\n")
         f.write("| Implementation (structural) | Count |\n|---|---|\n")
         for k in ("implemented", "partial", "stub", "missing"):
             f.write(f"| {k} | {counts[k]} |\n")
         f.write(f"| **total Mobius quests** | **{total}** |\n\n")
+        if reasons:
+            f.write("### Why a quest has no golden\n\n| Reason | Quests |\n|---|---|\n")
+            for reason, count in sorted(reasons.items(), key=lambda item: (-item[1], item[0])):
+                f.write(f"| {reason} | {count} |\n")
+            f.write("\n")
         if extra:
             f.write("Fineage-only packs: " + ", ".join(map(str, extra)) + " (Q256 newbie helper gift, Q998 Net smoke).\n\n")
         f.write("Related non-quest scripts: `village_master/*Change1|Change2` and `FirstClassTransferTalk` are the profession "
                 "masters (`data/village-masters.json`, `scripts/gen_profession_transfers.py`); `AllianceMaster` / "
                 "`ClanMaster` are the clan blocks (#590/#591).\n\n")
-        f.write("| Id | Name | Level | Type | Implementation | Notes |\n|---|---|---|---|---|---|\n")
+        f.write("| Id | Name | Level | Type | Implementation | Golden | E2E | Notes |\n"
+                "|---|---|---|---|---|---|---|---|\n")
         for r in rows:
-            f.write("| {} | {} | {} | {} | {} | {} |\n".format(*r))
-    print(counts, "total", total)
+            f.write("| {} | {} | {} | {} | {} | {} | {} | {} |\n".format(*r))
+    print(counts, "total", total, "golden", golden_count, "e2e", e2e_count)
 
 
 if __name__ == "__main__":

@@ -25,6 +25,11 @@ public sealed partial class QuestCatalog
             "complete" => new CompleteOp(),
             "exit" => new ExitOp(),
             "drop_item" => ReadDrop(op, items, where, questId),
+            "cond_at_items" => op.Items is { Count: > 0 } held && held.All(id => items.TryGet(id, out _)) &&
+                               op.Cond is int condAt && condAt is > 0 and <= 255
+                ? new CondAtItemsOp(held.Distinct().ToArray(), condAt)
+                : throw new InvalidDataException(
+                    $"{where} quest {questId} cond_at_items needs items (known ids) and cond 1..255."),
             "exchange_all" => ReadExchange(op, items, where, questId),
             "sell_items" => ReadSell(op, items, where, questId),
             "sound" => ReadSound(op, where, questId),
@@ -133,7 +138,10 @@ public sealed partial class QuestCatalog
             throw new InvalidDataException($"{where} quest {questId} drop_item {op.ItemId} is unknown or has a bad count.");
         if (chance is <= 0 or > 1 || limit < 0 || op.CondAtLimit is < 0 or > 255)
             throw new InvalidDataException($"{where} quest {questId} drop_item needs chance 0..1, limit >= 0, condAtLimit 0..255.");
-        return new DropItemOp(op.ItemId, count, chance, limit, op.CondAtLimit);
+        if (op.ElseOf is int elseOf && (!items.TryGet(elseOf, out _) || elseOf == op.ItemId))
+            throw new InvalidDataException(
+                $"{where} quest {questId} drop_item elseOf {elseOf} must be a known item different from {op.ItemId}.");
+        return new DropItemOp(op.ItemId, count, chance, limit, op.CondAtLimit) { ElseOf = op.ElseOf };
     }
 
     static SellItemsOp ReadSell(OpDto op, ItemCatalog items, string where, int questId)
@@ -265,6 +273,7 @@ public sealed partial class QuestCatalog
         "created" => QuestWhen.Created,
         "started" => QuestWhen.Started,
         "completed" => QuestWhen.Completed,
+        "present" => QuestWhen.Present,
         _ => throw new InvalidDataException($"{where} quest {questId} has unknown when '{text}'.")
     };
 

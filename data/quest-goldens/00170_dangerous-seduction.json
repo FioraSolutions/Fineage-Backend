@@ -1,0 +1,131 @@
+{
+ "questId": 170,
+ "draws": "always",
+ "player": {
+  "race": "DARK_ELF",
+  "level": 78,
+  "classId": 31
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 170
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30305,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "170": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 170
+   },
+   "page": "30305-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30305,
+   "event": "30305-04",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "170": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 170
+   },
+   "page": "30305-04.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 27022,
+   "expect": {
+    "items": {
+     "1046": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "170": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 170
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30305,
+   "expect": {
+    "items": {},
+    "adena": 102680,
+    "exp": 38607,
+    "sp": 4018,
+    "rows": {
+     "170": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 170
+   },
+   "page": "30305-06.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 102680,
+  "exp": 38607,
+  "sp": 4018,
+  "rows": {
+   "170": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 170
+ },
+ "variant": "dark-elf-fighter",
+ "script": "Q00170_DangerousSeduction",
+ "questItems": [
+  1046
+ ],
+ "startNpcs": [
+  30305
+ ],
+ "talkNpcs": [
+  30305
+ ],
+ "killNpcs": [
+  27022
+ ],
+ "firstTalkNpcs": [],
+ "slug": "dangerous-seduction"
+}

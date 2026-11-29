@@ -1,0 +1,249 @@
+{
+  "Scenario": "progression-subclass",
+  "Oracle": {
+    "Golden": "tools/Fineage.MobiusDiff/oracle/chains/progression-subclass.json",
+    "Kind": "mobius-rule-golden",
+    "FineageOutputUsed": false,
+    "FullServerVerified": false,
+    "Blocker": "No headless Mobius CT0 GameServer/MySQL runtime; SubclassMinLevel 75, the exclusive subclass groups and the master class filter are read from Mobius CT0 VillageMaster.java / Config and the committed data/classes.json parent chains.",
+    "Sources": [
+      "Mobius CT0 VillageMaster.java",
+      "Mobius CT0 data/scripts/village_master/Subclass",
+      "data/classes.json (Mobius-exported)"
+    ]
+  },
+  "Rows": [
+    {
+      "Step": "add-treasure-hunter",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "add-treasure-hunter",
+      "Check": "line",
+      "Expected": "1269",
+      "Actual": "1269",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "add-treasure-hunter",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "add-treasure-hunter",
+      "Check": "subclasses",
+      "Expected": "8",
+      "Actual": "8",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "add-hawkeye",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "add-hawkeye",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "add-hawkeye",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "subclass_level",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "add-hawkeye",
+      "Check": "subclasses",
+      "Expected": "8",
+      "Actual": "8",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-base",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-base",
+      "Check": "line",
+      "Expected": "1270",
+      "Actual": "1270",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-base",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-base",
+      "Check": "subclasses",
+      "Expected": "8",
+      "Actual": "8",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-slot-1",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-slot-1",
+      "Check": "line",
+      "Expected": "1270",
+      "Actual": "1270",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-slot-1",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "switch-to-slot-1",
+      "Check": "subclasses",
+      "Expected": "8",
+      "Actual": "8",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-empty-slot",
+      "Check": "code",
+      "Expected": "subclass_slot",
+      "Actual": "subclass_slot",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-empty-slot",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-empty-slot",
+      "Check": "refusal",
+      "Expected": "subclass_slot",
+      "Actual": "subclass_slot",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-empty-slot",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-empty-slot",
+      "Check": "subclasses",
+      "Expected": "8",
+      "Actual": "8",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-duplicate",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-duplicate",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-duplicate",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "subclass_level",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-duplicate",
+      "Check": "subclasses",
+      "Expected": "8",
+      "Actual": "8",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-low-level",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-low-level",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-low-level",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "subclass_level",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-low-level",
+      "Check": "subclasses",
+      "Expected": "",
+      "Actual": "",
+      "Pass": true,
+      "Note": null
+    }
+  ]
+}

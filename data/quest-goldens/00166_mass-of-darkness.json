@@ -1,0 +1,190 @@
+{
+ "questId": 166,
+ "draws": "always",
+ "player": {
+  "race": "DARK_ELF",
+  "level": 78,
+  "classId": 31
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 166
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30130,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "166": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 166
+   },
+   "page": "30130-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30130,
+   "event": "30130-03",
+   "expect": {
+    "items": {
+     "1088": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "166": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 166
+   },
+   "page": "30130-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30135,
+   "expect": {
+    "items": {
+     "1088": 1,
+     "1089": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "166": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 166
+   },
+   "page": "30135-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30139,
+   "expect": {
+    "items": {
+     "1088": 1,
+     "1089": 1,
+     "1090": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "166": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 166
+   },
+   "page": "30139-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30143,
+   "expect": {
+    "items": {
+     "1088": 1,
+     "1089": 1,
+     "1090": 1,
+     "1091": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "166": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 166
+   },
+   "page": "30143-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30130,
+   "expect": {
+    "items": {},
+    "adena": 2966,
+    "exp": 5672,
+    "sp": 466,
+    "rows": {
+     "166": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 166
+   },
+   "page": "30130-05.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 2966,
+  "exp": 5672,
+  "sp": 466,
+  "rows": {
+   "166": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 166
+ },
+ "variant": "dark-elf-fighter",
+ "script": "Q00166_MassOfDarkness",
+ "questItems": [
+  1088,
+  1089,
+  1090,
+  1091
+ ],
+ "startNpcs": [
+  30130
+ ],
+ "talkNpcs": [
+  30130,
+  30135,
+  30139,
+  30143
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "mass-of-darkness"
+}

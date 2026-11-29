@@ -44,6 +44,8 @@ public static class Program
         string root = RepoPaths.FindRoot();
         if (args.Any(static a => a is "--ai-all" or "--ai-scene" or "--refresh-ai-oracle" or "--ai-report-dir"))
             return AiProgram.Run(root, args);
+        if (args.Any(static a => a is "--chain-all" or "--chain-scene" or "--refresh-chain-golden" or "--chain-report-dir"))
+            return ChainProgram.RunAsync(root, args).GetAwaiter().GetResult();
 
         string? scenarioPath = null;
         bool all = false;
@@ -162,10 +164,14 @@ public static class Program
         Add(psi, "--soulshot", scenario.Contact.Soulshot.ToString().ToLowerInvariant());
         Add(psi, "--matrix", scenario.Matrix.ToString().ToLowerInvariant());
         Add(psi, "--stats-matrix", scenario.StatsMatrix.ToString().ToLowerInvariant());
+        Add(psi, "--npc-stats-matrix", scenario.NpcStatsMatrix.ToString().ToLowerInvariant());
         Add(psi, "--magic-matrix", scenario.MagicMatrix.ToString().ToLowerInvariant());
         Add(psi, "--magic-skill", scenario.Magic.SkillId.ToString());
         Add(psi, "--magic-level", scenario.Magic.Level.ToString());
         Add(psi, "--magic-crit-power", scenario.Magic.CritPower.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Add(psi, "--blow-matrix", scenario.BlowMatrix.ToString().ToLowerInvariant());
+        Add(psi, "--blow-skill", scenario.Blow.SkillId.ToString());
+        Add(psi, "--blow-level", scenario.Blow.Level.ToString());
         Add(psi, "--passives", string.Join(",", scenario.Attacker.Passives.Select(static b => $"{b.SkillId}:{b.Level}")));
         Add(psi, "--attacker-kind", scenario.Attacker.Kind);
         Add(psi, "--target-kind", scenario.Target.Kind);

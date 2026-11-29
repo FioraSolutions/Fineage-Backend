@@ -77,16 +77,26 @@ public static partial class ZoneCombat
     /// <summary>Mobius blow position factor: front 1, side 1.5, behind 2 (calcBlowSuccess sideMod).</summary>
     public static double BlowSideMod(bool front, bool behind) => front ? 1 : behind ? 2 : 1.5;
 
-    /// <summary>Mobius calcBlowSuccess: Rnd(100) &lt; calcStat(BLOW_RATE, blowChance · DEX · sideMod).</summary>
+    /// <summary>
+    /// Mobius calcBlowSuccess threshold: <c>calcStat(BLOW_RATE, blowChance · DEX bonus · sideMod)</c> (may exceed 100;
+    /// the roll is <c>Rnd(100) &lt; rate</c>). <paramref name="blowRateMod"/> is the folded BLOW_RATE multiplier.
+    /// </summary>
+    public static double BlowSuccessRate(int blowChance, double dexBonus, bool front, bool behind, double blowRateMod = 1d) =>
+        blowChance * dexBonus * BlowSideMod(front, behind) * Math.Max(0, blowRateMod);
+
+    /// <summary>Mobius calcBlowSuccess: Rnd(100) &lt; <see cref="BlowSuccessRate"/>.</summary>
     public static bool RollBlowSuccess(Random rnd, int blowChance, double dexBonus, bool front, bool behind,
         double blowRateMod = 1d) =>
-        rnd.Next(100) < blowChance * dexBonus * BlowSideMod(front, behind) * Math.Max(0, blowRateMod);
+        rnd.Next(100) < BlowSuccessRate(blowChance, dexBonus, front, behind, blowRateMod);
 
     /// <summary>
-    /// Mobius calcBlowDamage (FatalBlow): 77·(power + pAtk·ss1.458)/pDef · proximity (behind 1.2, side 1.1, front 1).
-    /// Backstab (calcBackstabDamage): 77·(power + pAtk)/pDef · ss1.458 · proximity. Shield block adds sDef, perfect → 1.
-    /// Then weapon random spread and skill crit ×2 (rate = baseCritRate·10·STR bonus ‰), plus the flat
-    /// <c>critDmgAdd</c> term Mobius adds unconditionally in <c>calcBlowDamage</c>: <c>critDmgAdd · 6.1 · 77 / pDef</c>.
+    /// Mobius <c>calcBlowDamage</c> (FatalBlow) / <c>calcBackstabDamage</c> plus the effect's <c>calcCrit</c>:
+    /// <c>base = 77·(power + pAtk·ss1.458)/pDef</c> (Backstab: <c>77·(power + pAtk)/pDef·ss1.458</c>);
+    /// <c>damage = base · CRITICAL_DAMAGE · criticalModPos · proximity + critDmgAdd·6.1·77/pDef</c>, then
+    /// <c>· weaponTrait · randomWeaponMod</c>, <c>max(damage, 1)</c>, and finally <c>×2</c> when the skill crit
+    /// (<c>baseCritRate·10·STR</c> ‰) lands. The crit-damage multiplier and the flat add are applied to every
+    /// blow, crit or not (Mobius folds them before the crit roll). A perfect shield block returns 1 and can still
+    /// be doubled by the crit roll. <paramref name="critDamageMod"/> already carries the halved positional bonus.
     /// </summary>
     public static (int Damage, BlowOutcome Outcome) RollBlowDamage(Random rnd, BlowEffect effect, double pAtk, double pDef,
         double power, bool soulshot, bool front, bool behind, int randomPercent, int baseCritRate, double strBonus,
@@ -94,41 +104,45 @@ public static partial class ZoneCombat
         double critDamageAdd = 0)
     {
         var shield = RollShield(rnd, shieldRate, false);
+        double damage;
         if (shield == ShieldResult.Perfect)
-            return (1, BlowOutcome.Hit);
-        double def = Math.Max(1d, pDef + (shield == ShieldResult.Block ? shieldDef : 0));
-        double proximity = behind ? 1.2 : front ? 1 : 1.1;
-        double ss = soulshot ? 1.458 : 1;
-        double damage = effect == BlowEffect.Backstab
-            ? 77d * (power + pAtk) / def * ss * proximity
-            : 77d * (power + pAtk * ss) / def * proximity;
-        if (randomPercent > 0)
-            damage *= 1 + rnd.Next(-randomPercent, randomPercent + 1) / 100d;
+        {
+            damage = 1;
+        }
+        else
+        {
+            double def = Math.Max(1d, pDef + (shield == ShieldResult.Block ? shieldDef : 0));
+            double proximity = behind ? 1.2 : front ? 1 : 1.1;
+            double ss = soulshot ? 1.458 : 1;
+            double baseMod = effect == BlowEffect.Backstab
+                ? 77d * (power + pAtk) / def * ss
+                : 77d * (power + pAtk * ss) / def;
+            damage = baseMod * critDamageMod * proximity + critDamageAdd * 6.1 * 77 / def;
+            damage *= weaponTraitBonus;
+            if (randomPercent > 0)
+                damage *= 1 + rnd.Next(-randomPercent, randomPercent + 1) / 100d;
+            damage = Math.Max(damage, 1d);
+        }
         bool crit = RollSkillCrit(rnd, baseCritRate, strBonus);
         if (crit)
-        {
-            damage *= 2 * Math.Max(0, critDamageMod);
-            // Mobius: criticalAddMod is summed after the multipliers, so Vicious Stance / Critical Power /
-            // crit-damage SA add a flat term instead of scaling the blow.
-            if (critDamageAdd > 0)
-                damage += critDamageAdd * 6.1 * 77 / def;
-        }
-        damage *= Math.Max(0, weaponTraitBonus);
-        if (damage <= 0)
-            return (0, crit ? BlowOutcome.Critical : BlowOutcome.Hit);
+            damage *= 2;
         return (Math.Max(1, (int)damage), crit ? BlowOutcome.Critical : BlowOutcome.Hit);
     }
 
     /// <summary>
-    /// Mobius Lethal effect vs a monster: skipped when skill magicLvl &lt; target level − 6; roll = Rnd(1e6)/1e4;
+    /// Mobius <c>Lethal</c> effect vs a monster: skipped when skill magicLvl &lt; target level − 6 or the target is not
+    /// lethalable (raid / grand boss); both chances scale by <c>calcAttributeBonus · calcGeneralTraitBonus</c>
+    /// (<paramref name="chanceMultiplier"/>, 1 for every CT0 target Fineage models); roll = Rnd(1e6)/1e4;
     /// &lt; full → HP 1, &lt; full+half → HP ×0.5. Returns the extra HP to remove after <paramref name="hpAfterDamage"/>.
     /// </summary>
     public static (int ExtraDamage, LethalOutcome Outcome) RollLethal(Random rnd, int fullLethal, int halfLethal,
-        int magicLevel, int targetLevel, int hpAfterDamage, bool lethalable = true)
+        int magicLevel, int targetLevel, int hpAfterDamage, bool lethalable = true, double chanceMultiplier = 1d)
     {
         if ((fullLethal <= 0 && halfLethal <= 0) || !lethalable || hpAfterDamage <= 1 || magicLevel < targetLevel - 6)
             return (0, LethalOutcome.None);
-        double full = Math.Clamp(fullLethal, 0, 100), half = Math.Clamp(full + halfLethal, 0, 100);
+        double mult = Math.Max(0d, chanceMultiplier);
+        double full = Math.Clamp(fullLethal * mult, 0d, 100d);
+        double half = Math.Clamp(full + Math.Clamp(halfLethal * mult, 0d, 100d), 0d, 100d);
         double roll = rnd.Next(1000000) / 10000.0;
         if (roll < full)
             return (hpAfterDamage - 1, LethalOutcome.Full);

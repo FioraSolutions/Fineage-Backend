@@ -1,0 +1,134 @@
+{
+ "questId": 14,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 14
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31263,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "14": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 14
+   },
+   "page": "31263-00.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31263,
+   "event": "31263-02",
+   "expect": {
+    "items": {
+     "7253": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "14": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 14
+   },
+   "page": "31263-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31538,
+   "expect": {
+    "items": {
+     "7253": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "14": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 14
+   },
+   "page": "31538-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31538,
+   "event": "31538-01",
+   "expect": {
+    "items": {},
+    "adena": 136928,
+    "exp": 325881,
+    "sp": 32524,
+    "rows": {
+     "14": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 14
+   },
+   "page": "31538-01.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 136928,
+  "exp": 325881,
+  "sp": 32524,
+  "rows": {
+   "14": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 14
+ },
+ "variant": "human-fighter",
+ "script": "Q00014_WhereaboutsOfTheArchaeologist",
+ "questItems": [
+  7253
+ ],
+ "startNpcs": [
+  31263
+ ],
+ "talkNpcs": [
+  31263,
+  31538
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "whereabouts-of-the-archaeologist"
+}

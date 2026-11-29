@@ -1,0 +1,134 @@
+{
+ "questId": 13,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 13
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31274,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "13": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 13
+   },
+   "page": "31274-00.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31274,
+   "event": "31274-02",
+   "expect": {
+    "items": {
+     "7263": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "13": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 13
+   },
+   "page": "31274-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31539,
+   "expect": {
+    "items": {
+     "7263": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "13": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 13
+   },
+   "page": "31539-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31539,
+   "event": "31539-01",
+   "expect": {
+    "items": {},
+    "adena": 157834,
+    "exp": 589092,
+    "sp": 58794,
+    "rows": {
+     "13": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 13
+   },
+   "page": "31539-01.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 157834,
+  "exp": 589092,
+  "sp": 58794,
+  "rows": {
+   "13": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 13
+ },
+ "variant": "human-fighter",
+ "script": "Q00013_ParcelDelivery",
+ "questItems": [
+  7263
+ ],
+ "startNpcs": [
+  31274
+ ],
+ "talkNpcs": [
+  31274,
+  31539
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "parcel-delivery"
+}

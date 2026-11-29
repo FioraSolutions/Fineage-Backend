@@ -306,6 +306,20 @@ sealed partial class ZoneEntity
         set => EnsureNpcTemplate().NpcSpiritShotChance = value;
     }
 
+    /// <summary>Mobius <c>Npc.isChargedShot(SOULSHOTS)</c>.</summary>
+    public bool NpcSoulshotCharged
+    {
+        get => NpcTemplate?.NpcSoulshotCharged ?? false;
+        set => EnsureNpcTemplate().NpcSoulshotCharged = value;
+    }
+
+    /// <summary>Mobius <c>Npc.isChargedShot(SPIRITSHOTS)</c>.</summary>
+    public bool NpcSpiritshotCharged
+    {
+        get => NpcTemplate?.NpcSpiritshotCharged ?? false;
+        set => EnsureNpcTemplate().NpcSpiritshotCharged = value;
+    }
+
     /// <summary>Mobius weapon <c>_defenceTraits</c> multipliers (sword/bow/…); null = all 1.0.</summary>
     public IReadOnlyDictionary<string, double>? DefenceTraits
     {

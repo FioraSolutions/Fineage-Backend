@@ -56,7 +56,10 @@ sealed partial class ZoneEntity : IRegionMember
     /// <summary>Facing 0..65535 (Mobius heading); updated while moving and when swinging at a target.</summary>
     public int Heading { get; set; }
     /// <summary>What a player has asked for and the simulation carries out (auto attack, approach, pending actions); written only from commands and stages.</summary>
-    public PlayerIntent Intent { get; } = new();
+    PlayerIntent? _intent;
+    public PlayerIntent Intent => _intent ??= new PlayerIntent(this);
+    /// <summary>The swing in flight (Mobius <c>_attackEndTime</c>), players and NPCs alike; written by the attack pipeline.</summary>
+    public Combat.AttackState Attack { get; } = new();
 
     /// <summary>Next Mobius Fear onActionTime. Shared by players and mobs so a mob flees the caster, not its hate target.</summary>
     public long FearFleeAtUnixMs { get; set; }

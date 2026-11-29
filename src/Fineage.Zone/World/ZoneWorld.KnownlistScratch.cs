@@ -29,6 +29,13 @@ public sealed partial class ZoneWorld
         _knownlistDiffAfter.Clear();
         if (TryGetLivePlayer(session, out var self))
             _knownlistDiffBefore.UnionWith(self.Knownlist);
+
+        // The default outcome of a move command is "the knownlist did not change": After starts as Before, and only a
+        // move that actually reconciles (ZoneWorldMovement) overwrites it. A command that returns without reconciling
+        // (move deferred behind a swing or a cast, rooted, rejected) therefore plans an empty diff. Starting After
+        // empty read as "everything left the knownlist" and despawned every visible entity on the client while the
+        // server kept simulating them (mobs vanished but kept hitting).
+        _knownlistDiffAfter.UnionWith(_knownlistDiffBefore);
     }
 
     internal void EndKnownlistDiff() => _knownlistDiffActive = false;

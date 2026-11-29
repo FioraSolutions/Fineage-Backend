@@ -1,0 +1,89 @@
+{
+  "id": "economy-crystallize",
+  "description": "Mobius RequestCrystallizeItem: a D-grade armor piece yields its full D-grade crystal count when the character's Crystallize skill covers the grade, and a C-grade piece is refused with the skill-low line when the skill is only level 1. A stack the character does not own is refused too. Every refusal reaches the player and the refusal journal.",
+  "category": "economy",
+  "mobius": [
+    "java/org/l2jmobius/gameserver/network/clientpackets/RequestCrystallizeItem.java",
+    "java/org/l2jmobius/gameserver/model/actor/Player.java (crystallizeItem)"
+  ],
+  "seed": 982,
+  "actors": [
+    {
+      "key": "smith",
+      "classId": 53,
+      "level": 20,
+      "race": 4,
+      "learnedSkills": {
+        "248": 1
+      },
+      "items": [
+        {
+          "itemId": 45,
+          "count": 1
+        },
+        {
+          "itemId": 60,
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "key": "crystallize-d-grade",
+      "action": "crystallize",
+      "args": {
+        "itemId": "45",
+        "count": "1"
+      },
+      "expectCode": null,
+      "expectLine": 53,
+      "expect": {
+        "count:45": "0",
+        "count:1458": "56"
+      },
+      "actor": "smith"
+    },
+    {
+      "key": "refuse-grade",
+      "action": "crystallize",
+      "args": {
+        "itemId": "60",
+        "count": "1"
+      },
+      "expectCode": "crystallize_skill",
+      "expectLine": 562,
+      "expectRefusal": "crystallize_skill",
+      "expect": {
+        "count:60": "1",
+        "count:1459": "0"
+      },
+      "actor": "smith"
+    },
+    {
+      "key": "refuse-not-own",
+      "action": "crystallize",
+      "args": {
+        "objectId": "9999",
+        "count": "1"
+      },
+      "expectCode": "not_owned",
+      "expectLine": 0,
+      "expectRefusal": "not_owned",
+      "expect": {},
+      "actor": "smith"
+    }
+  ],
+  "oracle": {
+    "golden": "tools/Fineage.MobiusDiff/oracle/chains/economy-crystallize.json",
+    "kind": "mobius-rule-golden",
+    "fineageOutputUsed": false,
+    "fullServerVerified": false,
+    "blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the crystal counts come from the committed Mobius-exported data/items.json (45 Bone Helmet crystal d 56, 60 Composite Armor crystal c 576) and CrystallizeRules.Yield, which mirrors ItemTemplate.getCrystalCount(int).",
+    "sources": [
+      "Mobius CT0 RequestCrystallizeItem.java",
+      "Mobius CT0 ItemTemplate.getCrystalCount",
+      "data/items.json (Mobius-exported)"
+    ]
+  }
+}

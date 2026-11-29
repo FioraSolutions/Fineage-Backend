@@ -43,8 +43,25 @@ public sealed class Scenario
     /// </summary>
     public bool MagicMatrix { get; set; }
 
+    /// <summary>
+    /// When true, both probes also emit the NPC attacker's folded stats (<c>mAtk</c>, <c>mDef</c>, <c>maxHp</c>,
+    /// <c>maxMp</c>, <c>npcLevel</c>) and the target's defence cells, next to the always-emitted
+    /// P.Atk / P.Def / P.Atk.Spd / accuracy / evasion / crit.
+    /// </summary>
+    public bool NpcStatsMatrix { get; set; }
+
     /// <summary>The magic skill row (power / magicLevel from <c>skill-combat.json</c>) driving <see cref="MagicMatrix"/>.</summary>
     public MagicSpec Magic { get; set; } = new();
+
+    /// <summary>
+    /// When true, both probes emit the deterministic FatalBlow / Backstab + Lethal cells for <see cref="Blow"/>:
+    /// <c>calcBlowSuccess</c> rate per side, <c>calcBlowDamage</c> / <c>calcBackstabDamage</c> (soulshot, crit ×2, shield
+    /// block, perfect block, random spread, positional crit damage, weapon trait) and the Lethal chances / gates.
+    /// </summary>
+    public bool BlowMatrix { get; set; }
+
+    /// <summary>The blow skill (CT0 skill XML level) driving <see cref="BlowMatrix"/>.</summary>
+    public BlowSpec Blow { get; set; } = new();
 
     /// <summary>
     /// Mobius <c>PlayerStatus.reduceHp</c> CP split cases. Each case emits <c>cpLoss_&lt;key&gt;</c> and
@@ -71,6 +88,12 @@ public sealed class MagicSpec
 
     /// <summary><c>MAGIC_CRIT_DMG</c> stat multiplier folded on a crit (1 = no buff).</summary>
     public double CritPower { get; set; } = 1d;
+}
+
+public sealed class BlowSpec
+{
+    public int SkillId { get; set; }
+    public int Level { get; set; } = 1;
 }
 
 public sealed class AttackerSpec

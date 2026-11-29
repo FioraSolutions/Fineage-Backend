@@ -1,0 +1,207 @@
+{
+ "questId": 153,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 153
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30041,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "153": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 153
+   },
+   "page": "30041-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30041,
+   "event": "30041-02",
+   "expect": {
+    "items": {
+     "1012": 1,
+     "1013": 1,
+     "1014": 1,
+     "1015": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "153": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 153
+   },
+   "page": "30041-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30002,
+   "expect": {
+    "items": {
+     "1012": 1,
+     "1014": 1,
+     "1015": 1,
+     "1016": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "153": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 153
+   },
+   "page": "30002-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30003,
+   "expect": {
+    "items": {
+     "1012": 1,
+     "1015": 1,
+     "1016": 1,
+     "1017": 1,
+     "1835": 3
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "153": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 153
+   },
+   "page": "30003-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30054,
+   "expect": {
+    "items": {
+     "1012": 1,
+     "1016": 1,
+     "1017": 1,
+     "1018": 1,
+     "1835": 3
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "153": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 153
+   },
+   "page": "30054-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30041,
+   "expect": {
+    "items": {
+     "875": 2,
+     "1835": 3
+    },
+    "adena": 0,
+    "exp": 600,
+    "sp": 0,
+    "rows": {
+     "153": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 153
+   },
+   "page": "30041-04.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "875": 2,
+   "1835": 3
+  },
+  "adena": 0,
+  "exp": 600,
+  "sp": 0,
+  "rows": {
+   "153": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 153
+ },
+ "variant": "human-fighter",
+ "script": "Q00153_DeliverGoods",
+ "questItems": [
+  1012,
+  1013,
+  1014,
+  1015,
+  1016,
+  1017,
+  1018
+ ],
+ "startNpcs": [
+  30041
+ ],
+ "talkNpcs": [
+  30002,
+  30003,
+  30041,
+  30054
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "deliver-goods"
+}

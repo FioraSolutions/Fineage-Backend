@@ -72,7 +72,7 @@ public sealed class QuestNpcMarkCacheTests
             {
                 if (key.NpcId <= 0)
                     continue;
-                if (FindStep.Invoke(null, [quest, key.Hook, key.NpcId, key.Event, state, actor, null, null, null]) == null)
+                if (FindStep.Invoke(null, [quest, key.Hook, key.NpcId, key.Event, state, actor, null, null, null, journal]) == null)
                     continue;
                 foreach (var dialog in group)
                 {

@@ -1,0 +1,2216 @@
+{
+ "source": "ref/mobius-ct0-interlude/dist/game/data/scripts/quests",
+ "generator": "tools/quest_golden",
+ "counts": {
+  "total": 344,
+  "golden": 47,
+  "noGolden": 297
+ },
+ "quests": [
+  {
+   "id": 1,
+   "slug": "letters-of-love",
+   "status": "golden",
+   "file": "00001_letters-of-love.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 8
+  },
+  {
+   "id": 2,
+   "slug": "what-women-want",
+   "status": "golden",
+   "file": "00002_what-women-want.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 7
+  },
+  {
+   "id": 3,
+   "slug": "will-the-seal-be-broken",
+   "status": "golden",
+   "file": "00003_will-the-seal-be-broken.json",
+   "variant": "dark-elf-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 4,
+   "slug": "long-live-the-paagrio-lord",
+   "status": "golden",
+   "file": "00004_long-live-the-paagrio-lord.json",
+   "variant": "orc-fighter",
+   "draws": "always",
+   "steps": 9
+  },
+  {
+   "id": 5,
+   "slug": "miners-favor",
+   "status": "golden",
+   "file": "00005_miners-favor.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 8
+  },
+  {
+   "id": 6,
+   "slug": "step-into-the-future",
+   "status": "golden",
+   "file": "00006_step-into-the-future.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 8
+  },
+  {
+   "id": 7,
+   "slug": "a-trip-begins",
+   "status": "golden",
+   "file": "00007_a-trip-begins.json",
+   "variant": "elf-fighter",
+   "draws": "always",
+   "steps": 8
+  },
+  {
+   "id": 8,
+   "slug": "an-adventure-begins",
+   "status": "golden",
+   "file": "00008_an-adventure-begins.json",
+   "variant": "dark-elf-fighter",
+   "draws": "always",
+   "steps": 8
+  },
+  {
+   "id": 9,
+   "slug": "into-the-city-of-humans",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 30571 event '30571-02' can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 10,
+   "slug": "into-the-world",
+   "status": "golden",
+   "file": "00010_into-the-world.json",
+   "variant": "dwarf-fighter",
+   "draws": "always",
+   "steps": 10
+  },
+  {
+   "id": 11,
+   "slug": "secret-meeting-with-ketra-orcs",
+   "status": "golden",
+   "file": "00011_secret-meeting-with-ketra-orcs.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 12,
+   "slug": "secret-meeting-with-varka-silenos",
+   "status": "golden",
+   "file": "00012_secret-meeting-with-varka-silenos.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 13,
+   "slug": "parcel-delivery",
+   "status": "golden",
+   "file": "00013_parcel-delivery.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 14,
+   "slug": "whereabouts-of-the-archaeologist",
+   "status": "golden",
+   "file": "00014_whereabouts-of-the-archaeologist.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 15,
+   "slug": "sweet-whispers",
+   "status": "golden",
+   "file": "00015_sweet-whispers.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 16,
+   "slug": "the-coming-darkness",
+   "status": "golden",
+   "file": "00016_the-coming-darkness.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 14
+  },
+  {
+   "id": 17,
+   "slug": "light-and-darkness",
+   "status": "golden",
+   "file": "00017_light-and-darkness.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 12
+  },
+  {
+   "id": 18,
+   "slug": "meeting-with-the-golden-ram",
+   "status": "golden",
+   "file": "00018_meeting-with-the-golden-ram.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 19,
+   "slug": "go-to-the-pastureland",
+   "status": "golden",
+   "file": "00019_go-to-the-pastureland.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 20,
+   "slug": "bring-up-with-love",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 31537-13.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 21,
+   "slug": "hidden-truth",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 1 (page 31522-02.htm): script hook addRouteFinishedId (a spawned helper / timer / world event the walk cannot replay); script hook addCreatureSeeId (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 22,
+   "slug": "tragedy-in-von-hellmann-forest",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 4 (page 31334-08.html): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 23,
+   "slug": "lidias-heart",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '31328-05.html' (page '31328-05.html') at npc 31328 has no pack row"
+  },
+  {
+   "id": 24,
+   "slug": "inhabitants-of-the-forest-of-the-dead",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 3 (page 31389-13.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 25,
+   "slug": "hiding-behind-the-truth",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 6 (page 31522-04.html): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 27,
+   "slug": "chest-caught-with-a-bait-of-wind",
+   "status": "golden",
+   "file": "00027_chest-caught-with-a-bait-of-wind.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 28,
+   "slug": "chest-caught-with-a-bait-of-icy-air",
+   "status": "golden",
+   "file": "00028_chest-caught-with-a-bait-of-icy-air.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 29,
+   "slug": "chest-caught-with-a-bait-of-earth",
+   "status": "golden",
+   "file": "00029_chest-caught-with-a-bait-of-earth.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 30,
+   "slug": "chest-caught-with-a-bait-of-fire",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '31577-02.htm' (page '31577-02.htm') at npc 31577 has no pack row"
+  },
+  {
+   "id": 31,
+   "slug": "secret-buried-in-the-swamp",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 31665 event '31665-02' can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 32,
+   "slug": "an-obvious-lie",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 30094 event '30094-02' can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 33,
+   "slug": "make-a-pair-of-dress-shoes",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 31520 can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 34,
+   "slug": "in-search-of-cloth",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 30294 event '30294-02' can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 35,
+   "slug": "find-glittering-jewelry",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 30879 can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 36,
+   "slug": "make-a-sewing-kit",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 3 (page 30847-06.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 37,
+   "slug": "make-formal-wear",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 31520 event '31520-02' can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 38,
+   "slug": "dragon-fangs",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 30386 can match the traced state (script row phase None, pack when started); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 39,
+   "slug": "red-eyed-invaders",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 4 (page 30332-05.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 42,
+   "slug": "help-the-uncle",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 30828 can match the traced state (script row phase 1, pack when absent, started); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 43,
+   "slug": "help-the-sister",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 30829 can match the traced state (script row phase 1, pack when absent, started); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 44,
+   "slug": "help-the-son",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 30827 can match the traced state (script row phase 1, pack when absent, started); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 45,
+   "slug": "to-talking-island",
+   "status": "golden",
+   "file": "00045_to-talking-island.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 14
+  },
+  {
+   "id": 46,
+   "slug": "once-more-in-the-arms-of-the-mother-tree",
+   "status": "golden",
+   "file": "00046_once-more-in-the-arms-of-the-mother-tree.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 14
+  },
+  {
+   "id": 47,
+   "slug": "into-the-dark-elven-forest",
+   "status": "golden",
+   "file": "00047_into-the-dark-elven-forest.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 14
+  },
+  {
+   "id": 48,
+   "slug": "to-the-immortal-plateau",
+   "status": "golden",
+   "file": "00048_to-the-immortal-plateau.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 14
+  },
+  {
+   "id": 49,
+   "slug": "the-road-home",
+   "status": "golden",
+   "file": "00049_the-road-home.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 14
+  },
+  {
+   "id": 50,
+   "slug": "lanoscos-special-bait",
+   "status": "golden",
+   "file": "00050_lanoscos-special-bait.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 5
+  },
+  {
+   "id": 51,
+   "slug": "o-fulles-special-bait",
+   "status": "golden",
+   "file": "00051_o-fulles-special-bait.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 5
+  },
+  {
+   "id": 52,
+   "slug": "willies-special-bait",
+   "status": "golden",
+   "file": "00052_willies-special-bait.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 5
+  },
+  {
+   "id": 53,
+   "slug": "linnaeus-special-bait",
+   "status": "golden",
+   "file": "00053_linnaeus-special-bait.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 5
+  },
+  {
+   "id": 70,
+   "slug": "saga-of-the-phoenix-knight",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 71,
+   "slug": "saga-of-evas-templar",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 72,
+   "slug": "saga-of-the-sword-muse",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 73,
+   "slug": "saga-of-the-duelist",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 74,
+   "slug": "saga-of-the-dreadnought",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 75,
+   "slug": "saga-of-the-titan",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 76,
+   "slug": "saga-of-the-grand-khavatari",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 77,
+   "slug": "saga-of-the-dominator",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 78,
+   "slug": "saga-of-the-doomcryer",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 79,
+   "slug": "saga-of-the-adventurer",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 80,
+   "slug": "saga-of-the-wind-rider",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 81,
+   "slug": "saga-of-the-ghost-hunter",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 82,
+   "slug": "saga-of-the-sagittarius",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 83,
+   "slug": "saga-of-the-moonlight-sentinel",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 84,
+   "slug": "saga-of-the-ghost-sentinel",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 85,
+   "slug": "saga-of-the-cardinal",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 86,
+   "slug": "saga-of-the-hierophant",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 87,
+   "slug": "saga-of-evas-saint",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 88,
+   "slug": "saga-of-the-archmage",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 89,
+   "slug": "saga-of-the-mystic-muse",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 90,
+   "slug": "saga-of-the-storm-screamer",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 91,
+   "slug": "saga-of-the-arcana-lord",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 92,
+   "slug": "saga-of-the-elemental-master",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 93,
+   "slug": "saga-of-the-spectral-master",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 94,
+   "slug": "saga-of-the-soultaker",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 95,
+   "slug": "saga-of-the-hell-knight",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 96,
+   "slug": "saga-of-the-spectral-dancer",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 97,
+   "slug": "saga-of-the-shillien-templar",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 98,
+   "slug": "saga-of-the-shillien-saint",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 99,
+   "slug": "saga-of-the-fortune-seeker",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 100,
+   "slug": "saga-of-the-maestro",
+   "status": "no-golden",
+   "reason": "AbstractSagaQuest is covered by the saga engine, not a dialog walk"
+  },
+  {
+   "id": 101,
+   "slug": "sword-of-solidarity",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '30008-09.html' (page '30008-09.html') at npc 30008 has no pack row"
+  },
+  {
+   "id": 102,
+   "slug": "sea-of-spores-fever",
+   "status": "golden",
+   "file": "00102_sea-of-spores-fever.json",
+   "variant": "elf-fighter",
+   "draws": "always",
+   "steps": 11
+  },
+  {
+   "id": 103,
+   "slug": "spirit-of-craftsman",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 6 (page 30132-03.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 104,
+   "slug": "spirit-of-mirrors",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30017-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 105,
+   "slug": "skirmish-with-orcs",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (2 draws)"
+  },
+  {
+   "id": 106,
+   "slug": "forgotten-truth",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page 30133-01.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 107,
+   "slug": "merciless-punishment",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page 30580-01.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 108,
+   "slug": "jumble-tumble-diamond-fuss",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 5 (page 30526-02.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 109,
+   "slug": "in-search-of-the-nest",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 31553 event '31553-03' can match the traced state (script row phase 1, pack when started); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 110,
+   "slug": "to-the-primeval-isle",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '31338-0c.htm' (page '31338-0c.htm') at npc 31338 has no pack row"
+  },
+  {
+   "id": 111,
+   "slug": "elrokian-hunters-proof",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 4 (page 32113-15.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 112,
+   "slug": "walk-of-fate",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 32017 event '32017-02' can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 113,
+   "slug": "status-of-the-beacon-tower",
+   "status": "golden",
+   "file": "00113_status-of-the-beacon-tower.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 114,
+   "slug": "resurrection-of-an-old-manager",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 17 (page 32041-31.html): script hook addCreatureSeeId (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 115,
+   "slug": "the-other-side-of-truth",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 7 (page 32018-05.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 116,
+   "slug": "beyond-the-hills-of-winter",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 30535 event '30535-05' can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 117,
+   "slug": "the-ocean-of-distant-stars",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 7 (page 32052-05.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 118,
+   "slug": "to-lead-and-be-led",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 30298-02a.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 119,
+   "slug": "last-imperial-prince",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event 'brooch' (page '32009-02.html') at npc 32009 has no pack row"
+  },
+  {
+   "id": 120,
+   "slug": "pavels-last-research",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 10 (page 32046-25.html): script hook addSkillSeeId (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 121,
+   "slug": "pavel-the-giant",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 32041 can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 122,
+   "slug": "ominous-news",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack talk row for npc 32017 can match the traced state (script row phase 1, pack when absent); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 123,
+   "slug": "the-leader-and-the-follower",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 31961-02a.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 124,
+   "slug": "meeting-the-elroki",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '32113-02.htm' (page '32113-02.htm') at npc 32113 has no pack row"
+  },
+  {
+   "id": 125,
+   "slug": "the-name-of-evil1",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '32114-02.htm' (page '32114-02.htm') at npc 32114 has no pack row"
+  },
+  {
+   "id": 126,
+   "slug": "the-name-of-evil2",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 18 (page 32122-8.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 127,
+   "slug": "kamael-a-window-to-the-future",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 7 (page 30113-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 151,
+   "slug": "cure-for-fever",
+   "status": "golden",
+   "file": "00151_cure-for-fever.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 5
+  },
+  {
+   "id": 152,
+   "slug": "shards-of-golem",
+   "status": "golden",
+   "file": "00152_shards-of-golem.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 7
+  },
+  {
+   "id": 153,
+   "slug": "deliver-goods",
+   "status": "golden",
+   "file": "00153_deliver-goods.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 154,
+   "slug": "sacrifice-to-the-sea",
+   "status": "golden",
+   "file": "00154_sacrifice-to-the-sea.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 155,
+   "slug": "find-sir-windawood",
+   "status": "golden",
+   "file": "00155_find-sir-windawood.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 3
+  },
+  {
+   "id": 156,
+   "slug": "millennium-love",
+   "status": "golden",
+   "file": "00156_millennium-love.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 157,
+   "slug": "recover-smuggled-goods",
+   "status": "golden",
+   "file": "00157_recover-smuggled-goods.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 5
+  },
+  {
+   "id": 158,
+   "slug": "seed-of-evil",
+   "status": "golden",
+   "file": "00158_seed-of-evil.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 159,
+   "slug": "protect-the-water-source",
+   "status": "golden",
+   "file": "00159_protect-the-water-source.json",
+   "variant": "elf-fighter",
+   "draws": "always",
+   "steps": 10
+  },
+  {
+   "id": 160,
+   "slug": "nerupas-request",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '30370-04.htm' (page '30370-04.htm') at npc 30370 has no pack row"
+  },
+  {
+   "id": 161,
+   "slug": "fruit-of-the-mother-tree",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '30362-04.htm' (page '30362-04.htm') at npc 30362 has no pack row"
+  },
+  {
+   "id": 162,
+   "slug": "curse-of-the-underground-fortress",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 30147 event '30147-03' can match the traced state (script row phase None, pack when any); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 163,
+   "slug": "legacy-of-the-poet",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: no pack event row for npc 30220 event '30220-03' can match the traced state (script row phase None, pack when any); the pack's state gate diverges from Mobius"
+  },
+  {
+   "id": 164,
+   "slug": "blood-fiend",
+   "status": "golden",
+   "file": "00164_blood-fiend.json",
+   "variant": "human-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 165,
+   "slug": "shilens-hunt",
+   "status": "golden",
+   "file": "00165_shilens-hunt.json",
+   "variant": "dark-elf-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 166,
+   "slug": "mass-of-darkness",
+   "status": "golden",
+   "file": "00166_mass-of-darkness.json",
+   "variant": "dark-elf-fighter",
+   "draws": "always",
+   "steps": 6
+  },
+  {
+   "id": 167,
+   "slug": "dwarven-kinship",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '30350-03.htm' (page '30350-03.htm') at npc 30350 has no pack row"
+  },
+  {
+   "id": 168,
+   "slug": "deliver-supplies",
+   "status": "golden",
+   "file": "00168_deliver-supplies.json",
+   "variant": "dark-elf-fighter",
+   "draws": "always",
+   "steps": 7
+  },
+  {
+   "id": 169,
+   "slug": "offspring-of-nightmares",
+   "status": "golden",
+   "file": "00169_offspring-of-nightmares.json",
+   "variant": "dark-elf-fighter",
+   "draws": "always",
+   "steps": 5
+  },
+  {
+   "id": 170,
+   "slug": "dangerous-seduction",
+   "status": "golden",
+   "file": "00170_dangerous-seduction.json",
+   "variant": "dark-elf-fighter",
+   "draws": "always",
+   "steps": 4
+  },
+  {
+   "id": 171,
+   "slug": "acts-of-evil",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 2 (page 30207-01.html): script hook addSpawnId (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 211,
+   "slug": "trial-of-the-challenger",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 212,
+   "slug": "trial-of-duty",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 213,
+   "slug": "trial-of-the-seeker",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 214,
+   "slug": "trial-of-the-scholar",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 215,
+   "slug": "trial-of-the-pilgrim",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 216,
+   "slug": "trial-of-the-guildsman",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 217,
+   "slug": "testimony-of-trust",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 218,
+   "slug": "testimony-of-life",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 219,
+   "slug": "testimony-of-fate",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 220,
+   "slug": "testimony-of-glory",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 221,
+   "slug": "testimony-of-prosperity",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 222,
+   "slug": "test-of-the-duelist",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond -1 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 223,
+   "slug": "test-of-the-champion",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 224,
+   "slug": "test-of-sagittarius",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 225,
+   "slug": "test-of-the-searcher",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 226,
+   "slug": "test-of-the-healer",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 227,
+   "slug": "test-of-the-reformer",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawnId (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 228,
+   "slug": "test-of-magus",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 229,
+   "slug": "test-of-witchcraft",
+   "status": "no-golden",
+   "reason": "no talk NPC registered"
+  },
+  {
+   "id": 230,
+   "slug": "test-of-the-summoner",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 231,
+   "slug": "test-of-the-maestro",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 232,
+   "slug": "test-of-the-lord",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 233,
+   "slug": "test-of-the-war-spirit",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 234,
+   "slug": "fates-whisper",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond -1 (page None): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 235,
+   "slug": "mimirs-elixir",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 3 (page 30718-03.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 241,
+   "slug": "possessor-of-a-precious-soul1",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond -1 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 242,
+   "slug": "possessor-of-a-precious-soul2",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 246,
+   "slug": "possessor-of-a-precious-soul3",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 247,
+   "slug": "possessor-of-a-precious-soul4",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 31740-1.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 255,
+   "slug": "tutorial",
+   "status": "no-golden",
+   "reason": "no talk NPC registered"
+  },
+  {
+   "id": 257,
+   "slug": "the-guard-is-busy",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 258,
+   "slug": "bring-wolf-pelts",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 259,
+   "slug": "request-from-the-farm-owner",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30497-03.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 260,
+   "slug": "orc-hunting",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 0 (page 30221-01.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 261,
+   "slug": "collectors-dream",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30222-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 262,
+   "slug": "trade-with-the-ivory-tower",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 263,
+   "slug": "orc-subjugation",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 0 (page 30346-01.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 264,
+   "slug": "keen-claws",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 265,
+   "slug": "bonds-of-slavery",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30357-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 266,
+   "slug": "pleas-of-pixies",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 267,
+   "slug": "wrath-of-verdure",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 31853-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 271,
+   "slug": "proof-of-valor",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 272,
+   "slug": "wrath-of-ancestors",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 273,
+   "slug": "invaders-of-the-holy-land",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30566-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 274,
+   "slug": "skirmish-with-the-werewolves",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 275,
+   "slug": "dark-winged-spies",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 1 (page 30567-03.htm): script hook addCreatureSeeId (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 276,
+   "slug": "totem-of-the-hestui",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 1 (page 30571-03.htm): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 277,
+   "slug": "gatekeepers-offering",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 291,
+   "slug": "revenge-of-the-redbonnet",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30553-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 292,
+   "slug": "brigands-sweep",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30532-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 293,
+   "slug": "the-hidden-veins",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30535-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 294,
+   "slug": "covert-business",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30534-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 295,
+   "slug": "dreaming-of-the-skies",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30536-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 296,
+   "slug": "tarantulas-spider-silk",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 297,
+   "slug": "gatekeepers-favor",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 298,
+   "slug": "lizardmens-conspiracy",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page 30344-04.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 299,
+   "slug": "gather-ingredients-for-pie",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30620-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 300,
+   "slug": "hunting-leto-lizardman",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 303,
+   "slug": "collect-arrowheads",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 306,
+   "slug": "crystal-of-fire-and-ice",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30004-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 313,
+   "slug": "collect-spores",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30150-05.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 316,
+   "slug": "destroy-plague-carriers",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30155-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 317,
+   "slug": "catch-the-wind",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30361-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 319,
+   "slug": "scent-of-death",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30138-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 320,
+   "slug": "bones-tell-the-future",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 324,
+   "slug": "sweetest-venom",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 325,
+   "slug": "grim-collector",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30336-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 326,
+   "slug": "vanquish-remnants",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30435-03.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 327,
+   "slug": "recover-the-farmland",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (3 draws)"
+  },
+  {
+   "id": 328,
+   "slug": "sense-for-business",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30436-03.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 329,
+   "slug": "curiosity-of-a-dwarf",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30437-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 330,
+   "slug": "adept-of-taste",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30469-03.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 331,
+   "slug": "arrow-of-vengeance",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30125-03.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 333,
+   "slug": "hunt-of-the-black-lion",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 334,
+   "slug": "the-wishing-potion",
+   "status": "no-golden",
+   "reason": "parse: expected ')' but found '->' on line 1039"
+  },
+  {
+   "id": 335,
+   "slug": "the-song-of-the-hunter",
+   "status": "no-golden",
+   "reason": "parse: expected ')' but found '->' on line 447"
+  },
+  {
+   "id": 336,
+   "slug": "coins-of-magic",
+   "status": "no-golden",
+   "reason": "parse: expected ')' but found '->' on line 1795"
+  },
+  {
+   "id": 337,
+   "slug": "audience-with-the-land-dragon",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 1 (page 30753-05.htm): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 338,
+   "slug": "alligator-hunter",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30892-03.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 340,
+   "slug": "subjugation-of-lizardmen",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 1 (page 30385-03.htm): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 341,
+   "slug": "hunting-for-wild-beasts",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 343,
+   "slug": "under-the-shadow-of-the-ivory-tower",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (4 draws)"
+  },
+  {
+   "id": 344,
+   "slug": "1000-years-the-end-of-lamentation",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 345,
+   "slug": "method-to-raise-the-dead",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30970-02.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 347,
+   "slug": "go-get-the-calculator",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 6 (page 30526-09.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 348,
+   "slug": "an-arrogant-search",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 350,
+   "slug": "enhance-your-weapon",
+   "status": "no-golden",
+   "reason": "parse: nested enum declaration"
+  },
+  {
+   "id": 351,
+   "slug": "black-swan",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30916-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 352,
+   "slug": "help-rood-raise-a-new-pet",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 353,
+   "slug": "power-of-darkness",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 31044-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 354,
+   "slug": "conquest-of-alligator-island",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30895-02.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 355,
+   "slug": "family-honor",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 356,
+   "slug": "dig-up-the-sea-of-spores",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30717-05.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 357,
+   "slug": "warehouse-keepers-ambition",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30686-05.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 358,
+   "slug": "illegitimate-child-of-the-goddess",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 359,
+   "slug": "for-a-sleepless-deadman",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 360,
+   "slug": "plunder-their-supplies",
+   "status": "no-golden",
+   "reason": "datapack cannot address the traced path: Mobius event '30873-03.htm' (page '30873-03.htm') at npc 30873 has no pack row"
+  },
+  {
+   "id": 362,
+   "slug": "bards-mandolin",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 5 (page 30956-01.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 363,
+   "slug": "sorrowful-sound-of-flute",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (5 draws)"
+  },
+  {
+   "id": 364,
+   "slug": "jovial-accordion",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 3 (page 30957-05.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 365,
+   "slug": "devils-legacy",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (2 draws)"
+  },
+  {
+   "id": 366,
+   "slug": "silver-haired-shaman",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30111-02.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 367,
+   "slug": "electrifying-recharge",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 368,
+   "slug": "trespassing-into-the-holy-ground",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30926-02.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 369,
+   "slug": "collector-of-jewels",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30376-02.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 370,
+   "slug": "an-elder-sows-seeds",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30612-04.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 371,
+   "slug": "shrieks-of-ghosts",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 372,
+   "slug": "legacy-of-insolence",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page 30844-05b.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 373,
+   "slug": "supplier-of-reagents",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 374,
+   "slug": "whisper-of-dreams-part1",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30515-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 375,
+   "slug": "whisper-of-dreams-part2",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 376,
+   "slug": "exploration-of-the-giants-cave-part1",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 377,
+   "slug": "exploration-of-the-giants-cave-part2",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 378,
+   "slug": "grand-feast",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 4 (page 30594-14.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 379,
+   "slug": "fantasy-wine",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30074-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 380,
+   "slug": "bring-out-the-flavor-of-ingredients",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30069-05.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 381,
+   "slug": "lets-become-a-royal-member",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30232-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 382,
+   "slug": "kails-magic-coin",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 383,
+   "slug": "treasure-hunt",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (3 draws)"
+  },
+  {
+   "id": 384,
+   "slug": "warehouse-keepers-pastime",
+   "status": "no-golden",
+   "reason": "parse: expected ')' but found '->' on line 897"
+  },
+  {
+   "id": 385,
+   "slug": "yoke-of-the-past",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page ziggurat-01.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 386,
+   "slug": "stolen-dignity",
+   "status": "no-golden",
+   "reason": "parse: expected ')' but found '->' on line 888"
+  },
+  {
+   "id": 401,
+   "slug": "path-of-the-warrior",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 30010-01.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 402,
+   "slug": "path-of-the-human-knight",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 403,
+   "slug": "path-of-the-rogue",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 404,
+   "slug": "path-of-the-human-wizard",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 30391-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 405,
+   "slug": "path-of-the-cleric",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 406,
+   "slug": "path-of-the-elven-knight",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 407,
+   "slug": "path-of-the-elven-scout",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 30328-01.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 408,
+   "slug": "path-of-the-elven-wizard",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 409,
+   "slug": "path-of-the-elven-oracle",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page 30293-01.htm): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 410,
+   "slug": "path-of-the-palus-knight",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 30329-01.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 411,
+   "slug": "path-of-the-assassin",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 412,
+   "slug": "path-of-the-dark-wizard",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 413,
+   "slug": "path-of-the-shillien-oracle",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page 30330-01.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 414,
+   "slug": "path-of-the-orc-raider",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 415,
+   "slug": "path-of-the-orc-monk",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 416,
+   "slug": "path-of-the-orc-shaman",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page noquest): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 417,
+   "slug": "path-of-the-scavenger",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (3 draws)"
+  },
+  {
+   "id": 418,
+   "slug": "path-of-the-artisan",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 0 (page noquest) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 419,
+   "slug": "get-a-pet",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (2 draws)"
+  },
+  {
+   "id": 420,
+   "slug": "little-wing",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 7 (page 30748-04.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 421,
+   "slug": "little-wings-big-adventure",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 422,
+   "slug": "repent-your-sins",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 426,
+   "slug": "uest-for-fishing-shot",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 431,
+   "slug": "wedding-march",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 432,
+   "slug": "birthday-party-song",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 501,
+   "slug": "proof-of-clan-alliance",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 503,
+   "slug": "pursuit-of-clan-ambition",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond -1 (page None): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 504,
+   "slug": "competition-for-the-bandit-stronghold",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond -1 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 505,
+   "slug": "blood-offering",
+   "status": "no-golden",
+   "reason": "no dialog page event and no kill step to drive"
+  },
+  {
+   "id": 508,
+   "slug": "a-clans-reputation",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond -1 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 509,
+   "slug": "a-clans-fame",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond -1 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 510,
+   "slug": "a-clans-prestige",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond -1 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 601,
+   "slug": "watching-eyes",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 602,
+   "slug": "shadow-of-light",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 2 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 603,
+   "slug": "daimon-the-white-eyed-part1",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 8 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 604,
+   "slug": "daimon-the-white-eyed-part2",
+   "status": "no-golden",
+   "reason": "parse: expected ')' but found '->' on line 268"
+  },
+  {
+   "id": 605,
+   "slug": "alliance-with-ketra-orcs",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 606,
+   "slug": "battle-against-varka-silenos",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 31370-03.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 607,
+   "slug": "prove-your-courage-ketra",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31370-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 608,
+   "slug": "slay-the-enemy-commander-ketra",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31370-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 609,
+   "slug": "magical-power-of-water-part1",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page 31371-00a.html): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 610,
+   "slug": "magical-power-of-water-part2",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page 31372-00a.html): script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 611,
+   "slug": "alliance-with-varka-silenos",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 612,
+   "slug": "battle-against-ketra-orcs",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 31377-03.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 613,
+   "slug": "prove-your-courage-varka",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31377-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 614,
+   "slug": "slay-the-enemy-commander-varka",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31377-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 615,
+   "slug": "magical-power-of-fire-part1",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page 31378-00a.html): script hook addSpawn (a spawned helper / timer / world event the walk cannot replay); script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 616,
+   "slug": "magical-power-of-fire-part2",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 0 (page 31379-00a.html): script hook startQuestTimer (a spawned helper / timer / world event the walk cannot replay); script hook addSpawn (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 617,
+   "slug": "gather-the-flames",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 618,
+   "slug": "into-the-flame",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 4 (page 31271-05.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 619,
+   "slug": "relics-of-the-old-empire",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 620,
+   "slug": "four-goblets",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 621,
+   "slug": "egg-delivery",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 7 (page 31521-06.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 622,
+   "slug": "specialty-liquor-delivery",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 7 (page 31521-06.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 623,
+   "slug": "the-finest-food",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 624,
+   "slug": "the-finest-ingredients-part1",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31521-02.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 625,
+   "slug": "the-finest-ingredients-part2",
+   "status": "no-golden",
+   "reason": "parse: expected ')' but found '->' on line 292"
+  },
+  {
+   "id": 626,
+   "slug": "a-dark-twilight",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 627,
+   "slug": "heart-in-search-of-power",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 3 (page 31518-06.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 628,
+   "slug": "hunt-golden-ram",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 3 (page 31554-05.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 629,
+   "slug": "clean-up-the-swamp-of-screams",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31553-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 631,
+   "slug": "delicious-top-choice-meat",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31537-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 632,
+   "slug": "necromancers-request",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 31522-104.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 633,
+   "slug": "in-the-forgotten-village",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31388-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 634,
+   "slug": "in-search-of-fragments-of-dimension",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 31494-02.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 635,
+   "slug": "into-the-dimensional-rift",
+   "status": "no-golden",
+   "reason": "no talk NPC registered"
+  },
+  {
+   "id": 636,
+   "slug": "truth-beyond",
+   "status": "no-golden",
+   "reason": "walk dead-ends at cond 1 (page 31329-04.htm): script hook addEnterZoneId (a spawned helper / timer / world event the walk cannot replay)"
+  },
+  {
+   "id": 637,
+   "slug": "through-once-more",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32010-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 638,
+   "slug": "seekers-of-the-holy-grail",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 639,
+   "slug": "guardians-of-the-holy-grail",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 4 (page 32008-09.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 640,
+   "slug": "the-zero-hour",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 31554-02.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 641,
+   "slug": "attack-sailren",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 642,
+   "slug": "a-powerful-primeval-creature",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 32105-05.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 643,
+   "slug": "rise-and-fall-of-the-elroki-tribe",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32106-03.html) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 644,
+   "slug": "grave-robber-annihilation",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page None): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 645,
+   "slug": "ghosts-of-batur",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32017-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 646,
+   "slug": "signs-of-revolt",
+   "status": "no-golden",
+   "reason": "no dialog page event and no kill step to drive"
+  },
+  {
+   "id": 647,
+   "slug": "influx-of-machines",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32069-02.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 648,
+   "slug": "an-ice-merchants-dream",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  },
+  {
+   "id": 649,
+   "slug": "a-looter-and-a-railroad-man",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32052-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 650,
+   "slug": "a-broken-dream",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (1 draws)"
+  },
+  {
+   "id": 651,
+   "slug": "runaway-youth",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32014-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 652,
+   "slug": "an-aged-ex-adventurer",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32012-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 653,
+   "slug": "wild-maiden",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 32013-04.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 654,
+   "slug": "journey-to-a-settlement",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 3 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 655,
+   "slug": "a-grand-plan-for-taming-wild-beasts",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond -1 (page None) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 659,
+   "slug": "id-rather-be-collecting-fairy-breath",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 30634-02.htm): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 660,
+   "slug": "aiding-the-floran-village",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 2 (page 30291-04.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 661,
+   "slug": "making-the-harvest-grounds-safe",
+   "status": "no-golden",
+   "reason": "no completion: the walk reaches cond 1 (page 30210-03.htm) and no registered talk / kill / page link moves it further"
+  },
+  {
+   "id": 662,
+   "slug": "a-game-of-cards",
+   "status": "no-golden",
+   "reason": "parse: expected identifier but found 'var' on line 680"
+  },
+  {
+   "id": 663,
+   "slug": "seductive-whispers",
+   "status": "no-golden",
+   "reason": "random value used as an index or amount (11 draws)"
+  },
+  {
+   "id": 688,
+   "slug": "defeat-the-elrokian-raiders",
+   "status": "no-golden",
+   "reason": "search exhausted its 60000-action work budget at cond 1 (page 32105-03.html): the walk keeps branching without reaching completion"
+  },
+  {
+   "id": 999,
+   "slug": "t0-tutorial",
+   "status": "no-golden",
+   "reason": "parse: nested class declaration"
+  }
+ ]
+}

@@ -4,9 +4,11 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
@@ -38,6 +40,8 @@ public final class MobiusFormulaDriver
         boolean matrix = Boolean.parseBoolean(opt.getOrDefault("matrix", "false"));
         boolean statsMatrix = Boolean.parseBoolean(opt.getOrDefault("stats-matrix", "false"));
         boolean magicMatrix = Boolean.parseBoolean(opt.getOrDefault("magic-matrix", "false"));
+        boolean npcStatsMatrix = Boolean.parseBoolean(opt.getOrDefault("npc-stats-matrix", "false"));
+        boolean blowMatrix = Boolean.parseBoolean(opt.getOrDefault("blow-matrix", "false"));
         String side = opt.getOrDefault("side", "front");
         boolean soulshot = Boolean.parseBoolean(opt.getOrDefault("soulshot", "false"));
         String cpSplitSpec = opt.getOrDefault("cp-splits", "");
@@ -59,7 +63,7 @@ public final class MobiusFormulaDriver
         Map<String, Double> metrics = new LinkedHashMap<>();
         metrics.put("pAtk", attacker.pAtk);
         metrics.put("pDef", attacker.pDef);
-        metrics.put("pAtkSpd", matrix || statsMatrix || magicMatrix ? attacker.pAtkSpdRaw : (double) Math.round(attacker.pAtkSpdRaw));
+        metrics.put("pAtkSpd", matrix || statsMatrix || magicMatrix || npcStatsMatrix || blowMatrix ? attacker.pAtkSpdRaw : (double) Math.round(attacker.pAtkSpdRaw));
         metrics.put("accuracy", attacker.accuracy);
         metrics.put("evasion", attacker.evasion);
         metrics.put("critPermille", (double) attacker.critPermille);
@@ -82,11 +86,15 @@ public final class MobiusFormulaDriver
             addMatrix(metrics, attacker, target, opt);
         if (statsMatrix)
             addStatMatrix(metrics, attacker);
+        if (npcStatsMatrix)
+            addNpcStatMatrix(metrics, attacker, target);
         if (magicMatrix)
             addMagicMatrix(metrics, attacker, target, source, opt);
+        if (blowMatrix)
+            addBlowMatrix(metrics, attacker, target, source, opt);
 
         String out = opt.get("out");
-        String json = toJson(scenario, referenceLabel, metrics, !cpSplitSpec.isBlank() || hasKey(metrics, "cpLoss_front"), matrix || statsMatrix || magicMatrix);
+        String json = toJson(scenario, referenceLabel, metrics, !cpSplitSpec.isBlank() || hasKey(metrics, "cpLoss_front"), matrix || statsMatrix || magicMatrix || npcStatsMatrix || blowMatrix);
         if (out == null)
             System.out.println(json);
         else
@@ -258,6 +266,166 @@ public final class MobiusFormulaDriver
         metrics.put("damageRandomMax", (double) truncate(dNormal * (1 + (double) random / 100)));
     }
 
+    /** Skill XML numbers a blow needs, per level. */
+    private static final class BlowSkill
+    {
+        double power;
+        int magicLevel;
+        int blowChance;
+        int baseCritRate;
+        boolean backstab;
+        boolean fatalBlow;
+        int fullLethal;
+        int halfLethal;
+    }
+
+    private static BlowSkill readBlowSkillXml(Path ref, int skillId, int level) throws Exception
+    {
+        int start = (skillId / 100) * 100;
+        Path file = ref.resolve(String.format("dist/game/data/stats/skills/%05d-%05d.xml", start, start + 99));
+        Element skill = firstById(root(file), "skill", skillId);
+        if (skill == null)
+            throw new IllegalArgumentException("Skill " + skillId + " not found in " + file);
+        Map<String, List<String>> tables = new HashMap<>();
+        for (Element e : children(skill))
+        {
+            if ("table".equals(e.getTagName()))
+            {
+                String name = e.getAttribute("name");
+                tables.put(name.startsWith("#") ? name.substring(1) : name, List.of(text(e).trim().split("\\s+")));
+            }
+        }
+        BlowSkill b = new BlowSkill();
+        Element power = child(skill, "power");
+        Element magicLevel = child(skill, "magicLevel");
+        Element blowChance = child(skill, "blowChance");
+        Element baseCritRate = child(skill, "baseCritRate");
+        b.power = power == null ? 0 : resolve(text(power).trim(), tables, level);
+        b.magicLevel = magicLevel == null ? 0 : (int) resolve(text(magicLevel).trim(), tables, level);
+        b.blowChance = blowChance == null ? 0 : (int) resolve(text(blowChance).trim(), tables, level);
+        b.baseCritRate = baseCritRate == null ? 0 : (int) resolve(text(baseCritRate).trim(), tables, level);
+        Element effects = child(skill, "effects");
+        if (effects != null)
+        {
+            for (Element effect : children(effects))
+            {
+                String name = effect.getAttribute("name");
+                if ("FatalBlow".equals(name))
+                    b.fatalBlow = true;
+                else if ("Backstab".equals(name))
+                    b.backstab = true;
+                else if ("Lethal".equals(name))
+                {
+                    Element full = child(effect, "fullLethal");
+                    Element half = child(effect, "halfLethal");
+                    b.fullLethal = full == null ? 0 : (int) resolve(text(full).trim(), tables, level);
+                    b.halfLethal = half == null ? 0 : (int) resolve(text(half).trim(), tables, level);
+                }
+            }
+        }
+        return b;
+    }
+
+    /**
+     * {@code Formulas.calcBlowSuccess} / {@code calcBlowDamage} / {@code calcBackstabDamage} + FatalBlow / Backstab
+     * ({@code calcCrit}: x2) + {@code Lethal} cells. Damage cells use the random weapon multiplier 1 (the spread is
+     * its own pair of cells); positional crit damage is halved exactly as {@code criticalModPos}.
+     */
+    private static void addBlowMatrix(Map<String, Double> metrics, ActorStats a, ActorStats t, DataSource source,
+        Map<String, String> opt) throws Exception
+    {
+        int skillId = intOpt(opt, "blow-skill", 0);
+        int skillLevel = intOpt(opt, "blow-level", 1);
+        BlowSkill s = source.readBlowSkill(skillId, skillLevel);
+        boolean backstab = s.backstab;
+        metrics.put("blowPower", s.power);
+        metrics.put("blowChance", (double) s.blowChance);
+        metrics.put("blowBaseCritRate", (double) s.baseCritRate);
+        metrics.put("blowIsBackstab", backstab ? 1.0 : 0.0);
+        metrics.put("blowMagicLevel", (double) s.magicLevel);
+        metrics.put("blowTargetLevel", (double) t.level);
+        metrics.put("blowDexBonus", a.dexBonus);
+        metrics.put("blowRateStat", a.blowRate);
+        metrics.put("blowCritDamageStat", a.critDamageMod);
+        metrics.put("blowCritDamageAdd", a.critDamageAdd);
+        metrics.put("blowCritPermille", s.baseCritRate * 10 * a.strBonus);
+        float traitDef = t.defenceTraits.getOrDefault(a.weaponType.toUpperCase(), 1.0f);
+        double weaponTrait = 1.0 - (traitDef - 1.0);
+        metrics.put("blowWeaponTrait", weaponTrait);
+        metrics.put("targetPDef", t.pDef);
+
+        String[] sides = { "front", "side", "behind" };
+        for (String side : sides)
+        {
+            boolean front = side.equals("front");
+            boolean behind = side.equals("behind");
+            double sideMod = front ? 1 : behind ? 2 : 1.5;
+            double prox = behind ? 1.2 : front ? 1 : 1.1;
+            // calcBlowSuccess: Rnd(100) < calcStat(BLOW_RATE, blowChance * DEX * sideMod); Backstab also needs !isInFrontOf.
+            metrics.put("blowRate_" + side, s.blowChance * a.dexBonus * sideMod * a.blowRate);
+            metrics.put("blowAllowed_" + side, backstab && front ? 0.0 : 1.0);
+            double critPos = (a.critDmgPos.getOrDefault(side, 1.0) - 1) / 2 + 1;
+            metrics.put("blowCritPosMod_" + side, critPos);
+            metrics.put("blowDamage_" + side, (double) blowDamage(s, a, t.pDef, weaponTrait, prox, critPos, false, false, 1.0));
+            metrics.put("blowDamageSs_" + side, (double) blowDamage(s, a, t.pDef, weaponTrait, prox, critPos, true, false, 1.0));
+            metrics.put("blowDamageCrit_" + side, (double) blowDamage(s, a, t.pDef, weaponTrait, prox, critPos, false, true, 1.0));
+            metrics.put("blowDamageCritSs_" + side, (double) blowDamage(s, a, t.pDef, weaponTrait, prox, critPos, true, true, 1.0));
+        }
+        if (t.shieldDef > 0)
+        {
+            double critPos = (a.critDmgPos.getOrDefault("behind", 1.0) - 1) / 2 + 1;
+            metrics.put("blowDamageShieldBlock_behind", (double) blowDamage(s, a, t.pDef + t.shieldDef, weaponTrait, 1.2, critPos, false, false, 1.0));
+        }
+        // calcBlowDamage returns 1 on SHIELD_DEFENSE_PERFECT_BLOCK; FatalBlow / Backstab then still double it on a crit.
+        metrics.put("blowDamagePerfectBlock", 1.0);
+        metrics.put("blowDamagePerfectBlockCrit", 2.0);
+        int random = a.armed ? a.randomDamage : 5 + (int) Math.sqrt(a.level);
+        metrics.put("blowRandomPercent", (double) random);
+        double critPosBehind = (a.critDmgPos.getOrDefault("behind", 1.0) - 1) / 2 + 1;
+        metrics.put("blowDamageRandomMin_behind", (double) blowDamage(s, a, t.pDef, weaponTrait, 1.2, critPosBehind, false, false, 1 + (double) -random / 100));
+        metrics.put("blowDamageRandomMax_behind", (double) blowDamage(s, a, t.pDef, weaponTrait, 1.2, critPosBehind, false, false, 1 + (double) random / 100));
+
+        // Lethal: gates and chances (attribute x trait multiplier is 1 for every CT0 target modelled here).
+        metrics.put("lethalFull", (double) s.fullLethal);
+        metrics.put("lethalHalf", (double) s.halfLethal);
+        double full = Math.max(0, Math.min(100, s.fullLethal));
+        metrics.put("lethalFullPct", full);
+        metrics.put("lethalHalfThresholdPct", Math.max(0, Math.min(100, full + Math.max(0, Math.min(100, s.halfLethal)))));
+        metrics.put("lethalMagicLevelBlocked", s.magicLevel < t.level - 6 ? 1.0 : 0.0);
+        metrics.put("lethalLethalable", t.raid ? 0.0 : 1.0);
+        // Skill.applyEffectScope calls effect.calcSuccess per instant effect; Lethal keeps AbstractEffect's default (true).
+        metrics.put("lethalRollsAfterBlowFailure", 1.0);
+    }
+
+    /** calcBlowDamage / calcBackstabDamage + the FatalBlow / Backstab effect crit doubling, (int) at the HP boundary. */
+    private static int blowDamage(BlowSkill s, ActorStats a, double pDef, double weaponTrait, double prox, double critPos,
+        boolean ss, boolean crit, double weaponMod)
+    {
+        double ssBoost = ss ? 1.458 : 1;
+        double baseMod = s.backstab
+            ? ((77 * (s.power + a.pAtk)) / pDef) * ssBoost
+            : (77 * (s.power + (a.pAtk * ssBoost))) / pDef;
+        double damage = baseMod * a.critDamageMod * critPos * prox + (a.critDamageAdd * 6.1 * 77) / pDef;
+        damage *= weaponTrait;
+        damage *= weaponMod;
+        damage = Math.max(damage, 1);
+        if (crit)
+            damage *= 2;
+        return Math.max(1, (int) damage);
+    }
+
+    /** NPC derived stats as folded by Formulas.getStdNPCCalculators (attacker side NPC; target echoed as defence cells). */
+    private static void addNpcStatMatrix(Map<String, Double> metrics, ActorStats a, ActorStats t)
+    {
+        metrics.put("npcLevel", (double) a.level);
+        metrics.put("mAtk", a.mAtk);
+        metrics.put("mDef", a.mDef);
+        metrics.put("maxHp", (double) a.maxHp);
+        metrics.put("maxMp", (double) a.maxMp);
+        metrics.put("targetPDef", t.pDef);
+        metrics.put("targetEvasion", t.evasion);
+    }
+
     private static double magicBase(double mAtk, double mDef, double power)
     {
         return ((91 * Math.sqrt(mAtk)) / mDef) * power;
@@ -322,10 +490,21 @@ public final class MobiusFormulaDriver
         double mAtkSpd = Math.max(1.0, cls.baseMAtkSpd * witBonus);
         double critBeast = weapon != null && weapon.critRate > 0 ? weapon.critRate : cls.baseCritRate;
         double crit = critBeast * dexBonus * 10.0;
-        double accuracy = (int) (Math.sqrt(Math.max(0, cls.dex)) * 6.0 + Math.max(1, level));
+        // FuncAtkAccuracy / FuncAtkEvasion: sqrt(DEX) * 6 + level (+ level bonuses above 69 / 77), folded by calcStat and
+        // rounded once in CreatureStat.getAccuracy / getEvasionRate.
+        double accuracy = Math.sqrt(Math.max(0, cls.dex)) * 6.0 + Math.max(1, level);
         double evasion = accuracy;
+        if (level > 77)
+            accuracy += level - 76;
+        if (level > 69)
+            accuracy += level - 69;
+        if (level > 69)
+            evasion += (level - 69) + 2;
 
         Map<String, Double> stats = new HashMap<>();
+        stats.put("critDmg", 1.0);
+        stats.put("critDmgAdd", 0.0);
+        stats.put("blowRate", 1.0);
         stats.put("pAtk", pAtk);
         stats.put("pDef", pDef);
         stats.put("pAtkSpd", pAtkSpd);
@@ -335,8 +514,9 @@ public final class MobiusFormulaDriver
         stats.put("critRate", crit);
         stats.put("accuracy", accuracy);
         stats.put("evasion", evasion);
-        applyBuffs(stats, buffs);
-        applyBuffs(stats, source.readPassives(passiveSpec, gear));
+        List<BuffFunc> allFuncs = new ArrayList<>(buffs);
+        allFuncs.addAll(source.readPassives(passiveSpec, gear));
+        applyBuffs(stats, allFuncs.stream().filter(f -> f.pos() == null).toList());
         pAtk = stats.get("pAtk");
         pDef = stats.get("pDef");
         pAtkSpd = stats.get("pAtkSpd");
@@ -344,8 +524,8 @@ public final class MobiusFormulaDriver
         mDef = stats.get("mDef");
         mAtkSpd = stats.get("mAtkSpd");
         crit = stats.get("critRate");
-        accuracy = stats.get("accuracy");
-        evasion = stats.get("evasion");
+        accuracy = Math.round(stats.get("accuracy"));
+        evasion = Math.round(stats.get("evasion"));
 
         ActorStats a = new ActorStats();
         a.pAtk = pAtk;
@@ -366,8 +546,18 @@ public final class MobiusFormulaDriver
         a.playable = true;
         a.bow = weapon != null && weapon.bow;
         a.reuseDelayMs = a.bow ? 1500 : 0;
-        a.critDamageMod = 1.0;
-        a.critDamageAdd = 0.0;
+        a.critDamageMod = stats.get("critDmg");
+        a.critDamageAdd = stats.get("critDmgAdd");
+        a.blowRate = stats.get("blowRate");
+        // Positional crit damage (critDmgPos, Focus Death / Focus Power ...): folded per attack side.
+        for (String side : List.of("front", "side", "behind"))
+        {
+            Map<String, Double> pos = new HashMap<>();
+            pos.put("critDmgPos", 1.0);
+            applyBuffs(pos, allFuncs.stream().filter(f -> side.equals(f.pos())).toList());
+            a.critDmgPos.put(side, pos.get("critDmgPos"));
+        }
+        a.weaponType = weapon != null ? nullToEmpty(weapon.weaponType) : "FIST";
         a.str = cls.str;
         a.dex = cls.dex;
         a.con = cls.con;
@@ -402,12 +592,30 @@ public final class MobiusFormulaDriver
         NpcData npc = source.readNpc(npcId);
         StatBonus bonus = source.readStatBonus();
         double dexBonus = bonus.bonus("DEX", npc.dex);
+        // NpcTemplate keeps base P.Atk / M.Atk / P.Def / M.Def as int (StatSet.getInt truncates) and HP / MP as float;
+        // the NPC standard calculators (Formulas.getStdNPCCalculators) then fold them.
+        double levelMod = (npc.level + 89) / 100.0;
+        double strBonus = bonus.bonus("STR", npc.str);
+        double conBonus = bonus.bonus("CON", npc.con);
+        double intBonus = bonus.bonus("INT", npc.intel);
+        double menBonus = bonus.bonus("MEN", npc.men);
         ActorStats a = new ActorStats();
-        a.pAtk = npc.pAtk;
-        a.pDef = Math.max(1.0, npc.pDef);
-        a.pAtkSpdRaw = Math.max(1, npc.attackSpeed);
-        a.accuracy = npc.accuracy + Math.sqrt(Math.max(0, npc.dex)) * 6.0 + Math.max(1, npc.level);
-        a.evasion = npc.evasion + Math.sqrt(Math.max(0, npc.dex)) * 6.0 + Math.max(1, npc.level);
+        a.pAtk = ((int) npc.pAtk) * strBonus * levelMod;
+        a.pDef = Math.max(1.0, ((int) npc.pDef) * levelMod);
+        // FuncPAtkSpeed, then CreatureStat.getPAtkSpd -> Math.round; NPC speeds are NOT folded elsewhere.
+        a.pAtkSpdRaw = Math.max(1, Math.round(npc.attackSpeed * dexBonus));
+        // FuncAtkAccuracy / FuncAtkEvasion with the XML accuracy / evasion ignored ("TODO: Implement me" in NpcData),
+        // then CreatureStat.getAccuracy / getEvasionRate round (evasion capped by MaxEvasion 250).
+        double acc = Math.sqrt(npc.dex) * 6 + npc.level;
+        if (npc.level > 77)
+            acc += npc.level - 76;
+        if (npc.level > 69)
+            acc += npc.level - 69;
+        double eva = Math.sqrt(npc.dex) * 6 + npc.level;
+        if (npc.level > 69)
+            eva += (npc.level - 69) + 2;
+        a.accuracy = Math.round(acc);
+        a.evasion = Math.min(Math.round(eva), 250);
         a.critPermille = (int) (npc.critical * 10 * dexBonus);
         a.attackRange = npc.attackRange > 0 ? npc.attackRange : 40;
         a.randomDamage = npc.randomDamage;
@@ -416,14 +624,14 @@ public final class MobiusFormulaDriver
         a.reuseDelayMs = a.bow ? 1500 : 0;
         a.shieldDef = npc.shieldDef;
         a.shieldRate = npc.shieldRate * dexBonus;
-        // FuncMAtkMod / FuncMDefMod on a non-player: mAtk * INT.bonus^2 * levelMod^2, mDef * MEN.bonus * levelMod.
-        double levelMod = (npc.level + 89) / 100.0;
-        double intBonus = bonus.bonus("INT", npc.intel);
-        double menBonus = bonus.bonus("MEN", npc.men);
-        a.mAtk = npc.mAtk * intBonus * intBonus * levelMod * levelMod;
-        a.mDef = Math.max(1.0, npc.mDef * menBonus * levelMod);
+        a.mAtk = ((int) npc.mAtk) * intBonus * intBonus * levelMod * levelMod;
+        a.mDef = Math.max(1.0, ((int) npc.mDef) * menBonus * levelMod);
+        a.maxHp = (int) (((float) npc.hp) * conBonus);
+        a.maxMp = (int) (((float) npc.mp) * menBonus);
         a.level = npc.level;
         a.armed = false;
+        a.defenceTraits = npc.defenceTraits;
+        a.raid = npc.raid;
         return a;
     }
 
@@ -610,6 +818,8 @@ public final class MobiusFormulaDriver
                 data.randomDamage = intAttr(e, "val", 0);
             if ("attack_range".equals(name))
                 data.attackRange = intAttr(e, "val", 0);
+            if ("weapon_type".equals(name))
+                data.weaponType = e.getAttribute("val");
             if ("weapon_type".equals(name) && "BOW".equalsIgnoreCase(e.getAttribute("val")))
                 data.bow = true;
             if ("sDef".equals(name) || "shield_def".equals(name))
@@ -667,6 +877,9 @@ public final class MobiusFormulaDriver
         data.con = intAttr(stats, "con", 1);
         data.men = intAttr(stats, "men", 1);
         data.intel = intAttr(stats, "int", 1);
+        Element vitals = child(stats, "vitals");
+        data.hp = doubleAttr(vitals, "hp", 0);
+        data.mp = doubleAttr(vitals, "mp", 0);
         Element defence = child(stats, "defence");
         data.pDef = doubleAttr(defence, "physical", 0);
         data.mDef = doubleAttr(defence, "magical", 0);
@@ -683,7 +896,70 @@ public final class MobiusFormulaDriver
         data.shieldRate = intAttr(defence, "shieldRate", 0);
         String attackType = attack != null ? attack.getAttribute("type") : "";
         data.bow = "BOW".equalsIgnoreCase(attackType);
+        String npcType = npc.getAttribute("type");
+        data.raid = "RaidBoss".equals(npcType) || "GrandBoss".equals(npcType);
+        readDefenceTraits(ref, npc, data.defenceTraits);
         return data;
+    }
+
+    /**
+     * {@code DefenceTrait} (CT0 handler): every NPC skillList passive's trait params become {@code (value + 100) / 100}
+     * (float); below 2 they multiply {@code _defenceTraits[trait]} (default 1), 0 is skipped, 2 and up make the
+     * target trait-invulnerable (not tracked here).
+     */
+    private static void readDefenceTraits(Path ref, Element npc, Map<String, Float> out)
+    {
+        Element list = child(npc, "skillList");
+        if (list == null)
+            return;
+        for (Element entry : children(list))
+        {
+            if (!"skill".equals(entry.getTagName()))
+                continue;
+            int skillId = Integer.parseInt(entry.getAttribute("id"));
+            int level = Integer.parseInt(entry.getAttribute("level"));
+            int start = (skillId / 100) * 100;
+            Path file = ref.resolve(String.format("dist/game/data/stats/skills/%05d-%05d.xml", start, start + 99));
+            if (!Files.exists(file))
+                continue;
+            Element skill;
+            try
+            {
+                skill = firstById(root(file), "skill", skillId);
+            }
+            catch (Exception e)
+            {
+                throw new IllegalStateException(e);
+            }
+            if (skill == null)
+                continue;
+            Map<String, List<String>> tables = new HashMap<>();
+            for (Element e : children(skill))
+            {
+                if ("table".equals(e.getTagName()))
+                {
+                    String name = e.getAttribute("name");
+                    tables.put(name.startsWith("#") ? name.substring(1) : name, List.of(text(e).trim().split("\\s+")));
+                }
+            }
+            Element effects = child(skill, "effects");
+            if (effects == null)
+                continue;
+            for (Element effect : children(effects))
+            {
+                if (!"DefenceTrait".equals(effect.getAttribute("name")))
+                    continue;
+                for (Element param : children(effect))
+                {
+                    float value = (float) resolve(text(param).trim(), tables, level);
+                    if (value == 0)
+                        continue;
+                    float mult = (value + 100) / 100;
+                    if (mult < 2.0f)
+                        out.merge(param.getTagName(), mult, (a, b) -> a * b);
+                }
+            }
+        }
     }
 
     private static StatBonus readStatBonus(Path ref) throws Exception
@@ -740,6 +1016,13 @@ public final class MobiusFormulaDriver
             }
         }
         List<BuffFunc> out = new ArrayList<>();
+        // CT0 stores buff funcs inside <effects><effect name="Buff"> (or any effect element); older trees use <for>.
+        Element effectsElement = child(skill, "effects");
+        if (effectsElement != null)
+        {
+            for (Element effect : children(effectsElement))
+                readEffectFuncs(effect, tables, level, out);
+        }
         Element forElement = child(skill, "for");
         if (forElement == null)
             return out;
@@ -764,6 +1047,87 @@ public final class MobiusFormulaDriver
             }
         }
         return out;
+    }
+
+    /** XML stat name -> the stat key this driver folds (accCombat = accuracy, rEvas = evasion). */
+    private static String statKey(String stat)
+    {
+        return switch (stat)
+        {
+            case "accCombat" -> "accuracy";
+            case "rEvas" -> "evasion";
+            default -> stat;
+        };
+    }
+
+    /**
+     * Stat funcs of one effect element ({@code <mul stat="x">v</mul>}, {@code <add stat="x"><value>v</value><player front="true"/></add>}).
+     * A {@code <player front|behind>} condition (alone or inside {@code <and>}) becomes the func's position; any other
+     * condition child is refused so an unmodelled gate cannot be silently ignored.
+     */
+    private static void readEffectFuncs(Element effect, Map<String, List<String>> tables, int level, List<BuffFunc> out)
+    {
+        for (Element func : children(effect))
+        {
+            String op = switch (func.getTagName())
+            {
+                case "set" -> "=";
+                case "mul" -> "m";
+                case "add" -> "a";
+                case "sub" -> "s";
+                default -> null;
+            };
+            String stat = func.getAttribute("stat");
+            if (op == null || stat.isBlank())
+                continue;
+            String valueText = func.hasAttribute("val") ? func.getAttribute("val") : null;
+            String pos = null;
+            Element valueChild = child(func, "value");
+            if (valueChild != null)
+                valueText = text(valueChild).trim();
+            for (Element cond : children(func))
+            {
+                if ("value".equals(cond.getTagName()))
+                    continue;
+                pos = positionOf(cond);
+            }
+            if (pos != null && !Set.of("front", "side", "behind").contains(pos))
+                throw new IllegalArgumentException("Unsupported positional condition '" + pos + "' on a skill func");
+            if (valueText == null)
+                valueText = text(func).trim();
+            if (valueText.isBlank())
+                continue;
+            out.add(new BuffFunc(statKey(stat), op, resolve(valueText.trim(), tables, level), pos));
+        }
+    }
+
+    private static String positionOf(Element cond)
+    {
+        switch (cond.getTagName())
+        {
+            case "player":
+            {
+                boolean front = cond.hasAttribute("front");
+                boolean behind = cond.hasAttribute("behind");
+                if (front == behind)
+                    throw new IllegalArgumentException("Unsupported <player> condition on a skill func");
+                boolean want = Boolean.parseBoolean(front ? cond.getAttribute("front") : cond.getAttribute("behind"));
+                if (front)
+                    return want ? "front" : "notfront";
+                return want ? "behind" : "notbehind";
+            }
+            case "and":
+            {
+                Set<String> parts = new HashSet<>();
+                for (Element c : children(cond))
+                    parts.add(positionOf(c));
+                if (parts.equals(Set.of("notfront", "notbehind")))
+                    return "side";
+                throw new IllegalArgumentException("Unsupported <and> condition on a skill func: " + parts);
+            }
+            default:
+                throw new IllegalArgumentException("Unsupported condition <" + cond.getTagName() + "> on a skill func");
+        }
     }
 
     /** {@code <power>} and {@code <magicLevel>} of one skill level, resolving {@code #table} references. */
@@ -833,6 +1197,12 @@ public final class MobiusFormulaDriver
             formulas.add("Creature.calculateReuseTime (bow default reuse 1500)");
             formulas.add("ClassBalanceConfig PvP/PvE multipliers treated as 1.0");
         }
+        if (metrics.containsKey("npcLevel"))
+        {
+            formulas.add("FuncPAtkMod / FuncPDefMod / FuncMAtkMod / FuncMDefMod / FuncPAtkSpeed / FuncMaxHpMul / FuncMaxMpMul on NPC_STD_CALCULATOR");
+            formulas.add("NpcTemplate base stats: int P.Atk/M.Atk/P.Def/M.Def (StatSet.getInt), float HP/MP");
+            formulas.add("FuncAtkAccuracy / FuncAtkEvasion for non-players (XML accuracy/evasion unused), CreatureStat.getPAtkSpd round");
+        }
         if (metrics.containsKey("magicSuccessRate"))
         {
             formulas.add("Formulas.calcMagicDam (mAtk x2 sps / x4 bss, 91*sqrt(mAtk)/mDef*power, crit x3 / x2.5 PvP, half-fail, resisted, shield, random)");
@@ -840,6 +1210,14 @@ public final class MobiusFormulaDriver
             formulas.add("FuncMAtkMod / FuncMDefMod for NPCs (INT bonus^2 * levelMod^2, MEN bonus * levelMod)");
             formulas.add("Creature.getRandomDamageMultiplier");
             formulas.add("MagicalDamage effect ((int) damage; no hit at 0)");
+        }
+        if (metrics.containsKey("blowRate_front"))
+        {
+            formulas.add("Formulas.calcBlowSuccess (blowChance * DEX bonus * sideMod 1 / 1.5 / 2, calcStat(BLOW_RATE))");
+            formulas.add("Formulas.calcBlowDamage (FatalBlow) / calcBackstabDamage: 77 * (power + pAtk * ss) / pDef * CRITICAL_DAMAGE * criticalModPos * proximity + CRITICAL_DAMAGE_ADD * 6.1 * 77 / pDef, weapon trait, random weapon mod, max 1");
+            formulas.add("FatalBlow / Backstab effects: calcSuccess (evasion, blow rate, Backstab not from the front), calcCrit x2 after calcBlowDamage, perfect block returns 1");
+            formulas.add("Lethal effect: magicLevel gate, isLethalable, full / half chance, default calcSuccess true (rolls after a failed blow)");
+            formulas.add("DefenceTrait NPC passives: (value + 100) / 100 float fold into _defenceTraits for calcWeaponTraitBonus");
         }
         for (int i = 0; i < formulas.size(); i++)
             b.append("      ").append(q(formulas.get(i))).append(i + 1 == formulas.size() ? "\n" : ",\n");
@@ -878,11 +1256,10 @@ public final class MobiusFormulaDriver
 
     private static Element firstById(Element root, String tag, int id)
     {
-        NodeList nodes = root.getElementsByTagName(tag);
-        for (int i = 0; i < nodes.getLength(); i++)
+        // Direct children only: an NPC's <parameters> minion list also holds <npc id="..."> elements.
+        for (Element e : children(root))
         {
-            Element e = (Element) nodes.item(i);
-            if (("" + id).equals(e.getAttribute("id")))
+            if (tag.equals(e.getTagName()) && ("" + id).equals(e.getAttribute("id")))
                 return e;
         }
         return null;
@@ -939,8 +1316,13 @@ public final class MobiusFormulaDriver
         return Double.parseDouble(e.getAttribute(name).trim());
     }
 
-    private record BuffFunc(String stat, String op, double value)
+    /** One stat func; {@code pos} is front / side / behind for a positional func ({@code <player front|behind>}), else null. */
+    private record BuffFunc(String stat, String op, double value, String pos)
     {
+        BuffFunc(String stat, String op, double value)
+        {
+            this(stat, op, value, null);
+        }
     }
 
     private static final class ClassData
@@ -1000,6 +1382,8 @@ public final class MobiusFormulaDriver
         double pDef;
         double mAtk;
         double mDef;
+        double hp;
+        double mp;
         int critical;
         double accuracy;
         double evasion;
@@ -1009,6 +1393,9 @@ public final class MobiusFormulaDriver
         int shieldDef;
         int shieldRate;
         boolean bow;
+        /** Folded _defenceTraits by TraitType name (float, default 1) from the NPC's skillList DefenceTrait passives. */
+        Map<String, Float> defenceTraits = new HashMap<>();
+        boolean raid;
     }
 
     private static final class ActorStats
@@ -1026,6 +1413,11 @@ public final class MobiusFormulaDriver
         int reuseDelayMs;
         double critDamageMod = 1.0;
         double critDamageAdd;
+        double blowRate = 1.0;
+        Map<String, Double> critDmgPos = new HashMap<>();
+        String weaponType = "";
+        Map<String, Float> defenceTraits = new HashMap<>();
+        boolean raid;
         boolean playable;
         boolean bow;
         int str, dex, con, intel, wit, men;
@@ -1135,6 +1527,27 @@ public final class MobiusFormulaDriver
             if (itemXml)
                 return MobiusFormulaDriver.readItem(ref, itemId);
             return readItemJson(itemId);
+        }
+
+        BlowSkill readBlowSkill(int skillId, int level) throws Exception
+        {
+            if (skillXml)
+                return MobiusFormulaDriver.readBlowSkillXml(ref, skillId, level);
+            if (skillCombatJson == null)
+                skillCombatJson = Files.readString(data.resolve("skill-combat.json"), StandardCharsets.UTF_8);
+            String obj = jsonObjectInArray(skillCombatJson, "skills", "skillId", skillId);
+            if (obj == null)
+                throw new IllegalArgumentException("Skill " + skillId + " not found in skill-combat.json");
+            BlowSkill b = new BlowSkill();
+            b.power = jsonArrayAt(obj, "power", level);
+            b.magicLevel = (int) jsonArrayAt(obj, "magicLevel", level);
+            b.blowChance = jsonInt(obj, "blowChance", 0);
+            b.baseCritRate = jsonInt(obj, "baseCritRate", 0);
+            b.backstab = "backstab".equals(jsonString(obj, "blowEffect", ""));
+            b.fatalBlow = "fatalBlow".equals(jsonString(obj, "blowEffect", ""));
+            b.fullLethal = jsonInt(obj, "fullLethal", 0);
+            b.halfLethal = jsonInt(obj, "halfLethal", 0);
+            return b;
         }
 
         /** Returns {power, magicLevel} for a skill level: Mobius skill XML when present, else skill-combat.json. */
@@ -1280,6 +1693,8 @@ public final class MobiusFormulaDriver
             dataNpc.men = jsonInt(obj, "men", 10);
             dataNpc.intel = jsonInt(obj, "int", 21);
             dataNpc.mAtk = jsonDouble(obj, "mAtk", 0);
+            dataNpc.hp = jsonDouble(obj, "hp", 0);
+            dataNpc.mp = jsonDouble(obj, "mp", 0);
             dataNpc.pAtk = jsonDouble(obj, "pAtk", 0);
             dataNpc.pDef = jsonDouble(obj, "pDef", 0);
             dataNpc.mDef = jsonDouble(obj, "mDef", 0);
@@ -1292,6 +1707,14 @@ public final class MobiusFormulaDriver
             dataNpc.shieldDef = jsonInt(obj, "shieldDef", 0);
             dataNpc.shieldRate = jsonInt(obj, "shieldRate", 0);
             dataNpc.bow = "BOW".equalsIgnoreCase(jsonString(obj, "attackType", ""));
+            String npcType = jsonString(obj, "type", "");
+            dataNpc.raid = "RaidBoss".equals(npcType) || "GrandBoss".equals(npcType);
+            for (String trait : List.of("SWORD", "BLUNT", "DAGGER", "POLE", "FIST", "BOW", "ETC", "DUAL", "DUALFIST", "DUALDAGGER"))
+            {
+                String key = trait.toLowerCase();
+                if (obj.contains("\"" + key + "\""))
+                    dataNpc.defenceTraits.put(trait, (float) jsonDouble(obj, key, 1.0));
+            }
             return dataNpc;
         }
 

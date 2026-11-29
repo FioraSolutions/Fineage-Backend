@@ -79,6 +79,8 @@ public sealed partial class ZoneWorld
     {
         if (skill.Power <= 0)
             return;
+        // Mobius: every target of one activation reads the same spiritshot charge (spent with the caster).
+        bool spirit = npc.NpcSpiritshotCharged;
         foreach (var target in Players().ToList())
         {
             if (target.Dead || target.CurHp <= 0
@@ -87,7 +89,6 @@ public sealed partial class ZoneWorld
                 continue;
 
             var ps = PlayerStats(target);
-            bool spirit = TryNpcSpiritshot(npc);
             double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spirit ? 1 : 0);
             var (damage, _) = ZoneCombat.RollMagicDamage(
                 Rng(_combatRandom, npc), mAtk, Math.Max(1d, ps.MDef), skill.Power,
@@ -105,8 +106,6 @@ public sealed partial class ZoneWorld
                 MaybeBreakCast(target, damage);
             if (target.CurHp <= 0)
             {
-                if (target.Session != null)
-                    target.Intent.AutoAttackTargetId = 0;
                 ApplyPlayerDeath(target, npc.ObjectId);
             }
         }
@@ -333,8 +332,7 @@ public sealed partial class ZoneWorld
         {
             if (target.Session is { } session)
             {
-                target.Intent.AutoAttackTargetId = 0;
-                target.Intent.ClearApproach();
+                AbortAttack(target, "action-blocked");
             }
             if (!slot.Equals("SLEEP", StringComparison.OrdinalIgnoreCase))
                 AbortCast(target, "control", notify: false);

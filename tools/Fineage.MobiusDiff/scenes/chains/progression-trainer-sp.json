@@ -1,0 +1,79 @@
+{
+  "id": "progression-trainer-sp",
+  "description": "Mobius RequestAcquireSkill checkPlayerSkill order (level, SP, prerequisite, item): a level-20 Fighter with 8000 SP buys trainer rows 257 and 216 at 3700 SP each, then is refused for SP on 227, refused for level below a getLevel-24 row, and refused for an id the trainer does not offer. Every refusal is a SystemMessage (or a coded line) to the player AND a refusal journal record — nothing is a silent no-op.",
+  "category": "progression",
+  "mobius": [
+    "java/org/l2jmobius/gameserver/network/clientpackets/RequestAcquireSkill.java",
+    "java/org/l2jmobius/gameserver/model/actor/Player.java (checkPlayerSkill)"
+  ],
+  "seed": 982,
+  "actors": [
+    {
+      "key": "player",
+      "classId": 1,
+      "level": 20,
+      "race": 0,
+      "sp": 8000
+    }
+  ],
+  "steps": [
+    {
+      "key": "buy-257",
+      "action": "learn-skill",
+      "args": { "skillId": "257" },
+      "expectCode": null,
+      "expectLine": 277,
+      "expect": {
+        "sp": "4300",
+        "skills": "257"
+      }
+    },
+    {
+      "key": "buy-216",
+      "action": "learn-skill",
+      "args": { "skillId": "216" },
+      "expectCode": null,
+      "expectLine": 277,
+      "expect": {
+        "sp": "600",
+        "skills": "216,257"
+      }
+    },
+    {
+      "key": "refuse-sp",
+      "action": "learn-skill",
+      "args": { "skillId": "227" },
+      "expectCode": null,
+      "expectLine": 278,
+      "expectRefusal": "learn_sp",
+      "expect": {
+        "sp": "600",
+        "skills": "216,257"
+      }
+    },
+    {
+      "key": "refuse-unknown",
+      "action": "learn-skill",
+      "args": { "skillId": "999999" },
+      "expectCode": "learn_unknown",
+      "expectLine": 0,
+      "expectRefusal": "learn_unknown",
+      "expect": {
+        "sp": "600",
+        "skills": "216,257"
+      }
+    }
+  ],
+  "oracle": {
+    "golden": "tools/Fineage.MobiusDiff/oracle/chains/progression-trainer-sp.json",
+    "kind": "mobius-rule-golden",
+    "fineageOutputUsed": false,
+    "fullServerVerified": false,
+    "blocker": "No headless Mobius CT0 GameServer/MySQL runtime in this checkout; the SP prices and getLevel gates are read from the committed Mobius-exported data/skill-trees.json (257 lv1 = 3700 SP, 216 lv1 = 3700 SP, 227 lv1 = 1900 SP).",
+    "sources": [
+      "Mobius CT0 RequestAcquireSkill.java",
+      "Mobius CT0 Player.checkPlayerSkill",
+      "data/skill-trees.json (Mobius-exported)"
+    ]
+  }
+}

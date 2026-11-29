@@ -1,0 +1,135 @@
+{
+ "questId": 158,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 158
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30031,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "158": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 158
+   },
+   "page": "30031-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30031,
+   "event": "30031-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "158": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 158
+   },
+   "page": "30031-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 27016,
+   "expect": {
+    "items": {
+     "1025": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "158": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 158
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30031,
+   "expect": {
+    "items": {
+     "956": 1
+    },
+    "adena": 1495,
+    "exp": 17818,
+    "sp": 927,
+    "rows": {
+     "158": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 158
+   },
+   "page": "30031-05.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "956": 1
+  },
+  "adena": 1495,
+  "exp": 17818,
+  "sp": 927,
+  "rows": {
+   "158": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 158
+ },
+ "variant": "human-fighter",
+ "script": "Q00158_SeedOfEvil",
+ "questItems": [
+  1025
+ ],
+ "startNpcs": [
+  30031
+ ],
+ "talkNpcs": [
+  30031
+ ],
+ "killNpcs": [
+  27016
+ ],
+ "firstTalkNpcs": [],
+ "slug": "seed-of-evil"
+}

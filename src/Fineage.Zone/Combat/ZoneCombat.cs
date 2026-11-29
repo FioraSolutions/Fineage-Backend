@@ -71,6 +71,11 @@ public static partial class ZoneCombat
     public const int ApproachRetryMaxMs = 1_000;
     /// <summary>Tolerance at hitTime: swing lands only if attacker is still within melee range + this.</summary>
     public const int HitRangeTolerance = 40;
+    /// <summary>
+    /// Mobius <c>isInSurroundingRegion</c> at hitTime: the 3x3 world regions (2048 each) around the attacker. A
+    /// pending hit lands unless the target has left that; reach is checked only when the swing starts.
+    /// </summary>
+    public const int SurroundingRegionRange = 4096;
     /// <summary>Client MoveTo within this of the approach path is a position sync, not a cancel.</summary>
     public const int ApproachPathTolerance = 80;
     /// <summary>Fallback physical stats when a template has none (Interlude fighter base / Gremlin).</summary>
@@ -166,6 +171,20 @@ public static partial class ZoneCombat
     public static int HitTimeMs(int pAtkSpd) => AttackTimeMs(pAtkSpd) / 2;
 
     /// <summary>
+    /// Mobius <c>Creature.doAttack</c> delay of a player swing's first hit row, from the swing start. <paramref name="timeAtkMs"/>
+    /// is <c>calculateTimeBetweenAttacks</c> alone, without the bow reuse. Bow: <c>doAttackHitByBow</c> schedules its
+    /// HitTask at <c>sAtk = timeAtk</c> (<c>Creature.java:1240</c>), the arrow is the hit. Dual / fist:
+    /// <c>doAttackHitByDual</c> first hit at <c>timeAtk / 4</c> (the second at <c>timeAtk / 2</c>). Everything else:
+    /// <c>timeToHit = timeAtk / 2</c>.
+    /// </summary>
+    public static long FirstHitDelayMs(WeaponType weapon, long timeAtkMs) => weapon switch
+    {
+        WeaponType.Bow => timeAtkMs,
+        WeaponType.Dual or WeaponType.Fist => timeAtkMs / 4,
+        _ => timeAtkMs / 2,
+    };
+
+    /// <summary>
     /// Mobius <c>Weapon</c> constructor: a ranged weapon with <c>reuse_delay</c> 0 defaults to 1500 ms.
     /// Interlude items.json does not store the field, so bows use this default.
     /// </summary>
@@ -196,6 +215,21 @@ public static partial class ZoneCombat
     /// <summary>Interlude Attack hit flags (client Hit.cs): 0x20 crit, 0x80 miss.</summary>
     public const byte HitFlagCrit = 0x20;
     public const byte HitFlagMiss = 0x80;
+
+    /// <summary>A row of the Attack packet landed (not a miss).</summary>
+    public static bool HitLanded(byte flags) => (flags & HitFlagMiss) == 0;
+
+    /// <summary>
+    /// [agent 1] Mobius <c>Creature.doAttack</c> after the hit rolls (Creature.java:1218-1226): the soulshot
+    /// charge is discharged only when at least one hit of the swing landed. A total miss keeps the charge.
+    /// The Attack packet still carries HITFLAG_USESS: it is built from <c>isChargedShot(SOULSHOTS)</c> at swing
+    /// start (Creature.java:1122) before this decision. Auto-recharge is <c>onHitTimer</c> →
+    /// <c>rechargeShots(true, false)</c> (Creature.java:5248-5250) and is a no-op when still charged.
+    /// Bows are the same path (<c>doAttackHitByBow</c> returns <c>!miss1</c>, Creature.java:1344-1345); the arrow
+    /// is spent either way (Creature.java:1292). Spiritshot is not this path: <c>Skill.activateSkill</c> uncharges
+    /// after the skill applies (Skill.java:1408-1417), whether a target resisted or not.
+    /// </summary>
+    public static bool ShouldDischargeSoulshot(bool charged, bool anyHitLanded) => charged && anyHitLanded;
     /// <summary>Interlude HITFLAG_USESS (0x10) | soulshot grade in the low bits.</summary>
     public const byte HitFlagSoulshot = 0x10;
     /// <summary>Interlude HITFLAG_SHLD: target blocked with a shield.</summary>

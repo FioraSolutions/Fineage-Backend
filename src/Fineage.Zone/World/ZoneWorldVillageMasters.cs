@@ -63,6 +63,23 @@ public sealed partial class ZoneWorld
             html = QuestBypassHandler.Unavailable;
         }
 
+        // Mobius refuses a transfer without its proof item by showing the option's noProof page, not a line. The page
+        // is the player-facing reason; the refusal journal records the branch so the operator sees the same decision.
+        if (result.Change == null && result.Refusal != VillageMasterRefusal.None)
+        {
+            RecordRefusal(session, "village-master", result.Refusal switch
+            {
+                VillageMasterRefusal.Guarded => "class-change-guard",
+                VillageMasterRefusal.LevelTooLow => "class-change-level",
+                _ => "class-change-proof"
+            }, result.Refusal switch
+            {
+                VillageMasterRefusal.Guarded => "village_master_guarded",
+                VillageMasterRefusal.LevelTooLow => "village_master_level",
+                _ => "village_master_no_proof"
+            }, 0, result.HtmlPath);
+        }
+
         SendHtml(session, player, npc, html);
         return null;
     }
@@ -121,11 +138,20 @@ public sealed partial class ZoneWorld
     {
         var inventory = player.Inventory!;
         if (!PlayerClasses.TryGet(change.ClassId, out var template) || template == null)
+        {
+            // A missing class row is a data fault, not a player refusal: no line to the player, but never silent.
+            ZoneLog.Error($"village-master class-change: class {change.ClassId} missing from the class table — " +
+                          $"object={session.ObjectId} npc page unchanged");
             return false;
+        }
         foreach (int itemId in change.ProofItemIds)
         {
             if (inventory.CountOf(itemId) <= 0)
+            {
+                Refuse(session, "village-master", "class-change", "bad_request", IncorrectItemCountMessageId,
+                    "Incorrect item count.");
                 return false;
+            }
         }
 
         int classId = change.ClassId;

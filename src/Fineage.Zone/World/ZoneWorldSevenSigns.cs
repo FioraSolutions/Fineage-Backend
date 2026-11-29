@@ -78,10 +78,19 @@ public sealed partial class ZoneWorld
             SevenSignsProtocol.ActionContribute => Contribute(session, player.Inventory, request),
             SevenSignsProtocol.ActionClaimReward => ClaimSevenSignsReward(session, player.Inventory),
             SevenSignsProtocol.ActionExchangeStones => ExchangeSealStones(session, player.Inventory, request),
-            _ => "bad_request"
+            _ => Refuse(session, "seven-signs", "action", "bad_request", 0,
+                $"seven-signs action {request.Action} is not mapped")
         };
         if (error != null)
+        {
+            // The engine reports the reason as a notice; it must reach the player and the refusal journal together.
+            foreach (var notice in notices)
+                NetBridge?.FanoutSystemMessage([session.ObjectId], ToNet(notice));
+            int lineId = notices.Count > 0 ? notices[^1].Id : 0;
+            string line = notices.Count > 0 ? notices[^1].Text : error;
+            RecordRefusal(session, "seven-signs", "action", error, lineId, line);
             return error;
+        }
 
         foreach (var notice in notices)
         {
