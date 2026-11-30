@@ -218,16 +218,16 @@ public sealed partial class ZoneWorld
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var player))
             return "world";
         if (_manor.Board.Disabled)
-            return ManorProtocol.Disabled;
+            return RefusePage(session, "manor", "command", ManorProtocol.Disabled, "manor-disabled");
         int castleId = c.CastleId;
         if (c.Kind != ManorCommandKind.DefaultInfo && c.Kind != ManorCommandKind.SellList && c.Kind != ManorCommandKind.SellCrops &&
             _siege.Board.Find(castleId) == null)
-            return ManorProtocol.Castle;
+            return RefusePage(session, "manor", "command", ManorProtocol.Castle, $"castle {castleId}");
         if (c.Kind is ManorCommandKind.BuyList or ManorCommandKind.BuySeeds or ManorCommandKind.SellList or ManorCommandKind.SellCrops
             && _manor.Board.UnderMaintenance)
         {
             SelfLine(session, ManorProtocol.UnderMaintenance, "The manor system is currently under maintenance.");
-            return ManorProtocol.Maintenance;
+            return RefusePage(session, "manor", "command", ManorProtocol.Maintenance, "manor-under-maintenance");
         }
 
         return c.Kind switch
@@ -243,7 +243,8 @@ public sealed partial class ZoneWorld
             ManorCommandKind.CropSetting => LordPage(session, player, castleId, seeds: false),
             ManorCommandKind.SetSeeds => SetNextSeeds(session, player, castleId, c.Rows),
             ManorCommandKind.SetCrops => SetNextCrops(session, player, castleId, c.Rows),
-            _ => "bad_request"
+            _ => Refuse(session, "manor", "command", "bad_request", 0,
+                $"manor command kind {c.Kind} is not mapped")
         };
     }
 
@@ -354,12 +355,12 @@ public sealed partial class ZoneWorld
     {
         int managed = ManagerCastle(player, c.NpcObjectId, c.CastleId);
         if (managed <= 0)
-            return ManorProtocol.Manager;
+            return RefusePage(session, "manor", "buy-list", ManorProtocol.Manager, "no manor manager in reach");
         if (managed != c.CastleId)
         {
             string name = _siege.Board.Find(managed)?.Name ?? "";
             SelfLine(session, ManorProtocol.OnlyThisManorSeeds, $"Here you can buy only seeds of {name} Manor.", name);
-            return ManorProtocol.Manager;
+            return RefusePage(session, "manor", "buy-list", ManorProtocol.Manager, $"manager sells castle {managed}");
         }
 
         var info = ManorHeader(ManorCommandKind.BuyList, c.CastleId, false);
@@ -399,10 +400,10 @@ public sealed partial class ZoneWorld
 
     string BagRefusal(ZoneSession session, bool weight)
     {
-        if (weight)
-            Notice(session, NpcServiceProtocol.WeightLimit, NpcServiceProtocol.WeightLimitText);
-        else
-            Notice(session, NpcServiceProtocol.InventoryFull, NpcServiceProtocol.InventoryFullText);
+        int lineId = weight ? NpcServiceProtocol.WeightLimit : NpcServiceProtocol.InventoryFull;
+        string text = weight ? NpcServiceProtocol.WeightLimitText : NpcServiceProtocol.InventoryFullText;
+        Notice(session, lineId, text);
+        RecordRefusal(session, "manor", "bag", weight ? "manor_weight" : "manor_slots", lineId, text);
         return ManorProtocol.Inventory;
     }
 
@@ -414,10 +415,10 @@ public sealed partial class ZoneWorld
     {
         int managed = ManagerCastle(player, c.NpcObjectId, c.CastleId);
         if (managed <= 0 || managed != c.CastleId)
-            return ManorProtocol.Manager;
+            return RefusePage(session, "manor", "buy-seeds", ManorProtocol.Manager, "no manor manager in reach");
         var inventory = player.Inventory;
         if (inventory == null || c.Rows.Length == 0)
-            return "bad_request";
+            return Refuse(session, "manor", "buy-seeds", "bad_request", 0, "empty seed order");
         long total = 0;
         var order = new List<(ManorProduct Product, long Count)>();
         foreach (var row in c.Rows)
@@ -425,20 +426,19 @@ public sealed partial class ZoneWorld
             var product = _manor.Board.Product(c.CastleId, row.ItemId, next: false);
             if (product == null || product.Price <= 0 || row.Count <= 0 || product.Amount < row.Count ||
                 order.Any(o => o.Product.SeedId == row.ItemId) || int.MaxValue / row.Count < product.Price)
-                return ManorProtocol.Product;
+                return Refuse(session, "manor", "buy-seeds", ManorProtocol.Product, 0,
+                    $"seed {row.ItemId} x{row.Count} is not on sale");
             total += product.Price * row.Count;
             if (total > int.MaxValue)
-                return ManorProtocol.Adena;
+                return Refuse(session, "manor", "buy-seeds", ManorProtocol.Adena, 0, "order total overflows adena");
             order.Add((product, row.Count));
         }
 
         if (!FitsBag(player, order.Select(o => (o.Product.SeedId, o.Count)), out bool weight))
             return BagRefusal(session, weight);
         if (inventory.CountOf(PledgeProtocol.AdenaItemId) < total)
-        {
-            Notice(session, ManorProtocol.NotEnoughAdena, "You do not have enough adena.");
-            return ManorProtocol.Adena;
-        }
+            return Refuse(session, "manor", "buy-seeds", ManorProtocol.Adena, ManorProtocol.NotEnoughAdena,
+                "You do not have enough adena.");
 
         var changes = new List<InventoryUpdateEntryMsg>();
         var seedLines = order.Select(o => (o.Product.SeedId, o.Count)).ToList();
@@ -481,10 +481,10 @@ public sealed partial class ZoneWorld
     {
         int managed = ManagerCastle(player, c.NpcObjectId, c.CastleId);
         if (managed <= 0)
-            return ManorProtocol.Manager;
+            return RefusePage(session, "manor", "sell-list", ManorProtocol.Manager, "no manor manager in reach");
         var inventory = player.Inventory;
         if (inventory == null)
-            return "world";
+            return Refuse(session, "manor", "sell-list", "world", 0, "no inventory");
         var info = ManorHeader(ManorCommandKind.SellList, managed, false);
         info.Adena = inventory.CountOf(PledgeProtocol.AdenaItemId);
         var rows = new List<ManorCropNet>();
@@ -515,21 +515,23 @@ public sealed partial class ZoneWorld
     {
         int managed = ManagerCastle(player, c.NpcObjectId, c.CastleId);
         if (managed <= 0)
-            return ManorProtocol.Manager;
+            return RefusePage(session, "manor", "sell-crops", ManorProtocol.Manager, "no manor manager in reach");
         var inventory = player.Inventory;
         if (inventory == null || c.Rows.Length == 0)
-            return "bad_request";
+            return Refuse(session, "manor", "sell-crops", "bad_request", 0, "empty crop order");
 
         var plan = new List<(ManorRowNet Row, ManorProcure Procure, int RewardId)>();
         foreach (var row in c.Rows)
         {
             var item = inventory.Find(row.ObjectId);
             if (item == null || item.ItemId != row.ItemId || row.Count <= 0 || item.Count < row.Count || item.IsEquipped)
-                return ManorProtocol.Product;
+                return Refuse(session, "manor", "sell-crops", ManorProtocol.Product, 0,
+                    $"crop {row.ItemId} object {row.ObjectId} x{row.Count} is not in the bag");
             var procure = _manor.Board.CropProcure(row.ManorId, row.ItemId, next: false);
             var seed = _manor.Board.Data.SeedByCrop(row.ItemId, row.ManorId);
             if (procure == null || seed == null || procure.Amount < row.Count)
-                return ManorProtocol.Product;
+                return Refuse(session, "manor", "sell-crops", ManorProtocol.Product, 0,
+                    $"castle {row.ManorId} does not buy crop {row.ItemId} x{row.Count}");
             plan.Add((row, procure, seed.Reward(procure.RewardType)));
         }
 
@@ -584,16 +586,23 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    /// <summary>Mobius RequestSetSeed / RequestSetCrop rights: the owner clan, CASTLE_MANOR (leader always), near the chamberlain.</summary>
+    /// <summary>
+    /// Mobius RequestSetSeed / RequestSetCrop rights: the owner clan, CASTLE_MANOR (leader always), near the chamberlain.
+    /// Mobius refuses with <c>ActionFailed</c> only; Fineage also tells the player which right was missing, so the
+    /// refusal goes through <see cref="Refuse"/> with <see cref="SiegeProtocol.NotAuthorized"/> rather than
+    /// <see cref="RefusePage"/>, which would record the code without sending anything.
+    /// </summary>
     string? LordRights(ZoneSession session, ZoneEntity player, int castleId)
     {
         var clan = ClanOf(player.ObjectId);
         var castle = _siege.Board.Find(castleId);
         if (clan == null || castle == null || castle.OwnerClanId != clan.Id ||
             (clan.LeaderId != player.ObjectId && !HasPriv(clan, player.ObjectId, PledgeProtocol.PrivCastleManor)))
-            return Rights(session);
+            return Refuse(session, "manor", "lord", ManorProtocol.Rights, SiegeProtocol.NotAuthorized,
+                "You are not authorized to do that.");
         if (!NearChamberlain(player, castleId))
-            return ManorProtocol.Manager;
+            return Refuse(session, "manor", "lord", ManorProtocol.Manager, SiegeProtocol.NotAuthorized,
+                "You are not authorized to do that.");
         return null;
     }
 
@@ -620,14 +629,15 @@ public sealed partial class ZoneWorld
     string? SetNextSeeds(ZoneSession session, ZoneEntity player, int castleId, ManorRowNet[] rows)
     {
         if (!_manor.Board.Modifiable)
-            return ManorProtocol.Period;
+            return RefusePage(session, "manor", "set-seeds", ManorProtocol.Period, "manor is not editable now");
         if (LordRights(session, player, castleId) is { } denied)
             return denied;
         var list = new List<ManorProduct>();
         foreach (var row in rows)
         {
             if (row.ItemId < 1 || row.Count < 0 || row.Price < 0)
-                return "bad_request";
+                return Refuse(session, "manor", "set-seeds", "bad_request", 0,
+                    $"seed row {row.ItemId} count={row.Count} price={row.Price}");
             var seed = _manor.Board.Data.Seed(row.ItemId);
             if (row.Count == 0 || seed == null || seed.CastleId != castleId || list.Any(p => p.SeedId == row.ItemId))
                 continue;
@@ -644,14 +654,15 @@ public sealed partial class ZoneWorld
     string? SetNextCrops(ZoneSession session, ZoneEntity player, int castleId, ManorRowNet[] rows)
     {
         if (!_manor.Board.Modifiable)
-            return ManorProtocol.Period;
+            return RefusePage(session, "manor", "set-crops", ManorProtocol.Period, "manor is not editable now");
         if (LordRights(session, player, castleId) is { } denied)
             return denied;
         var list = new List<ManorProcure>();
         foreach (var row in rows)
         {
             if (row.ItemId < 1 || row.Count < 0 || row.Price < 0)
-                return "bad_request";
+                return Refuse(session, "manor", "set-crops", "bad_request", 0,
+                    $"crop row {row.ItemId} count={row.Count} price={row.Price}");
             var seed = _manor.Board.Data.SeedByCrop(row.ItemId, castleId);
             if (row.Count == 0 || seed == null || list.Any(p => p.CropId == row.ItemId))
                 continue;

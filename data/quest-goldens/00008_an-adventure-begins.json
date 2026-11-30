@@ -1,0 +1,227 @@
+{
+ "questId": 8,
+ "draws": "always",
+ "player": {
+  "race": "DARK_ELF",
+  "level": 78,
+  "classId": 31
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 8
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30134,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 8
+   },
+   "page": "30134-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30134,
+   "event": "30134-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 8
+   },
+   "page": "30134-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30355,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 8
+   },
+   "page": "30355-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30355,
+   "event": "30355-02",
+   "expect": {
+    "items": {
+     "7573": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 8
+   },
+   "page": "30355-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30144,
+   "expect": {
+    "items": {
+     "7573": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 8
+   },
+   "page": "30144-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30144,
+   "event": "30144-02",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 8
+   },
+   "page": "30144-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30134,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 8
+   },
+   "page": "30134-05.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30134,
+   "event": "30134-06",
+   "expect": {
+    "items": {
+     "7559": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "8": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 8
+   },
+   "page": "30134-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "7559": 1,
+   "7570": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "8": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 8
+ },
+ "variant": "dark-elf-fighter",
+ "script": "Q00008_AnAdventureBegins",
+ "questItems": [
+  7573
+ ],
+ "startNpcs": [
+  30134
+ ],
+ "talkNpcs": [
+  30134,
+  30144,
+  30355
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "an-adventure-begins"
+}

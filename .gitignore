@@ -4,6 +4,8 @@ obj/
 # The game catalogs are tracked JSON (not Mobius XML).
 data/*
 !data/items.json
+!data/item-stat-client-authority.json
+!data/buylist-gm-additions.json
 !data/pledge-skills.json
 !data/clan-halls.json
 !data/castles.json
@@ -23,6 +25,8 @@ data/*
 !data/stat-bonuses.json
 !data/quests/
 !data/quests/**
+!data/quest-goldens/
+!data/quest-goldens/**
 !data/mobius-quest-dialogs/
 !data/mobius-quest-dialogs/**
 !data/skills.json
@@ -36,7 +40,6 @@ data/*
 !data/skill-dots.json
 !data/skill-trees.json
 !data/skill-enchant-tree.json
-!data/skill-transfer-trees.json
 !data/henna.json
 !data/npcs.json
 !data/dungeons.json

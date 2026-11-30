@@ -1,0 +1,212 @@
+{
+ "questId": 168,
+ "draws": "always",
+ "player": {
+  "race": "DARK_ELF",
+  "level": 78,
+  "classId": 31
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 168
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30349,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "168": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 168
+   },
+   "page": "30349-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30349,
+   "event": "30349-03",
+   "expect": {
+    "items": {
+     "1153": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "168": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 168
+   },
+   "page": "30349-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30360,
+   "expect": {
+    "items": {
+     "1154": 1,
+     "1155": 1,
+     "1156": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "168": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 168
+   },
+   "page": "30360-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30349,
+   "expect": {
+    "items": {
+     "1155": 1,
+     "1156": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "168": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 168
+   },
+   "page": "30349-05.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30355,
+   "expect": {
+    "items": {
+     "1156": 1,
+     "1157": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "168": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 168
+   },
+   "page": "30355-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30357,
+   "expect": {
+    "items": {
+     "1157": 2
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "168": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 168
+   },
+   "page": "30357-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30349,
+   "expect": {
+    "items": {},
+    "adena": 820,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "168": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 168
+   },
+   "page": "30349-07.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 820,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "168": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 168
+ },
+ "variant": "dark-elf-fighter",
+ "script": "Q00168_DeliverSupplies",
+ "questItems": [
+  1153,
+  1154,
+  1155,
+  1156,
+  1157
+ ],
+ "startNpcs": [
+  30349
+ ],
+ "talkNpcs": [
+  30349,
+  30355,
+  30357,
+  30360
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "deliver-supplies"
+}

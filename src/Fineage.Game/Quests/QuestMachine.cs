@@ -31,7 +31,7 @@ public sealed partial class QuestMachine : IQuestKillHook
     {
         foreach (var quest in _catalog.Quests)
         {
-            var dialog = Find(quest, QuestHook.FirstTalk, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor));
+            var dialog = Find(quest, QuestHook.FirstTalk, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor), journal: journal);
             if (dialog == null)
                 continue;
             return Apply(journal, inventory, quest, dialog, "first_talk", RollOf(actor));
@@ -48,7 +48,7 @@ public sealed partial class QuestMachine : IQuestKillHook
     {
         if (_catalog.Find(questId) is not { } quest)
             return Fail(QuestFailure.Unknown, "That quest does not exist.", questId, "talk");
-        var dialog = Find(quest, QuestHook.Talk, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor));
+        var dialog = Find(quest, QuestHook.Talk, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor), journal: journal);
         if (dialog == null)
             return Fail(QuestFailure.State, "That quest event does not apply.", questId, "talk");
         return Apply(journal, inventory, quest, dialog, "talk", RollOf(actor));
@@ -58,7 +58,7 @@ public sealed partial class QuestMachine : IQuestKillHook
     {
         if (_catalog.Find(questId) is not { } quest)
             return Fail(QuestFailure.Unknown, "That quest does not exist.", questId, "event", eventName);
-        var dialog = Find(quest, QuestHook.Event, npcId, eventName, journal.Find(quest.Id), actor, inventory, RollOf(actor));
+        var dialog = Find(quest, QuestHook.Event, npcId, eventName, journal.Find(quest.Id), actor, inventory, RollOf(actor), journal: journal);
         if (dialog == null)
             return Fail(QuestFailure.State, "That quest event does not apply.", questId, "event", eventName);
         return Apply(journal, inventory, quest, dialog, "event", RollOf(actor));
@@ -207,7 +207,7 @@ public sealed partial class QuestMachine : IQuestKillHook
         bool changed = false;
         foreach (var quest in _catalog.Quests)
         {
-            var dialog = Find(quest, hook, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor), ownedMode);
+            var dialog = Find(quest, hook, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor), ownedMode, journal);
             if (dialog == null || dialog.Party || (everyoneOnly && !dialog.Everyone))
                 continue;
             var outcome = Apply(journal, inventory, quest, dialog, label, RollOf(actor));
@@ -274,7 +274,7 @@ public sealed partial class QuestMachine : IQuestKillHook
     {
         if (_catalog.Find(questId) is not { } quest)
             return false;
-        var dialog = Find(quest, QuestHook.Kill, npcId, "", journal.Find(quest.Id), actor, inventory);
+        var dialog = Find(quest, QuestHook.Kill, npcId, "", journal.Find(quest.Id), actor, inventory, journal: journal);
         if (dialog is not { Party: true })
             return false;
         foreach (var op in dialog.Ops)
@@ -291,7 +291,7 @@ public sealed partial class QuestMachine : IQuestKillHook
         if (!PartyKillApplies(journal, inventory, questId, npcId, actor))
             return new QuestOutcome { Hook = "kill" };
         var quest = _catalog.Find(questId)!;
-        var dialog = Find(quest, QuestHook.Kill, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor));
+        var dialog = Find(quest, QuestHook.Kill, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor), journal: journal);
         if (dialog == null)
             return new QuestOutcome { Hook = "kill" };
         return Apply(journal, inventory, quest, dialog, "kill", RollOf(actor));

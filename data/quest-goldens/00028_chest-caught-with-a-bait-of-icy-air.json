@@ -1,0 +1,230 @@
+{
+ "questId": 28,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {
+   "6503": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "51": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 28
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31572,
+   "expect": {
+    "items": {
+     "6503": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "28": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     },
+     "51": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 28
+   },
+   "page": "31572-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31572,
+   "event": "31572-04",
+   "expect": {
+    "items": {
+     "6503": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "28": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     },
+     "51": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 28
+   },
+   "page": "31572-04.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31572,
+   "expect": {
+    "items": {
+     "6503": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "28": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     },
+     "51": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 28
+   },
+   "page": "31572-05.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31572,
+   "event": "31572-07",
+   "expect": {
+    "items": {
+     "7626": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "28": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     },
+     "51": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 28
+   },
+   "page": "31572-07.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31442,
+   "expect": {
+    "items": {
+     "7626": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "28": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     },
+     "51": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 28
+   },
+   "page": "31442-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31442,
+   "event": "31442-02",
+   "expect": {
+    "items": {
+     "881": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "28": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "51": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 28
+   },
+   "page": "31442-02.htm"
+  }
+ ],
+ "final": {
+  "items": {
+   "881": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "28": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   },
+   "51": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 28
+ },
+ "variant": "human-fighter",
+ "script": "Q00028_ChestCaughtWithABaitOfIcyAir",
+ "questItems": [
+  7626
+ ],
+ "startNpcs": [
+  31572
+ ],
+ "talkNpcs": [
+  31442,
+  31572
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "chest-caught-with-a-bait-of-icy-air"
+}

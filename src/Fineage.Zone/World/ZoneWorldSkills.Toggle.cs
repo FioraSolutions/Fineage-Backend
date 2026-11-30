@@ -216,8 +216,7 @@ public sealed partial class ZoneWorld
         player.PendingHit = null;
         if (player.Session != null)
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "fake-death");
         }
         // Mobius Creature.startFakeDeath: abortAttack() / abortCast() / stopMove(null) before the wait type goes out.
         AdvanceMove(player, now);

@@ -1,0 +1,178 @@
+{
+ "questId": 18,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 18
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31314,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "18": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 18
+   },
+   "page": "31314-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31314,
+   "event": "31314-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "18": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 18
+   },
+   "page": "31314-03.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31315,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "18": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 18
+   },
+   "page": "31315-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31315,
+   "event": "31315-02",
+   "expect": {
+    "items": {
+     "7245": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "18": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 18
+   },
+   "page": "31315-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31555,
+   "expect": {
+    "items": {
+     "7245": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "18": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 18
+   },
+   "page": "31555-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31555,
+   "event": "31555-02",
+   "expect": {
+    "items": {},
+    "adena": 40000,
+    "exp": 126668,
+    "sp": 11731,
+    "rows": {
+     "18": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 18
+   },
+   "page": "31555-02.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 40000,
+  "exp": 126668,
+  "sp": 11731,
+  "rows": {
+   "18": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 18
+ },
+ "variant": "human-fighter",
+ "script": "Q00018_MeetingWithTheGoldenRam",
+ "questItems": [
+  7245
+ ],
+ "startNpcs": [
+  31314
+ ],
+ "talkNpcs": [
+  31314,
+  31315,
+  31555
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "meeting-with-the-golden-ram"
+}

@@ -84,4 +84,35 @@ public class ItemCatalogTests
         Assert.Contains(1, ids);
         Assert.Equal(ids.Length, ids.Distinct().Count());
     }
+
+    /// <summary>Reference rows from the pinned Mobius CT 0 XML and the original client tables (tools/import_item_stats.py).</summary>
+    [Theory]
+    [InlineData(1, 768, 8, 6, 40, 0, 0)]
+    [InlineData(92, 8680000, 170, 122, 40, 1157, 0)]
+    [InlineData(6611, 0, 297, 137, 40, 0, 0)]
+    [InlineData(14, 12500, 23, 9, 500, 0, 0)]
+    [InlineData(103, 258000, 0, 0, 0, 103, 190)]
+    public void Gear_rows_match_the_interlude_reference(int id, int price, int pAtk, int mAtk, int range, int crystals, int shieldDef)
+    {
+        var template = GameData.LoadDefault().Items.Get(id);
+        Assert.Equal(price, template.ReferencePrice);
+        Assert.Equal(pAtk, template.PAtk);
+        Assert.Equal(mAtk, template.MAtk);
+        Assert.Equal(range, template.AttackRange);
+        Assert.Equal(shieldDef, template.ShieldDef);
+        if (crystals > 0)
+            Assert.Equal(crystals, template.CrystalCount);
+    }
+
+    [Fact]
+    public void Kamex_developer_items_are_flagged_temporary_and_monster_weapons_for_npc()
+    {
+        var items = GameData.LoadDefault().Items;
+        var temporary = items.Templates.Where(item => item.Temporary).Select(item => item.Id).OrderBy(id => id).ToArray();
+        Assert.Equal(Enumerable.Range(1295, 38), temporary);
+        Assert.Equal(30000, items.Get(1303).PAtk); // the Mobius test Lance: kept as a template, never listed
+        Assert.Equal(5000, items.Get(1307).AttackRange); // the Mobius test Bow
+        Assert.True(items.Get(8529).ForNpc); // For Monsters Only (Knife)
+        Assert.False(items.Get(10).ForNpc);
+    }
 }

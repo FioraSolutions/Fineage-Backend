@@ -1,0 +1,206 @@
+{
+ "questId": 2,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 2
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30223,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "2": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 2
+   },
+   "page": "30223-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30223,
+   "event": "30223-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "2": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 2
+   },
+   "page": "30223-03.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30223,
+   "event": "30223-04",
+   "expect": {
+    "items": {
+     "1092": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "2": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 2
+   },
+   "page": "30223-04.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30146,
+   "expect": {
+    "items": {
+     "1093": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "2": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 2
+   },
+   "page": "30146-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30150,
+   "expect": {
+    "items": {
+     "1094": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "2": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 2
+   },
+   "page": "30150-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30223,
+   "expect": {
+    "items": {
+     "1094": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "2": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 2
+   },
+   "page": "30223-07.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30223,
+   "event": "30223-09",
+   "expect": {
+    "items": {},
+    "adena": 2300,
+    "exp": 4254,
+    "sp": 335,
+    "rows": {
+     "2": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 2
+   },
+   "page": "30223-09.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 2300,
+  "exp": 4254,
+  "sp": 335,
+  "rows": {
+   "2": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 2
+ },
+ "variant": "human-fighter",
+ "script": "Q00002_WhatWomenWant",
+ "questItems": [
+  689,
+  693,
+  1092,
+  1093,
+  1094
+ ],
+ "startNpcs": [
+  30223
+ ],
+ "talkNpcs": [
+  30146,
+  30150,
+  30157,
+  30223
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "what-women-want"
+}

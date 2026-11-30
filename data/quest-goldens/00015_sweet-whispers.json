@@ -1,0 +1,172 @@
+{
+ "questId": 15,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 15
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31302,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 15
+   },
+   "page": "31302-00.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31302,
+   "event": "31302-01",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 15
+   },
+   "page": "31302-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31518,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 15
+   },
+   "page": "31518-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31518,
+   "event": "31518-01",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 15
+   },
+   "page": "31518-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 31517,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "15": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 15
+   },
+   "page": "31517-00.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31517,
+   "event": "31517-01",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 350531,
+    "sp": 28204,
+    "rows": {
+     "15": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 15
+   },
+   "page": "31517-01.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 0,
+  "exp": 350531,
+  "sp": 28204,
+  "rows": {
+   "15": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 15
+ },
+ "variant": "human-fighter",
+ "script": "Q00015_SweetWhispers",
+ "questItems": [],
+ "startNpcs": [
+  31302
+ ],
+ "talkNpcs": [
+  31302,
+  31517,
+  31518
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "sweet-whispers"
+}

@@ -1,0 +1,289 @@
+{
+  "Scenario": "economy-olympiad",
+  "Oracle": {
+    "Golden": "tools/Fineage.MobiusDiff/oracle/chains/economy-olympiad.json",
+    "Kind": "mobius-rule-golden",
+    "FineageOutputUsed": false,
+    "FullServerVerified": false,
+    "Blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the registration order (enabled, period, noble, base class, cursed weapon, inventory 80%, registration close 600 s, already on the classed list, already registered in the competition, points floor) is read from Mobius CT0 Olympiad.registerNoble, and the refusal lines from its SystemMessageId calls.",
+    "Sources": [
+      "Mobius CT0 Olympiad.java (registerNoble, unregisterNoble)",
+      "Mobius CT0 RequestOlympiadRegister.java",
+      "src/Fineage.Zone/Olympiad/OlympiadRules.cs"
+    ]
+  },
+  "Rows": [
+    {
+      "Step": "status-opens-competition",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "status-opens-competition",
+      "Check": "line",
+      "Expected": "174",
+      "Actual": "174",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "status-opens-competition",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-commoner",
+      "Check": "code",
+      "Expected": "olympiad_noble",
+      "Actual": "olympiad_noble",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-commoner",
+      "Check": "line",
+      "Expected": "161",
+      "Actual": "161",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-commoner",
+      "Check": "refusal",
+      "Expected": "olympiad_noble",
+      "Actual": "olympiad_noble",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-commoner",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "register-classed",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "register-classed",
+      "Check": "line",
+      "Expected": "168",
+      "Actual": "168",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "register-classed",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-classed",
+      "Check": "code",
+      "Expected": "olympiad_classed",
+      "Actual": "olympiad_classed",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-classed",
+      "Check": "line",
+      "Expected": "166",
+      "Actual": "166",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-classed",
+      "Check": "refusal",
+      "Expected": "olympiad_classed",
+      "Actual": "olympiad_classed",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-classed",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "unregister-classed",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "unregister-classed",
+      "Check": "line",
+      "Expected": "170",
+      "Actual": "170",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "unregister-classed",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "register-individual",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "register-individual",
+      "Check": "line",
+      "Expected": "169",
+      "Actual": "169",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "register-individual",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-individual",
+      "Check": "code",
+      "Expected": "olympiad_registered",
+      "Actual": "olympiad_registered",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-individual",
+      "Check": "line",
+      "Expected": "167",
+      "Actual": "167",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-individual",
+      "Check": "refusal",
+      "Expected": "olympiad_registered",
+      "Actual": "olympiad_registered",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-double-individual",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "unregister-individual",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "unregister-individual",
+      "Check": "line",
+      "Expected": "170",
+      "Actual": "170",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "unregister-individual",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "close-window",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "close-window",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "close-window",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-out-of-window",
+      "Check": "code",
+      "Expected": "olympiad_period",
+      "Actual": "olympiad_period",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-out-of-window",
+      "Check": "line",
+      "Expected": "160",
+      "Actual": "160",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-out-of-window",
+      "Check": "refusal",
+      "Expected": "olympiad_period",
+      "Actual": "olympiad_period",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-out-of-window",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    }
+  ]
+}

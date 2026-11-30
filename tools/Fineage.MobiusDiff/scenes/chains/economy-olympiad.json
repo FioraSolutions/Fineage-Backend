@@ -1,0 +1,131 @@
+{
+  "id": "economy-olympiad",
+  "description": "Mobius Olympiad cycle: inside the competition window a commoner is refused with the nobles-only line, a noble registers in the classed bracket, a second classed registration is refused as already on the classed waiting list, unregisters, registers in the individual bracket, a second individual registration is refused as already registered, unregisters again, and after the window closes registration is refused as not in progress. Every refusal is coded and journalled.",
+  "category": "economy",
+  "mobius": [
+    "java/org/l2jmobius/gameserver/network/clientpackets/RequestOlympiadRegister.java",
+    "java/org/l2jmobius/gameserver/model/olympiad/Olympiad.java (registerNoble, unregisterNoble)"
+  ],
+  "startAt": "2026-10-28T18:30:00+00:00",
+  "seed": 982,
+  "actors": [
+    {
+      "key": "commoner",
+      "classId": 0,
+      "level": 60,
+      "race": 0
+    },
+    {
+      "key": "noble",
+      "classId": 0,
+      "level": 60,
+      "race": 0,
+      "noble": true
+    }
+  ],
+  "steps": [
+    {
+      "key": "status-opens-competition",
+      "actor": "noble",
+      "action": "olympiad-status",
+      "expectCode": null,
+      "expectLine": 174,
+      "expect": {}
+    },
+    {
+      "key": "refuse-commoner",
+      "actor": "commoner",
+      "action": "olympiad-register",
+      "args": { "classed": "1" },
+      "expectCode": "olympiad_noble",
+      "expectLine": 161,
+      "expectRefusal": "olympiad_noble",
+      "expect": {}
+    },
+    {
+      "key": "register-classed",
+      "actor": "noble",
+      "action": "olympiad-register",
+      "args": { "classed": "1" },
+      "expectCode": null,
+      "expectLine": 168,
+      "expect": {}
+    },
+    {
+      "key": "refuse-double-classed",
+      "actor": "noble",
+      "action": "olympiad-register",
+      "args": { "classed": "1" },
+      "expectCode": "olympiad_classed",
+      "expectLine": 166,
+      "expectRefusal": "olympiad_classed",
+      "expect": {}
+    },
+    {
+      "key": "unregister-classed",
+      "actor": "noble",
+      "action": "olympiad-unregister",
+      "expectCode": null,
+      "expectLine": 170,
+      "expect": {}
+    },
+    {
+      "key": "register-individual",
+      "actor": "noble",
+      "action": "olympiad-register",
+      "args": { "classed": "0" },
+      "expectCode": null,
+      "expectLine": 169,
+      "expect": {}
+    },
+    {
+      "key": "refuse-double-individual",
+      "actor": "noble",
+      "action": "olympiad-register",
+      "args": { "classed": "0" },
+      "expectCode": "olympiad_registered",
+      "expectLine": 167,
+      "expectRefusal": "olympiad_registered",
+      "expect": {}
+    },
+    {
+      "key": "unregister-individual",
+      "actor": "noble",
+      "action": "olympiad-unregister",
+      "expectCode": null,
+      "expectLine": 170,
+      "expect": {}
+    },
+    {
+      "key": "close-window",
+      "actor": "noble",
+      "action": "tick",
+      "args": { "seconds": "21600" },
+      "expectCode": null,
+      "expectLine": 0,
+      "expect": {}
+    },
+    {
+      "key": "refuse-out-of-window",
+      "actor": "noble",
+      "action": "olympiad-register",
+      "args": { "classed": "1" },
+      "expectCode": "olympiad_period",
+      "expectLine": 160,
+      "expectRefusal": "olympiad_period",
+      "expect": {}
+    }
+  ],
+  "oracle": {
+    "golden": "tools/Fineage.MobiusDiff/oracle/chains/economy-olympiad.json",
+    "kind": "mobius-rule-golden",
+    "fineageOutputUsed": false,
+    "fullServerVerified": false,
+    "blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the registration order (enabled, period, noble, base class, cursed weapon, inventory 80%, registration close 600 s, already on the classed list, already registered in the competition, points floor) is read from Mobius CT0 Olympiad.registerNoble, and the refusal lines from its SystemMessageId calls.",
+    "sources": [
+      "Mobius CT0 Olympiad.java (registerNoble, unregisterNoble)",
+      "Mobius CT0 RequestOlympiadRegister.java",
+      "src/Fineage.Zone/Olympiad/OlympiadRules.cs"
+    ]
+  }
+}

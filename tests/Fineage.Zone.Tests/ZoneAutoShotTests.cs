@@ -5,6 +5,8 @@ using Fineage.Zone.Combat;
 using Fineage.Zone.Inventory;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
+using Fineage.Protocol;
+using Fineage.Zone.Net;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -114,7 +116,8 @@ public sealed class ZoneAutoShotTests
     [Fact]
     public async Task Melee_soulshot_recharges_at_hit_time_not_at_swing_start()
     {
-        var kit = new NetTestKit(Adjacent(), "ss-timing");
+        // Force a hit: discharge is only on a landed swing (Creature.java:1218-1226).
+        var kit = new NetTestKit(Adjacent(), "ss-timing", combatRandom: new Always(0));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
@@ -151,4 +154,74 @@ public sealed class ZoneAutoShotTests
                     Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
             ])
         });
+
+
+    /// <summary>A <see cref="Random"/> that always returns <paramref name="value"/> (clamped to the requested range).</summary>
+    sealed class Always(int value) : Random
+    {
+        public override int Next(int maxValue) => Math.Clamp(value, 0, Math.Max(0, maxValue - 1));
+        public override int Next(int minValue, int maxValue) => Math.Clamp(value, minValue, maxValue - 1);
+    }
+
+    [Fact]
+    public async Task Miss_keeps_the_soulshot_charge_and_still_flags_usess_on_the_attack()
+    {
+        // Mobius Creature.doAttack 1218-1226: !hitted keeps setChargedShot; the packet was already built
+        // with isChargedShot (1122), so a miss row still carries HITFLAG_USESS. onHitTimer recharge is a no-op.
+        var kit = new NetTestKit(Adjacent(), "ss-timing", combatRandom: new Always(999));
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        var bag = player.Inventory!;
+        if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
+            bag.Equip(bag.Add(219));
+        bag.Add(1835, 100);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 1835, true, CancellationToken.None));
+        Assert.True(player.SoulshotCharged);
+        int left = bag.FindByItemId(1835)!.Count;
+
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+
+        Assert.True(player.SoulshotCharged, "a total miss keeps the charge (Creature.java:1218-1222)");
+        var swing = Assert.IsType<AttackMsg>(Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)))[1]);
+        Assert.Equal(0, swing.Damage);
+        Assert.True((swing.Flags & ZoneCombat.HitFlagMiss) != 0);
+        Assert.True((swing.Flags & ZoneCombat.HitFlagSoulshot) != 0, "USESS is set at swing start, even on a miss");
+        Assert.Equal(left, bag.FindByItemId(1835)!.Count);
+
+        player.Intent.AutoAttackTargetId = 0;
+        kit.Now = kit.Now.AddSeconds(2);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.True(player.SoulshotCharged);
+        Assert.Equal(left, bag.FindByItemId(1835)!.Count);
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse))); // already charged: no new glow
+    }
+
+    [Fact]
+    public async Task Bow_miss_keeps_the_soulshot_and_still_spends_the_arrow()
+    {
+        // Bows share doAttack (Creature.java:1129-1137, 1344-1345); reduceArrowCount (1292) runs before the miss check.
+        var kit = new NetTestKit(Adjacent(), "ss-timing", combatRandom: new Always(999));
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        var bag = player.Inventory!;
+        bag.Equip(bag.Add(13)); // Short Bow
+        bag.Add(17, 5);         // Wooden Arrow (starter kit may already have some)
+        bag.Add(1835, 100);
+        int arrowsBefore = bag.Items.Where(i => i.ItemId == 17).Sum(i => i.Count);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 1835, true, CancellationToken.None));
+        Assert.True(player.SoulshotCharged);
+
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+
+        Assert.True(player.SoulshotCharged);
+        var swing = Assert.IsType<AttackMsg>(Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)))[1]);
+        Assert.True((swing.Flags & ZoneCombat.HitFlagMiss) != 0);
+        Assert.True((swing.Flags & ZoneCombat.HitFlagSoulshot) != 0);
+        int arrowsAfter = bag.Items.Where(i => i.ItemId == 17).Sum(i => i.Count);
+        Assert.Equal(arrowsBefore - 1, arrowsAfter);
+    }
 }

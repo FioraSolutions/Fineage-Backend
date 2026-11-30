@@ -254,7 +254,7 @@ public sealed partial class ZoneWorld
         // victim stays where it is until the normal thinkActive drift/returnHome tick).
         if (target.AggroTargetId == caster.ObjectId)
             SetAggroTarget(target, 0);
-        _meleeHits.RemoveAll(h => h.AttackerId == target.ObjectId);
+        AbortAttack(target, "trigger-delete-hate", dropSwingInFlight: true);
         target.NextMobAttackMs = 0;
         AbortCast(target, "trigger-delete-hate", notify: false);
         if (target.Chasing || target.MoveActive)
@@ -317,11 +317,10 @@ public sealed partial class ZoneWorld
                 int previous = session.SelectedTargetId;
                 int autoAttack = entity.Intent.AutoAttackTargetId;
                 session.SelectedTargetId = 0;
-                entity.Intent.AutoAttackTargetId = 0;
-                entity.Intent.ClearApproach();
+                // Mobius abortAttack: the swing in flight of an attacking player is dropped with the intention.
+                AbortAttack(entity, "trigger-target-cancel", dropSwingInFlight: autoAttack > 0);
                 if (previous > 0)
                     NetBridge?.FanoutTargetUnselected([entity.ObjectId], previous);
-                abortAttack = autoAttack > 0;
             }
         }
         else
@@ -334,7 +333,7 @@ public sealed partial class ZoneWorld
 
         if (abortAttack)
         {
-            _meleeHits.RemoveAll(h => h.AttackerId == entity.ObjectId);
+            AbortAttack(entity, "trigger-target-cancel", dropSwingInFlight: true);
             entity.NextMobAttackMs = 0;
         }
         AbortCast(entity, "trigger-target-cancel", notify: false);

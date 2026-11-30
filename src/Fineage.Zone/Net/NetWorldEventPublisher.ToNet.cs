@@ -140,14 +140,16 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.AttackState, payload);
     }
 
-    void IWorldEventPublisher.FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds)
+    void IWorldEventPublisher.FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds,
+        SkillHitRow[] hits)
     {
         var payload = NetCodec.EncodeMagicSkillLaunched(new MagicSkillLaunchedNetMsg
         {
             CasterObjectId = casterObjectId,
             SkillId = skillId,
             SkillLevel = skillLevel,
-            TargetObjectIds = targetObjectIds
+            TargetObjectIds = targetObjectIds,
+            Hits = hits.Select(h => new SkillHitNet { TargetObjectId = h.TargetObjectId, Damage = h.Damage, Flags = h.Flags }).ToArray()
         });
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillLaunched, payload);
     }

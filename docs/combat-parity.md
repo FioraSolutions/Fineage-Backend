@@ -2,13 +2,13 @@
 
 ## Done
 - Melee range 80 (atkRange 40 + collisions), server moveToPawn approach / follow re-path.
-- Server-authoritative hitTime: Attack swing broadcast, HP drops at timeAtk/2 (PendingMeleeHit), range re-check at hit.
+- Server-authoritative hitTime: Attack swing broadcast, HP drops at timeAtk/2 (bow: the full timeAtk, `doAttackHitByBow` HitTask delay; dual/fist: timeAtk/4 and timeAtk/2) (PendingMeleeHit), range re-check at hit.
 - Attack reuse from Pspd: `timeAtk = max(100, 500000 / pAtkSpd)` for players (class template) and NPCs (npcs.json `attackSpeed`).
 - Physical damage core `76 * pAtk * proximity / pDef` (min 1, CT0 `Formulas.calcPhysDam`): proximity is 1 front, 1.1 side, 1.2 behind. Player template P.Atk vs NPC `defence physical`; NPC `attack physical` vs player template P.Def.
 - npcs.json carries Mobius `pAtk`, `pDef`, `attackSpeed`, `attackRange` for all 6519 templates.
 - Player stat pipeline (`ZoneWorld.PlayerStats`, also feeds UserInfo): P.Atk = (weapon pAtk | fist) * STR * levelMod; M.Atk = (weapon | base) * INT² * levelMod²; P.Def = (base − naked slot share + armor pDef) * levelMod (fighter 31/18/12/7/8/3/1, mystic chest 15 / legs 8, full armor covers legs); M.Def = (41 − jewel shares + jewel mDef) * MEN * levelMod; Pspd = (weapon | 300) * DEX; accuracy = sqrt(DEX)*6 + level; crit = base*10*DEX; levelMod = (lvl+89)/100.
-- Weapon range: reach = weapon `attack_range` + 40 (melee 80, polearm 120, bow 540). items.json carries weapon pAtk/mAtk/pAtkSpd/critRate/attackRange/randomDamage and armor pDef/mDef from Mobius.
-- Hit rolls (player and mob melee): calcHitMiss chance (80 + 2·(acc − eva))·10 ‰ clamped 200..980; acc/eva = base + sqrt(DEX)·6 + level (NPC base accuracy/evasion from npcs.json); crit = rate ‰ (player base·10·DEX, NPC critical·10·DEX, cap 500) → damage ×2 + Attack flag 0x20; miss → damage 0, flag 0x80, no HP/StatusUpdate (hate + stance still start); spread × (1 + Rnd[−r, r]/100), r = weapon random_damage / player 10 / NPC random.
+- Weapon range: reach = weapon `attack_range` + attacker and target collision radii (Mobius `physRange + both radii`; `attack_range` is 40 sword/blunt/dagger/fist/dual, 80 pole, 500 bow, pinned by `WeaponAttackRangeParityTests`). items.json carries weapon pAtk/mAtk/pAtkSpd/critRate/attackRange/randomDamage and armor pDef/mDef from Mobius.
+- Hit rolls (player and mob melee): calcHitMiss chance (80 + 2·(acc − eva))·10 ‰ clamped 200..980; acc/eva = base + sqrt(DEX)·6 + level (NPC base accuracy/evasion from npcs.json); crit = rate ‰ (player base·10·DEX, NPC critical·10·DEX, cap 500) → damage ×2 + Attack flag 0x20; miss → damage 0, flag 0x80, no HP/StatusUpdate, no hate on an NPC (Mobius onHitTimer: a miss only sends EVT_EVADED, a no-op; EVT_ATTACKED / hate are inside `!miss && damage > 0`; only the stance starts); spread × (1 + Rnd[−r, r]/100), r = weapon random_damage / player 10 / NPC random.
 - Buff/debuff stat funcs: `data/skill-stat-effects.json` (372 Mobius non-passive skills, per-level mul/add/sub/set on pAtk, pDef, mAtk, mDef, pAtkSpd, mAtkSpd, accCombat, rEvas, critRate) folded from live abnormals into `PlayerStats` and NPC pAtk/pDef/Pspd/acc/eva/crit (set → mul → add). Abnormals store the casting skill level. Stat-changing buff applied/expired → V2 UserInfo refresh to self.
 - Soulshots: UseItem on a soulshot (items.json `soulshot`/`shotGrade`) charges the equipped weapon if grades match, consuming weapon `soulshots` (SysMsg 337/338/339/342, MagicSkillUse 2039 glow, InventoryUpdate V2+Net). Next player swing doubles P.Atk, Attack flag 0x10|grade, charge cleared (also on weapon change).
 - Shields: player LHand shield (sDef/rShld/−rEvas) and NPC `shieldDef/shieldRate`: calcShldUse rate·DEX (×1.3 vs bow); 5% perfect block → 1 dmg; block → P.Def + sDef; Attack flag 0x40.
@@ -44,7 +44,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 ## Slice 8 — aggro range, hate list / clan help, attack stance on Net
 - `npcs.json` gains Mobius `ai` aggroRange, clanHelpRange, clans, ignoreNpcIds.
 - Aggressive mobs (isAggressive and aggroRange > 0) scan every 500 ms and attack the first live player inside aggroRange (3D).
-- AggroList: hate += damage·100/(level+7) (min 1; aggro/clan call/miss = 1). The mob attacks the most hated valid attacker; when that one dies or leaves, it switches to the next; empty list → disengage.
+- AggroList: hate += damage·100/(level+7) (min 1; aggro/clan call = 1; a miss adds none). The mob attacks the most hated valid attacker; when that one dies or leaves, it switches to the next; empty list → disengage.
 - Disengage (`GoActiveAfterFight`, #1104): Mobius has no "return home" state — losing the last target goes to `AI_INTENTION_ACTIVE` (`AttackableAI.java:797-802`), and `thinkActive` starts the walk back only past `MaxDriftRange = 300` of the spawn (`AttackableAI.java:625-631`, `NPC.ini`). Inside that box the mob just stands: it does not invent a short walk to the exact spawn point. Arrival ends the walk (`CreatureAI.onEvtArrived` → `ACTIVE`, `CreatureAI.java:717-724`), so the flag never outlives the trip. `returnHome` clears hate *and* the damage shares (`clearAggroList`, `Attackable.java:1141/:1685`) and never heals. Same entry point serves the `reduceHate`/`stopHating` path. Tests: `ReturnHomeClearsAggroTests`; scenes `return-target-out-of-forget-range`, `return-drifted-walks-home`, `return-clears-hate`, `activation-returning-stays-awake`.
 - Death (Mobius `Creature.doDie`, `Attackable.java:876` `getMostHated` is null for `isAlikeDead`; `Creature.decayMe` `Creature.java:2465` and `Attackable.onSpawn` `Attackable.java:1455` clear the list): `RemoveDeadNpc` clears `HateList`, so a corpse carries no hate into decay or respawn. `DamageBy` is kept because `Attackable.calculateRewards` splits the kill over the AggroInfo damage shares. Test: `DeathClearsAggroTests`; scenes `death-aggro-cleared`, `hate-clear-on-kill`.
 - Clan help: once a second while fighting, idle same-clan mobs within clanHelpRange (minus ignoreNpcIds) join on the same target.
@@ -110,7 +110,7 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 1. ~~Physical-skill crit/evasion stat mods (CRITICAL_DAMAGE, BLOW_RATE, P_SKILL_EVASION)~~ — done.
 2. ~~Night game clock (GameTimeTaskManager) for the −10% dark bonus~~ — done (`ZoneGameTime`, HitConditionBonus night).
 3. ~~magicLvl in skill-combat.json + mcrit stat mods~~ — done (slice 10 follow-up).
-4. ~~NPC soulshots~~ — melee stock+chance (`gen_npc_shots.py`); ~~spiritshots on NPC magic~~ (`TryNpcSpiritshot` in `ZoneWorldNpcSkills`); SS glow / boss materialize still open.
+4. ~~NPC soulshots~~ — melee stock+chance (`gen_npc_shots.py`); ~~spiritshots on NPC magic~~ (`NpcRechargeShots` / `DischargeAndRechargeNpcSkillShots`); SS glow / boss materialize still open.
 5. ~~Weapon vulnerabilities (NPC passive traits)~~ — done (#261).
 6. ~~NPC blow/magic skills on players (#259)~~ — attack via `gen_npc_ai_skills.py`; HEAL/BUFF/DEBUFF/IMMOBILIZE/silence + clan heal + SUICIDE via `gen_npc_ai_support.py`. Sleep/stun/paralyze block move+skills; root blocks move; silence blocks skills. Suicide = HP&lt;30% + skill chance + aura MagicalAttack then self-die. RES N/A on Interlude NPC skillLists.
 7. **Pets / summons** — next large combat feature (matrix #17).
@@ -118,8 +118,8 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 ## Slice — NPC soulshots (Mobius `Npc.rechargeShots`)
 
 - `npcs.json` carries `soulShot` / `soulShotChance` / `spiritShot` / `spiritShotChance` from Mobius `<param name="SoulShot|…">` (~1355 templates).
-- On NPC melee, `TryNpcSoulshot`: if stock &gt; 0 and `Rnd(100) &lt; chance`, decrement stock and double P.Atk for that swing (Attack soulshot flag).
-- Gaps: no MagicSkillUse 2154 glow fan-out; raid boss materialize path does not copy shot stock from template. Spiritshots consume on NPC magic via `TryNpcSpiritshot`.
+- NPC shot cycle (Mobius `Npc.rechargeShots`, `Creature.doAttack` / `onHitTimer` / `onMagicHitTimer`): `NpcRechargeShots` rolls `Rnd(100) > chance` against stock at hit time (hit or miss) and at the end of each NPC skill, setting `NpcSoulshotCharged` / `NpcSpiritshotCharged`; a melee swing uses the charge and spends it only if the hit lands (a miss keeps it); a skill spends its shot kind whether it hits or not.
+- Gaps: no MagicSkillUse 2154 glow fan-out; raid boss materialize path does not copy shot stock from template. Spiritshots charge/discharge via the same cycle.
 
 ## Slice — CRITICAL_DAMAGE / BLOW_RATE / P_SKILL_EVASION + IG night
 
@@ -313,6 +313,39 @@ weightproc   = (load - bonusPenalty) * 1000 / maxLoad                    -- Java
 - Still open here: pets (Mobius `Pet.refreshOverloaded`, `Pet.java:1205`) — no summon/pet inventory yet; `_dietMode`;
   `EtcStatusUpdate` charges/danger-area/charm/death-penalty stay 0 until those systems exist.
 
+## Slice — world region activation / 90 s AI lease (#1106)
+
+Source: `ref/mobius-ct0-interlude/java/org/l2jmobius/gameserver/model/WorldRegion.java`,
+`Config.java:2053`, `dist/game/config/General.ini`.
+
+- Mobius regions are 2048 units (`World.SHIFT_BY = 11`). `addVisibleObject` calls `startActivation` for the first
+  playable: the region itself goes active at once, and a `1000 * Config.GRID_NEIGHBOR_TURNON_TIME` (1 s) timer turns
+  the 1-ring on. `removeVisibleObject` calls `startDeactivation` when `areNeighborsEmpty()` — no playable anywhere in
+  the 3×3 neighbourhood — and starts a `1000 * Config.GRID_NEIGHBOR_TURNOFF_TIME` timer
+  (`General.ini GridNeighborTurnOffTime = 90`). Both write the same `_neighborsTask`, so `startActivation` cancels a
+  pending deactivation on the way back in.
+- Fineage already had the 2048-unit microregions and the 1 s neighbour grace; it retired a region on the first tick
+  that saw the neighbourhood empty, i.e. it had no turn-off timer at all. That is the divergence: a player who stepped
+  out and back found a frozen mob instead of the state Mobius preserved for 90 s.
+- Now `RegionDeactivationGraceMs = 90_000` and `_regionLeftAtMs` hold the per-region lease. A region that stops being
+  desired keeps its AI until the lease runs out; becoming desired again removes the entry (Mobius
+  `_neighborsTask.cancel(true)`). Only the expiring regions run `OnRegionDeactivated`.
+- `ZoneWorldRegionActivation.SleepNpc` (`switchAI(false)`, `WorldRegion.java:58-109`) runs per attackable and without
+  a fight gate — the region
+  is retired because no playable is left, so a held target is out of reach by construction: `setTarget(null)`,
+  `clearAggroList()` (`Attackable.java:1141`: list plus overhit state), `getAttackByList().clear()`, `stopMove(null)`,
+  `stopAllEffects()`, `getAI().setIntention(IDLE)` + `stopAITask()`, `abortAttack()`, and `teleToLocation(spawn)`
+  when `calculateDistance2D(spawn) > Config.MAX_DRIFT_RANGE` (`NPC.ini MaxDriftRange = 300`). HP and the spawn row are
+  untouched, so the pawn returns with the state the lease preserved.
+- Walking-route NPCs and boats are excluded: Mobius moves them from `WalkingManager` / `BoatManager`, which
+  `switchAI(false)` does not stop.
+- Tests: `ZoneRegionDeactivationHysteresisTests` (lease keeps AI at +30 s and +89.999 s, expiry at +90 s runs the full
+  `switchAI(false)` state wipe, re-entry at +60 s cancels the timer for good, drift past `MaxDriftRange` snaps home,
+  a target held without a watcher is dropped) and the existing `ZoneMicroRegionActivationTests` (1 s neighbour grace,
+  1-ring ring, per-instance independence). AI reference scenes `activation-idle-leave-30s`,
+  `activation-idle-leave-92s`, `activation-reentry-30s`, `activation-no-duplicate-reentry`,
+  `activation-fighting-stays-awake`, `activation-returning-stays-awake` all pass with no declared divergence.
+
 ## Slice — CP-aware target damage (Mobius `PlayerStatus.reduceHp`)
 
 Source: `ref/mobius-ct0-interlude/java/org/l2jmobius/gameserver/model/actor/status/PlayerStatus.java`
@@ -409,7 +442,7 @@ Tunic 426 / Stockings 462. Metrics: STR/DEX/CON/INT/WIT/MEN and bonus-table mult
 P.Def, P.Atk.Spd, M.Atk, M.Def, M.Atk.Spd; accuracy / evasion / crit ‰ / mCrit ‰; max HP/MP/CP.
 Scenarios: `stats-*-40`, `stats-human-*-1`, `stats-human-fighter-40-enchant4`,
 `stats-human-fighter-40-passives` (`AttrStatsMatrixTests`). M.Atk / M.Def / M.Atk.Spd stay as
-untruncated doubles in the formula layer (same class of fix as P.Atk in the auto-attack matrix).
+untruncated doubles in the formula layer for **players** (same class of fix as P.Atk in the auto-attack matrix).
 Do not mark a full matrix row in `docs/mobius-parity-matrix.md` from this slice; there is no
 dedicated six-attribute row.
 
@@ -436,15 +469,94 @@ Divergences found and fixed:
 | Magic crit cap | `getMCriticalHit` capped by `MaxMCritRate` (200 ‰) | uncapped | `MaxMCritRate` in player/world stats and roll |
 | Zero damage | `(int)` damage; `if (damage > 0)` so 0 = no hit | `Math.Max(1, …)` | `MagicDamageFor` returns 0 |
 
-Found but **not** fixed here (NPC derived stats still raw XML in Fineage; Mobius folds them):
-P.Atk `·STR.bonus·levelMod`, P.Def `·levelMod`, P.Atk.Spd `·DEX.bonus`, max HP `·CON.bonus`, max MP `·MEN.bonus`.
-The physical auto-attack matrix NPC-defence cells compared catalog values on both sides, so the NPC side of
-rows 16 / 17 / 72 is not independently Mobius-verified until that fold lands.
+Correction (NPC stat-fold slice below): the slice-2 NPC M.Atk / M.Def fold multiplied the raw **double** XML base
+stats. Mobius stores `CreatureTemplate` P.Atk / M.Atk / P.Def / M.Def as `int` (`StatSet.getInt` truncates), so
+Gremlin M.Def is `(int)29.59 · 1.11 · 0.9 = 28.97`, not 29.56. The new fold truncates first and the slice-2 oracles
+were regenerated.
 
-Out of this slice (still open for #979): blow/lethal (some coverage already); buffs/debuffs apply/remove/expire/stack-overwrite;
+Out of this slice (still open for #979): ~~blow/lethal~~ (done, see "Blow / Lethal differential matrix"); buffs/debuffs apply/remove/expire/stack-overwrite;
 shots consume/auto-charge/grade; cast-break from damage/stun/target death; a full-server oracle
 (Java driver is not a GameServer; `dist/libs` absent). DualFist as a distinct type (Interlude
 catalog folds cestus into `Fist`) and servitor features beyond auto-attack stay out of scope.
 Arrow consume/wrong-grade/last-arrow already has Mobius-traced world tests in
 `NetBowArrowTests.cs`.
 
+### NPC stat fold (#979 NPC-stat slice)
+
+Mobius `NPC_STD_CALCULATOR` (`FuncMaxHpMul`, `FuncMaxMpMul`, `FuncPAtkMod`, `FuncPDefMod`, `FuncMAtkMod`,
+`FuncMDefMod`, `FuncPAtkSpeed`, `FuncAtkAccuracy`, `FuncAtkEvasion`) never uses the XML numbers as-is. Fineage now
+folds them once, when `NpcCatalog` builds each template, so every consumer (spawns, bosses, combat, load tests)
+sees Mobius values:
+
+| Stat | Mobius | Notes |
+|---|---|---|
+| Max HP | `(int)(float hp · CON.bonus)` | HP/MP are **float** in the template; `getMaxHp` casts `(int)` |
+| Max MP | `(int)(float mp · MEN.bonus)` | |
+| P.Atk | `(int)base · STR.bonus · levelMod` | `levelMod = (level + 89) / 100` |
+| P.Def | `(int)base · levelMod` | |
+| M.Atk | `(int)base · INT.bonus² · levelMod²` | |
+| M.Def | `(int)base · MEN.bonus · levelMod` | |
+| P.Atk.Spd | `Math.round(base · DEX.bonus)` | Gremlin 253 → 278 |
+| Accuracy | `round(√DEX·6 + level + (L>77: L−76) + (L>69: L−69))` | XML `accuracy` is unused (`TODO: Implement me`) |
+| Evasion | `min(250, round(√DEX·6 + level + (L>69: L−69+2)))` | XML `evasion` is unused |
+
+Per-NPC STR / CON / INT / MEN / DEX overrides come from `npcs.json` (`str`, `con`, `int`, `men`, `dex`; defaults 40 / 43 / 21 / 10 / 30 as in
+`CreatureTemplate`). Eight scenarios (`npc-stats-*`, `NpcStatsMatrixTests`) compare the catalog + probe with a Java oracle
+that reads the Mobius `stats/npcs` XML directly, not Fineage's JSON: Gremlin L1, Ant Recruit L33, Alligator L40, Validus L46,
+Hall Keeper Captain L83 (accuracy/evasion >69 bonuses), Greyclaw Kutus raid L23 (non-default DEX/CON/STR/MEN),
+a Turek archer (INT 41) and a Doll Blader (MEN 25). All `phys-auto-*` / `magic-*` oracles were regenerated, so the NPC-defence
+cells of matrix rows 16 / 17 / 72 now come from Mobius XML, not from Fineage's catalog.
+
+Before → after (Mobius-traced):
+
+| NPC | Max HP | Max MP | P.Atk | P.Def | P.Atk.Spd |
+|---|---|---|---|---|---|
+| Gremlin L1 | 40 → 62 | 40 → 44 | 8.475 → 8.64 | 44.44 → 39.6 | 253 → 278 |
+| Ant Recruit L33 | 702 → 1109 | 373 → 413 | 113.5 → 165.4 | 129.2 → 157.4 | 253 → 278 |
+| Alligator L40 | 967 → 1527 | 479 → 531 | 176.4 → 272.4 | 156.6 → 201.2 | 253 → 278 |
+| Validus L46 | 1230 → 1943 | 638 → 707 | 248.1 → 401.8 | 182.2 → 245.7 | 253 → 278 |
+| Hall Keeper Captain L83 | 3836 → 6060 | 1777 → 2168 | 1099 → 2268 | 353.9 → 607.2 | 253 → 278 |
+| Greyclaw Kutus (raid) L23 | 40330 → 95986 | 232 → 514 | 62.9 → 168.7 | 286.9 → 320.3 | 253 → 410 |
+
+Other divergences found: Fineage added XML accuracy/evasion to the hit roll and omitted the `L > 69` bonuses and rounding.
+`knownDivergences`: `data/npcs.json` is a snapshot that drifts from the current Mobius master for about 1,900 NPCs
+(level 1,591, HP 821, P.Def 703, P.Atk 805, DEX 104 of 6,520 rows). The fold keeps JSON values where they differ and upgrades only
+matching fields to full XML precision; goldens use non-drifted NPCs. A re-import is a separate decision because it changes
+levels / spawns. The pilot `physical-attack-human-fighter-40` oracle stays a legacy record: its NPC-defence cells were updated
+(73 → 81). Its player buff cells (Might/Focus/Haste) are now regenerated by the Java driver too (blow slice, below); whether
+buff apply/remove/expire/stacking is correct is still the buffs slice.
+
+### Blow / Lethal differential matrix (#979 slice 4)
+Five scenarios (`tools/Fineage.MobiusDiff/scenarios/blow-rogue-40-*.json`, `blowMatrix: true`, tests in
+[BlowLethalMatrixTests](../tests/Fineage.MobiusDiff.Tests/BlowLethalMatrixTests.cs)): Backstab 3 vs Gremlin (front refused), Backstab 3 vs Oel Mahum 53
+(Lethal magic-level gate), Mortal Blow 12 vs Skeleton Guard (shield block, perfect block), Deadly Blow 10 vs Golem with Focus Death
+(crit-damage stat, crit-damage add, weapon DefenceTrait 0.7), Lethal Blow vs Greyclaw Kutus (raid, not lethalable). Each emits blow rate,
+allowed/crit position mod, damage with/without soulshot, ×2 crit, shield/perfect block, random-damage band and Lethal full/half/gates per side,
+from the **same production functions** the server calls (`ZoneCombat.RollBlowDamage`, `RollBlowSuccess`, `RollLethal`, `RollBlowSkill`).
+The Java oracle independently reads the CT0 skill XML (power, `blowChance`, effect funcs with `front`/`behind` conditions, Lethal) and the
+CT0 NPC XML (DefenceTrait, raid flag).
+
+Production divergences found by the matrix and fixed (shared pipeline code, no per-skill special-casing):
+- **Lethal after a failed blow.** Each Mobius instant effect has its own `calcSuccess`; Lethal keeps the default `true`, so it rolls
+  even when Backstab is refused from the front, the blow is dodged (`calcPhysicalSkillEvasion`) or the blow chance missed. Fineage
+  returned before the Lethal roll. `ZoneCombat.RollBlowSkill` now rolls Lethal against the HP left after the blow.
+- **calcBlowDamage folds `critDmg`, the halved `critPos` and `critDmgAdd` for every blow**, crit or not, before trait/random; the skill
+  crit roll then only ×2. Fineage added the flat crit add after the crit roll and only on crit. `max(damage, 1)`; a perfect shield block
+  returns 1 and a crit doubles it to 2.
+- **Lethal Shot (343) is `PhysicalDamage` + Lethal 6/2** — it was non-lethal. Physical non-blow skills now roll Lethal (`RollSkillLethal`).
+- **CT0 data pins** (`tools/import_skill_combat.py` now also guards `baseCritRate`, `blowChance`, `blowEffect`, `fullLethal`, `halfLethal`):
+  40 `skill-combat.json` rows rewritten to CT0 (17 rows had `baseCritRate` 15 / 6 / 25 / 20 where CT0 has 0 or 10; NPC blow rows gained
+  `blowChance` / `blowEffect`; 344 Lethal Blow lethal 6/2, `baseCritRate` 10).
+- **Player accuracy / evasion were truncated.** `FuncAtkAccuracy` + buff funcs are folded as doubles and rounded once in
+  `CreatureStat.getAccuracy` (`(int)Math.round`); Fineage truncated the base to int first (Human Fighter 40, DEX 30: 73 in Mobius, 72 in Fineage ⇒
+  −2 ‰ hit chance per point), omitted the `level > 69 / 77` accuracy and `level > 69` evasion bonuses and the `MAX_EVASION` clamp for players.
+  `PlayerCombatFormulas.Accuracy/Evasion` now return the unrounded fold, `ZoneCombat.RoundedAccuracy/RoundedEvasion` round it.
+
+Oracle-driver fixes: the Java driver now reads `<effects><effect name="Buff">` stat funcs with positional conditions (previously only `<for>`),
+rounds player accuracy/evasion like Mobius, and folds NPC DefenceTrait. Because of that the legacy `oracle/*` and several `oracles/stats-*`,
+`oracles/magic-*` goldens were regenerated (accuracy/evasion +1 where truncation had been baked in, and the buffed legacy scenarios
+are now reproducible by the independent driver). All 52 scenarios pass.
+
+Not modelled / still open: NPC-cast blow skills still use the physical formula in the NPC path (rows carry `blowEffect`/`blowChance` now);
+PvP blows against players; Lethal's attribute × trait multiplier is 1 and DEATH-trait invulnerability is not modelled; `blowRate` add-funcs
+(CT0 only has mul); Fineage's `AttackTraitBonus` dagger→dualdagger fallback and Fist→`dualfist` mapping differ from Mobius's exact lookup and were not changed.

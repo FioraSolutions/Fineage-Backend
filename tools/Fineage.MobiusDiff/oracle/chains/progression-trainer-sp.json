@@ -1,0 +1,185 @@
+{
+  "Scenario": "progression-trainer-sp",
+  "Oracle": {
+    "Golden": "tools/Fineage.MobiusDiff/oracle/chains/progression-trainer-sp.json",
+    "Kind": "mobius-rule-golden",
+    "FineageOutputUsed": false,
+    "FullServerVerified": false,
+    "Blocker": "No headless Mobius CT0 GameServer/MySQL runtime in this checkout; the SP prices and getLevel gates are read from the committed Mobius-exported data/skill-trees.json (257 lv1 = 3700 SP, 216 lv1 = 3700 SP, 227 lv1 = 1900 SP).",
+    "Sources": [
+      "Mobius CT0 RequestAcquireSkill.java",
+      "Mobius CT0 Player.checkPlayerSkill",
+      "data/skill-trees.json (Mobius-exported)"
+    ]
+  },
+  "Rows": [
+    {
+      "Step": "buy-257",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-257",
+      "Check": "line",
+      "Expected": "277",
+      "Actual": "277",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-257",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-257",
+      "Check": "sp",
+      "Expected": "4300",
+      "Actual": "4300",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-257",
+      "Check": "skills",
+      "Expected": "257",
+      "Actual": "257",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-216",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-216",
+      "Check": "line",
+      "Expected": "277",
+      "Actual": "277",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-216",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-216",
+      "Check": "sp",
+      "Expected": "600",
+      "Actual": "600",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "buy-216",
+      "Check": "skills",
+      "Expected": "216,257",
+      "Actual": "216,257",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-sp",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-sp",
+      "Check": "line",
+      "Expected": "278",
+      "Actual": "278",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-sp",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "learn_sp",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-sp",
+      "Check": "sp",
+      "Expected": "600",
+      "Actual": "600",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-sp",
+      "Check": "skills",
+      "Expected": "216,257",
+      "Actual": "216,257",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-unknown",
+      "Check": "code",
+      "Expected": "learn_unknown",
+      "Actual": "learn_unknown",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-unknown",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-unknown",
+      "Check": "refusal",
+      "Expected": "learn_unknown",
+      "Actual": "learn_unknown",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-unknown",
+      "Check": "refusal-logged",
+      "Expected": "true",
+      "Actual": "true",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-unknown",
+      "Check": "sp",
+      "Expected": "600",
+      "Actual": "600",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-unknown",
+      "Check": "skills",
+      "Expected": "216,257",
+      "Actual": "216,257",
+      "Pass": true,
+      "Note": null
+    }
+  ]
+}

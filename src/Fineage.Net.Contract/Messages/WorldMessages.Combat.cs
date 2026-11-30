@@ -98,6 +98,20 @@ namespace Fineage.Net.Contract
         public int SkillId { get; set; }
         public int SkillLevel { get; set; }
         public int[] TargetObjectIds { get; set; } = System.Array.Empty<int>();
+        /// <summary>
+        /// Damage skill outcome per target (Fineage extension; Mobius tells the client only via StatusUpdate and system
+        /// lines). Empty for skills that deal no damage. The client presents each row at the skill clip's
+        /// AnimNotify_AttackShot (melee) or when the skill's arrow arrives (bow), like Attack rows.
+        /// </summary>
+        public SkillHitNet[] Hits { get; set; } = System.Array.Empty<SkillHitNet>();
+    }
+
+    /// <summary>One target row of a damage skill: Interlude hit flags (0x80 miss, 0x40 shield, 0x20 crit, 0x10 soulshot).</summary>
+    public sealed class SkillHitNet
+    {
+        public int TargetObjectId { get; set; }
+        public int Damage { get; set; }
+        public byte Flags { get; set; }
     }
 
     /// <summary>Interlude MagicSkillCanceled: stop the cast animation of <see cref="ObjectId"/>.</summary>

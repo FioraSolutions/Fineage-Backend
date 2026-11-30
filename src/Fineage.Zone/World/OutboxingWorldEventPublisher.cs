@@ -12,6 +12,8 @@ namespace Fineage.Zone.World;
 /// </summary>
 internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, WorldFanoutSequencer sequencer) : IWorldEventPublisher
 {
+    internal sealed record LaunchedPayload(int[] Targets, SkillHitRow[] Hits);
+
     void Record(FanoutKind kind, int subject, IReadOnlyList<int> watchers, FanoutArgs args, bool replaceable)
     {
         var recording = sequencer.Recording;
@@ -391,10 +393,13 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
     void IWorldEventPublisher.FanoutPcCafePointInfo(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.PcCafePointInfoMsg info) =>
         Record(FanoutKind.PcCafePointInfo, 0, watcherObjectIds, new FanoutArgs(Payload: info), replaceable: false);
 
-    void IWorldEventPublisher.FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds)
+    void IWorldEventPublisher.FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds,
+        SkillHitRow[] hits)
     {
         int[] targetObjectIdsCopy = [.. targetObjectIds];
-        Record(FanoutKind.MagicSkillLaunched, 0, watcherObjectIds, new FanoutArgs(A: casterObjectId, B: skillId, C: skillLevel, Payload: targetObjectIdsCopy), replaceable: false);
+        SkillHitRow[] hitsCopy = [.. hits];
+        Record(FanoutKind.MagicSkillLaunched, 0, watcherObjectIds,
+            new FanoutArgs(A: casterObjectId, B: skillId, C: skillLevel, Payload: new LaunchedPayload(targetObjectIdsCopy, hitsCopy)), replaceable: false);
     }
 
     void IWorldEventPublisher.FanoutMagicSkillCanceled(IReadOnlyList<int> watcherObjectIds, int objectId) =>

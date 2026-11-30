@@ -189,6 +189,8 @@ public sealed partial class QuestCatalog
             dialog.InRiftPeace,
             dialog.InRift,
             Math.Max(0, dialog.MaxStarted),
+            ReadRequiresQuest(dialog, where, questId),
+            ReadRequiresQuestPhase(dialog, where, questId),
             dialog.MinCond,
             dialog.MaxCond,
             htmlKey);
@@ -233,6 +235,43 @@ public sealed partial class QuestCatalog
         if (hook is not (QuestHook.Kill or QuestHook.Attack) || owned is not ("any" or "solo"))
             throw new InvalidDataException($"{where} quest {questId} owned must be 'any' or 'solo' on a kill / attack step.");
         return owned;
+    }
+
+    /// <summary>
+    /// Mobius <c>player.getQuestState(Other.class.getSimpleName())</c>. A quest id with no phase, or a phase with no
+    /// quest id, is a broken gate rather than a silent no-op: the row would then look unconditional.
+    /// </summary>
+    static int ReadRequiresQuest(DialogDto dialog, string where, int questId)
+    {
+        int other = dialog.RequiresQuest ?? 0;
+        bool hasPhase = !string.IsNullOrWhiteSpace(dialog.RequiresQuestPhase);
+        if (other == 0)
+        {
+            if (hasPhase)
+                throw new InvalidDataException(
+                    $"{where} quest {questId} has requiresQuestPhase without requiresQuest.");
+            return 0;
+        }
+
+        if (other is < 1 or > 9999)
+            throw new InvalidDataException($"{where} quest {questId} requiresQuest {other} is out of range.");
+        if (other == questId)
+            throw new InvalidDataException($"{where} quest {questId} cannot require itself.");
+        if (!hasPhase)
+            throw new InvalidDataException(
+                $"{where} quest {questId} requiresQuest {other} without a requiresQuestPhase.");
+        return other;
+    }
+
+    static string? ReadRequiresQuestPhase(DialogDto dialog, string where, int questId)
+    {
+        string? phase = dialog.RequiresQuestPhase?.Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(phase))
+            return null;
+        return phase is "started" or "completed"
+            ? phase
+            : throw new InvalidDataException(
+                $"{where} quest {questId} requiresQuestPhase must be 'started' or 'completed', not '{phase}'.");
     }
 
     static double? ReadChance(double? chance, string where, int questId)

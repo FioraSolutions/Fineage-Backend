@@ -118,6 +118,36 @@ public sealed class GmShopCoverageTests : IDisposable
         Assert.True(missing.Count == 0, "GM shop items missing from items.json: " + string.Join(", ", missing));
     }
 
+    static readonly Regex PetGearButton = new(@"admin_buy\s+(\d+)""\s+value=""Pet Gear""", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    /// <summary>
+    /// Mobius lists monster-only weapons (for_npc, shown with the Mon/WEAPONS placeholder icon) and developer
+    /// leftovers ("A temporary item for Kamex": Lance/Knife pAtk 30000, Bow attack range 5000) in its own GM
+    /// shop. A GM can only buy items a player could own; pet gear stays on the one "Pet Gear" page.
+    /// </summary>
+    [Fact]
+    public void Gm_shop_lists_only_hold_items_a_player_can_own()
+    {
+        var data = GameData.LoadDefault();
+        var lists = Fineage.Game.Shops.BuyListCatalog.LoadDefault();
+        var petGearLists = EnumerateGmShopPages()
+            .SelectMany(page => PetGearButton.Matches(page.Text).Select(m => int.Parse(m.Groups[1].Value)))
+            .ToList();
+        Assert.Single(petGearLists);
+
+        var offenders = new List<string>();
+        foreach (var (listId, itemId) in EnumerateGmShopItems(lists))
+        {
+            var template = data.Items.Require(itemId);
+            if (template.Temporary)
+                offenders.Add($"list {listId}: item {itemId} {template.Name} is a temporary developer item");
+            else if (template.ForNpc && listId != petGearLists[0])
+                offenders.Add($"list {listId}: item {itemId} {template.Name} is for NPCs only");
+        }
+
+        Assert.True(offenders.Count == 0, "GM shop lists unobtainable items: " + string.Join("; ", offenders.Take(20)));
+    }
+
     [Fact]
     public async Task Every_gm_shop_item_buys_and_behaves()
     {

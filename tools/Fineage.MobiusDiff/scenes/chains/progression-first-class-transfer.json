@@ -1,0 +1,80 @@
+{
+  "id": "progression-first-class-transfer",
+  "description": "Mobius ElfHumanFighterChange1: a level-20 Human Fighter with Warrior proof item 1161 becomes Warrior (class 4) and receives 15 D-grade exchange coupons (8869). Without the proof item Mobius answers with the option's noProof page — no SystemMessage — so the refusal is the page plus a refusal-journal record; the class stays 0.",
+  "category": "progression",
+  "mobius": [
+    "data/scripts/village_master/ElfHumanFighterChange1/ElfHumanFighterChange1-27.htm (success page)",
+    "data/scripts/village_master/ElfHumanFighterChange1/ElfHumanFighterChange1-28.htm (no proof page)",
+    "java/org/l2jmobius/gameserver/model/actor/instance/VillageMasterFighter.java"
+  ],
+  "seed": 982,
+  "actors": [
+    {
+      "key": "fighter",
+      "classId": 0,
+      "level": 20,
+      "race": 0,
+      "items": [
+        {
+          "itemId": 1161,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "key": "poor",
+      "classId": 0,
+      "level": 20,
+      "race": 0,
+      "items": []
+    }
+  ],
+  "steps": [
+    {
+      "key": "transfer-with-proof",
+      "actor": "fighter",
+      "action": "village-master",
+      "args": {
+        "npcId": "30066",
+        "script": "ElfHumanFighterChange1",
+        "evt": "4"
+      },
+      "expectCode": null,
+      "expectLine": 1308,
+      "expect": {
+        "class": "4",
+        "count:1161": "0",
+        "count:8869": "15"
+      }
+    },
+    {
+      "key": "refuse-no-proof",
+      "actor": "poor",
+      "action": "village-master",
+      "args": {
+        "npcId": "30066",
+        "script": "ElfHumanFighterChange1",
+        "evt": "4"
+      },
+      "expectCode": null,
+      "expectLine": 0,
+      "expectRefusal": "village_master_no_proof",
+      "expect": {
+        "class": "0",
+        "count:8869": "0"
+      }
+    }
+  ],
+  "oracle": {
+    "golden": "tools/Fineage.MobiusDiff/oracle/chains/progression-first-class-transfer.json",
+    "kind": "mobius-rule-golden",
+    "fineageOutputUsed": false,
+    "fullServerVerified": false,
+    "blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the option table (class 4 from class 0, proof 1161, minLevel 20, reward 15x8869) is read from the committed Mobius-exported data/village-masters.json built from the village_master scripts.",
+    "x": 0,
+    "sources": [
+      "Mobius CT0 data/scripts/village_master/ElfHumanFighterChange1",
+      "data/village-masters.json (Mobius-exported)"
+    ]
+  }
+}

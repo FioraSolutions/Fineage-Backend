@@ -209,6 +209,10 @@ public sealed partial class QuestMachine
                     {
                         if (!Started(plan))
                             break;
+                        // Mobius ``else if``: this drop is the fallback of an earlier one, so it only rolls when the
+                        // earlier drop did not give its item this action.
+                        if (drop.ElseOf is int elseOf && plan.Drops.Contains(elseOf))
+                            break;
                         int have = inventory.CountOf(drop.ItemId) + plan.Delta.GetValueOrDefault(drop.ItemId);
                         if (drop.Limit > 0 && have >= drop.Limit)
                             break;
@@ -217,6 +221,7 @@ public sealed partial class QuestMachine
                         int add = drop.Limit > 0 ? Math.Min(drop.Count, drop.Limit - have) : drop.Count;
                         if (!AddDelta(inventory, plan, drop.ItemId, add))
                             break;
+                        plan.Drops.Add(drop.ItemId);
                         if (drop.Limit > 0 && have + add >= drop.Limit)
                         {
                             plan.Sounds.Add(QuestSounds.Middle);
@@ -226,6 +231,30 @@ public sealed partial class QuestMachine
                         else
                         {
                             plan.Sounds.Add(QuestSounds.ItemGet);
+                        }
+
+                        break;
+                    }
+                case CondAtItemsOp condAtItems:
+                    {
+                        // Mobius giveItem(player, qs, item, getRegisteredItemIds()): cond once the whole set is held.
+                        if (!Started(plan))
+                            break;
+                        bool all = true;
+                        foreach (int itemId in condAtItems.ItemIds)
+                        {
+                            if (inventory.CountOf(itemId) + plan.Delta.GetValueOrDefault(itemId) <= 0)
+                            {
+                                all = false;
+                                break;
+                            }
+                        }
+
+                        if (all && CondOf(plan) < condAtItems.Cond)
+                        {
+                            plan.Vars[QuestProgress.CondVar] = condAtItems.Cond.ToString();
+                            if (!plan.Sounds.Contains(QuestSounds.Middle))
+                                plan.Sounds.Add(QuestSounds.Middle);
                         }
 
                         break;

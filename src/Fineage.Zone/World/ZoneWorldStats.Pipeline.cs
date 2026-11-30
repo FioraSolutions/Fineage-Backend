@@ -97,8 +97,6 @@ public sealed partial class ZoneWorld
     {
         if (attacker.Kind == ZoneEntityKind.Player)
         {
-            if (attacker.Session != null)
-                attacker.Intent.AutoAttackTargetId = 0;
             ApplyPlayerDeath(attacker, target.ObjectId);
         }
         else if (attacker.Kind == ZoneEntityKind.Npc && attacker.Summon == null)

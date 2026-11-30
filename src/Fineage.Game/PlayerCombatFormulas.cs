@@ -33,9 +33,20 @@ public static class PlayerCombatFormulas
     public static double MagicalAttackSpeed(double templateMAtkSpd, double witBonus) =>
         Math.Max(1d, templateMAtkSpd * witBonus);
 
-    /// <summary>Mobius <c>FuncAtkAccuracy</c> with base 0 (players).</summary>
-    public static int Accuracy(int dex, int level) =>
-        (int)(Math.Sqrt(Math.Max(0, dex)) * 6 + Math.Max(1, level));
+    /// <summary>
+    /// Mobius <c>FuncAtkAccuracy</c> with base 0: <c>√DEX · 6 + level</c>, +<c>level − 76</c> above 77, +<c>level − 69</c> above 69.
+    /// Unrounded: <c>CreatureStat.getAccuracy</c> rounds once after the whole fold, so the caller folds buff mods first.
+    /// </summary>
+    public static double Accuracy(int dex, int level)
+    {
+        int lv = Math.Max(1, level);
+        double value = Math.Sqrt(Math.Max(0, dex)) * 6 + lv;
+        if (lv > 77)
+            value += lv - 76;
+        if (lv > 69)
+            value += lv - 69;
+        return value;
+    }
 
     /// <summary>
     /// Mobius <c>FuncAtkCritical</c> then <c>CreatureStat.getCriticalHit</c>:
@@ -48,9 +59,18 @@ public static class PlayerCombatFormulas
         return (int)(val + 0.5);
     }
 
-    /// <summary>Mobius <c>FuncAtkEvasion</c> base 0, minus optional shield evasion penalty.</summary>
-    public static int Evasion(int dex, int level, int shieldEvasionPenalty = 0) =>
-        Accuracy(dex, level) - shieldEvasionPenalty;
+    /// <summary>
+    /// Mobius <c>FuncAtkEvasion</c> base 0: <c>√DEX · 6 + level</c>, +<c>(level − 69) + 2</c> above 69, minus the optional shield
+    /// evasion penalty. Unrounded (see <see cref="Accuracy"/>).
+    /// </summary>
+    public static double Evasion(int dex, int level, int shieldEvasionPenalty = 0)
+    {
+        int lv = Math.Max(1, level);
+        double value = Math.Sqrt(Math.Max(0, dex)) * 6 + lv;
+        if (lv > 69)
+            value += lv - 69 + 2;
+        return value - shieldEvasionPenalty;
+    }
 
     public static double ShieldBlockRate(double shieldRate, double dexBonus, bool shielded) =>
         shielded ? shieldRate * dexBonus : 0;
@@ -73,9 +93,9 @@ public readonly record struct PlayerFormulaBases(
     double MDef,
     double PAtkSpd,
     double MAtkSpd,
-    int Accuracy,
+    double Accuracy,
     int CritRate,
-    int Evasion,
+    double Evasion,
     double ShieldRate,
     double MagicCritBase)
 {

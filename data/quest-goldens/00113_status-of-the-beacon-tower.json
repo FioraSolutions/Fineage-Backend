@@ -1,0 +1,134 @@
+{
+ "questId": 113,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 113
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31979,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "113": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 113
+   },
+   "page": "31979-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31979,
+   "event": "31979-02",
+   "expect": {
+    "items": {
+     "8086": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "113": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 113
+   },
+   "page": "31979-02.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 32016,
+   "expect": {
+    "items": {
+     "8086": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "113": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 113
+   },
+   "page": "32016-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 32016,
+   "event": "32016-02",
+   "expect": {
+    "items": {},
+    "adena": 21578,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "113": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 113
+   },
+   "page": "32016-02.htm"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 21578,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "113": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 113
+ },
+ "variant": "human-fighter",
+ "script": "Q00113_StatusOfTheBeaconTower",
+ "questItems": [
+  8086
+ ],
+ "startNpcs": [
+  31979
+ ],
+ "talkNpcs": [
+  31979,
+  32016
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "status-of-the-beacon-tower"
+}

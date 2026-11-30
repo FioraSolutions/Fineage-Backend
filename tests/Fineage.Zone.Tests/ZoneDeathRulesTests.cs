@@ -64,24 +64,55 @@ public sealed class ZoneDeathRulesTests
     /// The load-bearing difference from the naive "percent × total exp": a character parked just under the next level
     /// loses the same absolute amount as one standing on the first point of the bar.
     /// </summary>
+    /// <summary>
+    /// Mobius <c>Player.isLucky()</c> = level &lt;= 9 with skill 194 "Lucky" ("Prevents the Death Penalty while you are
+    /// Level 9 or lower"): <c>doDie</c> skips <c>calculateDeathExpPenalty</c> and <c>calculateDeathPenaltyBuffLevel</c>
+    /// returns before its roll. Playtest 2026-11-28: a level 4 character lost 165 exp and got Death Penalty 1.
+    /// </summary>
+    [Fact]
+    public async Task Lucky_newbie_loses_no_exp_and_gets_no_death_penalty()
+    {
+        var (kit, session, player) = await EnterAsync();
+        Assert.True(player.KnownSkills.ContainsKey(194));
+        player.Level = 4;
+        long exp = kit.Game.Classes!.Experience.ExpToBeLevel(4) + 100;
+        player.Exp = exp;
+
+        for (int i = 0; i < 30; i++)
+        {
+            await KillPlayerAsync(kit, session, player, revive: true);
+            Assert.Equal(exp, player.Exp);
+            Assert.Equal(0, player.DeathPenaltyLevel);
+            Assert.Equal(4, player.Level);
+        }
+    }
+
+    [Fact]
+    public async Task Level_ten_is_no_longer_lucky()
+    {
+        var (kit, session, player) = await EnterAsync();
+        player.Level = 10;
+        long exp = kit.Game.Classes!.Experience.ExpToBeLevel(10) + 100;
+        player.Exp = exp;
+        await KillPlayerAsync(kit, session, player);
+        Assert.True(player.Exp < exp);
+    }
+
     [Fact]
     public async Task Exp_loss_does_not_depend_on_where_in_the_bar_the_exp_sits()
     {
         var (kit, session, player) = await EnterAsync();
         var table = kit.Game.Classes!.Experience;
-        long bar = table.ExpToBeLevel(2) - table.ExpToBeLevel(1);
-        long expected = DeathRuleCatalog.LoadDefault().ExpLost(1, bar);
-
-        // Bottom of the bar: the loss cannot push the exp under the level's start.
-        player.Exp = 0;
-        await KillPlayerAsync(kit, session, player);
-        Assert.Equal(0, player.Exp);
+        // Level 10: the first level without Lucky (isLucky = level <= 9).
+        player.Level = 10;
+        long start = table.ExpToBeLevel(10);
+        long bar = table.ExpToBeLevel(11) - start;
+        long expected = DeathRuleCatalog.LoadDefault().ExpLost(10, bar);
 
         // Top of the bar: the whole share comes off, no more.
-        player.Exp = bar - 1;
-        await ReviveAsync(kit, session, player);
+        player.Exp = start + bar - 1;
         await KillPlayerAsync(kit, session, player);
-        Assert.Equal(bar - 1 - expected, player.Exp);
+        Assert.Equal(start + bar - 1 - expected, player.Exp);
     }
 
     [Fact]
@@ -258,6 +289,7 @@ public sealed class ZoneDeathRulesTests
     {
         var kit = new NetTestKit(deathRules: AlwaysRoll(true));
         var (session, player) = await kit.EnterAsync();
+        player.Level = 20; // level <= 9 is Lucky and never rolls
         int npcId = kit.World.NpcObjectIds.First();
 
         await KillPlayerAsync(kit, session, player, npcId);

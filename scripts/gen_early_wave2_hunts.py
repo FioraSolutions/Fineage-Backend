@@ -152,10 +152,12 @@ def q157():
     dialogs = [
         d(WILFORD, "talk", "30005-02.htm", when="absent", maxLevel=4),
         d(WILFORD, "talk", "30005-02.htm", when="absent", minLevel=5),
-        d(WILFORD, "talk", "30005-05.htm", when="started"),
+        # Mobius onTalk STARTED: ``if (isCond(2) && count(ORE) >= 20) reward + exit`` **else** "30005-05.html".
+        # The generic page must come after the reward branch, or it swallows the turn-in.
         d(WILFORD, "talk", "30005-06.htm", cond=2, hasItems=[ORE], atLeast={ORE: 20}, ops=[
             give(BUCKLER), {"op": "complete"},
         ]),
+        d(WILFORD, "talk", "30005-05.htm", when="started"),
         d(WILFORD, "event", "30005-03.htm", when="any", event="30005-03"),
         d(WILFORD, "event", "30005-04.htm", when="absent", event="30005-04", minLevel=5, ops=START + [cond(1)]),
         d(20121, "kill", None, cond=1, raw="", ops=[drop(ORE, 0.4, limit=20, at=2)]),
@@ -257,8 +259,10 @@ def q169():
                 lacksItems=[PERFECT],
                 raw="",
                 ops=[
+                    # Mobius: ``if ((getRandom(10) > 7) && !hasQuestItems(PERFECT)) { give PERFECT; setCond(2); }
+                    # else if (getRandom(10) > 4) { give CRACKED; }`` — exclusive, so one kill gives one skull at most.
                     drop(PERFECT, 0.2, limit=1, at=2),
-                    drop(CRACKED, 0.3, limit=0),
+                    {**drop(CRACKED, 0.5, limit=0), "elseOf": PERFECT},
                 ],
             ),
         )

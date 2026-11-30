@@ -34,29 +34,54 @@ public sealed partial class ZoneWorld
             shieldDef = ps.ShieldDef;
         }
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
-        // Mobius Npc.rechargeShots(physical): chance vs SoulShotRate, then stock--; charged for this swing.
-        bool ss = TryNpcSoulshot(npc);
+        // Mobius doAttack: the swing carries the charge rechargeShots left on the NPC (Attack isChargedShot).
+        bool ss = npc.NpcSoulshotCharged;
         var position = ZoneCombat.PositionOf(npc.X, npc.Y, player.X, player.Y, player.Heading);
-        return ZoneCombat.RollMelee(Rng(_combatRandom, npc), StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, NpcAccuracy(npc), evasion,
+        var roll = ZoneCombat.RollMelee(Rng(_combatRandom, npc), StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), pDef, NpcAccuracy(npc), evasion,
             NpcCritPermille(npc), npc.RandomDamage, ss, 0, shieldRate, shieldDef, false,
             ZoneCombat.HitConditionBonus(npc.X, npc.Y, npc.Z, player.X, player.Y, player.Z, player.Heading, IsNight),
             StatMods(npc).Apply(CombatStat.CritDmg, 1d),
             weaponTraitBonus: 1d,
             critDamageAdd: 0,
             proximity: ZoneCombat.ProximityBonus(position));
+        // Mobius Creature.doAttack: "If we didn't miss the hit, discharge the soulshots" — a miss keeps the charge.
+        if (ss && ZoneCombat.HitLanded(roll.Flags))
+            npc.NpcSoulshotCharged = false;
+        return roll;
     }
 
-    /// <summary>Mobius <c>Npc.rechargeShots(true, false)</c>: fire one soulshot if stock and chance allow.</summary>
-    bool TryNpcSoulshot(ZoneEntity npc)
+    /// <summary>
+    /// Mobius <c>Npc.rechargeShots(physical, magic)</c>: per requested kind, roll <c>Rnd.get(100) &gt; chance</c>
+    /// against the stock; a pass spends one shot, shows the glow (2154 / 2061) and sets the charge. A failed or
+    /// empty soulshot roll returns before the spiritshot one, exactly like the Java early <c>return</c>.
+    /// </summary>
+    void NpcRechargeShots(ZoneEntity npc, bool physical, bool magic)
     {
-        if (npc.NpcSoulShotLeft <= 0 || npc.NpcSoulShotChance <= 0)
-            return false;
-        if (Rng(_combatRandom, npc).Next(100) >= npc.NpcSoulShotChance)
-            return false;
-        npc.NpcSoulShotLeft--;
-        FanoutNpcShotGlow(npc, soul: true);
-        return true;
+        if (npc.NpcSoulShotLeft <= 0 && npc.NpcSpiritShotLeft <= 0)
+            return;
+        if (physical)
+        {
+            if (npc.NpcSoulShotLeft == 0 || Rng(_combatRandom, npc).Next(100) > npc.NpcSoulShotChance)
+                return;
+            npc.NpcSoulShotLeft--;
+            FanoutNpcShotGlow(npc, soul: true);
+            npc.NpcSoulshotCharged = true;
+        }
+        if (magic)
+        {
+            if (npc.NpcSpiritShotLeft == 0 || Rng(_combatRandom, npc).Next(100) > npc.NpcSpiritShotChance)
+                return;
+            npc.NpcSpiritShotLeft--;
+            FanoutNpcShotGlow(npc, soul: false);
+            npc.NpcSpiritshotCharged = true;
+        }
     }
+
+    internal void NpcMeleeSwingForTest(ZoneEntity npc, ZoneEntity victim, long now) =>
+        RunStepForTest(() => NpcMeleeSwing(npc, victim, now));
+
+    internal void NpcRechargeShotsForTest(ZoneEntity npc, bool physical, bool magic) =>
+        RunStepForTest(() => NpcRechargeShots(npc, physical, magic));
 
     /// <summary>
     /// One combat cadence on demand (tests): the every-step stages the live loop runs, at the current tick, without
@@ -85,34 +110,37 @@ public sealed partial class ZoneWorld
             TickAutoAttack(player, now);
     }
 
-    void TickAutoAttack(ZoneEntity player, long now)
+    /// <summary>
+    /// Mobius AI_INTENTION_ATTACK think: validate the intention, run to the target when out of reach, and swing
+    /// through <see cref="TryAttack"/> once the previous swing has ended. Runs from the auto-attack region stage
+    /// (<paramref name="settledByStage"/>: the movement stages already settled every mover at this tick) and from
+    /// the ready-to-act timer at the swing end (world context, movers advanced here).
+    /// </summary>
+    void TickAutoAttack(ZoneEntity player, long now, bool settledByStage = true)
     {
         var session = player.Session;
         if (session == null || player.Intent.AutoAttackTargetId <= 0)
             return;
-        AdvanceMoveSettled(player, now); // Net timed approach: measure reach from where the pawn really is now
+        Advance(player);
         int targetId = player.Intent.AutoAttackTargetId;
         if (player.Dead || !_byId.TryGetValue(targetId, out var target) || target.CurHp <= 0 || session.SelectedTargetId != targetId)
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "target-lost");
             return;
         }
         if (!VisibleTo(player.ObjectId, targetId))
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "target-not-visible");
             return;
         }
         if (target.MoveActive)
-            AdvanceMoveSettled(target, now);
+            Advance(target);
         if (player.Sitting || IsActionBlocked(player) || IsPhysicallyMuted(player) ||
             HostilePlayableRefused(session, player, target, badSkill: false) ||
             SiegeFriendRefused(session, player, target) ||
             PeacePlayableRefused(session, player, target, notify: false))
         {
-            player.Intent.AutoAttackTargetId = 0;
-            player.Intent.ClearApproach();
+            AbortAttack(player, "attack-blocked");
             return;
         }
 
@@ -131,8 +159,7 @@ public sealed partial class ZoneWorld
                 long re = ApproachTarget(player, target, PlayerReach(player, target));
                 if (re < 0)
                 {
-                    player.Intent.AutoAttackTargetId = 0;
-                    player.Intent.ClearApproach();
+                    AbortAttack(player, "approach-failed");
                     SendActionFailed(player);
                     return;
                 }
@@ -141,7 +168,9 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        if (now < player.Intent.NextAutoAttackUnixMs)
+        // Approach arrival / backoff re-check, then the swing in flight (Mobius isAttackingNow): the ready-to-act
+        // timer comes back at its end.
+        if (now < player.Intent.NextAutoAttackUnixMs || !CanStartSwing(player, now))
             return;
         if (!ZoneCombat.Within(player.X, player.Y, target.X, target.Y, PlayerReach(player, target)))
         {
@@ -157,8 +186,7 @@ public sealed partial class ZoneWorld
             long ms = ApproachTarget(player, target, PlayerReach(player, target));
             if (ms < 0)
             {
-                player.Intent.AutoAttackTargetId = 0;
-                player.Intent.ClearApproach();
+                AbortAttack(player, "approach-failed");
                 SendActionFailed(player);
                 return;
             }
@@ -166,9 +194,17 @@ public sealed partial class ZoneWorld
             return;
         }
         player.Intent.ClearApproach();
-        player.Intent.NextAutoAttackUnixMs = now + PlayerAttackTimeMs(player.ObjectId);
-        if (TryAttack(session, targetId, out _, forced: true, advanceMoves: false) != null)
-            player.Intent.AutoAttackTargetId = 0;
+        var outcome = TryAttack(session, targetId, forced: true, advanceMoves: !settledByStage);
+        if (outcome.Kind == AttackOutcomeKind.Refused && outcome.Error != null)
+            AbortAttack(player, "swing-refused:" + outcome.Error);
+
+        void Advance(ZoneEntity mover)
+        {
+            if (settledByStage)
+                AdvanceMoveSettled(mover, now);
+            else
+                AdvanceMove(mover, now);
+        }
     }
 
     static StatusUpdateMsg StatusFor(ZoneEntity entity) => new()
@@ -177,14 +213,6 @@ public sealed partial class ZoneWorld
         AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp],
         Values = [entity.CurHp, entity.MaxHp]
     };
-
-    readonly List<PendingMeleeHit> _meleeHits = new();
-
-    /// <summary>
-    /// Queues a swing for <see cref="TickMeleeHits"/>. The list is world bookkeeping: inside a region body the add
-    /// waits for the stage barrier, anywhere else it lands at once.
-    /// </summary>
-    void QueueMeleeHit(PendingMeleeHit hit) => AtBarrier(() => _meleeHits.Add(hit));
 
     void QueueAttackerDamageLine(ZoneEntity attacker, ZoneEntity target, int damage, byte flags = 0)
     {
@@ -240,12 +268,19 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius MagicSkillLaunched broadcast at hitTime.</summary>
-    void FanoutSkillLaunched(ZoneEntity caster, int skillId, int level, params ZoneEntity[] targets)
+    void FanoutSkillLaunched(ZoneEntity caster, int skillId, int level, params ZoneEntity[] targets) =>
+        FanoutSkillLaunched(caster, skillId, level, targets, []);
+
+    /// <summary>MagicSkillLaunched of a damage skill: the target row (damage + hit flags) rides on the packet.</summary>
+    void FanoutSkillHitLaunched(ZoneEntity caster, int skillId, int level, ZoneEntity target, int damage, byte flags) =>
+        FanoutSkillLaunched(caster, skillId, level, [target], [new SkillHitRow(target.ObjectId, damage, flags)]);
+
+    void FanoutSkillLaunched(ZoneEntity caster, int skillId, int level, ZoneEntity[] targets, SkillHitRow[] hits)
     {
         if (skillId <= 0 || NetBridge == null)
             return;
         if (ActorAudience(caster, targets.Length > 0 ? targets[0] : null) is { Count: > 0 } netWatchers)
             NetBridge.FanoutMagicSkillLaunched(netWatchers, caster.ObjectId, skillId, Math.Max(1, level),
-                targets.Select(t => t.ObjectId).ToArray());
+                targets.Select(t => t.ObjectId).ToArray(), hits);
     }
 }

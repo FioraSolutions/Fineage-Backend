@@ -57,6 +57,47 @@ public sealed class ZoneBlowSkillTests
         Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 40, 1000, lethalable: false).Outcome);
     }
 
+    static BlowSkillInput Input(BlowEffect effect, bool front, bool behind, int hp = 1000, bool lethalable = true) => new(
+        effect, BlowChance: 20, DexBonus: 1d, BlowRateMod: 1d, front, behind, PSkillEvasion: 0, PAtk: 100, PDef: 50, Power: 200,
+        Soulshot: false, RandomPercent: 0, BaseCritRate: 0, StrBonus: 1d, ShieldRate: 0, ShieldDef: 0, CritDamageMod: 1d,
+        WeaponTraitBonus: 1d, CritDamageAdd: 0d, FullLethal: 4, HalfLethal: 1, MagicLevel: 40, TargetLevel: 40, TargetHp: hp,
+        Lethalable: lethalable);
+
+    [Fact]
+    public void Lethal_still_rolls_after_a_frontal_backstab_is_refused()
+    {
+        // Backstab from the front never lands, but the Lethal effect keeps calcSuccess = true (Mobius effect order).
+        var r = ZoneCombat.RollBlowSkill(new Seq(30000), Input(BlowEffect.Backstab, front: true, behind: false));
+        Assert.False(r.Landed);
+        Assert.Equal(0, r.Damage);
+        Assert.Equal(ZoneCombat.LethalOutcome.Full, r.Lethal);
+        Assert.Equal(999, r.LethalExtra);
+    }
+
+    [Fact]
+    public void Lethal_still_rolls_after_a_failed_blow_chance_and_uses_the_hp_left_after_a_landed_blow()
+    {
+        // rate 20 · front 1 = 20 → roll 99 fails; then lethal roll 3.0 % < 4 % → HP 1.
+        var failed = ZoneCombat.RollBlowSkill(new Seq(99, 30000), Input(BlowEffect.FatalBlow, front: true, behind: false));
+        Assert.False(failed.Landed);
+        Assert.Equal(ZoneCombat.LethalOutcome.Full, failed.Lethal);
+        // every roll is 45000: Next(100) = 0 lands the blow, the Lethal roll is 4.5 % (Half); Half keeps hp-after-blow semantics.
+        var landed = ZoneCombat.RollBlowSkill(new Seq(45000), Input(BlowEffect.FatalBlow, front: true, behind: false));
+        Assert.True(landed.Landed);
+        Assert.True(landed.Damage > 0);
+        Assert.Equal(ZoneCombat.LethalOutcome.Half, landed.Lethal);
+        int left = 1000 - landed.Damage;
+        Assert.Equal(left - (int)(left * 0.5), landed.LethalExtra);
+    }
+
+    [Fact]
+    public void Lethal_is_skipped_for_unlethalable_targets()
+    {
+        var r = ZoneCombat.RollBlowSkill(new Seq(30000), Input(BlowEffect.Backstab, front: true, behind: false, lethalable: false));
+        Assert.Equal(ZoneCombat.LethalOutcome.None, r.Lethal);
+        Assert.Equal(0, r.LethalExtra);
+    }
+
     [Fact]
     public void Catalog_carries_mobius_blow_data()
     {
@@ -69,5 +110,9 @@ public sealed class ZoneBlowSkillTests
         Assert.True(cat.TryGet(16, out var mortal));
         Assert.Equal(BlowEffect.FatalBlow, mortal.Blow);
         Assert.Equal(20, mortal.BlowChance);
+        // Lethal Shot (343): physical non-blow skill with a Lethal effect 6 / 2.
+        Assert.True(cat.TryGet(343, out var lethalShot));
+        Assert.Null(lethalShot.Blow);
+        Assert.Equal((6, 2), (lethalShot.FullLethal, lethalShot.HalfLethal));
     }
 }

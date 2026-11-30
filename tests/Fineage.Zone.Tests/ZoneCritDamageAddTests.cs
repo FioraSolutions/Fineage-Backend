@@ -33,29 +33,29 @@ public sealed class ZoneCritDamageAddTests
     }
 
     [Fact]
-    public void Blow_crit_adds_the_flat_term_after_the_multipliers()
+    public void Blow_folds_the_flat_term_before_the_crit_doubling()
     {
-        // FatalBlow: 77·(power 200 + pAtk 100 · ss 1.458)/pDef 50 · proximity 1.2 (behind) = 638.9 → ·2 crit = 1277.8
-        const double baseDamage = 77d * (200 + 100 * 1.458) / 50 * 1.2 * 2;
+        // FatalBlow behind: 77·(power 200 + pAtk 100 · ss 1.458)/pDef 50 · 1.2 = 319.4; crit ×2 happens last.
+        const double baseHit = 77d * (200 + 100 * 1.458) / 50 * 1.2;
         var plain = ZoneCombat.RollBlowDamage(new Seq(0), BlowEffect.FatalBlow, 100, 50, 200, true, false, true, 0, 20, 1.2);
         Assert.Equal(ZoneCombat.BlowOutcome.Critical, plain.Outcome);
-        Assert.Equal((int)baseDamage, plain.Damage);
+        Assert.Equal((int)(baseHit * 2), plain.Damage);
 
-        // Same roll with critDmgAdd 100: + 100 · 6.1 · 77 / 50 = +939.4 after the multipliers.
+        // critDmgAdd 100 adds 100 · 6.1 · 77 / 50 = 939.4 inside calcBlowDamage, so the crit doubles it too.
         var boosted = ZoneCombat.RollBlowDamage(new Seq(0), BlowEffect.FatalBlow, 100, 50, 200, true, false, true, 0, 20, 1.2,
             critDamageAdd: 100);
-        Assert.Equal((int)(baseDamage + 100 * 6.1 * 77 / 50), boosted.Damage);
+        Assert.Equal((int)((baseHit + 100 * 6.1 * 77 / 50) * 2), boosted.Damage);
     }
 
     [Fact]
-    public void Crit_add_does_not_touch_a_non_critical_blow()
+    public void Blow_adds_the_flat_term_even_when_the_blow_does_not_crit()
     {
-        // crit roll 999 ‰ ≥ 20 · 10 · 1.2 = 240 ‰ → not a crit, so the flat add must not appear.
+        // crit roll 999 ‰ ≥ 20 · 10 · 1.2 = 240 ‰ → not a crit; Mobius calcBlowDamage still adds critDmgAdd·6.1·77/pDef.
+        const double baseHit = 77d * (200 + 100 * 1.458) / 50 * 1.2;
         var plain = ZoneCombat.RollBlowDamage(new Seq(999), BlowEffect.FatalBlow, 100, 50, 200, true, false, true, 0, 20, 1.2,
             critDamageAdd: 100);
-        var without = ZoneCombat.RollBlowDamage(new Seq(999), BlowEffect.FatalBlow, 100, 50, 200, true, false, true, 0, 20, 1.2);
         Assert.Equal(ZoneCombat.BlowOutcome.Hit, plain.Outcome);
-        Assert.Equal(without.Damage, plain.Damage);
+        Assert.Equal((int)(baseHit + 100 * 6.1 * 77 / 50), plain.Damage);
     }
 
     [Fact]

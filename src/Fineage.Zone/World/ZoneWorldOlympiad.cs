@@ -84,7 +84,7 @@ public sealed partial class ZoneWorld
             return Task.FromResult<string?>("bad_request");
         if (!IsLive(session))
             return Task.FromResult<string?>("world");
-        return RunOlympiadAsync(now =>
+        return RunOlympiadAsync(session, "register", now =>
         {
             var player = _byId[session.ObjectId];
             return _olympiad.Board.Register(ActorFor(player), request.Classed == 1, now);
@@ -95,7 +95,7 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(session))
             return Task.FromResult<string?>("world");
-        return RunOlympiadAsync(now => _olympiad.Board.Unregister(ActorFor(_byId[session.ObjectId]), now));
+        return RunOlympiadAsync(session, "unregister", now => _olympiad.Board.Unregister(ActorFor(_byId[session.ObjectId]), now));
     }
 
     public Task<string?> TryOlympiadLeaveAsync(ZoneSession session, CancellationToken ct)
@@ -105,7 +105,7 @@ public sealed partial class ZoneWorld
         // Mobius RequestOlympiadObserverEnd: the same leave request ends an observation.
         if (_byId.TryGetValue(session.ObjectId, out var watcher) && EndOlympiadObserve(watcher))
             return Task.FromResult<string?>(null);
-        return RunOlympiadAsync(now => _olympiad.Leave(session.ObjectId, now));
+        return RunOlympiadAsync(session, "leave", now => _olympiad.Leave(session.ObjectId, now));
     }
 
     public Task<string?> TryAdminReportOlympiadAsync(
@@ -158,6 +158,32 @@ public sealed partial class ZoneWorld
             ApplyOlympiad(step);
             return step.Error;
         });
+
+        return Task.FromResult(error);
+    }
+
+    /// <summary>
+    /// Runs one olympiad request and, when it was refused, records the refusal with the notice the player was shown.
+    /// The board already emits the line; the journal adds the code so a refusal is searchable and a chain can assert it.
+    /// </summary>
+    Task<string?> RunOlympiadAsync(ZoneSession session, string action, Func<long, OlympiadStep> run)
+    {
+        OlympiadStep step = default!;
+        string? error = WithDeferredInventoryPersist(() =>
+        {
+            long now = NowUnixMs();
+            step = run(now);
+            ApplyOlympiad(step);
+            return step.Error;
+        });
+
+        if (error != null)
+        {
+            // The refusal line is the last notice: earlier notices on the step belong to the period catch-up.
+            int lineId = step is { Notices.Count: > 0 } ? step.Notices[^1].MessageId : 0;
+            string line = step is { Notices.Count: > 0 } ? step.Notices[^1].Text : "";
+            RecordRefusal(session, "olympiad", action, error, lineId, line);
+        }
 
         return Task.FromResult(error);
     }

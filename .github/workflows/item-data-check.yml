@@ -1,0 +1,55 @@
+name: item-data-check
+
+# data/items.json (weapons, armor, etc prices) and data/buylists.json must be reproducible from the pinned
+# Mobius CT 0 Interlude datapack (tools/import_npc_templates.py PINNED_MOBIUS_COMMIT); the GM shop must not
+# list monster-only or developer items.
+on:
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'data/items.json'
+      - 'data/buylists.json'
+      - 'data/item-stat-client-authority.json'
+      - 'data/buylist-gm-additions.json'
+      - 'data/html/admin/**'
+      - 'tools/import_item_stats.py'
+      - 'tools/import_buylist_prices.py'
+      - 'tools/check_gm_shop_lists.py'
+      - 'tools/mobius_pin.py'
+      - 'docs/item-data-overrides.md'
+      - '.github/workflows/item-data-check.yml'
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  item-data-check:
+    name: item-data-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch pinned Mobius CT 0 (stats/items + buylists)
+        run: |
+          pin=$(python3 -c "import re;print(re.search(r'PINNED_MOBIUS_COMMIT\s*=\s*\"([0-9a-f]{40})\"', open('tools/import_npc_templates.py').read()).group(1))")
+          mkdir -p "$RUNNER_TEMP/mobius" && cd "$RUNNER_TEMP/mobius"
+          git init -q
+          git remote add origin https://gitlab.com/MobiusDevelopment/L2J_Mobius.git
+          git sparse-checkout set --no-cone /L2J_Mobius_CT_0_Interlude/dist/game/data/stats/items/ /L2J_Mobius_CT_0_Interlude/dist/game/data/buylists/
+          git fetch -q --depth 1 --filter=blob:none origin "$pin"
+          git checkout -q FETCH_HEAD
+          test "$(git rev-parse HEAD)" = "$pin"
+
+      - name: items.json gear + etc prices == pinned CT 0 (plus client authority rows)
+        run: python3 tools/import_item_stats.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude"
+
+      - name: buylists.json products and prices == pinned CT 0
+        run: python3 tools/import_buylist_prices.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude"
+
+      - name: GM shop lists hold no monster-only or developer items
+        run: python3 tools/check_gm_shop_lists.py

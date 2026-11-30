@@ -133,3 +133,10 @@ When `ref/dist/game/data/stats` is missing, the Java driver reads Fineage's Mobi
 JSON catalogs via `--data <repo>/data` (always passed by `Program.cs`). Buffed scenarios still
 need Mobius skill XML and cannot be refreshed from JSON alone.
 
+## Blow / Lethal matrix
+
+`scenarios/blow-rogue-40-*.json` set `"blowMatrix": true` and `"blow": {"skillId", "level"}`. The scenario must list a
+`metrics` allowlist (blow*/lethal*/targetPDef), otherwise the non-matrix `damageMeanPerSwing` is requested. The Java driver reads the
+blow skill (power, `blowChance`, effect funcs with `front`/`behind` conditions, Lethal) and the NPC DefenceTrait / raid flag from
+Mobius XML; the probe drives `ZoneCombat.RollBlowDamage` / `RollBlowSuccess` / `RollLethal` / `RollBlowSkill` with fixed random
+streams. Buff funcs in `<effects><effect name="Buff">` (with positional conditions) are folded by the driver like `<for>` funcs.

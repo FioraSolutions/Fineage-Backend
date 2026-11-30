@@ -1,0 +1,160 @@
+{
+ "questId": 51,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 51
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 31572,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "51": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 51
+   },
+   "page": "31572-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31572,
+   "event": "31572-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "51": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 51
+   },
+   "page": "31572-03.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20552,
+   "expect": {
+    "items": {
+     "7622": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "51": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 51
+   },
+   "repeat": 100
+  },
+  {
+   "kind": "talk",
+   "npcId": 31572,
+   "expect": {
+    "items": {
+     "7622": 100
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "51": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 51
+   },
+   "page": "31572-04.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 31572,
+   "event": "31572-07",
+   "expect": {
+    "items": {
+     "7611": 4
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "51": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 51
+   },
+   "page": "31572-06.htm"
+  }
+ ],
+ "final": {
+  "items": {
+   "7611": 4
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "51": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 51
+ },
+ "variant": "human-fighter",
+ "script": "Q00051_OFullesSpecialBait",
+ "questItems": [
+  7622
+ ],
+ "startNpcs": [
+  31572
+ ],
+ "talkNpcs": [
+  31572
+ ],
+ "killNpcs": [
+  20552
+ ],
+ "firstTalkNpcs": [],
+ "slug": "o-fulles-special-bait"
+}

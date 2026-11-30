@@ -1,0 +1,104 @@
+{
+  "Scenario": "progression-first-class-transfer",
+  "Oracle": {
+    "Golden": "tools/Fineage.MobiusDiff/oracle/chains/progression-first-class-transfer.json",
+    "Kind": "mobius-rule-golden",
+    "FineageOutputUsed": false,
+    "FullServerVerified": false,
+    "Blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the option table (class 4 from class 0, proof 1161, minLevel 20, reward 15x8869) is read from the committed Mobius-exported data/village-masters.json built from the village_master scripts.",
+    "Sources": [
+      "Mobius CT0 data/scripts/village_master/ElfHumanFighterChange1",
+      "data/village-masters.json (Mobius-exported)"
+    ]
+  },
+  "Rows": [
+    {
+      "Step": "transfer-with-proof",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "transfer-with-proof",
+      "Check": "line",
+      "Expected": "1308",
+      "Actual": "1308",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "transfer-with-proof",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "transfer-with-proof",
+      "Check": "class",
+      "Expected": "4",
+      "Actual": "4",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "transfer-with-proof",
+      "Check": "count:1161",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "transfer-with-proof",
+      "Check": "count:8869",
+      "Expected": "15",
+      "Actual": "15",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-proof",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-proof",
+      "Check": "line",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-proof",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "village_master_no_proof",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-proof",
+      "Check": "class",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "refuse-no-proof",
+      "Check": "count:8869",
+      "Expected": "0",
+      "Actual": "0",
+      "Pass": true,
+      "Note": null
+    }
+  ]
+}

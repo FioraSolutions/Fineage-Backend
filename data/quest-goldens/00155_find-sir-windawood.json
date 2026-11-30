@@ -1,0 +1,114 @@
+{
+ "questId": 155,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 155
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30042,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "155": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 155
+   },
+   "page": "30042-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30042,
+   "event": "30042-03",
+   "expect": {
+    "items": {
+     "1019": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "155": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 155
+   },
+   "page": "30042-03.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30311,
+   "expect": {
+    "items": {
+     "734": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "155": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 155
+   },
+   "page": "30311-01.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "734": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "155": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 155
+ },
+ "variant": "human-fighter",
+ "script": "Q00155_FindSirWindawood",
+ "questItems": [
+  1019
+ ],
+ "startNpcs": [
+  30042
+ ],
+ "talkNpcs": [
+  30042,
+  30311
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "find-sir-windawood"
+}

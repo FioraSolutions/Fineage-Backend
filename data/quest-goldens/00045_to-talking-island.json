@@ -1,0 +1,479 @@
+{
+ "questId": 45,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {
+   "7570": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "6": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 45
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30097,
+   "expect": {
+    "items": {
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-01.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30097,
+   "event": "30097-04",
+   "expect": {
+    "items": {
+     "7563": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-04.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30094,
+   "expect": {
+    "items": {
+     "7563": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30094-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30094,
+   "event": "30094-02",
+   "expect": {
+    "items": {
+     "7568": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30094-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30097,
+   "expect": {
+    "items": {
+     "7568": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-06.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30097,
+   "event": "30097-07",
+   "expect": {
+    "items": {
+     "7564": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-07.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30090,
+   "expect": {
+    "items": {
+     "7564": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30090-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30090,
+   "event": "30090-02",
+   "expect": {
+    "items": {
+     "7567": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30090-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30097,
+   "expect": {
+    "items": {
+     "7567": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-10.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30097,
+   "event": "30097-11",
+   "expect": {
+    "items": {
+     "7565": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 5,
+      "vars": {
+       "cond": "5"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-11.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30116,
+   "expect": {
+    "items": {
+     "7565": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 5,
+      "vars": {
+       "cond": "5"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30116-01.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30116,
+   "event": "30116-02",
+   "expect": {
+    "items": {
+     "7566": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 6,
+      "vars": {
+       "cond": "6"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30116-02.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30097,
+   "expect": {
+    "items": {
+     "7566": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 1,
+      "cond": 6,
+      "vars": {
+       "cond": "6"
+      }
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-14.html"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30097,
+   "event": "30097-15",
+   "expect": {
+    "items": {
+     "7554": 1,
+     "7570": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "6": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     },
+     "45": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 45
+   },
+   "page": "30097-15.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "7554": 1,
+   "7570": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "6": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   },
+   "45": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 45
+ },
+ "variant": "human-fighter",
+ "script": "Q00045_ToTalkingIsland",
+ "questItems": [
+  7563,
+  7564,
+  7565,
+  7566,
+  7567,
+  7568
+ ],
+ "startNpcs": [
+  30097
+ ],
+ "talkNpcs": [
+  30090,
+  30094,
+  30097,
+  30116
+ ],
+ "killNpcs": [],
+ "firstTalkNpcs": [],
+ "slug": "to-talking-island"
+}

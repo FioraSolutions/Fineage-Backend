@@ -339,7 +339,7 @@ public sealed partial class ZoneWorld
         ticks.AddRegionStage(_npcMovementStage);
         ticks.AddRegionStage(_randomWalkStage);
         ticks.AddRegionStage(_pendingHitStage);
-        ticks.AddWorldStage("melee-hits", tick => TickMeleeHits(tick.NowUnixMs));
+        ticks.AddWorldStage(CombatTimersStage, DrainCombatTimers);
         ticks.AddWorldStage("pvp-flags", tick => TickPvpFlags(tick.NowUnixMs));
         ticks.AddRegionStage(_autoAttackStage);
         ticks.AddWorldStage("pending-casts", tick => TickPendingCasts(tick.NowUnixMs));

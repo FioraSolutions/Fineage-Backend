@@ -84,7 +84,7 @@ public sealed partial class ZoneWorld
             var session = player.Session;
             if (session == null)
                 continue;
-            if (player.Intent.QueuedMove != null && !IsCasting(player, now))
+            if (player.Intent.QueuedMove != null && !IsCasting(player, now) && !player.Attack.IsAttackingNow(now))
             {
                 var move = player.Intent.QueuedMove;
                 player.Intent.QueuedMove = null;

@@ -70,6 +70,10 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         var addedIds = added.ToArray();
         if (removed.Count > 0)
         {
+            if (Fineage.Zone.Combat.CombatTrace.Enabled)
+                Fineage.Zone.Combat.CombatTrace.Write("aoi.forget",
+                    ("self", selfObjectId), ("left", removed.Count), ("entered", added.Count), ("path", "knownlist-diff"),
+                    ("ids", string.Join(',', removed.Take(16))));
             var self = _ids.AllocateOrGet(selfObjectId);
             var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
             {

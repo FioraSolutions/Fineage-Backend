@@ -1,0 +1,156 @@
+{
+ "questId": 157,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 157
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30005,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "157": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 157
+   },
+   "page": "30005-02.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30005,
+   "event": "30005-03",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "157": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 157
+   },
+   "page": "30005-03.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30005,
+   "event": "30005-04",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "157": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 157
+   },
+   "page": "30005-04.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20121,
+   "expect": {
+    "items": {
+     "1024": 20
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "157": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 157
+   },
+   "repeat": 20
+  },
+  {
+   "kind": "talk",
+   "npcId": 30005,
+   "expect": {
+    "items": {
+     "20": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "157": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 157
+   },
+   "page": "30005-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "20": 1
+  },
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {
+   "157": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 157
+ },
+ "variant": "human-fighter",
+ "script": "Q00157_RecoverSmuggledGoods",
+ "questItems": [
+  1024
+ ],
+ "startNpcs": [
+  30005
+ ],
+ "talkNpcs": [
+  30005
+ ],
+ "killNpcs": [
+  20121
+ ],
+ "firstTalkNpcs": [],
+ "slug": "recover-smuggled-goods"
+}

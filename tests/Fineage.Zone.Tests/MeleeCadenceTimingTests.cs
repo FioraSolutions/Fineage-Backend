@@ -1,0 +1,265 @@
+using Fineage.Game;
+using Fineage.Protocol;
+using Fineage.Zone.Combat;
+using Fineage.Zone.Net;
+using Fineage.Zone.Spawns;
+using Fineage.Zone.World;
+using Xunit;
+
+namespace Fineage.Zone.Tests;
+
+/// <summary>
+/// Melee cadence against Mobius CT0 Interlude. Mobius schedules the next swing at exactly <c>timeAtk</c>
+/// (<see cref="ZoneCombat.AttackTimeMs"/> = <c>500000 / pAtkSpd</c>, READY_TO_ACT at <c>_attackEndTime</c>) and lands
+/// the damage at exactly <c>timeAtk / 2</c> (<c>Creature.doAttack</c> → <c>HitTask</c> → <c>onHitTimer</c>), both as
+/// plain millisecond deadlines. Fineage runs both on the combat timer queue at their own millisecond, independent of
+/// the 200 ms simulation tick (<see cref="ZoneSimulationSettings.StepMilliseconds"/>).
+/// <para>
+/// Player swing: pAtkSpd 300 → 1666 ms, hit at 833 ms. Gremlin (npc 20001, attackSpeed 253): 1976 ms, hit at 988 ms.
+/// Before the timer queue these were 1800 / 1000 and 2000 / 1000 (deadlines rounded up to the tick).
+/// </para>
+/// </summary>
+public sealed class MeleeCadenceTimingTests
+{
+    /// <summary>Gremlin row of <c>data/npcs.json</c>: attackSpeed 253.</summary>
+    const int GremlinNpcId = 20_001;
+    const int GremlinObjectId = 9_500_001;
+    const int GremlinAttackSpeed = 253;
+
+    /// <summary>Human Fighter physical attack speed under test: 500000 / 300 = 1666 ms.</summary>
+    const int PlayerAttackSpeed = 300;
+
+    const int StepMs = ZoneCombat.AutoAttackTickMs;
+
+    /// <summary>1666 ms: Mobius <c>calculateTimeBetweenAttacks</c> at pAtkSpd 300.</summary>
+    static readonly int PlayerAtkMs = ZoneCombat.AttackTimeMs(PlayerAttackSpeed);
+
+    /// <summary>1976 ms: Mobius <c>calculateTimeBetweenAttacks</c> at the Gremlin's 253.</summary>
+    static readonly int GremlinAtkMs = ZoneCombat.AttackTimeMs(GremlinAttackSpeed);
+
+    static SpawnCatalog AdjacentMap() =>
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["melee-cadence"] = new("melee-cadence", true,
+            [
+                new SpawnNpcDefinition(GremlinObjectId, GremlinNpcId, "Gremlin",
+                    NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
+                    Level: 1, AttackRange: 40, AttackSpeed: GremlinAttackSpeed,
+                    Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+            ])
+        });
+
+    /// <summary>
+    /// Elf-area world with a Human Fighter in melee reach of one Gremlin. Both HP pools are lifted far above what ten
+    /// swings can do so neither side dies and the cadence runs to the tenth swing; the seeded combat stream keeps the
+    /// rolls (and therefore hit ticks) reproducible.
+    /// </summary>
+    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)>
+        RigAsync(int seed)
+    {
+        var kit = new NetTestKit(AdjacentMap(), "melee-cadence", combatRandom: new Random(seed));
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
+        Assert.True(kit.World.TryGetEntityById(GremlinObjectId, out var mob),
+            $"spawn map 'melee-cadence' has no object {GremlinObjectId}");
+
+        player.MaxHp = 50_000;
+        player.CurHp = 50_000;
+        mob.MaxHp = 50_000;
+        mob.CurHp = 50_000;
+
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        return (kit, session, player, mob, rec);
+    }
+
+    /// <summary>Attack packets the bridge sent, in order, for one attacker.</summary>
+    static List<AttackMsg> AttacksBy(NetBridgeRecorder rec, int attackerObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutAttackState))
+            .Select(args => Assert.IsType<AttackMsg>(args[1]))
+            .Where(attack => attack.AttackerObjectId == attackerObjectId)
+            .ToList();
+
+    /// <summary>One swing (its start ms) and the ms its hit was applied at (null if not applied yet).</summary>
+    readonly record struct Swing(long SwingMs, long? HitMs, byte Flags);
+
+    /// <summary>
+    /// Steps the simulation 200 ms at a time and records the exact start of every swing by <paramref name="attacker"/>
+    /// (<see cref="AttackState.SwingStartUnixMs"/>) and the exact simulation ms each of its hits was applied at (the
+    /// world's applied-hit hook, misses included: Mobius resolves a miss at hit time too), until
+    /// <paramref name="wanted"/> swings have been seen and their hits have landed.
+    /// </summary>
+    static async Task<List<Swing>> CollectSwingsAsync(NetTestKit kit, NetBridgeRecorder rec, ZoneEntity attacker,
+        int wanted, int maxSteps = 400)
+    {
+        var swingStarts = new List<long>();
+        if (AttacksBy(rec, attacker.ObjectId).Count > 0)
+            swingStarts.Add(attacker.Attack.SwingStartUnixMs);
+        long seq = attacker.Attack.SwingSeq;
+        var applied = new Dictionary<long, long>();
+        kit.World.MeleeHitAppliedForTest = (hit, at) =>
+        {
+            if (hit.AttackerId == attacker.ObjectId)
+                applied.Add(hit.SwingUnixMs, at);
+        };
+        try
+        {
+            for (int step = 0; step < maxSteps; step++)
+            {
+                kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
+                await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+                Assert.True(attacker.Attack.SwingSeq - seq <= 1, "two swings by one attacker inside one 200 ms step");
+                if (attacker.Attack.SwingSeq != seq)
+                {
+                    seq = attacker.Attack.SwingSeq;
+                    swingStarts.Add(attacker.Attack.SwingStartUnixMs);
+                }
+                if (swingStarts.Count >= wanted && swingStarts.Take(wanted).All(applied.ContainsKey))
+                    break;
+            }
+        }
+        finally
+        {
+            kit.World.MeleeHitAppliedForTest = null;
+        }
+
+        Assert.True(swingStarts.Count >= wanted,
+            $"saw {swingStarts.Count} swing(s) from object {attacker.ObjectId} in {maxSteps} steps, expected {wanted}");
+        var flags = AttacksBy(rec, attacker.ObjectId).TakeLast(swingStarts.Count).Take(wanted).Select(a => a.Flags).ToList();
+        return swingStarts.Take(wanted)
+            .Select((start, i) => new Swing(start, applied.TryGetValue(start, out long at) ? at : null, flags[i]))
+            .ToList();
+    }
+
+    /// <summary>Every swing exactly <c>atkMs</c> after the previous one, every hit exactly <c>atkMs / 2</c> after its swing.</summary>
+    static void AssertExactCadence(IReadOnlyList<Swing> swings, int atkMs, string who)
+    {
+        Assert.True(swings.Count > 1, $"{who}: need at least two swings, got {swings.Count}");
+        for (int i = 1; i < swings.Count; i++)
+        {
+            long interval = swings[i].SwingMs - swings[i - 1].SwingMs;
+            Assert.True(interval == atkMs, $"{who}: swing {i} came {interval} ms after swing {i - 1}; Mobius atkMs is {atkMs}");
+        }
+        for (int i = 0; i < swings.Count; i++)
+        {
+            Assert.True(swings[i].HitMs.HasValue, $"{who}: swing {i} at {swings[i].SwingMs} never applied its hit");
+            long latency = swings[i].HitMs!.Value - swings[i].SwingMs;
+            Assert.True(latency == atkMs / 2,
+                $"{who}: hit {i} landed {latency} ms after its swing; Mobius hitTime atkMs/2 = {atkMs / 2} ms");
+        }
+        Assert.Contains(swings, s => (s.Flags & ZoneCombat.HitFlagMiss) == 0);
+    }
+
+    /// <summary>Rig with the player's attack speed pinned and swing zero sent by RequestAttack.</summary>
+    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)>
+        OpenFightAsync(int seed)
+    {
+        var rig = await RigAsync(seed);
+        var (kit, session, player, _, rec) = rig;
+        // Fix the speed this test is about: the Human Fighter line is 300 before the DEX bonus and gear, and a
+        // weapon would replace it again, so the test pins the stat instead of depending on the starter kit.
+        player.TestCombatFuncs = [new SkillStatFunc(CombatStat.PAtkSpd, '=', [PlayerAttackSpeed])];
+        Assert.Equal(PlayerAttackSpeed, kit.World.PlayerStats(player).PAtkSpd);
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, GremlinObjectId, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, GremlinObjectId, CancellationToken.None));
+        Assert.Single(AttacksBy(rec, player.ObjectId));
+        return rig;
+    }
+
+    [Fact]
+    public async Task Player_swings_every_atkMs_and_lands_each_hit_at_exactly_half_a_swing()
+    {
+        var (kit, _, player, _, rec) = await OpenFightAsync(seed: 1);
+        Assert.Equal(1_666, PlayerAtkMs);
+
+        var swings = await CollectSwingsAsync(kit, rec, player, wanted: 10);
+        AssertExactCadence(swings, PlayerAtkMs, "player pAtkSpd 300");
+        // Off the tick grid: the sub-tick timers really run between step boundaries.
+        Assert.Contains(swings, s => s.SwingMs % StepMs != 0);
+    }
+
+    [Fact]
+    public async Task Gremlin_swings_every_atkMs_and_lands_each_hit_at_exactly_half_a_swing()
+    {
+        var (kit, _, player, mob, rec) = await OpenFightAsync(seed: 1);
+        Assert.Equal(1_976, GremlinAtkMs);
+        // Only the mob's swings matter from here, so drop the player's auto-attack intention; the hate the opening
+        // swing wrote stays and keeps the Gremlin on the player.
+        player.Intent.AutoAttackTargetId = 0;
+
+        var swings = await CollectSwingsAsync(kit, rec, mob, wanted: 10);
+        Assert.Equal(player.ObjectId, mob.AggroTargetId);
+        AssertExactCadence(swings, GremlinAtkMs, $"Gremlin npc {GremlinNpcId} attackSpeed {GremlinAttackSpeed}");
+    }
+
+    /// <summary>
+    /// The Gremlin's hit is applied at swing + 988 ms to the millisecond: one ms earlier the player's HP is untouched,
+    /// at 988 it drops (Mobius onHitTimer at timeAtk/2), not on the next 200 ms tick (1000 ms before the timer queue).
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Gremlin_hit_lands_at_exactly_half_its_attack_time(int seed)
+    {
+        var (kit, _, player, mob, rec) = await OpenFightAsync(seed);
+        player.Intent.AutoAttackTargetId = 0;
+        long seq = mob.Attack.SwingSeq;
+        for (int step = 0; step < 50 && mob.Attack.SwingSeq == seq; step++)
+        {
+            kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
+            await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        }
+        Assert.NotEqual(seq, mob.Attack.SwingSeq);
+
+        // Several swings in, so the one under test started off the tick grid from the ready-to-act timer.
+        for (int swing = 0; swing < 4; swing++)
+        {
+            long swingAt = mob.Attack.SwingStartUnixMs;
+            Assert.Equal(swingAt + GremlinAtkMs, mob.Attack.SwingEndUnixMs);
+            long? appliedAt = null;
+            int hpAtApply = -1;
+            int hpBefore = player.CurHp;
+            kit.World.MeleeHitAppliedForTest = (hit, at) =>
+            {
+                if (hit.AttackerId == mob.ObjectId)
+                {
+                    appliedAt = at;
+                    hpAtApply = player.CurHp;
+                }
+            };
+            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs / 2 - 1);
+            Assert.Null(appliedAt);
+            Assert.Equal(hpBefore, player.CurHp);
+            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs / 2);
+            Assert.Equal(swingAt + GremlinAtkMs / 2, appliedAt);
+            var flags = AttacksBy(rec, mob.ObjectId).Last().Flags;
+            if ((flags & ZoneCombat.HitFlagMiss) == 0)
+                Assert.True(player.CurHp < hpBefore, $"swing {swing}: hit applied at {appliedAt} but HP stayed {player.CurHp}");
+            kit.World.MeleeHitAppliedForTest = null;
+
+            // Ready to act at exactly swing + atkMs: the next swing starts then, not on the tick after.
+            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs - 1);
+            Assert.Equal(swingAt, mob.Attack.SwingStartUnixMs);
+            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs);
+            Assert.Equal(swingAt + GremlinAtkMs, mob.Attack.SwingStartUnixMs);
+        }
+    }
+
+    /// <summary>
+    /// The exact Mobius CT0 cadence of one running fight: <c>Creature.calculateTimeBetweenAttacks</c> schedules the
+    /// next swing exactly <c>timeAtk</c> ms later and <c>doAttack</c> lands the damage exactly <c>timeAtk / 2</c> ms
+    /// later with no tick quantization — first the player, then the Gremlin.
+    /// </summary>
+    [Fact]
+    public async Task Cadence_matches_mobius_millisecond_deadlines_exactly()
+    {
+        var (kit, _, player, mob, rec) = await OpenFightAsync(seed: 1);
+
+        var playerSwings = await CollectSwingsAsync(kit, rec, player, wanted: 10);
+        AssertExactCadence(playerSwings, PlayerAtkMs, "player");
+
+        player.Intent.AutoAttackTargetId = 0;
+        var mobSwings = await CollectSwingsAsync(kit, rec, mob, wanted: 10);
+        AssertExactCadence(mobSwings, GremlinAtkMs, "Gremlin");
+    }
+}

@@ -120,7 +120,7 @@ public sealed partial class ZoneWorld
             case > LotteryProtocol.PageRules:
                 return ClaimTicket(session, player, value);
             default:
-                return "bad_request";
+                return Refuse(session, "lottery", "page", "bad_request", 0, $"lottery page {value} is not mapped");
         }
 
         var s = board.Settings;
@@ -142,12 +142,14 @@ public sealed partial class ZoneWorld
     {
         if (!board.Settings.Enabled)
         {
-            SelfLine(session, LotteryProtocol.NotSelling, "Lottery tickets are not currently being sold.");
+            Refuse(session, "lottery", "sales", "lottery_disabled", LotteryProtocol.NotSelling,
+                "Lottery tickets are not currently being sold.");
             return true;
         }
         if (!board.Selling(now))
         {
-            SelfLine(session, LotteryProtocol.NoLongerAvailable, "Tickets for the current lottery are no longer available.");
+            Refuse(session, "lottery", "sales", "lottery_closed", LotteryProtocol.NoLongerAvailable,
+                "Tickets for the current lottery are no longer available.");
             return true;
         }
         return false;
@@ -172,14 +174,13 @@ public sealed partial class ZoneWorld
     string? BuyTicket(ZoneSession session, ZoneEntity player, int[] picks, long now)
     {
         if (LotteryBoard.MaskOf(picks) is not { } mask)
-            return "bad_request";
+            return Refuse(session, "lottery", "buy", LotteryProtocol.Picks, 0,
+                $"picked numbers [{string.Join(',', picks)}] are not five distinct values in range");
         var inventory = player.Inventory!;
         long price = Lottery.Settings.TicketPrice;
         if (inventory.CountOf(LotteryProtocol.AdenaItemId) < price)
-        {
-            SelfLine(session, LotteryProtocol.NotEnoughAdena, "You do not have enough adena.");
-            return LotteryProtocol.Adena;
-        }
+            return Refuse(session, "lottery", "buy", "lottery_adena", LotteryProtocol.NotEnoughAdena,
+                "You do not have enough adena.");
 
         LotteryTicket? sold = null;
         string? error = RecordBagChange(
@@ -191,7 +192,8 @@ public sealed partial class ZoneWorld
                 var ticket = Lottery.Sell(mask, now);
                 if (ticket == null)
                 {
-                    SelfLine(session, LotteryProtocol.NoLongerAvailable, "Tickets for the current lottery are no longer available.");
+                    Refuse(session, "lottery", "buy", "lottery_closed", LotteryProtocol.NoLongerAvailable,
+                        "Tickets for the current lottery are no longer available.");
                     return LotteryProtocol.Closed;
                 }
 
@@ -239,10 +241,12 @@ public sealed partial class ZoneWorld
         var inventory = player.Inventory!;
         var item = inventory.Find(objectId);
         if (item == null || item.ItemId != LotteryProtocol.TicketItemId)
-            return LotteryProtocol.NotATicket;
+            return Refuse(session, "lottery", "claim", LotteryProtocol.NotATicket, 0,
+                "That item is not a lottery ticket.");
         var ticket = Lottery.Ticket(item.EnchantLevel);
         if (ticket != null && ticket.Number >= Lottery.Number)
-            return LotteryProtocol.NotATicket;
+            return Refuse(session, "lottery", "claim", LotteryProtocol.NotATicket, 0,
+                $"ticket {item.EnchantLevel} belongs to draw {ticket.Number}, current draw is {Lottery.Number}");
 
         int serial = ticket?.Serial ?? item.EnchantLevel;
         return RecordBagChange(

@@ -105,6 +105,18 @@ namespace Fineage.Net.Contract
             w.WriteInt32(targets.Length);
             foreach (int t in targets)
                 w.WriteInt32(t);
+            // Damage-skill rows ride as a tail (like the Attack hit list): a non-damage launch stays the old frame.
+            var hits = m.Hits ?? Array.Empty<SkillHitNet>();
+            if (hits.Length > 0)
+            {
+                w.WriteInt32(hits.Length);
+                foreach (var hit in hits)
+                {
+                    w.WriteInt32(hit.TargetObjectId);
+                    w.WriteInt32(hit.Damage);
+                    w.WriteByte(hit.Flags);
+                }
+            }
         });
 
         public static MagicSkillLaunchedNetMsg DecodeMagicSkillLaunched(ReadOnlySpan<byte> p)
@@ -118,6 +130,15 @@ namespace Fineage.Net.Contract
             for (int i = 0; i < n; i++)
                 targets[i] = r.ReadInt32();
             m.TargetObjectIds = targets;
+            if (r.Remaining < 4)
+                return m;
+            int h = r.ReadInt32();
+            if (h < 0 || h > 256)
+                throw new InvalidDataException("launched hit count");
+            var hits = new SkillHitNet[h];
+            for (int i = 0; i < h; i++)
+                hits[i] = new SkillHitNet { TargetObjectId = r.ReadInt32(), Damage = r.ReadInt32(), Flags = r.ReadByte() };
+            m.Hits = hits;
             return m;
         }
 

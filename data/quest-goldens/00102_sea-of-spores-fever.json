@@ -1,0 +1,342 @@
+{
+ "questId": 102,
+ "draws": "always",
+ "player": {
+  "race": "ELF",
+  "level": 78,
+  "classId": 18
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 102
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30284,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 102
+   },
+   "page": "30284-07.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30284,
+   "event": "30284-02",
+   "expect": {
+    "items": {
+     "964": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30284-02.htm"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30156,
+   "expect": {
+    "items": {
+     "965": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30156-03.html"
+  },
+  {
+   "kind": "kill",
+   "npcId": 20013,
+   "expect": {
+    "items": {
+     "965": 1,
+     "966": 10
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 3,
+      "vars": {
+       "cond": "3"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "repeat": 10
+  },
+  {
+   "kind": "talk",
+   "npcId": 30156,
+   "expect": {
+    "items": {
+     "1130": 1,
+     "1131": 1,
+     "1132": 1,
+     "1133": 1,
+     "1134": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 4,
+      "vars": {
+       "cond": "4"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30156-05.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30284,
+   "expect": {
+    "items": {
+     "746": 1,
+     "1131": 1,
+     "1132": 1,
+     "1133": 1,
+     "1134": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 5,
+      "vars": {
+       "cond": "5"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30284-04.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30217,
+   "expect": {
+    "items": {
+     "746": 1,
+     "1132": 1,
+     "1133": 1,
+     "1134": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 5,
+      "vars": {
+       "cond": "5"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30217-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30219,
+   "expect": {
+    "items": {
+     "746": 1,
+     "1133": 1,
+     "1134": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 5,
+      "vars": {
+       "cond": "5"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30219-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30221,
+   "expect": {
+    "items": {
+     "746": 1,
+     "1134": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 5,
+      "vars": {
+       "cond": "5"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30221-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30285,
+   "expect": {
+    "items": {
+     "746": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "102": {
+      "state": 1,
+      "cond": 6,
+      "vars": {
+       "cond": "6"
+      }
+     }
+    },
+    "questId": 102
+   },
+   "page": "30285-01.html"
+  },
+  {
+   "kind": "talk",
+   "npcId": 30284,
+   "expect": {
+    "items": {
+     "743": 1,
+     "1060": 100,
+     "1835": 500,
+     "4412": 10,
+     "4413": 10,
+     "4414": 10,
+     "4415": 10,
+     "4416": 10
+    },
+    "adena": 6331,
+    "exp": 30202,
+    "sp": 1339,
+    "rows": {
+     "102": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 102
+   },
+   "page": "30284-06.html"
+  }
+ ],
+ "final": {
+  "items": {
+   "743": 1,
+   "1060": 100,
+   "1835": 500,
+   "4412": 10,
+   "4413": 10,
+   "4414": 10,
+   "4415": 10,
+   "4416": 10
+  },
+  "adena": 6331,
+  "exp": 30202,
+  "sp": 1339,
+  "rows": {
+   "102": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 102
+ },
+ "variant": "elf-fighter",
+ "script": "Q00102_SeaOfSporesFever",
+ "questItems": [
+  746,
+  964,
+  965,
+  966,
+  1130,
+  1131,
+  1132,
+  1133,
+  1134
+ ],
+ "startNpcs": [
+  30284
+ ],
+ "talkNpcs": [
+  30156,
+  30217,
+  30219,
+  30221,
+  30284,
+  30285
+ ],
+ "killNpcs": [
+  20013,
+  20019
+ ],
+ "firstTalkNpcs": [],
+ "slug": "sea-of-spores-fever"
+}

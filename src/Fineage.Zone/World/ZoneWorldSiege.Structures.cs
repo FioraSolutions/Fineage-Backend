@@ -274,7 +274,9 @@ public sealed partial class ZoneWorld
     DoorStatusNetMsg DoorStatusOf(ZoneEntity door)
     {
         var info = door.SiegeNpc!;
-        var castle = info.CastleId > 0 ? _siege.Board.Find(info.CastleId) : null;
+        // Door status is built from the melee region body too (a landed hit refreshes the bar), so read the board
+        // through the read-only view: the board never mutates while a body runs.
+        var castle = info.CastleId > 0 ? _siege.ReadBoard.Find(info.CastleId) : null;
         var hall = info.HallId > 0 ? _chSiege.Board.Find(info.HallId) : null;
         bool attackable = info.CastleId > 0
             ? castle?.InProgress == true && !info.Wall
@@ -319,7 +321,8 @@ public sealed partial class ZoneWorld
         var info = target.SiegeNpc;
         if (info == null)
             return false;
-        var castle = info.CastleId > 0 ? _siege.Board.Find(info.CastleId) : null;
+        // Landed melee/skill hits run in region bodies, so the running-siege check reads the board read-only.
+        var castle = info.CastleId > 0 ? _siege.ReadBoard.Find(info.CastleId) : null;
         var hall = info.HallId > 0 ? _chSiege.Board.Find(info.HallId) : null;
         bool inProgress = info.CastleId > 0 ? castle?.InProgress == true : hall?.InProgress == true;
         int side = attacker.Kind == ZoneEntityKind.Player && info.CastleId > 0

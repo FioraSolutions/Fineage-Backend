@@ -1,0 +1,131 @@
+{
+ "questId": 164,
+ "draws": "always",
+ "player": {
+  "race": "HUMAN",
+  "level": 78,
+  "classId": 0
+ },
+ "start": {
+  "items": {},
+  "adena": 0,
+  "exp": 0,
+  "sp": 0,
+  "rows": {},
+  "questId": 164
+ },
+ "steps": [
+  {
+   "kind": "talk",
+   "npcId": 30149,
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "164": {
+      "state": 0,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 164
+   },
+   "page": "30149-03.htm"
+  },
+  {
+   "kind": "adv_event",
+   "npcId": 30149,
+   "event": "30149-04",
+   "expect": {
+    "items": {},
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "164": {
+      "state": 1,
+      "cond": 1,
+      "vars": {
+       "cond": "1"
+      }
+     }
+    },
+    "questId": 164
+   },
+   "page": "30149-04.htm"
+  },
+  {
+   "kind": "kill",
+   "npcId": 27021,
+   "expect": {
+    "items": {
+     "1044": 1
+    },
+    "adena": 0,
+    "exp": 0,
+    "sp": 0,
+    "rows": {
+     "164": {
+      "state": 1,
+      "cond": 2,
+      "vars": {
+       "cond": "2"
+      }
+     }
+    },
+    "questId": 164
+   }
+  },
+  {
+   "kind": "talk",
+   "npcId": 30149,
+   "expect": {
+    "items": {},
+    "adena": 42130,
+    "exp": 35637,
+    "sp": 1854,
+    "rows": {
+     "164": {
+      "state": 2,
+      "cond": 0,
+      "vars": {}
+     }
+    },
+    "questId": 164
+   },
+   "page": "30149-06.html"
+  }
+ ],
+ "final": {
+  "items": {},
+  "adena": 42130,
+  "exp": 35637,
+  "sp": 1854,
+  "rows": {
+   "164": {
+    "state": 2,
+    "cond": 0,
+    "vars": {}
+   }
+  },
+  "questId": 164
+ },
+ "variant": "human-fighter",
+ "script": "Q00164_BloodFiend",
+ "questItems": [
+  1044
+ ],
+ "startNpcs": [
+  30149
+ ],
+ "talkNpcs": [
+  30149
+ ],
+ "killNpcs": [
+  27021
+ ],
+ "firstTalkNpcs": [],
+ "slug": "blood-fiend"
+}

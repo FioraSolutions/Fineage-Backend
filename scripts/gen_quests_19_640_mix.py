@@ -40,6 +40,11 @@ def take(i, count=1):
     return {"op": "take_item", "itemId": i, "count": count}
 
 
+def cond_at_items(items, c):
+    """Mobius giveItem(..., getRegisteredItemIds()): set cond once the whole registered set is held."""
+    return {"op": "cond_at_items", "items": list(items), "cond": c}
+
+
 def adena(n):
     return {"op": "give_adena", "count": n}
 
@@ -153,8 +158,10 @@ def q3():
     EYE, STONE, BLOOD, SCROLL = 1081, 1082, 1083, 956
     # Race: Dark Elf = 2
     dialogs = [
+        # Mobius Q00003 onTalk (CREATED): non-dark-elf -> 30141-00.htm; dark elf at/over MIN_LEVEL -> 30141-02.htm;
+        # dark elf below MIN_LEVEL -> 30141-01.html.
         d(TALLOTH, "talk", "30141-00.htm", when="absent", races=[0, 1, 3, 4]),
-        d(TALLOTH, "talk", "30141-00.htm", when="absent", races=[2], maxLevel=15),
+        d(TALLOTH, "talk", "30141-01.htm", when="absent", races=[2], maxLevel=15),
         d(TALLOTH, "talk", "30141-02.htm", when="absent", races=[2], minLevel=16),
         d(
             TALLOTH,
@@ -166,29 +173,39 @@ def q3():
             minLevel=16,
             ops=START + [cond(1)],
         ),
+        # Mobius Q00003 onTalk TALLOTH (STARTED): ``if (qs.isCond(1)) htmltext = "30141-04.html"; else { give the
+        # enchant scroll; exitQuest(false, true); htmltext = "30141-06.html"; }``. The reward branch is cond 2 — the
+        # cond ``giveItem`` sets once all three registered items are held — and it has no inventory check of its own.
+        # The port gated the reward on cond 1 and served 30141-03 for every branch.
+        d(TALLOTH, "talk", "30141-04.htm", cond=1),
         d(
             TALLOTH,
             "talk",
-            "30141-03.htm",
-            cond=1,
-            atLeast={EYE: 1, STONE: 1, BLOOD: 1},
+            "30141-06.htm",
+            cond=2,
             ops=[take(EYE), take(STONE), take(BLOOD), give(SCROLL), {"op": "complete"}],
         ),
-        d(TALLOTH, "talk", "30141-03.htm", cond=1),
-        d(TALLOTH, "event", "30141-03.htm", cond=1, event="30141-03"),
+        # The "ask about the materials" bypass on the cond-1 page: Mobius ``case "30141-05.html": break;`` echoes the
+        # page and changes nothing.
+        d(TALLOTH, "event", "30141-05.htm", when="absent", event="30141-05"),
     ]
-    # Unique one-shots (Mobius: give if missing; cond 2 when all three — we finish via atLeast).
+    # Mobius Q00003 giveItem(player, qs, item, getRegisteredItemIds()): one item drops per kill, and the cond moves
+    # to 2 only when the player holds all three registered items. ``cond_at_items`` is that shared rule, so no kill
+    # row sets cond 2 on its own drop (the earlier per-drop ``condAtLimit`` advanced early, at the first item).
     for mob in (20031,):
         dialogs.append(
-            d(mob, "kill", None, cond=1, party=True, raw="", ops=[drop(EYE, 1.0, limit=1)])
+            d(mob, "kill", None, cond=1, party=True, raw="",
+              ops=[drop(EYE, 1.0, limit=1), cond_at_items([EYE, STONE, BLOOD], 2)])
         )
     for mob in (20041, 20046):
         dialogs.append(
-            d(mob, "kill", None, cond=1, party=True, raw="", ops=[drop(STONE, 1.0, limit=1)])
+            d(mob, "kill", None, cond=1, party=True, raw="",
+              ops=[drop(STONE, 1.0, limit=1), cond_at_items([EYE, STONE, BLOOD], 2)])
         )
     for mob in (20048, 20052, 20057):
         dialogs.append(
-            d(mob, "kill", None, cond=1, party=True, raw="", ops=[drop(BLOOD, 1.0, limit=1)])
+            d(mob, "kill", None, cond=1, party=True, raw="",
+              ops=[drop(BLOOD, 1.0, limit=1), cond_at_items([EYE, STONE, BLOOD], 2)])
         )
     return {
         "id": Q,
