@@ -156,10 +156,16 @@ public sealed class AgentObservationProjectionTests
     }
 
     [Fact]
+    [Trait("Category", "perf")]
     public async Task Observing_published_snapshots_does_not_lock_the_tick()
     {
         var recorder = new TickRecorder();
-        var bench = new WorldBench(aoi: new RangeAoi(1_000), simulationObserver: recorder);
+        var bench = new WorldBench(
+            aoi: new RangeAoi(1_000),
+            // A live simulation derives its step interval from this clock; the frozen default makes the
+            // loop wait far longer than the step between ticks, so the windows below cannot fill.
+            clock: () => DateTimeOffset.UtcNow,
+            simulationObserver: recorder);
         var player = await bench.EnterAsync();
         Assert.NotNull(await bench.World.PublishObservationAsync(player.Session, CancellationToken.None));
 
