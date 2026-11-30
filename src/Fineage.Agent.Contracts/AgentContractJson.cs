@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -38,7 +39,76 @@ public static class AgentContractJson
         return JsonSerializer.SerializeToUtf8Bytes(value, Options);
     }
 
-    public static int MeasureUtf8<T>(T value) => SerializeToUtf8(value).Length;
+    /// <summary>
+    /// Byte count of the official encoding without keeping the encoded bytes. Payload-limit checks run
+    /// on every document the projector builds while it searches for the largest page that fits, so
+    /// measuring through a fresh <c>byte[]</c> turned each check into tens of kilobytes of garbage.
+    /// One writer per thread, reset between calls, writing into a sink that only counts.
+    /// </summary>
+    public static int MeasureUtf8<T>(T value)
+    {
+        ArgumentNullException.ThrowIfNull(value);
+        CountingSink sink = t_sink ??= new CountingSink();
+        Utf8JsonWriter writer = t_writer ??= new Utf8JsonWriter(sink);
+        try
+        {
+            JsonSerializer.Serialize(writer, value, Options);
+            return sink.Count;
+        }
+        finally
+        {
+            writer.Reset(sink);
+            sink.Reset();
+        }
+    }
+
+    [ThreadStatic] static CountingSink? t_sink;
+    [ThreadStatic] static Utf8JsonWriter? t_writer;
+
+    /// <summary>An <see cref="IBufferWriter{T}"/> that counts the bytes it is handed and discards them.</summary>
+    sealed class CountingSink : IBufferWriter<byte>
+    {
+        byte[] _scratch = new byte[4096];
+        int _offset;
+
+        public int Count { get; private set; }
+
+        public void Reset()
+        {
+            Count = 0;
+            _offset = 0;
+        }
+
+        public void Advance(int count)
+        {
+            Count += count;
+            _offset += count;
+        }
+
+        public Memory<byte> GetMemory(int sizeHint = 0)
+        {
+            int offset = EnsureOffset(sizeHint);
+            return _scratch.AsMemory(offset);
+        }
+
+        public Span<byte> GetSpan(int sizeHint = 0)
+        {
+            int offset = EnsureOffset(sizeHint);
+            return _scratch.AsSpan(offset);
+        }
+
+        // Hand out only what is still unused in the scratch buffer; when it is full, start over.
+        // The bytes are never read back, so reusing the front of the buffer is safe.
+        int EnsureOffset(int sizeHint)
+        {
+            int needed = sizeHint <= 0 ? 256 : sizeHint;
+            if (needed > _scratch.Length)
+                _scratch = new byte[needed];
+            if (_scratch.Length - _offset < needed)
+                _offset = 0;
+            return _offset;
+        }
+    }
 
     public static T Deserialize<T>(string json)
     {
