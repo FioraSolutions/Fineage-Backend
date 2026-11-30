@@ -73,7 +73,10 @@ public sealed class SimulationPoolStarvationTests
     [Fact]
     public void The_simulation_keeps_its_tick_while_every_pool_thread_is_blocked()
     {
-        var world = new WorldBench().World;
+        // Live clock: the frozen WorldBench default derives the step interval from a constant, so the
+        // loop waits a full step window between ticks and the measured window collects about half the
+        // steps a live clock does, which sits exactly on the threshold below.
+        var world = new WorldBench(clock: () => DateTimeOffset.UtcNow).World;
         using var stop = new CancellationTokenSource();
         world.StartSimulation(stop.Token);
         WaitUntilTicking(world);
