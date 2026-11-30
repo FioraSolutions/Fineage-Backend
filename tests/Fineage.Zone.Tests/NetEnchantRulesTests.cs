@@ -30,6 +30,12 @@ public sealed class NetEnchantRulesTests
     const int CrystalS = 961;
     const int Blade = 6364;
     const int CrystalAdena = 1458;
+    /// <summary>
+    /// A keep-mode scroll that does not exist in <c>items.json</c>: every shipped crystal scroll succeeds, so this case
+    /// needs one it can build. It must stay outside the shipped id space — 9001 is the Shadow Item: Great Sword, and
+    /// <see cref="ItemCatalog"/> rejects a duplicate id.
+    /// </summary>
+    const int TestKeepScroll = 9999;
 
     static StoredItem Bag(int itemId, int count = 1) => new(itemId, count, -1);
 
@@ -160,13 +166,13 @@ public sealed class NetEnchantRulesTests
     {
         // Build a keep scroll explicitly: the shipped 957/961 crystal scrolls never fail.
         var keep = new ItemTemplate(
-            9001, "Test Crystal Scroll", ItemKind.Etc, BodySlot.None, "icon.test",
+            TestKeepScroll, "Test Crystal Scroll", ItemKind.Etc, BodySlot.None, "icon.test",
             Scroll: new EnchantScroll(true, CrystalGrade.D, EnchantFail.Keep, 65535, 0));
         var bench = new Bench(0.99, keep);
         var (session, player) = await bench.EnterAsync("ench", "Alden",
-            new StoredItem(Saber, 1, -1, 3), Bag(9001));
+            new StoredItem(Saber, 1, -1, 3), Bag(TestKeepScroll));
 
-        await OpenScrollAsync(bench, session, player, 9001);
+        await OpenScrollAsync(bench, session, player, TestKeepScroll);
         Assert.Null(await bench.World.TryEnchantConfirmAsync(session, SlotFor(player, Saber), default));
 
         var result = LastResult(bench.Rec);
@@ -177,7 +183,7 @@ public sealed class NetEnchantRulesTests
         var update = Assert.IsType<InventoryUpdateMsg>(
             bench.Rec.Of(nameof(IWorldEventPublisher.FanoutInventoryUpdate)).Last()[1]);
         Assert.DoesNotContain(update.Changes, row => row.ItemId == Saber);
-        Assert.Contains(update.Changes, row => row.Change == InventoryChange.Remove && row.ItemId == 9001);
+        Assert.Contains(update.Changes, row => row.Change == InventoryChange.Remove && row.ItemId == TestKeepScroll);
         Assert.Contains(Lines(bench.Rec), l => l.Id == EnchantProtocol.Kept);
         Assert.Contains(bench.Store.FindById(session.Account, session.ObjectId)!.Items!,
             item => item.ItemId == Saber && item.EnchantLevel == 3);
