@@ -135,7 +135,7 @@ public sealed class NetLotteryTests
         var p = await EnterAsync(rig, adena: 1_999);
         Assert.Null(rig.Bench.World.LotoForTest(p.Session, 0));
         Pick(rig, p, 1, 2, 3, 4);
-        Assert.Equal("bad_request", rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageConfirm));
+        Assert.Equal(LotteryProtocol.Picks, rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageConfirm));
         Pick(rig, p, 5);
         Assert.Equal(LotteryProtocol.Adena, rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageConfirm));
         Assert.Contains(LotteryProtocol.NotEnoughAdena, Lines(rig.Bench, p.ObjectId));

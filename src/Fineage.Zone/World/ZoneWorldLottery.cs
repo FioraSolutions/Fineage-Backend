@@ -174,7 +174,7 @@ public sealed partial class ZoneWorld
     string? BuyTicket(ZoneSession session, ZoneEntity player, int[] picks, long now)
     {
         if (LotteryBoard.MaskOf(picks) is not { } mask)
-            return Refuse(session, "lottery", "buy", "lottery_picks", 0,
+            return Refuse(session, "lottery", "buy", LotteryProtocol.Picks, 0,
                 $"picked numbers [{string.Join(',', picks)}] are not five distinct values in range");
         var inventory = player.Inventory!;
         long price = Lottery.Settings.TicketPrice;

@@ -285,8 +285,11 @@ public sealed class NetManorTests
         var lord = await LordAsync(bench, 1_000_000);
         var stranger = await bench.EnterAsync("str", "Stranger", level: 40, x: Gx, y: Gy, z: Gz, clearRecorder: false);
 
-        Assert.Equal(SiegeProtocol.Rights, await Lord(bench, stranger, ManorCommandKind.SetSeeds,
+        // The manor rules own this refusal, so the code is ManorProtocol.Rights (siege_rights belongs to the castle
+        // commands). The player also sees the "not authorized" line, not just the code.
+        Assert.Equal(ManorProtocol.Rights, await Lord(bench, stranger, ManorCommandKind.SetSeeds,
             new ManorRowNet { ItemId = DarkCodaSeed, Count = 10, Price = 10 }));
+        Assert.Contains(Lines(bench, stranger.ObjectId), l => l.Id == SiegeProtocol.NotAuthorized);
 
         // Over the limit (8100) and under 60% of the price (3) are dropped; the valid row stays.
         Assert.Null(await Lord(bench, lord, ManorCommandKind.SetSeeds,

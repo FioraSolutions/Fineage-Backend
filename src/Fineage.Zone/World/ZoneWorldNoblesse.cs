@@ -96,12 +96,12 @@ public sealed partial class ZoneWorld
     string? RequestNoblessBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc)
     {
         if (!IsVillageMaster(npc))
-            return Refuse(session, "noblesse", "certify", "noblesse_wrong_npc", 0, "not a village master");
+            return Refuse(session, "noblesse", "certify", NoblesseProtocol.WrongNpc, 0, "not a village master");
         if (player.Noble)
         {
             SendHtml(session, player, npc,
                 "<html><body>%npcname%:<br>You are already a Noblesse.</body></html>");
-            return RefusePage(session, "noblesse", "certify", "noblesse_already", "already noble");
+            return RefusePage(session, "noblesse", "certify", NoblesseProtocol.Already, "already noble");
         }
 
         var gate = player.Quests.Find(NoblesseGrant.GateQuestId);
@@ -109,28 +109,28 @@ public sealed partial class ZoneWorld
         {
             SendHtml(session, player, npc,
                 "<html><body>%npcname%:<br>Complete the Noblesse gate quest before I can certify you.</body></html>");
-            return RefusePage(session, "noblesse", "certify", "noblesse_gate", "gate quest incomplete");
+            return RefusePage(session, "noblesse", "certify", NoblesseProtocol.Gate, "gate quest incomplete");
         }
 
         if (!player.SubClassActive || player.Level < SubclassMinLevel)
         {
             SendHtml(session, player, npc,
                 "<html><body>%npcname%:<br>Only a subclass at level 75 or above may become Noblesse.</body></html>");
-            return RefusePage(session, "noblesse", "certify", "noblesse_subclass", "subclass level below 75");
+            return RefusePage(session, "noblesse", "certify", NoblesseProtocol.Subclass, "subclass level below 75");
         }
 
         var quest = _game.Quests.Require(NoblesseGrant.GateQuestId);
         if (!NoblesseGrant.TryReadVillageMasterCosts(quest, out var costs))
-            return Refuse(session, "noblesse", "certify", "noblesse_costs_missing", 0,
+            return Refuse(session, "noblesse", "certify", NoblesseProtocol.CostsMissing, 0,
                 $"quest {NoblesseGrant.GateQuestId} declares no village-master costs");
 
         var inventory = player.Inventory!;
         if (player.Sp < costs.Sp)
-            return Refuse(session, "noblesse", "certify", "noblesse_sp", 278,
+            return Refuse(session, "noblesse", "certify", NoblesseProtocol.Sp, 278,
                 "You do not have enough SP to learn this skill.");
 
         if (inventory.CountOf(ShopTrade.AdenaItemId) < costs.Adena)
-            return Refuse(session, "noblesse", "certify", "noblesse_adena", IncorrectItemCountMessageId,
+            return Refuse(session, "noblesse", "certify", NoblesseProtocol.Adena, IncorrectItemCountMessageId,
                 "Incorrect item count.");
         if (!RecordBagChange(
                 player,
