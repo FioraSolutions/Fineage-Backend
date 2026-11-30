@@ -34,4 +34,6 @@ public static class LotteryProtocol
     public const string Closed = "lottery_closed";
     public const string Adena = "lottery_adena";
     public const string NotATicket = "lottery_ticket";
+    /// <summary>The confirm step was sent without five distinct numbers in 1..20 (Mobius only sells a full pick).</summary>
+    public const string Picks = "lottery_picks";
 }

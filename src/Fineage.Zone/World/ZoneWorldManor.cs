@@ -586,16 +586,23 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    /// <summary>Mobius RequestSetSeed / RequestSetCrop rights: the owner clan, CASTLE_MANOR (leader always), near the chamberlain.</summary>
+    /// <summary>
+    /// Mobius RequestSetSeed / RequestSetCrop rights: the owner clan, CASTLE_MANOR (leader always), near the chamberlain.
+    /// Mobius refuses with <c>ActionFailed</c> only; Fineage also tells the player which right was missing, so the
+    /// refusal goes through <see cref="Refuse"/> with <see cref="SiegeProtocol.NotAuthorized"/> rather than
+    /// <see cref="RefusePage"/>, which would record the code without sending anything.
+    /// </summary>
     string? LordRights(ZoneSession session, ZoneEntity player, int castleId)
     {
         var clan = ClanOf(player.ObjectId);
         var castle = _siege.Board.Find(castleId);
         if (clan == null || castle == null || castle.OwnerClanId != clan.Id ||
             (clan.LeaderId != player.ObjectId && !HasPriv(clan, player.ObjectId, PledgeProtocol.PrivCastleManor)))
-            return RefusePage(session, "manor", "lord", ManorProtocol.Rights, "not the castle owner clan");
+            return Refuse(session, "manor", "lord", ManorProtocol.Rights, SiegeProtocol.NotAuthorized,
+                "You are not authorized to do that.");
         if (!NearChamberlain(player, castleId))
-            return RefusePage(session, "manor", "lord", ManorProtocol.Manager, "not near the chamberlain");
+            return Refuse(session, "manor", "lord", ManorProtocol.Manager, SiegeProtocol.NotAuthorized,
+                "You are not authorized to do that.");
         return null;
     }
 

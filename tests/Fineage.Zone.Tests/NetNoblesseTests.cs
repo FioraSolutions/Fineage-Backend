@@ -139,7 +139,7 @@ public sealed class NetNoblesseTests
         var bench = new WorldBench();
         var p = await bench.EnterAsync(classId: 2, level: 76);
         var master = bench.World.SpawnFolkForTests(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
-        Assert.Null(await p.BypassAsync(master.ObjectId, "RequestNobless"));
+        Assert.Equal(NoblesseProtocol.Gate, await p.BypassAsync(master.ObjectId, "RequestNobless"));
         Assert.Contains("gate quest", LastHtml(bench), StringComparison.OrdinalIgnoreCase);
         Assert.False(p.Player.Noble);
     }
