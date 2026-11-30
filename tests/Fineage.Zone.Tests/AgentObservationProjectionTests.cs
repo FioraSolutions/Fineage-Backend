@@ -220,6 +220,9 @@ public sealed class AgentObservationProjectionTests
             aoi: new RangeAoi(2_000),
             spawns: Cluster("observe", 80),
             mapId: "observe",
+            // A live simulation derives its step interval from this clock; the frozen default makes the
+            // loop wait far longer than 200 ms between ticks and the 12 s window collects too few ticks.
+            clock: () => DateTimeOffset.UtcNow,
             simulationObserver: recorder);
         var player = await bench.EnterAsync();
         Assert.NotNull(await bench.World.PublishObservationAsync(player.Session, CancellationToken.None));

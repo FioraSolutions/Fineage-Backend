@@ -173,7 +173,13 @@ public sealed class AgentCommandAdapterTests
     public async Task Debug_tick_p99_with_many_ai_driven_characters()
     {
         var recorder = new TickRecorder();
-        var bench = new WorldBench(aoi: new Fineage.Zone.Interest.RangeAoi(1_000), simulationObserver: recorder);
+        // A live simulation needs a live clock: with WorldBench's frozen default the step interval is
+        // derived from a constant, so the loop waits ceiling-long between ticks and the run collects
+        // fewer ticks than the wall time allows (see AgentCommandAdapterTests for the same trap).
+        var bench = new WorldBench(
+            aoi: new Fineage.Zone.Interest.RangeAoi(1_000),
+            clock: () => DateTimeOffset.UtcNow,
+            simulationObserver: recorder);
         const int n = 8;
         var players = new List<BenchPlayer>();
         var agents = new List<(VerifiedAgentIdentity Identity, CharacterId Character, AgentCommandAdapter Adapter, BenchPlayer Player)>();
