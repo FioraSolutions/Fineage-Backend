@@ -1,0 +1,47 @@
+name: workflow-lint
+
+# A workflow file that cannot be parsed creates no jobs at all: GitHub records a run with the file path as its
+# name and marks it failed, so nothing inside the file ever reports the mistake. load-test-endurance shipped with
+# `${{ fromJSON(inputs.hours) * 3600 }}` (Actions expressions have no arithmetic operators) and failed 50 runs
+# that way before anyone noticed. Lint every workflow on the way in.
+on:
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - '.github/workflows/**'
+  push:
+    branches: [main, dev]
+    paths:
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  workflow-lint:
+    name: workflow-lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install actionlint
+        env:
+          # Pin the checker so a release cannot change what passes under the merge gate.
+          ACTIONLINT_VERSION: 1.7.7
+        run: |
+          curl -sSLo /tmp/actionlint.tar.gz \
+            "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
+          tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
+          install -m 0755 /tmp/actionlint /usr/local/bin/actionlint
+          actionlint --version
+
+      - name: Lint every workflow
+        run: |
+          actionlint -color .github/workflows/*.yml
