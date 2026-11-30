@@ -172,6 +172,18 @@ public sealed class AgentObservationProjectionTests
             await WaitForTicksAsync(recorder, 12, TimeSpan.FromSeconds(8));
             double baselineP99 = recorder.WindowP99();
 
+            // Control: the same thread count burning the same amount of CPU with no world access at all.
+            // Thirty-two tight loops contend for the core the step needs, so on a small runner the tick
+            // slows down whether or not the loops touch the world. Measuring the observe window against
+            // this control is what separates "snapshot reads block the tick" from "the box is oversubscribed".
+            recorder.BeginWindow();
+            using var stopControl = new CancellationTokenSource();
+            Task[] control = StartCpuOnlyWorkers(observers: 32, stopControl.Token);
+            await WaitForTicksAsync(recorder, 12, TimeSpan.FromSeconds(8));
+            await stopControl.CancelAsync();
+            await Task.WhenAll(control);
+            double controlP99 = recorder.WindowP99();
+
             recorder.BeginWindow();
             using var stop = new CancellationTokenSource();
             Task[] workers = StartObservers(bench.World, player.Session.ObjectId, observers: 32, stop.Token);
@@ -180,12 +192,17 @@ public sealed class AgentObservationProjectionTests
             await Task.WhenAll(workers);
             double observeP99 = recorder.WindowP99();
 
-            _output.WriteLine($"tick lock (Release/CI window): baseline p99={baselineP99:F2} ms, observe p99={observeP99:F2} ms");
-            NoteMetrics($"tick-lock baseline_p99_ms={baselineP99:F2} observe_p99_ms={observeP99:F2}");
+            _output.WriteLine(
+                $"tick lock (Release/CI window): baseline p99={baselineP99:F2} ms, " +
+                $"cpu-control p99={controlP99:F2} ms, observe p99={observeP99:F2} ms");
+            NoteMetrics($"tick-lock baseline_p99_ms={baselineP99:F2} control_p99_ms={controlP99:F2} observe_p99_ms={observeP99:F2}");
             Assert.True(baselineP99 < 200, $"baseline tick p99 {baselineP99:F2} ms exceeded the 200 ms step budget");
             Assert.True(observeP99 < 200, $"observe tick p99 {observeP99:F2} ms exceeded the 200 ms step budget");
-            // Off-thread snapshot reads must not stall the tick; allow a small measurement jitter.
-            Assert.True(observeP99 < baselineP99 + 20, $"observe p99 {observeP99:F2} ms vs baseline {baselineP99:F2} ms");
+            // Off-thread snapshot reads must not stall the tick beyond what plain CPU contention with the
+            // same number of threads already costs it. Comparing against the idle baseline alone measured
+            // the runner's core count, not the projection.
+            Assert.True(observeP99 < controlP99 + 20,
+                $"observe p99 {observeP99:F2} ms vs cpu-control {controlP99:F2} ms (idle baseline {baselineP99:F2} ms)");
         }
         finally
         {
@@ -247,6 +264,24 @@ public sealed class AgentObservationProjectionTests
                         continue;
                     AgentObservationProjector.Project(snapshot, character, correlation);
                 }
+            }, CancellationToken.None);
+        }
+
+        return tasks;
+    }
+
+    static Task[] StartCpuOnlyWorkers(int observers, CancellationToken stop)
+    {
+        var tasks = new Task[observers];
+        for (int i = 0; i < observers; i++)
+        {
+            tasks[i] = Task.Run(() =>
+            {
+                long acc = 0;
+                while (!stop.IsCancellationRequested)
+                    for (int k = 0; k < 10_000; k++)
+                        acc += k * 31;
+                GC.KeepAlive(acc);
             }, CancellationToken.None);
         }
 
