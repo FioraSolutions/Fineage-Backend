@@ -176,12 +176,14 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Mobius ValidatePosition drift tolerance (L2 units, 1 Unity m ≈ 52.5u). Base XY allowance ≈ 2.9m;
     /// while moving we add speed × <see cref="ValidateLagSeconds"/> so heartbeat/RTT lag isn't punished.
+    /// Lag window matches the client <c>PlayerPositionSender.Interval</c> (1.2s): a shorter window
+    /// systematically rubber-banded long runs even when client and server speeds matched.
     /// </summary>
     internal const int ValidateMaxXyDrift = 150;
     internal const int ValidateMaxZDrift = 256;
     /// <summary>With real geo the server Z is ground truth, so a client below/above it by &gt; ~2.4m is corrected (temple-floor fall).</summary>
     internal const int ValidateMaxZDriftGeo = 128;
-    internal const double ValidateLagSeconds = 0.5;
+    internal const double ValidateLagSeconds = 1.2;
 
     /// <summary>
     /// Net ValidatePosition: compare client-reported XYZ with the authoritative timed-move position.

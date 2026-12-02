@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Game.Skills;
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 
 namespace Fineage.Zone.World;
@@ -46,6 +47,45 @@ public sealed partial class ZoneWorld
 
     internal void ConsumeSkillMp(ZoneEntity player, SkillDefinition template, int rawMp) =>
         player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, template, rawMp));
+
+    /// <summary>
+    /// Mobius <c>Creature.reduceHp(value, this, awake, dot=false, isHPConsumption=true)</c>: the flat <c>hpConsume</c>
+    /// comes off the caster with the normal HP floor. <c>checkDoCastConditions</c> has already required
+    /// <c>CurHp &gt; hpConsume</c>, so a paid cast lands on at least 1 HP and never kills.
+    /// Body To Mind 1157, Sacrifice 69, Touch of Life 341, Zealot 420, Shade Sacrifice 4707 all pay here.
+    /// </summary>
+    internal bool ConsumeSkillHp(ZoneEntity player, int hpConsume)
+    {
+        if (hpConsume <= 0)
+            return false;
+        // Mobius reduceHp(..., isHPConsumption=true): a cost paid by the caster, not incoming damage —
+        // no CP, no shield, no death, so it must not run through the target-damage path.
+        player.CurHp = Math.Max(0, player.CurHp - hpConsume); // hp-write: skill HP cost (Mobius reduceHp isHPConsumption)
+        return true;
+    }
+
+    /// <summary>
+    /// The one price of a cast: MP (scaled by the skill's MP-rate stats) plus the flat <c>hpConsume</c>, then the
+    /// caster's own bars are pushed to the client with both attributes that moved. Every cast path calls this
+    /// instead of <see cref="ConsumeSkillMp"/> so an HP-priced skill cannot lose its HP half.
+    /// </summary>
+    /// <returns>The status update to hand to <see cref="FanoutSkill"/>, or null when nothing was paid.</returns>
+    internal StatusUpdateMsg? PaySkillCost(ZoneEntity player, SkillDefinition template, SkillLevelData levelData)
+    {
+        ConsumeSkillMp(player, template, levelData.MpConsume);
+        // Body To Mind is the whole reason this sits next to the MP price: Mobius useMagic takes the flat hpConsume
+        // off the caster in the same launch step as the MP, so the client must be told both bars in one packet.
+        bool hpPaid = ConsumeSkillHp(player, levelData.HpConsume);
+        return hpPaid ? CasterVitalsStatus(player) : CasterMpStatus(player);
+    }
+
+    /// <summary>The caster's two bars after a cast that moved HP and MP (MP alone has <see cref="CasterMpStatus"/>).</summary>
+    internal static StatusUpdateMsg CasterVitalsStatus(ZoneEntity player) => new()
+    {
+        ObjectId = player.ObjectId,
+        AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp, InterludeStatus.CurMp, InterludeStatus.MaxMp],
+        Values = [player.CurHp, player.MaxHp, player.CurMp, player.MaxMp]
+    };
 
     /// <summary>Zero the shield rate when the attacker is outside the Mobius shield cone.</summary>
     internal double ShieldRateInArc(ZoneEntity defender, ZoneEntity attacker, double rate, int shieldDefAngleBonus)

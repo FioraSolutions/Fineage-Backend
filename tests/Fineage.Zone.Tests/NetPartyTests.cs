@@ -76,6 +76,27 @@ public sealed class NetPartyTests
     }
 
     [Fact]
+    public async Task A_member_who_leaves_a_party_of_three_is_told_they_are_out()
+    {
+        var (kit, rec) = World();
+        var (leader, _) = await Joined(kit);
+        var (third, thirdEntity) = await kit.EnterAsync();
+        Assert.Null(await kit.World.TryPartyInviteAsync(leader, thirdEntity.ObjectId, 0, default));
+        Assert.Null(await kit.World.TryPartyAnswerAsync(third, leader.ObjectId, 1, default));
+
+        rec.Calls.Clear();
+        Assert.Null(await kit.World.TryPartyLeaveAsync(third, default));
+
+        // Mobius Party.leave sends the leaver PartySmallWindowDeleteAll + PartySmallWindowDelete: an empty
+        // roster addressed to them. Fanning only the shrunk roster reached the two remaining members and
+        // left the leaver's window open, so every further Leave was rejected with "party".
+        Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutPartyMemberList)),
+            call => ((IReadOnlyList<int>)call[0]).Count == 1
+                    && ((IReadOnlyList<int>)call[0])[0] == third.ObjectId
+                    && ((Fineage.Protocol.PartyMemberListMsg)call[1]).Members.Length == 0);
+    }
+
+    [Fact]
     public async Task The_last_member_leaving_gets_an_empty_list_that_closes_the_window()
     {
         var (kit, rec) = World();

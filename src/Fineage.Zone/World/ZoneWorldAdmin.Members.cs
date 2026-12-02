@@ -1,5 +1,7 @@
+using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Shops;
+using Fineage.Game.Skills;
 using Fineage.Protocol;
 using Fineage.Zone.NpcHtml;
 
@@ -47,6 +49,11 @@ public sealed partial class ZoneWorld
         };
     }
 
+    /// <summary>
+    /// Mobius <c>AdminLevel.admin_set_level</c>: set exp for the target level, then refresh. Fineage GM variant also
+    /// grants every class/NPC-tree skill for that level (Mobius does this only when <c>AUTO_LEARN_SKILLS</c> is on via
+    /// <c>addLevel</c> → <c>rewardSkills</c>). Ordinary trainer SP-learn and normal level-up are unchanged.
+    /// </summary>
     string? AdminSetLevel(ZoneSession session, ZoneEntity player, int level)
     {
         var table = _game.Classes?.Experience;
@@ -62,51 +69,41 @@ public sealed partial class ZoneWorld
         int previous = player.Level;
         player.Level = level;
         player.Exp = table.ExpToBeLevel(level);
-        if (_game.Classes != null && _game.Classes.TryGet(player.ClassId, out var template) && template != null)
-        {
-            player.MaxHp = template.ModifiedHp(level);
-            player.MaxMp = template.ModifiedMp(level);
-            player.CurHp = player.MaxHp;
-            player.CurMp = player.MaxMp;
-        }
 
+        // Mobius rewardSkills(): delevel the rows the new level no longer reaches (checkPlayerSkills / Expertise
+        // exempt), then prune whatever else the class tree does not own, so only this level's book survives.
+        if (level < previous)
+            DecreaseSkillsOnDelevel(player);
+        AdminPruneOtherProfessionSkills(session, player);
+
+        AdminGrantAllAvailableClassSkills(session, player);
+        // Mobius admin_set_level ends with setCurrentHpMp/Cp to maxima after the level change.
+        RefreshPlayerDerivedState(player, fillHpMp: true);
         if (level > previous)
-            ApplyLevelUp(session, player);
-        else
         {
-            if (level < previous)
-            {
-                DecreaseSkillsOnDelevel(player);
-                RefreshKnownSkills(player);
-                RefreshGradePenalty(player);
-                RefreshWeightPenalty(player);
-            }
-
-            SelfUserInfo(player);
+            FanoutSocial(player, SocialLevelUp);
             if (NetBridge != null)
             {
-                NetBridge.FanoutSkillList(
-                    [player.ObjectId],
-                    Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
+                NetBridge.FanoutSystemMessage([player.ObjectId], new SystemMessageMsg
+                {
+                    Id = LevelUpMessageId,
+                    Text = "Your level has increased!",
+                    Params = []
+                });
             }
         }
 
-        _persist.SaveProgress(
-            session.Account,
-            session.ObjectId,
-            player.Level,
-            player.Exp,
-            player.Sp,
-            player.MaxHp,
-            player.CurHp,
-            player.MaxMp,
-            player.CurMp,
-            player.MaxCp,
-            player.CurCp);
+        FanoutPlayerDerivedState(player);
+        SaveQuestProgress(session, player);
         ZoneLog.Info($"admin setlevel object={player.ObjectId} {previous}->{player.Level}");
         return null;
     }
 
+    /// <summary>
+    /// Mobius <c>AdminEditChar.admin_setclass</c> → <c>Player.setClassId</c> → <c>rewardSkills()</c> +
+    /// <c>broadcastUserInfo()</c>. Combat attrs stay formula-driven; we rebuild cached maxima/speeds/penalties after
+    /// the GM skill dump.
+    /// </summary>
     string? AdminSetClass(ZoneSession session, ZoneEntity player, int classId)
     {
         if (!PlayerClasses.TryGet(classId, out var template) || template == null)
@@ -115,34 +112,114 @@ public sealed partial class ZoneWorld
         int previous = player.ClassId;
         player.ClassId = classId;
         session.ChangeClass(classId);
-        player.BaseRunSpeed = template.RunSpeed;
-        player.BaseWalkSpeed = template.WalkSpeed;
-        player.Dex = template.Dex;
-        player.MaxHp = template.ModifiedHp(player.Level);
-        player.MaxMp = template.ModifiedMp(player.Level);
-        player.CurHp = Math.Min(player.CurHp, player.MaxHp);
-        player.CurMp = Math.Min(player.CurMp, player.MaxMp);
-        RefreshKnownSkills(player);
-        FanoutNetMoveType(player);
-        FanoutMoveType(player);
-        NetBridge?.FanoutSkillList(
-            [player.ObjectId],
-            Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
-        SelfUserInfo(player);
-
-        List<int>? netPeers = null;
-        foreach (int id in player.Knownlist)
-        {
-            if (_byId.TryGetValue(id, out var other) && other.Session != null)
-                (netPeers ??= []).Add(id);
-        }
-
-        if (netPeers != null)
-            NetBridge?.FanoutCharInfo(netPeers, player.ObjectId);
+        // Mobius setClassId: the new tree is rewarded and the old profession's rows must not linger in the book.
+        AdminPruneOtherProfessionSkills(session, player);
+        AdminGrantAllAvailableClassSkills(session, player);
+        RefreshPlayerDerivedState(player, fillHpMp: false);
+        FanoutPlayerDerivedState(player);
 
         _persist.SaveClass(session.Account, session.ObjectId, classId);
+        SaveQuestProgress(session, player);
         ZoneLog.Info($"admin setclass object={player.ObjectId} {previous}->{classId}");
         return null;
+    }
+
+    /// <summary>
+    /// GM-only: persist every class-tree skill available at the current class/level (autoGet + LearnedByNpc)
+    /// into <see cref="ZoneEntity.LearnedSkills"/>, then rebuild the live book. Does not change
+    /// <c>FINEAGE_TRAINER_SP_LEARN</c> / ordinary level-up AutoLearn.
+    /// </summary>
+    void AdminGrantAllAvailableClassSkills(ZoneSession session, ZoneEntity player)
+    {
+        var rows = PlayerSkillBook.AutoSkills(
+            _game.SkillTrees,
+            _game.Skills,
+            player.ClassId,
+            player.Level,
+            _game.Classes,
+            includeNpcSkills: true);
+        bool changed = false;
+        foreach (var row in rows)
+        {
+            if (!player.LearnedSkills.TryGetValue(row.SkillId, out int have) || have < row.Level)
+            {
+                player.LearnedSkills[row.SkillId] = row.Level;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            _persist.ReplaceLearnedSkills(
+                session.Account,
+                session.ObjectId,
+                player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
+        }
+    }
+
+    /// <summary>
+    /// Drop every learned row that belongs to another profession's skill tree (Mobius <c>setClassId</c> /
+    /// <c>admin_set_level</c> semantics after a class or level change).
+    /// <para>
+    /// Fineage persists learned rows per character (<see cref="ZoneEntity.LearnedSkills"/>) and never pruned them, so
+    /// <c>//setlevel</c> and <c>//setclass</c> left the previous profession's actives and passives in the book: a
+    /// Necromancer kept Body To Mind after being turned into a Knight.
+    /// </para>
+    /// <para>
+    /// The test is "this skill id exists in some class skill tree, but none of them is in the character's own class
+    /// chain". Rows that no class tree owns — fishing, cursed-weapon, quest and noble skills — are not profession
+    /// rows and stay. Rows of the current chain that are above the character level are handled by
+    /// <see cref="DecreaseSkillsOnDelevel"/> with Mobius' own nine-level slack.
+    /// </para>
+    /// </summary>
+    /// <returns>The skill ids that left the book.</returns>
+    List<int> AdminPruneOtherProfessionSkills(ZoneSession session, ZoneEntity player)
+    {
+        var removed = new List<int>();
+        if (player.LearnedSkills.Count == 0)
+            return removed;
+
+        IReadOnlyList<int> chain = _game.Classes != null && _game.Classes.TryGet(player.ClassId, out _)
+            ? _game.Classes.ParentChain(player.ClassId)
+            : [player.ClassId];
+
+        var ownTree = new HashSet<int>();
+        foreach (int chainClassId in chain)
+        {
+            if (_game.SkillTrees.FindClass(chainClassId) is { } tree)
+            {
+                foreach (var entry in tree.Skills)
+                    ownTree.Add(entry.SkillId);
+            }
+        }
+
+        // Every skill any class can learn: only a row in this set can be "another profession's" row.
+        var anyClassTree = new HashSet<int>();
+        foreach (var tree in _game.SkillTrees.Trees)
+        {
+            foreach (var entry in tree.Skills)
+                anyClassTree.Add(entry.SkillId);
+        }
+
+        foreach (var (skillId, _) in player.LearnedSkills.ToList())
+        {
+            if (ownTree.Contains(skillId) || !anyClassTree.Contains(skillId))
+                continue;
+            player.LearnedSkills.Remove(skillId);
+            removed.Add(skillId);
+        }
+
+        if (removed.Count == 0)
+            return removed;
+
+        _persist.ReplaceLearnedSkills(
+            session.Account,
+            session.ObjectId,
+            player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
+        ZoneLog.Info(
+            $"admin skill prune object={player.ObjectId} class={player.ClassId} level={player.Level}: " +
+            $"removed {removed.Count} other-profession rows [{string.Join(',', removed.Order())}]");
+        return removed;
     }
 
     static string ArgsAfter(string command, string verb)

@@ -19,6 +19,9 @@ public sealed partial class ZoneWorld
         int mpLaunch = SkillMpCost(player, template, combat.MpAt(level));
         if (player.CurMp < mpInitial + mpLaunch)
             return SkillProtocol.Mp;
+        // Mobius checkDoCastConditions: NOT_ENOUGH_HP (23) instead of a self-kill from the skill's own price.
+        if (player.CurHp <= levelData.HpConsume)
+            return SkillProtocol.Hp;
 
         var ps = PlayerStats(player);
         int hitTime = ZoneCombat.SkillTimeMs(combat.HitTimeMs, combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
@@ -26,6 +29,9 @@ public sealed partial class ZoneWorld
         int reuse = SkillReuseMsFor(player, combat.Magic, combat.ReuseDelayMs);
 
         player.CurMp = Math.Max(0, player.CurMp - mpInitial);
+        // Mobius useMagic: hpConsume is paid at launch, next to mpConsume (Sonic Rage 345, Punch of Doom 81 …).
+        // The gate above already guaranteed CurHp > hpConsume, so the caster never dies from their own skill.
+        bool hpPaid = ConsumeSkillHp(player, levelData.HpConsume);
         if (reuse > 0)
             player.SkillReuseUntilMs[skillId] = now + reuse;
 
@@ -39,7 +45,8 @@ public sealed partial class ZoneWorld
             ReuseDelayMs = reuse
         };
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, target, cast, targetStatus: null,
+            hpPaid ? CasterVitalsStatus(player) : CasterMpStatus(player));
 
         // Mobius onMagicFinalizer: attack/stance only for isBad() (negative effectPoint, non-SELF target type).
         EnterCombatStanceOnCast(player, template, level, now);

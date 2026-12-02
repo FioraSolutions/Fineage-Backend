@@ -1572,49 +1572,56 @@
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 40
+          "magicLevel": 40,
+          "hpConsume": 25
         },
         {
           "level": 2,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 43
+          "magicLevel": 43,
+          "hpConsume": 25
         },
         {
           "level": 3,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 49
+          "magicLevel": 49,
+          "hpConsume": 25
         },
         {
           "level": 4,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 55
+          "magicLevel": 55,
+          "hpConsume": 25
         },
         {
           "level": 5,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 60
+          "magicLevel": 60,
+          "hpConsume": 25
         },
         {
           "level": 6,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 66
+          "magicLevel": 66,
+          "hpConsume": 25
         },
         {
           "level": 7,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "hpConsume": 25
         }
       ],
       "effectPoint": [
@@ -7342,49 +7349,56 @@
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 24
+          "magicLevel": 24,
+          "hpConsume": 20
         },
         {
           "level": 2,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 32
+          "magicLevel": 32,
+          "hpConsume": 20
         },
         {
           "level": 3,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 40
+          "magicLevel": 40,
+          "hpConsume": 20
         },
         {
           "level": 4,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 52
+          "magicLevel": 52,
+          "hpConsume": 20
         },
         {
           "level": 5,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 60
+          "magicLevel": 60,
+          "hpConsume": 20
         },
         {
           "level": 6,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 66
+          "magicLevel": 66,
+          "hpConsume": 20
         },
         {
           "level": 7,
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 72
+          "magicLevel": 72,
+          "hpConsume": 20
         }
       ],
       "effectPoint": [
@@ -8877,175 +8891,200 @@
           "mpConsume": 0,
           "power": 741,
           "abnormalLevel": 1,
-          "magicLevel": 50
+          "magicLevel": 50,
+          "hpConsume": 988
         },
         {
           "level": 2,
           "mpConsume": 0,
           "power": 762,
           "abnormalLevel": 1,
-          "magicLevel": 51
+          "magicLevel": 51,
+          "hpConsume": 1015
         },
         {
           "level": 3,
           "mpConsume": 0,
           "power": 782,
           "abnormalLevel": 1,
-          "magicLevel": 52
+          "magicLevel": 52,
+          "hpConsume": 1042
         },
         {
           "level": 4,
           "mpConsume": 0,
           "power": 802,
           "abnormalLevel": 1,
-          "magicLevel": 53
+          "magicLevel": 53,
+          "hpConsume": 1069
         },
         {
           "level": 5,
           "mpConsume": 0,
           "power": 822,
           "abnormalLevel": 1,
-          "magicLevel": 54
+          "magicLevel": 54,
+          "hpConsume": 1096
         },
         {
           "level": 6,
           "mpConsume": 0,
           "power": 843,
           "abnormalLevel": 1,
-          "magicLevel": 55
+          "magicLevel": 55,
+          "hpConsume": 1123
         },
         {
           "level": 7,
           "mpConsume": 0,
           "power": 863,
           "abnormalLevel": 1,
-          "magicLevel": 56
+          "magicLevel": 56,
+          "hpConsume": 1150
         },
         {
           "level": 8,
           "mpConsume": 0,
           "power": 882,
           "abnormalLevel": 1,
-          "magicLevel": 57
+          "magicLevel": 57,
+          "hpConsume": 1176
         },
         {
           "level": 9,
           "mpConsume": 0,
           "power": 902,
           "abnormalLevel": 1,
-          "magicLevel": 58
+          "magicLevel": 58,
+          "hpConsume": 1203
         },
         {
           "level": 10,
           "mpConsume": 0,
           "power": 922,
           "abnormalLevel": 1,
-          "magicLevel": 59
+          "magicLevel": 59,
+          "hpConsume": 1229
         },
         {
           "level": 11,
           "mpConsume": 0,
           "power": 941,
           "abnormalLevel": 1,
-          "magicLevel": 60
+          "magicLevel": 60,
+          "hpConsume": 1254
         },
         {
           "level": 12,
           "mpConsume": 0,
           "power": 960,
           "abnormalLevel": 1,
-          "magicLevel": 61
+          "magicLevel": 61,
+          "hpConsume": 1280
         },
         {
           "level": 13,
           "mpConsume": 0,
           "power": 979,
           "abnormalLevel": 1,
-          "magicLevel": 62
+          "magicLevel": 62,
+          "hpConsume": 1305
         },
         {
           "level": 14,
           "mpConsume": 0,
           "power": 997,
           "abnormalLevel": 1,
-          "magicLevel": 63
+          "magicLevel": 63,
+          "hpConsume": 1329
         },
         {
           "level": 15,
           "mpConsume": 0,
           "power": 1015,
           "abnormalLevel": 1,
-          "magicLevel": 64
+          "magicLevel": 64,
+          "hpConsume": 1353
         },
         {
           "level": 16,
           "mpConsume": 0,
           "power": 1033,
           "abnormalLevel": 1,
-          "magicLevel": 65
+          "magicLevel": 65,
+          "hpConsume": 1377
         },
         {
           "level": 17,
           "mpConsume": 0,
           "power": 1050,
           "abnormalLevel": 1,
-          "magicLevel": 66
+          "magicLevel": 66,
+          "hpConsume": 1400
         },
         {
           "level": 18,
           "mpConsume": 0,
           "power": 1067,
           "abnormalLevel": 1,
-          "magicLevel": 67
+          "magicLevel": 67,
+          "hpConsume": 1422
         },
         {
           "level": 19,
           "mpConsume": 0,
           "power": 1083,
           "abnormalLevel": 1,
-          "magicLevel": 68
+          "magicLevel": 68,
+          "hpConsume": 1444
         },
         {
           "level": 20,
           "mpConsume": 0,
           "power": 1099,
           "abnormalLevel": 1,
-          "magicLevel": 69
+          "magicLevel": 69,
+          "hpConsume": 1465
         },
         {
           "level": 21,
           "mpConsume": 0,
           "power": 1115,
           "abnormalLevel": 1,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "hpConsume": 1486
         },
         {
           "level": 22,
           "mpConsume": 0,
           "power": 1129,
           "abnormalLevel": 1,
-          "magicLevel": 71
+          "magicLevel": 71,
+          "hpConsume": 1506
         },
         {
           "level": 23,
           "mpConsume": 0,
           "power": 1144,
           "abnormalLevel": 1,
-          "magicLevel": 72
+          "magicLevel": 72,
+          "hpConsume": 1525
         },
         {
           "level": 24,
           "mpConsume": 0,
           "power": 1157,
           "abnormalLevel": 1,
-          "magicLevel": 73
+          "magicLevel": 73,
+          "hpConsume": 1543
         },
         {
           "level": 25,
           "mpConsume": 0,
           "power": 1170,
           "abnormalLevel": 1,
-          "magicLevel": 74
+          "magicLevel": 74,
+          "hpConsume": 1560
         }
       ],
       "magicType": 1,
@@ -9786,21 +9825,24 @@
           "mpConsume": 0,
           "power": 4580,
           "abnormalLevel": 1,
-          "magicLevel": 55
+          "magicLevel": 55,
+          "hpConsume": 399
         },
         {
           "level": 2,
           "mpConsume": 0,
           "power": 6332,
           "abnormalLevel": 1,
-          "magicLevel": 64
+          "magicLevel": 64,
+          "hpConsume": 455
         },
         {
           "level": 3,
           "mpConsume": 0,
           "power": 9132,
           "abnormalLevel": 1,
-          "magicLevel": 74
+          "magicLevel": 74,
+          "hpConsume": 499
         }
       ],
       "abnormalTimeSeconds": 9,
@@ -28170,28 +28212,32 @@
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 46
+          "magicLevel": 46,
+          "hpConsume": 185
         },
         {
           "level": 2,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 2,
-          "magicLevel": 58
+          "magicLevel": 58,
+          "hpConsume": 271
         },
         {
           "level": 3,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 64
+          "magicLevel": 64,
+          "hpConsume": 316
         },
         {
           "level": 4,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 4,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "hpConsume": 364
         }
       ],
       "abnormalTimeSeconds": 1200,
@@ -28887,112 +28933,128 @@
           "mpConsume": 0,
           "power": 4558,
           "abnormalLevel": 1,
-          "magicLevel": 59
+          "magicLevel": 59,
+          "hpConsume": 208
         },
         {
           "level": 2,
           "mpConsume": 0,
           "power": 4750,
           "abnormalLevel": 1,
-          "magicLevel": 60
+          "magicLevel": 60,
+          "hpConsume": 212
         },
         {
           "level": 3,
           "mpConsume": 0,
           "power": 4944,
           "abnormalLevel": 1,
-          "magicLevel": 61
+          "magicLevel": 61,
+          "hpConsume": 212
         },
         {
           "level": 4,
           "mpConsume": 0,
           "power": 5142,
           "abnormalLevel": 1,
-          "magicLevel": 62
+          "magicLevel": 62,
+          "hpConsume": 217
         },
         {
           "level": 5,
           "mpConsume": 0,
           "power": 5342,
           "abnormalLevel": 1,
-          "magicLevel": 63
+          "magicLevel": 63,
+          "hpConsume": 221
         },
         {
           "level": 6,
           "mpConsume": 0,
           "power": 5545,
           "abnormalLevel": 1,
-          "magicLevel": 64
+          "magicLevel": 64,
+          "hpConsume": 225
         },
         {
           "level": 7,
           "mpConsume": 0,
           "power": 5751,
           "abnormalLevel": 1,
-          "magicLevel": 65
+          "magicLevel": 65,
+          "hpConsume": 229
         },
         {
           "level": 8,
           "mpConsume": 0,
           "power": 5958,
           "abnormalLevel": 1,
-          "magicLevel": 66
+          "magicLevel": 66,
+          "hpConsume": 233
         },
         {
           "level": 9,
           "mpConsume": 0,
           "power": 6166,
           "abnormalLevel": 1,
-          "magicLevel": 67
+          "magicLevel": 67,
+          "hpConsume": 237
         },
         {
           "level": 10,
           "mpConsume": 0,
           "power": 6376,
           "abnormalLevel": 1,
-          "magicLevel": 68
+          "magicLevel": 68,
+          "hpConsume": 240
         },
         {
           "level": 11,
           "mpConsume": 0,
           "power": 6586,
           "abnormalLevel": 1,
-          "magicLevel": 69
+          "magicLevel": 69,
+          "hpConsume": 244
         },
         {
           "level": 12,
           "mpConsume": 0,
           "power": 6797,
           "abnormalLevel": 1,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "hpConsume": 248
         },
         {
           "level": 13,
           "mpConsume": 0,
           "power": 7008,
           "abnormalLevel": 1,
-          "magicLevel": 71
+          "magicLevel": 71,
+          "hpConsume": 251
         },
         {
           "level": 14,
           "mpConsume": 0,
           "power": 7218,
           "abnormalLevel": 1,
-          "magicLevel": 72
+          "magicLevel": 72,
+          "hpConsume": 255
         },
         {
           "level": 15,
           "mpConsume": 0,
           "power": 7427,
           "abnormalLevel": 1,
-          "magicLevel": 73
+          "magicLevel": 73,
+          "hpConsume": 258
         },
         {
           "level": 16,
           "mpConsume": 0,
           "power": 7635,
           "abnormalLevel": 1,
-          "magicLevel": 74
+          "magicLevel": 74,
+          "hpConsume": 261
         }
       ],
       "effectRange": 400,
@@ -29906,7 +29968,8 @@
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 78
+          "magicLevel": 78,
+          "hpConsume": 1215
         }
       ],
       "abnormalTimeSeconds": 120,
@@ -29932,7 +29995,8 @@
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 78
+          "magicLevel": 78,
+          "hpConsume": 669
         }
       ],
       "abnormalTimeSeconds": 120,
@@ -30035,7 +30099,8 @@
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 78
+          "magicLevel": 78,
+          "hpConsume": 50
         }
       ],
       "effectRange": 1100,
@@ -30068,7 +30133,8 @@
           "mpConsume": 5,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 78
+          "magicLevel": 78,
+          "hpConsume": 50
         }
       ],
       "effectRange": 1100,
@@ -30101,7 +30167,8 @@
           "mpConsume": 87,
           "power": 4040,
           "abnormalLevel": 1,
-          "magicLevel": 78
+          "magicLevel": 78,
+          "hpConsume": 340
         }
       ],
       "effectPoint": [
@@ -30582,7 +30649,8 @@
           "mpConsume": 53,
           "power": 2072,
           "abnormalLevel": 2,
-          "magicLevel": 77
+          "magicLevel": 77,
+          "hpConsume": 507
         }
       ],
       "abnormalTimeSeconds": 9,
@@ -30623,7 +30691,8 @@
           "mpConsume": 35,
           "power": 2565,
           "abnormalLevel": 2,
-          "magicLevel": 77
+          "magicLevel": 77,
+          "hpConsume": 338
         }
       ],
       "abnormalTimeSeconds": 9,
@@ -33070,35 +33139,40 @@
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 58
+          "magicLevel": 58,
+          "hpConsume": 318
         },
         {
           "level": 2,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 62
+          "magicLevel": 62,
+          "hpConsume": 343
         },
         {
           "level": 3,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 66
+          "magicLevel": 66,
+          "hpConsume": 366
         },
         {
           "level": 4,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "hpConsume": 387
         },
         {
           "level": 5,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 74
+          "magicLevel": 74,
+          "hpConsume": 407
         }
       ],
       "effectPoint": [
@@ -33319,21 +33393,24 @@
           "mpConsume": 106,
           "power": 0,
           "abnormalLevel": 1,
-          "magicLevel": 58
+          "magicLevel": 58,
+          "hpConsume": 159
         },
         {
           "level": 2,
           "mpConsume": 122,
           "power": 0,
           "abnormalLevel": 2,
-          "magicLevel": 66
+          "magicLevel": 66,
+          "hpConsume": 183
         },
         {
           "level": 3,
           "mpConsume": 136,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 74
+          "magicLevel": 74,
+          "hpConsume": 204
         }
       ],
       "abnormalTimeSeconds": 60,
@@ -43215,31 +43292,36 @@
           "level": 1,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 1
+          "abnormalLevel": 1,
+          "hpConsume": 131
         },
         {
           "level": 2,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 1
+          "abnormalLevel": 1,
+          "hpConsume": 209
         },
         {
           "level": 3,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 1
+          "abnormalLevel": 1,
+          "hpConsume": 280
         },
         {
           "level": 4,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 1
+          "abnormalLevel": 1,
+          "hpConsume": 318
         },
         {
           "level": 5,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 1
+          "abnormalLevel": 1,
+          "hpConsume": 366
         }
       ],
       "magicType": 1,
@@ -55486,98 +55568,112 @@
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 61
+          "magicLevel": 61,
+          "hpConsume": 505
         },
         {
           "level": 2,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 62
+          "magicLevel": 62,
+          "hpConsume": 514
         },
         {
           "level": 3,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 63
+          "magicLevel": 63,
+          "hpConsume": 522
         },
         {
           "level": 4,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 64
+          "magicLevel": 64,
+          "hpConsume": 531
         },
         {
           "level": 5,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 65
+          "magicLevel": 65,
+          "hpConsume": 540
         },
         {
           "level": 6,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 66
+          "magicLevel": 66,
+          "hpConsume": 548
         },
         {
           "level": 7,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 67
+          "magicLevel": 67,
+          "hpConsume": 557
         },
         {
           "level": 8,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 2,
-          "magicLevel": 68
+          "magicLevel": 68,
+          "hpConsume": 565
         },
         {
           "level": 9,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 69
+          "magicLevel": 69,
+          "hpConsume": 573
         },
         {
           "level": 10,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 70
+          "magicLevel": 70,
+          "hpConsume": 581
         },
         {
           "level": 11,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 71
+          "magicLevel": 71,
+          "hpConsume": 589
         },
         {
           "level": 12,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 72
+          "magicLevel": 72,
+          "hpConsume": 596
         },
         {
           "level": 13,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 73
+          "magicLevel": 73,
+          "hpConsume": 603
         },
         {
           "level": 14,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 3,
-          "magicLevel": 74
+          "magicLevel": 74,
+          "hpConsume": 610
         }
       ],
       "abnormalTimeSeconds": 30,
@@ -57081,7 +57177,8 @@
           "abnormalLevel": 1,
           "mpInitialConsume": 20,
           "itemConsumeId": 3031,
-          "itemConsumeCount": 5
+          "itemConsumeCount": 5,
+          "hpConsume": 200
         }
       ],
       "effectPoint": [
@@ -57110,7 +57207,8 @@
           "abnormalLevel": 1,
           "mpInitialConsume": 20,
           "itemConsumeId": 3031,
-          "itemConsumeCount": 5
+          "itemConsumeCount": 5,
+          "hpConsume": 200
         }
       ],
       "effectPoint": [

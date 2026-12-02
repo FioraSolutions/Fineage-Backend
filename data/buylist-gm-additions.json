@@ -1,7 +1,7 @@
 {
-  "note": "Products the GM shop lists beyond the pinned Mobius CT 0 buylists (added in 01d424d0 for the test tools). Both lists are free GM lists (price 0).",
+  "note": "Products the GM shop lists beyond the pinned Mobius CT 0 buylists (added in 01d424d0 for the test tools). Every list here is a free GM list (price 0).",
   "lists": {
     "9928": [728],
-    "9978": [1661]
+    "9978": [1661, 2508]
   }
 }

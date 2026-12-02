@@ -136,13 +136,30 @@ public sealed class AdminShopTests : IDisposable
             ["admin/setclass/human_fighter.htm"] = "<html><body>Classes</body></html>"
         }));
         BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 1, classId: HumanClasses.Fighter);
+        int skillsAtEnter = me.Player.KnownSkills.Count;
 
         Assert.Null(await me.BypassAsync(0, "admin_setlevel 40"));
         Assert.Equal(40, me.Player.Level);
+        Assert.True(
+            me.Player.KnownSkills.Count > skillsAtEnter,
+            "admin setlevel should grant every class/NPC tree skill unlocked at that level");
+        Assert.Equal(me.Player.MaxHp, me.Player.CurHp);
+        Assert.Equal(me.Player.MaxMp, me.Player.CurMp);
+        Assert.Equal(kit.Game.Classes!.Get(HumanClasses.Fighter).RunSpeed, me.Player.BaseRunSpeed);
 
         // Human Knight = 4 (first profession from Fighter).
+        int skillsBeforeClass = me.Player.KnownSkills.Count;
         Assert.Null(await me.BypassAsync(0, "admin_setclass 4"));
         Assert.Equal(4, me.Player.ClassId);
+        Assert.True(
+            me.Player.KnownSkills.Count >= skillsBeforeClass,
+            "admin setclass should rebuild the book for the new class tree");
+        var knight = kit.Game.Classes.Get(4);
+        Assert.Equal(knight.RunSpeed, me.Player.BaseRunSpeed);
+        Assert.Equal(knight.WalkSpeed, me.Player.BaseWalkSpeed);
+        Assert.Equal(knight.Dex, me.Player.Dex);
+        Assert.True(me.Player.MaxHp >= knight.ModifiedHp(40));
+        Assert.True(me.Player.MaxMp >= knight.ModifiedMp(40));
     }
 
     [Fact]
@@ -218,22 +235,34 @@ public sealed class AdminShopTests : IDisposable
     }
 
     [Fact]
-    public async Task Mana_potion_and_thief_key_are_on_the_gm_shop()
+    public async Task Mana_potion_thief_key_and_cursed_bone_are_on_the_gm_shop()
     {
         var kit = new WorldBench();
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.True(kit.Game.Items.TryGet(728, out _), "Mana Potion 728 missing from items.json");
         Assert.True(kit.Game.Items.TryGet(1661, out _), "Thief Key 1661 missing from items.json");
+        Assert.True(kit.Game.Items.TryGet(2508, out _), "Cursed Bone 2508 missing from items.json");
 
         int potions = me.Inventory.CountOf(728);
         int keys = me.Inventory.CountOf(1661);
+        int bones = me.Inventory.CountOf(2508);
         Assert.Null(await me.BypassAsync(0, "admin_buy 9928"));
         Assert.Null(await me.Buy(0, 9928, (728, 10)));
         Assert.Equal(potions + 10, me.Inventory.CountOf(728));
 
         Assert.Null(await me.BypassAsync(0, "admin_buy 9978"));
+        var misc = Assert.IsType<Fineage.Protocol.BuyListMsg>(kit.Rec.Of(nameof(IWorldEventPublisher.FanoutBuyList)).Last()[1]);
+        Assert.Equal(9978, misc.ListId);
+        var boneRow = Assert.Single(misc.Items, row => row.ItemId == 2508);
+        Assert.Equal(0, boneRow.Price);
+        Assert.Equal(-1, boneRow.Count);
         Assert.Null(await me.Buy(0, 9978, (1661, 20)));
         Assert.Equal(keys + 20, me.Inventory.CountOf(1661));
+
+        // GM Shop > Consumables > Miscellaneous: the free currency/summoning row plus Cursed Bone.
+        Assert.Null(await me.Buy(0, 9978, (2508, 50)));
+        Assert.Equal(bones + 50, me.Inventory.CountOf(2508));
+        Assert.Single(me.Inventory.Items, item => item.ItemId == 2508);
     }
 
     [Fact]
