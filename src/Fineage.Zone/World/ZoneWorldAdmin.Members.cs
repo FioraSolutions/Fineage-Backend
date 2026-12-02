@@ -1,5 +1,7 @@
+using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Shops;
+using Fineage.Game.Skills;
 using Fineage.Protocol;
 using Fineage.Zone.NpcHtml;
 
@@ -47,6 +49,11 @@ public sealed partial class ZoneWorld
         };
     }
 
+    /// <summary>
+    /// Mobius <c>AdminLevel.admin_set_level</c>: set exp for the target level, then refresh. Fineage GM variant also
+    /// grants every class/NPC-tree skill for that level (Mobius does this only when <c>AUTO_LEARN_SKILLS</c> is on via
+    /// <c>addLevel</c> → <c>rewardSkills</c>). Ordinary trainer SP-learn and normal level-up are unchanged.
+    /// </summary>
     string? AdminSetLevel(ZoneSession session, ZoneEntity player, int level)
     {
         var table = _game.Classes?.Experience;
@@ -62,51 +69,38 @@ public sealed partial class ZoneWorld
         int previous = player.Level;
         player.Level = level;
         player.Exp = table.ExpToBeLevel(level);
-        if (_game.Classes != null && _game.Classes.TryGet(player.ClassId, out var template) && template != null)
-        {
-            player.MaxHp = template.ModifiedHp(level);
-            player.MaxMp = template.ModifiedMp(level);
-            player.CurHp = player.MaxHp;
-            player.CurMp = player.MaxMp;
-        }
 
+        if (level < previous)
+            DecreaseSkillsOnDelevel(player);
+
+        AdminGrantAllAvailableClassSkills(session, player);
+        // Mobius admin_set_level ends with setCurrentHpMp/Cp to maxima after the level change.
+        RefreshPlayerDerivedState(player, fillHpMp: true);
         if (level > previous)
-            ApplyLevelUp(session, player);
-        else
         {
-            if (level < previous)
-            {
-                DecreaseSkillsOnDelevel(player);
-                RefreshKnownSkills(player);
-                RefreshGradePenalty(player);
-                RefreshWeightPenalty(player);
-            }
-
-            SelfUserInfo(player);
+            FanoutSocial(player, SocialLevelUp);
             if (NetBridge != null)
             {
-                NetBridge.FanoutSkillList(
-                    [player.ObjectId],
-                    Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
+                NetBridge.FanoutSystemMessage([player.ObjectId], new SystemMessageMsg
+                {
+                    Id = LevelUpMessageId,
+                    Text = "Your level has increased!",
+                    Params = []
+                });
             }
         }
 
-        _persist.SaveProgress(
-            session.Account,
-            session.ObjectId,
-            player.Level,
-            player.Exp,
-            player.Sp,
-            player.MaxHp,
-            player.CurHp,
-            player.MaxMp,
-            player.CurMp,
-            player.MaxCp,
-            player.CurCp);
+        FanoutPlayerDerivedState(player);
+        SaveQuestProgress(session, player);
         ZoneLog.Info($"admin setlevel object={player.ObjectId} {previous}->{player.Level}");
         return null;
     }
 
+    /// <summary>
+    /// Mobius <c>AdminEditChar.admin_setclass</c> → <c>Player.setClassId</c> → <c>rewardSkills()</c> +
+    /// <c>broadcastUserInfo()</c>. Combat attrs stay formula-driven; we rebuild cached maxima/speeds/penalties after
+    /// the GM skill dump.
+    /// </summary>
     string? AdminSetClass(ZoneSession session, ZoneEntity player, int classId)
     {
         if (!PlayerClasses.TryGet(classId, out var template) || template == null)
@@ -115,34 +109,47 @@ public sealed partial class ZoneWorld
         int previous = player.ClassId;
         player.ClassId = classId;
         session.ChangeClass(classId);
-        player.BaseRunSpeed = template.RunSpeed;
-        player.BaseWalkSpeed = template.WalkSpeed;
-        player.Dex = template.Dex;
-        player.MaxHp = template.ModifiedHp(player.Level);
-        player.MaxMp = template.ModifiedMp(player.Level);
-        player.CurHp = Math.Min(player.CurHp, player.MaxHp);
-        player.CurMp = Math.Min(player.CurMp, player.MaxMp);
-        RefreshKnownSkills(player);
-        FanoutNetMoveType(player);
-        FanoutMoveType(player);
-        NetBridge?.FanoutSkillList(
-            [player.ObjectId],
-            Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
-        SelfUserInfo(player);
-
-        List<int>? netPeers = null;
-        foreach (int id in player.Knownlist)
-        {
-            if (_byId.TryGetValue(id, out var other) && other.Session != null)
-                (netPeers ??= []).Add(id);
-        }
-
-        if (netPeers != null)
-            NetBridge?.FanoutCharInfo(netPeers, player.ObjectId);
+        AdminGrantAllAvailableClassSkills(session, player);
+        RefreshPlayerDerivedState(player, fillHpMp: false);
+        FanoutPlayerDerivedState(player);
 
         _persist.SaveClass(session.Account, session.ObjectId, classId);
+        SaveQuestProgress(session, player);
         ZoneLog.Info($"admin setclass object={player.ObjectId} {previous}->{classId}");
         return null;
+    }
+
+    /// <summary>
+    /// GM-only: persist every class-tree skill available at the current class/level (autoGet + LearnedByNpc)
+    /// into <see cref="ZoneEntity.LearnedSkills"/>, then rebuild the live book. Does not change
+    /// <c>FINEAGE_TRAINER_SP_LEARN</c> / ordinary level-up AutoLearn.
+    /// </summary>
+    void AdminGrantAllAvailableClassSkills(ZoneSession session, ZoneEntity player)
+    {
+        var rows = PlayerSkillBook.AutoSkills(
+            _game.SkillTrees,
+            _game.Skills,
+            player.ClassId,
+            player.Level,
+            _game.Classes,
+            includeNpcSkills: true);
+        bool changed = false;
+        foreach (var row in rows)
+        {
+            if (!player.LearnedSkills.TryGetValue(row.SkillId, out int have) || have < row.Level)
+            {
+                player.LearnedSkills[row.SkillId] = row.Level;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            _persist.ReplaceLearnedSkills(
+                session.Account,
+                session.ObjectId,
+                player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
+        }
     }
 
     static string ArgsAfter(string command, string verb)
