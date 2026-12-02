@@ -19,6 +19,12 @@ public sealed partial class ZoneWorld
         _party.Remove(party, objectId);
         DuelOnPartyRemove(objectId);
 
+        // Mobius Party.leave: the leaver is sent PartySmallWindowDeleteAll plus a PartySmallWindowDelete
+        // broadcast, i.e. an empty roster aimed at them. Fanning the shrunk roster below only reaches the
+        // remaining members (the leaver is already out of MemberIds), so without this the client kept its
+        // party window open and every further Leave press was rejected with "party".
+        FanPartyList([objectId], 0, 0, []);
+
         if (party.MemberIds.Count == 0)
         {
             if (loneMember)
