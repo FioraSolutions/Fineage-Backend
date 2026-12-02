@@ -70,6 +70,9 @@ public sealed partial class ZoneWorld
         int initial = ToggleInitialMpCost(player, template, levelData);
         if (player.CurMp < initial)
             return SkillProtocol.Mp;
+        // Mobius useMagic pays hpConsume next to MP; the precheck already refused CurHp <= cost.
+        if (player.CurHp <= levelData.HpConsume)
+            return SkillProtocol.Hp;
 
         // Mobius Player._isFakeDeath check comes after the toggle reset: a fake-dead pawn may only switch toggles off.
         if (player.FakeDeath)
@@ -83,10 +86,19 @@ public sealed partial class ZoneWorld
 
         if (initial > 0)
             player.CurMp = Math.Max(0, player.CurMp - initial);
+        bool hpPaid = ConsumeSkillHp(player, levelData.HpConsume);
+        StatusUpdateMsg casterStatus = hpPaid
+            ? new StatusUpdateMsg
+            {
+                ObjectId = player.ObjectId,
+                AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp, InterludeStatus.CurMp, InterludeStatus.MaxMp],
+                Values = [player.CurHp, player.MaxHp, player.CurMp, player.MaxMp]
+            }
+            : CasterMpStatus(player);
 
         var cast = BuildCast(player, player, request.SkillId, level, hitMs, reuseMs);
         StopForCast(player, player, now);
-        FanoutSkill(player, player, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, player, cast, targetStatus: null, casterStatus);
         session.SelectedTargetId = player.ObjectId;
 
         // Mobius: a toggle is applied straight away (no distance/land roll) and lasts until it is switched off.

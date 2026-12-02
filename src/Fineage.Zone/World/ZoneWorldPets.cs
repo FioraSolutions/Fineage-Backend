@@ -882,13 +882,13 @@ public sealed partial class ZoneWorld
     {
         if (template.CastRange > 0 && !ZoneCombat.InCastRange(player.X, player.Y, target.X, target.Y, template.CastRange))
             return SkillProtocol.Range;
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
         var cast = BuildCast(player, target, skillId, level, hitMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         player.CastingUntilMs = now + Math.Max(0, hitMs);
         ScheduleEffect(player, player, template, level, now, hitMs, (_, _) =>
         {

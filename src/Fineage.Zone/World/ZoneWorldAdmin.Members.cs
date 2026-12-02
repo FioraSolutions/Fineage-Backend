@@ -70,8 +70,11 @@ public sealed partial class ZoneWorld
         player.Level = level;
         player.Exp = table.ExpToBeLevel(level);
 
+        // Mobius rewardSkills(): delevel the rows the new level no longer reaches (checkPlayerSkills / Expertise
+        // exempt), then prune whatever else the class tree does not own, so only this level's book survives.
         if (level < previous)
             DecreaseSkillsOnDelevel(player);
+        AdminPruneOtherProfessionSkills(session, player);
 
         AdminGrantAllAvailableClassSkills(session, player);
         // Mobius admin_set_level ends with setCurrentHpMp/Cp to maxima after the level change.
@@ -109,6 +112,8 @@ public sealed partial class ZoneWorld
         int previous = player.ClassId;
         player.ClassId = classId;
         session.ChangeClass(classId);
+        // Mobius setClassId: the new tree is rewarded and the old profession's rows must not linger in the book.
+        AdminPruneOtherProfessionSkills(session, player);
         AdminGrantAllAvailableClassSkills(session, player);
         RefreshPlayerDerivedState(player, fillHpMp: false);
         FanoutPlayerDerivedState(player);
@@ -150,6 +155,71 @@ public sealed partial class ZoneWorld
                 session.ObjectId,
                 player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
         }
+    }
+
+    /// <summary>
+    /// Drop every learned row that belongs to another profession's skill tree (Mobius <c>setClassId</c> /
+    /// <c>admin_set_level</c> semantics after a class or level change).
+    /// <para>
+    /// Fineage persists learned rows per character (<see cref="ZoneEntity.LearnedSkills"/>) and never pruned them, so
+    /// <c>//setlevel</c> and <c>//setclass</c> left the previous profession's actives and passives in the book: a
+    /// Necromancer kept Body To Mind after being turned into a Knight.
+    /// </para>
+    /// <para>
+    /// The test is "this skill id exists in some class skill tree, but none of them is in the character's own class
+    /// chain". Rows that no class tree owns — fishing, cursed-weapon, quest and noble skills — are not profession
+    /// rows and stay. Rows of the current chain that are above the character level are handled by
+    /// <see cref="DecreaseSkillsOnDelevel"/> with Mobius' own nine-level slack.
+    /// </para>
+    /// </summary>
+    /// <returns>The skill ids that left the book.</returns>
+    List<int> AdminPruneOtherProfessionSkills(ZoneSession session, ZoneEntity player)
+    {
+        var removed = new List<int>();
+        if (player.LearnedSkills.Count == 0)
+            return removed;
+
+        IReadOnlyList<int> chain = _game.Classes != null && _game.Classes.TryGet(player.ClassId, out _)
+            ? _game.Classes.ParentChain(player.ClassId)
+            : [player.ClassId];
+
+        var ownTree = new HashSet<int>();
+        foreach (int chainClassId in chain)
+        {
+            if (_game.SkillTrees.FindClass(chainClassId) is { } tree)
+            {
+                foreach (var entry in tree.Skills)
+                    ownTree.Add(entry.SkillId);
+            }
+        }
+
+        // Every skill any class can learn: only a row in this set can be "another profession's" row.
+        var anyClassTree = new HashSet<int>();
+        foreach (var tree in _game.SkillTrees.Trees)
+        {
+            foreach (var entry in tree.Skills)
+                anyClassTree.Add(entry.SkillId);
+        }
+
+        foreach (var (skillId, _) in player.LearnedSkills.ToList())
+        {
+            if (ownTree.Contains(skillId) || !anyClassTree.Contains(skillId))
+                continue;
+            player.LearnedSkills.Remove(skillId);
+            removed.Add(skillId);
+        }
+
+        if (removed.Count == 0)
+            return removed;
+
+        _persist.ReplaceLearnedSkills(
+            session.Account,
+            session.ObjectId,
+            player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
+        ZoneLog.Info(
+            $"admin skill prune object={player.ObjectId} class={player.ClassId} level={player.Level}: " +
+            $"removed {removed.Count} other-profession rows [{string.Join(',', removed.Order())}]");
+        return removed;
     }
 
     static string ArgsAfter(string command, string verb)

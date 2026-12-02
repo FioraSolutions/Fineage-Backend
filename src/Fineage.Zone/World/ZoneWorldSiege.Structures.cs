@@ -554,14 +554,14 @@ public sealed partial class ZoneWorld
     void StartStaticCast(ZoneSession session, ZoneEntity player, ZoneEntity target, int skillId, SkillDefinition template,
         SkillLevelData levelData, int level, long now, Action<ZoneEntity, long> effect)
     {
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        var casterStatus = PaySkillCost(player, template, levelData);
         int hitMs = Math.Max(0, template.HitTimeMs);
         int reuseMs = Math.Max(0, template.ReuseDelayMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
         var cast = BuildCast(player, target, skillId, level, hitMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         player.CastingUntilMs = now + hitMs;
         if (!ReferenceEquals(player, target))
             session.SelectedTargetId = target.ObjectId;

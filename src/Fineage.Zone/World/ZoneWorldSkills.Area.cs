@@ -90,14 +90,14 @@ public sealed partial class ZoneWorld
         // Mobius callSkill: a negative skill on a playable flags the caster (landing or resisted).
         UpdatePvPStatus(player, target, now);
 
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         // Mobius onMagicFinalizer: Cancellation is isBad() (negative effectPoint, non-SELF) → attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, hitMs);
@@ -168,7 +168,7 @@ public sealed partial class ZoneWorld
         if (primary != null)
             UpdatePvPStatus(player, primary, now);
 
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
@@ -176,7 +176,7 @@ public sealed partial class ZoneWorld
         var anim = primary ?? player;
         var cast = BuildCast(player, anim, request.SkillId, level, hitMs, reuseMs);
         StopForCast(player, anim, now);
-        FanoutSkill(player, anim, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, hitMs);
         session.SelectedTargetId = primary?.ObjectId ?? session.SelectedTargetId;

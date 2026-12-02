@@ -19,6 +19,11 @@ public static class SkillProtocol
     public const string Passive = "skill_passive";
     public const string Reuse = "skill_reuse";
     public const string Mp = "skill_mp";
+    /// <summary>
+    /// Mobius SysMsg 23 NOT_ENOUGH_HP: the cast's <c>hpConsume</c> is at or above the caster's HP
+    /// (Body To Mind 1157, Sacrifice 69, Touch of Life 341 …).
+    /// </summary>
+    public const string Hp = "skill_hp";
     public const string Target = "skill_target";
     public const string Range = "skill_range";
     public const string Dead = "skill_dead";

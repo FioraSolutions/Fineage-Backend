@@ -11,10 +11,12 @@ public sealed class SkillLevelData
         int magicLevel = 0,
         int mpInitialConsume = 0,
         int itemConsumeId = 0,
-        int itemConsumeCount = 0)
+        int itemConsumeCount = 0,
+        int hpConsume = 0)
     {
         Level = level;
         MpConsume = mpConsume;
+        HpConsume = Math.Max(0, hpConsume);
         Power = power;
         AbnormalLevel = Math.Max(0, abnormalLevel);
         MagicLevel = Math.Max(0, magicLevel);
@@ -26,6 +28,15 @@ public sealed class SkillLevelData
     public int Level { get; }
 
     public int MpConsume { get; }
+
+    /// <summary>
+    /// Mobius <c>hpConsume</c>: HP the caster pays when <c>useMagic</c> launches the skill (Body To Mind 1157,
+    /// Sacrifice 69, Touch of Life 341, Zealot 420, Shade Sacrifice 4707 …). It is not scaled by MP rate stats and
+    /// it is not damage, so it never rolls defence or reflect — Mobius reduces it with
+    /// <c>reduceHp(consumeHp, this, true)</c>. <c>checkDoCastConditions</c> refuses the cast when
+    /// <c>currentHp &lt;= hpConsume</c> so the cost can never kill the caster.
+    /// </summary>
+    public int HpConsume { get; }
 
     /// <summary>
     /// Mobius <c>mpInitialConsume</c>: taken at cast start. Toggles that carry only this (Vicious Stance, Shield

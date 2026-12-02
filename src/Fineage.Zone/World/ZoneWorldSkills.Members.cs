@@ -87,7 +87,7 @@ public sealed partial class ZoneWorld
         if (!InSkillCastRange(player, target, template.CastRange))
             return SkillProtocol.Range;
 
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
@@ -95,7 +95,7 @@ public sealed partial class ZoneWorld
         FlagForcedSupport(player, target, request.CtrlPressed, now);
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         if (target.Kind == ZoneEntityKind.Npc && ApplyOwnedSkillSee(player, target))
             return null;
         // Mobius onMagicFinalizer: a friendly buff (Dash, Might, Wind Walk) is not isBad() → no attack stance.
