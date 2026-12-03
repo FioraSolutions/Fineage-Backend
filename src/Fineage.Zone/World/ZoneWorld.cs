@@ -536,6 +536,14 @@ public sealed partial class ZoneWorld
         if (_awaitFanoutBeforeCommandComplete)
             _fanoutDispatcher.WaitUntilIdle();
     }
+
+    /// <summary>
+    /// True when the fan-out dispatcher has handed every batch on. Together with
+    /// <see cref="Net.NetPresenceHub.IsOutboundDrained"/> this is the whole outbound pipeline
+    /// (dispatcher → stripe → mailbox → pump), which is what a test means by "the server has sent everything".
+    /// </summary>
+    internal bool IsFanoutDispatcherIdle => _fanoutDispatcher.IsIdle;
+
     FanoutReliableAdmission _reliableAudienceAdmission = new();
     FanoutDispatcher _fanoutDispatcher;
     readonly WorldFanoutSequencer _fanout;
