@@ -142,6 +142,17 @@ internal sealed class FanoutDispatcher : IDisposable
     internal long BacklogWork => Volatile.Read(ref _pendingWork);
 
     /// <summary>
+    /// Nothing handed over, queued or being delivered: every batch reached the stripe layer.
+    /// <para>
+    /// The full outbound pipeline is dispatcher → stripe → mailbox → pump, so a test that wants "the server has
+    /// sent everything" has to observe all four. This is the dispatcher's part.
+    /// </para>
+    /// </summary>
+    internal bool IsIdle =>
+        Volatile.Read(ref _inFlight) == 0 && Volatile.Read(ref _pending) == 0 &&
+        Volatile.Read(ref _queuedItems) == 0 && Interlocked.Read(ref _queuedWork) == 0;
+
+    /// <summary>
     /// Hands a sealed batch to the worker. Never blocks and never runs the batch on the caller (except the test-only
     /// <see cref="DeliverSynchronously"/> mode). Throws only when the dispatcher is closed, naming the batch.
     /// </summary>

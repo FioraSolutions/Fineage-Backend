@@ -66,6 +66,27 @@ internal sealed class NetZoneHost : IAsyncDisposable
     /// <summary>Presence entry still registered for <paramref name="objectId"/> (0 is never registered).</summary>
     public bool IsRegistered(int objectId) => objectId != 0 && Presence.IsRegistered(objectId);
 
+    /// <summary>
+    /// Waits until the whole outbound pipeline is empty for <paramref name="objectId"/>: the fan-out dispatcher has
+    /// nothing pending, no stripe holds an undelivered item, and that connection's mailbox has neither queued frames
+    /// nor a socket write in flight. This is the fact a quiet window was only guessing at.
+    /// </summary>
+    public async Task WaitForOutboundDrainedAsync(int objectId, int totalMs, CancellationToken ct)
+    {
+        if (totalMs <= 0 || objectId == 0)
+            return;
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (sw.ElapsedMilliseconds < totalMs)
+        {
+            // The session may have detached while we waited; then nothing more is coming for it.
+            if (!Presence.IsRegistered(objectId))
+                return;
+            if (World.IsFanoutDispatcherIdle && Presence.IsOutboundDrained(objectId))
+                return;
+            await Task.Delay(2, ct).ConfigureAwait(false);
+        }
+    }
+
     public static async Task<NetZoneHost> StartAsync(
         ZoneWorld? world = null,
         MemoryAccountStore? store = null,
@@ -129,6 +150,18 @@ internal sealed class NetZoneHost : IAsyncDisposable
         try { await _cts.CancelAsync(); } catch { /* ignore */ }
         try { await _serve.WaitAsync(TimeSpan.FromSeconds(2)); } catch { /* ignore */ }
         _cts.Dispose();
+
+        // The host owns the world's fan-out dispatcher and the presence hub's stripe workers, so it must stop them:
+        // a disposed host that left them running kept one dispatcher thread plus one delivery thread per stripe
+        // (four by default) alive for the rest of the test run. A dozen loopback classes then had the remaining
+        // suite's handshakes competing with the previous tests' idle workers, and `ExpectAsync`/`DrainAsync` began
+        // missing their deadlines — the intermittent TaskCanceledException, not a slow assertion.
+        //
+        // Order matters: the dispatcher drains into the stripes, so it is stopped first; its Dispose waits up to
+        // 10 s for that drain, which is why this must not block a thread-pool thread while it runs. Once the
+        // stripes are closed too, presence has nothing left to deliver.
+        await Task.Run(() => World.ShutdownGracefully()).ConfigureAwait(false);
+        try { await Presence.DisposeAsync().ConfigureAwait(false); } catch { /* best effort */ }
     }
 }
 
@@ -287,8 +320,17 @@ internal sealed class NetZoneSession : IAsyncDisposable
     }
 
     /// <summary>Waits for one opcode, skipping unrelated fanout (presence and status frames are load dependent).</summary>
+    /// <remarks>
+    /// The wait is on the server's outbound pipeline, not on a stopwatch: the frame the test asserts on may still be
+    /// in the fan-out dispatcher or a stripe queue when the socket read starts, and a fixed timeout turns that into a
+    /// false failure once a parallel collection keeps the machine busy. <see cref="NetZoneHost.WaitForOutboundDrainedAsync"/>
+    /// returns as soon as the connection has nothing left to deliver, so the read below can wait for the socket
+    /// without inventing a deadline.
+    /// </remarks>
     public async Task<PacketEnvelope> ExpectAsync(ushort expected, CancellationToken ct)
     {
+        await Host.WaitForOutboundDrainedAsync((int)EnteredEntityValue, 2000, ct).ConfigureAwait(false);
+
         while (true)
         {
             PacketEnvelope? envelope = await NetFraming.ReadAsync(_stream, ct).ConfigureAwait(false);
@@ -320,9 +362,23 @@ internal sealed class NetZoneSession : IAsyncDisposable
             Payload = payload
         }, ct);
 
-    /// <summary>Reads every frame until <paramref name="quietMs"/> passes with nothing new on the wire.</summary>
-    public async Task<List<PacketEnvelope>> DrainAsync(CancellationToken ct, int quietMs = 250)
+    /// <summary>
+    /// Reads every frame until <paramref name="quietMs"/> passes with nothing new on the wire.
+    /// <para>
+    /// Before the quiet window it waits for the server's outbound pipeline to hold nothing more for this session
+    /// (no stripe work item, empty mailbox). A quiet window alone is only a wall-clock guess: delivery is
+    /// asynchronous (dispatcher → stripe → mailbox → pump), so on a loaded CI runner the window could close while
+    /// the frame was still between two stages and the caller then saw an empty list — that is the
+    /// <c>NetPvpPkWireTests.The_flag_blinks…</c> flake. The pipeline state is the fact; the window only catches
+    /// frames the server already pushed.
+    /// </para>
+    /// </summary>
+    public async Task<List<PacketEnvelope>> DrainAsync(CancellationToken ct, int quietMs = 250, int outboundWaitMs = 2000)
     {
+        // A session that never entered has no presence binding, so there is nothing to ask about.
+        if (EnteredEntityValue != 0 && outboundWaitMs > 0)
+            await Host.WaitForOutboundDrainedAsync((int)EnteredEntityValue, outboundWaitMs, ct).ConfigureAwait(false);
+
         var frames = new List<PacketEnvelope>();
         while (true)
         {

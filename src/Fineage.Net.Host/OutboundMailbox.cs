@@ -130,6 +130,26 @@ sealed class OutboundMailbox
         }
     }
 
+    /// <summary>Frames the pump took out of the mailbox but has not finished writing yet.</summary>
+    public int InflightFrames
+    {
+        get
+        {
+            lock (_gate)
+                return _inflightFrames;
+        }
+    }
+
+    /// <summary>Nothing queued and nothing in a socket write: the batch is out of this mailbox.</summary>
+    public bool IsDrained
+    {
+        get
+        {
+            lock (_gate)
+                return _ordered.Count == 0 && _open.Count == 0 && _inflightFrames == 0;
+        }
+    }
+
     int UsedBytes => _orderedBytes + _openBytes + _inflightBytes;
 
     int UsedFrames => _ordered.Count + _open.Count + _inflightFrames;
