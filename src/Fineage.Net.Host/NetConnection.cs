@@ -75,6 +75,9 @@ public sealed class NetConnection : IAsyncDisposable
 
     public const int DefaultOutboundCapacity = 256;
 
+    /// <summary>Nothing queued in the mailbox and no socket write in flight.</summary>
+    internal bool IsOutboundDrained => _mailbox.IsDrained;
+
     public ChannelReader<PacketEnvelope> Inbox => _inbox.Reader;
     public bool HelloCompleted { get; set; }
     public uint FeatureFlags { get; set; }

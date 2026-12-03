@@ -165,6 +165,23 @@ public sealed class NetPresenceHub : IAsyncDisposable
     /// <summary>True while <paramref name="objectId"/> still resolves to a published handle.</summary>
     public bool IsRegistered(int objectId) => Volatile.Read(ref _published).TryGet(objectId, out _);
 
+    /// <summary>
+    /// Nothing is left in flight for <paramref name="objectId"/>: no stripe work item queued for its connection and
+    /// nothing in that connection's mailbox (queued or already handed to the socket write).
+    /// <para>
+    /// Tests used to infer "the server has sent everything" from a quiet window on the wire. Delivery is
+    /// asynchronous — dispatcher → stripe → mailbox → pump — so a busy runner could still be one stage behind when
+    /// the window closed, and the next assertion then read an empty frame list. Asking the pipeline is the actual
+    /// fact; the quiet window is only a wall-clock guess.
+    /// </para>
+    /// </summary>
+    public bool IsOutboundDrained(int objectId)
+    {
+        if (!TryGet(objectId, out var conn, out _))
+            return false;
+        return _stripes.UndeliveredItems == 0 && conn.IsOutboundDrained;
+    }
+
     /// <summary>Enqueues <paramref name="payload"/> to every handle in <paramref name="audience"/>.</summary>
     public void Deliver(in AudienceSnapshot audience, ushort opcode, byte[] payload)
     {

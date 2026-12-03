@@ -18,6 +18,9 @@ public sealed class NetFanoutStripes : IAsyncDisposable
     readonly Stripe[] _stripes;
     readonly CancellationTokenSource _cts = new();
     int _closed;
+    // Work items accepted by a stripe but not yet handed to a connection mailbox. The outbound pipeline is
+    // drained only when this and every bound mailbox are empty (see NetPresenceHub.IsDrained).
+    long _undelivered;
 
     public NetFanoutStripes(int? stripeCount = null, int? queueCapacity = null)
     {
@@ -66,8 +69,10 @@ public sealed class NetFanoutStripes : IAsyncDisposable
 
         int stripe = StripeIndex(handle.Connection.ConnectionId);
         long waitStarted = Stopwatch.GetTimestamp();
+        Interlocked.Increment(ref _undelivered);
         if (!_stripes[stripe].Writer.TryWrite(item))
         {
+            Interlocked.Decrement(ref _undelivered);
             OutboundLane lane = item.Frames.Length == 0
                 ? OutboundLane.Reliable
                 : OutboundLanePolicy.Classify(item.Frames[0].Opcode);
@@ -123,7 +128,7 @@ public sealed class NetFanoutStripes : IAsyncDisposable
         }
     }
 
-    static void DeliverDrain(List<WorkItem> pending)
+    void DeliverDrain(List<WorkItem> pending)
     {
         if (pending.Count == 0)
             return;
@@ -136,35 +141,52 @@ public sealed class NetFanoutStripes : IAsyncDisposable
         // rebound connection must not discard the live frames.
         foreach (WorkItem item in pending)
         {
-            NetConnection connection = item.Handle.Connection;
-            if (!connection.IsBoundTo(item.Handle))
-            {
-                NetHostLog.Error(
-                    $"stale connection handle objectId={item.Handle.ObjectId} generation={item.Handle.EntityGeneration} connectionId={connection.ConnectionId}: live binding does not match");
-                continue;
-            }
-
-            var frames = new List<OutboundFrame>(item.Frames.Length);
-            OutboundFrame[] batch = item.Frames;
-            for (int i = 0; i < batch.Length; i++)
-                frames.Add(batch[i]);
-
             try
             {
-                if (item.Snapshot)
-                    connection.SubmitSnapshot(frames);
-                else
-                    connection.SubmitOrderedBatch(frames);
+                DeliverOne(item);
             }
-            catch (Exception ex)
+            finally
             {
-                // One connection's malformed batch must not kill the stripe worker for every other connection.
-                NetHostLog.Error(
-                    $"fan-out stripe failed to admit {frames.Count} frames for {connection.Describe()}: {ex}");
-                connection.FailOutbound($"outbound admission threw {ex.GetType().Name}: {ex.Message}");
+                // Counted off only after the mailbox owns the frames: an observer that sees zero undelivered
+                // work can then wait on the mailbox instead of guessing at a quiet window.
+                Interlocked.Decrement(ref _undelivered);
             }
         }
     }
+
+    static void DeliverOne(WorkItem item)
+    {
+        NetConnection connection = item.Handle.Connection;
+        if (!connection.IsBoundTo(item.Handle))
+        {
+            NetHostLog.Error(
+                $"stale connection handle objectId={item.Handle.ObjectId} generation={item.Handle.EntityGeneration} connectionId={connection.ConnectionId}: live binding does not match");
+            return;
+        }
+
+        var frames = new List<OutboundFrame>(item.Frames.Length);
+        OutboundFrame[] batch = item.Frames;
+        for (int i = 0; i < batch.Length; i++)
+            frames.Add(batch[i]);
+
+        try
+        {
+            if (item.Snapshot)
+                connection.SubmitSnapshot(frames);
+            else
+                connection.SubmitOrderedBatch(frames);
+        }
+        catch (Exception ex)
+        {
+            // One connection's malformed batch must not kill the stripe worker for every other connection.
+            NetHostLog.Error(
+                $"fan-out stripe failed to admit {frames.Count} frames for {connection.Describe()}: {ex}");
+            connection.FailOutbound($"outbound admission threw {ex.GetType().Name}: {ex.Message}");
+        }
+    }
+
+    /// <summary>Work items accepted by a stripe but not yet in a connection mailbox.</summary>
+    internal long UndeliveredItems => Interlocked.Read(ref _undelivered);
 
     public async ValueTask DisposeAsync()
     {
