@@ -33,6 +33,9 @@ public sealed class NetSkillCompoundConditionTests
         var (session, player) = await kit.EnterAsync(classId: 3, race: 0, level: 60);
         player.KnownSkills[CrushOfDoom] = 1;
         player.CurMp = player.MaxMp = 2000;
+        // A level-60 caster's own HP pool must cover Crush of Doom's hpConsume (208), or the Mobius
+        // checkDoCastConditions NOT_ENOUGH_HP gate refuses the cast before the equipment tree is ever evaluated.
+        player.CurHp = player.MaxHp;
         player.Inventory!.Equip(player.Inventory.Add(10)); // Dagger — fails AND (kinds + lrhand)
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

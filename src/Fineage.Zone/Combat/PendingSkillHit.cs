@@ -9,6 +9,12 @@ public sealed record PendingSkillHit(int TargetId, int Damage, long DueUnixMs, S
     public int SkillId { get; init; }
     /// <summary>Mobius isMagic of the skill (0 physical, 1 magic, 2 static) for non-combat casts.</summary>
     public int MagicType { get; init; }
+    /// <summary>
+    /// Mobius <c>hpConsume</c> of the cast, still to be paid. Mobius takes it inside <c>onMagicHitTimer</c>, in the same
+    /// step that runs the skill's own effect (Body To Mind 1157 pays HP and restores MP as one hit), never at cast start.
+    /// An aborted cast therefore costs no HP.
+    /// </summary>
+    public int HpConsume { get; init; }
     /// <summary>Escape range checked at launch (≤ 0 = none, e.g. self).</summary>
     public int EscapeRange { get; init; }
     /// <summary>Target must be a live NPC (bad skills) or a live player (friendly skills).</summary>
@@ -16,11 +22,6 @@ public sealed record PendingSkillHit(int TargetId, int Damage, long DueUnixMs, S
 
     /// <summary>Resurrection / corpse skills: deferred effect must land on a dead player (Mobius PC_BODY).</summary>
     public bool AllowDeadTarget { get; init; }
-    /// <summary>Mobius <c>itemConsumeId</c> destroyed at hit time (after launch checks).</summary>
-    public int ItemConsumeId { get; init; }
-    public int ItemConsumeCount { get; init; }
-    /// <summary>Force / sonic charges spent when the cast actually starts (<c>player charges</c> condition).</summary>
-    public int ChargeSpend { get; init; }
     /// <summary>ZoneWorld-owned effect delegate (target, now, outbound) run at hitTime.</summary>
     public Delegate? Apply { get; init; }
 }

@@ -33,4 +33,24 @@ public sealed class SkillUseRulesTests
         Assert.Null(
             SkillUseRules.PrecheckError(false, false, 1, true, true, false, true, false, 5, 5));
     }
+
+    /// <summary>
+    /// Mobius <c>Creature.checkDoCastConditions</c>: <c>currentHp &lt;= skill.getHpConsume()</c> is
+    /// <c>NOT_ENOUGH_HP</c> (23), checked next to the MP price — Body To Mind 1157 must not self-kill.
+    /// </summary>
+    [Fact]
+    public void Precheck_rejects_a_skill_whose_hp_cost_reaches_the_current_hp()
+    {
+        Assert.Equal(
+            SkillProtocol.Hp,
+            SkillUseRules.PrecheckError(false, false, 1157, true, true, false, true, false, 100, 0, 131, 131));
+        Assert.Equal(
+            SkillProtocol.Hp,
+            SkillUseRules.PrecheckError(false, false, 1157, true, true, false, true, false, 100, 0, 130, 131));
+        Assert.Null(
+            SkillUseRules.PrecheckError(false, false, 1157, true, true, false, true, false, 100, 0, 132, 131));
+        // A free skill is never gated by HP.
+        Assert.Null(
+            SkillUseRules.PrecheckError(false, false, 1, true, true, false, true, false, 100, 0, 0, 0));
+    }
 }

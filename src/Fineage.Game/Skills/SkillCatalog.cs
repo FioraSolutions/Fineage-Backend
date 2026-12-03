@@ -86,7 +86,8 @@ public sealed class SkillCatalog
                     Math.Max(0, levelRow.MagicLevel),
                     Math.Max(0, levelRow.MpInitialConsume),
                     Math.Max(0, levelRow.ItemConsumeId),
-                    Math.Max(0, levelRow.ItemConsumeCount))
+                    Math.Max(0, levelRow.ItemConsumeCount),
+                    Math.Max(0, levelRow.HpConsume))
                 {
                     ReuseDelayMs = levelRow.ReuseDelayMs,
                     Extractable = (levelRow.Extractable ?? [])
@@ -213,6 +214,7 @@ public sealed class SkillCatalog
         public int MpInitialConsume { get; set; }
         public int ItemConsumeId { get; set; }
         public int ItemConsumeCount { get; set; }
+        public int HpConsume { get; set; }
         public int? ReuseDelayMs { get; set; }
         public List<ExtractableDto>? Extractable { get; set; }
     }

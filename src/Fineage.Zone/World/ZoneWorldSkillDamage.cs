@@ -19,15 +19,26 @@ public sealed partial class ZoneWorld
         int mpLaunch = SkillMpCost(player, template, combat.MpAt(level));
         if (player.CurMp < mpInitial + mpLaunch)
             return SkillProtocol.Mp;
+        // Mobius checkDoCastConditions: NOT_ENOUGH_HP (23) instead of a self-kill from the skill's own price.
+        if (player.CurHp <= levelData.HpConsume)
+            return SkillProtocol.Hp;
 
         var ps = PlayerStats(player);
         int hitTime = ZoneCombat.SkillTimeMs(combat.HitTimeMs, combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
         int coolTime = ZoneCombat.SkillTimeMs(combat.CoolTimeMs, combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
         int reuse = SkillReuseMsFor(player, combat.Magic, combat.ReuseDelayMs);
 
+        // Mobius beginCast order: the initial MP is taken and the reuse is booked, and only then the consumable leaves
+        // the bag. The bag has already been checked in checkDoCastConditions (ConsumeItemBlocked in the dispatch), so a
+        // short bag never reaches here; the destroy failing mid-step is the rare race Mobius answers with abortCast.
         player.CurMp = Math.Max(0, player.CurMp - mpInitial);
+        // Mobius onMagicHitTimer takes hpConsume at hit time, next to the damage roll, not at cast start: an aborted
+        // cast (Escape, interruption) costs no HP. checkDoCastConditions above already guaranteed CurHp > hpConsume.
         if (reuse > 0)
             player.SkillReuseUntilMs[skillId] = now + reuse;
+
+        if (!ArmCastResources(session, player, template, levelData))
+            return SkillProtocol.ItemConsume;
 
         var cast = new MagicSkillUseMsg
         {
@@ -45,8 +56,11 @@ public sealed partial class ZoneWorld
         EnterCombatStanceOnCast(player, template, level, now);
         session.SelectedTargetId = target.ObjectId;
         player.CastingUntilMs = now + hitTime + coolTime;
-        var pending = new PendingSkillHit(target.ObjectId, 0, now + hitTime, combat, level);
-        SetPendingHit(player, ArmCastResources(player, pending, template, levelData));
+        var pending = new PendingSkillHit(target.ObjectId, 0, now + hitTime, combat, level)
+        {
+            HpConsume = Math.Max(0, levelData.HpConsume)
+        };
+        SetPendingHit(player, pending);
         ZoneHotPathLogs.SkillCast(skillId, level, combat.Kind.ToString(), hitTime, coolTime, reuse);
         if (hitTime == 0)
             ResolvePendingHit(player, now);

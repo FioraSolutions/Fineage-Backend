@@ -15,7 +15,7 @@ public sealed class NetZoneAuthTests
     [Fact]
     public async Task Second_auth_on_the_same_session_is_refused_as_already_authenticated()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await NetZoneHost.WithSessionAsync(async session =>
         {
             await session.HelloAsync(timeout.Token);
@@ -40,7 +40,7 @@ public sealed class NetZoneAuthTests
     [Fact]
     public async Task Auth_with_a_blank_account_is_a_bad_request()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await NetZoneHost.WithSessionAsync(async session =>
         {
             await session.HelloAsync(timeout.Token);
@@ -57,7 +57,7 @@ public sealed class NetZoneAuthTests
     [Fact]
     public async Task Expired_handoff_is_refused_and_binds_nothing()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         var issuedAt = DateTimeOffset.UnixEpoch.AddDays(1);
         await using var host = await NetZoneHost.StartAsync(clock: () => issuedAt.AddMinutes(11));
         await using var session = await host.ConnectAsync();
@@ -81,7 +81,7 @@ public sealed class NetZoneAuthTests
     [Fact]
     public async Task A_custom_handoff_ttl_expires_on_the_zone_clock()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         var issuedAt = DateTimeOffset.UnixEpoch.AddHours(3);
         var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(45));
         await using var host = await NetZoneHost.StartAsync(tokens: tokens, clock: () => issuedAt.AddSeconds(45));
@@ -98,7 +98,7 @@ public sealed class NetZoneAuthTests
     [Fact]
     public async Task A_custom_handoff_ttl_is_accepted_one_second_before_it_lapses()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         var issuedAt = DateTimeOffset.UnixEpoch.AddHours(3);
         var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(45));
         await using var host = await NetZoneHost.StartAsync(tokens: tokens, clock: () => issuedAt.AddSeconds(44));
@@ -111,7 +111,7 @@ public sealed class NetZoneAuthTests
     [Fact]
     public async Task A_consumed_handoff_cannot_be_replayed_on_another_connection()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await using var host = await NetZoneHost.StartAsync();
         var ticket = host.Tokens.Issue(
             new CharacterRecord(
@@ -144,7 +144,7 @@ public sealed class NetZoneAuthTests
     [Fact]
     public async Task A_forged_token_is_refused_as_invalid_credentials()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await NetZoneHost.WithSessionAsync(async session =>
         {
             await session.HelloAsync(timeout.Token);

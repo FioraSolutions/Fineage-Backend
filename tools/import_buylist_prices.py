@@ -7,7 +7,7 @@ price / 2) on a list that names NPCs is raised to sellPrice. `count` / `restock_
 restockMinutes. Every list and every product of the XML must be in buylists.json with exactly that price;
 the only products allowed to be absent are the entries tools/check_gm_shop_lists.py removes from the GM shop
 (monster-only and Kamex developer items). data/buylist-gm-additions.json names the few extra GM-shop products that
-are not in the XML (Mana Potion, Thief Key); they must be present at price 0.
+are not in the XML (Mana Potion, Thief Key, Cursed Bone); they must be present at price 0.
 
 Usage:
   python3 tools/import_buylist_prices.py <L2J_Mobius_CT_0_Interlude> [--write] [--allow-unpinned]

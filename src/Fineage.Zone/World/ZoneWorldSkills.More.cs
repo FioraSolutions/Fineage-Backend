@@ -199,7 +199,9 @@ public sealed partial class ZoneWorld
                     levelDataOk: levelDataOk,
                     onReuse: false,
                     curMp: player.CurMp,
-                    mpConsume: 0) is { } castQueueError)
+                    mpConsume: 0,
+                    curHp: player.CurHp,
+                    hpConsume: 0) is { } castQueueError)
                 return castQueueError;
             QueueSkillAfterCast(session, player, request);
             return null;
@@ -215,7 +217,9 @@ public sealed partial class ZoneWorld
                 levelDataOk: levelDataOk,
                 onReuse: onReuse,
                 curMp: player.CurMp,
-                mpConsume: SkillMpCost(player, template, levelData?.MpConsume ?? 0)) is { } precheckError)
+                mpConsume: SkillMpCost(player, template, levelData?.MpConsume ?? 0),
+                curHp: player.CurHp,
+                hpConsume: levelData?.HpConsume ?? 0) is { } precheckError)
             return precheckError;
 
         if (RefuseUncatalogedEffect(request.SkillId) is { } effectError)

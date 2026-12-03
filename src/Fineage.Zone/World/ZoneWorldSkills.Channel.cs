@@ -44,9 +44,13 @@ public sealed partial class ZoneWorld
         if (range <= 0)
             range = 200;
 
-        ConsumeSkillMp(player, template, levelData.MpConsume);
-        if (!ConsumeSkillItems(session, player, levelData))
+        var casterStatus = PaySkillCost(player, template, levelData);
+        // Same beginCast resource step every other cast uses (charges + itemConsumeId), so a channel cannot drift from it.
+        if (!ArmCastResources(session, player, template, levelData))
+        {
+            AbortCast(player, "item-consume", notify: true);
             return null;
+        }
         var (_, reuseMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
@@ -54,7 +58,7 @@ public sealed partial class ZoneWorld
         var anim = player;
         var cast = BuildCast(player, anim, request.SkillId, level, duration, reuseMs);
         StopForCast(player, anim, now);
-        FanoutSkill(player, anim, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + duration;
         player.ChannelUntilMs = now + duration;

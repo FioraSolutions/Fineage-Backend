@@ -69,12 +69,12 @@ public sealed partial class ZoneWorld
     string? TrySkillUseFishing(ZoneSession session, ZoneEntity player, Fineage.Game.Skills.SkillDefinition template,
         Fineage.Game.Skills.SkillLevelData levelData, int level, long now)
     {
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        var casterStatus = PaySkillCost(player, template, levelData);
         int reuseMs = Math.Max(0, template.ReuseDelayMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[template.SkillId] = now + reuseMs;
         FanoutSkill(player, player, BuildCast(player, player, template.SkillId, level, 0, reuseMs), targetStatus: null,
-            CasterMpStatus(player));
+            casterStatus!);
 
         if (template.SkillId == FishingProtocol.FishingSkillId)
             CastLine(session, player, now);

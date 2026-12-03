@@ -49,7 +49,7 @@ public sealed partial class ZoneWorld
             throw new InvalidOperationException(
                 $"skill {request.SkillId} lv{level} heal power missing — refuse invented heal amount");
 
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        var casterStatus = PaySkillCost(player, template, levelData);
         var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
@@ -57,7 +57,7 @@ public sealed partial class ZoneWorld
         FlagForcedSupport(player, target, request.CtrlPressed, now);
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         // Mobius onMagicFinalizer: a heal / resurrection is not isBad() → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, hitMs);

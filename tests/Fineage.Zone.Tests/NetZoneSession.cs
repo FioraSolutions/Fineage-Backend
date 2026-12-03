@@ -11,6 +11,26 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
+/// Deadline for a loopback Net exchange. These tests talk to a real listener over TCP, so the budget has
+/// to cover a busy CI runner scheduling the server and client threads, not just the protocol work, which
+/// takes milliseconds locally. <c>dotnet-test-with-postgres</c> runs the whole solution with parallel
+/// collections on one shared runner, so a flat <c>20 s</c> per call occasionally lost to scheduling
+/// instead of a fault: <c>NetZoneAuthTests.Expired_handoff_is_refused_and_binds_nothing</c> timed out on
+/// the 2026-12-02 nightly while passing on the same commit locally. Taking the deadline from one place
+/// also means a runner that gets slower again moves the number once, not fourteen times.
+/// </summary>
+internal static class NetTestDeadline
+{
+    public static CancellationTokenSource Seconds(int seconds) => new(TimeSpan.FromSeconds(seconds));
+
+    /// <summary>Per-exchange deadline for an auth/handshake/enter-world exchange over loopback.</summary>
+    public static CancellationTokenSource Exchange() => Seconds(60);
+
+    /// <summary>Deadline for a burst that a handler publishes on a timer rather than in one reply.</summary>
+    public static CancellationTokenSource Burst() => Seconds(90);
+}
+
+/// <summary>
 /// A loopback Net zone listener on one <see cref="NetZoneServer"/>. Fanout between sessions only happens
 /// inside one server (it owns the presence hub), so tests that need two players share the host and open
 /// sessions against it.
@@ -20,7 +40,8 @@ internal sealed class NetZoneHost : IAsyncDisposable
     readonly CancellationTokenSource _cts;
     readonly Task _serve;
 
-    NetZoneHost(CancellationTokenSource cts, Task serve, int port, MemoryAccountStore store, HandoffTokens tokens, ZoneWorld world)
+    NetZoneHost(CancellationTokenSource cts, Task serve, int port, MemoryAccountStore store, HandoffTokens tokens, ZoneWorld world,
+        NetPresenceHub presence)
     {
         _cts = cts;
         _serve = serve;
@@ -28,12 +49,22 @@ internal sealed class NetZoneHost : IAsyncDisposable
         Store = store;
         Tokens = tokens;
         World = world;
+        Presence = presence;
     }
 
     public int Port { get; }
     public MemoryAccountStore Store { get; }
     public HandoffTokens Tokens { get; }
     public ZoneWorld World { get; }
+
+    /// <summary>
+    /// The server's own presence table, so a test can wait for the leave path to finish instead of guessing with a
+    /// timeout. A session is fully detached only when its entity left the world <b>and</b> its entry is gone here.
+    /// </summary>
+    public NetPresenceHub Presence { get; }
+
+    /// <summary>Presence entry still registered for <paramref name="objectId"/> (0 is never registered).</summary>
+    public bool IsRegistered(int objectId) => objectId != 0 && Presence.IsRegistered(objectId);
 
     public static async Task<NetZoneHost> StartAsync(
         ZoneWorld? world = null,
@@ -49,11 +80,14 @@ internal sealed class NetZoneHost : IAsyncDisposable
         world ??= new ZoneWorld(accounts: store,
         ledgerJournal: new MemoryLedgerJournal());
         var cts = new CancellationTokenSource();
+        // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
+        var presence = new NetPresenceHub();
         var zone = new NetZoneServer(
             tokens,
             world,
             store,
             clock,
+            presence,
             maxMessagesPerSecond: maxMessagesPerSecond,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds),
             adminCommands: adminCommands);
@@ -72,7 +106,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
         }
 
         Assert.True(port > 0, "zone net server did not bind");
-        return new NetZoneHost(cts, serve, port, store, tokens, world);
+        return new NetZoneHost(cts, serve, port, store, tokens, world, presence);
     }
 
     public async Task<NetZoneSession> ConnectAsync()
@@ -310,11 +344,25 @@ internal sealed class NetZoneSession : IAsyncDisposable
         }
     }
 
-    /// <summary>Closes the socket and waits for the server null its presence entry.</summary>
+    /// <summary>
+    /// Closes the socket and waits until the server has actually finished detaching this session. The leave path ends
+    /// with the presence unregister, so that is the signal a follow-up wire assertion can rely on.
+    /// <para>
+    /// Waiting on <see cref="ZoneWorld.OnlinePlayerCount"/> alone was wrong twice over: with two players it never
+    /// reaches zero, so the wait burned its whole timeout and returned while the server was still handling the close
+    /// (the disconnect-despawn race), and world lookups cannot be read off the simulation thread at all.
+    /// </para>
+    /// </summary>
     public async Task DisconnectAsync()
     {
+        int objectId = (int)EnteredEntityValue;
         try { _client.Close(); } catch { /* already gone */ }
-        for (int i = 0; i < 200 && World.OnlinePlayerCount != 0; i++)
+
+        // A session that never entered has no presence entry; the close needs no further wait.
+        if (objectId == 0)
+            return;
+
+        for (int i = 0; i < 200 && Host.IsRegistered(objectId); i++)
             await Task.Delay(10);
     }
 

@@ -22,7 +22,7 @@ public sealed class NetEnterWorldOrderTests
     [Fact]
     public async Task Etc_status_is_sent_after_item_list_and_shortcut_init()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         var store = MemoryAccountStore.InMemory();
         var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
         var login = new LoginService(store, tokens);

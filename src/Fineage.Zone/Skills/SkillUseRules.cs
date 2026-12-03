@@ -18,7 +18,9 @@ public static class SkillUseRules
         bool levelDataOk,
         bool onReuse,
         int curMp,
-        int mpConsume)
+        int mpConsume,
+        int curHp = 0,
+        int hpConsume = 0)
     {
         if (dead)
             return SkillProtocol.Dead;
@@ -34,6 +36,11 @@ public static class SkillUseRules
             return SkillProtocol.Reuse;
         if (curMp < mpConsume)
             return SkillProtocol.Mp;
+        // Mobius Creature.checkDoCastConditions: "Check if the caster has enough HP" ->
+        // currentHp <= hpConsume -> NOT_ENOUGH_HP (23) + ActionFailed, the cast never starts.
+        // Only skills that actually charge HP are gated (hpConsume 0 is a free cast).
+        if (hpConsume > 0 && curHp <= hpConsume)
+            return SkillProtocol.Hp;
         return null;
     }
 }

@@ -33,6 +33,12 @@ public sealed class StatusUpdateMsg
     public int ObjectId { get; set; }
     public int[] AttributeIds { get; set; } = [];
     public int[] Values { get; set; } = [];
+    /// <summary>
+    /// The HP half of this update is a skill's own price (<c>hpConsume</c>), not damage taken. Mobius sends it from
+    /// <c>onMagicHitTimer</c> right after <c>reduceHp(..., isHPConsumption=true)</c>, which never runs the damage
+    /// presentation; the client must therefore not play the hurt voice or the flinch for this drop.
+    /// </summary>
+    public bool HpIsSkillCost { get; set; }
 }
 
 /// <summary>
