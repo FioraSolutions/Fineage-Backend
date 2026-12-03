@@ -21,7 +21,7 @@ public sealed class NetZoneBoundaryTests
     [Fact]
     public async Task EnterWorld_before_auth_is_refused_with_auth_required()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await using var link = await NetZoneLink.OpenAsync();
         await link.HelloAsync(timeout.Token);
 
@@ -36,7 +36,7 @@ public sealed class NetZoneBoundaryTests
     [Fact]
     public async Task Move_before_auth_is_refused_with_not_in_world()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await using var link = await NetZoneLink.OpenAsync();
         await link.HelloAsync(timeout.Token);
 
@@ -51,7 +51,7 @@ public sealed class NetZoneBoundaryTests
     [Fact]
     public async Task A_truncated_body_is_refused_without_taking_the_connection_down()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await using var link = await NetZoneLink.OpenAsync();
         await link.HelloAsync(timeout.Token);
         await link.AuthAsync("shape", "Shape", timeout.Token);
@@ -70,7 +70,7 @@ public sealed class NetZoneBoundaryTests
     [Fact]
     public async Task An_unknown_opcode_is_refused_with_unknown_opcode()
     {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var timeout = NetTestDeadline.Exchange();
         await using var link = await NetZoneLink.OpenAsync();
         await link.HelloAsync(timeout.Token);
 
