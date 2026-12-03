@@ -24,6 +24,11 @@ public static class SkillProtocol
     /// (Body To Mind 1157, Sacrifice 69, Touch of Life 341 …).
     /// </summary>
     public const string Hp = "skill_hp";
+    /// <summary>
+    /// Mobius <c>INCORRECT_ITEM_COUNT_2</c> + <c>abortCast</c> in <c>beginCast</c>: the skill's
+    /// <c>itemConsumeId</c> is not in the bag when the cast starts (Death Spike's Cursed Bone, summon crystals).
+    /// </summary>
+    public const string ItemConsume = "not_enough_items";
     public const string Target = "skill_target";
     public const string Range = "skill_range";
     public const string Dead = "skill_dead";

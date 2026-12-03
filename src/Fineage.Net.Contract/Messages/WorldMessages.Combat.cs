@@ -141,6 +141,11 @@ namespace Fineage.Net.Contract
         public uint EntityGeneration { get; set; }
         public int[] AttributeIds { get; set; } = System.Array.Empty<int>();
         public int[] Values { get; set; } = System.Array.Empty<int>();
+        /// <summary>
+        /// Optional tail flag: the HP drop is a skill's own <c>hpConsume</c>, not incoming damage, so the client skips
+        /// the hurt presentation (Mobius <c>reduceHp(..., isHPConsumption=true)</c>). Absent on older frames = false.
+        /// </summary>
+        public bool HpIsSkillCost { get; set; }
     }
 
     public sealed class EntityDieMsg

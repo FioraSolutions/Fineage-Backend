@@ -37,20 +37,32 @@ public sealed class BodyToMindAndSummonTests
     }
 
     [Fact]
-    public async Task Body_to_mind_spends_hp_and_restores_mp()
+    public async Task Body_to_mind_spends_hp_and_restores_mp_at_hit_time()
     {
-        NetTestKit kit = Kit();
+        var (kit, recorder) = KitWithRecorder();
         var (session, player) = await kit.EnterAsync(classId: 25, race: 0, level: 70);
         player.KnownSkills[BodyToMind] = 1;
         player.CurMp = 100;
         player.CurHp = player.MaxHp;
         int hpBefore = player.CurHp;
+        recorder.Calls.Clear();
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, BodyToMind, targetObjectId: 0, CancellationToken.None));
+
+        // Mobius onMagicHitTimer pays hpConsume at hit time, not at cast start: nothing is taken while the cast runs, so
+        // an Escape/edit abort costs no HP. MP is the only thing already paid here.
+        Assert.Equal(hpBefore, player.CurHp);
+        Assert.DoesNotContain(recorder.Of("FanoutStatusUpdate"), args =>
+            args[1] is StatusUpdateMsg s && s.HpIsSkillCost);
+
         kit.World.ResolvePendingHitForTest(player);
 
         Assert.True(player.CurMp > 100, $"Body To Mind must restore MP, got {player.CurMp}");
         Assert.Equal(hpBefore - 131, player.CurHp);
+        // The HP drop travels flagged as a skill cost: the client plays no hurt voice/flinch for it.
+        Assert.Contains(recorder.Of("FanoutStatusUpdate"), args =>
+            args[1] is StatusUpdateMsg s && s.HpIsSkillCost &&
+            s.AttributeIds.Contains(InterludeStatus.CurHp) && s.Values.Contains(player.CurHp));
     }
 
     [Fact]

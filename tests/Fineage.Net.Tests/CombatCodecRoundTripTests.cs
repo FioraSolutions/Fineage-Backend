@@ -68,6 +68,20 @@ public sealed class CombatCodecRoundTripTests
         Assert.Equal(5uL, status.EntityValue);
         Assert.Equal(new[] { 9, 10 }, status.AttributeIds);
         Assert.Equal(new[] { 100, 200 }, status.Values);
+        // No tail byte written: an old sender's frame decodes as an ordinary (damage) HP drop.
+        Assert.False(status.HpIsSkillCost);
+
+        // A skill's own hpConsume (Body To Mind, toggles) rides the same packet with the cost flag set.
+        var cost = NetCodec.DecodeStatusUpdate(NetCodec.EncodeStatusUpdate(new StatusUpdateNetMsg
+        {
+            EntityValue = 5,
+            EntityGeneration = 4,
+            AttributeIds = [9, 10],
+            Values = [100, 200],
+            HpIsSkillCost = true
+        }));
+        Assert.True(cost.HpIsSkillCost);
+        Assert.Equal(new[] { 100, 200 }, cost.Values);
     }
 
     [Fact]

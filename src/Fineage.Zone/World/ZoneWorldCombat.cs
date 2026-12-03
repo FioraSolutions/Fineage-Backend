@@ -24,6 +24,15 @@ public sealed partial class ZoneWorld
         if (!_byId.TryGetValue(session.ObjectId, out var player))
             return Task.FromResult<string?>("world");
 
+        // Mobius RequestTargetCanceld (0x37): when the caster is mid-cast and the skill may be aborted
+        // (canAbortCast), Escape aborts the cast and does not touch the target; only a caster without a cast in
+        // flight falls through to setTarget(null).
+        if (player.PendingHit != null || player.CastingUntilMs > NowUnixMs())
+        {
+            AbortCast(player, "escape", notify: true);
+            return Task.FromResult<string?>(null);
+        }
+
         int previous = session.SelectedTargetId;
         session.SelectedTargetId = 0;
         AbortAttack(player, "target-cancel");

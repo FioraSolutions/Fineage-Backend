@@ -17,6 +17,8 @@ public sealed class NetTargetSelectTests
 {
     const int MobId = 9_300_001;
     const int GuideId = 9_300_002;
+    const int DeathSpike = 1148;
+    const int CursedBone = 2508;
 
     static SpawnCatalog Map(int x, int y, int z) =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -214,6 +216,50 @@ public sealed class NetTargetSelectTests
         Assert.Null(await kit.World.TryCancelTargetAsync(session, default));
 
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
+    }
+
+    /// <summary>
+    /// Mobius <c>RequestTargetCanceld</c> with <c>_unselect == 0</c>: while a cast is in flight Escape aborts the cast
+    /// (<c>player.abortCast()</c>) and leaves the target alone — the second press is what drops it.
+    /// </summary>
+    [Fact]
+    public async Task Cancelling_while_casting_aborts_the_cast_and_keeps_the_target()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+        player.KnownSkills[DeathSpike] = 1;
+        player.Inventory!.Add(CursedBone, 5);
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, default));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, DeathSpike, MobId, default));
+        Assert.NotNull(player.PendingHit);
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryCancelTargetAsync(session, default));
+
+        Assert.Null(player.PendingHit);
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.Equal(MobId, session.SelectedTargetId);
+        Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillCanceled)));
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutTargetUnselected)));
+    }
+
+    /// <summary>Mobius onMagicHitTimer keeps hpConsume for the hit: an aborted cast never charges it.</summary>
+    [Fact]
+    public async Task An_aborted_cast_does_not_charge_the_skill_hp_cost()
+    {
+        var kit = new NetTestKit(Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "targets");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 0, level: 70);
+        var (bridge, _) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        const int bodyToMind = 1157;
+        player.KnownSkills[bodyToMind] = 1;
+        player.CurHp = player.MaxHp;
+        int hpBefore = player.CurHp;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, bodyToMind, targetObjectId: 0, default));
+        Assert.NotNull(player.PendingHit);
+
+        Assert.Null(await kit.World.TryCancelTargetAsync(session, default));
+
+        Assert.Equal(hpBefore, player.CurHp);
     }
 
     /// <summary>

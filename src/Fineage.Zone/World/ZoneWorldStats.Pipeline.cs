@@ -65,18 +65,31 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// The one price of a cast: MP (scaled by the skill's MP-rate stats) plus the flat <c>hpConsume</c>, then the
-    /// caster's own bars are pushed to the client with both attributes that moved. Every cast path calls this
-    /// instead of <see cref="ConsumeSkillMp"/> so an HP-priced skill cannot lose its HP half.
+    /// The cast's MP price, paid at cast start (Mobius <c>beginCast</c> takes <c>mpInitialConsume</c> there and
+    /// <c>mpConsume</c> at launch). The flat <c>hpConsume</c> is NOT paid here: Mobius takes it in
+    /// <c>onMagicHitTimer</c>, in the same step that runs the skill's effect, so an aborted cast costs no HP.
+    /// Body To Mind (1157), Sacrifice (69), Touch of Life (341), Zealot (420) all pay through the hit.
     /// </summary>
-    /// <returns>The status update to hand to <see cref="FanoutSkill"/>, or null when nothing was paid.</returns>
+    /// <returns>The caster's MP bar to hand to <see cref="FanoutSkill"/>.</returns>
     internal StatusUpdateMsg? PaySkillCost(ZoneEntity player, SkillDefinition template, SkillLevelData levelData)
     {
         ConsumeSkillMp(player, template, levelData.MpConsume);
-        // Body To Mind is the whole reason this sits next to the MP price: Mobius useMagic takes the flat hpConsume
-        // off the caster in the same launch step as the MP, so the client must be told both bars in one packet.
-        bool hpPaid = ConsumeSkillHp(player, levelData.HpConsume);
-        return hpPaid ? CasterVitalsStatus(player) : CasterMpStatus(player);
+        return CasterMpStatus(player);
+    }
+
+    /// <summary>
+    /// Mobius <c>onMagicHitTimer</c> → <c>_status.reduceHp(consumeHp, this, true)</c> with
+    /// <c>isHPConsumption = true</c>: the caster's own skill price, paid next to the skill effect. It is not incoming
+    /// damage — no CP, no shield, no death, no hurt presentation on the client (<see cref="StatusUpdateMsg.HpIsSkillCost"/>).
+    /// </summary>
+    /// <returns>The caster's HP/MP bars, or null when the skill has no HP price at this level.</returns>
+    internal StatusUpdateMsg? PaySkillHpCost(ZoneEntity player, int hpConsume)
+    {
+        if (!ConsumeSkillHp(player, hpConsume))
+            return null;
+        StatusUpdateMsg vitals = CasterVitalsStatus(player);
+        vitals.HpIsSkillCost = true;
+        return vitals;
     }
 
     /// <summary>The caster's two bars after a cast that moved HP and MP (MP alone has <see cref="CasterMpStatus"/>).</summary>
@@ -86,7 +99,6 @@ public sealed partial class ZoneWorld
         AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp, InterludeStatus.CurMp, InterludeStatus.MaxMp],
         Values = [player.CurHp, player.MaxHp, player.CurMp, player.MaxMp]
     };
-
     /// <summary>Zero the shield rate when the attacker is outside the Mobius shield cone.</summary>
     internal double ShieldRateInArc(ZoneEntity defender, ZoneEntity attacker, double rate, int shieldDefAngleBonus)
     {

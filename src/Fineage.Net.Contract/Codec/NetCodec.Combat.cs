@@ -217,6 +217,10 @@ namespace Fineage.Net.Contract
                 w.WriteInt32(ids[i]);
                 w.WriteInt32(vals[i]);
             }
+
+            // Optional tail: only the "this HP drop is a skill cost" flag needs a byte. Absent = false.
+            if (m.HpIsSkillCost)
+                w.WriteByte(1);
         });
 
         public static StatusUpdateNetMsg DecodeStatusUpdate(ReadOnlySpan<byte> p)
@@ -240,7 +244,8 @@ namespace Fineage.Net.Contract
                 EntityValue = entity,
                 EntityGeneration = gen,
                 AttributeIds = ids,
-                Values = vals
+                Values = vals,
+                HpIsSkillCost = r.Remaining >= 1 && r.ReadByte() != 0
             };
         }
 

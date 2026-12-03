@@ -182,7 +182,8 @@ sealed partial class NetWorldEventPublisher
             EntityValue = (ulong)(uint)status.ObjectId,
             EntityGeneration = 1,
             AttributeIds = status.AttributeIds ?? [],
-            Values = status.Values ?? []
+            Values = status.Values ?? [],
+            HpIsSkillCost = status.HpIsSkillCost
         });
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.StatusUpdate, payload);
     }

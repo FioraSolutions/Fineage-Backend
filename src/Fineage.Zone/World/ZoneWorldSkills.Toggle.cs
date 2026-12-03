@@ -86,15 +86,20 @@ public sealed partial class ZoneWorld
 
         if (initial > 0)
             player.CurMp = Math.Max(0, player.CurMp - initial);
-        bool hpPaid = ConsumeSkillHp(player, levelData.HpConsume);
-        StatusUpdateMsg casterStatus = hpPaid
-            ? new StatusUpdateMsg
-            {
-                ObjectId = player.ObjectId,
-                AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp, InterludeStatus.CurMp, InterludeStatus.MaxMp],
-                Values = [player.CurHp, player.MaxHp, player.CurMp, player.MaxMp]
-            }
-            : CasterMpStatus(player);
+        // A toggle has hitTime 0 in Mobius, so its whole price (MP and hpConsume) is taken in one step and reported in
+        // ONE StatusUpdate — the shape Creature.onMagicHitTimer builds when isSendStatus carries both CUR_MP and CUR_HP.
+        // The flag marks the HP half as a skill cost, so the client plays no hurt reaction for it.
+        StatusUpdateMsg casterStatus;
+        if (levelData.HpConsume > 0)
+        {
+            ConsumeSkillHp(player, levelData.HpConsume);
+            casterStatus = CasterVitalsStatus(player);
+            casterStatus.HpIsSkillCost = true;
+        }
+        else
+        {
+            casterStatus = CasterMpStatus(player);
+        }
 
         var cast = BuildCast(player, player, request.SkillId, level, hitMs, reuseMs);
         StopForCast(player, player, now);
