@@ -45,8 +45,12 @@ public sealed partial class ZoneWorld
             range = 200;
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        if (!ConsumeSkillItems(session, player, levelData))
+        // Same beginCast resource step every other cast uses (charges + itemConsumeId), so a channel cannot drift from it.
+        if (!ArmCastResources(session, player, template, levelData))
+        {
+            AbortCast(player, "item-consume", notify: true);
             return null;
+        }
         var (_, reuseMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;

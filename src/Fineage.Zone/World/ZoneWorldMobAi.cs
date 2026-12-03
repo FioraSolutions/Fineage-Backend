@@ -88,13 +88,11 @@ public sealed partial class ZoneWorld
                 AbortCast(player, "no-los", notify: false);
                 return;
             }
-
-            if (!LaunchConsumeItems(player.Session, player, hit))
-            {
-                AbortCast(player, "item-consume", notify: false);
-                return;
-            }
         }
+
+        // Mobius onMagicHitTimer pays mpConsume and then hpConsume before callSkill: the caster's own HP price lands
+        // with the hit (and is flagged as a cost, so the client shows no hurt reaction). An aborted cast pays nothing.
+        PayCastHpAtHit(player, hit);
 
         // Mobius rolls in onMagicHitTimer, at the same hitTime as onMagicLaunchedTimer: the roll is taken first so the
         // MagicSkillLaunched broadcast to the caster's knownlist carries the target row the client presents.

@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>Shared cast-condition pipelines: item consume at hit, charge spend at cast start.</summary>
+/// <summary>Shared cast-condition pipelines: item consume at cast start, charge spend at cast start.</summary>
 [Trait("Category", "Integration")]
 public sealed class NetSkillConditionPipelineTests
 {
@@ -28,8 +28,12 @@ public sealed class NetSkillConditionPipelineTests
             ])
         });
 
+    /// <summary>
+    /// Mobius <c>checkDoCastConditions</c> refuses a short bag (INCORRECT_ITEM_COUNT_2 / 351), and
+    /// <c>beginCast</c> destroys the <c>itemConsumeId</c> as the cast starts — never at hit time.
+    /// </summary>
     [Fact]
-    public async Task Item_consume_checked_before_cast_and_spent_at_hit()
+    public async Task Item_consume_checked_before_cast_and_spent_at_cast_start()
     {
         var kit = new NetTestKit();
         var (session, player) = await kit.EnterAsync(classId: 10, race: 1, level: 40);
@@ -47,7 +51,8 @@ public sealed class NetSkillConditionPipelineTests
         player.Inventory!.Add(CursedBone, 5);
         rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
         Assert.Null(await kit.World.TrySkillUseAsync(session, StormCubic, player.ObjectId, CancellationToken.None));
-        Assert.Equal(5, player.Inventory.CountOf(CursedBone));
+        // beginCast: the consumable is gone with the cast, so the hit stage has no inventory write to make.
+        Assert.Equal(0, player.Inventory.CountOf(CursedBone));
         kit.Now = kit.Now.AddSeconds(10);
         kit.World.ResolvePendingHitForTest(player);
         Assert.Equal(0, player.Inventory.CountOf(CursedBone));

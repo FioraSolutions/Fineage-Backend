@@ -71,24 +71,47 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Schedule a non-damage skill: MP/reuse/MagicSkillUse already went out at cast start; the effect lands at hitTime after
     /// the Mobius launch checks (target alive, within escape range, in sight). hitTime 0 resolves now.
+    /// The level's flat <c>hpConsume</c> rides on the pending hit and is paid at hit time (Mobius onMagicHitTimer).
     /// </summary>
     void ScheduleEffect(ZoneEntity player, ZoneEntity target, SkillDefinition template, int level, long now, int hitTimeMs,
         DeferredEffect effect, bool allowDeadTarget = false)
     {
         bool self = ReferenceEquals(player, target);
         template.TryLevelData(level, out var levelData);
+        // Mobius beginCast: the consumable leaves the bag as the cast starts, never inside the hit-time body.
+        if (!ArmCastResources(player.Session, player, template, levelData))
+        {
+            AbortCast(player, "item-consume", notify: true);
+            return;
+        }
+
         var pending = new PendingSkillHit(target.ObjectId, 0, now + Math.Max(0, hitTimeMs), null, level)
         {
             SkillId = template.SkillId,
             MagicType = template.MagicType,
+            HpConsume = levelData.HpConsume,
             EscapeRange = self ? 0 : CastRules.EscapeRange(template.CastRange, template.EffectRange),
             TargetIsNpc = target.Kind == ZoneEntityKind.Npc,
             AllowDeadTarget = allowDeadTarget,
             Apply = effect
         };
-        SetPendingHit(player, ArmCastResources(player, pending, template, levelData));
+        SetPendingHit(player, pending);
         if (hitTimeMs <= 0)
             ResolvePendingHit(player, now);
+    }
+
+    /// <summary>
+    /// Mobius <c>onMagicHitTimer</c>: the caster's <c>hpConsume</c> is taken at hit time, in the same launch step that
+    /// runs the skill's own effect, and the two bars go to the caster in one StatusUpdate (Body To Mind pays 131 HP
+    /// and restores MP as a single hit). The packet is flagged as a skill cost so the client plays no hurt reaction.
+    /// </summary>
+    void PayCastHpAtHit(ZoneEntity player, PendingSkillHit hit)
+    {
+        if (hit.HpConsume <= 0 || player.Dead)
+            return;
+        var vitals = PaySkillHpCost(player, hit.HpConsume);
+        if (vitals != null && NetBridge != null)
+            NetBridge.FanoutStatusUpdate([player.ObjectId], vitals);
     }
 
     void ResolveDeferredEffect(ZoneEntity player, PendingSkillHit hit, long now)
@@ -125,12 +148,7 @@ public sealed partial class ZoneWorld
             }
         }
 
-        if (!LaunchConsumeItems(player.Session, player, hit))
-        {
-            AbortCast(player, "item-consume", notify: false);
-            return;
-        }
-
+        PayCastHpAtHit(player, hit);
         ZoneHotPathLogs.SkillEffect(hit.SkillId, hit.Level, target!.ObjectId);
         FanoutSkillLaunched(player, hit.SkillId, hit.Level, target);
         // The effect (heal, buff, quest effect) may write a target another region owns: it lands at the barrier.
