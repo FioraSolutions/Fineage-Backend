@@ -35,7 +35,7 @@ public sealed class RestartLobbyTests
     {
         await using var host = await NetZoneHost.StartAsync();
         await using var session = await host.ConnectAsync();
-        using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var ct = NetTestDeadline.Exchange();
         await session.HelloAsync(ct.Token);
         await session.AuthAsync("restart1", "Hero", ct.Token);
         await session.EnterWorldAsync(ct.Token);
@@ -73,7 +73,7 @@ public sealed class RestartLobbyTests
     {
         await using var host = await NetZoneHost.StartAsync();
         await using var session = await host.ConnectAsync();
-        using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        using var ct = NetTestDeadline.Exchange();
         await session.HelloAsync(ct.Token);
         await session.AuthAsync("restart2", "Fighter", ct.Token);
         await session.EnterWorldAsync(ct.Token);

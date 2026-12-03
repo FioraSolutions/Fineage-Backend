@@ -11,6 +11,26 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
+/// Deadline for a loopback Net exchange. These tests talk to a real listener over TCP, so the budget has
+/// to cover a busy CI runner scheduling the server and client threads, not just the protocol work, which
+/// takes milliseconds locally. <c>dotnet-test-with-postgres</c> runs the whole solution with parallel
+/// collections on one shared runner, so a flat <c>20 s</c> per call occasionally lost to scheduling
+/// instead of a fault: <c>NetZoneAuthTests.Expired_handoff_is_refused_and_binds_nothing</c> timed out on
+/// the 2026-12-02 nightly while passing on the same commit locally. Taking the deadline from one place
+/// also means a runner that gets slower again moves the number once, not fourteen times.
+/// </summary>
+internal static class NetTestDeadline
+{
+    public static CancellationTokenSource Seconds(int seconds) => new(TimeSpan.FromSeconds(seconds));
+
+    /// <summary>Per-exchange deadline for an auth/handshake/enter-world exchange over loopback.</summary>
+    public static CancellationTokenSource Exchange() => Seconds(60);
+
+    /// <summary>Deadline for a burst that a handler publishes on a timer rather than in one reply.</summary>
+    public static CancellationTokenSource Burst() => Seconds(90);
+}
+
+/// <summary>
 /// A loopback Net zone listener on one <see cref="NetZoneServer"/>. Fanout between sessions only happens
 /// inside one server (it owns the presence hub), so tests that need two players share the host and open
 /// sessions against it.
