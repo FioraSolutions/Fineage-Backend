@@ -444,46 +444,9 @@
       "name": "Shadow Item: Pa'agrian Hammer",
       "mAtk": 101
     },
-    "8972": {
-      "name": "Shadow Item: Great Spear",
-      "weight": 707
-    },
-    "8973": {
-      "name": "Shadow Item: Falchion",
-      "weight": 510
-    },
-    "8974": {
-      "name": "Shadow Item: Iron Hammer",
-      "weight": 617
-    },
-    "8975": {
-      "name": "Shadow Item: Voodoo Doll",
-      "weight": 210
-    },
-    "8976": {
-      "name": "Shadow Item: Flanged Mace",
-      "weight": 600
-    },
     "8977": {
       "name": "Shadow Item: Mage Staff",
-      "mAtk": 28,
-      "weight": 350
-    },
-    "8978": {
-      "name": "Shadow Item: Sword Breaker",
-      "weight": 370
-    },
-    "8979": {
-      "name": "Shadow Item: Viper Fang",
-      "weight": 520
-    },
-    "8980": {
-      "name": "Shadow Item: Composite Bow",
-      "weight": 627
-    },
-    "8981": {
-      "name": "Shadow Item: Crucifix of Blessing",
-      "weight": 207
+      "mAtk": 28
     },
     "8985": {
       "name": "Shadow Item: Staff of Magic",
@@ -508,46 +471,6 @@
     "9024": {
       "name": "Shadow Item: Branch of the Mother Tree",
       "mAtk": 152
-    },
-    "9030": {
-      "name": "Shadow Item: Bronze Breastplate",
-      "weight": 2973
-    },
-    "9031": {
-      "name": "Shadow Item: Bronze Gaiters",
-      "weight": 1320
-    },
-    "9032": {
-      "name": "Shadow Item: Hard Leather Shirt",
-      "weight": 1573
-    },
-    "9033": {
-      "name": "Shadow Item: Hard Leather Gaiters",
-      "weight": 537
-    },
-    "9034": {
-      "name": "Shadow Item: Tunic of Magic",
-      "weight": 693
-    },
-    "9035": {
-      "name": "Shadow Item: Stockings of Magic",
-      "weight": 343
-    },
-    "9036": {
-      "name": "Shadow Item: Bone Shield",
-      "weight": 460
-    },
-    "9037": {
-      "name": "Shadow Item: Hard Leather Helmet",
-      "weight": 213
-    },
-    "9038": {
-      "name": "Shadow Item: Boots",
-      "weight": 437
-    },
-    "9039": {
-      "name": "Shadow Item: Bracer",
-      "weight": 217
     }
   }
 }
