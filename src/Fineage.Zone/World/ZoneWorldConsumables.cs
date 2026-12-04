@@ -49,6 +49,10 @@ public sealed partial class ZoneWorld
             return TryUseEscapeTown(session, player, item, escape, use.ReuseDelayMs, now);
         if (use!.Effects is [{ Kind: "escapeClanHall" } escapeHall])
             return TryUseEscapeClanHall(session, player, item, escapeHall, use.ReuseDelayMs, now);
+        // Scroll of Resurrection (737 → 2014) / Blessed (3936 → 2049): a PC_BODY cast on the selected corpse.
+        // Mobius routes them through the same ItemSkills handler, so they land here rather than in the instant effects.
+        if (use!.Effects is [{ Kind: "resurrection" } resurrect])
+            return TryUsePlayerResurrectScroll(session, player, item, resurrect, use.ReuseDelayMs, now);
 
         // Effects are resolved first so an unsupported one leaves the stack untouched instead of eating the potion.
         bool vitals = false, abnormals = false, moved = false, penaltyCleared = false;

@@ -63,6 +63,24 @@
       ]
     },
     {
+      "itemId": 737,
+      "name": "Scroll of Resurrection",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "resurrection",
+          "skillId": 2014,
+          "skillLevel": 1,
+          "name": "Scroll of Resurrection",
+          "castRange": 400,
+          "hitTimeMs": 15000,
+          "power": 0,
+          "targetNpcType": null
+        }
+      ]
+    },
+    {
       "itemId": 1060,
       "name": "Lesser Healing Potion",
       "etcType": "POTION",
@@ -80,6 +98,72 @@
       ]
     },
     {
+      "itemId": 1061,
+      "name": "Greater Healing Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "healOverTime",
+          "skillId": 2032,
+          "skillLevel": 1,
+          "name": "Healing Potion",
+          "power": 24,
+          "ticks": 3,
+          "durationSeconds": 15
+        }
+      ]
+    },
+    {
+      "itemId": 1073,
+      "name": "Beginner's Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "healOverTime",
+          "skillId": 2031,
+          "skillLevel": 1,
+          "name": "Lesser Healing Potion",
+          "power": 8,
+          "ticks": 3,
+          "durationSeconds": 15
+        }
+      ]
+    },
+    {
+      "itemId": 1374,
+      "name": "Greater Haste Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2034,
+          "skillLevel": 1,
+          "name": "Greater Haste Potion",
+          "abnormalLevel": 2,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 1375,
+      "name": "Greater Swift Attack Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2035,
+          "skillLevel": 1,
+          "name": "Greater Swift Attack Potion",
+          "abnormalLevel": 2,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
       "itemId": 1538,
       "name": "Blessed Scroll of Escape",
       "etcType": "SCROLL",
@@ -90,34 +174,6 @@
           "skillId": 2036,
           "skillLevel": 1,
           "name": "Blessed Scroll of Escape"
-        }
-      ]
-    },
-    {
-      "itemId": 1829,
-      "name": "Scroll of Escape: Clan Hall",
-      "etcType": "SCROLL",
-      "reuseDelayMs": 0,
-      "effects": [
-        {
-          "kind": "escapeClanHall",
-          "skillId": 2040,
-          "skillLevel": 1,
-          "name": "Scroll of Escape: Clan Hall"
-        }
-      ]
-    },
-    {
-      "itemId": 5858,
-      "name": "Blessed Scroll of Escape: Clan Hall",
-      "etcType": "SCROLL",
-      "reuseDelayMs": 0,
-      "effects": [
-        {
-          "kind": "escapeClanHall",
-          "skillId": 2177,
-          "skillLevel": 1,
-          "name": "Blessed Scroll of Escape: Clan Hall"
         }
       ]
     },
@@ -139,6 +195,35 @@
       ]
     },
     {
+      "itemId": 1540,
+      "name": "Quick Healing Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "heal",
+          "skillId": 2038,
+          "skillLevel": 1,
+          "name": "Quick Healing Potion",
+          "power": 435
+        }
+      ]
+    },
+    {
+      "itemId": 1829,
+      "name": "Scroll of Escape: Clan Hall",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "escapeClanHall",
+          "skillId": 2040,
+          "skillLevel": 1,
+          "name": "Scroll of Escape: Clan Hall"
+        }
+      ]
+    },
+    {
       "itemId": 1831,
       "name": "Antidote",
       "etcType": "POTION",
@@ -151,6 +236,22 @@
           "name": "Antidote",
           "slot": "POISON",
           "count": 3
+        }
+      ]
+    },
+    {
+      "itemId": 1832,
+      "name": "Greater Antidote",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "dispel",
+          "skillId": 2043,
+          "skillLevel": 1,
+          "name": "Greater Antidote",
+          "slot": "POISON",
+          "count": 7
         }
       ]
     },
@@ -171,6 +272,72 @@
       ]
     },
     {
+      "itemId": 1834,
+      "name": "Emergency Dressing",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "dispel",
+          "skillId": 2045,
+          "skillLevel": 1,
+          "name": "Emergency Dressing",
+          "slot": "BLEEDING",
+          "count": 7
+        }
+      ]
+    },
+    {
+      "itemId": 3889,
+      "name": "Potion of Recovery",
+      "etcType": "POTION",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "dispel",
+          "skillId": 2060,
+          "skillLevel": 1,
+          "name": "Healing Medicine",
+          "slot": "FATAL_POISON",
+          "count": 1
+        }
+      ]
+    },
+    {
+      "itemId": 3936,
+      "name": "Blessed Scroll of Resurrection",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "resurrection",
+          "skillId": 2049,
+          "skillLevel": 1,
+          "name": "Blessed Scroll of Resurrection",
+          "castRange": 400,
+          "hitTimeMs": 3000,
+          "power": 100,
+          "targetNpcType": null
+        }
+      ]
+    },
+    {
+      "itemId": 4679,
+      "name": "Bless of Eva",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2076,
+          "skillLevel": 1,
+          "name": "Bless of Eva",
+          "abnormalLevel": 2,
+          "durationSeconds": 400
+        }
+      ]
+    },
+    {
       "itemId": 5134,
       "name": "Compressed Package of Soulshots: No Grade",
       "etcType": null,
@@ -182,6 +349,86 @@
           "skillLevel": 1,
           "name": "Compressed Package of Soulshots: No Grade",
           "itemId": 1835,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5135,
+      "name": "Compressed Package of Soulshots (D-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2079,
+          "skillLevel": 1,
+          "name": "Compressed Package of Soulshots: D-grade",
+          "itemId": 1463,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5136,
+      "name": "Compressed Package of Soulshots (C-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2080,
+          "skillLevel": 1,
+          "name": "Compressed Package of Soulshots: C-grade",
+          "itemId": 1464,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5137,
+      "name": "Compressed Package of Soulshots (B-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2081,
+          "skillLevel": 1,
+          "name": "Compressed Package of Soulshots: B-grade",
+          "itemId": 1465,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5138,
+      "name": "Compressed Package of Soulshots (A-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2082,
+          "skillLevel": 1,
+          "name": "Compressed Package of Soulshots: A-grade",
+          "itemId": 1466,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5139,
+      "name": "Compressed Package of Soulshots (S-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2083,
+          "skillLevel": 1,
+          "name": "Compressed Package of Soulshots: S-grade",
+          "itemId": 1467,
           "count": 300
         }
       ]
@@ -203,6 +450,86 @@
       ]
     },
     {
+      "itemId": 5141,
+      "name": "Compressed Package of Spiritshots (D-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2085,
+          "skillLevel": 1,
+          "name": "Compressed Package of Spiritshots: D-grade",
+          "itemId": 2510,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5142,
+      "name": "Compressed Package of Spiritshots (C-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2086,
+          "skillLevel": 1,
+          "name": "Compressed Package of Spiritshots: C-grade",
+          "itemId": 2511,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5143,
+      "name": "Compressed Package of Spiritshots (B-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2087,
+          "skillLevel": 1,
+          "name": "Compressed Package of Spiritshots: B-grade",
+          "itemId": 2512,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5144,
+      "name": "Compressed Package of Spiritshots (A-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2088,
+          "skillLevel": 1,
+          "name": "Compressed Package of Spiritshots: A-grade",
+          "itemId": 2513,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5145,
+      "name": "Compressed Package of Spiritshots (S-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2089,
+          "skillLevel": 1,
+          "name": "Compressed Package of Spiritshots: S-grade",
+          "itemId": 2514,
+          "count": 300
+        }
+      ]
+    },
+    {
       "itemId": 5146,
       "name": "Compressed Package of Blessed Spiritshots: No Grade",
       "etcType": null,
@@ -214,6 +541,86 @@
           "skillLevel": 1,
           "name": "Compressed Package of Blessed Spiritshots: No Grade",
           "itemId": 3947,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5147,
+      "name": "Compressed Package of Blessed Spiritshots (D-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2091,
+          "skillLevel": 1,
+          "name": "Compressed Package of Blessed Spiritshots: D-grade",
+          "itemId": 3948,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5148,
+      "name": "Compressed Package of Blessed Spiritshots (C-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2092,
+          "skillLevel": 1,
+          "name": "Compressed Package of Blessed Spiritshots: C-grade",
+          "itemId": 3949,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5149,
+      "name": "Compressed Package of Blessed Spiritshots (B-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2093,
+          "skillLevel": 1,
+          "name": "Compressed Package of Blessed Spiritshots: B-grade",
+          "itemId": 3950,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5150,
+      "name": "Compressed Package of Blessed Spiritshots (A-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2094,
+          "skillLevel": 1,
+          "name": "Compressed Package of Blessed Spiritshots: A-grade",
+          "itemId": 3951,
+          "count": 300
+        }
+      ]
+    },
+    {
+      "itemId": 5151,
+      "name": "Compressed Package of Blessed Spiritshots (S-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2095,
+          "skillLevel": 1,
+          "name": "Compressed Package of Blessed Spiritshots: S-grade",
+          "itemId": 3952,
           "count": 300
         }
       ]
@@ -235,6 +642,86 @@
       ]
     },
     {
+      "itemId": 5251,
+      "name": "Greater Compressed Package of Soulshots (D-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2105,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Soulshots: D-grade",
+          "itemId": 1463,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5252,
+      "name": "Greater Compressed Package of Soulshots (C-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2106,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Soulshots: C-grade",
+          "itemId": 1464,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5253,
+      "name": "Greater Compressed Package of Soulshots (B-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2107,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Soulshots: B-grade",
+          "itemId": 1465,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5254,
+      "name": "Greater Compressed Package of Soulshots (A-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2108,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Soulshots: A-grade",
+          "itemId": 1466,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5255,
+      "name": "Greater Compressed Package of Soulshots (S-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2109,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Soulshots: S-grade",
+          "itemId": 1467,
+          "count": 1000
+        }
+      ]
+    },
+    {
       "itemId": 5256,
       "name": "Greater Compressed Package of Spiritshots (No-Grade)",
       "etcType": null,
@@ -246,6 +733,86 @@
           "skillLevel": 1,
           "name": "Greater Compressed Package of Spiritshots: No-grade",
           "itemId": 2509,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5257,
+      "name": "Greater Compressed Package of Spiritshots (D-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2111,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Spiritshots: D-grade",
+          "itemId": 2510,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5258,
+      "name": "Greater Compressed Package of Spiritshots (C-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2112,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Spiritshots: C-grade",
+          "itemId": 2511,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5259,
+      "name": "Greater Compressed Package of Spiritshots (B-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2113,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Spiritshots: B-grade",
+          "itemId": 2512,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5260,
+      "name": "Greater Compressed Package of Spiritshots (A-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2114,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Spiritshots: A-grade",
+          "itemId": 2513,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5261,
+      "name": "Greater Compressed Package of Spiritshots (S-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2115,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Spiritshots: S-grade",
+          "itemId": 2514,
           "count": 1000
         }
       ]
@@ -267,6 +834,534 @@
       ]
     },
     {
+      "itemId": 5263,
+      "name": "Greater Compressed Package of Blessed Spiritshots (D-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2117,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Blessed Spiritshots: D-grade",
+          "itemId": 3948,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5264,
+      "name": "Greater Compressed Package of Blessed Spiritshots (C-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2118,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Blessed Spiritshots: C-grade",
+          "itemId": 3949,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5265,
+      "name": "Greater Compressed Package of Blessed Spiritshots (B-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2119,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Blessed Spiritshots: B-grade",
+          "itemId": 3950,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5266,
+      "name": "Greater Compressed Package of Blessed Spiritshots (A-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2120,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Blessed Spiritshots: A-grade",
+          "itemId": 3951,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5267,
+      "name": "Greater Compressed Package of Blessed Spiritshots (S-Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restoration",
+          "skillId": 2121,
+          "skillLevel": 1,
+          "name": "Greater Compressed Package of Blessed Spiritshots: S-grade",
+          "itemId": 3952,
+          "count": 1000
+        }
+      ]
+    },
+    {
+      "itemId": 5703,
+      "name": "Lucky Charm",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2168,
+          "skillLevel": 1,
+          "name": "Raid Blessing",
+          "abnormalLevel": 1,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 5803,
+      "name": "Lucky Charm (D-Grade)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2168,
+          "skillLevel": 2,
+          "name": "Raid Blessing",
+          "abnormalLevel": 2,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 5804,
+      "name": "Lucky Charm (C-Grade)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2168,
+          "skillLevel": 3,
+          "name": "Raid Blessing",
+          "abnormalLevel": 3,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 5805,
+      "name": "Lucky Charm (B-Grade)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2168,
+          "skillLevel": 4,
+          "name": "Raid Blessing",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 5806,
+      "name": "Lucky Charm (A-Grade)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2168,
+          "skillLevel": 5,
+          "name": "Raid Blessing",
+          "abnormalLevel": 5,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 5807,
+      "name": "Lucky Charm (S-Grade)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2168,
+          "skillLevel": 6,
+          "name": "Raid Blessing",
+          "abnormalLevel": 6,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 5858,
+      "name": "Blessed Scroll of Escape: Clan Hall",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "escapeClanHall",
+          "skillId": 2177,
+          "skillLevel": 1,
+          "name": "Blessed Scroll of Escape: Clan Hall"
+        }
+      ]
+    },
+    {
+      "itemId": 5944,
+      "name": "Ancient Parchment",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2172,
+          "skillLevel": 1,
+          "name": "Scroll of Giants",
+          "groups": [
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5922,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5923,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5924,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5925,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5926,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5927,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5928,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5929,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5930,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5931,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5932,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5933,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5934,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5935,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5936,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5937,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5938,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5939,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5940,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 5941,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 25.0,
+              "items": [
+                {
+                  "itemId": 5942,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 25.0,
+              "items": [
+                {
+                  "itemId": 5943,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 5955,
+      "name": "Ancient Titan Book",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2173,
+          "skillLevel": 1,
+          "name": "Book of Giants",
+          "groups": [
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5945,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5946,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5947,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5948,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5949,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5950,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5951,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5952,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5953,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 5954,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 25.0,
+              "items": [
+                {
+                  "itemId": 5942,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 25.0,
+              "items": [
+                {
+                  "itemId": 5943,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "itemId": 6035,
       "name": "Magic Haste Potion",
       "etcType": "POTION",
@@ -278,6 +1373,22 @@
           "skillLevel": 1,
           "name": "Magic Haste Potion",
           "abnormalLevel": 2,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 6036,
+      "name": "Greater Magic Haste Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2169,
+          "skillLevel": 2,
+          "name": "Magic Haste Potion",
+          "abnormalLevel": 3,
           "durationSeconds": 1200
         }
       ]
@@ -295,6 +1406,39 @@
           "name": "Scroll: Cancel Sleep",
           "slot": "SLEEP",
           "count": 1
+        }
+      ]
+    },
+    {
+      "itemId": 6387,
+      "name": "Blessed Scroll of Resurrection for Pets",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "resurrection",
+          "skillId": 2179,
+          "skillLevel": 1,
+          "name": "Blessed Scroll of Resurrection: Pet",
+          "castRange": 400,
+          "hitTimeMs": 15000,
+          "power": 100,
+          "targetNpcType": "Pet"
+        }
+      ]
+    },
+    {
+      "itemId": 6410,
+      "name": "2006 Battle Tournament - Quick Healing Potion",
+      "etcType": "POTION",
+      "reuseDelayMs": 500,
+      "effects": [
+        {
+          "kind": "heal",
+          "skillId": 2038,
+          "skillLevel": 1,
+          "name": "Quick Healing Potion",
+          "power": 435
         }
       ]
     },
@@ -5168,6 +6312,22 @@
       ]
     },
     {
+      "itemId": 6654,
+      "name": "Scroll: Flames of Valakas",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "dispel",
+          "skillId": 2233,
+          "skillLevel": 1,
+          "name": "Amulet: Flames of Valakas",
+          "slot": "DRAGON_BREATH",
+          "count": 1
+        }
+      ]
+    },
+    {
       "itemId": 7117,
       "name": "Scroll of Escape: Talking Island Village",
       "etcType": null,
@@ -5487,6 +6647,1031 @@
           "x": 87326,
           "y": -143370,
           "z": -1319
+        }
+      ]
+    },
+    {
+      "itemId": 7554,
+      "name": "Scroll of Escape: Talking Island Village",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2214,
+          "skillLevel": 1,
+          "name": "Scroll of Escape to Talking Island",
+          "x": -84200,
+          "y": 244566,
+          "z": -3728
+        }
+      ]
+    },
+    {
+      "itemId": 7555,
+      "name": "Scroll of Escape: Elven Village",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2214,
+          "skillLevel": 2,
+          "name": "Scroll of Escape to Talking Island",
+          "x": 46915,
+          "y": 51441,
+          "z": -2976
+        }
+      ]
+    },
+    {
+      "itemId": 7556,
+      "name": "Scroll of Escape: Dark Elven Village",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2214,
+          "skillLevel": 3,
+          "name": "Scroll of Escape to Talking Island",
+          "x": 9723,
+          "y": 15576,
+          "z": -4568
+        }
+      ]
+    },
+    {
+      "itemId": 7557,
+      "name": "Scroll of Escape: Orc Village",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2214,
+          "skillLevel": 4,
+          "name": "Scroll of Escape to Talking Island",
+          "x": -45208,
+          "y": -112502,
+          "z": -240
+        }
+      ]
+    },
+    {
+      "itemId": 7558,
+      "name": "Scroll of Escape: Dwarven Village",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2214,
+          "skillLevel": 5,
+          "name": "Scroll of Escape to Talking Island",
+          "x": 115158,
+          "y": -178170,
+          "z": -880
+        }
+      ]
+    },
+    {
+      "itemId": 7559,
+      "name": "Scroll of Escape: Town of Giran",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2214,
+          "skillLevel": 10,
+          "name": "Scroll of Escape to Talking Island",
+          "x": 83378,
+          "y": 147999,
+          "z": -3400
+        }
+      ]
+    },
+    {
+      "itemId": 7618,
+      "name": "Scroll of Escape: Ketra Orc Village",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2213,
+          "skillLevel": 20,
+          "name": "Escape - to X Town",
+          "x": 149800,
+          "y": -79999,
+          "z": -5568
+        }
+      ]
+    },
+    {
+      "itemId": 7619,
+      "name": "Scroll of Escape: Varka Silenos Village",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "teleport",
+          "skillId": 2213,
+          "skillLevel": 21,
+          "name": "Escape - to X Town",
+          "x": 107946,
+          "y": -52280,
+          "z": -2408
+        }
+      ]
+    },
+    {
+      "itemId": 7629,
+      "name": "Looted Goods - White Cargo box",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2217,
+          "skillLevel": 1,
+          "name": "Item - Quest Treasure Box",
+          "groups": [
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6697,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6693,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6694,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6696,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 7579,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6690,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6688,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6691,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6689,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0,
+              "items": [
+                {
+                  "itemId": 6695,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 57,
+                  "count": 330000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7630,
+      "name": "Looted Goods - Blue Cargo box",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2217,
+          "skillLevel": 2,
+          "name": "Item - Quest Treasure Box",
+          "groups": [
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6706,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6710,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6714,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6703,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6704,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6708,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6709,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6712,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6713,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6705,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 13099,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 57,
+                  "count": 292000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7631,
+      "name": "Looted Goods - Yellow Cargo box",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2217,
+          "skillLevel": 3,
+          "name": "Item - Quest Treasure Box",
+          "groups": [
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6702,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6701,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6707,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6711,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 57,
+                  "count": 93000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7632,
+      "name": "Looted Goods - Red Cargo Box",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2217,
+          "skillLevel": 4,
+          "name": "Item - Quest Treasure Box",
+          "groups": [
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6857,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6859,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6867,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6869,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6875,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6877,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6861,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 13100,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6863,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6871,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 8.5,
+              "items": [
+                {
+                  "itemId": 6879,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 57,
+                  "count": 340000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7633,
+      "name": "Looted Goods - Purple Cargo Box",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2217,
+          "skillLevel": 5,
+          "name": "Item - Quest Treasure Box",
+          "groups": [
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6855,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6853,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6865,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 6873,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 57,
+                  "count": 850000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7634,
+      "name": "Looted Goods - Brown Pouch",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2219,
+          "skillLevel": 1,
+          "name": "Item - Quest Sac",
+          "groups": [
+            {
+              "chance": 18.0,
+              "items": [
+                {
+                  "itemId": 1882,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 16.0,
+              "items": [
+                {
+                  "itemId": 1876,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1879,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1881,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 5.0,
+              "items": [
+                {
+                  "itemId": 1880,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1874,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1875,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 11.0,
+              "items": [
+                {
+                  "itemId": 1877,
+                  "count": 20
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 57,
+                  "count": 150000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7635,
+      "name": "Looted Goods - Gray Pouch",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2219,
+          "skillLevel": 2,
+          "name": "Item - Quest Sac",
+          "groups": [
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 4039,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 4043,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 4044,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 4040,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 4042,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 4041,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 57,
+                  "count": 160000
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7636,
+      "name": "Booty - Yellow Pouch",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2218,
+          "skillLevel": 1,
+          "name": "Item - Quest Sac",
+          "groups": [
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 1882,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 16.0,
+              "items": [
+                {
+                  "itemId": 1876,
+                  "count": 6
+                }
+              ]
+            },
+            {
+              "chance": 12.0,
+              "items": [
+                {
+                  "itemId": 1879,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 12.0,
+              "items": [
+                {
+                  "itemId": 1881,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1880,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1874,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1875,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 1877,
+                  "count": 3
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7637,
+      "name": "Booty - Brown Pouch",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2218,
+          "skillLevel": 2,
+          "name": "Item - Quest Sac",
+          "groups": [
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 4039,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 4043,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 20.0,
+              "items": [
+                {
+                  "itemId": 4044,
+                  "count": 4
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 4040,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 4042,
+                  "count": 2
+                }
+              ]
+            },
+            {
+              "chance": 10.0,
+              "items": [
+                {
+                  "itemId": 4041,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7725,
+      "name": "Booty - Gray Pouch",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2218,
+          "skillLevel": 3,
+          "name": "Item - Quest Sac",
+          "groups": [
+            {
+              "chance": 39.0,
+              "items": [
+                {
+                  "itemId": 1060,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 11.8,
+              "items": [
+                {
+                  "itemId": 1061,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 32.2,
+              "items": [
+                {
+                  "itemId": 1539,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 3.0,
+              "items": [
+                {
+                  "itemId": 1540,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 735,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 6035,
+                  "count": 1
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -7832,6 +10017,127 @@
                 {
                   "itemId": 6910,
                   "count": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 7906,
+      "name": "Fire Blessing",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2248,
+          "skillLevel": 1,
+          "name": "Bless of Fire",
+          "abnormalLevel": 1,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 7907,
+      "name": "Water Blessing",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2249,
+          "skillLevel": 1,
+          "name": "Bless of Water",
+          "abnormalLevel": 1,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 7908,
+      "name": "Wind Blessing",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2250,
+          "skillLevel": 1,
+          "name": "Bless of Wind",
+          "abnormalLevel": 1,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 7909,
+      "name": "Earth Blessing",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2251,
+          "skillLevel": 1,
+          "name": "Bless of Earth",
+          "abnormalLevel": 1,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 7910,
+      "name": "Dark Blessing",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2252,
+          "skillLevel": 1,
+          "name": "Bless of Darkness",
+          "abnormalLevel": 1,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 7911,
+      "name": "Holy Blessing",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2253,
+          "skillLevel": 1,
+          "name": "Bless of Sacredness",
+          "abnormalLevel": 1,
+          "durationSeconds": 1200
+        }
+      ]
+    },
+    {
+      "itemId": 8060,
+      "name": "Key of Enigma",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2260,
+          "skillLevel": 1,
+          "name": "Key of Riddles",
+          "groups": [
+            {
+              "chance": 100.0,
+              "items": [
+                {
+                  "itemId": 8059,
+                  "count": 1
                 }
               ]
             }
@@ -11112,7 +13418,7 @@
     },
     {
       "itemId": 8472,
-      "name": "High Grade - Large White Nimble Fish",
+      "name": "Large White Nimble Fish - Upper Grade",
       "etcType": null,
       "reuseDelayMs": 0,
       "effects": [
@@ -11807,6 +14113,289 @@
       ]
     },
     {
+      "itemId": 8534,
+      "name": "Adventurer's Box: C-Grade Accessory (Low Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2270,
+          "skillLevel": 1,
+          "name": "Item - Adventurer Box",
+          "groups": [
+            {
+              "chance": 14.1723,
+              "items": [
+                {
+                  "itemId": 853,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 21.3675,
+              "items": [
+                {
+                  "itemId": 884,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 10.6428,
+              "items": [
+                {
+                  "itemId": 916,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 8535,
+      "name": "Adventurer's Box: C-Grade Accessory (Medium Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2270,
+          "skillLevel": 2,
+          "name": "Item - Adventurer Box",
+          "groups": [
+            {
+              "chance": 14.1242,
+              "items": [
+                {
+                  "itemId": 854,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 21.2585,
+              "items": [
+                {
+                  "itemId": 885,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 10.6022,
+              "items": [
+                {
+                  "itemId": 917,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 8536,
+      "name": "Adventurer's Box: C-Grade Accessory (High Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2270,
+          "skillLevel": 3,
+          "name": "Item - Adventurer Box",
+          "groups": [
+            {
+              "chance": 9.8328,
+              "items": [
+                {
+                  "itemId": 119,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 13.1027,
+              "items": [
+                {
+                  "itemId": 855,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 19.7005,
+              "items": [
+                {
+                  "itemId": 886,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 8537,
+      "name": "Adventurer's Box: B-Grade Accessory (Low Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2270,
+          "skillLevel": 4,
+          "name": "Item - Adventurer Box",
+          "groups": [
+            {
+              "chance": 13.7513,
+              "items": [
+                {
+                  "itemId": 856,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 20.627,
+              "items": [
+                {
+                  "itemId": 887,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 10.3135,
+              "items": [
+                {
+                  "itemId": 918,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 8538,
+      "name": "Adventurer's Box: B-Grade Accessory (High Grade)",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2270,
+          "skillLevel": 5,
+          "name": "Item - Adventurer Box",
+          "groups": [
+            {
+              "chance": 12.025,
+              "items": [
+                {
+                  "itemId": 864,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 18.0375,
+              "items": [
+                {
+                  "itemId": 895,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 9.0334,
+              "items": [
+                {
+                  "itemId": 926,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 8539,
+      "name": "Adventurer's Box: Hair Accessory",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2270,
+          "skillLevel": 6,
+          "name": "Item - Adventurer Box",
+          "groups": [
+            {
+              "chance": 22.2222,
+              "items": [
+                {
+                  "itemId": 8177,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 18.5185,
+              "items": [
+                {
+                  "itemId": 8178,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 15.873,
+              "items": [
+                {
+                  "itemId": 8179,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 8540,
+      "name": "Adventurer's Box: Cradle of Creation",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2270,
+          "skillLevel": 7,
+          "name": "Item - Adventurer Box",
+          "groups": [
+            {
+              "chance": 16.6666,
+              "items": [
+                {
+                  "itemId": 8175,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "itemId": 8547,
       "name": "Old Box",
       "etcType": null,
@@ -11874,6 +14463,1020 @@
           "skillId": 2286,
           "skillLevel": 2,
           "name": "Scroll: Recovery (No Grade)"
+        }
+      ]
+    },
+    {
+      "itemId": 8596,
+      "name": "Scroll: Recovery (Grade C)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "recovery",
+          "skillId": 2286,
+          "skillLevel": 3,
+          "name": "Scroll: Recovery (No Grade)"
+        }
+      ]
+    },
+    {
+      "itemId": 8597,
+      "name": "Scroll: Recovery (Grade B)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "recovery",
+          "skillId": 2286,
+          "skillLevel": 4,
+          "name": "Scroll: Recovery (No Grade)"
+        }
+      ]
+    },
+    {
+      "itemId": 8598,
+      "name": "Scroll: Recovery (Grade A)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "recovery",
+          "skillId": 2286,
+          "skillLevel": 5,
+          "name": "Scroll: Recovery (No Grade)"
+        }
+      ]
+    },
+    {
+      "itemId": 8599,
+      "name": "Scroll: Recovery (Grade S)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 10000,
+      "effects": [
+        {
+          "kind": "recovery",
+          "skillId": 2286,
+          "skillLevel": 6,
+          "name": "Scroll: Recovery (No Grade)"
+        }
+      ]
+    },
+    {
+      "itemId": 9146,
+      "name": "Scroll of Guidance (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2310,
+          "skillLevel": 1,
+          "name": "Scroll of Guidance - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9147,
+      "name": "Scroll of Death Whisper (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2311,
+          "skillLevel": 1,
+          "name": "Scroll of Death Whisper - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9148,
+      "name": "Scroll of Focus (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2312,
+          "skillLevel": 1,
+          "name": "Scroll of Focus - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9149,
+      "name": "Scroll of Acumen (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2313,
+          "skillLevel": 1,
+          "name": "Scroll of Acumen - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9150,
+      "name": "Scroll of Haste (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2314,
+          "skillLevel": 1,
+          "name": "Scroll of Haste - Event Use",
+          "abnormalLevel": 3,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9151,
+      "name": "Scroll of Agility (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2315,
+          "skillLevel": 1,
+          "name": "Scroll of Agility - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9152,
+      "name": "Scroll of Empower (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2316,
+          "skillLevel": 1,
+          "name": "Scroll of Empower - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9153,
+      "name": "Scroll of Might (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2317,
+          "skillLevel": 1,
+          "name": "Scroll of Might - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9154,
+      "name": "Scroll of Wind Walk (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2318,
+          "skillLevel": 1,
+          "name": "Scroll of Wind Walk - Event Use",
+          "abnormalLevel": 3,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9155,
+      "name": "Scroll of Shield (Event)",
+      "etcType": "SCROLL",
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "buff",
+          "skillId": 2319,
+          "skillLevel": 1,
+          "name": "Scroll of Shield - Event Use",
+          "abnormalLevel": 4,
+          "durationSeconds": 3600
+        }
+      ]
+    },
+    {
+      "itemId": 9171,
+      "name": "Red Philosopher's Stone",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2323,
+          "skillLevel": 1,
+          "name": "Red Sage's Stone",
+          "groups": [
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9177,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9184,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9191,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9198,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9153,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9146,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.8,
+              "items": [
+                {
+                  "itemId": 9150,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 9156,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.0,
+              "items": [
+                {
+                  "itemId": 9157,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 45.997,
+              "items": [
+                {
+                  "itemId": 9206,
+                  "count": 10
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 9207,
+                  "count": 5
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8678,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8682,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 9172,
+      "name": "Blue Philosopher's Stone",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2324,
+          "skillLevel": 1,
+          "name": "Blue Sage's Stone",
+          "groups": [
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9178,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9185,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9192,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9199,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9147,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9151,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.8,
+              "items": [
+                {
+                  "itemId": 9149,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 9156,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.0,
+              "items": [
+                {
+                  "itemId": 9157,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 45.997,
+              "items": [
+                {
+                  "itemId": 9206,
+                  "count": 10
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 9207,
+                  "count": 5
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8685,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8679,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 9173,
+      "name": "Orange Philosopher's Stone",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2325,
+          "skillLevel": 1,
+          "name": "Orange Sage's Stone",
+          "groups": [
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9180,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9187,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9194,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9201,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9149,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9155,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.8,
+              "items": [
+                {
+                  "itemId": 9150,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 9156,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.0,
+              "items": [
+                {
+                  "itemId": 9157,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 45.997,
+              "items": [
+                {
+                  "itemId": 9206,
+                  "count": 10
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 9207,
+                  "count": 5
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8688,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8680,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 9174,
+      "name": "Black Philosopher's Stone",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2326,
+          "skillLevel": 1,
+          "name": "Black Sage's Stone",
+          "groups": [
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9182,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9189,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9196,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9203,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9148,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9146,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.8,
+              "items": [
+                {
+                  "itemId": 9154,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 9156,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.0,
+              "items": [
+                {
+                  "itemId": 9157,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 45.997,
+              "items": [
+                {
+                  "itemId": 9206,
+                  "count": 10
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 9207,
+                  "count": 5
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8681,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8687,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 9175,
+      "name": "White Philosopher's Stone",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2327,
+          "skillLevel": 1,
+          "name": "White Sage's Stone",
+          "groups": [
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9183,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9190,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9197,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9204,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9152,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9155,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.8,
+              "items": [
+                {
+                  "itemId": 9147,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 9156,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.0,
+              "items": [
+                {
+                  "itemId": 9157,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 45.997,
+              "items": [
+                {
+                  "itemId": 9206,
+                  "count": 10
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 9207,
+                  "count": 5
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8685,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8683,
+                  "count": 1
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "itemId": 9176,
+      "name": "Green Philosopher's Stone",
+      "etcType": null,
+      "reuseDelayMs": 0,
+      "effects": [
+        {
+          "kind": "restorationRandom",
+          "skillId": 2328,
+          "skillLevel": 1,
+          "name": "Green Sage's Stone",
+          "groups": [
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9179,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9186,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9193,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.5,
+              "items": [
+                {
+                  "itemId": 9200,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9148,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.6,
+              "items": [
+                {
+                  "itemId": 9152,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 6.8,
+              "items": [
+                {
+                  "itemId": 9154,
+                  "count": 3
+                }
+              ]
+            },
+            {
+              "chance": 7.0,
+              "items": [
+                {
+                  "itemId": 9156,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 2.0,
+              "items": [
+                {
+                  "itemId": 9157,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 45.997,
+              "items": [
+                {
+                  "itemId": 9206,
+                  "count": 10
+                }
+              ]
+            },
+            {
+              "chance": 15.0,
+              "items": [
+                {
+                  "itemId": 9207,
+                  "count": 5
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8686,
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "chance": 0.0015,
+              "items": [
+                {
+                  "itemId": 8684,
+                  "count": 1
+                }
+              ]
+            }
+          ]
         }
       ]
     }

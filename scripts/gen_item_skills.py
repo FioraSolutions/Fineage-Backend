@@ -33,7 +33,8 @@ for f in sorted(glob.glob(str(MOBIUS / "stats/skills/**/*.xml"), recursive=True)
 # only skill is unsupported stays unusable instead of silently doing nothing.
 SUPPORTED = {
     "Buff", "HealOverTime", "Heal", "ManaHeal", "HealPercent", "ManaHealPercent",
-    "Escape", "Teleport", "DispelBySlot", "Restoration", "Recovery",
+    "Escape", "Teleport", "DispelBySlot", "Restoration", "RestorationRandom", "Recovery",
+    "Resurrection",
 }
 
 
@@ -95,6 +96,58 @@ def set_int(sk, sets, name, level, default=0):
         return default
 
 
+def target_npc_type(sk):
+    """Mobius <c><cond><target npcType="Pet"/></cond></c>: the one target restriction an item skill can carry here.
+
+    2179 (Blessed Scroll of Resurrection for Pets) has it, 2014 / 2049 (the player scrolls) do not. Returned as the
+    condition's own word ("Pet") so the runtime compares it against the target entity instead of a hardcoded item id.
+    """
+    for cond in sk.findall("cond"):
+        for node in cond.iter():
+            if node.tag == "target" and node.get("npcType"):
+                return node.get("npcType")
+    return None
+
+
+def restoration_random_groups(sk, level):
+    """Mobius <c>capsuled_items_skill</c> → <c>parseExtractableSkill</c> → <c>ExtractableProductItem</c> list.
+
+    The table is <c>id,count,chance;id,count,chance;...</c>; a row may carry several id/count pairs before the
+    trailing chance. Levels with their own table are selected by <c>level</c>; a single-row table applies to all.
+    """
+    value = None
+    for s in sk.findall("set"):
+        if s.get("name") == "capsuled_items_skill":
+            value = s.get("val")
+            break
+    if not value:
+        return None
+    if value.startswith("#"):
+        rows = table(sk, value)
+        if not rows:
+            return None
+        # A per-level table has one row per level; Mobius reads the level's own row when it exists.
+        value = at(rows, level) or rows[0]
+    groups = []
+    for prod_list in value.split(";"):
+        parts = [p.strip() for p in prod_list.split(",") if p.strip()]
+        if len(parts) < 3:
+            continue
+        chance = float(parts[-1])
+        pairs = parts[:-1]
+        items = []
+        for i in range(0, len(pairs) - 1, 2):
+            try:
+                item_id, count = int(pairs[i]), int(pairs[i + 1])
+            except ValueError:
+                continue
+            if item_id > 0 and count > 0:
+                items.append({"itemId": item_id, "count": count})
+        if items:
+            groups.append({"chance": chance, "items": items})
+    return groups or None
+
+
 def flatten(sk, skill_id, level, item_name):
     sets = {s.get("name"): s.get("val") for s in sk.findall("set")}
     duration = set_int(sk, sets, "abnormalTime", level)
@@ -142,11 +195,28 @@ def flatten(sk, skill_id, level, item_name):
         elif name == "DispelBySlot":
             slot, _, count = params.get("dispel", "").partition(",")
             row.update(kind="dispel", slot=slot.strip(), count=int(count or 1))
+        elif name == "RestorationRandom":
+            # Mobius RestorationRandom: the skill's capsuled_items_skill roulette, one group per chance slice.
+            groups = restoration_random_groups(sk, level)
+            if not groups:
+                print(f"skip {item_name}: RestorationRandom without capsuled_items_skill "
+                      f"(skill {skill_id})", file=sys.stderr)
+                continue
+            row.update(kind="restorationRandom", groups=groups)
         elif name == "Restoration":
             row.update(kind="restoration",
                        itemId=int(params.get("itemId", "0")), count=int(params.get("itemCount", "1")))
         elif name == "Recovery":
             row.update(kind="recovery")
+        elif name == "Resurrection":
+            # Mobius Resurrection effect: the item's skill targets a PC_BODY corpse and casts it with the skill's
+            # own castRange / hitTime (2014: 400 / 15 s, 2049 and 2321: 400 / 3 s). power is the restore percentage.
+            # 2179 (Blessed Scroll of Resurrection for Pets) adds <cond><target npcType="Pet"/>: it may only revive a
+            # pet, so the row records that instead of letting the runtime guess from the selected target.
+            row.update(kind="resurrection", castRange=set_int(sk, sets, "castRange", level),
+                       hitTimeMs=set_int(sk, sets, "hitTime", level),
+                       power=param_int(sk, params, level),
+                       targetNpcType=target_npc_type(sk))
         rows.append(row)
     return rows
 

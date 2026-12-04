@@ -195,4 +195,116 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius <c>Heal</c> with a level table: power grows with the caster level (HP potions 1061 … 1065).</summary>
     static int HealByLevel(int level, int basePower, int step) =>
         Math.Max(0, basePower) + Math.Max(0, step) * Math.Max(0, level - 1);
+
+    /// <summary>
+    /// Scroll of Resurrection (Mobius item 737 → skill 2014) and Blessed Scroll of Resurrection (3936 → 2049).
+    /// <para>
+    /// Mobius <c>ItemSkillsTemplate.useItem</c> casts the item's skill with <c>useMagic</c>, so it is an ordinary
+    /// <c>PC_BODY</c> cast: the scroll is destroyed by <c>Creature.useMagic</c> when the cast starts, the gesture and
+    /// hit time come from the skill (15 s / 3 s), and <c>Resurrection.onStart</c> at hit time calls
+    /// <c>reviveRequest</c> on the corpse — the target then answers through ConfirmDlg, it is not revived outright.
+    /// </para>
+    /// </summary>
+    string? TryUsePlayerResurrectScroll(
+        ZoneSession session,
+        ZoneEntity player,
+        ItemInstance item,
+        ItemSkillEffect effect,
+        int reuseDelayMs,
+        long now)
+    {
+        if (ConsumableRules.EscapeTownError(player.Dead, now < player.CastingUntilMs) is { } gate)
+            return gate;
+
+        int targetId = session.SelectedTargetId;
+        string itemName = ItemName(session.Language, item.ItemId);
+        if (targetId <= 0 || !_byId.TryGetValue(targetId, out var target))
+        {
+            SelfLine(session, SysMsgUnsuitableTerms, $"{itemName} cannot be used due to unsuitable terms.", itemName);
+            return null;
+        }
+        // Mobius <cond><target npcType="Pet"/> on 2179: a pet-only scroll must not offer a resurrection to a player
+        // corpse, and a player-only scroll must not touch a pet. The condition lives in the data row, so this branch
+        // reads the original rule instead of comparing item ids.
+        bool petOnly = string.Equals(effect.TargetNpcType, "Pet", StringComparison.OrdinalIgnoreCase);
+        bool isPet = target.Summon?.Pet != null;
+        if (petOnly != isPet)
+        {
+            SelfLine(session, SysMsgUnsuitableTerms, $"{itemName} cannot be used due to unsuitable terms.", itemName);
+            return null;
+        }
+        if (isPet)
+            return TryUsePetResurrectScroll(session, player, item);
+        if (target.Kind != ZoneEntityKind.Player || !target.Dead || ReferenceEquals(player, target))
+        {
+            SelfLine(session, SysMsgUnsuitableTerms, $"{itemName} cannot be used due to unsuitable terms.", itemName);
+            return null;
+        }
+        if (!VisibleTo(player.ObjectId, targetId))
+        {
+            IncorrectTarget(session);
+            return null;
+        }
+        int castRange = Math.Max(0, effect.CastRange);
+        if (castRange > 0 && !InSkillCastRange(player, target, castRange))
+            return SkillProtocol.Range;
+        if (target.ReviveRequested)
+        {
+            ShotNotice(session, SysMsgResurrectionAlreadyProposed, "Resurrection has already been proposed.");
+            return null;
+        }
+
+        int skillId = effect.SkillId;
+        int level = Math.Max(1, effect.SkillLevel);
+        int hitTimeMs = Math.Max(0, effect.HitTimeMs);
+        double power = SkillResurrectRestorePercent(player, effect.Power);
+        long restoreExp = 0;
+        if (target.ExpBeforeDeath > target.Exp && power > 0d)
+            restoreExp = (long)Math.Round((target.ExpBeforeDeath - target.Exp) * power / 100d);
+
+        var template = new SkillDefinition(skillId, effect.Name, passive: false,
+            operateType: "A1", targetType: "PC_BODY", castRange: castRange, hitTimeMs: hitTimeMs,
+            reuseDelayMs: Math.Max(0, reuseDelayMs), abnormalTimeSeconds: 0, isDebuff: false,
+            levels: [new SkillLevelData(level, mpConsume: 0, power: effect.Power)])
+        {
+            MagicType = 2
+        };
+
+        // Mobius Creature.useMagic destroys the item when the cast starts, not when it lands.
+        if (player.Inventory == null || !player.Inventory.TryReduce(item, 1, out bool removedEntirely))
+            return InventoryProtocol.NotOwned;
+        if (reuseDelayMs > 0)
+            player.ItemReuseUntilMs[item.ItemId] = now + reuseDelayMs;
+        SaveInventory(session, player.Inventory);
+
+        var cast = BuildCast(player, target, skillId, level, hitTimeMs, reuseDelayMs);
+        StopForCast(player, target, now);
+        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        player.CastingUntilMs = now + hitTimeMs;
+
+        // Resurrection.onStart at hit time: reviveRequest on the corpse, which becomes a ConfirmDlg offer.
+        string reviverName = player.Name;
+        ScheduleEffect(player, target, template, level, now, hitTimeMs, (t, _) =>
+        {
+            if (!t.Dead || t.Kind != ZoneEntityKind.Player || t.Session == null || t.ReviveRequested)
+                return;
+            t.ReviveRequested = true;
+            t.RevivePower = power;
+            NetBridge?.FanoutSystemMessage([t.ObjectId], new SystemMessageMsg
+            {
+                Id = SysMsgResurrectionOffer,
+                Text =
+                    $"{reviverName} is making an attempt to resurrect you. If you choose this path, {restoreExp} experience points will be returned to you. Do you want to be resurrected?",
+                Params =
+                [
+                    reviverName,
+                    restoreExp.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                ]
+            });
+        }, allowDeadTarget: true);
+
+        ZoneLog.Info($"resurrect_scroll object={session.ObjectId} item={item.ItemId} skill={skillId} " +
+                     $"target={target.ObjectId} removed={removedEntirely} hitMs={hitTimeMs}");
+        return null;
+    }
 }
