@@ -69,8 +69,10 @@ public sealed partial class ZoneWorld
             return TryUseHarvester(session, player);
         if (_pets.ByItem(item.ItemId) is { } petTemplate)
             return TryUseCollar(session, player, item, petTemplate);
-        if (item.ItemId == PetResurrectScrollId)
-            return TryUsePetResurrectScroll(session, player, item);
+        // ItemSkills consumables (potions, Scroll of Escape, both resurrection scrolls) are dispatched by the
+        // `!Equippable` fallback below, which is where Mobius UseItem puts them: an EtcItem is never equippable
+        // (ItemTemplate.isEquipable = bodyPart != 0 && !(type instanceof EtcItemType)). Dispatching them here
+        // would swallow items that only carry a bodypart slot for display (8202 Fishing Potion).
         if (_soulCrystals.IsCrystal(item.ItemId))
             return TryUseSoulCrystal(session, player, item);
         if (MercTicketIsSiegeGuardItem(item.ItemId))

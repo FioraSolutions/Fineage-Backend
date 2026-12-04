@@ -219,7 +219,41 @@ public static partial class RequiredDataCrossCheck
             }
 
             foreach (var row in Root("item-skills.json", "items"))
-                Need(RequiredDataKind.Item, Int(row, "itemId", "item-skills.json"), Items, "item-skills.json", "usable item");
+            {
+                int item = Int(row, "itemId", "item-skills.json");
+                Need(RequiredDataKind.Item, item, Items, "item-skills.json", "usable item");
+                // What the item grants on use is an item id from game data just like the item itself: Restoration
+                // (effect.itemId) and RestorationRandom (group items) both hand ids to Inventory.Add, which requires
+                // a template. Mobius CT0 lists 13099/13100 in skill 2217's extractable table but defines neither, so
+                // those two are registered as known-absent holes instead of silently dropping the roll.
+                foreach (var effect in Arr(row, "effects"))
+                {
+                    string kind = effect?["kind"]?.GetValue<string>() ?? "";
+                    if (kind is not ("restoration" or "restorationRandom"))
+                        continue;
+                    foreach (int granted in GrantedItems(effect, kind))
+                        Need(RequiredDataKind.Item, granted, Items, "item-skills.json", $"item {item} grant");
+                }
+            }
+        }
+
+        static IEnumerable<int> GrantedItems(JsonNode? effect, string kind)
+        {
+            if (kind == "restoration")
+            {
+                if (effect?["itemId"] is JsonValue single && single.TryGetValue(out int granted) && granted > 0)
+                    yield return granted;
+                yield break;
+            }
+
+            foreach (var group in Arr(effect, "groups"))
+            {
+                foreach (var grant in Arr(group, "items"))
+                {
+                    if (grant?["itemId"] is JsonValue id && id.TryGetValue(out int granted) && granted > 0)
+                        yield return granted;
+                }
+            }
         }
 
         public void CheckShops()

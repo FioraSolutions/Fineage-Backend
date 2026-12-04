@@ -296,8 +296,16 @@ public sealed partial class ZoneWorld
     /// </summary>
     bool PeacePlayableRefused(ZoneSession session, ZoneEntity attacker, ZoneEntity target, bool notify = true)
     {
-        attacker = CreditOf(attacker);
-        target = CreditOf(target);
+        // Mobius Creature.isInsidePeaceZone(attacker, target) resolves both sides through getActingPlayer(), so a
+        // master and their own summon collapse into a single player. A player is never a third party to their own
+        // pet/servitor, so the polygon gate must not answer for that pair — otherwise a master standing in the
+        // starter-village peace polygon can never hit their own summon, which is exactly what the playtest hit.
+        var attackerPc = CreditOf(attacker);
+        var targetPc = CreditOf(target);
+        if (ReferenceEquals(attackerPc, targetPc))
+            return false;
+        attacker = attackerPc;
+        target = targetPc;
         if (attacker.Kind != ZoneEntityKind.Player || target.Kind != ZoneEntityKind.Player)
             return false;
         if (attacker.InstanceId != 0 || ZoneAdmin.AllowPeaceAttack(attacker.Name))
