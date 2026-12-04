@@ -97,6 +97,7 @@ sealed partial class SessionLifecyclePacketHandler
             Text = welcome.Text,
             Params = welcome.Params ?? []
         }));
+        AddEnterDeadFrame(entity, selfSlots, self);
 
         zoneSession.PendingEnterProjection = new EnterProjection
         {
@@ -116,6 +117,25 @@ sealed partial class SessionLifecyclePacketHandler
             Y = entity.Y,
             Z = entity.Z
         };
+    }
+
+    /// <summary>
+    /// Mobius <c>EnterWorld</c>: <c>if (player.isAlikeDead()) player.sendPacket(new Die(player))</c>, sent after the
+    /// enter frames and before anything else. The entrant is spawned as a corpse (see
+    /// <c>ZoneWorld.EnterDeadBody</c>), and this frame is what opens the restart window on its client. Restart
+    /// buttons are the siege ones Mobius writes for a dead player, so they go on the same frame.
+    /// </summary>
+    void AddEnterDeadFrame(ZoneEntity entity, List<EnterSelfSlot> selfSlots, EntityId self)
+    {
+        if (!entity.Dead)
+            return;
+        selfSlots.Add(new EnterSelfSlot(NetOpcode.EntityDie, new EntityDieMsg
+        {
+            EntityValue = self.Value,
+            EntityGeneration = self.Generation,
+            KillerObjectId = 0,
+            RestartFlags = _world.RestartFlagsForEntity(entity)
+        }));
     }
 
     /// <summary>
