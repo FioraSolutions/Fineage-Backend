@@ -119,7 +119,7 @@ public sealed partial class ZoneWorld
                     abnormals |= ZoneAbnormals.DispelBySlot(player.Abnormals, effect.Slot, effect.Count) > 0;
                     break;
                 case "restoration":
-                    if (effect.ItemId > 0)
+                    if (effect.ItemId > 0 && Grantable(effect.ItemId))
                         (grants ??= []).Add((effect.ItemId, Math.Max(1, effect.Count)));
                     break;
                 case "restorationRandom":
@@ -128,7 +128,7 @@ public sealed partial class ZoneWorld
                     {
                         foreach (var grant in group.Items)
                         {
-                            if (grant.ItemId > 0 && grant.Count > 0)
+                            if (grant.ItemId > 0 && grant.Count > 0 && Grantable(grant.ItemId))
                                 (grants ??= []).Add((grant.ItemId, grant.Count));
                         }
                     }
@@ -227,5 +227,27 @@ public sealed partial class ZoneWorld
             from += group.Chance;
         }
         return null;
+    }
+
+    /// <summary>
+    /// True when the granted item has a template to add.
+    /// <para>
+    /// The originals themselves leave two ids dangling: Mobius CT0 skill 2217 lists 13099/13100 in its extractable
+    /// table but defines neither item, so Mobius would dereference a null template there. They are registered in
+    /// <c>data/required-data-registry.json</c> as <c>knownAbsent</c> with that reason; a documented hole is skipped
+    /// and named in the log, while any other missing grant throws like every other required item id.
+    /// </para>
+    /// </summary>
+    bool Grantable(int itemId)
+    {
+        if (_game.Items.TryGet(itemId, out _))
+            return true;
+        var entry = Fineage.Game.RequiredData.Required.Registry.Get(Fineage.Game.RequiredData.RequiredDataKind.Item);
+        if (entry.IsKnownAbsent(itemId.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+        {
+            ZoneLog.Warn($"item {itemId} is a documented original-data hole; the grant is skipped ({entry.File})");
+            return false;
+        }
+        return true;
     }
 }

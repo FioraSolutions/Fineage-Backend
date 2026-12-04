@@ -34130,6 +34130,25 @@
       ]
     },
     {
+      "skillId": 444,
+      "name": "Festive Sweeper",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "AURA_CORPSE_MOB",
+      "castRange": 40,
+      "hitTimeMs": 500,
+      "reuseDelayMs": 3000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 445,
       "name": "Mirage",
       "levels": 1,
@@ -62140,6 +62159,25 @@
       ]
     },
     {
+      "skillId": 2014,
+      "name": "Scroll of Resurrection",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "PC_BODY",
+      "castRange": 400,
+      "hitTimeMs": 15000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2031,
       "name": "Lesser Healing Potion",
       "levels": 1,
@@ -62159,6 +62197,69 @@
       ],
       "abnormalTimeSeconds": 15,
       "abnormalType": "HP_RECOVER"
+    },
+    {
+      "skillId": 2032,
+      "name": "Healing Potion",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 2
+        }
+      ],
+      "abnormalTimeSeconds": 15,
+      "abnormalType": "HP_RECOVER"
+    },
+    {
+      "skillId": 2034,
+      "name": "Greater Haste Potion",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 2
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "SPEED_UP"
+    },
+    {
+      "skillId": 2035,
+      "name": "Greater Swift Attack Potion",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 2
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "ATTACK_TIME_DOWN"
     },
     {
       "skillId": 2036,
@@ -62207,6 +62308,25 @@
       "abnormalType": "HP_RECOVER"
     },
     {
+      "skillId": 2038,
+      "name": "Quick Healing Potion",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2040,
       "name": "Scroll of Escape: Clan Hall",
       "levels": 1,
@@ -62245,6 +62365,25 @@
       ]
     },
     {
+      "skillId": 2043,
+      "name": "Greater Antidote",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2044,
       "name": "Bandage",
       "levels": 1,
@@ -62264,8 +62403,181 @@
       ]
     },
     {
+      "skillId": 2045,
+      "name": "Emergency Dressing",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2049,
+      "name": "Blessed Scroll of Resurrection",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "PC_BODY",
+      "castRange": 400,
+      "hitTimeMs": 3000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2060,
+      "name": "Healing Medicine",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2076,
+      "name": "Bless of Eva",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 2
+        }
+      ],
+      "abnormalTimeSeconds": 400,
+      "abnormalType": "MAX_BREATH_UP"
+    },
+    {
       "skillId": 2078,
       "name": "Compressed Package of Soulshots: No Grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2079,
+      "name": "Compressed Package of Soulshots: D-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2080,
+      "name": "Compressed Package of Soulshots: C-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2081,
+      "name": "Compressed Package of Soulshots: B-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2082,
+      "name": "Compressed Package of Soulshots: A-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2083,
+      "name": "Compressed Package of Soulshots: S-grade",
       "levels": 1,
       "passive": false,
       "operateType": "A1",
@@ -62302,8 +62614,198 @@
       ]
     },
     {
+      "skillId": 2085,
+      "name": "Compressed Package of Spiritshots: D-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2086,
+      "name": "Compressed Package of Spiritshots: C-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2087,
+      "name": "Compressed Package of Spiritshots: B-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2088,
+      "name": "Compressed Package of Spiritshots: A-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2089,
+      "name": "Compressed Package of Spiritshots: S-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2090,
       "name": "Compressed Package of Blessed Spiritshots: No Grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2091,
+      "name": "Compressed Package of Blessed Spiritshots: D-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2092,
+      "name": "Compressed Package of Blessed Spiritshots: C-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2093,
+      "name": "Compressed Package of Blessed Spiritshots: B-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2094,
+      "name": "Compressed Package of Blessed Spiritshots: A-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2095,
+      "name": "Compressed Package of Blessed Spiritshots: S-grade",
       "levels": 1,
       "passive": false,
       "operateType": "A1",
@@ -62461,8 +62963,198 @@
       ]
     },
     {
+      "skillId": 2105,
+      "name": "Greater Compressed Package of Soulshots: D-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2106,
+      "name": "Greater Compressed Package of Soulshots: C-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2107,
+      "name": "Greater Compressed Package of Soulshots: B-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2108,
+      "name": "Greater Compressed Package of Soulshots: A-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2109,
+      "name": "Greater Compressed Package of Soulshots: S-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2110,
       "name": "Greater Compressed Package of Spiritshots: No-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2111,
+      "name": "Greater Compressed Package of Spiritshots: D-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2112,
+      "name": "Greater Compressed Package of Spiritshots: C-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2113,
+      "name": "Greater Compressed Package of Spiritshots: B-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2114,
+      "name": "Greater Compressed Package of Spiritshots: A-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2115,
+      "name": "Greater Compressed Package of Spiritshots: S-grade",
       "levels": 1,
       "passive": false,
       "operateType": "A1",
@@ -62497,6 +63189,152 @@
           "abnormalLevel": 1
         }
       ]
+    },
+    {
+      "skillId": 2117,
+      "name": "Greater Compressed Package of Blessed Spiritshots: D-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2118,
+      "name": "Greater Compressed Package of Blessed Spiritshots: C-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2119,
+      "name": "Greater Compressed Package of Blessed Spiritshots: B-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2120,
+      "name": "Greater Compressed Package of Blessed Spiritshots: A-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2121,
+      "name": "Greater Compressed Package of Blessed Spiritshots: S-grade",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2168,
+      "name": "Raid Blessing",
+      "levels": 6,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 2000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 2
+        },
+        {
+          "level": 3,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 3
+        },
+        {
+          "level": 4,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        },
+        {
+          "level": 5,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 5
+        },
+        {
+          "level": 6,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 6
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "REDUCE_DROP_PENALTY"
     },
     {
       "skillId": 2169,
@@ -62545,6 +63383,44 @@
       ]
     },
     {
+      "skillId": 2172,
+      "name": "Scroll of Giants",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2173,
+      "name": "Book of Giants",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2177,
       "name": "Blessed Scroll of Escape: Clan Hall",
       "levels": 1,
@@ -62553,6 +63429,25 @@
       "targetType": "SELF",
       "castRange": 40,
       "hitTimeMs": 200,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2179,
+      "name": "Blessed Scroll of Resurrection: Pet",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "PC_BODY",
+      "castRange": 400,
+      "hitTimeMs": 15000,
       "reuseDelayMs": 0,
       "levelData": [
         {
@@ -63585,6 +64480,178 @@
       ]
     },
     {
+      "skillId": 2214,
+      "name": "Scroll of Escape to Talking Island",
+      "levels": 10,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 20000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 3,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 4,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 5,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 6,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 7,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 8,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 9,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 10,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2217,
+      "name": "Item - Quest Treasure Box",
+      "levels": 5,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 3,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 4,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 5,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2218,
+      "name": "Item - Quest Sac",
+      "levels": 3,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 3,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2219,
+      "name": "Item - Quest Sac",
+      "levels": 2,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2220,
       "name": "Item - Easy Green Fish",
       "levels": 9,
@@ -64181,6 +65248,170 @@
         },
         {
           "level": 9,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2233,
+      "name": "Amulet: Flames of Valakas",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 1000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2248,
+      "name": "Bless of Fire",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 1000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "HOLY_ATTACK"
+    },
+    {
+      "skillId": 2249,
+      "name": "Bless of Water",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 1000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "HOLY_ATTACK"
+    },
+    {
+      "skillId": 2250,
+      "name": "Bless of Wind",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 1000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "HOLY_ATTACK"
+    },
+    {
+      "skillId": 2251,
+      "name": "Bless of Earth",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 1000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "HOLY_ATTACK"
+    },
+    {
+      "skillId": 2252,
+      "name": "Bless of Darkness",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 1000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "HOLY_ATTACK"
+    },
+    {
+      "skillId": 2253,
+      "name": "Bless of Sacredness",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 1000,
+      "reuseDelayMs": 10000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ],
+      "abnormalTimeSeconds": 1200,
+      "abnormalType": "HOLY_ATTACK"
+    },
+    {
+      "skillId": 2260,
+      "name": "Key of Riddles",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1
@@ -64791,6 +66022,61 @@
       ]
     },
     {
+      "skillId": 2270,
+      "name": "Item - Adventurer Box",
+      "levels": 7,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 3,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 4,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 5,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 6,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        },
+        {
+          "level": 7,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
       "skillId": 2271,
       "name": "Item - Hot Spring Fish",
       "levels": 1,
@@ -65059,6 +66345,330 @@
         },
         {
           "level": 6,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2310,
+      "name": "Scroll of Guidance - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "HIT_UP"
+    },
+    {
+      "skillId": 2311,
+      "name": "Scroll of Death Whisper - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "CRITICAL_DMG_UP"
+    },
+    {
+      "skillId": 2312,
+      "name": "Scroll of Focus - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "CRITICAL_PROB_UP"
+    },
+    {
+      "skillId": 2313,
+      "name": "Scroll of Acumen - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "CASTING_TIME_DOWN"
+    },
+    {
+      "skillId": 2314,
+      "name": "Scroll of Haste - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 3
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "ATTACK_TIME_DOWN"
+    },
+    {
+      "skillId": 2315,
+      "name": "Scroll of Agility - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "AVOID_UP"
+    },
+    {
+      "skillId": 2316,
+      "name": "Scroll of Empower - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "MA_UP"
+    },
+    {
+      "skillId": 2317,
+      "name": "Scroll of Might - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "PA_UP"
+    },
+    {
+      "skillId": 2318,
+      "name": "Scroll of Wind Walk - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 3
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "SPEED_UP"
+    },
+    {
+      "skillId": 2319,
+      "name": "Scroll of Shield - Event Use",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 4000,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4
+        }
+      ],
+      "abnormalTimeSeconds": 3600,
+      "abnormalType": "PD_UP"
+    },
+    {
+      "skillId": 2323,
+      "name": "Red Sage's Stone",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2324,
+      "name": "Blue Sage's Stone",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2325,
+      "name": "Orange Sage's Stone",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2326,
+      "name": "Black Sage's Stone",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2327,
+      "name": "White Sage's Stone",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1
+        }
+      ]
+    },
+    {
+      "skillId": 2328,
+      "name": "Green Sage's Stone",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "SELF",
+      "castRange": 40,
+      "hitTimeMs": 0,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
           "mpConsume": 0,
           "power": 0,
           "abnormalLevel": 1

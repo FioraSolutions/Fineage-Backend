@@ -19,7 +19,17 @@
       "file": "items.json",
       "policy": "refuse-action",
       "keyName": "itemId",
-      "note": "Item templates for inventory, shop, drop, and equip."
+      "note": "Item templates for inventory, shop, drop, and equip.",
+      "knownAbsent": [
+        {
+          "key": "13099",
+          "reason": "Mobius CT0 skill 2217 (Item - Quest Treasure Box) lists 13099 in #extractableItems but stats/items defines no such item; Mobius grants nothing for it either (ItemTable.getTemplate returns null)."
+        },
+        {
+          "key": "13100",
+          "reason": "Mobius CT0 skill 2217 (Item - Quest Treasure Box) lists 13100 in #extractableItems but stats/items defines no such item; Mobius grants nothing for it either (ItemTable.getTemplate returns null)."
+        }
+      ]
     },
     {
       "id": "npc",
