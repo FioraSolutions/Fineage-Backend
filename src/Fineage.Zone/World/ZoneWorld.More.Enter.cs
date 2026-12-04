@@ -247,6 +247,7 @@ public sealed partial class ZoneWorld
             PkKills = Math.Max(0, stored?.PkKills ?? 0),
             PvpKills = Math.Max(0, stored?.PvpKills ?? 0)
         };
+        EnterDeadBody(entity, vitals.hp);
         LoadHenna(entity, stored);
         LoadClassState(entity, stored);
         SyncOlympiadNoblesse(entity);
@@ -271,6 +272,22 @@ public sealed partial class ZoneWorld
         RefreshGradePenalty(entity);
         EnsureFreightLoaded(entity, stored);
         return entity;
+    }
+
+    /// <summary>
+    /// Mobius <c>EnterWorld</c>: <c>if (player.getCurrentHp() &lt; 0.5) player.setDead(true)</c>. A character that
+    /// logged out dead is restored at 0 HP and must come back as a corpse, not as a standing player: the dead flag
+    /// halts regen (<c>PlayerStatus.doRegeneration</c> skips it), refuses move/cast/item use, and is what the spawn
+    /// and <c>Die</c> frames carry so the client shows the death screen instead of a living body at full bars.
+    /// Maxima/effects loading above leaves the stored bar untouched, so the HP read here is the persisted one.
+    /// </summary>
+    static void EnterDeadBody(ZoneEntity entity, int restoredHp)
+    {
+        if (restoredHp > 0)
+            return;
+        entity.CurHp = 0;
+        entity.Dead = true;
+        entity.Running = false;
     }
 
     public Task LeaveAsync(ZoneSession session, CancellationToken ct) => LeaveAsync<object>(session, null, ct);

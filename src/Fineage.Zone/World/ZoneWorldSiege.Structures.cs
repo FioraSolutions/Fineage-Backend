@@ -568,6 +568,12 @@ public sealed partial class ZoneWorld
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) => effect(t, at));
     }
 
+    /// <summary>
+    /// Mobius <c>Die</c> restart buttons for a player: bit0 castle, bit1 siege HQ, bit2 clan hall. Sent on a live
+    /// death and on the <c>Die</c> frame of a character entering the world already dead.
+    /// </summary>
+    internal int RestartFlagsForEntity(ZoneEntity player) => RestartFlagsFor(player);
+
     /// <summary>Mobius <c>Die</c> restart buttons for a dead player: bit0 castle, bit1 siege HQ, bit2 clan hall.</summary>
     int RestartFlagsFor(ZoneEntity player)
     {
