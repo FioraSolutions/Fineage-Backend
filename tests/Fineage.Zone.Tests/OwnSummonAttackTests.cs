@@ -28,7 +28,10 @@ public sealed class OwnSummonAttackTests
             (-91270, 248296), (-91328, 248092), (-91250, 247867), (-91063, 247704),
             (-90863, 247676), (-90638, 247748),
         ],
-        MinX = -91328, MaxX = -89960, MinY = 247676, MaxY = 248847,
+        MinX = -91328,
+        MaxX = -89960,
+        MinY = 247676,
+        MaxY = 248847,
     };
 
     static async Task<(WorldBench Bench, BenchPlayer Owner, ZoneEntity Kat)> OpenAsync()
