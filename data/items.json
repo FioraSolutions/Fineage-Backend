@@ -49116,7 +49116,7 @@
       "kind": "etc",
       "icon": "icon.etc_kerchief_i00",
       "stackable": true,
-      "price": 100,
+      "price": 45923,
       "weight": 5
     },
     {
@@ -96090,7 +96090,7 @@
       "kind": "etc",
       "icon": "icon.etc_party_sommons_i01",
       "stackable": true,
-      "price": 8700,
+      "price": 5000,
       "weight": 120
     },
     {
