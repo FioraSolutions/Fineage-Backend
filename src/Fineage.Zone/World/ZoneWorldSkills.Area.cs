@@ -238,9 +238,10 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// Friendly targeting for support skills.
-    /// SELF → caster. Explicit living player → that player. Explicit NPC/monster with Ctrl (forceUse)
-    /// → that creature. Without Ctrl, a non-player selection is invalid (no silent self-redirect).
-    /// Empty selection → caster (self cast with no target).
+    /// SELF → caster. Explicit living player → that player. A pet / servitor → that summon (a
+    /// <c>Summon</c> is <c>Playable</c>, so Mobius never asks for forceUse on it). An attackable NPC that is not a
+    /// <c>Monster</c> (Guard, Defender, FriendlyMob) → that creature. A real monster → only with Ctrl (forceUse).
+    /// Without Ctrl a monster selection is invalid (no silent self-redirect). Empty selection → caster.
     /// </summary>
     int ResolveFriendlyTargetId(ZoneSession session, ZoneEntity player, SkillUseIntent request, SkillDefinition template)
     {
@@ -254,16 +255,43 @@ public sealed partial class ZoneWorld
         if (!_byId.TryGetValue(requested, out var candidate) || candidate.Dead)
             return 0;
 
-        if (candidate.Kind == ZoneEntityKind.Player)
+        if (candidate.Kind == ZoneEntityKind.Player || !RequiresForceForSupport(candidate))
             return requested;
 
-        // Mobius: positive-effect skills on a monster require forceUse (ctrl); else ActionFailed / invalid.
+        // Mobius checkUseMagicConditions: `effectPoint > 0 && target.isMonster() && !forceUse` → refuse.
         return request.CtrlPressed ? requested : 0;
     }
 
     /// <summary>
-    /// Living player always; living NPC only when Ctrl forced the support cast.
+    /// Mobius <c>Skill.getEffectPoint() &gt; 0 &amp;&amp; target.isMonster() &amp;&amp; !forceUse</c>. <c>isMonster()</c>
+    /// is true only for the <c>Monster</c> subtree: a <c>Summon</c> (pet / servitor) is <c>Playable</c> and an
+    /// <c>Attackable</c> that is not a <c>Monster</c> (Guard, Defender, FriendlyMob) both answer false, so
+    /// positive skills need no Ctrl on them.
     /// </summary>
+    static bool RequiresForceForSupport(ZoneEntity target) =>
+        target.Kind == ZoneEntityKind.Npc && target.Summon == null && IsMonsterEntity(target);
+
+    /// <summary>
+    /// Mobius <c>WorldObject.isMonster()</c> for a zone entity. A hand-built spawn without a template type falls
+    /// back to the XML attackable flag, which keeps the old forceUse requirement instead of widening it.
+    /// </summary>
+    static bool IsMonsterEntity(ZoneEntity target) =>
+        string.IsNullOrEmpty(target.NpcType)
+            ? target.Attackable
+            : ZoneCombat.IsMonsterNpcType(target.NpcType);
+
+    /// <summary>
+    /// Mobius <c>Attackable.isAttackable()</c>: monsters and the typed attackable NPCs. A summon keeps
+    /// <c>isAttackable() == false</c> because it is a <c>Playable</c>.
+    /// </summary>
+    static bool IsAttackableEntity(ZoneEntity target) =>
+        target.Kind == ZoneEntityKind.Npc && target.Summon == null &&
+        (string.IsNullOrEmpty(target.NpcType)
+            ? target.Attackable
+            : ZoneCombat.IsAttackableNpcType(target.NpcType));
+
+    /// <summary>Living player always; a living pet / servitor or non-monster NPC always; a living monster only
+    /// when Ctrl forced the support cast.</summary>
     static bool IsFriendlySkillTarget(ZoneEntity caster, ZoneEntity target, bool ctrlPressed)
     {
         if (ReferenceEquals(caster, target))
@@ -271,23 +299,28 @@ public sealed partial class ZoneWorld
         return target.Kind switch
         {
             ZoneEntityKind.Player => true,
-            ZoneEntityKind.Npc => ctrlPressed,
+            ZoneEntityKind.Npc => !RequiresForceForSupport(target) || ctrlPressed,
             _ => false
         };
     }
 
     /// <summary>
-    /// Mobius <c>Creature.callSkill</c> for a positive skill: helping a flagged or karma player, or any attackable
-    /// creature (Ctrl-forced buff on a mob), runs <c>updatePvPStatus()</c> (normal flag time, not in PVP zones).
-    /// Healing or buffing a white player never flags.
+    /// Mobius <c>Creature.callSkill</c> for a positive skill: helping a flagged or karma player, or casting on an
+    /// <c>isAttackable()</c> creature (a monster, or an attackable NPC such as a Guard), runs
+    /// <c>updatePvPStatus()</c> (normal flag time, not in PVP zones). A summon is a <c>Playable</c>, never
+    /// <c>isAttackable()</c>, so buffing / healing a pet or servitor never flags — the owner's or anyone else's.
+    /// Healing or buffing a white player never flags either.
     /// </summary>
     void FlagForcedSupport(ZoneEntity caster, ZoneEntity target, bool ctrlPressed, long now)
     {
         if (caster.Kind != ZoneEntityKind.Player || ReferenceEquals(caster, target) || InPvpArea(caster))
             return;
-        bool flags = target.Kind == ZoneEntityKind.Player
-            ? target.PvpFlagged || target.Karma > 0
-            : ctrlPressed;
+        bool flags = target.Kind switch
+        {
+            ZoneEntityKind.Player => target.PvpFlagged || target.Karma > 0,
+            ZoneEntityKind.Npc => IsAttackableEntity(target),
+            _ => false
+        };
         if (flags)
             RaisePvpFlag(caster, now, PvpNormalTimeMs);
     }
