@@ -23,13 +23,58 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.PartyJoinResult, payload);
     }
 
+    /// <summary>
+    /// Mobius <c>PartySmallWindowAll(watcher, party)</c> builds the packet <b>per recipient</b>: it writes
+    /// <c>memberCount - 1</c> rows and skips the member it is being sent to. The client's PartyWnd therefore
+    /// draws only the other members and never a row for the player themself. Fanning one shared roster let
+    /// every watcher see itself, which is the "I appear in my own party window" bug. Every recipient gets its
+    /// own body here; the leader id stays absolute (Mobius writes <c>getLeaderObjectId()</c> unfiltered), so a
+    /// reader that is the leader still gets the right id even though it has no row of its own.
+    /// </summary>
     void IWorldEventPublisher.FanoutPartyMemberList(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.PartyMemberListMsg list)
     {
+        if ((list.Members?.Length ?? 0) == 0)
+        {
+            // PartySmallWindowDeleteAll: one empty body closes every watcher's window.
+            var closed = NetCodec.EncodePartyMemberList(new PartyMemberListNetMsg
+            {
+                LeaderObjectId = list.LeaderObjectId,
+                PartyId = list.PartyId,
+                Members = []
+            });
+            _presence.TryBroadcast(watcherObjectIds, NetOpcode.PartyMemberList, closed);
+            return;
+        }
+
+        for (int w = 0; w < watcherObjectIds.Count; w++)
+        {
+            int watcher = watcherObjectIds[w];
+            var body = ToNetPartyMemberList(list, watcher);
+            _presence.TrySend(watcher, NetOpcode.PartyMemberList, NetCodec.EncodePartyMemberList(body));
+        }
+    }
+
+    /// <summary>
+    /// The body one watcher receives: the roster without the watcher's own row. Mirrors
+    /// <c>PartySmallWindowAll.write()</c>, which loops the party and skips <c>_exclude</c>.
+    /// </summary>
+    internal static PartyMemberListNetMsg ToNetPartyMemberList(Fineage.Protocol.PartyMemberListMsg list, int watcherObjectId)
+    {
         var src = list.Members ?? [];
-        var members = new PartyMemberEntryNet[src.Length];
+        int rows = 0;
         for (int i = 0; i < src.Length; i++)
         {
-            members[i] = new PartyMemberEntryNet
+            if (src[i].ObjectId != watcherObjectId)
+                rows++;
+        }
+
+        var members = new PartyMemberEntryNet[rows];
+        int next = 0;
+        for (int i = 0; i < src.Length; i++)
+        {
+            if (src[i].ObjectId == watcherObjectId)
+                continue;
+            members[next++] = new PartyMemberEntryNet
             {
                 ObjectId = src[i].ObjectId,
                 Name = src[i].Name ?? "",
@@ -43,13 +88,13 @@ sealed partial class NetWorldEventPublisher
                 MaxCp = src[i].MaxCp
             };
         }
-        var payload = NetCodec.EncodePartyMemberList(new PartyMemberListNetMsg
+
+        return new PartyMemberListNetMsg
         {
             LeaderObjectId = list.LeaderObjectId,
             PartyId = list.PartyId,
             Members = members
-        });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.PartyMemberList, payload);
+        };
     }
 
     void IWorldEventPublisher.FanoutPartyMemberUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.PartyMemberUpdateMsg u)
