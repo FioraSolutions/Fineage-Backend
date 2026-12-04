@@ -48,6 +48,12 @@ public sealed partial class ZoneWorld
         // Mobius updatePvPStatus: fighters of the same duel never flag each other.
         if (SameDuel(attacker, target))
             return;
+        // Mobius Creature.doAttack guards the flag with `if (player.getSummon() != target)`: swinging at your
+        // own pet/servitor (Ctrl forced attack) is not PvP. The credit rule above already collapses both
+        // sides to the owner for a summon target; keeping the explicit gate documents it for the skill paths
+        // that call this with the raw target.
+        if (target.Summon != null && target.Summon.OwnerObjectId == attacker.ObjectId)
+            return;
         if (attacker.Kind != ZoneEntityKind.Player || target.Kind != ZoneEntityKind.Player)
             return;
         if (ReferenceEquals(attacker, target) || target.Karma > 0)

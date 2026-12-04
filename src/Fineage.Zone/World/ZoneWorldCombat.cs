@@ -468,8 +468,11 @@ public sealed partial class ZoneWorld
             return AttackOutcome.Refused("attack");
         if (!IsAttackable(player, target))
             return AttackOutcome.Refused("attack");
-        // Mobius: a player cannot attack its own summon.
-        if (target.Summon?.OwnerObjectId == player.ObjectId)
+        // Mobius Summon.isAutoAttackable answers false for the owner's own summon (Creature.java
+        // isAutoAttackable → false, SummonAction "if (player == owner)"), so a plain click only targets it.
+        // AttackRequest.onForcedAttack has no owner check: Ctrl (forced) starts the swing. Refusing even the
+        // forced request made a master unable to hit their own pet/servitor at all.
+        if (target.Summon?.OwnerObjectId == player.ObjectId && !forced)
         {
             return AttackOutcome.Refused();
         }

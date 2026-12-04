@@ -21,6 +21,7 @@ public sealed class NetSummonTests
     const int SummonReanimated = 1129;     // corpse summon
     const int CrystalD = 1458, CrystalC = 1459, Gemstone = 2131;
     const int Gremlin = 20001;
+    const int MightBuff = 1068;            // ONE target, effectPoint +121, castRange 400
     const int X = 46045, Y = 41251, Z = -3440;
     static readonly CancellationToken Ct = CancellationToken.None;
 
@@ -123,6 +124,42 @@ public sealed class NetSummonTests
         Assert.Equal(14001, man!.NpcId);
         Assert.Equal(8, owner.Inventory.CountOf(CrystalC));
         Assert.Equal(0, mob.DecayAtMs); // the body was used up
+    }
+
+    [Fact]
+    public async Task Own_summon_is_a_friendly_target_without_ctrl_and_never_flags_the_owner()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "Buffer");
+        owner.Player.KnownSkills[MightBuff] = 1;
+        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        bench.Rec.Calls.Clear();
+
+        // Mobius checkUseMagicConditions: a Summon is Playable, not a Monster, so effectPoint > 0 needs no Ctrl.
+        Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, MightBuff, kat.ObjectId, Ct));
+        bench.World.ResolvePendingHitForTest(owner.Player);
+
+        Assert.Contains(kat.Abnormals, a => a.Id == MightBuff);
+        Assert.False(owner.Player.PvpFlagged);
+        Assert.Contains(
+            bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)),
+            a => ((MagicSkillUseMsg)a[1]!).TargetObjectId == kat.ObjectId);
+    }
+
+    [Fact]
+    public async Task Talking_to_the_own_summon_sends_summon_info_and_no_quest_html()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "Talker");
+        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        bench.Rec.Calls.Clear();
+
+        // Mobius SummonAction: the owner's own summon answers PetStatusShow (0xB0) instead of first-talk HTML.
+        Assert.Null(await bench.World.TryNpcTalkAsync(owner.Session, kat.ObjectId, Ct));
+
+        Assert.Empty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutNpcHtml)));
+        var info = (SummonInfoNetMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSummonInfo)).Last()[1]!;
+        Assert.Equal(kat.ObjectId, info.ObjectId);
     }
 
     [Fact]
@@ -276,8 +313,12 @@ public sealed class NetSummonTests
         Assert.False(victim.Player.PvpFlagged);
 
         // The victim hits back at the summon: that is a hit on the (now flagged) owner.
-        Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, Ct)); // own summon: refused quietly
+        // Own summon: a plain click only selects it (isAutoAttackable false), Ctrl starts the swing
+        // (Mobius onForcedAttack has no owner check) and swinging at your own pet never flags you.
+        Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, Ct, forced: false));
         Assert.Equal(0, owner.Player.Intent.AutoAttackTargetId);
+        Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, Ct, forced: true));
+        Assert.Equal(kat.ObjectId, owner.Player.Intent.AutoAttackTargetId);
     }
 
     [Fact]
