@@ -27,7 +27,12 @@ from pathlib import Path
 ZONE_CAST_SKILLS = {2099, 2100}
 
 SKILL_DIR = Path("dist/game/data/stats/skills")
-TREE_DIR = Path("dist/game/data/stats/players/skillTrees")
+# Mobius moved the class trees from `data/skillTrees` to `data/stats/players/skillTrees`; both checkouts are
+# in use (the pinned CT0 commit uses the older one), so accept either instead of refusing to run.
+TREE_DIRS = (
+    Path("dist/game/data/stats/players/skillTrees"),
+    Path("dist/game/data/skillTrees"),
+)
 
 
 def local(tag: str) -> str:
@@ -39,6 +44,24 @@ def child_text(node: ET.Element, name: str) -> str | None:
         if local(item.tag) == name:
             return (item.text or "").strip() or None
     return None
+
+
+def set_value(node: ET.Element, name: str) -> str | None:
+    """Read Mobius `<set name="hitTime" val="15000" />`.
+
+    Most skill properties are `<set>` elements, not child elements. `child_text` alone therefore missed
+    `hitTime`, `castRange`, `reuseDelay`, `operateType`, `targetType` and friends on every skill that uses the
+    normal Mobius layout, which silently zeroed the cast times of item skills (the resurrection scrolls).
+    """
+    for item in node:
+        if local(item.tag) == "set" and item.attrib.get("name") == name:
+            return (item.attrib.get("val") or "").strip() or None
+    return None
+
+
+def skill_prop(node: ET.Element, name: str) -> str | None:
+    """A skill property, whichever spelling the datapack uses (`<set>` first, then a child element)."""
+    return set_value(node, name) or child_text(node, name)
 
 
 def parse_table(node: ET.Element, name: str) -> list[str] | None:
@@ -87,33 +110,33 @@ def parse_skill(node: ET.Element) -> dict | None:
         if single and not single.startswith("#"):
             power = [num(single)] * levels
 
-    reuse = child_text(node, "reuseDelay")
+    reuse = skill_prop(node, "reuseDelay")
     reuse_ms = int(reuse) if reuse and reuse.isdigit() else 0
-    hit = child_text(node, "hitTime")
+    hit = skill_prop(node, "hitTime")
     hit_ms = int(hit) if hit and hit.isdigit() else 0
-    cast = child_text(node, "castRange")
+    cast = skill_prop(node, "castRange")
     cast_range = int(cast) if cast and cast.isdigit() else 40
 
-    operate = child_text(node, "operateType") or "A1"
-    target = child_text(node, "targetType") or "ONE"
+    operate = skill_prop(node, "operateType") or "A1"
+    target = skill_prop(node, "targetType") or "ONE"
     passive = operate.upper().startswith("P")
 
     abnormal_levels = parse_num_list(parse_table(node, "#abnormalLevels"), levels)
     if not any(abnormal_levels):
-        single = child_text(node, "abnormalLevel")
+        single = skill_prop(node, "abnormalLevel")
         if single and not single.startswith("#"):
             abnormal_levels = [num(single)] * levels
         else:
             abnormal_levels = [1] * levels
 
-    abnormal_time = child_text(node, "abnormalTime")
+    abnormal_time = skill_prop(node, "abnormalTime")
     if abnormal_time and abnormal_time.isdigit():
         abnormal_time_seconds = int(abnormal_time)
     else:
         abnormal_time_seconds = 0
 
-    is_debuff = (child_text(node, "isDebuff") or "").lower() == "true"
-    abnormal_type = (child_text(node, "abnormalType") or "").strip()
+    is_debuff = (skill_prop(node, "isDebuff") or "").lower() == "true"
+    abnormal_type = (skill_prop(node, "abnormalType") or "").strip()
 
     level_rows = []
     for index in range(levels):
@@ -206,9 +229,10 @@ def main() -> None:
         raise SystemExit("usage: import_skills.py <L2J_Mobius_CT_0_Interlude> [--add-missing]")
     root = Path(args[0]).resolve()
     skills_root = root / SKILL_DIR
-    trees_root = root / TREE_DIR
-    if not skills_root.is_dir() or not trees_root.is_dir():
-        raise SystemExit(f"{root} is not an L2J_Mobius_CT_0_Interlude datapack root")
+    trees_root = next((root / candidate for candidate in TREE_DIRS if (root / candidate).is_dir()), None)
+    if not skills_root.is_dir() or trees_root is None:
+        expected = " or ".join(str(candidate) for candidate in TREE_DIRS)
+        raise SystemExit(f"{root} is not an L2J_Mobius_CT_0_Interlude datapack root (no {expected})")
 
     templates = load_skill_templates(skills_root)
     trees = load_skill_trees(trees_root)

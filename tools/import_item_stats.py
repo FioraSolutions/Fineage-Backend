@@ -88,13 +88,16 @@ def _int(item_id: int, field: str, text: str | None) -> int:
     return int(value)
 
 
-def parse_gear(items_dir: Path) -> tuple[dict[int, dict], list[tuple[int, str]], dict[int, int]]:
-    """(item id -> managed fields Mobius defines, internal class-fist templates left out, EtcItem id -> price).
+def parse_gear(items_dir: Path) -> tuple[dict[int, dict], list[tuple[int, str]], dict[int, int], dict[int, dict]]:
+    """(item id -> managed fields Mobius defines, internal class-fist templates left out, EtcItem id -> price,
+    EtcItem id -> full items.json row, EtcItems Mobius gives no icon).
 
     The nine `<Race> Fist` weapons (ids 244-252) have no icon: they are the bare-hand base of each class
     (Fineage keeps that in ClassTemplate), never an inventory item. Any other gear without an icon is an error.
     """
     out: dict[int, dict] = {}
+    etc_rows: dict[int, dict] = {}
+    iconless: list[tuple[int, str]] = []
     internal: list[tuple[int, str]] = []
     etc_prices: dict[int, int] = {}
     builder = lambda: ET.XMLParser(target=ET.TreeBuilder(insert_comments=True))  # noqa: E731
@@ -103,8 +106,41 @@ def parse_gear(items_dir: Path) -> tuple[dict[int, dict], list[tuple[int, str]],
             kind = {"Weapon": "weapon", "Armor": "armor"}.get(item.get("type", ""))
             if kind is None:
                 etc_id = int(item.get("id"))
-                etc_price = next((s.get("val") for s in item.findall("set") if s.get("name") == "price"), None)
+                etc_sets = {s.get("name"): s.get("val") for s in item.findall("set")}
+                etc_price = etc_sets.get("price")
                 etc_prices[etc_id] = _int(etc_id, "price", etc_price)
+                # EtcItems are real items too: drops, shop products, and Restoration/RestorationRandom grants hand
+                # their ids to Inventory.Add, which requires a template. They used to reach items.json only when some
+                # other generator happened to mention them, so 961 of the 6 886 CT 0 EtcItems had no row and a grant
+                # of one threw mid-play (item 7632 -> 13100). Import every one of them here.
+                if item.get("type") == "EtcItem":
+                    icon = etc_sets.get("icon") or ""
+                    if not icon:
+                        # 8044 Hot Spring Letter J, 8154-8157 herbs, 8173/8174 Cradle of Creation (Not In Use):
+                        # Mobius names no icon and the client EtcItemgrp has none either, so there is nothing to
+                        # import and ItemCatalog rejects an empty icon. Named here instead of inventing one.
+                        iconless.append((etc_id, item.get("name")))
+                        continue
+                    etc_rows[etc_id] = {
+                        "id": etc_id,
+                        "name": item.get("name"),
+                        "kind": "etc",
+                        "icon": icon,
+                        "stackable": etc_sets.get("is_stackable") != "false",
+                        "price": etc_prices[etc_id],
+                        "weight": _int(etc_id, "weight", etc_sets.get("weight")),
+                    }
+                    etc_type = (etc_sets.get("etcitem_type") or "").strip().lower()
+                    if etc_type:
+                        # EtcItemType is the zone's own enum (None/Arrow/Lure); everything else the datapack names is
+                        # carried as the original word in `etcItemType` so no Mobius field is lost, without asking the
+                        # parser to understand 20 values it does not act on.
+                        etc_rows[etc_id]["etcType"] = etc_type if etc_type in ("arrow", "lure") else "none"
+                        if etc_type not in ("arrow", "lure"):
+                            etc_rows[etc_id]["etcItemType"] = etc_type
+                    body = (etc_sets.get("bodypart") or "").strip().lower()
+                    if body:
+                        etc_rows[etc_id]["bodySlot"] = BODY_SLOT.get(body, body)
                 continue
             iid = int(item.get("id"))
             sets = {s.get("name"): s.get("val") for s in item.findall("set")}
@@ -165,7 +201,7 @@ def parse_gear(items_dir: Path) -> tuple[dict[int, dict], list[tuple[int, str]],
                 if evasion:
                     row["shieldEvasionPenalty"] = -evasion
             out[iid] = row
-    return out, internal, etc_prices
+    return out, internal, etc_prices, etc_rows, iconless
 
 
 def _equal(field: str, ours_row: dict, mobius_row: dict) -> bool:
@@ -214,10 +250,14 @@ def require_weapon_type(rows: list[dict]) -> None:
             raise SystemExit(f"weapon {row['id']} {row['name']!r}: the XML names no weapon_type and items.json has none")
 
 
-def diff(items: list[dict], gear: dict[int, dict], etc_prices: dict[int, int]) -> tuple[list[tuple], list[int]]:
+def diff(items: list[dict], gear: dict[int, dict], etc_prices: dict[int, int],
+         etc_rows: dict[int, dict] | None = None) -> tuple[list[tuple], list[int]]:
     by_id = {r["id"]: r for r in items}
     problems: list[tuple] = []
     missing = sorted(i for i in gear if i not in by_id)
+    if etc_rows:
+        # Every CT 0 EtcItem must have a row: drops, shops and item-skill grants all resolve ids through items.json.
+        missing += sorted(i for i in etc_rows if i not in by_id)
     for iid, mobius_row in gear.items():
         ours = by_id.get(iid)
         if ours is None:
@@ -317,9 +357,10 @@ def main(argv: list[str]) -> int:
     items_dir = Path(args[0]) / ITEMS_REL
     verified = mobius_pin.require_pinned_ct0(items_dir, ITEMS_REL, allow_unpinned="--allow-unpinned" in flags)
     print(f"Mobius items: {verified}")
-    gear, internal, etc_prices = parse_gear(items_dir)
+    gear, internal, etc_prices, etc_rows, iconless = parse_gear(items_dir)
     mobius_gear = {iid: dict(row) for iid, row in gear.items()}
     print(f"internal class-fist templates not imported: {internal}")
+    print(f"EtcItems Mobius gives no icon (not imported): {iconless}")
     if any(r["id"] in dict(internal) for r in json.loads(ITEMS_JSON.read_text(encoding="utf-8"))["items"]):
         raise SystemExit("items.json contains an internal class-fist template")
     if "--write" in flags and client_meta:
@@ -330,7 +371,7 @@ def main(argv: list[str]) -> int:
         print(f"{CLIENT_AUTHORITY_JSON.name}: {len(authority)} rows written")
     apply_client_authority(gear, json.loads(CLIENT_AUTHORITY_JSON.read_text(encoding="utf-8"))["items"])
     data = json.loads(ITEMS_JSON.read_text(encoding="utf-8"))
-    problems, missing = diff(data["items"], gear, etc_prices)
+    problems, missing = diff(data["items"], gear, etc_prices, etc_rows)
     print(f"Mobius gear {len(gear)} (weapons {sum(r['kind'] == 'weapon' for r in gear.values())}, "
           f"armor {sum(r['kind'] == 'armor' for r in gear.values())}); missing from items.json {len(missing)}; "
           f"field differences {len(problems)}")
@@ -344,13 +385,16 @@ def main(argv: list[str]) -> int:
             row = by_id.get(iid)
             if row is not None and row["kind"] == "etc" and row.get("price", 0) != price:
                 row["price"] = price
+        for iid, etc_row in etc_rows.items():
+            # Only fills a hole: an existing row keeps whatever other generators enriched (quest flag, shots, ...).
+            by_id.setdefault(iid, dict(etc_row))
         for iid in list(by_id):
             if by_id[iid]["kind"] in ("weapon", "armor") and iid not in gear:
                 raise SystemExit(f"items.json {iid} is gear but absent from the pinned CT 0 items")
         data["items"] = [by_id[i] for i in sorted(by_id)]
         require_weapon_type(data["items"])
         ITEMS_JSON.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        again, still_missing = diff(data["items"], gear, etc_prices)
+        again, still_missing = diff(data["items"], gear, etc_prices, etc_rows)
         if again or still_missing:
             raise SystemExit(f"--write left {len(again)} differences and {len(still_missing)} missing rows")
         print("items.json rewritten and re-verified")

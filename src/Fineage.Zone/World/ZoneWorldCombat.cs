@@ -296,8 +296,16 @@ public sealed partial class ZoneWorld
     /// </summary>
     bool PeacePlayableRefused(ZoneSession session, ZoneEntity attacker, ZoneEntity target, bool notify = true)
     {
-        attacker = CreditOf(attacker);
-        target = CreditOf(target);
+        // Mobius Creature.isInsidePeaceZone(attacker, target) resolves both sides through getActingPlayer(), so a
+        // master and their own summon collapse into a single player. A player is never a third party to their own
+        // pet/servitor, so the polygon gate must not answer for that pair — otherwise a master standing in the
+        // starter-village peace polygon can never hit their own summon, which is exactly what the playtest hit.
+        var attackerPc = CreditOf(attacker);
+        var targetPc = CreditOf(target);
+        if (ReferenceEquals(attackerPc, targetPc))
+            return false;
+        attacker = attackerPc;
+        target = targetPc;
         if (attacker.Kind != ZoneEntityKind.Player || target.Kind != ZoneEntityKind.Player)
             return false;
         if (attacker.InstanceId != 0 || ZoneAdmin.AllowPeaceAttack(attacker.Name))
@@ -468,8 +476,11 @@ public sealed partial class ZoneWorld
             return AttackOutcome.Refused("attack");
         if (!IsAttackable(player, target))
             return AttackOutcome.Refused("attack");
-        // Mobius: a player cannot attack its own summon.
-        if (target.Summon?.OwnerObjectId == player.ObjectId)
+        // Mobius Summon.isAutoAttackable answers false for the owner's own summon (Creature.java
+        // isAutoAttackable → false, SummonAction "if (player == owner)"), so a plain click only targets it.
+        // AttackRequest.onForcedAttack has no owner check: Ctrl (forced) starts the swing. Refusing even the
+        // forced request made a master unable to hit their own pet/servitor at all.
+        if (target.Summon?.OwnerObjectId == player.ObjectId && !forced)
         {
             return AttackOutcome.Refused();
         }

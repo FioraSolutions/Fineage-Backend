@@ -31,6 +31,19 @@ def child(node: ET.Element, name: str) -> str | None:
     return None
 
 
+def prop(node: ET.Element, name: str) -> str | None:
+    """A skill property, whichever spelling the datapack uses.
+
+    Mobius writes most skill properties as `<set name="..." val="..."/>`; the older child-element form
+    (`<reuseDelay>10000</reuseDelay>`) still appears. Reading only children made every `<set>` row look
+    empty, so the snapshots said reuse 0 / abnormal "" for skills the importer had transcribed correctly.
+    """
+    for c in node:
+        if local(c.tag) == "set" and c.attrib.get("name") == name:
+            return (c.attrib.get("val") or "").strip()
+    return child(node, name)
+
+
 def table(node: ET.Element, name: str) -> list[str] | None:
     for c in node:
         if local(c.tag) == "table" and c.attrib.get("name") == name:
@@ -39,7 +52,7 @@ def table(node: ET.Element, name: str) -> list[str] | None:
 
 
 def per_level(node: ET.Element, name: str, levels: int) -> list[int]:
-    raw = child(node, name)
+    raw = prop(node, name)
     if raw is None or raw == "":
         return [0] * levels
     if raw.startswith("#"):
@@ -59,7 +72,7 @@ def load_xml(skills_root: Path) -> dict[int, tuple[list[int], str, list[int]]]:
                 continue
             levels = int(node.attrib.get("levels", "1"))
             reuse = per_level(node, "reuseDelay", levels)
-            abnormal_type = (child(node, "abnormalType") or "").strip()
+            abnormal_type = (prop(node, "abnormalType") or "").strip()
             abnormal_levels = per_level(node, "abnormalLevel", levels)
             rows[int(node.attrib["id"])] = (reuse, abnormal_type, abnormal_levels)
     return rows

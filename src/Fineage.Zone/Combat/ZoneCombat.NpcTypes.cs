@@ -29,4 +29,24 @@ public static partial class ZoneCombat
     /// </summary>
     public static bool TakesNpcCombatDamage(string? npcType, bool attackable) =>
         string.IsNullOrEmpty(npcType) ? attackable : IsCombatNpcType(npcType);
+
+    /// <summary>
+    /// Mobius <c>WorldObject.isMonster()</c>: only the <c>Monster</c> subtree answers true —
+    /// <c>Monster</c> plus its children (<c>Chest</c>, <c>FeedableBeast</c>/<c>TamedBeast</c>,
+    /// <c>FestivalMonster</c>, <c>GrandBoss</c>, <c>RaidBoss</c>, <c>RiftInvader</c>, <c>SepulcherMonster</c>,
+    /// <c>ControllableMob</c>, <c>EventMonster</c>). A <c>Guard</c> / <c>Defender</c> / <c>FriendlyMob</c> is an
+    /// <c>Attackable</c> but <b>not</b> a monster, and a pet / servitor is a <c>Summon</c> (a <c>Playable</c>),
+    /// never a monster either.
+    /// </summary>
+    public static bool IsMonsterNpcType(string? npcType) =>
+        npcType is "Monster" or "Chest" or "FeedableBeast" or "TamedBeast" or "FestivalMonster"
+            or "GrandBoss" or "RaidBoss" or "RiftInvader" or "SepulcherMonster" or "ControllableMob" or "EventMonster";
+
+    /// <summary>
+    /// Mobius <c>Attackable.isAttackable()</c>: the typed NPCs that take hate and HP damage. Pets and servitors
+    /// take damage too (<see cref="IsCombatNpcType"/>) but are <c>Summon</c> instances, so <c>isAttackable()</c>
+    /// is false for them — that difference is what decides whether a positive skill flags its caster.
+    /// </summary>
+    public static bool IsAttackableNpcType(string? npcType) =>
+        IsCombatNpcType(npcType) && npcType is not ("Pet" or "Servitor");
 }

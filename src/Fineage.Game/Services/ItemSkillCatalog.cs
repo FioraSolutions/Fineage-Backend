@@ -38,6 +38,21 @@ public sealed record ItemSkillEffect
     public int ItemId { get; init; }
 
     /// <summary>
+    /// Resurrection: the skill's <c>castRange</c> (Mobius 2014/2049/2179 all use 400) and <c>hitTime</c> (15 s for
+    /// the plain and pet scrolls, 3 s for the blessed one), so the item casts exactly like the original skill.
+    /// </summary>
+    public int CastRange { get; init; }
+
+    public int HitTimeMs { get; init; }
+
+    /// <summary>
+    /// Mobius <c>&lt;cond&gt;&lt;target npcType="Pet"/&gt;&lt;/cond&gt;</c> on the item skill. 2179 (Blessed Scroll of
+    /// Resurrection for Pets) carries <c>Pet</c>; the player scrolls 2014 / 2049 carry nothing. Kept as the original's
+    /// own word so the runtime compares it against the target instead of hardcoding an item id.
+    /// </summary>
+    public string? TargetNpcType { get; init; }
+
+    /// <summary>
     /// Mobius <c>RestorationRandom</c> (fish, treasure boxes): one roll in [0,100) walks the groups by cumulative
     /// chance; the first group whose running total passes the roll grants all its items.
     /// </summary>
