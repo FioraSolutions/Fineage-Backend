@@ -16,6 +16,7 @@ public sealed partial class ZoneWorld
         RunStep(now =>
         {
             TickPlayerMovement(now);
+            TickSitTransitions(now);
             TickNpcMovement(now);
             RunNpcThinkTick(now);
             _simulationTicks.RunNow(_pendingHitStage, now);

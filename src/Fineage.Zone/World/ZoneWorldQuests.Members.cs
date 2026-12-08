@@ -16,9 +16,6 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius SystemMessageId 96 <c>YOUR_LEVEL_HAS_INCREASED</c>.</summary>
     internal const int LevelUpMessageId = 96;
 
-    /// <summary>Mobius <c>SocialAction.LEVEL_UP</c> (interlude id 15).</summary>
-    internal const int SocialLevelUp = 15;
-
     /// <summary>
     /// Mobius <c>PlayerStat.addLevel</c>: <c>rewardSkills()</c> (auto-learn the rows the new level unlocked, AutoLearnSkills
     /// is on in Interlude), <c>broadcastPacket(SocialAction.LEVEL_UP)</c>, <c>YOUR_LEVEL_HAS_INCREASED</c>,
@@ -35,7 +32,8 @@ public sealed partial class ZoneWorld
         RefreshWeightPenalty(player);     // refreshOverloaded (max load grew with the level)
 
         // Mobius broadcastPacket(new SocialAction(this, LEVEL_UP)): the gesture goes to self and every peer in view.
-        FanoutSocial(player, SocialLevelUp);
+        // Not the panel gesture path: level-up is never gated by canMakeSocialAction.
+        BroadcastSocial(player, SocialActionId.LevelUp);
 
         var status = new StatusUpdateMsg
         {

@@ -172,7 +172,8 @@ public sealed partial class ZoneWorld
         gate.ClearVars();
         SaveQuestProgress(session, player);
         Notice(session, (int)QuestNotice.Completed, $"{quest!.Name} is complete.");
-        NetBridge?.FanoutSocialAction(KnownNetPlayersOf(player), player.ObjectId, 3);
+        // Mobius Q00247_PossessorOfAPreciousSoul4 line 95: broadcastPacket(new SocialAction(player, 3)).
+        BroadcastSocial(player, SocialActionId.Victory);
         SendHtml(session, player, npc,
             "<html><body>%npcname%:<br>Congratulations. You are now a Noblesse.</body></html>");
         return null;

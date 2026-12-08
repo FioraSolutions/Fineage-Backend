@@ -150,11 +150,8 @@ public sealed partial class ZoneWorld
         player.PrivateSellList.Clear();
         player.PrivateBuyList.Clear();
         player.ManufactureList.Clear();
-        if (standUp && player.Sitting)
-        {
-            player.Sitting = false;
-            FanoutWaitType(player, ActionProtocol.WaitStanding);
-        }
+        if (standUp)
+            BeginStandTransition(player);
         FanoutPrivateStoreInfo(player);
     }
 

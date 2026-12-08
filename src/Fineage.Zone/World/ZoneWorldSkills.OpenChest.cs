@@ -10,11 +10,11 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    /// <summary>Mobius SocialAction on a successful chest open.</summary>
-    public const int SocialChestOpenOk = 3;
+    /// <summary>Mobius <c>OpenChest</c> line 95: <c>player.broadcastSocialAction(3)</c> on a successful open.</summary>
+    public static readonly SocialActionId SocialChestOpenOk = SocialActionId.Victory;
 
-    /// <summary>Mobius SocialAction when the open fails, or when a mimic is provoked.</summary>
-    public const int SocialChestOpenFail = 13;
+    /// <summary>Mobius <c>OpenChest</c> lines 69/103: <c>player.broadcastSocialAction(13)</c> on a mimic or a failed open.</summary>
+    public static readonly SocialActionId SocialChestOpenFail = SocialActionId.Sorrow;
 
     /// <summary>Real boxes that Unlock can open (Mobius Chest box id range 18265–18298).</summary>
     public static bool IsTreasureBox(int npcId) => npcId is >= 18265 and <= 18298;
@@ -170,7 +170,7 @@ public sealed partial class ZoneWorld
 
         if (!IsTreasureBox(target.NpcId))
         {
-            BroadcastSocial(target, SocialChestOpenFail);
+            BroadcastSocial(caster, SocialChestOpenFail);
             AddHate(target, caster, hate: 1);
             return;
         }
@@ -179,13 +179,13 @@ public sealed partial class ZoneWorld
         bool success = forceSuccess ?? (Rng(_combatRandom, caster).Next(100) < chance);
         if (success)
         {
-            BroadcastSocial(target, SocialChestOpenOk);
+            BroadcastSocial(caster, SocialChestOpenOk);
             target.ChestSpecialDrop = true;
             OpenChestKill(target, caster);
             return;
         }
 
-        BroadcastSocial(target, SocialChestOpenFail);
+        BroadcastSocial(caster, SocialChestOpenFail);
         DespawnNpc(target);
     }
 
@@ -201,12 +201,6 @@ public sealed partial class ZoneWorld
             GrantKillReward(opener, chest);
     }
 
-    void BroadcastSocial(ZoneEntity actor, int actionId)
-    {
-        if (NetBridge == null)
-            return;
-        NetBridge.FanoutSocialAction(KnownNetPlayersOf(actor), actor.ObjectId, actionId);
-    }
 
     /// <summary>
     /// First melee or non-unlock hit on a still-closed box: it bursts (smash drop table, no special loot).

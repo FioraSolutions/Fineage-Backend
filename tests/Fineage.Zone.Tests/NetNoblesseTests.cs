@@ -92,7 +92,7 @@ public sealed class NetNoblesseTests
         Assert.True(p.Player.Noble);
         Assert.Equal(1, p.Inventory.CountOf(NoblesseTiara));
         Assert.Equal(QuestPhase.Completed, p.Player.Quests.Find(247)!.Phase);
-        Assert.Contains(bench.Rec.Of("FanoutSocialAction"), c => (int)c[2]! == 3);
+        Assert.Contains(bench.Rec.Of("FanoutSocialAction"), c => (SocialActionId)c[2]! == SocialActionId.Victory);
         Assert.True(p.SavedRecord().Noble);
     }
 

@@ -193,9 +193,13 @@ public sealed class ZoneToggleAndFakeDeathTests
         Assert.Contains(player.Abnormals, a => a.Id == Relax);
         Assert.True(player.Sitting);
         int before = rec.Of(nameof(IWorldEventPublisher.FanoutAbnormalStatusUpdate)).Count;
+        await kit.FinishSitTransitionAsync();
 
         Assert.Null(await kit.World.TryCharacterActionAsync(session, ActionProtocol.SitStand, 0, CancellationToken.None));
 
+        // Mobius standUp keeps logical sitting until StandUpTask (2500 ms) runs.
+        Assert.True(player.Sitting);
+        await kit.FinishSitTransitionAsync();
         Assert.False(player.Sitting);
         Assert.DoesNotContain(player.Abnormals, a => a.Id == Relax);
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));

@@ -578,16 +578,13 @@ public sealed partial class ZoneWorld
                 s.CurMp = (int)Math.Min(s.MaxMp, mp);
             }
             if (up && NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
-                NetBridge.FanoutSocialAction(watchers, s.ObjectId, LevelUpSocialAction);
+                NetBridge.FanoutSocialAction(watchers, s.ObjectId, SocialActionId.LevelUp);
             FanoutVitals(s, StatusFor(s));
             SetCollarLevel(owner, pet, level);
             StorePet(owner, s);
         }
         SendSummonInfo(s);
     }
-
-    /// <summary>Mobius <c>SocialAction.LEVEL_UP</c>.</summary>
-    const int LevelUpSocialAction = 2122;
 
     // ---------------------------------------------------------------- death / resurrection / decay
 

@@ -5,7 +5,7 @@ namespace Fineage.Protocol;
 /// Replies <b>1067–1069</b> after skills (<see cref="SkillProtocol.MagicSkillUse"/>).
 /// </summary>
 /// <remarks>
-/// Mobius Interlude: sit/stand and walk/run via action ids 0–1; social gestures 12–14;
+/// Mobius Interlude: sit/stand and walk/run via action ids 0–1; social gestures (panel ids, translated to wire ids by InterludeSocialTable);
 /// fan-out <c>ChangeWaitType</c>, <c>SocialAction</c>, movement mode on the actor.
 /// Layout: <c>docs/action-v2-protocol.md</c>.
 /// </remarks>
@@ -32,22 +32,26 @@ public static class ActionProtocol
     /// <summary>Mount / dismount the summoned strider or wyvern (Mobius 38).</summary>
     public const int RideMount = MountProtocol.RideAction;
 
-    /// <summary>Social: Greeting.</summary>
+    /// <summary>Panel Social: Greeting (RequestActionUse id; wire id via <see cref="InterludeSocialTable"/>).</summary>
     public const int SocialGreeting = 12;
 
-    /// <summary>Social: Victory.</summary>
+    /// <summary>Panel Social: Victory (RequestActionUse id).</summary>
     public const int SocialVictory = 13;
 
-    /// <summary>Social: Advance.</summary>
+    /// <summary>Panel Social: Advance (RequestActionUse id).</summary>
     public const int SocialAdvance = 14;
 
+    /// <summary>Panel Social: Dance (RequestActionUse id → wire 12).</summary>
+    public const int SocialDance = 34;
+
+    /// <summary>Interlude ActionWnd emotes (RequestActionUse id). The wire id comes from <see cref="InterludeSocialTable"/>.</summary>
+    public static bool IsPanelSocial(int actionId) => InterludeSocialTable.IsPanelSocial(new RequestActionUseId(actionId));
+
     /// <summary>
-    /// Interlude ActionWnd emotes. The id is the RequestActionUse id (12 greeting … 66 shyness).
-    /// 15 is SocialAction.LEVEL_UP and is not a panel button.
+    /// Mobius <c>Player.sitDown</c>/<c>standUp</c> schedule <c>SitDownTask</c>/<c>StandUpTask</c> at 2500 ms
+    /// (<c>entity/actor/Player.java</c> sitDown/standUp). Until then the seat is locked and a stand keeps logical sitting.
     /// </summary>
-    public static bool IsPanelSocial(int actionId) => actionId is
-        SocialGreeting or SocialVictory or SocialAdvance
-        or 24 or 25 or 26 or 29 or 30 or 31 or 33 or 34 or 35 or 62 or 66;
+    public const int SitTransitionMillis = 2500;
 
     /// <summary>Interlude <c>ChangeWaitType</c> wait type: sitting.</summary>
     public const int WaitSitting = 0;

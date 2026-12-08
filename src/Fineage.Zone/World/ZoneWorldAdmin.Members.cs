@@ -81,7 +81,7 @@ public sealed partial class ZoneWorld
         RefreshPlayerDerivedState(player, fillHpMp: true);
         if (level > previous)
         {
-            FanoutSocial(player, SocialLevelUp);
+            BroadcastSocial(player, SocialActionId.LevelUp);
             if (NetBridge != null)
             {
                 NetBridge.FanoutSystemMessage([player.ObjectId], new SystemMessageMsg

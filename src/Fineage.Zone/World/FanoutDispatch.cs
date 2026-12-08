@@ -156,7 +156,7 @@ internal static class FanoutDispatch
                 publisher.FanoutChangeWaitType(watchers, args.A, args.B, args.C, args.D, args.E);
                 return;
             case FanoutKind.SocialAction:
-                publisher.FanoutSocialAction(watchers, args.A, args.B);
+                publisher.FanoutSocialAction(watchers, args.A, new Fineage.Protocol.SocialActionId(args.B));
                 return;
             case FanoutKind.TargetSelected:
                 publisher.FanoutTargetSelected(watchers, args.A, args.B, args.C, args.D, args.E, args.F);
