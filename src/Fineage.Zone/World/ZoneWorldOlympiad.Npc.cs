@@ -204,7 +204,7 @@ public sealed partial class ZoneWorld
                 if (!_olympiad.Board.ClaimHero(player.ObjectId))
                     return null;
                 SetHero(player, true);
-                NetBridge?.FanoutSocialAction(KnownNetPlayersOf(player), player.ObjectId, OlympiadProtocol.HeroSocialAction);
+                NetBridge?.FanoutSocialAction(KnownNetPlayersOf(player), player.ObjectId, SocialActionId.HeroClaim);
                 return null;
             case "HeroWeapon":
                 if (!player.Hero)

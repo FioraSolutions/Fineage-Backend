@@ -1,3 +1,4 @@
+using Fineage.Protocol;
 using System.Reflection;
 using Fineage.Game;
 using Fineage.Accounts;
@@ -67,6 +68,16 @@ internal sealed class NetTestKit
     /// Moves <see cref="Now"/> to the first simulation tick at or after <paramref name="unixMs"/>. Stages run at tick
     /// time, so that is the tick a deadline at <paramref name="unixMs"/> is honoured on.
     /// </summary>
+    /// <summary>
+    /// Let the Mobius 2500 ms sit/stand lock (<c>SitDownTask</c> / <c>StandUpTask</c>) run out: move the clock past it and
+    /// run one simulation tick, which completes the transition.
+    /// </summary>
+    public async Task FinishSitTransitionAsync()
+    {
+        AdvanceToTickCovering(Now.ToUnixTimeMilliseconds() + ActionProtocol.SitTransitionMillis);
+        await World.RunCombatTickAsync(CancellationToken.None);
+    }
+
     public void AdvanceToTickCovering(long unixMs)
     {
         long step = ZoneSimulationSettings.StepMilliseconds;

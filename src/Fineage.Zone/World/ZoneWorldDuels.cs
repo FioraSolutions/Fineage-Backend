@@ -459,7 +459,8 @@ public sealed partial class ZoneWorld
                     DuelStopFighting(m);
             foreach (int id in duel.TeamOf(duel.WinnerTeam == 1 ? (byte)2 : (byte)1))
                 if (_byId.TryGetValue(id, out var m))
-                    NetBridge?.FanoutSocialAction(KnownNetPlayersOf(m), m.ObjectId, 7);
+                    // Mobius Duel.playKneelAnimation (holders/player/Duel.java:752/757): SocialAction 7 on each loser.
+                    BroadcastSocial(m, SocialActionId.Bow);
             foreach (int id in duel.TeamOf(duel.WinnerTeam))
                 if (_byId.TryGetValue(id, out var m) && m.DuelState != DuelFighterState.Dead)
                     m.DuelState = DuelFighterState.Winner;

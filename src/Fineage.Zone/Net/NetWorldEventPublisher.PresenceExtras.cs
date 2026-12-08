@@ -38,13 +38,13 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.ChangeWaitType, payload);
     }
 
-    void IWorldEventPublisher.FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, int actionId)
+    void IWorldEventPublisher.FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, SocialActionId actionId)
     {
         var payload = NetCodec.EncodeSocialAction(new SocialActionNetMsg
         {
             EntityValue = (ulong)(uint)objectId,
             EntityGeneration = 1,
-            ActionId = actionId
+            ActionId = actionId.Value
         });
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.SocialAction, payload);
     }

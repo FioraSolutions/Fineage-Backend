@@ -45,7 +45,9 @@ public sealed class NetActionUseTests
         var (session, elf) = await kit.EnterAsync();
 
         await kit.World.TryCharacterActionAsync(session, ActionProtocol.SitStand, 0, default);
+        await kit.FinishSitTransitionAsync();
         await kit.World.TryCharacterActionAsync(session, ActionProtocol.SitStand, 0, default);
+        await kit.FinishSitTransitionAsync();
 
         Assert.False(elf.Sitting);
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
@@ -67,7 +69,7 @@ public sealed class NetActionUseTests
 
         var call = Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutSocialAction)));
         Assert.Equal(elf.ObjectId, (int)call[1]!);
-        Assert.Equal(ActionProtocol.SocialVictory, (int)call[2]!);
+        Assert.Equal(SocialActionId.Victory, (SocialActionId)call[2]!);
     }
 
     [Fact]

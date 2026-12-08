@@ -142,7 +142,7 @@ public sealed class ZoneUnlockTests
         Assert.Equal(BoxNpc, kit.World.LastDeathDropNpcIdForTest);
         Assert.True(kit.World.GroundItemCountForTest() >= 1, "successful Unlock should drop the chest's own table");
         Assert.Contains(rec.Of("FanoutSocialAction"), args =>
-            args.Length >= 3 && Equals(args[1], BoxId) && Equals(args[2], ZoneWorld.SocialChestOpenOk));
+            args.Length >= 3 && Equals(args[1], player.ObjectId) && Equals(args[2], ZoneWorld.SocialChestOpenOk));
     }
 
     [Fact]
@@ -186,7 +186,7 @@ public sealed class ZoneUnlockTests
         Assert.False(kit.World.TryGetEntityById(BoxId, out _));
         Assert.Equal(0, kit.World.GroundItemCountForTest());
         Assert.Contains(rec.Of("FanoutSocialAction"), args =>
-            args.Length >= 3 && Equals(args[1], BoxId) && Equals(args[2], ZoneWorld.SocialChestOpenFail));
+            args.Length >= 3 && Equals(args[1], player.ObjectId) && Equals(args[2], ZoneWorld.SocialChestOpenFail));
     }
 
     [Fact]
@@ -203,7 +203,7 @@ public sealed class ZoneUnlockTests
         Assert.Equal(player.ObjectId, mimic.AggroTargetId);
         Assert.Equal(0, kit.World.GroundItemCountForTest());
         Assert.Contains(rec.Of("FanoutSocialAction"), args =>
-            args.Length >= 3 && Equals(args[1], MimicId) && Equals(args[2], ZoneWorld.SocialChestOpenFail));
+            args.Length >= 3 && Equals(args[1], player.ObjectId) && Equals(args[2], ZoneWorld.SocialChestOpenFail));
     }
 
     [Fact]

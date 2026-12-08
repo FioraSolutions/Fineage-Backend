@@ -98,8 +98,6 @@ public static class OlympiadProtocol
     public const int HeroCirclet = 6842;
     public const int FirstHeroWeapon = 6611;
     public const int LastHeroWeapon = 6621;
-    /// <summary>Hero crowning social action (Mobius <c>claimHero</c>).</summary>
-    public const int HeroSocialAction = 16;
 
     public const string Disabled = "olympiad_disabled";
     public const string Period = "olympiad_period";

@@ -188,6 +188,24 @@ sealed partial class ZoneEntity : IRegionMember
     }
 
     /// <summary>
+    /// Mobius <c>_sittingInProgress</c>: the 2500 ms sit/stand animation lock (<c>SitDownTask</c> / <c>StandUpTask</c>).
+    /// A stand keeps <see cref="Sitting"/> true until the lock ends, exactly like Mobius.
+    /// </summary>
+    public bool SittingInProgress => (Vitals?.SitTransitionDueMs ?? 0) > 0;
+
+    public long SitTransitionDueMs
+    {
+        get => Vitals?.SitTransitionDueMs ?? 0;
+        set => EnsureVitals().SitTransitionDueMs = value;
+    }
+
+    public bool SitTransitionStanding
+    {
+        get => Vitals?.SitTransitionStanding ?? false;
+        set => EnsureVitals().SitTransitionStanding = value;
+    }
+
+    /// <summary>
     /// Mobius <c>_isFakeDeath</c>. The pawn keeps full HP/MP and is never <see cref="Dead"/>; it just plays the death
     /// animation (<c>ChangeWaitType WT_START_FAKEDEATH</c>), drops every mob's hate and refuses actions until it wakes.
     /// </summary>

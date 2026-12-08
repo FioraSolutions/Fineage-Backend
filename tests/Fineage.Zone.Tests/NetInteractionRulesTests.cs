@@ -33,7 +33,9 @@ public sealed class NetInteractionRulesTests
 
         Assert.Null(await Act(kit, a, ActionProtocol.SitStand));
         Assert.Equal(ActionProtocol.Blocked, await Act(kit, a, ActionProtocol.SocialGreeting));
+        await kit.FinishSitTransitionAsync();
         Assert.Null(await Act(kit, a, ActionProtocol.SitStand));
+        await kit.FinishSitTransitionAsync();
 
         Assert.Null(await kit.World.TryMoveAsync(a, aEntity.X + 500, aEntity.Y, aEntity.Z, default));
         Assert.True(aEntity.MoveActive);
@@ -65,7 +67,9 @@ public sealed class NetInteractionRulesTests
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType)));
         Assert.Equal(ActionProtocol.Sitting, await kit.World.TryMoveAsync(a, aEntity.X + 100, aEntity.Y, aEntity.Z, default));
 
+        await kit.FinishSitTransitionAsync();
         Assert.Null(await Act(kit, a, ActionProtocol.SitStand));
+        await kit.FinishSitTransitionAsync();
         Assert.False(aEntity.Sitting);
         Assert.True(aEntity.Running);
     }

@@ -119,6 +119,7 @@ public sealed partial class ZoneWorld
         if (player.Session != null)
             player.Intent.SitOnArrive = false;
         player.Sitting = false;
+        CancelSitTransition(player);
         player.Running = false;
         player.ActiveEnchantObjectId = 0;
         // NoblesseBless is consumed with every other abnormal. The death penalty below has to
