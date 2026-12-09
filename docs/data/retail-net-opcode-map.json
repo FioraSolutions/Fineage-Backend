@@ -9,17 +9,17 @@
     "packets": 474,
     "mapped": 386,
     "unmapped": 88,
-    "uniqueFineageOpcodes": 237,
+    "uniqueFineageOpcodes": 241,
     "counts": {
       "c2s": {
         "packets": 158,
-        "serverYes": 110,
-        "serverPartial": 33,
+        "serverYes": 114,
+        "serverPartial": 29,
         "serverNo": 12,
         "serverNA": 3,
-        "clientYes": 97,
+        "clientYes": 93,
         "clientContract": 28,
-        "clientNo": 30,
+        "clientNo": 34,
         "clientNA": 3
       },
       "c2s-ex": {
@@ -1042,45 +1042,45 @@
       "direction": "c2s",
       "retailOpcode": "0x7b",
       "mobiusClass": "RequestTutorialLinkHtml",
-      "serverHandler": "partial",
-      "clientHandler": "yes",
+      "serverHandler": "yes",
+      "clientHandler": "no",
       "fineageOpcodes": [
-        "TutorialUi"
+        "RequestTutorialLinkHtml"
       ],
-      "gap": "TutorialUi covers show/question; link html is bypass"
+      "gap": "client sender pending (#1203 client contract)"
     },
     {
       "direction": "c2s",
       "retailOpcode": "0x7c",
       "mobiusClass": "RequestTutorialPassCmdToServer",
-      "serverHandler": "partial",
-      "clientHandler": "yes",
+      "serverHandler": "yes",
+      "clientHandler": "no",
       "fineageOpcodes": [
-        "TutorialUi"
+        "RequestTutorialPassCmdToServer"
       ],
-      "gap": ""
+      "gap": "client sender pending (#1203 client contract)"
     },
     {
       "direction": "c2s",
       "retailOpcode": "0x7d",
       "mobiusClass": "RequestTutorialQuestionMark",
-      "serverHandler": "partial",
-      "clientHandler": "yes",
+      "serverHandler": "yes",
+      "clientHandler": "no",
       "fineageOpcodes": [
-        "TutorialUi"
+        "RequestTutorialQuestionMark"
       ],
-      "gap": ""
+      "gap": "client sender pending (#1203 client contract)"
     },
     {
       "direction": "c2s",
       "retailOpcode": "0x7e",
       "mobiusClass": "RequestTutorialClientEvent",
-      "serverHandler": "partial",
-      "clientHandler": "yes",
+      "serverHandler": "yes",
+      "clientHandler": "no",
       "fineageOpcodes": [
-        "TutorialUi"
+        "RequestTutorialClientEvent"
       ],
-      "gap": ""
+      "gap": "client sender pending (#1203 client contract)"
     },
     {
       "direction": "c2s",

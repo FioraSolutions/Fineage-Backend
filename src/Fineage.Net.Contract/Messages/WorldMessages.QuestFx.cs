@@ -30,4 +30,16 @@ namespace Fineage.Net.Contract
         public int EventId { get; set; }
         public bool On { get; set; }
     }
+
+    /// <summary>Mobius <c>RequestTutorialLinkHtml</c> / <c>RequestTutorialPassCmdToServer</c>: the link or command text.</summary>
+    public sealed class RequestTutorialTextNetMsg
+    {
+        public string Text { get; set; } = "";
+    }
+
+    /// <summary>Mobius <c>RequestTutorialQuestionMark</c> (question number) / <c>RequestTutorialClientEvent</c> (event id).</summary>
+    public sealed class RequestTutorialNumberNetMsg
+    {
+        public int Number { get; set; }
+    }
 }

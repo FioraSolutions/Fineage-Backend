@@ -49,7 +49,14 @@ public sealed partial class QuestMachine
                         return false;
                     }
 
-                    if (journal.StartedCount >= _catalog.MaxActive)
+                    // Mobius Script / Quest(-1) setState(STARTED): no cond, no accept jingle, no journal slot.
+                    if (quest.Hidden)
+                    {
+                        plan.Phase = QuestPhase.Started;
+                        break;
+                    }
+
+                    if (VisibleStartedCount(journal) >= _catalog.MaxActive)
                     {
                         failure = Fail(QuestFailure.Limit, "You cannot take on any more quests.", quest.Id, "",
                             lines: [Line(QuestNotice.TooMany, "You cannot take on any more quests.")]);
@@ -191,6 +198,8 @@ public sealed partial class QuestMachine
                     }
 
                     WipeQuestItems(quest, inventory, plan);
+                    if (quest.Hidden)
+                        break;
                     plan.Sounds.Add(QuestSounds.Finish);
                     plan.Lines.Add(Line(QuestNotice.Completed, $"{quest.Name} is complete.", quest.Name));
                     break;
@@ -317,8 +326,17 @@ public sealed partial class QuestMachine
                 case SoundOp sound:
                     plan.Sounds.Add(sound.Name);
                     break;
-                case TutorialUiOp tutorial:
-                    plan.TutorialUi.Add(tutorial);
+                case TutorialUiOp or VoiceOp or RadarOp:
+                    plan.ClientFx.Add(op);
+                    break;
+                case StartTimerOp or CancelTimerOp:
+                    plan.Timers.Add(op);
+                    break;
+                case SetOtherVarOp other:
+                    plan.OtherVars.Add(other);
+                    break;
+                case NpcDropOp npcDrop:
+                    plan.NpcDrops.Add(npcDrop);
                     break;
                 case SpawnNpcOp { X: int sx, Y: int sy, Z: int sz } fixedSpawn:
                     plan.SpawnsAt.Add(new QuestSpawnPoint(fixedSpawn.NpcId, sx, sy, sz));
@@ -401,8 +419,22 @@ public sealed partial class QuestMachine
     {
         int condBefore = journal.Find(quest.Id) is { Phase: QuestPhase.Started } was ? was.Cond : 0;
         bool changed = WriteJournal(journal, quest.Id, plan);
+        foreach (var other in plan.OtherVars)
+        {
+            // The step gated on this row (requiresQuest); a missing or finished row here is a broken datapack.
+            var row = journal.Find(other.QuestId);
+            if (row == null || row.Phase == QuestPhase.Completed)
+                throw new InvalidOperationException(
+                    $"Quest {quest.Id} writes var '{other.Key}' into quest {other.QuestId}, which has no open row.");
+            if (row.Get(other.Key) != other.Value)
+            {
+                row.Set(other.Key, other.Value);
+                changed = true;
+            }
+        }
+
         int condAfter = journal.Find(quest.Id) is { Phase: QuestPhase.Started } now ? now.Cond : 0;
-        int[] condSet = condAfter > 0 && condAfter != condBefore ? [quest.Id] : [];
+        int[] condSet = !quest.Hidden && condAfter > 0 && condAfter != condBefore ? [quest.Id] : [];
         var touches = new List<BagTouch>();
         foreach (var (objectId, newItemId) in plan.Exchanges)
         {
@@ -451,7 +483,10 @@ public sealed partial class QuestMachine
             Teleport = plan.Teleport,
             Social = plan.Social,
             Extras = plan.Extras.Empty ? QuestExtras.None : plan.Extras,
-            TutorialUi = plan.TutorialUi
+            ClientFx = plan.ClientFx,
+            Timers = plan.Timers.Select(op => new QuestTimerChange(quest.Id, op)).ToArray(),
+            NpcDrops = plan.NpcDrops,
+            Hidden = quest.Hidden
         };
     }
 }

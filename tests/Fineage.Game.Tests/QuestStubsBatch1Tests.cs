@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Fineage.Game.Tests;
 
-/// <summary>Mobius Q255 / Q431 / Q637 / Q374 / Q375 / Q377 from scripts/gen_quests_stubs_batch1.py.</summary>
+/// <summary>Mobius Q431 / Q637 / Q374 / Q375 / Q377 from scripts/gen_quests_stubs_batch1.py.</summary>
 public sealed class QuestStubsBatch1Tests
 {
     static (QuestMachine M, PlayerInventory Bag, QuestJournal J) Setup(double roll = 0.0)
@@ -13,15 +13,6 @@ public sealed class QuestStubsBatch1Tests
     }
 
     static QuestActor Any(int level) => new(0, level, 0);
-
-    [Fact]
-    public void Q255_tutorial_pack_loads_with_start()
-    {
-        var data = GameData.LoadDefault();
-        var q = data.Quests.Quests.FirstOrDefault(x => x.Id == 255);
-        Assert.NotNull(q);
-        Assert.Contains(q!.Dialogs, d => d.Ops.Any(o => o is CreateOp));
-    }
 
     [Fact]
     public void Q431_wedding_march_silver_crystals()

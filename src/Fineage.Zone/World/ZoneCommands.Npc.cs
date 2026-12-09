@@ -21,6 +21,13 @@ public sealed record QuestAbortCommand(int QuestId) : ZoneCommand
         Completed(world.TryQuestAbortAsync(session, QuestId, CancellationToken.None));
 }
 
+/// <summary>The four Mobius RequestTutorial* packets; <paramref name="Text"/> for link/command, <paramref name="Number"/> otherwise.</summary>
+public sealed record TutorialRequestCommand(ushort Opcode, string? Text, int Number) : ZoneCommand
+{
+    internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>
+        Completed(world.TryTutorialRequestAsync(session, Opcode, Text, Number, CancellationToken.None));
+}
+
 public sealed record AcquireSkillCommand(int SkillId, int Level, int SkillType, bool Informing) : ZoneCommand
 {
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>

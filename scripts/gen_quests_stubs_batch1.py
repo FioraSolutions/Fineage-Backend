@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stub / missing quest batch 1: Q255, Q431, Q637, Q374, Q375, Q377.
+"""Stub / missing quest batch 1: Q431, Q637, Q374, Q375, Q377 (Q255 Tutorial is scripts/gen_t0_tutorial.py).
 
 After: python3 scripts/gen_quests_stubs_batch1.py
        python3 scripts/gen_drop_items.py && python3 scripts/gen_quest_item_flags.py
@@ -57,26 +57,6 @@ def html_loader(script: str, qid: int):
         return row
 
     return html, d
-
-
-def q255() -> dict | None:
-    """Mobius Q00255 is client-timer driven; Fineage mirrors playable Q999 on id 255 for pack coverage."""
-    import shutil
-
-    src_dir = ROOT / "data/quests/00999_newbie_tutorial"
-    if not (src_dir / "quest.json").is_file():
-        raise SystemExit("00999_newbie_tutorial pack required before generating Q255")
-    body = json.loads((src_dir / "quest.json").read_text(encoding="utf-8"))
-    body["id"] = 255
-    body["name"] = "Tutorial"
-    questio.ensure_meta()
-    for old in questio.QUESTS_DIR.glob("00255_*"):
-        if old.is_dir():
-            shutil.rmtree(old)
-    dest = questio.quest_dir(255, body["name"])
-    shutil.copytree(src_dir, dest, dirs_exist_ok=True)
-    (dest / "quest.json").write_text(json.dumps(body, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    return None
 
 
 def q431() -> dict:
@@ -324,8 +304,6 @@ def q377() -> dict:
 
 def main() -> None:
     questio.ensure_meta(reference="Mobius CT_0 batch1 via scripts/gen_quests_stubs_batch1.py")
-    q255()
-    print("upserted 255 Tutorial (clone of Q999 pack)")
     for q in (q431(), q637(), q374(), q375(), q377()):
         questio.upsert_quest(q)
         print(f"upserted {q['id']} {q['name']} dialogs={len(q['dialogs'])}")

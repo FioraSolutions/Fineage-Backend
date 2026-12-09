@@ -4,7 +4,7 @@ namespace Fineage.Game.Quests;
 
 public sealed partial class QuestCatalog
 {
-    static QuestOp ReadOp(OpDto op, ItemCatalog items, string where, int questId)
+    static QuestOp ReadOp(OpDto op, ItemCatalog items, string where, int questId, string? htmlBaseDir = null)
     {
         string name = (op.Op ?? "").Trim().ToLowerInvariant();
         return name switch
@@ -12,7 +12,7 @@ public sealed partial class QuestCatalog
             "create" => new CreateOp(),
             "start" => new StartOp(),
             "set_cond" => ReadCond(op, where, questId),
-            "set" => ReadSet(op, where, questId),
+            "set" => op.Quest is int other ? ReadSetOther(op, other, where, questId) : ReadSet(op, where, questId),
             "unset" => ReadUnset(op, where, questId),
             "add" => ReadAdd(op, where, questId),
             "take_all" => op.Items is { Count: > 0 } ids && ids.All(id => items.TryGet(id, out _))
@@ -33,7 +33,20 @@ public sealed partial class QuestCatalog
             "exchange_all" => ReadExchange(op, items, where, questId),
             "sell_items" => ReadSell(op, items, where, questId),
             "sound" => ReadSound(op, where, questId),
-            "tutorial_ui" => ReadTutorialUi(op, where, questId),
+            "tutorial_ui" => ReadTutorialUi(op, where, questId, htmlBaseDir),
+            "voice" => ReadVoice(op, where, questId),
+            "add_radar" => op is { X: int rx, Y: int ry, Z: int rz } && (rx != 0 || ry != 0)
+                ? new RadarOp(rx, ry, rz)
+                : throw new InvalidDataException($"{where} quest {questId} add_radar needs world x, y and z."),
+            "start_timer" => IsEvent((op.Name ?? "").Trim()) && op.DelayMs is int delay and > 0 and <= 86_400_000
+                ? new StartTimerOp(op.Name!.Trim(), delay)
+                : throw new InvalidDataException($"{where} quest {questId} start_timer needs an event name and delayMs 1..86400000."),
+            "cancel_timer" => IsEvent((op.Name ?? "").Trim())
+                ? new CancelTimerOp(op.Name!.Trim())
+                : throw new InvalidDataException($"{where} quest {questId} cancel_timer needs an event name."),
+            "npc_drop" => op.ItemId > 0 && items.TryGet(op.ItemId, out _) && (op.Count ?? 1) >= 1
+                ? new NpcDropOp(op.ItemId, op.Count ?? 1)
+                : throw new InvalidDataException($"{where} quest {questId} npc_drop needs a known itemId and count >= 1."),
             "spawn_npc" => ReadSpawn(op, where, questId),
             "set_noble" => new SetNobleOp(),
             "summon" => ReadSummon(op, where, questId),
@@ -238,7 +251,7 @@ public sealed partial class QuestCatalog
         return new SoundOp(name);
     }
 
-    static TutorialUiOp ReadTutorialUi(OpDto op, string where, int questId)
+    static TutorialUiOp ReadTutorialUi(OpDto op, string where, int questId, string? htmlBaseDir)
     {
         string kind = (op.Kind ?? "").Trim().ToLowerInvariant();
         TutorialUiWireKind wire = kind switch
@@ -249,11 +262,50 @@ public sealed partial class QuestCatalog
             "client_event" => TutorialUiWireKind.EnableClientEvent,
             _ => throw new InvalidDataException($"{where} quest {questId} tutorial_ui kind '{op.Kind}' is unknown.")
         };
-        if (wire == TutorialUiWireKind.ShowHtml && string.IsNullOrWhiteSpace(op.Html))
-            throw new InvalidDataException($"{where} quest {questId} tutorial_ui show_html needs html.");
-        if (wire == TutorialUiWireKind.EnableClientEvent && op.EventId is not > 0)
-            throw new InvalidDataException($"{where} quest {questId} tutorial_ui client_event needs eventId.");
-        return new TutorialUiOp(wire, op.Html ?? "", op.EventId, op.On);
+        switch (wire)
+        {
+            case TutorialUiWireKind.ShowHtml:
+                {
+                    // Mobius showTutorialHTML reads data/scripts/quests/<script>/<file>; the page lives in the quest folder.
+                    var page = new DialogDto { HtmlFile = op.HtmlFile };
+                    if (string.IsNullOrWhiteSpace(op.HtmlFile))
+                        throw new InvalidDataException($"{where} quest {questId} tutorial_ui show_html needs htmlFile.");
+                    string body = ResolveHtml(page, htmlBaseDir, where, questId);
+                    if (string.IsNullOrWhiteSpace(body))
+                        throw new InvalidDataException($"{where} quest {questId} tutorial page '{op.HtmlFile}' is empty.");
+                    return new TutorialUiOp(wire, body, HtmlKeyOf(page, htmlBaseDir), 0);
+                }
+            case TutorialUiWireKind.QuestionMark:
+                return op.Id is int mark and > 0
+                    ? new TutorialUiOp(wire, "", null, mark)
+                    : throw new InvalidDataException($"{where} quest {questId} tutorial_ui question_mark needs a positive id.");
+            case TutorialUiWireKind.EnableClientEvent:
+                // Mobius onTutorialClientEvent(0) switches every client detector off; any other id arms that detector.
+                return op.Id is int clientEvent and >= 0
+                    ? new TutorialUiOp(wire, "", null, clientEvent)
+                    : throw new InvalidDataException($"{where} quest {questId} tutorial_ui client_event needs an id >= 0.");
+            default:
+                return new TutorialUiOp(wire, "", null, 0);
+        }
+    }
+
+    static VoiceOp ReadVoice(OpDto op, string where, int questId)
+    {
+        string name = (op.Name ?? "").Trim();
+        if (!name.StartsWith("tutorial_voice_", StringComparison.Ordinal) || name.Length > 64)
+            throw new InvalidDataException($"{where} quest {questId} voice '{name}' is not a tutorial_voice_* sound.");
+        return new VoiceOp(name);
+    }
+
+    static SetOtherVarOp ReadSetOther(OpDto op, int other, string where, int questId)
+    {
+        if (other <= 0 || other == questId)
+            throw new InvalidDataException($"{where} quest {questId} set quest {other} must name another quest.");
+        string key = (op.Key ?? "").Trim();
+        string value = op.Value ?? "";
+        if (!QuestJournal.IsStoredVar(key, value) || key == QuestProgress.CondVar)
+            throw new InvalidDataException($"{where} quest {questId} set quest {other} key is not a stored variable (cond is not allowed).");
+        return new SetOtherVarOp(other, key, value);
     }
 
     static QuestHook ParseHook(string? text, string where, int questId) => (text ?? "").Trim().ToLowerInvariant() switch

@@ -203,9 +203,13 @@ public sealed partial class QuestMachine : IQuestKillHook
         var spawnsAt = new List<QuestSpawnPoint>();
         var extras = new QuestExtras();
         var condSet = new List<int>();
+        var clientFx = new List<QuestOp>();
+        var timers = new List<QuestTimerChange>();
+        var npcDrops = new List<NpcDropOp>();
         long exp = 0;
         int sp = 0;
         bool changed = false;
+        bool visibleChange = false;
         foreach (var quest in _catalog.Quests)
         {
             var dialog = Find(quest, hook, npcId, "", journal.Find(quest.Id), actor, inventory, RollOf(actor), ownedMode, journal);
@@ -223,7 +227,11 @@ public sealed partial class QuestMachine : IQuestKillHook
             exp += outcome.Exp;
             sp += outcome.Sp;
             changed |= outcome.JournalChanged;
+            visibleChange |= outcome.JournalChanged && !outcome.Hidden;
             condSet.AddRange(outcome.CondSet);
+            clientFx.AddRange(outcome.ClientFx);
+            timers.AddRange(outcome.Timers);
+            npcDrops.AddRange(outcome.NpcDrops);
             last = outcome;
         }
 
@@ -246,7 +254,12 @@ public sealed partial class QuestMachine : IQuestKillHook
             SpawnsAt = spawnsAt,
             Extras = extras.Empty ? QuestExtras.None : extras,
             Exp = exp,
-            Sp = sp
+            Sp = sp,
+            ClientFx = clientFx,
+            Timers = timers,
+            NpcDrops = npcDrops,
+            // Several quests may answer one kill: the QuestList refreshes when any visible journal row changed.
+            Hidden = !visibleChange
         };
     }
 
@@ -307,7 +320,7 @@ public sealed partial class QuestMachine : IQuestKillHook
         var mask = new byte[QuestJournal.CompletedMaskLength];
         foreach (var row in journal.All())
         {
-            if (_catalog.Find(row.QuestId) is not { } quest)
+            if (_catalog.Find(row.QuestId) is not { } quest || quest.Hidden)
                 continue;
             if (row.Phase == QuestPhase.Started)
             {
@@ -398,7 +411,31 @@ public sealed partial class QuestMachine : IQuestKillHook
             Noble = outcome.Noble,
             Teleport = outcome.Teleport,
             Social = outcome.Social,
-            Extras = outcome.Extras
+            Extras = outcome.Extras,
+            ClientFx = outcome.ClientFx,
+            Timers = outcome.Timers,
+            NpcDrops = outcome.NpcDrops,
+            Hidden = outcome.Hidden
         };
     }
+
+    /// <summary>Started journal quests (Mobius <c>getAllActiveQuests</c>): hidden script states take no slot.</summary>
+    public int VisibleStartedCount(QuestJournal journal)
+    {
+        int count = 0;
+        foreach (var row in journal.All())
+        {
+            if (row.Phase == QuestPhase.Started && _catalog.Find(row.QuestId) is { Hidden: false })
+                count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Mobius <c>quest.notifyEvent(event, null, player)</c>: an event with no NPC (Q255 enter-world / timers / tutorial
+    /// links / client events / question marks, Q999 timers). Steps for it are <c>event</c> rows with <c>npcId</c> 0.
+    /// </summary>
+    public QuestOutcome ScriptEvent(QuestJournal journal, PlayerInventory inventory, int questId, string eventName, QuestActor? actor = null) =>
+        AdvEvent(journal, inventory, questId, 0, eventName, actor);
 }

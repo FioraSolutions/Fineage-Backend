@@ -12,7 +12,7 @@
         "scriptId": "NewbieHelper",
         "pipeline": "newbie_helper",
         "npcIds": [30598, 30599, 30600, 30601, 30602],
-        "note": "First-talk beginner kit (TryNewbieHelperGift); travel via NewbieTravelToken bypass"
+        "note": "First-talk beginner kit: hidden quest 256 (data/quests/00256_newbie_helper, gated on Q255 Ex == 4); travel via NewbieTravelToken bypass"
       },
       {
         "scriptId": "RaidbossInfo",
@@ -24,7 +24,7 @@
         "scriptId": "NpcLocationInfo",
         "pipeline": "npc_location_info",
         "npcIds": [30598, 30599, 30600, 30601, 30602],
-        "note": "Starter-village Newbie Guide location HTML + radar (Mobius custom.NpcLocationInfo). Same NPCs as NewbieHelper first-talk gift."
+        "note": "Starter-village Newbie Guide location HTML + radar (Mobius custom.NpcLocationInfo). Same NPCs as the NewbieHelper first-talk gift (hidden quest 256)."
       },
       {
         "scriptId": "ShadowWeapons",

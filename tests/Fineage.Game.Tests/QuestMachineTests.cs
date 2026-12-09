@@ -13,9 +13,10 @@ public sealed class QuestMachineTests
         Assert.Equal(250, data.Quests.TalkRange);
         var tutorial = data.Quests.Find(999);
         Assert.NotNull(tutorial);
-        Assert.Equal("Newbie Tutorial", tutorial!.Name);
+        Assert.Equal("T0 Tutorial", tutorial!.Name);
+        Assert.True(tutorial.Hidden);
         Assert.False(tutorial.Repeatable);
-        Assert.True(tutorial.Abortable);
+        Assert.False(tutorial.Abortable);
         var roxxy = data.Quests.Find(998);
         Assert.NotNull(roxxy);
         Assert.Equal("Roxxy's Message", roxxy!.Name);

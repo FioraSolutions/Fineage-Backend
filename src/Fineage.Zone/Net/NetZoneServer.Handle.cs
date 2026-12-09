@@ -217,6 +217,12 @@ public sealed partial class NetZoneServer
                         case NetOpcode.RequestQuestAbort:
                             await _quests.OnAbortAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;
+                        case NetOpcode.RequestTutorialLinkHtml:
+                        case NetOpcode.RequestTutorialPassCmdToServer:
+                        case NetOpcode.RequestTutorialQuestionMark:
+                        case NetOpcode.RequestTutorialClientEvent:
+                            await _quests.OnTutorialAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+                            break;
                         case NetOpcode.PartyInviteRequest:
                             await _party.OnInviteAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;
