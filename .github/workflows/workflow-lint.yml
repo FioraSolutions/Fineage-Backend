@@ -36,7 +36,7 @@ jobs:
           # Pin the checker so a release cannot change what passes under the merge gate.
           ACTIONLINT_VERSION: 1.7.7
         run: |
-          curl -sSLo /tmp/actionlint.tar.gz \
+          scripts/ci-retry.sh curl -sSLo /tmp/actionlint.tar.gz \
             "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}/actionlint_${ACTIONLINT_VERSION}_linux_amd64.tar.gz"
           tar -xzf /tmp/actionlint.tar.gz -C /tmp actionlint
           install -m 0755 /tmp/actionlint /usr/local/bin/actionlint
