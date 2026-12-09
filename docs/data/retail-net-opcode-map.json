@@ -39,8 +39,8 @@
         "serverPartial": 54,
         "serverNo": 23,
         "serverNA": 7,
-        "clientYes": 217,
-        "clientContract": 7,
+        "clientYes": 218,
+        "clientContract": 6,
         "clientNo": 39,
         "clientNA": 7
       }
@@ -4678,11 +4678,11 @@
       "mobiusEnum": "EX_SHOW_QUEST_MARK",
       "mobiusClass": "ExShowQuestMark",
       "serverHandler": "yes",
-      "clientHandler": "contract",
+      "clientHandler": "yes",
       "fineageOpcodes": [
         "ShowQuestMark"
       ],
-      "gap": "client QuestTreeWnd event 730 (current-quest select) pending"
+      "gap": "client selects the current quest; QuestBtnWnd 1520 vs QuestTreeWnd 730 UI target not pinned"
     },
     {
       "direction": "s2c",
