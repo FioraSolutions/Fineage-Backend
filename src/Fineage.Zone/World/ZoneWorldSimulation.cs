@@ -334,6 +334,9 @@ public sealed partial class ZoneWorld
 
         // Every step: the former 200 ms combat loop, in its original order.
         ticks.AddRegionStage(_playerMovementStage);
+        // Mobius SitDownTask / StandUpTask: ends the 2500 ms sit/stand lock. Without this stage a stand never clears
+        // logical sitting (no move, no social, no re-sit) — the legacy RunCombatTickAsync aggregate is test-only.
+        ticks.AddWorldStage(SitTransitionsStage, tick => TickSitTransitions(tick.NowUnixMs));
         ticks.AddWorldStage("arena", _ => TickArenaZones());
         ticks.AddWorldStage("npc.paths", TickNpcPathfindStage);
         ticks.AddRegionStage(_npcMovementStage);
@@ -358,6 +361,10 @@ public sealed partial class ZoneWorld
         ticks.AddWorldStage("cubics", tick => TickCubics(tick.NowUnixMs));
         ticks.AddWorldStage("duels", tick => TickDuels(tick.NowUnixMs));
         ticks.AddWorldStage("corpse-decay", tick => TickCorpseDecay(tick.NowUnixMs));
+        // Same order as the legacy RunCombatTickAsync aggregate: these three only ever ran from it (tests), never live.
+        ticks.AddWorldStage("quest-spawns", tick => TickQuestSpawns(tick.NowUnixMs));
+        ticks.AddWorldStage("signets", tick => TickSignets(tick.NowUnixMs));
+        ticks.AddWorldStage("skill-channels", tick => TickSkillChannels(tick.NowUnixMs));
         ticks.AddWorldStage("attack-stance", tick => TickAttackStance(tick.NowUnixMs));
         ticks.AddWorldStage("force-charge-decay", tick => TickForceChargeDecay(tick.NowUnixMs));
         ticks.AddWorldStage("ground-expiry", tick => TickGroundExpiry(tick.NowUnixMs));
