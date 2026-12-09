@@ -38,7 +38,7 @@ internal enum FanoutKind : byte
     PackageSendableList = 31,
     QuestList = 32,
     QuestDirection = 33,
-    QuestNpcMarks = 34,
+    ShowQuestMark = 34,
     TutorialUi = 35,
     SkillList = 36,
     ShortcutInit = 37,

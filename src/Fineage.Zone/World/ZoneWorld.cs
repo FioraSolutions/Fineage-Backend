@@ -57,7 +57,6 @@ public sealed partial class ZoneWorld
     readonly IRegionRandom _respawnRandom;
     readonly EnchantRates _enchantRates;
     readonly QuestMachine _quests;
-    readonly QuestJournalGeometry _questGeometry;
     readonly SevenSignsActor _sevenSigns;
     readonly ShutdownFlushRegistry _stateFlushes = new();
     readonly SevenSignsFestivalCatalog _festivalCatalog;
@@ -313,7 +312,6 @@ public sealed partial class ZoneWorld
         _allowAmbientBoats = allowAmbientBoats;
         _quests = new QuestMachine(_game.Quests, _game.Items, random: () => throw new InvalidOperationException(
             "quest roll without the acting character's region stream: build the QuestActor with QuestActorOf"));
-        _questGeometry = QuestJournalGeometry.LoadDefault();
         _festivalCatalog = festivalRuntime?.Board.Catalog ?? SevenSignsFestivalCatalog.LoadDefault();
         _festivalSpawns = SevenSignsFestivalSpawnCatalog.LoadDefault();
         _festivalRuntime = festivalRuntime ?? new SevenSignsFestivalRuntime(_festivalCatalog);

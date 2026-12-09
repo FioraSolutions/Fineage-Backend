@@ -148,7 +148,7 @@ interface IWorldEventPublisher
 
     void FanoutQuestDirection(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.QuestDirectionNetMsg msg);
 
-    void FanoutQuestNpcMarks(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.QuestNpcMarksNetMsg msg);
+    void FanoutShowQuestMark(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.ShowQuestMarkNetMsg msg);
 
     void FanoutTutorialUi(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.TutorialUiNetMsg msg);
     /// <summary>Full SkillList re-send after a trainer learn (Mobius sends SkillList after RequestAcquireSkill).</summary>

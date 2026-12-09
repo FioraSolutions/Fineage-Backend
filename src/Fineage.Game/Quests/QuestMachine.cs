@@ -202,6 +202,7 @@ public sealed partial class QuestMachine : IQuestKillHook
         var spawns = new List<int>();
         var spawnsAt = new List<QuestSpawnPoint>();
         var extras = new QuestExtras();
+        var condSet = new List<int>();
         long exp = 0;
         int sp = 0;
         bool changed = false;
@@ -222,6 +223,7 @@ public sealed partial class QuestMachine : IQuestKillHook
             exp += outcome.Exp;
             sp += outcome.Sp;
             changed |= outcome.JournalChanged;
+            condSet.AddRange(outcome.CondSet);
             last = outcome;
         }
 
@@ -236,6 +238,7 @@ public sealed partial class QuestMachine : IQuestKillHook
             QuestId = last.QuestId,
             Hook = label,
             JournalChanged = changed,
+            CondSet = condSet,
             Sounds = sounds,
             Lines = lines,
             Items = items,
@@ -341,15 +344,23 @@ public sealed partial class QuestMachine : IQuestKillHook
         };
     }
 
+    /// <summary>
+    /// Retail OneTimeQuest bit index (engine <c>APawn::IsShowQuestMark</c>, see docs quest-marks-engine.md):
+    /// ids 10255..11023 fold down by 10000, everything else is its own bit. -1 when the id has no bit.
+    /// </summary>
+    public static int CompletedBitIndex(int questId, int maskLength)
+    {
+        int bit = questId is >= 10255 and <= 11023 ? questId - 10000 : questId;
+        return bit >= 0 && bit / 8 < maskLength ? bit : -1;
+    }
+
     public static void SetCompletedBit(byte[] mask, int questId)
     {
         ArgumentNullException.ThrowIfNull(mask);
-        if (questId < 0)
+        int bit = CompletedBitIndex(questId, mask.Length);
+        if (bit < 0)
             return;
-        int index = questId / 8;
-        if ((uint)index >= (uint)mask.Length)
-            return;
-        mask[index] |= (byte)(1 << (questId % 8));
+        mask[bit >> 3] |= (byte)(1 << (bit & 7));
     }
 
     Func<double> RollOf(QuestActor? actor) => actor?.Roll ?? _random;
@@ -376,6 +387,7 @@ public sealed partial class QuestMachine : IQuestKillHook
             Hook = hook,
             Event = dialog.Event,
             JournalChanged = outcome.JournalChanged,
+            CondSet = outcome.CondSet,
             Sounds = outcome.Sounds,
             Lines = outcome.Lines,
             Items = outcome.Items,

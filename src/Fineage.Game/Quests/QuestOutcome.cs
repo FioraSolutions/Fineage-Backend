@@ -51,6 +51,8 @@ public sealed class QuestOutcome
     public string Hook { get; init; } = "";
     public string Event { get; init; } = "";
     public bool JournalChanged { get; init; }
+    /// <summary>Quests whose cond was set to a new value above 0 (Mobius <c>QuestState.setCond</c> → <c>ExShowQuestMark</c>).</summary>
+    public IReadOnlyList<int> CondSet { get; init; } = [];
     public IReadOnlyList<string> Sounds { get; init; } = [];
     public IReadOnlyList<QuestLine> Lines { get; init; } = [];
     public IReadOnlyList<BagTouch> Items { get; init; } = [];

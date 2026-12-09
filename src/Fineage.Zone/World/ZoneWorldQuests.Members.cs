@@ -124,43 +124,13 @@ public sealed partial class ZoneWorld
         if (NetBridge == null)
             return;
 
-        var marks = _quests.CollectNpcMarks(player.Quests, new QuestActor(player.Race, player.Level, player.ClassId));
-        NetBridge.FanoutQuestNpcMarks([session.ObjectId], new QuestNpcMarksNetMsg
-        {
-            Marks = marks.Select(m => new QuestNpcMarkNet { NpcId = m.NpcId, Mark = m.Mark }).ToArray()
-        });
-
-        QuestProgress? tracked = null;
+        // Retail: the quest arrow and the NPC marks are client decisions (QuestTreeWnd.UpdateTargetInfo,
+        // APawn::IsShowQuestMark); the server only replays the cond client-fx of started quests on enter.
         foreach (var row in player.Quests.All())
         {
             if (row.Phase == QuestPhase.Started)
-            {
-                tracked = row;
                 EmitCondClientFx(session, player, row.QuestId, row.Cond, playSounds: false);
-            }
         }
-
-        if (tracked == null)
-        {
-            NetBridge.FanoutQuestDirection([session.ObjectId], new QuestDirectionNetMsg { Show = false });
-            return;
-        }
-
-        int step = tracked.JournalWord != 0 ? tracked.JournalWord : tracked.Cond;
-        if (!_questGeometry.TryTarget(tracked.QuestId, step, out int x, out int y, out int z))
-        {
-            NetBridge.FanoutQuestDirection([session.ObjectId], new QuestDirectionNetMsg { QuestId = tracked.QuestId, Show = false });
-            return;
-        }
-
-        NetBridge.FanoutQuestDirection([session.ObjectId], new QuestDirectionNetMsg
-        {
-            QuestId = tracked.QuestId,
-            Show = true,
-            X = x,
-            Y = y,
-            Z = z
-        });
     }
 
     /// <summary>
