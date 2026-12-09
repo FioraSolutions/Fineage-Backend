@@ -11,7 +11,8 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius sysstring 119: "$c1 has denied your request to trade."</summary>
     public const int SysMsgTradeRequestExpired = 119;
 
-    static bool ValidateOffers(PlayerInventory inventory, List<TradeOfferRow> offers)    {
+    static bool ValidateOffers(PlayerInventory inventory, List<TradeOfferRow> offers)
+    {
         foreach (var row in offers)
         {
             var item = inventory.Find(row.InventoryObjectId);
