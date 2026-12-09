@@ -32,7 +32,7 @@ jobs:
         run: |
           set -euo pipefail
           archive="prometheus-${PROMETHEUS_VERSION}.linux-amd64.tar.gz"
-          curl -fsSL -o "$RUNNER_TEMP/$archive" \
+          scripts/ci-retry.sh curl -fsSL -o "$RUNNER_TEMP/$archive" \
             "https://github.com/prometheus/prometheus/releases/download/v${PROMETHEUS_VERSION}/${archive}"
           echo "${PROMETHEUS_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
