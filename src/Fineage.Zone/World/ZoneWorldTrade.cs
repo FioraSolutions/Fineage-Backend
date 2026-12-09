@@ -7,7 +7,13 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    readonly Dictionary<int, int> _pendingTradeAsk = [];
+    /// <summary>
+    /// A trade ask waiting for the partner's answer. Mobius keeps the requestor's <c>_requestExpireTime</c>
+    /// (<c>REQUEST_TIMEOUT</c>); the deadline is stored here for the same reason — the partner may never answer.
+    /// </summary>
+    readonly record struct PendingTradeAsk(int RequestorObjectId, long ExpiresUnixMs);
+
+    readonly Dictionary<int, PendingTradeAsk> _pendingTradeAsk = [];
     readonly Dictionary<int, ZoneTradeSession> _tradeByPlayer = [];
 
     sealed class ZoneTradeSession
@@ -74,9 +80,9 @@ public sealed partial class ZoneWorld
     void TradePlayerLeftWorld(int objectId)
     {
         _pendingTradeAsk.Remove(objectId);
-        foreach (var (targetId, requestorId) in _pendingTradeAsk.ToList())
+        foreach (var (targetId, pending) in _pendingTradeAsk.ToList())
         {
-            if (requestorId == objectId)
+            if (pending.RequestorObjectId == objectId)
                 _pendingTradeAsk.Remove(targetId);
         }
 
@@ -112,7 +118,9 @@ public sealed partial class ZoneWorld
         if (!TradeInRange(requestor.ObjectId, request.TargetObjectId))
             return TradeProtocol.Range;
 
-        _pendingTradeAsk[request.TargetObjectId] = requestor.ObjectId;
+        _pendingTradeAsk[request.TargetObjectId] = new PendingTradeAsk(
+            requestor.ObjectId,
+            NowUnixMs() + (TradeProtocol.RequestTimeoutSeconds * 1000L));
         var ask = new TradeAskMsg
         {
             RequestorObjectId = requestor.ObjectId,
@@ -126,18 +134,22 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(partner))
             return "world";
-        if (!_pendingTradeAsk.TryGetValue(partner.ObjectId, out int requestorId) ||
-            requestorId != answer.RequestorObjectId)
+        if (!_pendingTradeAsk.TryGetValue(partner.ObjectId, out var pending) ||
+            pending.RequestorObjectId != answer.RequestorObjectId)
             return TradeProtocol.Invite;
 
         _pendingTradeAsk.Remove(partner.ObjectId);
+
+        // Mobius AnswerTradeRequest: `(_response == 1) && !partner.isRequestExpired()`. A late "yes" after the
+        // deadline is a refusal — the requestor has already been told and the ask is gone from their side.
+        bool expired = pending.ExpiresUnixMs <= NowUnixMs();
 
         if (!_byId.TryGetValue(answer.RequestorObjectId, out var requestorEntity) ||
             requestorEntity.Session == null ||
             !IsLive(requestorEntity.Session))
             return TradeProtocol.Invite;
 
-        if (answer.Response != 1)
+        if (answer.Response != 1 || expired)
         {
             QueueTradeRequestResult(requestorEntity, 0);
             return null;

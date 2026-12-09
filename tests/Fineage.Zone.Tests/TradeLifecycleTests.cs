@@ -165,6 +165,52 @@ public sealed class TradeLifecycleTests
     }
 
     [Fact]
+    public async Task An_unanswered_request_expires_and_tells_the_requestor()
+    {
+        var (kit, rec) = await WorldAsync();
+        var (seller, _) = await kit.EnterAsync(classId: 0);
+        var (buyer, buyerEntity) = await kit.EnterAsync(classId: 1);
+
+        Assert.Null(await kit.World.TryTradeRequestAsync(
+            seller, new TradeRequestMsg { TargetObjectId = buyerEntity.ObjectId }, default));
+
+        // Mobius REQUEST_TIMEOUT = 15 s: the partner never answers, so the ask is dropped and the requestor is told.
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + (TradeProtocol.RequestTimeoutSeconds * 1000L));
+        kit.World.TickTradeAskExpiryForTests();
+
+        var line = Assert.IsType<SystemMessageMsg>(
+            rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Last()[1]);
+        Assert.Equal(ZoneWorld.SysMsgTradeRequestExpired, line.Id);
+        Assert.Equal(buyerEntity.Name, Assert.Single(line.Params));
+
+        // The ask is gone, so a late "yes" answers nothing and both sides are free again.
+        Assert.Equal(TradeProtocol.Invite, await kit.World.TryTradeAnswerAsync(
+            buyer, new TradeAnswerRequestMsg { RequestorObjectId = seller.ObjectId, Response = 1 }, default));
+        Assert.Null(await kit.World.TryTradeRequestAsync(
+            seller, new TradeRequestMsg { TargetObjectId = buyerEntity.ObjectId }, default));
+    }
+
+    [Fact]
+    public async Task A_late_acceptance_after_the_deadline_opens_no_plate()
+    {
+        var (kit, rec) = await WorldAsync();
+        var (seller, _) = await kit.EnterAsync(classId: 0);
+        var (buyer, buyerEntity) = await kit.EnterAsync(classId: 1);
+
+        Assert.Null(await kit.World.TryTradeRequestAsync(
+            seller, new TradeRequestMsg { TargetObjectId = buyerEntity.ObjectId }, default));
+
+        // The answer arrives after REQUEST_TIMEOUT but before the expiry tick ran: Mobius refuses it anyway.
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + (TradeProtocol.RequestTimeoutSeconds * 1000L));
+        Assert.Null(await kit.World.TryTradeAnswerAsync(
+            buyer, new TradeAnswerRequestMsg { RequestorObjectId = seller.ObjectId, Response = 1 }, default));
+
+        var results = rec.Of(nameof(IWorldEventPublisher.FanoutTradeRequestResult));
+        Assert.Equal(0, Assert.IsType<TradeRequestResultMsg>(results[^1][1]).Response);
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutTradeStart)));
+    }
+
+    [Fact]
     public async Task Every_offer_clears_both_confirmations()
     {
         var (kit, rec) = await WorldAsync();
