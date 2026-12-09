@@ -15,11 +15,11 @@ public sealed partial class ZoneWorld
 {
     /// <summary>
     /// Mobius 153: the target still waits on an unanswered ask, so the new ask is refused
-    /// (<c>Request.setRequest</c>, <c>RequestJoinParty.java:187-190</c>, <c>TradeRequest.java:123-128</c>).
+    /// (<c>RequestPartner.setRequest</c>, <c>RequestJoinParty.java:164-171</c>, <c>RequestDuelStart.java:149, 172</c>).
     /// </summary>
     public const int SysMsgTargetBusy = RequestProtocol.SysMsgTargetBusy;
 
-    /// <summary>Mobius 164: the asker itself is still waiting on its previous ask (<c>Request.java:107-111</c>).</summary>
+    /// <summary>Mobius 164: the asker itself is still waiting on its previous ask (<c>RequestPartner.java:109-113</c>).</summary>
     public const int SysMsgWaitingForReply = RequestProtocol.SysMsgWaitingForReply;
 
     /// <summary>Mobius 119, kept under its old name for the trade tests and readers.</summary>
@@ -41,6 +41,30 @@ public sealed partial class ZoneWorld
 
     /// <summary>Deadline of a new ask: Mobius <c>_requestExpireTime</c> (<c>Player.onTransactionRequest</c>).</summary>
     static long RequestDeadline(long now) => now + RequestProtocol.TimeoutMs;
+
+    /// <summary>
+    /// Mobius <c>RequestPartner.setRequest</c> / <c>RequestJoinParty</c> gate on the asker: it still waits on an ask, so
+    /// it gets 164 and nothing is recorded. True when the ask must stop here.
+    /// </summary>
+    bool RefuseWhileWaiting(ZoneSession asker, long now)
+    {
+        if (!IsProcessingRequest(asker.ObjectId, now))
+            return false;
+        SelfLine(asker, SysMsgWaitingForReply, "Waiting for another reply.");
+        return true;
+    }
+
+    /// <summary>
+    /// Mobius <c>RequestPartner.setRequest</c> / <c>RequestJoinParty</c> gate on the target: it still holds an ask, so
+    /// the asker gets 153 naming it and nothing is recorded. True when the ask must stop here.
+    /// </summary>
+    bool RefuseBusyTarget(ZoneSession asker, ZoneEntity target, long now)
+    {
+        if (!IsProcessingRequest(target.ObjectId, now))
+            return false;
+        SelfLine(asker, SysMsgTargetBusy, $"{target.Name} is busy. Please try again later.", target.Name);
+        return true;
+    }
 
     /// <summary>Records the ask once its target and its asker passed the <see cref="IsProcessingRequest"/> gates.</summary>
     void AddPendingRequest(PendingRequest pending) => _requests.Add(pending);
@@ -67,27 +91,19 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Mobius <c>Player.isRequestExpired</c> ticked every step: an ask the target never answered is dropped and the
     /// asker is told with the line of that ask kind, so no asker waits forever and no target stays blocked. Mobius
-    /// schedules the clear per request (<c>Request.setOnRequestTimer</c>, <c>Request.java:121-127</c>); the zone runs
+    /// schedules the clear per request (<c>RequestPartner.setOnRequestTimer</c>, <c>RequestPartner.java:124-129</c>); the zone runs
     /// one stage instead, which keeps the whole board on the simulation clock and its order deterministic.
     /// </summary>
     void TickPendingRequestExpiry(long now)
     {
         foreach (var pending in _requests.TakeExpired(now))
         {
-            var line = pending.ExpiryLine;
-            if (line == null)
-            {
-                ZoneLog.Info($"request expired kind={pending.Kind} from={pending.RequestorObjectId} to={pending.TargetObjectId}: no line, as Mobius");
-                continue;
-            }
-
-            NotifyLine(pending.RequestorObjectId, line.Id, line.Text, line.Params);
+            if (pending.ExpiryLine is { } line)
+                NotifyLine(pending.RequestorObjectId, line.Id, line.Text, line.Params);
+            else
+                ZoneLog.Info($"request expired kind={pending.Kind} from={pending.RequestorObjectId} to={pending.TargetObjectId}: no line");
         }
     }
-
-    /// <summary>Test hook: the pending asks' expiry stage at <paramref name="nowUnixMs"/>.</summary>
-    internal void TickPendingRequestExpiryForTests(long? nowUnixMs = null) =>
-        TickPendingRequestExpiry(nowUnixMs ?? NowUnixMs());
 
     /// <summary>Test hook: the pending asks on the board, ascending target order.</summary>
     internal IReadOnlyList<PendingRequest> PendingRequestsForTest => _requests.Snapshot();

@@ -176,7 +176,7 @@ public sealed class TradeLifecycleTests
 
         // Mobius REQUEST_TIMEOUT = 15 s: the partner never answers, so the ask is dropped and the requestor is told.
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + RequestProtocol.TimeoutMs);
-        kit.World.TickTradeAskExpiryForTests();
+        kit.World.RunStepForTest();
 
         var line = Assert.IsType<SystemMessageMsg>(
             rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Last()[1]);

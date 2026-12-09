@@ -220,8 +220,6 @@ public sealed partial class ZoneWorld
 
     void PartyPlayerLeftWorld(int objectId)
     {
-        CommandChannelPlayerLeft(objectId);
-        DropPendingRequestsOf(objectId);
         if (!_party.InParty(objectId))
             return;
 
@@ -246,6 +244,13 @@ public sealed partial class ZoneWorld
         if (_party.Of(targetObjectId) is { } targetParty && RiftBoard.PartyInRift(targetParty.PartyId))
             return "party_busy";
 
+        // Mobius RequestJoinParty.java:158-171: an asker that still waits gets 164, a busy target gets 153 naming it;
+        // both are checked before the inviter's party is looked at, whether or not the inviter leads one.
+        if (RefuseWhileWaiting(inviter, now))
+            return "party_waiting";
+        if (RefuseBusyTarget(inviter, targetEntity, now))
+            return "party_busy";
+
         int distribution = itemDistribution;
         int partyId = 0;
         if (_party.InParty(inviter.ObjectId))
@@ -258,27 +263,12 @@ public sealed partial class ZoneWorld
                 return "party_full";
             distribution = party.ItemDistribution;
             partyId = party.PartyId;
-            // Mobius RequestJoinParty.java:175-178: the party already waits on an invitation reply.
+            // Mobius RequestJoinParty.java:221-225: the party already waits on an invitation reply.
             if (Board.PartyWaiting(party.PartyId, now))
             {
                 SelfLine(inviter, SysMsgWaitingForReply, "Waiting for another reply.");
                 return "party_waiting";
             }
-        }
-
-        // Mobius RequestJoinParty.java:179-191 refuses the invite when the target isProcessingRequest: 153 named the
-        // target when the requestor already leads a party (addTargetToParty), 164 when it creates a new one
-        // (createNewParty, line 213).
-        if (IsProcessingRequest(targetObjectId, now))
-        {
-            if (partyId == 0)
-            {
-                SelfLine(inviter, SysMsgWaitingForReply, "Waiting for another reply.");
-                return "party_waiting";
-            }
-
-            SelfLine(inviter, SysMsgTargetBusy, $"{targetEntity.Name} is on another task. Please try again later.", targetEntity.Name);
-            return "party_busy";
         }
 
         AddPendingRequest(new PendingPartyInvite(

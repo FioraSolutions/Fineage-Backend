@@ -204,8 +204,6 @@ public sealed partial class ZoneWorld
             FanJoinResult([inviter.ObjectId], 0);
         }
 
-        DropPendingRequestsOf(objectId);
-
         if (ClanOf(objectId) is { } clan)
             FanMemberList(OnlineMembers(clan).Select(other => other.ObjectId).ToArray(), clan);
     }
@@ -215,7 +213,6 @@ public sealed partial class ZoneWorld
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var entity))
             return "world";
 
-        ClearExpiredClanInvites(nowMs);
         int clanId = ClanIdFor(session.ObjectId);
         string? block = ClanRules.CreateBlock(
             entity.Level,

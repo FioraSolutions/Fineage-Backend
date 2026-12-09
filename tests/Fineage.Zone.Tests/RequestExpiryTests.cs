@@ -9,11 +9,12 @@ namespace Fineage.Zone.Tests;
 
 /// <summary>
 /// The one ask timeout of Mobius CT0 Interlude: <c>Player.REQUEST_TIMEOUT = 15</c>
-/// (<c>model/actor/Player.java:371</c>), refreshed by <c>onTransactionRequest</c> (<c>Player.java:5526-5529</c>) and
-/// read by <c>isProcessingRequest</c> / <c>isRequestExpired</c> (<c>Player.java:5509-5518, 5536-5538</c>). Trade,
-/// party, clan and duel asks all live on the world's one request board and the one <c>request-expiry</c> stage, so
-/// each of them lapses on the same clock, tells the asker with the line of that ask kind, and keeps the target
-/// blocked only while the ask is live.
+/// (<c>entity/actor/Player.java:396</c>), refreshed by <c>onTransactionRequest</c> (<c>Player.java:5852</c>) and read by
+/// <c>isProcessingRequest</c> / <c>isRequestExpired</c> (<c>Player.java:5835, 5862</c>). Trade, party, clan, duel and
+/// alliance asks all live on the world's one request board and the one <c>request-expiry</c> stage of the live
+/// scheduler (<see cref="ZoneWorld.RunStepForTest"/> runs that scheduler, not the test-only combat aggregate), so each of
+/// them lapses on the same clock, tells the asker with the line of that ask kind, and keeps the target blocked only
+/// while the ask is live.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class RequestExpiryTests
@@ -130,51 +131,118 @@ public sealed class RequestExpiryTests
     }
 
     [Fact]
-    public async Task A_party_invite_at_a_busy_target_is_refused_with_153_when_the_inviter_leads_a_party()
+    public async Task A_party_invite_at_a_busy_target_is_refused_with_153_whether_or_not_the_inviter_leads_a_party()
     {
         var (kit, rec) = World();
         var (first, firstEntity) = await kit.EnterAsync();
         var (second, secondEntity) = await kit.EnterAsync();
         var (third, thirdEntity) = await kit.EnterAsync();
         var (target, targetEntity) = await kit.EnterAsync();
+        var (loner, lonerEntity) = await kit.EnterAsync();
 
-        // The inviter leads a party: addTargetToParty names the busy target with C1_IS_ON_ANOTHER_TASK.
-        Assert.Null(await kit.World.TryPartyInviteAsync(first, secondEntity.ObjectId, 0, default));
-        Assert.Null(await kit.World.TryPartyAnswerAsync(second, firstEntity.ObjectId, 1, default));
-
-        // The target already waits on an unanswered trade ask, so it isProcessingRequest.
+        // The target waits on an unanswered trade ask, so it isProcessingRequest.
         Assert.Null(await kit.World.TryTradeRequestAsync(
             third, new TradeRequestMsg { TargetObjectId = targetEntity.ObjectId }, default));
 
-        Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(first, targetEntity.ObjectId, 0, default));
-
-        var busy = LastLine(rec, firstEntity.ObjectId);
+        // RequestJoinParty.java:164-171 refuses a busy target with 153 before it looks at the inviter's party.
+        Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(loner, targetEntity.ObjectId, 0, default));
+        var busy = LastLine(rec, lonerEntity.ObjectId);
         Assert.Equal(RequestProtocol.SysMsgTargetBusy, busy.Id);
         Assert.Equal(targetEntity.Name, Assert.Single(busy.Params));
 
-        // The refused invite recorded nothing: the board still holds only the trade ask the target waits on.
-        Assert.DoesNotContain(kit.World.PendingRequestsForTest,
-            p => p.TargetObjectId == targetEntity.ObjectId && p.Kind == RequestKind.Party);
+        Assert.Null(await kit.World.TryPartyInviteAsync(first, secondEntity.ObjectId, 0, default));
+        Assert.Null(await kit.World.TryPartyAnswerAsync(second, firstEntity.ObjectId, 1, default));
+        Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(first, targetEntity.ObjectId, 0, default));
+        busy = LastLine(rec, firstEntity.ObjectId);
+        Assert.Equal(RequestProtocol.SysMsgTargetBusy, busy.Id);
+        Assert.Equal(targetEntity.Name, Assert.Single(busy.Params));
+
+        // The refused invites recorded nothing: the board still holds only the trade ask the target waits on.
+        Assert.DoesNotContain(kit.World.PendingRequestsForTest, p => p.Kind == RequestKind.Party);
     }
 
     [Fact]
-    public async Task A_party_invite_at_a_busy_target_is_refused_with_164_when_the_inviter_has_no_party()
+    public async Task An_asker_that_still_waits_is_refused_with_164_and_holds_one_ask_only()
     {
         var (kit, rec) = World();
         var (inviter, inviterEntity) = await kit.EnterAsync();
-        var (asker, askerEntity) = await kit.EnterAsync();
+        var (trader, traderEntity) = await kit.EnterAsync();
         var (target, targetEntity) = await kit.EnterAsync();
 
-        // createNewParty (RequestJoinParty:213) refuses the busy target with WAITING_FOR_ANOTHER_REPLY.
+        // The inviter waits on an unanswered trade ask; RequestJoinParty.java:158-162 refuses it with 164.
         Assert.Null(await kit.World.TryTradeRequestAsync(
-            asker, new TradeRequestMsg { TargetObjectId = targetEntity.ObjectId }, default));
+            inviter, new TradeRequestMsg { TargetObjectId = traderEntity.ObjectId }, default));
 
         Assert.Equal("party_waiting", await kit.World.TryPartyInviteAsync(inviter, targetEntity.ObjectId, 0, default));
-
         var waiting = LastLine(rec, inviterEntity.ObjectId);
         Assert.Equal(RequestProtocol.SysMsgWaitingForReply, waiting.Id);
-        Assert.DoesNotContain(kit.World.PendingRequestsForTest,
-            p => p.TargetObjectId == targetEntity.ObjectId && p.Kind == RequestKind.Party);
+
+        var only = Assert.Single(kit.World.PendingRequestsForTest);
+        Assert.Equal((RequestKind.Trade, inviterEntity.ObjectId), (only.Kind, only.RequestorObjectId));
+    }
+
+    [Fact]
+    public async Task A_player_who_leaves_the_world_cancels_the_asks_it_sent_and_received()
+    {
+        var (kit, _) = World();
+        var (inviter, inviterEntity) = await kit.EnterAsync();
+        var (invitee, inviteeEntity) = await kit.EnterAsync();
+
+        Assert.Null(await kit.World.TryPartyInviteAsync(inviter, inviteeEntity.ObjectId, 0, default));
+        Assert.Single(kit.World.PendingRequestsForTest);
+
+        // The target leaves: Mobius Player.deleteMe clears its active requester.
+        await kit.World.LeaveAsync(invitee, default);
+        Assert.Empty(kit.World.PendingRequestsForTest);
+
+        // The asker leaves: nobody can answer for it, and the next ask is not blocked by a dead one.
+        var (other, otherEntity) = await kit.EnterAsync();
+        Assert.Null(await kit.World.TryPartyInviteAsync(inviter, otherEntity.ObjectId, 0, default));
+        await kit.World.LeaveAsync(inviter, default);
+        Assert.Empty(kit.World.PendingRequestsForTest);
+    }
+
+    [Fact]
+    public async Task A_clan_invitee_who_leaves_still_tells_the_inviter_it_declined_and_leaves_no_ask_behind()
+    {
+        var (kit, rec) = World();
+        var (leader, leaderEntity) = await kit.EnterAsync(level: 10);
+        var (member, memberEntity) = await kit.EnterAsync(level: 1);
+        Assert.Null(await kit.World.TryClanCreateAsync(
+            leader, new ClanCreateRequestMsg { Name = "Leavers" }, kit.Now, default));
+        Assert.Null(await kit.World.TryClanInviteAsync(
+            leader, new ClanInviteRequestMsg { TargetObjectId = memberEntity.ObjectId }, kit.Now, default));
+
+        await kit.World.LeaveAsync(member, default);
+
+        // The clan leave handler reads the ask before the one board cleanup drops it.
+        Assert.Equal(ClanProtocol.InviteDeclinedRequestor, LastLine(rec, leaderEntity.ObjectId).Id);
+        Assert.Empty(kit.World.PendingRequestsForTest);
+    }
+
+    [Fact]
+    public async Task An_alliance_invite_nobody_answers_tells_the_inviter_with_477()
+    {
+        var (kit, rec) = World();
+        async Task<(ZoneSession Leader, ZoneEntity LeaderEntity, int ClanId)> LeaderOf(string name)
+        {
+            var (leader, entity) = await kit.EnterAsync(level: 40);
+            Assert.Null(await kit.World.TryClanCreateAsync(leader, new ClanCreateRequestMsg { Name = name }, kit.Now, default));
+            Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 5));
+            return (leader, entity, entity.ClanId);
+        }
+
+        var asker = await LeaderOf("Askers");
+        var asked = await LeaderOf("Asked");
+        Assert.Null(kit.World.CreateAllyForTest(asker.Leader, "Wolves"));
+        Assert.Null(await kit.World.TryPledgeCommandAsync(asker.Leader,
+            new PledgeCommandNetMsg { Kind = PledgeCommandKind.AllyInvite, TargetObjectId = asked.LeaderEntity.ObjectId }, kit.Now, default));
+        Assert.Equal(RequestKind.Ally, Assert.Single(kit.World.PendingRequestsForTest).Kind);
+
+        PastTheDeadline(kit);
+
+        Assert.Equal(RequestProtocol.SysMsgAllyInviteExpired, LastLine(rec, asker.LeaderEntity.ObjectId).Id);
+        Assert.Empty(kit.World.PendingRequestsForTest);
     }
 
     [Fact]

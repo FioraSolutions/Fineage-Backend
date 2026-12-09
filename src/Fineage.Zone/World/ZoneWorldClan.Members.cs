@@ -214,13 +214,6 @@ public sealed partial class ZoneWorld
             _accounts.UpdateClan(ToRecord(clan, clan.Members), []);
     }
 
-    /// <summary>
-    /// Runs the shared expiry tick before a clan command reads the board, so a command that lands between steps sees
-    /// the same state Mobius sees (<c>isRequestExpired</c>): the lapsed asks are gone and their askers already told.
-    /// Same single mechanism as the <c>request-expiry</c> stage, so no ask is expired twice.
-    /// </summary>
-    void ClearExpiredClanInvites(long nowMs) => TickPendingRequestExpiry(nowMs);
-
     bool IsInviteTarget(int inviterId, int targetId)
     {
         if (!_byId.TryGetValue(targetId, out var entity) || entity.Kind != ZoneEntityKind.Player)

@@ -12,7 +12,6 @@ public sealed partial class ZoneWorld
         if (!IsLive(session))
             return "world";
 
-        ClearExpiredClanInvites(nowMs);
         var clan = ClanOf(session.ObjectId);
         bool self = invite.TargetObjectId == session.ObjectId;
         bool visible = !self && IsInviteTarget(session.ObjectId, invite.TargetObjectId);
@@ -29,8 +28,8 @@ public sealed partial class ZoneWorld
             else if (block == ClanProtocol.Full && invite.PledgeType != ClanProtocol.MainPledge)
                 SelfLine(session, 233, "The Academy/Royal Guard/Order of Knights is full and cannot accept new members at this time.");
             else if (block == ClanProtocol.Busy && _byId.TryGetValue(invite.TargetObjectId, out var busy))
-                // Mobius Request.setRequest (Request.java:100-105): the busy target is named with 153.
-                SelfLine(session, SysMsgTargetBusy, $"{busy.Name} is on another task. Please try again later.", busy.Name);
+                // Mobius RequestPartner.setRequest (RequestPartner.java:101-107): the busy target is named with 153.
+                SelfLine(session, SysMsgTargetBusy, $"{busy.Name} is busy. Please try again later.", busy.Name);
             return block;
         }
 
@@ -62,7 +61,6 @@ public sealed partial class ZoneWorld
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var entity))
             return "world";
 
-        ClearExpiredClanInvites(nowMs);
         if (!TryTakeRequestFrom(session.ObjectId, answer.RequestorObjectId, out PendingClanInvite? pending) ||
             pending.Expired(nowMs))
             return ClanProtocol.Invite;

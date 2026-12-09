@@ -263,6 +263,10 @@ public sealed partial class ZoneWorld
         PrivateStorePlayerLeftWorld(session.ObjectId);
         FriendPlayerLeftWorld(session.ObjectId);
         ClanPlayerLeftWorld(session.ObjectId, session.Name);
+        // The one cleanup of the request board, after every kind's own leave handler had its chance to read the asks
+        // (the clan one tells the inviter): Mobius Player.deleteMe clears the active requester; the zone also drops the
+        // asks the leaver sent, so no target stays blocked by a dead ask.
+        DropPendingRequestsOf(session.ObjectId);
 
         detached = entity;
         if (capturePersist)

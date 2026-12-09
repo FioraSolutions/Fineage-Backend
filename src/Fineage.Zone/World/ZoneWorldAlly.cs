@@ -148,12 +148,11 @@ public sealed partial class ZoneWorld
         string? block = AllyJoinBlock(session, clan, targetObjectId, now, out var targetClan);
         if (block != null)
             return block;
-        // Mobius Request.setRequest: the target still holds an unanswered ask.
-        if (IsProcessingRequest(targetObjectId, now))
-        {
-            SelfLine(session, 153, $"{_byId[targetObjectId].Name} is busy. Please try again later.", _byId[targetObjectId].Name);
+        // Mobius RequestPartner.setRequest (RequestJoinAlly.java:72): 164 for an asker that still waits, 153 for a busy target.
+        if (RefuseWhileWaiting(session, now))
             return ClanProtocol.Busy;
-        }
+        if (RefuseBusyTarget(session, _byId[targetObjectId], now))
+            return ClanProtocol.Busy;
         AddPendingRequest(new PendingAllyInvite(
             session.ObjectId,
             targetObjectId,

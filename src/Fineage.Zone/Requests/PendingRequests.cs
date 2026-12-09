@@ -5,8 +5,9 @@ namespace Fineage.Zone.Requests;
 
 /// <summary>
 /// The line the requestor is shown when the ask runs out: the retail SystemMessage of that refusal, already worded for
-/// the target that never replied. <c>null</c> on a kind Mobius clears without a line (<c>Request.clear</c>,
-/// <c>model/Request.java:46-51</c>; alliance and command-channel asks) — an explicit silence, not a missing entry.
+/// the target that never replied. <c>null</c> on a kind Mobius clears without a line (<c>RequestPartner.clear</c>,
+/// <c>RequestPartner.clear</c>, <c>network/holders/RequestPartner.java:44-50</c>; alliance and command-channel asks) —
+/// an explicit silence, not a missing entry.
 /// </summary>
 internal sealed record RequestExpiryLine(int Id, string Text, string[] Params)
 {
@@ -14,13 +15,13 @@ internal sealed record RequestExpiryLine(int Id, string Text, string[] Params)
 }
 
 /// <summary>
-/// An ask one player sends another and waits on. Mobius keeps one such transaction per player: <c>setRequest</c>
-/// (<c>model/Request.java:92-119</c>) refuses a target that is <c>isProcessingRequest</c> and an asker that is already
-/// waiting (<c>WAITING_FOR_ANOTHER_REPLY</c>), and <c>Player.onTransactionRequest</c>
-/// (<c>model/actor/Player.java:5526-5529</c>) records the 15 s deadline on the asker while the target keeps the
-/// requestor as its <c>_activeRequester</c>. Trade (<c>TradeRequest.java:151</c>), party (<c>RequestJoinParty.java:181,
-/// 210</c>), clan (<c>RequestJoinPledge.java:69</c>), duel (<c>RequestDuelStart.java:133, 156</c>), alliance
-/// (<c>RequestJoinAlly.java:81</c>) and command channel (<c>RequestExAskJoinMPCC.java:166</c>) all go through it.
+/// An ask one player sends another and waits on. Mobius CT0 Interlude keeps two bookkeepings: <c>RequestPartner</c>
+/// (clan <c>RequestJoinPledge.java:71</c> and alliance <c>RequestJoinAlly.java:72</c> go through
+/// <c>setRequest</c>, which refuses a busy target with 153 and a still-waiting asker with 164) and
+/// <c>Player.onTransactionRequest</c> (<c>entity/actor/Player.java:5852</c>), which records the 15 s deadline on the
+/// asker while the target keeps the requestor as its <c>_activeRequester</c>: trade (<c>TradeRequest.java:154</c>),
+/// party (<c>RequestJoinParty.java:229, 259</c>), duel (<c>RequestDuelStart.java:137, 160</c>) and command channel
+/// (<c>RequestExAskJoinMPCC.java:167</c>). The zone keeps both on the one board below.
 /// </summary>
 internal enum RequestKind
 {
@@ -65,14 +66,14 @@ internal abstract class PendingRequest
 
     public abstract RequestKind Kind { get; }
 
-    /// <summary>The line the expiry stage shows the requestor; <c>null</c> for a kind Mobius clears silently.</summary>
+    /// <summary>The line the expiry stage shows the requestor; <c>null</c> for a kind whose decline sends no SystemMessage id (command channel).</summary>
     public abstract RequestExpiryLine? ExpiryLine { get; }
 
     /// <summary>Mobius <c>Player.isRequestExpired</c>: the asker's 15 s ran out, so a late "yes" is a refusal.</summary>
     public bool Expired(long nowUnixMs) => nowUnixMs >= ExpiresUnixMs;
 }
 
-/// <summary>Mobius <c>SendTradeRequest</c> waiting for <c>AnswerTradeRequest</c> (<c>TradeRequest.java:151</c>).</summary>
+/// <summary>Mobius <c>SendTradeRequest</c> waiting for <c>AnswerTradeRequest</c> (<c>TradeRequest.java:154</c>).</summary>
 internal sealed class PendingTrade(int requestorObjectId, int targetObjectId, string targetName, long expiresUnixMs)
     : PendingRequest(requestorObjectId, targetObjectId, targetName, expiresUnixMs)
 {
@@ -84,7 +85,7 @@ internal sealed class PendingTrade(int requestorObjectId, int targetObjectId, st
 
 /// <summary>
 /// Mobius <c>AskJoinParty</c> waiting for <c>RequestAnswerJoinParty</c>, keeping the inviter's party (0 for a new one)
-/// and the distribution the invite carries (<c>Party.setPendingInvitation</c>, <c>Party.java:110-119</c>).
+/// and the distribution the invite carries (<c>Party.setPendingInvitation</c>, <c>entity/groups/Party.java:119-123</c>).
 /// </summary>
 internal sealed class PendingPartyInvite(
     int requestorObjectId,
@@ -103,8 +104,8 @@ internal sealed class PendingPartyInvite(
     public override RequestKind Kind => RequestKind.Party;
 
     /// <summary>
-    /// Mobius 135 <c>$c1 did not reply to your invitation. Your invitation has been cancelled.</c>
-    /// (<c>SystemMessageId.java:451</c>) — the line retail shows when a party invite is left unanswered.
+    /// Mobius 135 <c>$s1 did not reply to your invitation; your invite has been canceled.</c> — the line retail shows
+    /// when a party invite is left unanswered.
     /// </summary>
     public override RequestExpiryLine ExpiryLine =>
         RequestExpiryLine.Of(RequestProtocol.SysMsgPartyInviteExpired,
@@ -128,8 +129,8 @@ internal sealed class PendingClanInvite(
     public override RequestKind Kind => RequestKind.Clan;
 
     /// <summary>
-    /// Mobius sends 224 <c>$s1 did not respond: Invitation to the clan has been cancelled.</c>
-    /// (<c>SystemMessageId.java:718</c>) to the requestor of an unanswered clan invite.
+    /// Mobius <c>RequestAnswerJoinPledge</c> (answer 0, <c>RequestAnswerJoinPledge.java:62-69</c>) sends 224
+    /// <c>$s1 did not respond: Invitation to the clan has been cancelled.</c> to the requestor of an unanswered clan invite.
     /// </summary>
     public override RequestExpiryLine ExpiryLine =>
         RequestExpiryLine.Of(RequestProtocol.SysMsgClanInviteExpired,
@@ -146,7 +147,7 @@ internal sealed class PendingDuelAsk(int requestorObjectId, int targetObjectId, 
 
     /// <summary>
     /// Mobius <c>RequestDuelAnswerStart</c> answers a declined/lapsed challenge with 1931 for 1v1 and 1936 for a party
-    /// duel (<c>SystemMessageId.java:5838, 5854</c>).
+    /// duel (<c>RequestDuelAnswerStart.java:104-111</c>).
     /// </summary>
     public override RequestExpiryLine ExpiryLine => Party
         ? RequestExpiryLine.Of(RequestProtocol.SysMsgPartyDuelDeclined,
@@ -169,11 +170,12 @@ internal sealed class PendingAllyInvite(
     public override RequestKind Kind => RequestKind.Ally;
 
     /// <summary>
-    /// Mobius <c>RequestAnswerJoinAlly</c> sends 478 only to an answerer that refused, and 477 only when the answerer
-    /// declines; a lapsed ask is cleared by <c>Request.clear</c> (<c>model/Request.java:46-51</c>) with no line to the
-    /// requestor. The board keeps that behaviour explicit instead of inventing a message.
+    /// Mobius <c>RequestAnswerJoinAlly</c> answer 0 (the client dialog running out) sends the requestor 477
+    /// <c>No response. Invitation to join an alliance has been cancelled.</c> (<c>RequestAnswerJoinAlly.java:52-55</c>).
     /// </summary>
-    public override RequestExpiryLine? ExpiryLine => null;
+    public override RequestExpiryLine ExpiryLine =>
+        RequestExpiryLine.Of(RequestProtocol.SysMsgAllyInviteExpired,
+            "No response. Invitation to join an alliance has been cancelled.");
 }
 
 /// <summary>Mobius <c>ExAskJoinMPCC</c> waiting for <c>RequestExAcceptJoinMPCC</c>.</summary>
@@ -183,8 +185,9 @@ internal sealed class PendingCommandChannelAsk(int requestorObjectId, int target
     public override RequestKind Kind => RequestKind.CommandChannel;
 
     /// <summary>
-    /// Mobius <c>RequestExAskJoinMPCC</c> sends 164/153 while the ask is pending and nothing when a command-channel
-    /// ask lapses (<c>Request.clear</c>); retail shows no line for it.
+    /// Mobius <c>RequestExAcceptJoinMPCC</c> answers "no" with a plain <c>sendMessage</c> text and no SystemMessage id
+    /// (<c>RequestExAcceptJoinMPCC.java:67</c>), and the zone's decline path sends none today, so a lapsed ask stays
+    /// silent too. That is a gap in the decline path, not a missing entry here.
     /// </summary>
     public override RequestExpiryLine? ExpiryLine => null;
 }
@@ -325,7 +328,7 @@ internal sealed class PendingRequestBoard
 
     /// <summary>
     /// Mobius <c>Party.getPendingInvitation() &amp;&amp; !isInvitationRequestExpired()</c>
-    /// (<c>RequestJoinParty.java:175</c>): a party waits on one invitation at a time.
+    /// (<c>RequestJoinParty.java:221</c>): a party waits on one invitation at a time.
     /// </summary>
     public bool PartyWaiting(int partyId, long nowUnixMs)
     {

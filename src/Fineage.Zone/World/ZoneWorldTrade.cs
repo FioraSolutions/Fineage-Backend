@@ -73,8 +73,6 @@ public sealed partial class ZoneWorld
 
     void TradePlayerLeftWorld(int objectId)
     {
-        DropPendingRequestsOf(objectId);
-
         if (!_tradeByPlayer.TryGetValue(objectId, out var session))
             return;
 

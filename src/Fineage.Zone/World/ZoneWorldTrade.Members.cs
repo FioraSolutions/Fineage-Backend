@@ -205,18 +205,6 @@ public sealed partial class ZoneWorld
         }
     }
 
-    /// <summary>
-    /// Mobius <c>Player.isRequestExpired</c> / <c>onTransactionRequest</c>: a trade ask the partner never answers
-    /// expires after <see cref="RequestProtocol.TimeoutSeconds"/>, so the requestor is not blocked forever. The ask is
-    /// dropped and the requestor is told with sysstring 119 ("$c1 has denied your request to trade."), which is what
-    /// the retail client shows when the requestor's side runs out. That is done by <see cref="PendingTrade.ExpiryLine"/>
-    /// inside the one shared <c>request-expiry</c> stage, so every ask kind follows the same clock and the same stage.
-    /// </summary>
-    void TickTradeAskExpiry(long now) => TickPendingRequestExpiry(now);
-
-    /// <summary>Test hook: the shared request-expiry tick (trade asks included).</summary>
-    internal void TickTradeAskExpiryForTests() => TickPendingRequestExpiry(NowUnixMs());
-
     void CancelTradeIfOutOfRange(int objectId)
     {
         if (_tradeByPlayer.TryGetValue(objectId, out var session) &&

@@ -177,8 +177,6 @@ public sealed partial class ZoneWorld
         return false;
     }
 
-    void CommandChannelPlayerLeft(int objectId) => DropPendingRequestsOf(objectId);
-
     void CommandChannelOnPartyEmpty(ZoneParty party)
     {
         if (_commandChannel.OfParty(party.PartyId) is not { } channel)
