@@ -122,6 +122,9 @@ public sealed partial class ZoneWorld
         FanoutWaitType(player, ActionProtocol.WaitStanding);
     }
 
+    /// <summary>World stage that runs <see cref="TickSitTransitions"/> on the production scheduler.</summary>
+    internal const string SitTransitionsStage = "sit-transitions";
+
     readonly HashSet<int> _sitTransitions = [];
 
     void BeginSitTransition(ZoneEntity player, bool standing, long now)

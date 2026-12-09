@@ -75,7 +75,9 @@ internal sealed class NetTestKit
     public async Task FinishSitTransitionAsync()
     {
         AdvanceToTickCovering(Now.ToUnixTimeMilliseconds() + ActionProtocol.SitTransitionMillis);
-        await World.RunCombatTickAsync(CancellationToken.None);
+        // The production scheduler step (the same stage list the live loop runs), not the test-only combat aggregate.
+        World.StepSimulationRawForTests();
+        await Task.CompletedTask;
     }
 
     public void AdvanceToTickCovering(long unixMs)

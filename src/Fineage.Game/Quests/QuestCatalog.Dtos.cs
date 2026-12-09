@@ -25,7 +25,8 @@ public sealed partial class QuestCatalog
         public bool? Abortable { get; set; }
         public List<int>? QuestItems { get; set; }
         public List<DialogDto>? Dialogs { get; set; }
-        public Dictionary<string, List<OpDto>>? CondClientFx { get; set; }
+        /// <summary>Mobius script state (Quest id -1 / Script), never a journal quest. See <see cref="QuestDefinition.Hidden"/>.</summary>
+        public bool Hidden { get; set; }
         public List<JournalRewardDto>? JournalRewards { get; set; }
     }
 
@@ -97,6 +98,10 @@ public sealed partial class QuestCatalog
         public int? RequiresQuest { get; set; }
         /// <summary>Required phase of <see cref="RequiresQuest"/>: <c>started</c> or <c>completed</c>.</summary>
         public string? RequiresQuestPhase { get; set; }
+        /// <summary>Mobius <c>otherState.getInt(key) &gt;= n</c> on the <see cref="RequiresQuest"/> row.</summary>
+        public Dictionary<string, int>? RequiresVarAtLeast { get; set; }
+        /// <summary>Mobius <c>otherState.getInt(key) &lt; n</c> on the <see cref="RequiresQuest"/> row.</summary>
+        public Dictionary<string, int>? RequiresVarBelow { get; set; }
     }
 
     sealed class ScheduledSayDto
@@ -148,9 +153,14 @@ public sealed partial class QuestCatalog
         public Dictionary<string, string>? DeadVars { get; set; }
         public List<ScheduledSayDto>? ScheduledSays { get; set; }
         public string? Kind { get; set; }
-        public string? Html { get; set; }
-        public int EventId { get; set; }
-        public bool On { get; set; } = true;
+        /// <summary><c>tutorial_ui show_html</c>: page file in the quest folder.</summary>
+        public string? HtmlFile { get; set; }
+        /// <summary><c>tutorial_ui</c> question-mark id or client-event id.</summary>
+        public int? Id { get; set; }
+        /// <summary><c>set</c>: write into this other quest's row instead of the own one.</summary>
+        public int? Quest { get; set; }
+        /// <summary><c>start_timer</c> delay.</summary>
+        public int? DelayMs { get; set; }
     }
 
     sealed class HtmlByVarDto

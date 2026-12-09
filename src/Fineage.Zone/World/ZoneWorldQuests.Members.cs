@@ -25,6 +25,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     void ApplyLevelUp(ZoneSession session, ZoneEntity player)
     {
+        // Mobius PlayerStat.addLevel: the tutorial hears CE40 first, once per addLevel call.
+        NotifyTutorial(player, TutorialScript.LevelUp);
         // rewardSkills: rebuild the book from the tree at the new level. RefreshRunSpeed inside also folds any
         // passive mastery the new rows brought (Quick Step / Agile Movement), so the live speed is correct.
         RefreshKnownSkills(player);
@@ -109,28 +111,17 @@ public sealed partial class ZoneWorld
                 RewardSets = (list.RewardSets ?? []).Select(ToRewardSetMsg).ToArray()
             };
             NetBridge.FanoutQuestList([session.ObjectId], questList);
-            FanoutQuestClientFx(session, player);
         }
     }
 
-    internal void NetQuestClientFx(ZoneSession session)
+    /// <summary>
+    /// Mobius <c>EnterWorld.loadTutorial</c>: after the enter burst, the tutorial state hears <c>UC</c>. Quest arrows and NPC
+    /// marks are client decisions (QuestTreeWnd.UpdateTargetInfo, APawn::IsShowQuestMark), not replayed here.
+    /// </summary>
+    internal void NetEnterWorldTutorial(ZoneSession session)
     {
         if (TryPlayer(session, out var player))
-            FanoutQuestClientFx(session, player);
-    }
-
-    void FanoutQuestClientFx(ZoneSession session, ZoneEntity player)
-    {
-        if (NetBridge == null)
-            return;
-
-        // Retail: the quest arrow and the NPC marks are client decisions (QuestTreeWnd.UpdateTargetInfo,
-        // APawn::IsShowQuestMark); the server only replays the cond client-fx of started quests on enter.
-        foreach (var row in player.Quests.All())
-        {
-            if (row.Phase == QuestPhase.Started)
-                EmitCondClientFx(session, player, row.QuestId, row.Cond, playSounds: false);
-        }
+            WithDeferredInventoryPersist(() => { NotifyTutorial(player, TutorialScript.EnterWorld); return 0; });
     }
 
     /// <summary>
@@ -188,53 +179,6 @@ public sealed partial class ZoneWorld
         entity.Sp = stored.Sp;
         entity.Quests = QuestJournal.Load(stored.Quests);
         _quests.ResetSpawnVars(entity.Quests);
-    }
-
-    /// <summary>
-    /// Mobius <c>NewbieHelper.onFirstTalk</c>: one-time beginner kit under level 18.
-    /// Does not open its own HTML — the guide page still comes from <see cref="SendNpcPage"/>.
-    /// </summary>
-    void TryNewbieHelperGift(ZoneSession session, ZoneEntity player, ZoneEntity npc)
-    {
-        if (!NewbieHelperGift.IsGuide(npc.NpcId))
-            return;
-        if (player.Level >= NewbieHelperGift.MaxLevelExclusive)
-            return;
-        if (player.Inventory == null)
-            return;
-
-        var prior = player.Quests.Find(NewbieHelperGift.QuestId);
-        if (prior != null && prior.Phase == QuestPhase.Completed)
-            return;
-
-        foreach (int giftItem in (ReadOnlySpan<int>)[NewbieHelperGift.ScrollRecovery, NewbieHelperGift.TravelToken,
-                     NewbieHelperGift.SoulshotNovice, NewbieHelperGift.SpiritshotNovice])
-            _ = _game.Items.Require(giftItem);
-
-        var (shotId, shotCount) = NewbieHelperGift.ShotForClass(_newbieBuffs, player.ClassId);
-        var changes = new List<InventoryUpdateEntryMsg>(3);
-        void Grant(int itemId, int count)
-        {
-            var added = player.Inventory.Add(itemId, count);
-            changes.Add(InventoryMessages.ChangeRow(InventoryChange.Add, added));
-        }
-
-        RecordBagChange(player, LedgerTxKind.QuestReward, LedgerAccount.Of(SystemAccount.Quests), () =>
-        {
-            Grant(shotId, shotCount);
-            Grant(NewbieHelperGift.TravelToken, NewbieHelperGift.TokenCount);
-            Grant(NewbieHelperGift.ScrollRecovery, NewbieHelperGift.ScrollCount);
-            return NewbieHelperGift.QuestId;
-        }, questId => questId);
-
-        player.Quests.Add(NewbieHelperGift.QuestId, QuestPhase.Completed);
-        var update = new InventoryUpdateMsg { Changes = changes.ToArray() };
-        // Net clients only learn about the kit from the bridge; without this they get the page but never the items.
-        SaveInventory(session, player.Inventory);
-        SaveQuestProgress(session, player);
-        QueueList(session);
-        ZoneLog.Info(
-            $"newbie-helper-gift object={session.ObjectId} npc={npc.NpcId} shot={shotId}x{shotCount}");
     }
 
     /// <summary>

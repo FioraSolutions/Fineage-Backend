@@ -1,3 +1,4 @@
+using Fineage.Game.Quests;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
@@ -194,6 +195,9 @@ public sealed partial class ZoneWorld
                 player.MaxCp,
                 player.CurCp);
         }
+
+        // Mobius PlayerStatus.reduceHp → doDie, then the tutorial hears CE30.
+        NotifyTutorial(player, TutorialScript.Died);
     }
 
     static void ClearReviveOffer(ZoneEntity player)
