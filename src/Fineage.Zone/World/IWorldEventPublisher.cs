@@ -148,6 +148,7 @@ interface IWorldEventPublisher
 
     void FanoutQuestDirection(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.QuestDirectionNetMsg msg);
 
+    void FanoutCompassZone(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.CompassZoneNetMsg msg);
     void FanoutShowQuestMark(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.ShowQuestMarkNetMsg msg);
 
     void FanoutTutorialUi(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.TutorialUiNetMsg msg);

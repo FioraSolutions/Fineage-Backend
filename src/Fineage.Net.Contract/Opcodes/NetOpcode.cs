@@ -77,6 +77,8 @@ namespace Fineage.Net.Contract
         // 0x0345 retired: server-side per-NPC quest marks (the retail client decides marks itself, APawn::IsShowQuestMark).
         /// <summary>Zone → client: Mobius <c>ExShowQuestMark(questId)</c> after a quest cond change (retail QuestTreeWnd event 730).</summary>
         public const ushort ShowQuestMark = 0x0347;
+        /// <summary>Zone → client: Mobius <c>ExSetCompassZoneCode</c> (compass colour + zone caption, retail RadarWnd event 110).</summary>
+        public const ushort CompassZone = 0x0348;
         /// <summary>Zone → client: newbie tutorial UI (TutorialShowHtml, question mark, client events).</summary>
         public const ushort TutorialUi = 0x0346;
         public const ushort PartyInviteRequest = 0x0333;

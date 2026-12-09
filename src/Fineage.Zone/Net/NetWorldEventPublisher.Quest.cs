@@ -59,6 +59,12 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.QuestDirection, payload);
     }
 
+    void IWorldEventPublisher.FanoutCompassZone(IReadOnlyList<int> watcherObjectIds, CompassZoneNetMsg msg)
+    {
+        var payload = NetCodec.EncodeCompassZone(msg);
+        _presence.TryBroadcast(watcherObjectIds, NetOpcode.CompassZone, payload);
+    }
+
     void IWorldEventPublisher.FanoutShowQuestMark(IReadOnlyList<int> watcherObjectIds, ShowQuestMarkNetMsg msg)
     {
         var payload = NetCodec.EncodeShowQuestMark(msg);

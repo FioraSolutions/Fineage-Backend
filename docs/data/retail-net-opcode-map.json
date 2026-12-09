@@ -4949,10 +4949,12 @@
       "retailOpcode": "0xfe/0x32",
       "mobiusEnum": "EX_SET_COMPASS_ZONE_CODE",
       "mobiusClass": "ExSetCompassZoneCode",
-      "serverHandler": "no",
-      "clientHandler": "no",
-      "fineageOpcodes": [],
-      "gap": "zone rules are server-side (`ZoneTypeRegistry`); compass byte is still not sent"
+      "serverHandler": "yes",
+      "clientHandler": "yes",
+      "fineageOpcodes": [
+        "CompassZone"
+      ],
+      "gap": "siege 11 / PvP 14 / peace 12 / general 15 in Mobius `revalidateZone` order; altered 8 and Seven Signs 13 have no zone catalog yet (never sent)"
     },
     {
       "direction": "s2c",

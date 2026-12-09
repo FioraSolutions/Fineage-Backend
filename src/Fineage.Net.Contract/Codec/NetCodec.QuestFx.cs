@@ -4,6 +4,14 @@ namespace Fineage.Net.Contract
 {
     public static partial class NetCodec
     {
+        public static byte[] EncodeCompassZone(CompassZoneNetMsg m) => Write(w => w.WriteInt32(m.ZoneCode));
+
+        public static CompassZoneNetMsg DecodeCompassZone(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new CompassZoneNetMsg { ZoneCode = r.ReadInt32() };
+        }
+
         public static byte[] EncodeQuestDirection(QuestDirectionNetMsg m) => Write(w =>
         {
             w.WriteInt32(m.QuestId);

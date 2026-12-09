@@ -22,4 +22,12 @@ public sealed class QuestFxCodecRoundTripTests
         Assert.Equal(4, payload.Length);
         Assert.Equal(255, NetCodec.DecodeShowQuestMark(payload).QuestId);
     }
+
+    [Fact]
+    public void Compass_zone_round_trips()
+    {
+        var payload = NetCodec.EncodeCompassZone(new CompassZoneNetMsg { ZoneCode = 12 });
+        Assert.Equal(4, payload.Length);
+        Assert.Equal(12, NetCodec.DecodeCompassZone(payload).ZoneCode);
+    }
 }

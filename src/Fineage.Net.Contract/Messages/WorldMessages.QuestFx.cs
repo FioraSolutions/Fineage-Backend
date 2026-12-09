@@ -9,6 +9,12 @@ namespace Fineage.Net.Contract
         public int Z { get; set; }
     }
 
+    /// <summary>Mobius <c>ExSetCompassZoneCode</c> value: ALTERED 8, SIEGEWARZONE2 11, PEACE 12, SSQ 13, PVP 14, GENERAL 15.</summary>
+    public sealed class CompassZoneNetMsg
+    {
+        public int ZoneCode { get; set; }
+    }
+
     /// <summary>Mobius <c>ExShowQuestMark</c>: the quest whose step just changed.</summary>
     public sealed class ShowQuestMarkNetMsg
     {

@@ -19,6 +19,7 @@ public sealed partial class ZoneWorld
         bool wasMoving = e.MoveActive;
         if (e.MoveActive)
             AdvanceMove(e, now);
+        RevalidateCompassZone(e);
         if (e.MoveSegmentDirty)
         {
             e.MoveSegmentDirty = false;
