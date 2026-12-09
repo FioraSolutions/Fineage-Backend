@@ -245,6 +245,8 @@ public sealed partial class ZoneWorld
         entity.DropNetWatcherAudience();
         DropWatcherIndex(session.ObjectId);
         _aoi.Leave(session.ObjectId);
+        // Drop the HP hook with the entity: a later write on the detached body must not reach the tutorial engine.
+        entity.HpChanged = null;
         _byId.Remove(session.ObjectId);
         ForgetInWorldPlayer(session.ObjectId);
         foreach (int id in seen)

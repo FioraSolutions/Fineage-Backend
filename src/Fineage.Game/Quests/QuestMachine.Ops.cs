@@ -138,7 +138,9 @@ public sealed partial class QuestMachine
                     }
 
                     string itemName = _items.Get(give.ItemId).Name;
-                    plan.Sounds.Add(QuestSounds.ItemGet);
+                    // Mobius giveItems (AbstractScript.java:2301-2343) only sends the "you have earned" system message;
+                    // it plays no sound. ItemSound.quest_itemget belongs to giveItemRandomly's playSound argument
+                    // (AbstractScript.java:2443) and to pickup, not to a flat reward, so no sound is planned here.
                     plan.Lines.Add(Line(
                         QuestNotice.ItemEarned,
                         $"You have earned {itemName} ({give.Count}).",

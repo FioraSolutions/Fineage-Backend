@@ -35,7 +35,10 @@ public sealed partial class QuestCatalog
             "sound" => ReadSound(op, where, questId),
             "tutorial_ui" => ReadTutorialUi(op, where, questId, htmlBaseDir),
             "voice" => ReadVoice(op, where, questId),
-            "add_radar" => op is { X: int rx, Y: int ry, Z: int rz } && (rx != 0 || ry != 0)
+            // Mobius addRadar(player, x, y, z) sends RadarControl with whatever numbers the script computed, and Q255
+            // QM1/QM5 call it outside their class table with x = y = z = 0 (Q00255_Tutorial.java:576, 597). The
+            // all-zero point is a real marker, not a missing one, so only the presence of the three coords is checked.
+            "add_radar" => op is { X: int rx, Y: int ry, Z: int rz }
                 ? new RadarOp(rx, ry, rz)
                 : throw new InvalidDataException($"{where} quest {questId} add_radar needs world x, y and z."),
             "start_timer" => IsEvent((op.Name ?? "").Trim()) && op.DelayMs is int delay and > 0 and <= 86_400_000

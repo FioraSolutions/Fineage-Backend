@@ -15,7 +15,7 @@ gen_quest_item_flags after.
 from __future__ import annotations
 
 import pathlib
-import shutil
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -200,12 +200,14 @@ tut("CE1048576", [qm(5), voice("tutorial_voice_013"), sound()], maxLevel=5)
 # QM: question mark clicked.
 for cls, (html, x, y, z) in CEEa.items():
     tut("QM1", [voice("tutorial_voice_007"), set_var("Ex", -5), radar(x, y, z), page(html)], classes=[cls])
-# Outside CEEa Mobius points the radar at (0, 0, 0) and shows no page; only the voice and Ex survive here.
-tut("QM1", [voice("tutorial_voice_007"), set_var("Ex", -5)])
+# Mobius QM1 (Q00255_Tutorial.java:558-580) calls addRadar unconditionally after the table walk, so a class outside
+# CEEa still gets a marker — at the all-zero point the loop left behind. Only the voice, Ex and page differ.
+tut("QM1", [voice("tutorial_voice_007"), set_var("Ex", -5), radar(0, 0, 0)])
 tut("QM3", [client_event(1048576), page("tutorial_09.htm")])
 for cls, (_, x, y, z) in CEEa.items():
     tut("QM5", [radar(x, y, z), page("tutorial_11.htm")], classes=[cls])
-tut("QM5", [page("tutorial_11.htm")])
+# Same unconditional addRadar for QM5 (Q00255_Tutorial.java:583-600): outside CEEa the marker is (0, 0, 0).
+tut("QM5", [radar(0, 0, 0), page("tutorial_11.htm")])
 tut("QM7", [set_var("ucMemo", 3), page("tutorial_15.htm")])
 tut("QM8", [page("tutorial_18.htm")])
 for n in (9, 11):
@@ -233,7 +235,50 @@ TUT = {"requiresQuest": Q255, "requiresQuestPhase": "started"}
 
 
 def h999(name: str) -> str:
-    return questio.mobius_script_html(SCRIPT_999, Q999, name)
+    """One Q00999 dialog page in the canonical CT0 ``Script`` link form.
+
+    The loader accepts exactly one spelling, ``bypass -h Script <script> <event>``. The pinned CT0 checkout stores
+    these pages with ``bypass -h Quest <script> <event>`` instead (a ``Script``'s page naming its handler
+    ``Quest``), so that single spelling is folded into the canonical one here, at the one place this pack is
+    generated, before the page is converted. Any other bypass spelling throws, naming the file and the links.
+
+    The conversion itself reuses the loader's own patterns (``questio.SCRIPT_EVENT_LINK`` /
+    ``questio.SCRIPT_QUEST_LINK``) verbatim, so this generator cannot drift from what the loader means.
+    """
+    path = _script_page_path(name)
+    text = _canonical_script_links(path, path.read_text(encoding="utf-8").strip())
+    text = re.sub(questio.SCRIPT_EVENT_LINK.format(script=re.escape(SCRIPT_999)),
+                  lambda m: f"quest_event:{Q999}:{m.group(1)}", text)
+    text = questio.SCRIPT_QUEST_LINK.sub('action="bypass -h npc_%objectId%_Quest"', text)
+    stray = re.findall(r'action="bypass(?! -h npc_%objectId%_Quest")[^"]*"', text)
+    if stray:
+        raise SystemExit(f"{path}: unported Script links {stray}")
+    return text
+
+
+def _script_page_path(name: str) -> pathlib.Path:
+    """The one Q00999 dialog file for ``name``; a name the pinned tree does not have is an error."""
+    for root in questio.MOBIUS_QUEST_ROOT_CANDIDATES:
+        for path in questio._mobius_html_candidates(root / SCRIPT_999, name):
+            if path.is_file():
+                return path
+    raise SystemExit(f"{SCRIPT_999}: missing html {name}")
+
+
+def _canonical_script_links(path: pathlib.Path, text: str) -> str:
+    """Fold the pinned checkout's ``-h Quest <script> <event>`` spelling into the canonical ``-h Script ...``.
+
+    Only the self-event link is allowed to differ: it carries this exact script name and a numeric event, which is
+    what ``mobius_script_html`` requires in the canonical form. Every other ``bypass`` shape is a spelling this pack
+    has never seen, so it throws with the file and the leftover links instead of guessing.
+    """
+    self_event = rf'action="bypass -h Quest {re.escape(SCRIPT_999)} ([A-Za-z0-9_\-]+)"'
+    text = re.sub(self_event, rf'action="bypass -h Script {SCRIPT_999} \1"', text)
+    stray = [link for link in re.findall(r'action="bypass[^"]*"', text)
+             if "npc_%objectId%_Quest" not in link and f"Script {SCRIPT_999}" not in link]
+    if stray:
+        raise SystemExit(f"{path}: unknown Script bypass spelling {stray}")
+    return text
 
 
 def ex(at_least=None, below=None):
@@ -374,6 +419,22 @@ for npc in GUIDES:
                       "html": "", "ops": [CREATE, voice("tutorial_voice_026"), give(SS, 200)] + tail256})
 
 # ---- write -----------------------------------------------------------------------------------------------------
+# Tutorial pages ship byte for byte from the vendored Mobius snapshot (the tree this pack was committed from, equal
+# to upstream Mobius). The local ``ref/`` checkout is a second, diverging copy of the same pages and is deliberately
+# not a source here; unifying the two is tracked separately.
+PAGE_SOURCE_ROOTS = (questio.VENDORED_MOBIUS_QUEST_DIALOGS,)
+
+
+def copy_page(src: pathlib.Path, dst: pathlib.Path) -> None:
+    """Copy a Mobius tutorial page from the vendored snapshot, byte for byte (line endings included).
+
+    The vendored snapshot is the tree this pack was committed from and it matches upstream Mobius (all 106 Q255
+    pages). The local ``ref/`` checkout is a second, diverging copy of the same pages, so it must not decide the
+    bytes of the pack: a page is taken from the snapshot, and a missing page throws instead of falling back.
+    """
+    dst.write_bytes(src.read_bytes())
+
+
 quests = [
     {"id": Q255, "name": "Tutorial", "hidden": True, "repeatable": False, "abortable": False, "questItems": [],
      "dialogs": q255_rows},
@@ -386,10 +447,10 @@ for quest in quests:
     folder = questio.upsert_quest(quest)
     if quest["id"] == Q255:
         for name in sorted(tutorial_pages):
-            src = next((root / SCRIPT_255 / name for root in questio.MOBIUS_QUEST_ROOT_CANDIDATES
+            src = next((root / SCRIPT_255 / name for root in PAGE_SOURCE_ROOTS
                         if (root / SCRIPT_255 / name).is_file()), None)
             if src is None:
                 raise SystemExit(f"{SCRIPT_255}: missing tutorial page {name}")
-            shutil.copyfile(src, folder / name)
+            copy_page(src, folder / name)
     print(f"quest {quest['id']}: {len(quest['dialogs'])} dialogs -> {folder.relative_to(ROOT)}")
 print(f"tutorial pages: {len(tutorial_pages)}")

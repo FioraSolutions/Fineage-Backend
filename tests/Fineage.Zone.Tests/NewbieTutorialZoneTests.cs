@@ -106,6 +106,118 @@ public sealed class NewbieTutorialZoneTests
     }
 
     [Fact]
+    public async Task Low_hp_fires_CE45_on_any_hp_write_not_only_damage()
+    {
+        // Mobius PlayerStatus.setCurrentHp (PlayerStatus.java:315-327) tests the 30% threshold inside setCurrentHp, so
+        // every writer fires it: the regen tick (PlayerStatus.java:399) and a direct HP write as much as damage.
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("lowhp", "Lowhp", level: 5, quests: [Tutorial()]);
+        var p = actor.Player;
+        Assert.True(p.MaxHp > 0);
+
+        bench.Rec.Calls.Clear();
+        p.CurHp = (int)(p.MaxHp * 0.25); // no damage path involved: a plain HP assignment
+        var mark = Ui(bench, TutorialUiKind.QuestionMark);
+        Assert.Equal(10, mark.EventId);
+        Assert.Equal("1", p.Quests.Find(TutorialScript.QuestId)!.Get("HP"));
+        Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_017");
+
+        // Above the threshold the script's own HP == 0 guard keeps it from repeating.
+        bench.Rec.Calls.Clear();
+        p.CurHp = p.MaxHp;
+        p.CurHp = (int)(p.MaxHp * 0.25);
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+    }
+
+    [Fact]
+    public async Task Login_already_below_thirty_percent_fires_CE45_once_like_the_mobius_restore()
+    {
+        // Mobius restores the stored HP through setCurrentHp during login (Player.java:6674), so a character that
+        // logged out at or under 30% hears CE45 on the way in — through the ordinary setter, after the hook is attached.
+        // The loaded value is one-shot and cleared once applied, so a replayed insert cannot write it a second time.
+        var bench = new WorldBench();
+        BenchPlayer first = await bench.EnterAsync("relogin", "Relogin", level: 5, quests: [Tutorial()]);
+        await bench.World.LeaveAsync(first.Session, CancellationToken.None);
+        // The logout save writes the live bar, so the low HP is stored after it — that is the row the next login reads.
+        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId,
+            hp: Math.Max(1, first.Player.MaxHp / 4), mp: first.Player.MaxMp, cp: 0));
+
+        bench.Rec.Calls.Clear();
+        BenchPlayer again = await bench.EnterAsync("relogin", "Relogin", clearRecorder: false);
+        Assert.True(again.Player.CurHp <= again.Player.MaxHp * 0.3,
+            $"hp={again.Player.CurHp} max={again.Player.MaxHp}");
+        var mark = Ui(bench, TutorialUiKind.QuestionMark);
+        Assert.Equal(10, mark.EventId);
+        Assert.Equal("1", again.Player.Quests.Find(TutorialScript.QuestId)!.Get("HP"));
+
+        // One event for the one restore: a later HP write above the threshold fires nothing.
+        bench.Rec.Calls.Clear();
+        again.Player.CurHp = again.Player.MaxHp;
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+        // The loaded value is spent, so nothing can replay the stored bar over live HP.
+        Assert.Null(again.Player.HpRestoreFromLoad);
+    }
+
+    [Fact]
+    public async Task Leaving_detaches_the_hp_hook_so_a_detached_body_cannot_reach_the_tutorial()
+    {
+        // The hook is dropped with the entity on leave; a write on the detached body after logout must not run the
+        // tutorial engine (and must not throw for a world the session no longer belongs to).
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("hooked", "Hooked", level: 5, quests: [Tutorial()]);
+        var body = actor.Player;
+        Assert.NotNull(body.HpChanged);
+
+        await bench.World.LeaveAsync(actor.Session, CancellationToken.None);
+        Assert.Null(body.HpChanged);
+
+        bench.Rec.Calls.Clear();
+        body.CurHp = (int)(body.MaxHp * 0.2);
+        body.CurHp = (int)(body.MaxHp * 0.1);
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+        Assert.Empty(bench.Rec.Of(FanoutPlaySound));
+    }
+
+    [Fact]
+    public async Task Two_players_in_Q255_at_once_do_not_cancel_each_others_quest_timer()
+    {
+        // Mobius Quest.cancelQuestTimers(String name) (Quest.java:308-330) drops every timer stored under that name,
+        // and Quest._questTimers (Quest.java:74) is keyed by name alone because each timer also carries its own
+        // [npc, player] pair (QuestTimer.equals, QuestTimer.java:95-108). Q255's QTEXMTWO therefore cancels "QT" for
+        // the player who reached Ex -2, and its re-arm (Q00255_Tutorial.java:237-238) must not touch another player's
+        // pending QT. Observed from outside: each player's own QT still delivers that player's next tutorial page.
+        long now = 1_800_000_000_000;
+        var bench = new WorldBench(clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Interlocked.Read(ref now)));
+        BenchPlayer first = await bench.EnterAsync("tutA", "TuteeA", quests: [Tutorial()]);
+        BenchPlayer second = await bench.EnterAsync("tutB", "TuteeB", quests: [Tutorial()]);
+
+        // The two tutorials start five seconds apart, so their 10 s QT timers fall due at different moments.
+        bench.World.NetEnterWorldTutorial(first.Session);
+        Interlocked.Add(ref now, 5_000);
+        bench.World.NetEnterWorldTutorial(second.Session);
+        Assert.Equal("-2", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        Assert.Equal("-2", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+
+        // Only the first player's QT is due. Reaching Ex -2 → -3 runs cancelQuestTimers("QT") and re-arms "QT".
+        Interlocked.Add(ref now, 5_000);
+        bench.World.TickQuestTimersForTest(now);
+        Assert.Equal("-3", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        Assert.Equal("-2", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+
+        // The second player's QT must still fire and deliver the same first step to that player.
+        bench.Rec.Calls.Clear();
+        Interlocked.Add(ref now, 5_000);
+        bench.World.TickQuestTimersForTest(now);
+        Assert.Equal("-3", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        var voice = Assert.Single(bench.Rec.Of(FanoutPlaySound));
+        Assert.Equal((second.Session.ObjectId, "tutorial_voice_001a"),
+            (Assert.IsType<int[]>(voice[0]).Single(), (string)voice[2]!));
+        var step = Assert.Single(bench.Rec.Of(FanoutTutorialUi));
+        Assert.Equal(second.Session.ObjectId, Assert.IsType<int[]>(step[0]).Single());
+        Assert.Equal(TutorialUiKind.ShowHtml, Assert.IsType<TutorialUiNetMsg>(step[1]).Kind);
+    }
+
+    [Fact]
     public async Task Gremlin_drops_the_blue_gem_on_the_ground_and_its_pickup_reaches_the_tutorial()
     {
         var bench = new WorldBench();
