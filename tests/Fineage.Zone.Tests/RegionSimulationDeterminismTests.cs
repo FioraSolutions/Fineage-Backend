@@ -23,7 +23,7 @@ public sealed class RegionSimulationDeterminismTests
     static readonly string[] LegacyCombatOrder =
     [
         "commands", "game-time", "movement.player", "sit-transitions", "arena", "npc.paths", "movement.npc", "random-walk", "pending-hits", "melee-hits", "pvp-flags",
-        "auto-attacks", "pending-casts", "queued-moves", "trade-range", "trade-ask-expiry", "party", "pending-pickups", "pending-talks",
+        "auto-attacks", "pending-casts", "queued-moves", "trade-range", "trade-ask-expiry", "party", "pending-pickups", "pending-talks", "quest-timers",
         "wedding-teleport", "fear", "aggression", "leash", "mob-attacks", "summons", "cubics", "duels", "corpse-decay", "quest-spawns", "signets", "skill-channels", "attack-stance",
         "force-charge-decay", "ground-expiry", "environment.zones", "punishment", "door-auto-close", "cursed-weapons"
     ];

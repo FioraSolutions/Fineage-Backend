@@ -1,3 +1,4 @@
+using Fineage.Game.Quests;
 using Fineage.Game;
 using Fineage.Net.Contract;
 using Fineage.Zone.Combat;
@@ -39,7 +40,12 @@ public sealed partial class ZoneWorld
         if (split.CpLoss > 0)
             target.CurCp = Math.Max(0, target.CurCp - split.CpLoss);
         if (split.HpLoss > 0)
+        {
             target.CurHp = Math.Max(0, target.CurHp - split.HpLoss);
+            // Mobius PlayerStatus.setCurrentHp: HP at or under 30% → the tutorial hears CE45 (before any death).
+            if (target.Kind == ZoneEntityKind.Player && target.CurHp <= target.MaxHp * 0.3)
+                NotifyTutorial(target, TutorialScript.LowHp);
+        }
         return split;
     }
 

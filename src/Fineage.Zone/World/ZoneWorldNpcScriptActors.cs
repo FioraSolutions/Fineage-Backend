@@ -80,15 +80,7 @@ public sealed partial class ZoneWorld
                 return null;
             }
 
-            // Fineage radar arrow (Net QuestDirection) — same client path as quest targets.
-            NetBridge?.FanoutQuestDirection([session.ObjectId], new QuestDirectionNetMsg
-            {
-                QuestId = 0,
-                Show = true,
-                X = definition.X,
-                Y = definition.Y,
-                Z = definition.Z
-            });
+            AddRadarMarker(player, definition.X, definition.Y, definition.Z);
             return null;
         }
 
@@ -160,14 +152,7 @@ public sealed partial class ZoneWorld
                 return null;
             }
 
-            NetBridge?.FanoutQuestDirection([session.ObjectId], new QuestDirectionNetMsg
-            {
-                QuestId = 0,
-                Show = true,
-                X = x,
-                Y = y,
-                Z = z
-            });
+            AddRadarMarker(player, x, y, z);
             return SendNpcLocationInfoPage(session, player, npc, "MoveToLoc.htm");
         }
 

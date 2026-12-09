@@ -10,8 +10,9 @@ public static class QuestSounds
     public const string Finish = "ItemSound.quest_finish";
     public const string ItemGet = "ItemSound.quest_itemget";
     public const string GiveUp = "ItemSound.quest_giveup";
+    /// <summary>Mobius Q255 / Q999 <c>playSound(player, "ItemSound.quest_tutorial")</c>.</summary>
+    public const string Tutorial = "ItemSound.quest_tutorial";
 
     public static bool Known(string? name) =>
-        name is Accept or Middle or Finish or ItemGet or GiveUp
-        || (!string.IsNullOrWhiteSpace(name) && name.StartsWith("tutorial_voice", StringComparison.Ordinal));
+        name is Accept or Middle or Finish or ItemGet or GiveUp or Tutorial;
 }

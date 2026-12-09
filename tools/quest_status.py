@@ -46,7 +46,7 @@ def kind_of(qid: int, repeatable: bool) -> str:
         return "subclass prerequisite"
     if 241 <= qid <= 247:
         return "noblesse"
-    if qid in (255, 999):
+    if qid in (255, 256, 999):
         return "tutorial"
     if qid in (27, 28, 29, 30, 50, 51, 52, 53, 426):
         return "fishing"

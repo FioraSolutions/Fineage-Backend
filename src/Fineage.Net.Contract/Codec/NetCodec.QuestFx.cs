@@ -53,5 +53,21 @@ namespace Fineage.Net.Contract
                 On = r.ReadByte() != 0
             };
         }
+
+        public static byte[] EncodeRequestTutorialText(RequestTutorialTextNetMsg m) => Write(w => w.WriteString(m.Text ?? ""));
+
+        public static RequestTutorialTextNetMsg DecodeRequestTutorialText(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new RequestTutorialTextNetMsg { Text = r.ReadString() };
+        }
+
+        public static byte[] EncodeRequestTutorialNumber(RequestTutorialNumberNetMsg m) => Write(w => w.WriteInt32(m.Number));
+
+        public static RequestTutorialNumberNetMsg DecodeRequestTutorialNumber(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new RequestTutorialNumberNetMsg { Number = r.ReadInt32() };
+        }
     }
 }

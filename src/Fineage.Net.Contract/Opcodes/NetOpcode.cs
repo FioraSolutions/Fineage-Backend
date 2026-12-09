@@ -469,6 +469,14 @@ namespace Fineage.Net.Contract
         public const ushort RequestPetition = 0x03FA;
         /// <summary>Client → zone: Mobius <c>RequestPetitionCancel</c> (retail <c>0x80</c>).</summary>
         public const ushort RequestPetitionCancel = 0x03FB;
+        /// <summary>Client → zone: Mobius <c>RequestTutorialLinkHtml</c> (retail <c>0x7B</c>): a link on a TutorialShowHtml page.</summary>
+        public const ushort RequestTutorialLinkHtml = 0x03FC;
+        /// <summary>Client → zone: Mobius <c>RequestTutorialPassCmdToServer</c> (retail <c>0x7C</c>): a tutorial command.</summary>
+        public const ushort RequestTutorialPassCmdToServer = 0x03FD;
+        /// <summary>Client → zone: Mobius <c>RequestTutorialQuestionMark</c> (retail <c>0x7D</c>): the tutorial "?" was clicked.</summary>
+        public const ushort RequestTutorialQuestionMark = 0x03FE;
+        /// <summary>Client → zone: Mobius <c>RequestTutorialClientEvent</c> (retail <c>0x7E</c>): an enabled client event fired.</summary>
+        public const ushort RequestTutorialClientEvent = 0x03FF;
         /// <summary>Client → zone: <c>RequestOustFromPartyRoom</c> (wire 0xD0 0x01).</summary>
         public const ushort RequestPartyRoomOust = unchecked((ushort)(NetOpcodeMobius.ExClientBase | 0x01));
         /// <summary>Client → zone: <c>RequestDismissPartyRoom</c> (wire 0xD0 0x02).</summary>
