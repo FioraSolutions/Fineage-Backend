@@ -59,10 +59,10 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.QuestDirection, payload);
     }
 
-    void IWorldEventPublisher.FanoutQuestNpcMarks(IReadOnlyList<int> watcherObjectIds, QuestNpcMarksNetMsg msg)
+    void IWorldEventPublisher.FanoutShowQuestMark(IReadOnlyList<int> watcherObjectIds, ShowQuestMarkNetMsg msg)
     {
-        var payload = NetCodec.EncodeQuestNpcMarks(msg);
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.QuestNpcMarks, payload);
+        var payload = NetCodec.EncodeShowQuestMark(msg);
+        _presence.TryBroadcast(watcherObjectIds, NetOpcode.ShowQuestMark, payload);
     }
 
     void IWorldEventPublisher.FanoutTutorialUi(IReadOnlyList<int> watcherObjectIds, TutorialUiNetMsg msg)

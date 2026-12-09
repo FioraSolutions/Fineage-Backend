@@ -137,8 +137,8 @@ internal static class FanoutDispatch
             case FanoutKind.QuestDirection:
                 publisher.FanoutQuestDirection(watchers, ((Fineage.Net.Contract.QuestDirectionNetMsg)args.Payload!));
                 return;
-            case FanoutKind.QuestNpcMarks:
-                publisher.FanoutQuestNpcMarks(watchers, ((Fineage.Net.Contract.QuestNpcMarksNetMsg)args.Payload!));
+            case FanoutKind.ShowQuestMark:
+                publisher.FanoutShowQuestMark(watchers, ((Fineage.Net.Contract.ShowQuestMarkNetMsg)args.Payload!));
                 return;
             case FanoutKind.TutorialUi:
                 publisher.FanoutTutorialUi(watchers, ((Fineage.Net.Contract.TutorialUiNetMsg)args.Payload!));

@@ -16,14 +16,10 @@ public sealed class QuestFxCodecRoundTripTests
     }
 
     [Fact]
-    public void Npc_marks_round_trip()
+    public void Show_quest_mark_round_trips()
     {
-        var msg = new QuestNpcMarksNetMsg
-        {
-            Marks = [new QuestNpcMarkNet { NpcId = 30009, Mark = 1 }, new QuestNpcMarkNet { NpcId = 30008, Mark = 2 }]
-        };
-        var again = NetCodec.DecodeQuestNpcMarks(NetCodec.EncodeQuestNpcMarks(msg));
-        Assert.Equal(2, again.Marks.Length);
-        Assert.Equal(30008, again.Marks[1].NpcId);
+        var payload = NetCodec.EncodeShowQuestMark(new ShowQuestMarkNetMsg { QuestId = 255 });
+        Assert.Equal(4, payload.Length);
+        Assert.Equal(255, NetCodec.DecodeShowQuestMark(payload).QuestId);
     }
 }

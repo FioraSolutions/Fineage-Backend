@@ -81,6 +81,28 @@ public sealed class QuestMachineTests
         Assert.Equal(1, journal.StartedCount);
     }
 
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(999, 999)]
+    [InlineData(1023, 1023)]
+    [InlineData(1024, -1)]
+    [InlineData(10254, -1)]
+    [InlineData(10255, 255)]
+    [InlineData(11023, 1023)]
+    [InlineData(11024, -1)]
+    [InlineData(-1, -1)]
+    public void Completed_bit_folds_ids_like_the_retail_engine(int questId, int bit)
+    {
+        // engine.dll 0x1060faf0: (id - 0x280f) < 0x301 → id - 10000, then byte id>>3, bit id&7 of the 128-byte OneTimeQuest map.
+        Assert.Equal(bit, QuestMachine.CompletedBitIndex(questId, QuestJournal.CompletedMaskLength));
+        var mask = new byte[QuestJournal.CompletedMaskLength];
+        QuestMachine.SetCompletedBit(mask, questId);
+        if (bit < 0)
+            Assert.All(mask, b => Assert.Equal(0, b));
+        else
+            Assert.Equal(1 << (bit & 7), mask[bit >> 3]);
+    }
+
     [Fact]
     public void One_time_completion_blocks_a_restart_and_sets_the_mask_bit()
     {
@@ -224,15 +246,20 @@ public sealed class QuestMachineTests
             ]}]}
             """);
         var journal = new QuestJournal();
-        Assert.True(machine.AdvEvent(journal, inventory, 11, 1, "go").Ok);
+        var started = machine.AdvEvent(journal, inventory, 11, 1, "go");
+        Assert.True(started.Ok);
+        Assert.Equal(11, Assert.Single(started.CondSet));
         var idle = machine.OnKill(journal, inventory, 20002);
         Assert.True(idle.Ok);
         Assert.False(idle.JournalChanged);
+        Assert.Empty(idle.CondSet);
         Assert.Equal(1, journal.Find(11)!.Cond);
 
         var killed = ((IQuestKillHook)machine).OnKill(journal, inventory, 20001);
         Assert.True(killed.Ok);
         Assert.Equal(2, journal.Find(11)!.Cond);
+        // Mobius QuestState.setCond sends ExShowQuestMark for the quest whose step changed.
+        Assert.Equal(11, Assert.Single(killed.CondSet));
         Assert.Contains(QuestSounds.Middle, killed.Sounds);
     }
 

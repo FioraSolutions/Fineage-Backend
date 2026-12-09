@@ -485,6 +485,9 @@ public sealed partial class ZoneWorld
                     EmitCondClientFx(session, player, outcome.QuestId, row.Cond, playSounds: true);
             }
             QueueList(session);
+            // Mobius QuestState.setCond: QuestList, then ExShowQuestMark per quest whose step changed.
+            foreach (int questId in outcome.CondSet)
+                NetBridge?.FanoutShowQuestMark([session.ObjectId], new Fineage.Net.Contract.ShowQuestMarkNetMsg { QuestId = questId });
         }
 
         // Mobius addLevel runs after the exp/sp that caused it, so the level packets follow the quest reward lines.

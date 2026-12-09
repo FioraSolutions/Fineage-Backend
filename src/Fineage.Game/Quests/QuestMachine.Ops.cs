@@ -399,7 +399,10 @@ public sealed partial class QuestMachine
 
     QuestOutcome Commit(QuestJournal journal, PlayerInventory inventory, QuestDefinition quest, Plan plan, string hook, string evt)
     {
+        int condBefore = journal.Find(quest.Id) is { Phase: QuestPhase.Started } was ? was.Cond : 0;
         bool changed = WriteJournal(journal, quest.Id, plan);
+        int condAfter = journal.Find(quest.Id) is { Phase: QuestPhase.Started } now ? now.Cond : 0;
+        int[] condSet = condAfter > 0 && condAfter != condBefore ? [quest.Id] : [];
         var touches = new List<BagTouch>();
         foreach (var (objectId, newItemId) in plan.Exchanges)
         {
@@ -436,6 +439,7 @@ public sealed partial class QuestMachine
             Hook = hook,
             Event = evt,
             JournalChanged = changed,
+            CondSet = condSet,
             Sounds = plan.Sounds,
             Lines = plan.Lines,
             Items = touches,

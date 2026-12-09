@@ -186,8 +186,8 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
     void IWorldEventPublisher.FanoutQuestDirection(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.QuestDirectionNetMsg msg) =>
         Record(FanoutKind.QuestDirection, 0, watcherObjectIds, new FanoutArgs(Payload: msg), replaceable: false);
 
-    void IWorldEventPublisher.FanoutQuestNpcMarks(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.QuestNpcMarksNetMsg msg) =>
-        Record(FanoutKind.QuestNpcMarks, 0, watcherObjectIds, new FanoutArgs(Payload: msg), replaceable: false);
+    void IWorldEventPublisher.FanoutShowQuestMark(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.ShowQuestMarkNetMsg msg) =>
+        Record(FanoutKind.ShowQuestMark, 0, watcherObjectIds, new FanoutArgs(Payload: msg), replaceable: false);
 
     void IWorldEventPublisher.FanoutTutorialUi(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.TutorialUiNetMsg msg) =>
         Record(FanoutKind.TutorialUi, 0, watcherObjectIds, new FanoutArgs(Payload: msg), replaceable: false);
