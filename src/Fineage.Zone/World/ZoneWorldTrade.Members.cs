@@ -8,6 +8,9 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    /// <summary>Mobius sysstring 119: "$c1 has denied your request to trade."</summary>
+    public const int SysMsgTradeRequestExpired = 119;
+
     static bool ValidateOffers(PlayerInventory inventory, List<TradeOfferRow> offers)
     {
         foreach (var row in offers)
@@ -205,12 +208,38 @@ public sealed partial class ZoneWorld
         }
     }
 
+    /// <summary>
+    /// Mobius <c>Player.isRequestExpired</c> / <c>onTransactionRequest</c>: a trade ask the partner never answers
+    /// expires after <see cref="TradeProtocol.RequestTimeoutSeconds"/>, so the requestor is not blocked forever.
+    /// The ask is dropped and the requestor is told with sysstring 119 ("$c1 has denied your request to trade."),
+    /// which is what the retail client shows when the requestor's side runs out.
+    /// </summary>
+    void TickTradeAskExpiry(long now)
+    {
+        if (_pendingTradeAsk.Count == 0)
+            return;
+        foreach (var (targetId, pending) in _pendingTradeAsk.ToList())
+        {
+            if (pending.ExpiresUnixMs > now)
+                continue;
+            _pendingTradeAsk.Remove(targetId);
+            if (!_byId.TryGetValue(targetId, out var targetEntity))
+                continue;
+            NotifyLine(pending.RequestorObjectId, SysMsgTradeRequestExpired, "Trade request timed out.", targetEntity.Name);
+        }
+    }
+
+    /// <summary>Test hook: run the pending-ask expiry tick at a given time.</summary>
+    internal void TickTradeAskExpiryForTests(long? now = null) => TickTradeAskExpiry(now ?? NowUnixMs());
+
     void CancelTradeIfOutOfRange(int objectId)
     {
         if (_tradeByPlayer.TryGetValue(objectId, out var session) &&
             !TradeInRange(session.RequestorObjectId, session.PartnerObjectId))
             CancelTradeSession(session);
     }
+
+    internal void TickTradeRangeForTests() => TickTradeRange();
 
     bool TradeInRange(int objectIdA, int objectIdB)
     {
