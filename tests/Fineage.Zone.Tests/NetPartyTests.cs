@@ -136,8 +136,10 @@ public sealed class NetPartyTests
 
         Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(other, member.ObjectId, 0, default));
 
-        // Two invites to the same target in a row: the second is busy on the pending one.
+        // A second invite before the first is answered: Mobius RequestJoinParty.java:175-178 checks
+        // `party.getPendingInvitation() && !party.isInvitationRequestExpired()` before the target, and answers
+        // WAITING_FOR_ANOTHER_REPLY — one unanswered invitation per party, not one per target.
         Assert.Null(await kit.World.TryPartyInviteAsync(leader, otherEntity.ObjectId, 0, default));
-        Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(leader, otherEntity.ObjectId, 0, default));
+        Assert.Equal("party_waiting", await kit.World.TryPartyInviteAsync(leader, otherEntity.ObjectId, 0, default));
     }
 }

@@ -1,5 +1,6 @@
 using Fineage.Protocol;
 using Fineage.Zone.Party;
+using Fineage.Zone.Requests;
 
 namespace Fineage.Zone.World;
 
@@ -67,7 +68,7 @@ public sealed partial class ZoneWorld
         }
 
         int targetLeaderId = targetParty.LeaderObjectId;
-        if (_commandChannel.IsAsked(targetLeaderId) || _party.InInvite(targetLeaderId))
+        if (IsProcessingRequest(targetLeaderId, NowUnixMs()))
             return "busy";
 
         if (!CanFormCommandChannel(inviterEntity, out string gate))
@@ -76,7 +77,11 @@ public sealed partial class ZoneWorld
             return gate;
         }
 
-        _commandChannel.Ask(targetLeaderId, inviter.ObjectId);
+        AddPendingRequest(new PendingCommandChannelAsk(
+            inviter.ObjectId,
+            targetLeaderId,
+            target.Name,
+            RequestDeadline(NowUnixMs())));
         FanCommandChannelAsk([targetLeaderId], new CommandChannelAskJoinMsg
         {
             RequestorName = inviter.Name,
@@ -94,8 +99,9 @@ public sealed partial class ZoneWorld
         if (acceptorParty.LeaderObjectId != acceptor.ObjectId)
             return "party_leader";
 
-        if (!_commandChannel.TryTakeAsk(acceptor.ObjectId, out int requestorId))
+        if (!TryTakeRequest<PendingCommandChannelAsk>(acceptor.ObjectId, out var ask))
             return "command_channel_invite";
+        int requestorId = ask.RequestorObjectId;
 
         if (!_byId.TryGetValue(requestorId, out var requestorEntity) || requestorEntity.Session == null || !IsLive(requestorEntity.Session))
             return "command_channel_invite";
@@ -171,7 +177,7 @@ public sealed partial class ZoneWorld
         return false;
     }
 
-    void CommandChannelPlayerLeft(int objectId) => _commandChannel.DropAsksOf(objectId);
+    void CommandChannelPlayerLeft(int objectId) => DropPendingRequestsOf(objectId);
 
     void CommandChannelOnPartyEmpty(ZoneParty party)
     {

@@ -175,11 +175,8 @@ public sealed partial class ZoneWorld
         ReleaseSiegeClan(clanId);
         ForgetWars(clanId);
         ReleaseClanHalls(clanId);
-        foreach (var pair in _clan.Invites)
-        {
-            if (pair.Value.ClanId == clanId)
-                _clan.DropInvite(pair.Key);
-        }
+        foreach (var invite in _requests.ClanInvitesOf(clanId))
+            DropPendingRequest(invite);
 
         var line = ClanLines.Dispersed();
         foreach (var entity in online.OrderBy(e => e.ObjectId))
@@ -217,19 +214,12 @@ public sealed partial class ZoneWorld
             _accounts.UpdateClan(ToRecord(clan, clan.Members), []);
     }
 
-    void ClearExpiredClanInvites(long nowMs)
-    {
-        foreach (var pair in _clan.Invites)
-        {
-            if (ClanRules.InviteExpired(pair.Value.ExpiresUnixMs, nowMs))
-                _clan.DropInvite(pair.Key);
-        }
-    }
-
-    bool RequestBusy(int objectId)
-    {
-        return _clan.InInvite(objectId) || _party.InInvite(objectId);
-    }
+    /// <summary>
+    /// Runs the shared expiry tick before a clan command reads the board, so a command that lands between steps sees
+    /// the same state Mobius sees (<c>isRequestExpired</c>): the lapsed asks are gone and their askers already told.
+    /// Same single mechanism as the <c>request-expiry</c> stage, so no ask is expired twice.
+    /// </summary>
+    void ClearExpiredClanInvites(long nowMs) => TickPendingRequestExpiry(nowMs);
 
     bool IsInviteTarget(int inviterId, int targetId)
     {

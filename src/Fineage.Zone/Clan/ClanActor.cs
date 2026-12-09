@@ -36,16 +36,14 @@ internal sealed class ZoneClanMember
     public int PledgeType { get; set; }
 }
 
-internal readonly record struct PendingClanInvite(int InviterObjectId, int ClanId, long ExpiresUnixMs, int PledgeType = 0);
-
 /// <summary>A clan whose dissolution deadline passed: the world destroys it.</summary>
 internal readonly record struct ClanDissolutionDue(int ClanId);
 
 /// <summary>
-/// Clans as a social actor keyed by clan id: the clans, which character belongs to which, the join and create
-/// penalties of the characters seen, and pending invites. Commands read and change them as requests; the step,
-/// on the calendar, finds the clans whose dissolution deadline passed, in ascending id order. Clans are listed in
-/// ascending id order.
+/// Clans as a social actor keyed by clan id: the clans, which character belongs to which, and the join and create
+/// penalties of the characters seen. Commands read and change them as requests; the step, on the calendar, finds the
+/// clans whose dissolution deadline passed, in ascending id order. Clans are listed in ascending id order. Pending
+/// clan invites live on the world's shared request board (<c>ZoneWorldRequests</c>), not here.
 /// </summary>
 internal sealed class ClanActor : GlobalActor<ClanDissolutionDue>
 {
@@ -55,7 +53,6 @@ internal sealed class ClanActor : GlobalActor<ClanDissolutionDue>
     readonly Dictionary<int, int> _byCharacter = [];
     readonly Dictionary<int, long> _joinExpiry = [];
     readonly Dictionary<int, long> _createExpiry = [];
-    readonly SortedDictionary<int, PendingClanInvite> _invites = [];
     int _nextClanId = 1;
 
     public ClanActor()
@@ -177,47 +174,7 @@ internal sealed class ClanActor : GlobalActor<ClanDissolutionDue>
         _createExpiry[characterId] = unixMs;
     }
 
-    /// <summary>Pending invites by invitee, in ascending invitee order (a copy).</summary>
-    public List<KeyValuePair<int, PendingClanInvite>> Invites
-    {
-        get
-        {
-            RequireClanRead();
-            return [.. _invites];
-        }
-    }
-
-    public void Invite(int inviteeObjectId, PendingClanInvite invite)
-    {
-        RequireActorThread();
-        _invites[inviteeObjectId] = invite;
-    }
-
-    public bool TryGetInvite(int inviteeObjectId, out PendingClanInvite invite)
-    {
-        RequireClanRead();
-        return _invites.TryGetValue(inviteeObjectId, out invite);
-    }
-
-    public bool TakeInvite(int inviteeObjectId, out PendingClanInvite invite)
-    {
-        RequireActorThread();
-        return _invites.Remove(inviteeObjectId, out invite);
-    }
-
-    public void DropInvite(int inviteeObjectId)
-    {
-        RequireActorThread();
-        _invites.Remove(inviteeObjectId);
-    }
-
-    /// <summary>The player has a clan invite pending, received or sent.</summary>
-    public bool InInvite(int objectId)
-    {
-        RequireClanRead();
-        return _invites.ContainsKey(objectId) || _invites.Values.Any(i => i.InviterObjectId == objectId);
-    }
-
+    /// <summary>Every clan whose dissolution deadline passed, in ascending id order (Mobius <c>Clan</c> dissolve timer).</summary>
     protected override void OnStep(long nowUnixMs, List<ClanDissolutionDue> effects)
     {
         foreach (var clan in _clans.Values)

@@ -175,7 +175,7 @@ public sealed class TradeLifecycleTests
             seller, new TradeRequestMsg { TargetObjectId = buyerEntity.ObjectId }, default));
 
         // Mobius REQUEST_TIMEOUT = 15 s: the partner never answers, so the ask is dropped and the requestor is told.
-        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + (TradeProtocol.RequestTimeoutSeconds * 1000L));
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + RequestProtocol.TimeoutMs);
         kit.World.TickTradeAskExpiryForTests();
 
         var line = Assert.IsType<SystemMessageMsg>(
@@ -201,7 +201,7 @@ public sealed class TradeLifecycleTests
             seller, new TradeRequestMsg { TargetObjectId = buyerEntity.ObjectId }, default));
 
         // The answer arrives after REQUEST_TIMEOUT but before the expiry tick ran: Mobius refuses it anyway.
-        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + (TradeProtocol.RequestTimeoutSeconds * 1000L));
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + RequestProtocol.TimeoutMs);
         Assert.Null(await kit.World.TryTradeAnswerAsync(
             buyer, new TradeAnswerRequestMsg { RequestorObjectId = seller.ObjectId, Response = 1 }, default));
 

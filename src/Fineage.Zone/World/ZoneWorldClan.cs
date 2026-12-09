@@ -1,6 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Protocol;
 using Fineage.Zone.Clan;
+using Fineage.Zone.Requests;
 using Fineage.Zone.Simulation;
 
 namespace Fineage.Zone.World;
@@ -196,18 +197,14 @@ public sealed partial class ZoneWorld
 
     void ClanPlayerLeftWorld(int objectId, string name)
     {
-        if (_clan.TakeInvite(objectId, out var pending) &&
-            Online(pending.InviterObjectId) is { } inviter)
+        if (TryReceiveRequest<PendingClanInvite>(objectId, out var received) &&
+            Online(received.RequestorObjectId) is { } inviter)
         {
             FanLine([inviter.ObjectId], ClanLines.InviteDeclinedRequestor(name));
             FanJoinResult([inviter.ObjectId], 0);
         }
 
-        foreach (var pair in _clan.Invites)
-        {
-            if (pair.Value.InviterObjectId == objectId)
-                _clan.DropInvite(pair.Key);
-        }
+        DropPendingRequestsOf(objectId);
 
         if (ClanOf(objectId) is { } clan)
             FanMemberList(OnlineMembers(clan).Select(other => other.ObjectId).ToArray(), clan);

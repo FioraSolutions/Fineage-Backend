@@ -292,7 +292,7 @@ public sealed partial class ZoneWorld
             return "fishing";
         if (player.PrivateStoreType != PrivateStoreProtocol.TypeNone)
             return "private store";
-        if (_tradeByPlayer.ContainsKey(player.ObjectId) || _pendingTradeAsk.ContainsKey(player.ObjectId))
+        if (_tradeByPlayer.ContainsKey(player.ObjectId) || IsProcessingRequest(player.ObjectId, now))
             return "active requester";
         if (player.Dead || player.FakeDeath)
             return "alike dead";
