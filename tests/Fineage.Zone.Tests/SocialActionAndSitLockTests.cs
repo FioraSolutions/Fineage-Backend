@@ -103,7 +103,7 @@ public sealed class SocialActionAndSitLockTests
 
         long due = elf.SitTransitionDueMs;
         kit.AdvanceToTickCovering(due - ZoneSimulationSettings.StepMilliseconds);
-        await kit.World.RunCombatTickAsync(CancellationToken.None);
+        kit.World.StepSimulationRawForTests();
         Assert.True(elf.SittingInProgress);
 
         await kit.FinishSitTransitionAsync();
