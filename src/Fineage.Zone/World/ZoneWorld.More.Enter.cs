@@ -231,7 +231,6 @@ public sealed partial class ZoneWorld
             Session = session,
             Inventory = inventory,
             MaxHp = vitals.maxHp,
-            CurHp = vitals.hp,
             MaxMp = vitals.maxMp,
             CurMp = vitals.mp,
             MaxCp = vitals.maxCp,
@@ -247,7 +246,9 @@ public sealed partial class ZoneWorld
             PkKills = Math.Max(0, stored?.PkKills ?? 0),
             PvpKills = Math.Max(0, stored?.PvpKills ?? 0)
         };
-        EnterDeadBody(entity, vitals.hp);
+        // Mobius loads the row first and sets HP during login through setCurrentHp (Player.java:6666-6674), which is
+        // where CE45 is evaluated. The value is kept here and applied at insert, once the world's hook is attached.
+        entity.HpRestoreFromLoad = vitals.hp;
         LoadHenna(entity, stored);
         LoadClassState(entity, stored);
         SyncOlympiadNoblesse(entity);
@@ -275,17 +276,32 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius <c>EnterWorld</c>: <c>if (player.getCurrentHp() &lt; 0.5) player.setDead(true)</c>. A character that
-    /// logged out dead is restored at 0 HP and must come back as a corpse, not as a standing player: the dead flag
-    /// halts regen (<c>PlayerStatus.doRegeneration</c> skips it), refuses move/cast/item use, and is what the spawn
-    /// and <c>Die</c> frames carry so the client shows the death screen instead of a living body at full bars.
-    /// Maxima/effects loading above leaves the stored bar untouched, so the HP read here is the persisted one.
+    /// Mobius login restores the stored HP through <c>setCurrentHp</c> (<c>Player.java:6674</c>), and
+    /// <c>EnterWorld</c> then turns a sub-0.5 bar into a dead body. Both run here, after the world's HP hook exists,
+    /// so the restore and the death check travel the one setter path rather than a separate tutorial check.
+    /// The loaded value is cleared once applied: it is the login restore, not a running copy of the health bar, and a
+    /// replayed insert on the same body must not overwrite whatever the player has since done.
     /// </summary>
-    static void EnterDeadBody(ZoneEntity entity, int restoredHp)
+    void RestoreLoadedHp(ZoneEntity entity)
     {
-        if (restoredHp > 0)
+        int? loadedHp = entity.HpRestoreFromLoad;
+        if (loadedHp is not int hp)
+            return; // Already restored (or never loaded): nothing to replay.
+        entity.HpRestoreFromLoad = null;
+        entity.CurHp = hp;
+        EnsureLiveBodyAfterRestore(entity);
+    }
+
+    /// <summary>
+    /// Mobius <c>EnterWorld</c>: <c>if (player.getCurrentHp() &lt; 0.5) player.setDead(true)</c>. A character that
+    /// logged out dead comes back as a corpse, not a standing player: the dead flag halts regen
+    /// (<c>PlayerStatus.doRegeneration</c> skips it), refuses move/cast/item use, and is what the spawn and
+    /// <c>Die</c> frames carry so the client shows the death screen instead of a living body at full bars.
+    /// </summary>
+    static void EnsureLiveBodyAfterRestore(ZoneEntity entity)
+    {
+        if (entity.CurHp > 0)
             return;
-        entity.CurHp = 0;
         entity.Dead = true;
         entity.Running = false;
     }
@@ -406,6 +422,8 @@ public sealed partial class ZoneWorld
         // On the simulation thread (#1116): the clan actor's penalty maps are plain dictionaries the step owns. Written
         // from the parallel enter loads, a reconnect storm corrupted them and every later enter threw.
         RememberPenalties(session, loaded.Stored);
+        // One subscription per live player: the HP setter asks this for every assignment (Mobius setCurrentHp's CE45).
+        entity.HpChanged = OnPlayerHpChanged;
         _byId[entity.ObjectId] = entity;
         if (entity.Abnormals.Count > 0)
             _byId.Join(entity, ActiveSets.WithAbnormals);
@@ -426,6 +444,10 @@ public sealed partial class ZoneWorld
         entity.Inventory?.EstablishCursor();
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         session.InWorld = true;
+        // Mobius Player.java:6674 restores the stored HP through setCurrentHp during login, and EnterWorld then marks a
+        // sub-0.5 bar dead. Both run here — after the hook is attached and the body is placed — so a login at or under
+        // 30% reaches CE45 through the ordinary setter path, with no separate tutorial check.
+        RestoreLoadedHp(entity);
         NoteInWorldPlayer(entity);
         _chat.Entered(entity.ObjectId, entity.Name);
         session.X = entity.X;

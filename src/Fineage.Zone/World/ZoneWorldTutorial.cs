@@ -100,6 +100,32 @@ public sealed partial class ZoneWorld
             Z = z
         });
 
+    /// <summary>
+    /// Mobius <c>PlayerStatus.setCurrentHp</c>: after any HP change, at or under 30% of max HP the Q255 tutorial hears
+    /// <c>CE45</c> (<c>PlayerStatus.java:314-327</c>). Subscribed to <see cref="ZoneEntity.HpChanged"/> once per live
+    /// player, so damage, drain, lethal, regen and max-HP changes all pass through this one test.
+    /// </summary>
+    void OnPlayerHpChanged(ZoneEntity player)
+    {
+        // Reentrancy guard: a CE45 step may itself move HP, and the setter runs this handler synchronously. Mobius
+        // nests the same way (setCurrentHp → notifyEvent → any HP write → setCurrentHp), but a guard keeps one
+        // assignment from recursing through the script engine; the next real HP write re-checks anyway.
+        if (_inHpHook || player.Dead || player.MaxHp <= 0)
+            return;
+        try
+        {
+            _inHpHook = true;
+            if (player.CurHp <= player.MaxHp * 0.3)
+                NotifyTutorial(player, TutorialScript.LowHp);
+        }
+        finally
+        {
+            _inHpHook = false;
+        }
+    }
+
+    bool _inHpHook;
+
     /// <summary>Mobius <c>startQuestTimer</c> / <c>cancelQuestTimers</c> of one step, for this player.</summary>
     void ApplyQuestTimers(ZoneSession session, IReadOnlyList<QuestTimerChange> timers)
     {
@@ -113,8 +139,12 @@ public sealed partial class ZoneWorld
             switch (op)
             {
                 case CancelTimerOp cancel:
-                    // Mobius cancelQuestTimers(name) clears the name for every player; scoped to the acting player here,
-                    // since one newbie's tutorial must not reset another's.
+                    // DELIBERATE DIVERGENCE, decision pending. Mobius cancelQuestTimers(String name) (Quest.java:308-330)
+                    // clears that name for every player, since Quest._questTimers is keyed by name alone. Q255 cancels
+                    // "QT" on the Ex -2 → -3 step (Q00255_Tutorial.java:237), so under Mobius a second newbie whose QT is
+                    // armed has it cancelled by the first one's step and never receives the welcome page (stuck at
+                    // Ex -2). Keeping the cancel scoped to the acting player avoids that; the deviation is pinned by
+                    // Two_players_in_Q255_at_once_do_not_cancel_each_others_quest_timer and raised in the PR.
                     pending.RemoveAll(t => t.QuestId == questId && t.Name == cancel.Name);
                     break;
                 case StartTimerOp start:

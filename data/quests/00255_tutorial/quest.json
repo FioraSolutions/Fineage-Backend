@@ -2717,6 +2717,12 @@
           "op": "set",
           "key": "Ex",
           "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": 0,
+          "y": 0,
+          "z": 0
         }
       ],
       "html": ""
@@ -2953,6 +2959,12 @@
       "event": "QM5",
       "when": "started",
       "ops": [
+        {
+          "op": "add_radar",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
         {
           "op": "tutorial_ui",
           "kind": "show_html",
