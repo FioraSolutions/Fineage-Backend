@@ -147,9 +147,6 @@ public sealed partial class ZoneWorld
 
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
-        // Mobius NpcAction sends MoveToPawn(player, npc, 100) before the chat window so the NPC faces the talker.
-        npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
-
         // Mobius PetAction / SummonAction: talking to your OWN pet or servitor sends PetStatusShow (0xB0) and
         // nothing else — no first-talk quest HTML, no NPC dialog. Handing it to the quest engine made the
         // summon answer like a quest NPC.
@@ -158,6 +155,11 @@ public sealed partial class ZoneWorld
             SendSummonInfo(npc);
             return null;
         }
+
+        // Mobius NpcClick (interact click that opens the chat): MoveToPawn(player, npc, 100) before the chat window.
+        // Bypass links (eventName != null) go through Npc.onBypassFeedback, which sends no turn.
+        if (eventName == null)
+            FaceTalkersToEachOther(player, npc);
 
         if (eventName == null && npc.NpcId == _weddingSettings.ManagerNpcId && _weddingSettings.AllowWedding)
             return WeddingNpcTalk(session, player, npc);

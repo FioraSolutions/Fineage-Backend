@@ -335,6 +335,42 @@ public sealed class NpcHtmlTests
     }
 
     /// <summary>A world whose only NPC is the sample merchant, standing where the bench puts a human.</summary>
+    /// <summary>
+    /// Mobius NpcClick (interact click that opens the chat): <c>player.sendPacket(new MoveToPawn(player, npc, 100))</c>
+    /// turns the talker toward the NPC, and in retail the NPC turns toward the talker. The server owns both headings
+    /// and broadcasts them as StopRotation (PositionCorrection with heading) to the talker and the watchers.
+    /// </summary>
+    [Fact]
+    public async Task Talk_turns_the_player_and_the_npc_toward_each_other()
+    {
+        var catalog = SampleCatalog();
+        // Merchant 80 units east of the human start, so the two headings are opposite and neither is the spawn 0.
+        var bench = new WorldBench(
+            spawns: MerchantAt(Spawns.HumanStartX + 80, Spawns.HumanStartY, Spawns.HumanStartZ),
+            html: catalog,
+            bypasses: BypassRegistry.CreateDefault(catalog));
+        BenchPlayer actor = await bench.EnterAsync("talker", "Talker");
+        Assert.True(bench.World.TryGetEntityForTest(MerchantObjectId, out var npc));
+        actor.Player.Heading = 40_000;
+        npc!.Heading = 40_000;
+        bench.Rec.Calls.Clear();
+
+        Assert.Null(await actor.Talk(MerchantObjectId));
+
+        int playerToNpc = ZoneCombat.HeadingFrom(actor.Player.X, actor.Player.Y, npc.X, npc.Y);
+        int npcToPlayer = ZoneCombat.HeadingFrom(npc.X, npc.Y, actor.Player.X, actor.Player.Y);
+        Assert.Equal(playerToNpc, actor.Player.Heading);
+        Assert.Equal(npcToPlayer, npc.Heading);
+
+        var turns = Bench(bench, "FanoutPositionCorrection");
+        var playerTurn = Assert.Single(turns, c => (int)c[1]! == actor.Player.ObjectId);
+        Assert.Equal(playerToNpc, (int)playerTurn[5]!);
+        Assert.Contains(actor.Player.ObjectId, (IReadOnlyList<int>)playerTurn[0]!);
+        var npcTurn = Assert.Single(turns, c => (int)c[1]! == MerchantObjectId);
+        Assert.Equal(npcToPlayer, (int)npcTurn[5]!);
+        Assert.Contains(actor.Player.ObjectId, (IReadOnlyList<int>)npcTurn[0]!);
+    }
+
     static WorldBench Open()
     {
         var catalog = SampleCatalog();
