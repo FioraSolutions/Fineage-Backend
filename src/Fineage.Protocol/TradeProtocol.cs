@@ -8,12 +8,6 @@ public static class TradeProtocol
 
     public const int MaxOfferRows = 8;
 
-    /// <summary>
-    /// Mobius <c>Player.REQUEST_TIMEOUT</c> (15 s, <c>onTransactionRequest</c>): a trade ask the partner never
-    /// answers expires, so the requestor is not blocked forever and the asker is told.
-    /// </summary>
-    public const int RequestTimeoutSeconds = 15;
-
     public const string Busy = "trade_busy";
     public const string Invite = "trade_invite";
     public const string Session = "trade";

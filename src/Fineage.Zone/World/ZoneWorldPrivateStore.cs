@@ -103,7 +103,7 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         if (ClanRules.IsInCombat(player.CombatUntilUnixMs, now) || IsCasting(player, now))
             return PrivateStoreProtocol.Combat;
-        if (_tradeByPlayer.ContainsKey(player.ObjectId) || _pendingTradeAsk.ContainsKey(player.ObjectId))
+        if (_tradeByPlayer.ContainsKey(player.ObjectId) || IsProcessingRequest(player.ObjectId, now))
             return PrivateStoreProtocol.Busy;
         if (player.MoveActive)
             return PrivateStoreProtocol.Busy;

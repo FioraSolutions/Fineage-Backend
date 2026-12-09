@@ -144,7 +144,6 @@ public sealed class SocialActorTests
         clan.Link(1, 7);
         clan.Link(2, 7);
         clan.SetJoinExpiry(2, 1_234);
-        clan.Invite(3, new PendingClanInvite(1, 7, 9_999));
         List<int> seen = [];
         var observer = new FailureLog();
         var partition = new GridRegionPartition(1000);
@@ -157,14 +156,12 @@ public sealed class SocialActorTests
             },
             (_, _) =>
             {
-                // Each body reads its own seven values on a worker thread and leaves them in one piece, so the
+                // Each body reads its own five values on a worker thread and leaves them in one piece, so the
                 // recorded list keeps each body's reads contiguous whichever order the executor runs the regions in.
                 List<int> reads = [clan.ClanIdOf(1), clan.ClanIdOf(2), clan.Contains(7) ? 1 : 0];
                 if (clan.TryGet(7, out var roster))
                     reads.Add(roster.Members.Count);
                 reads.Add(clan.TryGetJoinExpiry(2, out long expiry) ? (int)expiry : 0);
-                reads.Add(clan.TryGetInvite(3, out _) ? 1 : 0);
-                reads.Add(clan.InInvite(3) ? 1 : 0);
                 lock (seen)
                     seen.AddRange(reads);
             },
@@ -173,7 +170,7 @@ public sealed class SocialActorTests
         scheduler.Step(100);
 
         Assert.Empty(observer.Failures);
-        Assert.Equal([7, 7, 1, 0, 1_234, 1, 1, 7, 7, 1, 0, 1_234, 1, 1], seen);
+        Assert.Equal([7, 7, 1, 0, 1_234, 7, 7, 1, 0, 1_234], seen);
     }
 
     [Fact]

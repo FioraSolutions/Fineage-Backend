@@ -50,7 +50,7 @@ public sealed partial class ZoneWorld
             return PrivateStoreProtocol.Closed;
         if (!StoreInRange(buyer, store))
             return PrivateStoreProtocol.Range;
-        if (store.Session != null && (_tradeByPlayer.ContainsKey(store.ObjectId) || _pendingTradeAsk.ContainsKey(store.ObjectId)))
+        if (store.Session != null && (_tradeByPlayer.ContainsKey(store.ObjectId) || IsProcessingRequest(store.ObjectId, NowUnixMs())))
             return PrivateStoreProtocol.Busy;
 
         var wants = request.Items ?? [];

@@ -1,6 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Protocol;
 using Fineage.Zone.Clan;
+using Fineage.Zone.Requests;
 
 namespace Fineage.Zone.World;
 
@@ -11,12 +12,12 @@ public sealed partial class ZoneWorld
         if (!IsLive(session))
             return "world";
 
-        ClearExpiredClanInvites(nowMs);
         var clan = ClanOf(session.ObjectId);
         bool self = invite.TargetObjectId == session.ObjectId;
         bool visible = !self && IsInviteTarget(session.ObjectId, invite.TargetObjectId);
         string? block = JoinBlock(clan, session.ObjectId, invite.PledgeType, invite.TargetObjectId, self, visible,
-            targetBusy: visible && RequestBusy(invite.TargetObjectId), selfBusy: RequestBusy(session.ObjectId), nowMs);
+            targetBusy: visible && IsProcessingRequest(invite.TargetObjectId, nowMs),
+            selfBusy: IsProcessingRequest(session.ObjectId, nowMs), nowMs);
         if (block != null)
         {
             if (block == ClanProtocol.Academy && _byId.TryGetValue(invite.TargetObjectId, out var refused))
@@ -26,13 +27,18 @@ public sealed partial class ZoneWorld
             }
             else if (block == ClanProtocol.Full && invite.PledgeType != ClanProtocol.MainPledge)
                 SelfLine(session, 233, "The Academy/Royal Guard/Order of Knights is full and cannot accept new members at this time.");
+            else if (block == ClanProtocol.Busy && _byId.TryGetValue(invite.TargetObjectId, out var busy))
+                // Mobius RequestPartner.setRequest (RequestPartner.java:101-107): the busy target is named with 153.
+                SelfLine(session, SysMsgTargetBusy, $"{busy.Name} is busy. Please try again later.", busy.Name);
             return block;
         }
 
-        _clan.Invite(invite.TargetObjectId, new PendingClanInvite(
+        AddPendingRequest(new PendingClanInvite(
             session.ObjectId,
+            invite.TargetObjectId,
+            _byId[invite.TargetObjectId].Name,
+            RequestDeadline(nowMs),
             clan!.Id,
-            ClanRules.InviteDeadline(nowMs),
             invite.PledgeType));
         var target = _byId[invite.TargetObjectId].Session!;
         // Mobius AskJoinPledge names the sub-unit for a sub-unit invite.
@@ -55,13 +61,11 @@ public sealed partial class ZoneWorld
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var entity))
             return "world";
 
-        ClearExpiredClanInvites(nowMs);
-        if (!_clan.TryGetInvite(session.ObjectId, out var pending) ||
-            pending.InviterObjectId != answer.RequestorObjectId)
+        if (!TryTakeRequestFrom(session.ObjectId, answer.RequestorObjectId, out PendingClanInvite? pending) ||
+            pending.Expired(nowMs))
             return ClanProtocol.Invite;
 
-        _clan.DropInvite(session.ObjectId);
-        bool requestorOnline = _byId.TryGetValue(pending.InviterObjectId, out var requestorEntity) &&
+        bool requestorOnline = _byId.TryGetValue(pending.RequestorObjectId, out var requestorEntity) &&
                                requestorEntity.Session != null &&
                                IsLive(requestorEntity.Session);
 
@@ -78,10 +82,10 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        if (!requestorOnline || !_clan.TryGet(pending.ClanId, out var clan) || ClanOf(pending.InviterObjectId) != clan)
+        if (!requestorOnline || !_clan.TryGet(pending.ClanId, out var clan) || ClanOf(pending.RequestorObjectId) != clan)
             return ClanProtocol.Invite;
 
-        string? block = JoinBlock(clan, pending.InviterObjectId, pending.PledgeType, session.ObjectId, self: false, visible: true,
+        string? block = JoinBlock(clan, pending.RequestorObjectId, pending.PledgeType, session.ObjectId, self: false, visible: true,
             targetBusy: false, selfBusy: false, nowMs);
         if (block != null)
             return block;

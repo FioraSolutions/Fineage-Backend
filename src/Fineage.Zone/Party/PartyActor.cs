@@ -14,8 +14,6 @@ internal sealed class ZoneParty
     public List<int> MemberIds { get; } = [];
 }
 
-internal readonly record struct PendingPartyInvite(int InviterObjectId, int ItemDistribution);
-
 /// <summary>What the party actor reads of a member when it steps; the world answers from the member's entity.</summary>
 internal interface IPartyMembers
 {
@@ -56,7 +54,6 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
     readonly IPartyMembers _members;
     readonly SortedDictionary<int, ZoneParty> _parties = [];
     readonly Dictionary<int, int> _byPlayer = [];
-    readonly Dictionary<int, PendingPartyInvite> _invites = [];
     readonly SortedSet<int> _changed = [];
     readonly Dictionary<int, (long At, PartyMemberUpdateMsg Msg)> _barsSent = [];
     readonly Dictionary<int, (int X, int Y, int Z)> _positionSent = [];
@@ -155,49 +152,6 @@ internal sealed class PartyActor : GlobalActor<PartyFrame>
     {
         RequireActorThread();
         _byPlayer.Remove(objectId);
-    }
-
-    public bool TryGetInvite(int inviteeObjectId, out PendingPartyInvite invite)
-    {
-        RequireActorThread();
-        return _invites.TryGetValue(inviteeObjectId, out invite);
-    }
-
-    public bool IsInvited(int inviteeObjectId)
-    {
-        RequireActorThread();
-        return _invites.ContainsKey(inviteeObjectId);
-    }
-
-    public void Invite(int inviteeObjectId, PendingPartyInvite invite)
-    {
-        RequireActorThread();
-        _invites[inviteeObjectId] = invite;
-    }
-
-    public void DropInvite(int inviteeObjectId)
-    {
-        RequireActorThread();
-        _invites.Remove(inviteeObjectId);
-    }
-
-    /// <summary>The player has a party invite pending, received or sent.</summary>
-    public bool InInvite(int objectId)
-    {
-        RequireActorThread();
-        return _invites.ContainsKey(objectId) || _invites.Values.Any(i => i.InviterObjectId == objectId);
-    }
-
-    /// <summary>Drops the invites the player received and sent.</summary>
-    public void DropInvitesOf(int objectId)
-    {
-        RequireActorThread();
-        _invites.Remove(objectId);
-        foreach (var (inviteeId, pending) in _invites.ToList())
-        {
-            if (pending.InviterObjectId == objectId)
-                _invites.Remove(inviteeId);
-        }
     }
 
     /// <summary>The member's vitals changed; its bars go out at the next step once its window passed.</summary>

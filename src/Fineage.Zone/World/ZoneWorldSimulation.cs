@@ -348,7 +348,7 @@ public sealed partial class ZoneWorld
         ticks.AddWorldStage("pending-casts", tick => TickPendingCasts(tick.NowUnixMs));
         ticks.AddWorldStage("queued-moves", tick => TickQueuedMoves(tick.NowUnixMs));
         ticks.AddWorldStage("trade-range", _ => TickTradeRange());
-        ticks.AddWorldStage("trade-ask-expiry", tick => TickTradeAskExpiry(tick.NowUnixMs));
+        ticks.AddWorldStage("request-expiry", tick => TickPendingRequestExpiry(tick.NowUnixMs));
         ticks.AddWorldStage(PartyActor.StageName, TickParty);
         ticks.AddWorldStage("pending-pickups", tick => TickPendingPickups(tick.NowUnixMs));
         ticks.AddWorldStage("pending-talks", tick => TickPendingTalks(tick.NowUnixMs));

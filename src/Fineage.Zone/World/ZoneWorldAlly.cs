@@ -1,6 +1,7 @@
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Clan;
+using Fineage.Zone.Requests;
 
 namespace Fineage.Zone.World;
 
@@ -16,9 +17,6 @@ public sealed partial class ZoneWorld
     const long DayMs = 24L * 3600 * 1000;
     const int MinAllyNameLength = 2;
     const int MaxAllyNameLength = 16;
-
-    readonly record struct PendingAllyInvite(int InviterObjectId, int AllyId, long ExpiresUnixMs);
-    readonly Dictionary<int, PendingAllyInvite> _pendingAllyInvites = [];
 
     /// <summary>Test hook: the alliance of a clan (id, name, crest, penalty type).</summary>
     internal (int AllyId, string? Name, int CrestId, int PenaltyType) AllyOfForTest(int clanId)
@@ -150,12 +148,17 @@ public sealed partial class ZoneWorld
         string? block = AllyJoinBlock(session, clan, targetObjectId, now, out var targetClan);
         if (block != null)
             return block;
-        if (_pendingAllyInvites.TryGetValue(targetObjectId, out var pending) && pending.ExpiresUnixMs > now)
-        {
-            SelfLine(session, 153, $"{_byId[targetObjectId].Name} is busy. Please try again later.", _byId[targetObjectId].Name);
+        // Mobius RequestPartner.setRequest (RequestJoinAlly.java:72): 164 for an asker that still waits, 153 for a busy target.
+        if (RefuseWhileWaiting(session, now))
             return ClanProtocol.Busy;
-        }
-        _pendingAllyInvites[targetObjectId] = new PendingAllyInvite(session.ObjectId, clan.D.AllyId, ClanRules.InviteDeadline(now));
+        if (RefuseBusyTarget(session, _byId[targetObjectId], now))
+            return ClanProtocol.Busy;
+        AddPendingRequest(new PendingAllyInvite(
+            session.ObjectId,
+            targetObjectId,
+            _byId[targetObjectId].Name,
+            RequestDeadline(now),
+            clan.D.AllyId));
         string ally = clan.D.AllyName ?? "";
         ClanLine([targetObjectId], 527, $"{ally} leader, {session.Name}, has requested an alliance.", ally, session.Name);
         NetBridge?.FanoutAllyAskJoin([targetObjectId], new AllyAskJoinNetMsg
@@ -240,9 +243,9 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius <c>RequestAnswerJoinAlly</c>: conditions are re-checked on accept.</summary>
     string? AnswerAlly(ZoneSession session, ZoneClan? clan, bool accept, long now)
     {
-        if (!_pendingAllyInvites.Remove(session.ObjectId, out var pending) || pending.ExpiresUnixMs <= now)
+        if (!TryTakeRequest<PendingAllyInvite>(session.ObjectId, out var pending) || pending.Expired(now))
             return ClanProtocol.Invite;
-        var requestor = Online(pending.InviterObjectId);
+        var requestor = Online(pending.RequestorObjectId);
         if (requestor == null || !_clan.TryGet(pending.AllyId, out var leaderClan) || ClanOf(requestor.ObjectId) != leaderClan)
             return ClanProtocol.Invite;
         if (!accept)
@@ -382,8 +385,8 @@ public sealed partial class ZoneWorld
         SetAllyPenalty(clan, now + PledgeProtocol.AllyCreateDaysWhenDissolved * DayMs, PledgeProtocol.AllyPenaltyDissolveAlly);
         SaveClan(clan);
         DropCrest(crestId);
-        foreach (var pair in _pendingAllyInvites.Where(p => p.Value.AllyId == clan.Id).ToList())
-            _pendingAllyInvites.Remove(pair.Key);
+        foreach (var invite in _requests.AllyInvitesOf(clan.Id))
+            DropPendingRequest(invite);
         BroadcastAlly(members);
         return null;
     }

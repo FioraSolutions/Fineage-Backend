@@ -104,13 +104,11 @@ public class ClanRulesTests
     }
 
     [Fact]
-    public void Invite_times_out_after_15_seconds()
+    public void One_ask_timeout_covers_every_request()
     {
-        long deadline = ClanRules.InviteDeadline(Now);
-        Assert.Equal(15, ClanProtocol.InviteTimeoutSeconds);
-        Assert.Equal(Now + 15_000, deadline);
-        Assert.False(ClanRules.InviteExpired(deadline, deadline - 1));
-        Assert.True(ClanRules.InviteExpired(deadline, deadline));
+        // Mobius Player.REQUEST_TIMEOUT: trade, party, clan and duel asks all wait the same 15 s.
+        Assert.Equal(15, RequestProtocol.TimeoutSeconds);
+        Assert.Equal(15_000L, RequestProtocol.TimeoutMs);
     }
 
     [Fact]
