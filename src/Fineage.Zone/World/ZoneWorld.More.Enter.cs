@@ -288,7 +288,7 @@ public sealed partial class ZoneWorld
         if (loadedHp is not int hp)
             return; // Already restored (or never loaded): nothing to replay.
         entity.HpRestoreFromLoad = null;
-        entity.CurHp = hp;
+        entity.CurHp = hp; // hp-write: login restore from the stored row, Mobius Player.java:6674
         EnsureLiveBodyAfterRestore(entity);
     }
 
