@@ -234,7 +234,9 @@ public sealed class QuestMachineTests
         Assert.Equal(QuestNotice.Adena, paid.Lines[0].Notice);
         Assert.Equal(QuestNotice.ItemEarned, paid.Lines[1].Notice);
         Assert.Equal(QuestNotice.ExpSp, paid.Lines[2].Notice);
-        Assert.Contains(QuestSounds.ItemGet, paid.Sounds);
+        // Mobius AbstractScript.giveItems (AbstractScript.java:2301-2343) sends the item-get SystemMessage and plays
+        // nothing; only giveItemRandomly (:2443) takes a playSound flag. give_item must not queue a sound.
+        Assert.DoesNotContain(QuestSounds.ItemGet, paid.Sounds);
     }
 
     [Fact]
