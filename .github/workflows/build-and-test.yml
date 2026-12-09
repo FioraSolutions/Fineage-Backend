@@ -4,9 +4,6 @@ on:
   pull_request:
     branches: [main, dev]
     types: [opened, synchronize, reopened, ready_for_review, labeled]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
   push:
     branches: [main, dev]
   schedule:

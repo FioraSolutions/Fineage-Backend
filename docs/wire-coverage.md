@@ -31,9 +31,9 @@ match a recount of the tables (enforced by `tools/check_retail_opcode_map.py`).
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | C2S | 158 | 110 | 33 | 12 | 3 | 97 | 28 | 30 | 3 |
 | C2S extended (0xD0) | 46 | 34 | 5 | 7 | 0 | 15 | 23 | 8 | 0 |
-| S2C | 270 | 186 | 54 | 23 | 7 | 217 | 7 | 39 | 7 |
+| S2C | 270 | 186 | 54 | 23 | 7 | 218 | 6 | 39 | 7 |
 
-**In-scope gaps:** server not fully implemented (partial+no) **134**, of which server absent (**no**) **42**. Client does not apply the mapped opcode (contract-only+no, excluding n/a) **135**, of which client absent (**no**) **77**.
+**In-scope gaps:** server not fully implemented (partial+no) **134**, of which server absent (**no**) **42**. Client does not apply the mapped opcode (contract-only+no, excluding n/a) **134**, of which client absent (**no**) **77**.
 
 Geodata LOS and pathfinding are server-side region files (`scripts/fetch-geodata.sh`). They have no retail packet of their own.
 
@@ -470,7 +470,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0xfe/0x17 | EX_ENCHANT_SKILL_LIST | ExEnchantSkillList | yes | yes | EnchantSkillList |  |
 | 0xfe/0x18 | EX_ENCHANT_SKILL_INFO | ExEnchantSkillInfo | yes | yes | EnchantSkillInfo |  |
 | 0xfe/0x19 | EX_QUEST_INFO | ExShowQuestInfo | yes | yes | QuestList |  |
-| 0xfe/0x1a | EX_SHOW_QUEST_MARK | ExShowQuestMark | yes | contract | ShowQuestMark | client QuestTreeWnd event 730 (current-quest select) pending |
+| 0xfe/0x1a | EX_SHOW_QUEST_MARK | ExShowQuestMark | yes | yes | ShowQuestMark | client selects the current quest; QuestBtnWnd 1520 vs QuestTreeWnd 730 UI target not pinned |
 | 0xfe/0x1b | EX_SEND_MANOR_LIST | ExSendManorList | yes | yes | ManorInfo |  |
 | 0xfe/0x1c | EX_SHOW_SEED_INFO | ExShowSeedInfo | yes | yes | ManorInfo |  |
 | 0xfe/0x1d | EX_SHOW_CROP_INFO | ExShowCropInfo | yes | yes | ManorInfo |  |
