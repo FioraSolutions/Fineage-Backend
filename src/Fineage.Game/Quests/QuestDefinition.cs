@@ -96,8 +96,38 @@ public sealed record ExchangeAllOp(int ItemId, int RewardItemId, int Per, int Bo
 
 public sealed record SoundOp(string Name) : QuestOp;
 
-/// <summary>Mobius <c>TutorialShowHtml</c> / question mark / client event hooks.</summary>
-public sealed record TutorialUiOp(TutorialUiWireKind Kind, string Html, int EventId, bool On) : QuestOp;
+/// <summary>
+/// Mobius Q255 <c>QuestState</c> tutorial calls, one server packet each: <c>showTutorialHTML</c> (TutorialShowHtml with the
+/// page body read from the quest folder), <c>closeTutorialHtml</c> (TutorialCloseHtml), <c>showQuestionMark(id)</c>
+/// (TutorialShowQuestionMark) and <c>onTutorialClientEvent(id)</c> (TutorialEnableClientEvent; 0 disables every detector).
+/// <paramref name="Id"/> is the question-mark id or the client-event id; <paramref name="HtmlKey"/> is the catalog key of the page.
+/// </summary>
+public sealed record TutorialUiOp(TutorialUiWireKind Kind, string Html, string? HtmlKey, int Id) : QuestOp;
+
+/// <summary>Mobius <c>QuestState.playTutorialVoice(voice)</c>: <c>PlaySound(2, voice, 0, 0, x, y, z)</c> to the player only.</summary>
+public sealed record VoiceOp(string Name) : QuestOp;
+
+/// <summary>Mobius <c>Quest.addRadar(player, x, y, z)</c> → <c>Radar.addMarker</c> (RadarControl clear + add).</summary>
+public sealed record RadarOp(int X, int Y, int Z) : QuestOp;
+
+/// <summary>
+/// Mobius <c>startQuestTimer(name, ms, npc, player)</c>: the quest's own event <paramref name="Name"/> fires for this player
+/// after <paramref name="DelayMs"/>. A timer with the same name that is already pending for the player is kept (Mobius
+/// <c>getQuestTimer(name, npc, player) != null</c> → no new timer).
+/// </summary>
+public sealed record StartTimerOp(string Name, int DelayMs) : QuestOp;
+
+/// <summary>Mobius <c>cancelQuestTimers(name)</c> for the acting player.</summary>
+public sealed record CancelTimerOp(string Name) : QuestOp;
+
+/// <summary>
+/// Mobius <c>player.getQuestState(Other).set(key, value)</c>: write a var into another quest's row (Q999 drives Q255
+/// <c>Ex</c> / <c>ucMemo</c>). The row must exist and not be completed; the step gates on it with <c>requiresQuest</c>.
+/// </summary>
+public sealed record SetOtherVarOp(int QuestId, string Key, string Value) : QuestOp;
+
+/// <summary>Mobius <c>npc.asMonster().dropItem(player, itemId, count)</c> on kill: the item lands on the ground at the NPC.</summary>
+public sealed record NpcDropOp(int ItemId, int Count) : QuestOp;
 
 public enum TutorialUiWireKind : byte
 {
@@ -276,7 +306,14 @@ public sealed record QuestDialog(
     /// Catalog key for a file-backed page (<c>html/quests/&lt;folder&gt;/&lt;file&gt;</c>).
     /// Null when the HTML is inline in the quest JSON. The zone serves the player's locale.
     /// </summary>
-    string? HtmlKey = null);
+    string? HtmlKey = null)
+{
+    /// <summary>Mobius <c>otherState.getInt(key) &gt;= n</c> on the <see cref="RequiresQuest"/> row (missing var reads 0).</summary>
+    public IReadOnlyDictionary<string, int>? RequiresVarAtLeast { get; init; }
+
+    /// <summary>Mobius <c>otherState.getInt(key) &lt; n</c> on the <see cref="RequiresQuest"/> row (missing var reads 0).</summary>
+    public IReadOnlyDictionary<string, int>? RequiresVarBelow { get; init; }
+}
 
 /// <summary>
 /// Who is talking. Mobius quest scripts branch on <c>player.getRace()</c> / <c>getLevel()</c>
@@ -330,11 +367,14 @@ public sealed record QuestDefinition(
     bool Abortable,
     IReadOnlyList<int> QuestItems,
     IReadOnlyList<QuestDialog> Dialogs,
-    IReadOnlyDictionary<int, IReadOnlyList<QuestOp>> CondClientFx = null!,
     IReadOnlyList<QuestJournalReward> JournalRewards = null!)
 {
-    public IReadOnlyDictionary<int, IReadOnlyList<QuestOp>> CondClientFx { get; init; } =
-        CondClientFx ?? new Dictionary<int, IReadOnlyList<QuestOp>>();
+    /// <summary>
+    /// A script state, not a journal quest: Mobius <c>Quest(-1, …)</c> (Q255 Tutorial) or a <c>Script</c> with its own
+    /// <c>QuestState</c> (Q999 T0Tutorial, NewbieHelper). Never in QuestList / the OneTimeQuest bitmap / ExShowQuestMark,
+    /// never counted against the active-quest cap, and starting or finishing it is silent (Mobius <c>setState</c>).
+    /// </summary>
+    public bool Hidden { get; init; }
 
     public IReadOnlyList<QuestJournalReward> JournalRewards { get; init; } =
         JournalRewards ?? Array.Empty<QuestJournalReward>();

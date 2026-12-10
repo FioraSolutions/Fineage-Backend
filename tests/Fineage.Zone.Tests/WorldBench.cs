@@ -145,7 +145,8 @@ internal sealed class WorldBench
         int x = 46045,
         int y = 41251,
         int z = -3440,
-        bool clearRecorder = true)
+        bool clearRecorder = true,
+        IReadOnlyList<Fineage.Game.Quests.QuestSaveRow>? quests = null)
     {
         _n++;
         string acct = account ?? "bench" + _n;
@@ -181,6 +182,9 @@ internal sealed class WorldBench
             Assert.Equal(CreateCharacterStatus.Ok, status);
             characterId = created!.Id;
         }
+
+        if (quests != null)
+            Assert.True(Store.TryReplaceQuests(acct, characterId, quests));
 
         var play = login.Select(acct, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);

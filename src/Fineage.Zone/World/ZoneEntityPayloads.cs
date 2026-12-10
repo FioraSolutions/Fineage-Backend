@@ -188,6 +188,10 @@ sealed class ZoneEntityVitalsPayload
     public long ExpBeforeDeath { get; set; }
     public int Sp { get; set; }
     public bool Sitting { get; set; }
+    /// <summary>Mobius <c>_sittingInProgress</c>: unix ms the sit/stand animation lock ends, 0 when idle.</summary>
+    public long SitTransitionDueMs { get; set; }
+    /// <summary>The running transition is a stand (logical sitting clears when it completes).</summary>
+    public bool SitTransitionStanding { get; set; }
     /// <summary>Mobius <c>_isFakeDeath</c>: the pawn plays dead without being flagged dead.</summary>
     public bool FakeDeath { get; set; }
     public bool Dead { get; set; }

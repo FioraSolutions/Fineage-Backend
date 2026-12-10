@@ -245,6 +245,8 @@ public sealed partial class ZoneWorld
         entity.DropNetWatcherAudience();
         DropWatcherIndex(session.ObjectId);
         _aoi.Leave(session.ObjectId);
+        // Drop the HP hook with the entity: a later write on the detached body must not reach the tutorial engine.
+        entity.HpChanged = null;
         _byId.Remove(session.ObjectId);
         ForgetInWorldPlayer(session.ObjectId);
         foreach (int id in seen)
@@ -263,6 +265,10 @@ public sealed partial class ZoneWorld
         PrivateStorePlayerLeftWorld(session.ObjectId);
         FriendPlayerLeftWorld(session.ObjectId);
         ClanPlayerLeftWorld(session.ObjectId, session.Name);
+        // The one cleanup of the request board, after every kind's own leave handler had its chance to read the asks
+        // (the clan one tells the inviter): Mobius Player.deleteMe clears the active requester; the zone also drops the
+        // asks the leaver sent, so no target stays blocked by a dead ask.
+        DropPendingRequestsOf(session.ObjectId);
 
         detached = entity;
         if (capturePersist)

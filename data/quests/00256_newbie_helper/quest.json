@@ -1,0 +1,485 @@
+{
+  "id": 256,
+  "name": "Newbie Helper",
+  "hidden": true,
+  "repeatable": false,
+  "abortable": false,
+  "questItems": [],
+  "dialogs": [
+    {
+      "npcId": 30598,
+      "hook": "first_talk",
+      "when": "absent",
+      "classes": [
+        10,
+        25,
+        38
+      ],
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30598,
+      "hook": "first_talk",
+      "when": "absent",
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30599,
+      "hook": "first_talk",
+      "when": "absent",
+      "classes": [
+        10,
+        25,
+        38
+      ],
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30599,
+      "hook": "first_talk",
+      "when": "absent",
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30600,
+      "hook": "first_talk",
+      "when": "absent",
+      "classes": [
+        10,
+        25,
+        38
+      ],
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30600,
+      "hook": "first_talk",
+      "when": "absent",
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30601,
+      "hook": "first_talk",
+      "when": "absent",
+      "classes": [
+        10,
+        25,
+        38
+      ],
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30601,
+      "hook": "first_talk",
+      "when": "absent",
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30602,
+      "hook": "first_talk",
+      "when": "absent",
+      "classes": [
+        10,
+        25,
+        38
+      ],
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    },
+    {
+      "npcId": 30602,
+      "hook": "first_talk",
+      "when": "absent",
+      "maxLevel": 17,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "requiresVarBelow": {
+        "Ex": 5
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "give_item",
+          "itemId": 8542,
+          "count": 12
+        },
+        {
+          "op": "give_item",
+          "itemId": 8594,
+          "count": 2
+        },
+        {
+          "op": "start"
+        },
+        {
+          "op": "complete"
+        }
+      ]
+    }
+  ]
+}

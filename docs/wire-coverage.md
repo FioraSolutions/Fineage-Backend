@@ -29,7 +29,7 @@ match a recount of the tables (enforced by `tools/check_retail_opcode_map.py`).
 
 | Direction | Packets | Server handler | partial | no | n/a | Client handler | contract-only | client no | client n/a |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| C2S | 158 | 110 | 33 | 12 | 3 | 97 | 28 | 30 | 3 |
+| C2S | 158 | 114 | 29 | 12 | 3 | 93 | 28 | 34 | 3 |
 | C2S extended (0xD0) | 46 | 34 | 5 | 7 | 0 | 15 | 23 | 8 | 0 |
 | S2C | 270 | 186 | 54 | 23 | 7 | 218 | 6 | 39 | 7 |
 
@@ -137,10 +137,10 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0x76 | RequestPrivateStoreQuitSell | yes | yes | PrivateStoreQuit |  |
 | 0x77 | SetPrivateStoreMsgSell | partial | contract | SetPrivateStoreSell | message is part of the sell list, no separate packet |
 | 0x79 | RequestPrivateStoreBuy | yes | contract | PrivateStoreBuy |  |
-| 0x7b | RequestTutorialLinkHtml | partial | yes | TutorialUi | TutorialUi covers show/question; link html is bypass |
-| 0x7c | RequestTutorialPassCmdToServer | partial | yes | TutorialUi |  |
-| 0x7d | RequestTutorialQuestionMark | partial | yes | TutorialUi |  |
-| 0x7e | RequestTutorialClientEvent | partial | yes | TutorialUi |  |
+| 0x7b | RequestTutorialLinkHtml | yes | no | RequestTutorialLinkHtml | client sender pending (#1203 client contract) |
+| 0x7c | RequestTutorialPassCmdToServer | yes | no | RequestTutorialPassCmdToServer | client sender pending (#1203 client contract) |
+| 0x7d | RequestTutorialQuestionMark | yes | no | RequestTutorialQuestionMark | client sender pending (#1203 client contract) |
+| 0x7e | RequestTutorialClientEvent | yes | no | RequestTutorialClientEvent | client sender pending (#1203 client contract) |
 | 0x7f | RequestPetition | yes | yes | RequestPetition | petition queue #930 |
 | 0x80 | RequestPetitionCancel | yes | yes | RequestPetitionCancel | petition queue #930 |
 | 0x81 | RequestGmList | partial | no |  | GmListTowns is an admin bypass, not the petition GM list |
@@ -470,7 +470,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0xfe/0x17 | EX_ENCHANT_SKILL_LIST | ExEnchantSkillList | yes | yes | EnchantSkillList |  |
 | 0xfe/0x18 | EX_ENCHANT_SKILL_INFO | ExEnchantSkillInfo | yes | yes | EnchantSkillInfo |  |
 | 0xfe/0x19 | EX_QUEST_INFO | ExShowQuestInfo | yes | yes | QuestList |  |
-| 0xfe/0x1a | EX_SHOW_QUEST_MARK | ExShowQuestMark | yes | yes | QuestNpcMarks |  |
+| 0xfe/0x1a | EX_SHOW_QUEST_MARK | ExShowQuestMark | yes | yes | ShowQuestMark | client selects the current quest; QuestBtnWnd 1520 vs QuestTreeWnd 730 UI target not pinned |
 | 0xfe/0x1b | EX_SEND_MANOR_LIST | ExSendManorList | yes | yes | ManorInfo |  |
 | 0xfe/0x1c | EX_SHOW_SEED_INFO | ExShowSeedInfo | yes | yes | ManorInfo |  |
 | 0xfe/0x1d | EX_SHOW_CROP_INFO | ExShowCropInfo | yes | yes | ManorInfo |  |

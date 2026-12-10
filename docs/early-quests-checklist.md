@@ -12,7 +12,7 @@ Issue: [#299](https://github.com/FioraSolutions/Fineage-Backend/issues/299).
 ## LIVE (44)
 
 `1, 2, 4, 5, 6, 7, 8, 9, 10, 102, 105, 151, 152, 153, 155, 157, 159, 160, 161, 162, 163, 164, 165, 166, 168, 169, 170, 257, 258, 260, 263, 264, 265, 266, 267, 271, 272, 273, 274, 313, 316, 406, 407, 408, 409`  
-(+ `999` tutorial; `256` also shipped but may sit outside the ≤21 filter)
+(+ hidden tutorial scripts `255` / `999` / `256`, see newbie-tutorial.md)
 
 Generators: `scripts/gen_early_wave1_newbie.py`, `scripts/gen_early_wave2_hunts.py`, prior elven gens.
 

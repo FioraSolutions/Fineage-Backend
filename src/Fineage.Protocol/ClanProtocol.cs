@@ -42,9 +42,6 @@ public static class ClanProtocol
 
     public const long DayMillis = 86_400_000L;
 
-    /// <summary><c>L2Request.REQUEST_TIMEOUT</c> in seconds.</summary>
-    public const int InviteTimeoutSeconds = 15;
-
     /// <summary>Attack stance that feeds leave/dismiss combat checks. 15 seconds, refreshed on a landed attack.</summary>
     public const int CombatStanceMillis = 15_000;
 

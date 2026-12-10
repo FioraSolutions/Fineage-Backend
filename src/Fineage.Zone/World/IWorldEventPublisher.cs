@@ -148,7 +148,7 @@ interface IWorldEventPublisher
 
     void FanoutQuestDirection(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.QuestDirectionNetMsg msg);
 
-    void FanoutQuestNpcMarks(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.QuestNpcMarksNetMsg msg);
+    void FanoutShowQuestMark(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.ShowQuestMarkNetMsg msg);
 
     void FanoutTutorialUi(IReadOnlyList<int> watcherObjectIds, Fineage.Net.Contract.TutorialUiNetMsg msg);
     /// <summary>Full SkillList re-send after a trainer learn (Mobius sends SkillList after RequestAcquireSkill).</summary>
@@ -164,7 +164,7 @@ interface IWorldEventPublisher
     void FanoutChangeWaitType(IReadOnlyList<int> watcherObjectIds, int objectId, int waitType, int x, int y, int z);
 
     /// <summary>Mobius SocialAction (gesture) for <paramref name="objectId"/>. Called on the simulation thread.</summary>
-    void FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, int actionId);
+    void FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, Fineage.Protocol.SocialActionId actionId);
 
     /// <summary>
     /// Mobius <c>MyTargetSelected</c> (selector 0 + colour) or peer <c>TargetSelected</c>

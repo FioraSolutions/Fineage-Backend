@@ -170,7 +170,7 @@ Rows are stored on the character (`quests`, `exp`, `sp`, `level`) and written wh
 
 `data/quests/` pack (see [`quests-pack.md`](quests-pack.md)): `_meta.json` + one folder per quest. Steps are `first_talk`, `talk`, `event`, or `kill`. `when` is `absent`, `created`, `started`, or `completed`, with an optional exact `cond`. Ops: `create`, `start`, `set_cond`, `set`, `unset`, `give_item`, `give_adena`, `give_exp_sp`, `take_item`, `complete`, `sound`. Dialog HTML is usually `htmlFile` next to `quest.json`.
 
-**999** `Newbie Tutorial` is Mobius T0 (training-hall helpers → blue gem → recommendation → grand master). Fineage smoke **998** `Roxxy's Message` remains Roxxy (**30006**) → Bitz (**30026**) for Net regression (id ≤1023 so `completedMask` applies).
+**255** `Tutorial`, **999** `T0 Tutorial` and **256** `Newbie Helper` are the Mobius CT0 newbie tutorial scripts as hidden script states (never in QuestList), see [newbie-tutorial.md](newbie-tutorial.md). Fineage smoke **998** `Roxxy's Message` remains Roxxy (**30006**) → Bitz (**30026**) for Net regression (id ≤1023 so `completedMask` applies).
 
 ## Kill hook
 

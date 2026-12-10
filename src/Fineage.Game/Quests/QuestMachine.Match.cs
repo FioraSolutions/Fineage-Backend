@@ -210,7 +210,22 @@ public sealed partial class QuestMachine
         };
         if (required is null || journal is null)
             return false;
-        return journal.Find(dialog.RequiresQuest)?.Phase == required;
+        var other = journal.Find(dialog.RequiresQuest);
+        if (other?.Phase != required)
+            return false;
+        foreach (var (key, min) in dialog.RequiresVarAtLeast ?? new Dictionary<string, int>())
+        {
+            if (IntVar(other, key) < min)
+                return false;
+        }
+
+        foreach (var (key, below) in dialog.RequiresVarBelow ?? new Dictionary<string, int>())
+        {
+            if (IntVar(other, key) >= below)
+                return false;
+        }
+
+        return true;
     }
 
     static bool VarsMatch(QuestDialog dialog, QuestProgress? state)
@@ -350,6 +365,10 @@ public sealed partial class QuestMachine
         public QuestExtras Extras { get; } = new();
         public long Exp;
         public int Sp;
-        public List<TutorialUiOp> TutorialUi { get; } = [];
+        public List<QuestOp> ClientFx { get; } = [];
+        public List<QuestOp> Timers { get; } = [];
+        public List<NpcDropOp> NpcDrops { get; } = [];
+        /// <summary>Writes into other quests' rows (<see cref="SetOtherVarOp"/>), applied at commit.</summary>
+        public List<SetOtherVarOp> OtherVars { get; } = [];
     }
 }

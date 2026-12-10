@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
+using Fineage.Game.Quests;
 using Fineage.Protocol;
 
 namespace Fineage.Login;
@@ -94,7 +95,9 @@ public sealed partial class LoginService
             CreateCharacterStatus.Ok when created != null =>
                 RecordStarterKitLedger(created.Id, classId, inventory) is { } ledgerError
                     ? LoginResult<CharacterRecord>.Fail(LobbyProtocol.CreationFailed, ledgerError)
-                    : LoginResult<CharacterRecord>.Success(created),
+                    : StartTutorial(account, created) is { } tutorialError
+                        ? LoginResult<CharacterRecord>.Fail(LobbyProtocol.CreationFailed, tutorialError)
+                        : LoginResult<CharacterRecord>.Success(created),
             CreateCharacterStatus.NameTaken => LoginResult<CharacterRecord>.Fail(LobbyProtocol.NameTaken, "That character name is already used."),
             CreateCharacterStatus.TooMany => LoginResult<CharacterRecord>.Fail(
                 LobbyProtocol.CharacterLimit,
@@ -107,6 +110,15 @@ public sealed partial class LoginService
     }
 
     /// <summary>Null on success; otherwise a create failure message (ledger reconciliation is not a silent fallback).</summary>
+    /// <summary>
+    /// Mobius <c>CharacterCreate.initNewChar</c> → <c>startTutorialQuest</c>: the new character carries the hidden
+    /// Q255 Tutorial state (STARTED, no vars), which the zone's enter world (<c>UC</c>) drives from then on.
+    /// </summary>
+    string? StartTutorial(string account, CharacterRecord created) =>
+        _store.TryReplaceQuests(account, created.Id, [new QuestSaveRow(TutorialScript.QuestId, (int)QuestPhase.Started, [])])
+            ? null
+            : $"Could not store the tutorial quest {TutorialScript.QuestId} for new character {created.Id}.";
+
     string? RecordStarterKitLedger(int characterId, int classId, PlayerInventory inventory)
     {
         if (_ledger == null || _ledgerIds == null)

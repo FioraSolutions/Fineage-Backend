@@ -96,7 +96,15 @@ sealed partial class ZoneEntity : IRegionMember
     public int CurHp
     {
         get => Vitals?.CurHp ?? 0;
-        set => EnsureVitals().CurHp = value;
+        set
+        {
+            EnsureVitals().CurHp = value;
+            // Mobius PlayerStatus.setCurrentHp (PlayerStatus.java:315-327) runs the tutorial's 30% test after the write,
+            // for every caller: damage, drain, lethal, regen and the login restore. No hook is attached until the player
+            // is inserted into the world, so building the entity from the DB never notifies; the insert applies the
+            // loaded HP through this setter once the hook exists (Mobius Player.java:6674).
+            HpChanged?.Invoke(this);
+        }
     }
 
     public int MaxHp
@@ -188,6 +196,24 @@ sealed partial class ZoneEntity : IRegionMember
     }
 
     /// <summary>
+    /// Mobius <c>_sittingInProgress</c>: the 2500 ms sit/stand animation lock (<c>SitDownTask</c> / <c>StandUpTask</c>).
+    /// A stand keeps <see cref="Sitting"/> true until the lock ends, exactly like Mobius.
+    /// </summary>
+    public bool SittingInProgress => (Vitals?.SitTransitionDueMs ?? 0) > 0;
+
+    public long SitTransitionDueMs
+    {
+        get => Vitals?.SitTransitionDueMs ?? 0;
+        set => EnsureVitals().SitTransitionDueMs = value;
+    }
+
+    public bool SitTransitionStanding
+    {
+        get => Vitals?.SitTransitionStanding ?? false;
+        set => EnsureVitals().SitTransitionStanding = value;
+    }
+
+    /// <summary>
     /// Mobius <c>_isFakeDeath</c>. The pawn keeps full HP/MP and is never <see cref="Dead"/>; it just plays the death
     /// animation (<c>ChangeWaitType WT_START_FAKEDEATH</c>), drops every mob's hate and refuses actions until it wakes.
     /// </summary>
@@ -198,4 +224,22 @@ sealed partial class ZoneEntity : IRegionMember
     }
 
     ZoneEntityVitalsPayload EnsureVitals() => Vitals ??= new ZoneEntityVitalsPayload();
+
+    /// <summary>
+    /// Every HP assignment on this entity, whoever makes it. The zone subscribes it once per live player to repeat
+    /// Mobius <c>PlayerStatus.setCurrentHp</c>: the tutorial hears <c>CE45</c> at or under 30% of max HP regardless of
+    /// what changed the HP (<c>PlayerStatus.java:315-327</c>). Not an entity callback: it has no owner reference and
+    /// stays a plain hook so the setter does not reach into the world.
+    /// </summary>
+    public Action<ZoneEntity>? HpChanged { get; set; }
+
+    /// <summary>
+    /// Stored HP read at load, before the world exists for this body. The insert assigns it through
+    /// <see cref="CurHp"/> after subscribing <see cref="HpChanged"/>, which is the Mobius login order: read the row,
+    /// then <c>setCurrentHp</c> (<c>Player.java:6674</c>), so the tutorial's CE45 test runs for a login exactly as it
+    /// runs for damage and needs no separate check. Null once applied: the value is a one-shot restore, never a live
+    /// source, so a replayed insert or a reconnect cannot write the stored bar over the current one. A later enter
+    /// builds a new entity and loads a fresh value from the store.
+    /// </summary>
+    internal int? HpRestoreFromLoad { get; set; }
 }

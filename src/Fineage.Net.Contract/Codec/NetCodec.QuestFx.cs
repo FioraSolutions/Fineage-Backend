@@ -26,26 +26,12 @@ namespace Fineage.Net.Contract
             };
         }
 
-        public static byte[] EncodeQuestNpcMarks(QuestNpcMarksNetMsg m) => Write(w =>
-        {
-            var rows = m.Marks ?? Array.Empty<QuestNpcMarkNet>();
-            w.WriteInt32(rows.Length);
-            for (int i = 0; i < rows.Length; i++)
-            {
-                w.WriteInt32(rows[i].NpcId);
-                w.WriteByte(rows[i].Mark);
-            }
-        });
+        public static byte[] EncodeShowQuestMark(ShowQuestMarkNetMsg m) => Write(w => w.WriteInt32(m.QuestId));
 
-        public static QuestNpcMarksNetMsg DecodeQuestNpcMarks(ReadOnlySpan<byte> p)
+        public static ShowQuestMarkNetMsg DecodeShowQuestMark(ReadOnlySpan<byte> p)
         {
             var r = new Reader(p);
-            int n = r.ReadInt32();
-            if (n < 0) n = 0;
-            var rows = new QuestNpcMarkNet[n];
-            for (int i = 0; i < n; i++)
-                rows[i] = new QuestNpcMarkNet { NpcId = r.ReadInt32(), Mark = r.ReadByte() };
-            return new QuestNpcMarksNetMsg { Marks = rows };
+            return new ShowQuestMarkNetMsg { QuestId = r.ReadInt32() };
         }
 
         public static byte[] EncodeTutorialUi(TutorialUiNetMsg m) => Write(w =>
@@ -66,6 +52,22 @@ namespace Fineage.Net.Contract
                 EventId = r.ReadInt32(),
                 On = r.ReadByte() != 0
             };
+        }
+
+        public static byte[] EncodeRequestTutorialText(RequestTutorialTextNetMsg m) => Write(w => w.WriteString(m.Text ?? ""));
+
+        public static RequestTutorialTextNetMsg DecodeRequestTutorialText(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new RequestTutorialTextNetMsg { Text = r.ReadString() };
+        }
+
+        public static byte[] EncodeRequestTutorialNumber(RequestTutorialNumberNetMsg m) => Write(w => w.WriteInt32(m.Number));
+
+        public static RequestTutorialNumberNetMsg DecodeRequestTutorialNumber(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new RequestTutorialNumberNetMsg { Number = r.ReadInt32() };
         }
     }
 }

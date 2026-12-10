@@ -51,6 +51,8 @@ public sealed class QuestOutcome
     public string Hook { get; init; } = "";
     public string Event { get; init; } = "";
     public bool JournalChanged { get; init; }
+    /// <summary>Quests whose cond was set to a new value above 0 (Mobius <c>QuestState.setCond</c> → <c>ExShowQuestMark</c>).</summary>
+    public IReadOnlyList<int> CondSet { get; init; } = [];
     public IReadOnlyList<string> Sounds { get; init; } = [];
     public IReadOnlyList<QuestLine> Lines { get; init; } = [];
     public IReadOnlyList<BagTouch> Items { get; init; } = [];
@@ -67,7 +69,23 @@ public sealed class QuestOutcome
     /// <summary>Mobius SocialAction id broadcast for the player, 0 none.</summary>
     public int Social { get; init; }
     public QuestExtras Extras { get; init; } = QuestExtras.None;
-    public IReadOnlyList<TutorialUiOp> TutorialUi { get; init; } = [];
+    /// <summary>
+    /// Client effects of the step in script order: <see cref="TutorialUiOp"/>, <see cref="VoiceOp"/> and
+    /// <see cref="RadarOp"/>. Mobius sends each one as its own packet the moment the script calls it.
+    /// </summary>
+    public IReadOnlyList<QuestOp> ClientFx { get; init; } = [];
+
+    /// <summary><see cref="StartTimerOp"/> / <see cref="CancelTimerOp"/> rows, in script order, for the zone's quest timers.</summary>
+    public IReadOnlyList<QuestTimerChange> Timers { get; init; } = [];
+
+    /// <summary>Items dropped on the ground at the killed NPC for this player (Mobius <c>dropItem(player, …)</c>).</summary>
+    public IReadOnlyList<NpcDropOp> NpcDrops { get; init; } = [];
+
+    /// <summary>The step belongs to a <see cref="QuestDefinition.Hidden"/> script state: no QuestList refresh.</summary>
+    public bool Hidden { get; init; }
 
     public bool Ok => Failure == QuestFailure.None;
 }
+
+/// <summary>One Mobius <c>startQuestTimer</c> / <c>cancelQuestTimers</c> of a step, with the quest that owns the timer.</summary>
+public sealed record QuestTimerChange(int QuestId, QuestOp Op);

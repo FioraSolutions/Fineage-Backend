@@ -1,6 +1,7 @@
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Requests;
 
 namespace Fineage.Zone.World;
 
@@ -38,7 +39,6 @@ public sealed partial class ZoneWorld
 
     public const int DuelRequestRange = 250;
     public const int DuelMaxDistance = 1600;
-    public const long DuelAskMs = 15_000;
     public const long DuelSoloMs = 120_000;
     public const long DuelPartyMs = 300_000;
     public const long DuelStartDelayMs = 3_000;
@@ -175,17 +175,15 @@ public sealed partial class ZoneWorld
                 target = leader;
         }
 
-        if (target.DuelRefuse || (target.DuelAskFrom != 0 && target.DuelAskUntilMs > now) ||
+        if (target.DuelRefuse ||
             target.PrivateStoreType != 0 || _tradeByPlayer.ContainsKey(target.ObjectId) ||
-            _pendingTradeAsk.ContainsKey(target.ObjectId))
+            IsProcessingRequest(target.ObjectId, now))
         {
             SelfLine(session, DuelSysBusy, $"{target.Name} is busy. Please try again later.", target.Name);
             return;
         }
 
-        target.DuelAskFrom = player.ObjectId;
-        target.DuelAskParty = party;
-        target.DuelAskUntilMs = now + DuelAskMs;
+        AddPendingRequest(new PendingDuelAsk(player.ObjectId, target.ObjectId, target.Name, RequestDeadline(now), party));
         NetBridge?.FanoutDuelEvent([target.ObjectId], new DuelEventNetMsg { Kind = DuelEventKind.Ask, Party = party, Name = player.Name });
         if (party)
         {
@@ -202,11 +200,12 @@ public sealed partial class ZoneWorld
 
     void DuelAnswer(ZoneEntity player, int response, long now)
     {
-        int fromId = player.DuelAskFrom;
-        bool party = player.DuelAskParty;
-        bool live = fromId != 0 && player.DuelAskUntilMs > now;
-        player.DuelAskFrom = 0;
-        player.DuelAskUntilMs = 0;
+        bool answered = TryReceiveRequest<PendingDuelAsk>(player.ObjectId, out var pending);
+        bool live = answered && !pending!.Expired(now);
+        int fromId = live ? pending!.RequestorObjectId : 0;
+        bool party = live && pending!.Party;
+        if (answered)
+            DropPendingRequest(pending!);
         if (response == -1)
             player.DuelRefuse = true;
         if (!live || !_byId.TryGetValue(fromId, out var requester) || requester.Session == null)
@@ -459,7 +458,8 @@ public sealed partial class ZoneWorld
                     DuelStopFighting(m);
             foreach (int id in duel.TeamOf(duel.WinnerTeam == 1 ? (byte)2 : (byte)1))
                 if (_byId.TryGetValue(id, out var m))
-                    NetBridge?.FanoutSocialAction(KnownNetPlayersOf(m), m.ObjectId, 7);
+                    // Mobius Duel.playKneelAnimation (holders/player/Duel.java:752/757): SocialAction 7 on each loser.
+                    BroadcastSocial(m, SocialActionId.Bow);
             foreach (int id in duel.TeamOf(duel.WinnerTeam))
                 if (_byId.TryGetValue(id, out var m) && m.DuelState != DuelFighterState.Dead)
                     m.DuelState = DuelFighterState.Winner;
@@ -679,7 +679,6 @@ public sealed partial class ZoneWorld
     /// <summary>Logout: the tick cancels the duel; a party fighter is saved at its pre-duel spot, not in the arena.</summary>
     void DuelOnLeave(ZoneEntity entity)
     {
-        entity.DuelAskFrom = 0;
         if (entity.DuelId == 0 || !_duels.TryGetValue(entity.DuelId, out var duel))
             return;
         if (duel.Party && duel.Saved.TryGetValue(entity.ObjectId, out var saved) && entity.InstanceId == DuelInstanceBase + duel.Id)

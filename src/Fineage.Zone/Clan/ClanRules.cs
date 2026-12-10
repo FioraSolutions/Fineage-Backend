@@ -165,8 +165,6 @@ public static class ClanRules
 
     public static bool PenaltyActive(long expiryUnixMs, long nowUnixMs) => expiryUnixMs > nowUnixMs;
 
-    public static bool InviteExpired(long expiresUnixMs, long nowUnixMs) => nowUnixMs >= expiresUnixMs;
-
     public static bool DissolveDue(long dissolvingExpiryUnixMs, long nowUnixMs) =>
         dissolvingExpiryUnixMs != 0 && dissolvingExpiryUnixMs <= nowUnixMs;
 
@@ -177,6 +175,4 @@ public static class ClanRules
     public static long CreatePenaltyExpiry(long nowUnixMs) => nowUnixMs + ClanProtocol.CreateDays * ClanProtocol.DayMillis;
 
     public static long DissolveExpiry(long nowUnixMs) => nowUnixMs + ClanProtocol.DissolveDays * ClanProtocol.DayMillis;
-
-    public static long InviteDeadline(long nowUnixMs) => nowUnixMs + ClanProtocol.InviteTimeoutSeconds * 1000L;
 }

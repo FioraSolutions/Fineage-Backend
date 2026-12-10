@@ -45,9 +45,9 @@ sealed partial class SessionLifecyclePacketHandler
         Console.WriteLine($"[ZONE] enter ok account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name} obj={zoneSession.ObjectId}");
         await NetFrame.SendAsync(conn, _presence, burst, ct).ConfigureAwait(false);
         // Quest marks and journal effects fan out through the world, so they follow the burst instead of overtaking it.
-        await _world.OnSimulationAsync(zoneSession, "quest-client-fx", () =>
+        await _world.OnSimulationAsync(zoneSession, "enter-tutorial", () =>
         {
-            _world.NetQuestClientFx(zoneSession);
+            _world.NetEnterWorldTutorial(zoneSession);
             return 0;
         }, ct).ConfigureAwait(false);
     }

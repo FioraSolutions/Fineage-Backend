@@ -209,9 +209,29 @@ public sealed partial class ZoneWorld
     void ApplyHeadingTurn(ZoneEntity entity, int heading)
     {
         entity.Heading = heading;
-        var netWatchers = NetWatchersOfPeers(entity);
+        // ActorNetWatchers, not NetWatchersOfPeers: the reverse knownlist never lists a player under itself, so a
+        // turning player would never hear about its own heading (Mobius broadcastPacket includes the actor).
+        var netWatchers = ActorNetWatchers(entity);
         if (netWatchers is { Count: > 0 } && NetBridge != null)
             NetBridge.FanoutPositionCorrection(netWatchers, entity.ObjectId, entity.X, entity.Y, entity.Z, heading);
+    }
+
+    /// <summary>
+    /// Mobius <c>NpcClick.onAction</c> (dist handlers/actions/click/NpcClick.java), interact on an already selected,
+    /// non-auto-attackable NPC inside <c>canInteract</c>: <c>player.sendPacket(new MoveToPawn(player, npc, 100))</c>.
+    /// Packet fields: mover = player, pawn = npc, distance 100. The player is already within interaction range, so
+    /// the client does not walk; it turns the mover (the player) toward the pawn. Community packet logs agree that
+    /// this is the packet that turns the character to the NPC (zone-game forum 2012, l2jserver forum 2011).
+    /// Playtest (Nikita, 2026-12-09): in retail both the player and the NPC turn toward each other.
+    /// Both headings are authoritative here and go out as StopRotation (PositionCorrection with heading), the same
+    /// turn broadcast Bluff uses, so the talker and every watcher see both pawns turn.
+    /// </summary>
+    void FaceTalkersToEachOther(ZoneEntity player, ZoneEntity npc)
+    {
+        if (player.X != npc.X || player.Y != npc.Y)
+            ApplyHeadingTurn(player, ZoneCombat.HeadingFrom(player.X, player.Y, npc.X, npc.Y));
+        if (!npc.MoveActive && (player.X != npc.X || player.Y != npc.Y))
+            ApplyHeadingTurn(npc, ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y));
     }
 
     /// <summary>

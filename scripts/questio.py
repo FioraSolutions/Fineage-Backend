@@ -98,6 +98,34 @@ def mobius_quest_html(qroot: pathlib.Path, script: str, qid: int, name: str) -> 
     raise SystemExit(f"{script}: missing html {name}")
 
 
+SCRIPT_EVENT_LINK = r"bypass -h Script {script} ([A-Za-z0-9_\-]+)"
+SCRIPT_QUEST_LINK = re.compile(r'action="bypass Script"')
+
+
+def mobius_script_html(script: str, qid: int, name: str) -> str:
+    """Load one dialog page of a Mobius CT0 ``Script`` (not a ``Quest``) and rewrite its links for Fineage.
+
+    CT0 scripts such as ``Q00999_T0Tutorial`` link their own events with ``bypass -h Script <script> <event>`` and
+    the NPC quest list with ``bypass Script``; that is the CT0 Script dialect, not a later chronicle. Script events
+    become ``quest_event:<qid>:<event>`` and the bare quest link becomes the NPC's ``Quest`` bypass. Any other
+    ``bypass`` left on the page is an error naming the file.
+    """
+    for root in MOBIUS_QUEST_ROOT_CANDIDATES:
+        src = root / script
+        for path in _mobius_html_candidates(src, name):
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8").strip()
+            text = re.sub(SCRIPT_EVENT_LINK.format(script=re.escape(script)),
+                          lambda m: f"quest_event:{qid}:{m.group(1)}", text)
+            text = SCRIPT_QUEST_LINK.sub('action="bypass -h npc_%objectId%_Quest"', text)
+            stray = re.findall(r'action="bypass(?! -h npc_%objectId%_Quest")[^"]*"', text)
+            if stray:
+                raise SystemExit(f"{path}: unported Script links {stray}")
+            return text
+    raise SystemExit(f"{script}: missing html {name}")
+
+
 def mobius_quest_root() -> pathlib.Path:
     """Root of Mobius quest script folders (for generator html_loader)."""
     for path in MOBIUS_QUEST_ROOT_CANDIDATES:

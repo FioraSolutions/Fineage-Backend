@@ -29,36 +29,40 @@ public sealed partial class QuestCatalog
         foreach (var dialog in row.Dialogs ?? [])
             dialogs.Add(ReadDialog(dialog, items, where, row.Id, htmlBaseDir));
 
-        var condFx = ReadCondClientFx(row.CondClientFx, items, where, row.Id);
         var rewards = ReadJournalRewards(row.JournalRewards, items, where, row.Id);
+        if (row.Hidden)
+            CheckHidden(row, dialogs, rewards, where);
 
         return new QuestDefinition(
             row.Id,
             row.Name.Trim(),
             row.Repeatable,
-            row.Abortable ?? true,
+            row.Hidden ? false : row.Abortable ?? true,
             questItems,
             dialogs,
-            condFx,
-            rewards);
+            rewards)
+        {
+            Hidden = row.Hidden
+        };
     }
 
-    static IReadOnlyDictionary<int, IReadOnlyList<QuestOp>> ReadCondClientFx(
-        Dictionary<string, List<OpDto>>? rows, ItemCatalog items, string where, int questId)
+    /// <summary>
+    /// A hidden script state has no journal entry: nothing may talk about it from the quest list, give it a cond or
+    /// journal rewards, or abort it. Such a row would be a journal quest wearing the hidden flag.
+    /// </summary>
+    static void CheckHidden(QuestDto row, IReadOnlyList<QuestDialog> dialogs, IReadOnlyList<QuestJournalReward> rewards, string where)
     {
-        if (rows is not { Count: > 0 })
-            return new Dictionary<int, IReadOnlyList<QuestOp>>();
-        var map = new Dictionary<int, IReadOnlyList<QuestOp>>();
-        foreach (var (key, ops) in rows)
+        if (row.Repeatable || row.Abortable == true || rewards.Count > 0)
+            throw new InvalidDataException(
+                $"{where} hidden quest {row.Id} cannot be repeatable, abortable or carry journal rewards.");
+        foreach (var dialog in dialogs)
         {
-            if (!int.TryParse(key, out int cond) || cond is < 0 or > 255)
-                throw new InvalidDataException($"{where} quest {questId} condClientFx key '{key}' must be cond 0..255.");
-            var list = new List<QuestOp>();
-            foreach (var op in ops ?? [])
-                list.Add(ReadOp(op, items, where, questId));
-            map[cond] = list;
+            if (dialog.Hook == QuestHook.Talk)
+                throw new InvalidDataException($"{where} hidden quest {row.Id} has a talk step; hidden states have no quest-list entry.");
+            if (dialog.Cond != null || dialog.MinCond > 0 || dialog.MaxCond > 0 ||
+                dialog.Ops.Any(static op => op is SetCondOp or SetVarOp { Key: QuestProgress.CondVar }))
+                throw new InvalidDataException($"{where} hidden quest {row.Id} uses cond; hidden states keep plain vars only.");
         }
-        return map;
     }
 
     static IReadOnlyList<QuestJournalReward> ReadJournalRewards(
@@ -114,7 +118,9 @@ public sealed partial class QuestCatalog
             throw new InvalidDataException($"{where} quest {questId} sets event on a {dialog.Hook} step.");
         }
 
-        if (dialog.NpcId <= 0)
+        // npcId 0 = an event with no NPC (Mobius notifyEvent(event, null, player)): timers, tutorial links, client events.
+        bool scriptEvent = hook == QuestHook.Event && dialog.NpcId == 0;
+        if (dialog.NpcId < 0 || (dialog.NpcId == 0 && !scriptEvent))
             throw new InvalidDataException($"{where} quest {questId} has a step with no npcId.");
         if (dialog.Cond is < 0 or > 255)
             throw new InvalidDataException($"{where} quest {questId} cond must be 0..255.");
@@ -125,14 +131,21 @@ public sealed partial class QuestCatalog
 
         var ops = new List<QuestOp>();
         foreach (var op in dialog.Ops ?? [])
-            ops.Add(ReadOp(op, items, where, questId));
+            ops.Add(ReadOp(op, items, where, questId, htmlBaseDir));
 
         string html = ResolveHtml(dialog, htmlBaseDir, where, questId);
         string? htmlKey = HtmlKeyOf(dialog, htmlBaseDir);
         // Mobius addSpawn / teleToLocation events often return null htmltext; allow empty HTML for those steps.
         bool spawnOnly = ops.Exists(static o => o is SpawnNpcOp or TeleportOp or SummonOp or DespawnOp);
-        if (hook is not (QuestHook.Kill or QuestHook.Attack) && string.IsNullOrWhiteSpace(html) && !spawnOnly)
+        // No-NPC events have no window to answer in (tutorial pages go through tutorial_ui). A first-talk step with no
+        // page is Mobius onFirstTalk → npc.showChatWindow(player): the ops run, then the NPC's own chat window opens.
+        if (scriptEvent && !string.IsNullOrWhiteSpace(html))
+            throw new InvalidDataException($"{where} quest {questId} event '{evt}' has no NPC and cannot answer with html.");
+        if (hook is not (QuestHook.Kill or QuestHook.Attack or QuestHook.FirstTalk) && !scriptEvent &&
+            string.IsNullOrWhiteSpace(html) && !spawnOnly)
             throw new InvalidDataException($"{where} quest {questId} step needs html.");
+        if (ops.Exists(static o => o is NpcDropOp) && hook != QuestHook.Kill)
+            throw new InvalidDataException($"{where} quest {questId} npc_drop only runs on a kill step.");
         if (html.Length > 12_000)
             throw new InvalidDataException($"{where} quest {questId} html is longer than 12000 characters.");
 
@@ -193,7 +206,20 @@ public sealed partial class QuestCatalog
             ReadRequiresQuestPhase(dialog, where, questId),
             dialog.MinCond,
             dialog.MaxCond,
-            htmlKey);
+            htmlKey)
+        {
+            RequiresVarAtLeast = ReadRequiresVar(dialog, dialog.RequiresVarAtLeast, where, questId, "requiresVarAtLeast"),
+            RequiresVarBelow = ReadRequiresVar(dialog, dialog.RequiresVarBelow, where, questId, "requiresVarBelow")
+        };
+    }
+
+    static IReadOnlyDictionary<string, int>? ReadRequiresVar(DialogDto dialog, Dictionary<string, int>? rows, string where, int questId, string field)
+    {
+        if (rows is not { Count: > 0 })
+            return null;
+        if ((dialog.RequiresQuest ?? 0) == 0)
+            throw new InvalidDataException($"{where} quest {questId} has {field} without requiresQuest.");
+        return ReadVarGate(rows, where, questId, field);
     }
 
     static string? ReadPetGate(string? pet, string where, int questId)

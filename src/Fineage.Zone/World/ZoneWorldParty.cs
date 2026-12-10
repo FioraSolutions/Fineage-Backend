@@ -1,5 +1,6 @@
 using Fineage.Protocol;
 using Fineage.Zone.Party;
+using Fineage.Zone.Requests;
 using Fineage.Zone.Simulation;
 
 namespace Fineage.Zone.World;
@@ -219,8 +220,6 @@ public sealed partial class ZoneWorld
 
     void PartyPlayerLeftWorld(int objectId)
     {
-        CommandChannelPlayerLeft(objectId);
-        _party.DropInvitesOf(objectId);
         if (!_party.InParty(objectId))
             return;
 
@@ -237,16 +236,23 @@ public sealed partial class ZoneWorld
             !targetEntity.Session.InWorld)
             return "target";
 
+        long now = NowUnixMs();
         if (_party.InParty(targetObjectId))
-            return "party_busy";
-        if (_party.IsInvited(targetObjectId))
             return "party_busy";
         if (_party.Of(inviter.ObjectId) is { } riftParty && RiftBoard.PartyInRift(riftParty.PartyId))
             return "party_busy";
         if (_party.Of(targetObjectId) is { } targetParty && RiftBoard.PartyInRift(targetParty.PartyId))
             return "party_busy";
 
+        // Mobius RequestJoinParty.java:158-171: an asker that still waits gets 164, a busy target gets 153 naming it;
+        // both are checked before the inviter's party is looked at, whether or not the inviter leads one.
+        if (RefuseWhileWaiting(inviter, now))
+            return "party_waiting";
+        if (RefuseBusyTarget(inviter, targetEntity, now))
+            return "party_busy";
+
         int distribution = itemDistribution;
+        int partyId = 0;
         if (_party.InParty(inviter.ObjectId))
         {
             if (_party.Of(inviter.ObjectId) is not { } party)
@@ -256,9 +262,22 @@ public sealed partial class ZoneWorld
             if (PartyRules.IsFull(party.MemberIds.Count))
                 return "party_full";
             distribution = party.ItemDistribution;
+            partyId = party.PartyId;
+            // Mobius RequestJoinParty.java:221-225: the party already waits on an invitation reply.
+            if (Board.PartyWaiting(party.PartyId, now))
+            {
+                SelfLine(inviter, SysMsgWaitingForReply, "Waiting for another reply.");
+                return "party_waiting";
+            }
         }
 
-        _party.Invite(targetObjectId, new PendingPartyInvite(inviter.ObjectId, distribution));
+        AddPendingRequest(new PendingPartyInvite(
+            inviter.ObjectId,
+            targetObjectId,
+            targetEntity.Name,
+            RequestDeadline(now),
+            partyId,
+            distribution));
         FanPartyAsk([targetEntity.ObjectId], new PartyAskJoinMsg
         {
             RequestorObjectId = inviter.ObjectId,
@@ -272,11 +291,14 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(invitee))
             return "world";
-        if (!_party.TryGetInvite(invitee.ObjectId, out var pending) ||
-            pending.InviterObjectId != requestorObjectId)
+        if (!TryTakeRequestFrom(invitee.ObjectId, requestorObjectId, out PendingPartyInvite? pending))
             return "party_invite";
 
-        _party.DropInvite(invitee.ObjectId);
+        // Mobius Party.isInvitationRequestExpired / Player.isRequestExpired: the 15 s ran out. The inviter was
+        // already told by the request-expiry stage, so a late "yes" opens no party (RequestAnswerJoinParty would
+        // find the request already cleared).
+        if (pending.Expired(NowUnixMs()))
+            return "party_invite";
 
         if (!_byId.TryGetValue(requestorObjectId, out var requestorEntity) ||
             requestorEntity.Session == null ||

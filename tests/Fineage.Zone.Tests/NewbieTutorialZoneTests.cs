@@ -1,0 +1,295 @@
+using Fineage.Game.Economy;
+using Fineage.Game.Quests;
+using Fineage.Net.Contract;
+using Fineage.Protocol;
+using Fineage.Zone.Spawns;
+using Xunit;
+
+namespace Fineage.Zone.Tests;
+
+/// <summary>
+/// Mobius CT0 newbie tutorial through the zone: the Q255 events the server raises (enter world, quest timers, item
+/// pickup), the four RequestTutorial* packets, Q999's gem drop and the Newbie Guide gift, read off the Net fanout.
+/// </summary>
+public sealed class NewbieTutorialZoneTests
+{
+    const int GuideNpcId = 30598, Gremlin = 18342, Gem = 6353;
+    const int Soulshot = 5789, Token = 8542, Scroll = 8594;
+
+    static QuestSaveRow Tutorial(params (string Key, string Value)[] vars) =>
+        new(TutorialScript.QuestId, (int)QuestPhase.Started, vars.Select(v => new QuestSaveVar(v.Key, v.Value)).ToArray());
+
+    [Fact]
+    public async Task Newbie_guide_gives_the_kit_once_at_tutorial_ex_four_then_opens_its_chat()
+    {
+        var guide = Assert.Single(
+            SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId).Npcs,
+            row => row.NpcId == GuideNpcId);
+        var bench = Village();
+        BenchPlayer actor = await bench.EnterAsync("gift", "Gifted", level: 5, x: guide.X, y: guide.Y, z: guide.Z,
+            quests: [Tutorial(("Ex", "4"))]);
+
+        Assert.Null(await actor.Talk(guide.ObjectId));
+
+        var inventory = bench.Rec.Of(FanoutInventoryUpdate).Select(c => Assert.IsType<InventoryUpdateMsg>(c[1]))
+            .SelectMany(m => m.Changes).ToList();
+        Assert.Contains(inventory, row => row.ItemId == Soulshot && row.Count == 200);
+        Assert.Contains(inventory, row => row.ItemId == Token && row.Count == 12);
+        Assert.Contains(inventory, row => row.ItemId == Scroll && row.Count == 2);
+        Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_026");
+        Assert.Contains("SupportMagic.htm", LastHtml(bench), StringComparison.Ordinal);
+        Assert.Contains(bench.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.QuestReward);
+        // Hidden script state: no QuestList refresh, no quest mark.
+        Assert.Empty(bench.Rec.Of("FanoutShowQuestMark"));
+        int entries = bench.Ledger.Entries.Count;
+
+        bench.Rec.Calls.Clear();
+        Assert.Null(await actor.Talk(guide.ObjectId));
+        Assert.Empty(bench.Rec.Of(FanoutInventoryUpdate));
+        Assert.Equal(entries, bench.Ledger.Entries.Count);
+        Assert.Contains("SupportMagic.htm", LastHtml(bench), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Newbie_guide_without_the_tutorial_step_only_opens_its_chat()
+    {
+        var guide = Assert.Single(
+            SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId).Npcs,
+            row => row.NpcId == GuideNpcId);
+        var bench = Village();
+        BenchPlayer actor = await bench.EnterAsync("plain", "Plain", level: 5, x: guide.X, y: guide.Y, z: guide.Z,
+            quests: [Tutorial()]);
+        Assert.Null(await actor.Talk(guide.ObjectId));
+        Assert.Empty(bench.Rec.Of(FanoutInventoryUpdate));
+        Assert.Contains("SupportMagic.htm", LastHtml(bench), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Enter_world_timer_and_tutorial_links_drive_the_tutorial_window()
+    {
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("tut", "Tutee", quests: [Tutorial()]);
+
+        bench.World.NetEnterWorldTutorial(actor.Session);
+        Assert.Equal("-2", actor.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+
+        // The 10 s QT timer: class voice and the welcome page (original Mobius file, links "link TE02").
+        bench.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a" && (int)c[1]! == 2);
+        var page = Ui(bench, TutorialUiKind.ShowHtml);
+        Assert.Contains("link TE02", page.Html, StringComparison.Ordinal);
+        Assert.Equal("-3", actor.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+
+        // RequestTutorialLinkHtml "TE02": page 02 and client event 1.
+        bench.Rec.Calls.Clear();
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialLinkHtml, "TE02", 0, CancellationToken.None));
+        Assert.Equal(1, Ui(bench, TutorialUiKind.EnableClientEvent).EventId);
+
+        // RequestTutorialClientEvent 1 / 2 / 8: the last one sends the radar to the Newbie Helper (QuestDirection, quest 0).
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 1, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 2, CancellationToken.None));
+        bench.Rec.Calls.Clear();
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 8, CancellationToken.None));
+        var radar = Assert.IsType<QuestDirectionNetMsg>(Assert.Single(bench.Rec.Of(FanoutQuestDirection))[1]);
+        Assert.Equal((0, true, -71424, 258336, -3109), (radar.QuestId, radar.Show, radar.X, radar.Y, radar.Z));
+
+        // "close" closes the window (and is no event of the script).
+        bench.Rec.Calls.Clear();
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialLinkHtml, "close", 0, CancellationToken.None));
+        Assert.Equal(TutorialUiKind.CloseHtml, Assert.IsType<TutorialUiNetMsg>(Assert.Single(bench.Rec.Of(FanoutTutorialUi))[1]).Kind);
+
+        // RequestTutorialQuestionMark 1 → QM1.
+        bench.Rec.Calls.Clear();
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialQuestionMark, null, 1, CancellationToken.None));
+        Assert.Single(bench.Rec.Of(FanoutQuestDirection));
+    }
+
+    [Fact]
+    public async Task Low_hp_fires_CE45_on_any_hp_write_not_only_damage()
+    {
+        // Mobius PlayerStatus.setCurrentHp (PlayerStatus.java:315-327) tests the 30% threshold inside setCurrentHp, so
+        // every writer fires it: the regen tick (PlayerStatus.java:399) and a direct HP write as much as damage.
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("lowhp", "Lowhp", level: 5, quests: [Tutorial()]);
+        var p = actor.Player;
+        Assert.True(p.MaxHp > 0);
+
+        bench.Rec.Calls.Clear();
+        p.CurHp = (int)(p.MaxHp * 0.25); // no damage path involved: a plain HP assignment
+        var mark = Ui(bench, TutorialUiKind.QuestionMark);
+        Assert.Equal(10, mark.EventId);
+        Assert.Equal("1", p.Quests.Find(TutorialScript.QuestId)!.Get("HP"));
+        Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_017");
+
+        // Above the threshold the script's own HP == 0 guard keeps it from repeating.
+        bench.Rec.Calls.Clear();
+        p.CurHp = p.MaxHp;
+        p.CurHp = (int)(p.MaxHp * 0.25);
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+    }
+
+    [Fact]
+    public async Task Login_already_below_thirty_percent_fires_CE45_once_like_the_mobius_restore()
+    {
+        // Mobius restores the stored HP through setCurrentHp during login (Player.java:6674), so a character that
+        // logged out at or under 30% hears CE45 on the way in — through the ordinary setter, after the hook is attached.
+        // The loaded value is one-shot and cleared once applied, so a replayed insert cannot write it a second time.
+        var bench = new WorldBench();
+        BenchPlayer first = await bench.EnterAsync("relogin", "Relogin", level: 5, quests: [Tutorial()]);
+        await bench.World.LeaveAsync(first.Session, CancellationToken.None);
+        // The logout save writes the live bar, so the low HP is stored after it — that is the row the next login reads.
+        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId,
+            hp: Math.Max(1, first.Player.MaxHp / 4), mp: first.Player.MaxMp, cp: 0));
+
+        bench.Rec.Calls.Clear();
+        BenchPlayer again = await bench.EnterAsync("relogin", "Relogin", clearRecorder: false);
+        Assert.True(again.Player.CurHp <= again.Player.MaxHp * 0.3,
+            $"hp={again.Player.CurHp} max={again.Player.MaxHp}");
+        var mark = Ui(bench, TutorialUiKind.QuestionMark);
+        Assert.Equal(10, mark.EventId);
+        Assert.Equal("1", again.Player.Quests.Find(TutorialScript.QuestId)!.Get("HP"));
+
+        // One event for the one restore: a later HP write above the threshold fires nothing.
+        bench.Rec.Calls.Clear();
+        again.Player.CurHp = again.Player.MaxHp;
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+        // The loaded value is spent, so nothing can replay the stored bar over live HP.
+        Assert.Null(again.Player.HpRestoreFromLoad);
+    }
+
+    [Fact]
+    public async Task Leaving_detaches_the_hp_hook_so_a_detached_body_cannot_reach_the_tutorial()
+    {
+        // The hook is dropped with the entity on leave; a write on the detached body after logout must not run the
+        // tutorial engine (and must not throw for a world the session no longer belongs to).
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("hooked", "Hooked", level: 5, quests: [Tutorial()]);
+        var body = actor.Player;
+        Assert.NotNull(body.HpChanged);
+
+        await bench.World.LeaveAsync(actor.Session, CancellationToken.None);
+        Assert.Null(body.HpChanged);
+
+        bench.Rec.Calls.Clear();
+        body.CurHp = (int)(body.MaxHp * 0.2);
+        body.CurHp = (int)(body.MaxHp * 0.1);
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+        Assert.Empty(bench.Rec.Of(FanoutPlaySound));
+    }
+
+    [Fact]
+    public async Task Hp_write_off_the_simulation_thread_defers_its_CE45_test_to_the_next_step()
+    {
+        // The setter runs on whoever wrote the HP. A world that is driven (live loop, or a host that pumps commands)
+        // refuses world reads off the step, and the CE45 path reads region ownership for the quest actor's roll, so a
+        // write from a handler or flush thread must not run the script there: it defers the test to the next step.
+        // Before the deferral the write threw "reading region owners off the simulation thread" (#1212 regression).
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("deferred", "Deferred", level: 5, quests: [Tutorial()]);
+        var p = actor.Player;
+        var tutorial = p.Quests.Find(TutorialScript.QuestId)!;
+
+        bench.World.DriveForTest();
+        bench.Rec.Calls.Clear();
+
+        // "off" thread write: the world affinity belongs to no thread here, so this is exactly the handler case.
+        p.CurHp = (int)(p.MaxHp * 0.25); // hp-write: drives the deferred CE45 path, not damage
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+        Assert.Null(tutorial.Get("HP"));
+
+        bench.World.RunStepForTest();
+        var mark = Ui(bench, TutorialUiKind.QuestionMark);
+        Assert.Equal(10, mark.EventId);
+        Assert.Equal("1", tutorial.Get("HP"));
+    }
+
+    [Fact]
+    public async Task Two_players_in_Q255_at_once_do_not_cancel_each_others_quest_timer()
+    {
+        // Mobius Quest.cancelQuestTimers(String name) (Quest.java:308-330) drops every timer stored under that name,
+        // and Quest._questTimers (Quest.java:74) is keyed by name alone because each timer also carries its own
+        // [npc, player] pair (QuestTimer.equals, QuestTimer.java:95-108). Q255's QTEXMTWO therefore cancels "QT" for
+        // the player who reached Ex -2, and its re-arm (Q00255_Tutorial.java:237-238) must not touch another player's
+        // pending QT. Observed from outside: each player's own QT still delivers that player's next tutorial page.
+        long now = 1_800_000_000_000;
+        var bench = new WorldBench(clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Interlocked.Read(ref now)));
+        BenchPlayer first = await bench.EnterAsync("tutA", "TuteeA", quests: [Tutorial()]);
+        BenchPlayer second = await bench.EnterAsync("tutB", "TuteeB", quests: [Tutorial()]);
+
+        // The two tutorials start five seconds apart, so their 10 s QT timers fall due at different moments.
+        bench.World.NetEnterWorldTutorial(first.Session);
+        Interlocked.Add(ref now, 5_000);
+        bench.World.NetEnterWorldTutorial(second.Session);
+        Assert.Equal("-2", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        Assert.Equal("-2", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+
+        // Only the first player's QT is due. Reaching Ex -2 → -3 runs cancelQuestTimers("QT") and re-arms "QT".
+        Interlocked.Add(ref now, 5_000);
+        bench.World.TickQuestTimersForTest(now);
+        Assert.Equal("-3", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        Assert.Equal("-2", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+
+        // The second player's QT must still fire and deliver the same first step to that player.
+        bench.Rec.Calls.Clear();
+        Interlocked.Add(ref now, 5_000);
+        bench.World.TickQuestTimersForTest(now);
+        Assert.Equal("-3", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        var voice = Assert.Single(bench.Rec.Of(FanoutPlaySound));
+        Assert.Equal((second.Session.ObjectId, "tutorial_voice_001a"),
+            (Assert.IsType<int[]>(voice[0]).Single(), (string)voice[2]!));
+        var step = Assert.Single(bench.Rec.Of(FanoutTutorialUi));
+        Assert.Equal(second.Session.ObjectId, Assert.IsType<int[]>(step[0]).Single());
+        Assert.Equal(TutorialUiKind.ShowHtml, Assert.IsType<TutorialUiNetMsg>(step[1]).Kind);
+    }
+
+    [Fact]
+    public async Task Gremlin_drops_the_blue_gem_on_the_ground_and_its_pickup_reaches_the_tutorial()
+    {
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("gem", "Gemmer", quests: [
+            Tutorial(("Ex", "2")),
+            new QuestSaveRow(TutorialScript.T0QuestId, (int)QuestPhase.Started, [new QuestSaveVar("step", "1")])
+        ]);
+        var p = actor.Player;
+        var mob = bench.World.SpawnMonsterForTests(Gremlin, p.X + 20, p.Y, p.Z);
+        int before = bench.World.GroundItemCountForTest();
+        bench.World.QuestKillEntityForTest(p, mob);
+
+        Assert.Equal(before + 1, bench.World.GroundItemCountForTest());
+        Assert.Equal(0, actor.Inventory.CountOf(Gem));
+        Assert.True(bench.World.TryGetEntityById(bench.World.FindGroundObjectIdForTest(), out var ground));
+        Assert.Equal(Gem, ground.GroundItemId);
+
+        // Mobius Npc.dropItem scatters the stack up to 70 units around the mob: stand on it to pick it up.
+        actor.MoveTo(ground.X, ground.Y, ground.Z);
+        bench.Rec.Calls.Clear();
+        Assert.Null(await bench.World.TryPickupAsync(actor.Session, ground.ObjectId, CancellationToken.None));
+        Assert.Equal(1, actor.Inventory.CountOf(Gem));
+        Assert.Equal(5, Ui(bench, TutorialUiKind.QuestionMark).EventId);
+        Assert.Equal("1", p.Quests.Find(TutorialScript.QuestId)!.Get("Gemstone"));
+    }
+
+    static TutorialUiNetMsg Ui(WorldBench bench, TutorialUiKind kind) =>
+        bench.Rec.Of(FanoutTutorialUi).Select(c => Assert.IsType<TutorialUiNetMsg>(c[1])).Single(m => m.Kind == kind);
+
+    static WorldBench Village()
+    {
+        var village = SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId);
+        return new WorldBench(
+            spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+            {
+                [SpawnCatalog.TalkingIslandVillageMapId] = village
+            }),
+            mapId: SpawnCatalog.TalkingIslandVillageMapId);
+    }
+
+    static string LastHtml(WorldBench bench) =>
+        Assert.IsType<NpcHtmlMsg>(bench.Rec.Of(nameof(FanoutNpcHtml)).Last()[1]).Html;
+
+    const string FanoutNpcHtml = "FanoutNpcHtml";
+    const string FanoutInventoryUpdate = "FanoutInventoryUpdate";
+    const string FanoutTutorialUi = "FanoutTutorialUi";
+    const string FanoutPlaySound = "FanoutPlaySound";
+    const string FanoutQuestDirection = "FanoutQuestDirection";
+}

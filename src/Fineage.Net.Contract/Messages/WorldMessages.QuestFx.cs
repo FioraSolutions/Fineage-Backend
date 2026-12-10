@@ -9,15 +9,10 @@ namespace Fineage.Net.Contract
         public int Z { get; set; }
     }
 
-    public sealed class QuestNpcMarkNet
+    /// <summary>Mobius <c>ExShowQuestMark</c>: the quest whose step just changed.</summary>
+    public sealed class ShowQuestMarkNetMsg
     {
-        public int NpcId { get; set; }
-        public byte Mark { get; set; }
-    }
-
-    public sealed class QuestNpcMarksNetMsg
-    {
-        public QuestNpcMarkNet[] Marks { get; set; } = System.Array.Empty<QuestNpcMarkNet>();
+        public int QuestId { get; set; }
     }
 
     public enum TutorialUiKind : byte
@@ -34,5 +29,17 @@ namespace Fineage.Net.Contract
         public string Html { get; set; } = "";
         public int EventId { get; set; }
         public bool On { get; set; }
+    }
+
+    /// <summary>Mobius <c>RequestTutorialLinkHtml</c> / <c>RequestTutorialPassCmdToServer</c>: the link or command text.</summary>
+    public sealed class RequestTutorialTextNetMsg
+    {
+        public string Text { get; set; } = "";
+    }
+
+    /// <summary>Mobius <c>RequestTutorialQuestionMark</c> (question number) / <c>RequestTutorialClientEvent</c> (event id).</summary>
+    public sealed class RequestTutorialNumberNetMsg
+    {
+        public int Number { get; set; }
     }
 }

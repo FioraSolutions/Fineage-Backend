@@ -1,13 +1,13 @@
 using Fineage.Game;
 using Fineage.Game.Services;
 using Fineage.Protocol;
+using Fineage.Zone.Requests;
 using Fineage.Zone.Trade;
 
 namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    readonly Dictionary<int, int> _pendingTradeAsk = [];
     readonly Dictionary<int, ZoneTradeSession> _tradeByPlayer = [];
 
     sealed class ZoneTradeSession
@@ -73,13 +73,6 @@ public sealed partial class ZoneWorld
 
     void TradePlayerLeftWorld(int objectId)
     {
-        _pendingTradeAsk.Remove(objectId);
-        foreach (var (targetId, requestorId) in _pendingTradeAsk.ToList())
-        {
-            if (requestorId == objectId)
-                _pendingTradeAsk.Remove(targetId);
-        }
-
         if (!_tradeByPlayer.TryGetValue(objectId, out var session))
             return;
 
@@ -90,7 +83,8 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(requestor))
             return "world";
-        if (_tradeByPlayer.ContainsKey(requestor.ObjectId) || _pendingTradeAsk.ContainsKey(requestor.ObjectId))
+        long now = NowUnixMs();
+        if (_tradeByPlayer.ContainsKey(requestor.ObjectId) || IsProcessingRequest(requestor.ObjectId, now))
             return TradeProtocol.Busy;
         if (_byId.TryGetValue(requestor.ObjectId, out var self) &&
             self.PrivateStoreType != PrivateStoreProtocol.TypeNone)
@@ -104,7 +98,7 @@ public sealed partial class ZoneWorld
 
         if (targetEntity.Dead)
             return "target";
-        if (_tradeByPlayer.ContainsKey(request.TargetObjectId) || _pendingTradeAsk.ContainsKey(request.TargetObjectId))
+        if (_tradeByPlayer.ContainsKey(request.TargetObjectId) || IsProcessingRequest(request.TargetObjectId, now))
             return TradeProtocol.Busy;
         if (targetEntity.PrivateStoreType != PrivateStoreProtocol.TypeNone)
             return TradeProtocol.Busy;
@@ -112,7 +106,8 @@ public sealed partial class ZoneWorld
         if (!TradeInRange(requestor.ObjectId, request.TargetObjectId))
             return TradeProtocol.Range;
 
-        _pendingTradeAsk[request.TargetObjectId] = requestor.ObjectId;
+        // Mobius TradeRequest.java:123-128: a busy partner is refused with 153, not a bare code.
+        AddPendingRequest(new PendingTrade(requestor.ObjectId, request.TargetObjectId, targetEntity.Name, RequestDeadline(now)));
         var ask = new TradeAskMsg
         {
             RequestorObjectId = requestor.ObjectId,
@@ -126,18 +121,19 @@ public sealed partial class ZoneWorld
     {
         if (!IsLive(partner))
             return "world";
-        if (!_pendingTradeAsk.TryGetValue(partner.ObjectId, out int requestorId) ||
-            requestorId != answer.RequestorObjectId)
+        if (!TryTakeRequestFrom(partner.ObjectId, answer.RequestorObjectId, out PendingTrade? pending))
             return TradeProtocol.Invite;
 
-        _pendingTradeAsk.Remove(partner.ObjectId);
+        // Mobius AnswerTradeRequest: `(_response == 1) && !partner.isRequestExpired()`. A late "yes" after the
+        // deadline is a refusal — the requestor has already been told and the ask is gone from their side.
+        bool expired = pending.Expired(NowUnixMs());
 
         if (!_byId.TryGetValue(answer.RequestorObjectId, out var requestorEntity) ||
             requestorEntity.Session == null ||
             !IsLive(requestorEntity.Session))
             return TradeProtocol.Invite;
 
-        if (answer.Response != 1)
+        if (answer.Response != 1 || expired)
         {
             QueueTradeRequestResult(requestorEntity, 0);
             return null;

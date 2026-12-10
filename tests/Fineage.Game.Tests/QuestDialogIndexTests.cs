@@ -69,69 +69,6 @@ public sealed class QuestDialogIndexTests
     }
 
     [Fact]
-    public void A_step_is_marked_when_any_step_of_its_key_reaches_the_character()
-    {
-        // Regression cover for CollectNpcMarks: it asks the key, not the individual step, so a key whose open step
-        // exists still marks its gated siblings. Indexing must not change which NPCs get a marker.
-        var (machine, _) = Machine(
-            """
-            {"id":7,"name":"Q","dialogs":[
-              {"npcId":300,"hook":"event","event":"go","when":"absent","minLevel":40,"html":"<html><body>high</body></html>"},
-              {"npcId":300,"hook":"event","event":"go","when":"absent","html":"<html><body>low</body></html>"}
-            ]}
-            """);
-
-        var marks = machine.CollectNpcMarks(new QuestJournal(), new QuestActor(0, 1, 0));
-        Assert.Contains(marks, m => m.NpcId == 300 && m.Mark == 1);
-    }
-
-    [Fact]
-    public void A_key_nothing_reaches_gets_no_marker()
-    {
-        var (machine, _) = Machine(
-            """
-            {"id":7,"name":"Q","dialogs":[
-              {"npcId":301,"hook":"event","event":"go","when":"absent","minLevel":40,"html":"<html><body>high</body></html>"}
-            ]}
-            """);
-
-        var marks = machine.CollectNpcMarks(new QuestJournal(), new QuestActor(0, 1, 0));
-        Assert.DoesNotContain(marks, m => m.NpcId == 301);
-    }
-
-    [Fact]
-    public void Started_quest_with_a_completing_step_marks_three()
-    {
-        var (machine, _) = Machine(
-            """
-            {"id":7,"name":"Q","dialogs":[
-              {"npcId":302,"hook":"event","event":"go","when":"started","html":"<html><body>a</body></html>","ops":[{"op":"complete"}]}
-            ]}
-            """);
-
-        var journal = new QuestJournal();
-        journal.Add(7, QuestPhase.Started);
-        var marks = machine.CollectNpcMarks(journal, new QuestActor(0, 1, 0));
-        Assert.Contains(marks, m => m.NpcId == 302 && m.Mark == 3);
-    }
-
-    [Fact]
-    public void Started_quest_without_a_completing_step_marks_two()
-    {
-        var (machine, _) = Machine(
-            """
-            {"id":7,"name":"Q","dialogs":[
-              {"npcId":303,"hook":"event","event":"go","when":"started","html":"<html><body>a</body></html>"}
-            ]}
-            """);
-
-        var journal = new QuestJournal();
-        journal.Add(7, QuestPhase.Started);
-        var marks = machine.CollectNpcMarks(journal, new QuestActor(0, 1, 0));
-        Assert.Contains(marks, m => m.NpcId == 303 && m.Mark == 2);
-    }
-
-    [Fact]
     public void Shipped_pack_index_groups_are_exact_ordered_slices_of_the_step_list()
     {
         // The index is a pure view: every key's group must be exactly the steps of Dialogs with that key, in the
@@ -188,22 +125,6 @@ public sealed class QuestDialogIndexTests
         Assert.Contains("any", soloCredit.Html, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Different_events_on_one_npc_are_checked_separately_for_marks()
-    {
-        // Two event keys on the same NPC: the gated one must not stop the open one from marking. A per-NPC index instead
-        // of a per-key one would collapse them and change which NPCs get a marker.
-        var (machine, _) = Machine(
-            """
-            {"id":7,"name":"Q","dialogs":[
-              {"npcId":401,"hook":"event","event":"go","when":"absent","minLevel":40,"html":"<html><body>high</body></html>"},
-              {"npcId":401,"hook":"event","event":"stop","when":"absent","html":"<html><body>open</body></html>"}
-            ]}
-            """);
-
-        var marks = machine.CollectNpcMarks(new QuestJournal(), new QuestActor(0, 1, 0));
-        Assert.Contains(marks, m => m.NpcId == 401 && m.Mark == 1);
-    }
     static (QuestMachine Machine, PlayerInventory Inventory) Machine(string questJson)
     {
         var items = new ItemCatalog(

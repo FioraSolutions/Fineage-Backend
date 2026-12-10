@@ -175,11 +175,8 @@ public sealed partial class ZoneWorld
         ReleaseSiegeClan(clanId);
         ForgetWars(clanId);
         ReleaseClanHalls(clanId);
-        foreach (var pair in _clan.Invites)
-        {
-            if (pair.Value.ClanId == clanId)
-                _clan.DropInvite(pair.Key);
-        }
+        foreach (var invite in _requests.ClanInvitesOf(clanId))
+            DropPendingRequest(invite);
 
         var line = ClanLines.Dispersed();
         foreach (var entity in online.OrderBy(e => e.ObjectId))
@@ -215,20 +212,6 @@ public sealed partial class ZoneWorld
         member.Account = entity.Session.Account;
         if (_accounts != null)
             _accounts.UpdateClan(ToRecord(clan, clan.Members), []);
-    }
-
-    void ClearExpiredClanInvites(long nowMs)
-    {
-        foreach (var pair in _clan.Invites)
-        {
-            if (ClanRules.InviteExpired(pair.Value.ExpiresUnixMs, nowMs))
-                _clan.DropInvite(pair.Key);
-        }
-    }
-
-    bool RequestBusy(int objectId)
-    {
-        return _clan.InInvite(objectId) || _party.InInvite(objectId);
     }
 
     bool IsInviteTarget(int inviterId, int targetId)

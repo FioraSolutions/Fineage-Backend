@@ -8,12 +8,11 @@ internal sealed class ZoneCommandChannel
     public List<int> PartyIds { get; } = [];
 }
 
-/// <summary>In-memory command channels keyed by party id, with pending MPCC invites.</summary>
+/// <summary>In-memory command channels keyed by party id. Pending MPCC invites live on the world's shared request board.</summary>
 internal sealed class CommandChannelActor
 {
     readonly SortedDictionary<int, ZoneCommandChannel> _channels = [];
     readonly Dictionary<int, int> _partyToChannel = [];
-    readonly Dictionary<int, int> _pendingAsk = [];
     int _nextChannelId = 1;
 
     public ZoneCommandChannel? OfParty(int partyId) =>
@@ -24,33 +23,6 @@ internal sealed class CommandChannelActor
     public bool InChannel(int partyId) => _partyToChannel.ContainsKey(partyId);
 
     public int? LeaderObjectIdOfParty(int partyId) => OfParty(partyId)?.LeaderObjectId;
-
-    public void Ask(int inviteePartyLeaderId, int requestorObjectId) =>
-        _pendingAsk[inviteePartyLeaderId] = requestorObjectId;
-
-    public bool IsAsked(int partyLeaderObjectId) => _pendingAsk.ContainsKey(partyLeaderObjectId);
-
-    public bool TryTakeAsk(int inviteePartyLeaderId, out int requestorObjectId)
-    {
-        if (_pendingAsk.TryGetValue(inviteePartyLeaderId, out requestorObjectId))
-        {
-            _pendingAsk.Remove(inviteePartyLeaderId);
-            return true;
-        }
-
-        requestorObjectId = 0;
-        return false;
-    }
-
-    public void DropAsksOf(int objectId)
-    {
-        _pendingAsk.Remove(objectId);
-        foreach (var (leaderId, requestorId) in _pendingAsk.ToList())
-        {
-            if (requestorId == objectId)
-                _pendingAsk.Remove(leaderId);
-        }
-    }
 
     public ZoneCommandChannel Create(int leaderObjectId, int leaderPartyId, int partyLevel)
     {

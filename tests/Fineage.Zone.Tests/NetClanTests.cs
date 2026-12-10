@@ -256,7 +256,7 @@ public sealed class NetClanTests
             session, new ClanInviteRequestMsg { TargetObjectId = memberEntity.ObjectId }, kit.Now, default));
 
         // After the invite deadline the answer no longer matches a pending invite.
-        kit.Now = kit.Now.AddSeconds(ClanProtocol.InviteTimeoutSeconds);
+        kit.Now = kit.Now.AddSeconds(RequestProtocol.TimeoutSeconds);
         Assert.Equal(ClanProtocol.Invite, await kit.World.TryClanAnswerAsync(
             memberSession, new ClanAnswerJoinRequestMsg { RequestorObjectId = leaderEntity.ObjectId, Response = 1 },
             kit.Now, default));
@@ -303,7 +303,7 @@ public sealed class NetClanTests
         Assert.Equal(ClanProtocol.Waiting, await kit.World.TryClanInviteAsync(
             session, new ClanInviteRequestMsg { TargetObjectId = memberEntity.ObjectId }, kit.Now, default));
 
-        kit.Now = kit.Now.AddSeconds(ClanProtocol.InviteTimeoutSeconds);
+        kit.Now = kit.Now.AddSeconds(RequestProtocol.TimeoutSeconds);
         Assert.Equal(ClanProtocol.JoinPenalty, await kit.World.TryClanInviteAsync(
             session, new ClanInviteRequestMsg { TargetObjectId = memberEntity.ObjectId }, kit.Now, default));
 

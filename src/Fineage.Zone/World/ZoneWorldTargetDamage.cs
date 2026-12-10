@@ -1,3 +1,4 @@
+using Fineage.Game.Quests;
 using Fineage.Game;
 using Fineage.Net.Contract;
 using Fineage.Zone.Combat;

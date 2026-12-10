@@ -137,8 +137,8 @@ internal static class FanoutDispatch
             case FanoutKind.QuestDirection:
                 publisher.FanoutQuestDirection(watchers, ((Fineage.Net.Contract.QuestDirectionNetMsg)args.Payload!));
                 return;
-            case FanoutKind.QuestNpcMarks:
-                publisher.FanoutQuestNpcMarks(watchers, ((Fineage.Net.Contract.QuestNpcMarksNetMsg)args.Payload!));
+            case FanoutKind.ShowQuestMark:
+                publisher.FanoutShowQuestMark(watchers, ((Fineage.Net.Contract.ShowQuestMarkNetMsg)args.Payload!));
                 return;
             case FanoutKind.TutorialUi:
                 publisher.FanoutTutorialUi(watchers, ((Fineage.Net.Contract.TutorialUiNetMsg)args.Payload!));
@@ -156,7 +156,7 @@ internal static class FanoutDispatch
                 publisher.FanoutChangeWaitType(watchers, args.A, args.B, args.C, args.D, args.E);
                 return;
             case FanoutKind.SocialAction:
-                publisher.FanoutSocialAction(watchers, args.A, args.B);
+                publisher.FanoutSocialAction(watchers, args.A, new Fineage.Protocol.SocialActionId(args.B));
                 return;
             case FanoutKind.TargetSelected:
                 publisher.FanoutTargetSelected(watchers, args.A, args.B, args.C, args.D, args.E, args.F);

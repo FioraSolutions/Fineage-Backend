@@ -5,9 +5,6 @@ on:
   pull_request:
     branches: [main, dev]
     types: [opened, synchronize, reopened, ready_for_review, labeled]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
   push:
     branches: [main, dev]
   workflow_dispatch:
@@ -29,6 +26,10 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
 
       - name: Restore tooling (for dotnet format)
         run: dotnet restore tests/Fineage.Game.Tests/Fineage.Game.Tests.csproj -v q

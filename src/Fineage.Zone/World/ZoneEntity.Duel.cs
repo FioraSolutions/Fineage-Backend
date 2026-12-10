@@ -20,10 +20,6 @@ sealed partial class ZoneEntity
     /// <summary>Team circle on the wire (Mobius setTeam): 0 none, 1 blue (challengers), 2 red.</summary>
     public byte DuelTeam { get; set; }
     public DuelFighterState DuelState { get; set; }
-    /// <summary>Pending challenge received: requester object id (0 = none), party flag and expiry.</summary>
-    public int DuelAskFrom { get; set; }
-    public bool DuelAskParty { get; set; }
-    public long DuelAskUntilMs { get; set; }
     /// <summary>Answered -1: further duel asks this session are refused.</summary>
     public bool DuelRefuse { get; set; }
 

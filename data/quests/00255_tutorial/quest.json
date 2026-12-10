@@ -1,1539 +1,3865 @@
 {
   "id": 255,
   "name": "Tutorial",
+  "hidden": true,
   "repeatable": false,
-  "abortable": true,
-  "questItems": [
-    6353,
-    1067,
-    1068,
-    1069,
-    1070,
-    1498,
-    1496
-  ],
+  "abortable": false,
+  "questItems": [],
   "dialogs": [
     {
-      "npcId": 30009,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30009-talk-000.htm"
-    },
-    {
-      "npcId": 30009,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1067
-      ],
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30009-talk-c1-001.htm"
-    },
-    {
-      "npcId": 30009,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1067,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5789,
-          "count": 200
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30009-talk-c1-002.htm"
-    },
-    {
-      "npcId": 30009,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1067,
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30009-talk-c2-003.htm"
-    },
-    {
-      "npcId": 30008,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30008-talk-004.htm"
-    },
-    {
-      "npcId": 30008,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30008-talk-c1-005.htm"
-    },
-    {
-      "npcId": 30008,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1067,
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30008-talk-c2-006.htm"
-    },
-    {
-      "npcId": 30008,
+      "npcId": 0,
       "hook": "event",
+      "event": "UC",
       "when": "started",
-      "event": "30008_02",
-      "cond": 2,
-      "hasItem": 1067,
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
+      "varAtLeast": {
+        "ucMemo": 0
+      },
+      "varBelow": {
+        "ucMemo": 1,
+        "onlyone": 1
+      },
+      "maxLevel": 5,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1067,
-          "count": 1
+          "op": "set",
+          "key": "ucMemo",
+          "value": "0"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 10000
         },
         {
-          "op": "complete"
+          "op": "set",
+          "key": "Ex",
+          "value": "-2"
         }
       ],
-      "htmlFile": "30008-event-30008_02-c2-007.htm"
+      "html": ""
     },
     {
-      "npcId": 30008,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        0
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30008-talk-008.htm"
-    },
-    {
-      "npcId": 30019,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30019-talk-009.htm"
-    },
-    {
-      "npcId": 30019,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1068
-      ],
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30019-talk-c1-010.htm"
-    },
-    {
-      "npcId": 30019,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1068,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5790,
-          "count": 100
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30019-talk-c1-011.htm"
-    },
-    {
-      "npcId": 30019,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1068,
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30019-talk-c2-012.htm"
-    },
-    {
-      "npcId": 30017,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30017-talk-013.htm"
-    },
-    {
-      "npcId": 30017,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30017-talk-c1-014.htm"
-    },
-    {
-      "npcId": 30017,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1068,
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30017-talk-c2-015.htm"
-    },
-    {
-      "npcId": 30017,
+      "npcId": 0,
       "hook": "event",
+      "event": "UC",
       "when": "started",
-      "event": "30017_02",
-      "cond": 2,
-      "hasItem": 1068,
-      "races": [
+      "varAtLeast": {
+        "ucMemo": 1
+      },
+      "varBelow": {
+        "ucMemo": 2,
+        "onlyone": 1
+      },
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 1
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_006"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "UC",
+      "when": "started",
+      "varAtLeast": {
+        "ucMemo": 2,
+        "Ex": 2
+      },
+      "varBelow": {
+        "ucMemo": 3,
+        "Ex": 3,
+        "onlyone": 1
+      },
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 3
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "UC",
+      "when": "started",
+      "varAtLeast": {
+        "ucMemo": 2
+      },
+      "varBelow": {
+        "ucMemo": 3,
+        "onlyone": 1
+      },
+      "hasItem": 6353,
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 5
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "UC",
+      "when": "started",
+      "varAtLeast": {
+        "ucMemo": 2
+      },
+      "varBelow": {
+        "ucMemo": 3,
+        "onlyone": 1
+      },
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "UC",
+      "when": "started",
+      "varAtLeast": {
+        "ucMemo": 3
+      },
+      "varBelow": {
+        "ucMemo": 4,
+        "onlyone": 1
+      },
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 12
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 0
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QT",
+      "when": "started",
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
         0
       ],
-      "isMage": true,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1068,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_001a"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
         },
         {
-          "op": "complete"
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human_fighter001.htm"
         }
       ],
-      "htmlFile": "30017-event-30017_02-c2-016.htm"
+      "html": ""
     },
     {
-      "npcId": 30017,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        0
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30017-talk-017.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30400-talk-018.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1069
-      ],
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30400-talk-c1-019.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1069,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5789,
-          "count": 200
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30400-talk-c1-020.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1069,
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30400-talk-c2-021.htm"
-    },
-    {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-022.htm"
-    },
-    {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-c1-023.htm"
-    },
-    {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1069,
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-c2-024.htm"
-    },
-    {
-      "npcId": 30370,
+      "npcId": 0,
       "hook": "event",
+      "event": "QT",
       "when": "started",
-      "event": "30370_02",
-      "cond": 2,
-      "hasItem": 1069,
-      "races": [
-        1
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        10
       ],
-      "isMage": false,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1069,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_001b"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
         },
         {
-          "op": "complete"
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human_mage001.htm"
         }
       ],
-      "htmlFile": "30370-event-30370_02-c2-025.htm"
+      "html": ""
     },
     {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        1
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-026.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30400-talk-027.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1069
-      ],
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30400-talk-c1-028.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1069,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5790,
-          "count": 100
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30400-talk-c1-029.htm"
-    },
-    {
-      "npcId": 30400,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1069,
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30400-talk-c2-030.htm"
-    },
-    {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-031.htm"
-    },
-    {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-c1-032.htm"
-    },
-    {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1069,
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-c2-033.htm"
-    },
-    {
-      "npcId": 30370,
+      "npcId": 0,
       "hook": "event",
+      "event": "QT",
       "when": "started",
-      "event": "30370_02",
-      "cond": 2,
-      "hasItem": 1069,
-      "races": [
-        1
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        18
       ],
-      "isMage": true,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1069,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_001c"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
         },
         {
-          "op": "complete"
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elven_fighter001.htm"
         }
       ],
-      "htmlFile": "30370-event-30370_02-c2-034.htm"
+      "html": ""
     },
     {
-      "npcId": 30370,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        1
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30370-talk-035.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30131-talk-036.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1070
-      ],
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30131-talk-c1-037.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1070,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5789,
-          "count": 200
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30131-talk-c1-038.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1070,
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30131-talk-c2-039.htm"
-    },
-    {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-040.htm"
-    },
-    {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-c1-041.htm"
-    },
-    {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1070,
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-c2-042.htm"
-    },
-    {
-      "npcId": 30129,
+      "npcId": 0,
       "hook": "event",
+      "event": "QT",
       "when": "started",
-      "event": "30129_02",
-      "cond": 2,
-      "hasItem": 1070,
-      "races": [
-        2
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        25
       ],
-      "isMage": false,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1070,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_001d"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
         },
         {
-          "op": "complete"
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elven_mage001.htm"
         }
       ],
-      "htmlFile": "30129-event-30129_02-c2-043.htm"
+      "html": ""
     },
     {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        2
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-044.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30131-talk-045.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1070
-      ],
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30131-talk-c1-046.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1070,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5790,
-          "count": 100
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30131-talk-c1-047.htm"
-    },
-    {
-      "npcId": 30131,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1070,
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30131-talk-c2-048.htm"
-    },
-    {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-049.htm"
-    },
-    {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-c1-050.htm"
-    },
-    {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1070,
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-c2-051.htm"
-    },
-    {
-      "npcId": 30129,
+      "npcId": 0,
       "hook": "event",
+      "event": "QT",
       "when": "started",
-      "event": "30129_02",
-      "cond": 2,
-      "hasItem": 1070,
-      "races": [
-        2
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        31
       ],
-      "isMage": true,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1070,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_001e"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
         },
         {
-          "op": "complete"
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf_fighter001.htm"
         }
       ],
-      "htmlFile": "30129-event-30129_02-c2-052.htm"
+      "html": ""
     },
     {
-      "npcId": 30129,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        2
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30129-talk-053.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30575-talk-054.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1496
-      ],
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30575-talk-c1-055.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1496,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5789,
-          "count": 200
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30575-talk-c1-056.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1496,
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30575-talk-c2-057.htm"
-    },
-    {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-058.htm"
-    },
-    {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-c1-059.htm"
-    },
-    {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1496,
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-c2-060.htm"
-    },
-    {
-      "npcId": 30573,
+      "npcId": 0,
       "hook": "event",
+      "event": "QT",
       "when": "started",
-      "event": "30573_02",
-      "cond": 2,
-      "hasItem": 1496,
-      "races": [
-        3
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        38
       ],
-      "isMage": false,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1496,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_001f"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
         },
         {
-          "op": "complete"
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf_mage001.htm"
         }
       ],
-      "htmlFile": "30573-event-30573_02-c2-061.htm"
+      "html": ""
     },
     {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        3
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-062.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        3
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
-        }
-      ],
-      "htmlFile": "30575-talk-063.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1496
-      ],
-      "races": [
-        3
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30575-talk-c1-064.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        3
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1496,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5790,
-          "count": 100
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30575-talk-c1-065.htm"
-    },
-    {
-      "npcId": 30575,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1496,
-      "races": [
-        3
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30575-talk-c2-066.htm"
-    },
-    {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        3
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-067.htm"
-    },
-    {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        3
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-c1-068.htm"
-    },
-    {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1496,
-      "races": [
-        3
-      ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-c2-069.htm"
-    },
-    {
-      "npcId": 30573,
+      "npcId": 0,
       "hook": "event",
+      "event": "QT",
       "when": "started",
-      "event": "30573_02",
-      "cond": 2,
-      "hasItem": 1496,
-      "races": [
-        3
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        44
       ],
-      "isMage": true,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1496,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_001g"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
         },
         {
-          "op": "complete"
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc_fighter001.htm"
         }
       ],
-      "htmlFile": "30573-event-30573_02-c2-070.htm"
+      "html": ""
     },
     {
-      "npcId": 30573,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        3
+      "npcId": 0,
+      "hook": "event",
+      "event": "QT",
+      "when": "started",
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        49
       ],
-      "isMage": true,
-      "maxLevel": 9,
-      "htmlFile": "30573-talk-071.htm"
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_001h"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
+        },
+        {
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc_mage001.htm"
+        }
+      ],
+      "html": ""
     },
     {
-      "npcId": 30530,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
+      "npcId": 0,
+      "hook": "event",
+      "event": "QT",
+      "when": "started",
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_001i"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
+        },
+        {
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_dwarven_fighter001.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QT",
+      "when": "started",
+      "varAtLeast": {
+        "Ex": -2
+      },
+      "varBelow": {
+        "Ex": -1
+      },
+      "ops": [
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-3"
+        },
+        {
+          "op": "cancel_timer",
+          "name": "QT"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QT",
+      "when": "started",
+      "varAtLeast": {
+        "Ex": -3
+      },
+      "varBelow": {
+        "Ex": -2
+      },
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_002"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QT",
+      "when": "started",
+      "varAtLeast": {
+        "Ex": -4
+      },
+      "varBelow": {
+        "Ex": -3
+      },
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_008"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE0",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "close_html"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE1",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "close_html"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_006"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 1
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "start_timer",
+          "name": "QT",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-4"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE2",
+      "when": "started",
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_003"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 1
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_02.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE3",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 2
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_03.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE5",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 8
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_05.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE7",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 0
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_100.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE8",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 0
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_101.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE10",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 0
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_103.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE12",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "close_html"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
         4
       ],
-      "isMage": false,
-      "maxLevel": 9,
       "ops": [
         {
-          "op": "create"
-        },
-        {
-          "op": "start"
-        },
-        {
-          "op": "set_cond",
-          "cond": 1
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22aa.htm"
         }
       ],
-      "htmlFile": "30530-talk-072.htm"
+      "html": ""
     },
     {
-      "npcId": 30530,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353,
-        1498
-      ],
-      "races": [
-        4
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30530-talk-c1-073.htm"
-    },
-    {
-      "npcId": 30530,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "hasItem": 6353,
-      "races": [
-        4
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "ops": [
-        {
-          "op": "take_item",
-          "itemId": 6353,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 1498,
-          "count": 1
-        },
-        {
-          "op": "give_item",
-          "itemId": 5789,
-          "count": 200
-        },
-        {
-          "op": "set_cond",
-          "cond": 2
-        }
-      ],
-      "htmlFile": "30530-talk-c1-074.htm"
-    },
-    {
-      "npcId": 30530,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1498,
-      "races": [
-        4
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30530-talk-c2-075.htm"
-    },
-    {
-      "npcId": 30528,
-      "hook": "talk",
-      "when": "absent",
-      "races": [
-        4
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30528-talk-076.htm"
-    },
-    {
-      "npcId": 30528,
-      "hook": "talk",
-      "when": "started",
-      "cond": 1,
-      "races": [
-        4
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30528-talk-c1-077.htm"
-    },
-    {
-      "npcId": 30528,
-      "hook": "talk",
-      "when": "started",
-      "cond": 2,
-      "hasItem": 1498,
-      "races": [
-        4
-      ],
-      "isMage": false,
-      "maxLevel": 9,
-      "htmlFile": "30528-talk-c2-078.htm"
-    },
-    {
-      "npcId": 30528,
+      "npcId": 0,
       "hook": "event",
+      "event": "TE23",
       "when": "started",
-      "event": "30528_02",
-      "cond": 2,
-      "hasItem": 1498,
-      "races": [
+      "classes": [
+        7
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22ba.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        11
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22ca.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        15
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22da.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        19
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22ea.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        22
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22fa.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        26
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22ga.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        32
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22na.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        35
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22oa.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        39
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22pa.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE23",
+      "when": "started",
+      "classes": [
+        50
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22ka.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
         4
       ],
-      "isMage": false,
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22ab.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        7
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22bb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        11
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22cb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        15
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22db.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        19
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22eb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        22
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22fb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        26
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22gb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        32
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22nb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        35
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22ob.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        39
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22pb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE24",
+      "when": "started",
+      "classes": [
+        50
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22kb.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE25",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22cc.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        1
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22w.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        4
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        7
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22b.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        11
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22c.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        15
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22d.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        19
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22e.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        22
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22f.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        26
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22g.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        29
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22h.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        32
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22n.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        35
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22o.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        39
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22p.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        42
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22q.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        45
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22i.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        47
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22j.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        50
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22k.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        54
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22l.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE26",
+      "when": "started",
+      "classes": [
+        56
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_22m.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE27",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_29.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "TE28",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_28.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE1",
+      "when": "started",
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_004"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 2
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_03.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE2",
+      "when": "started",
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_005"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 8
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_05.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        0
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": -71424,
+          "y": 258336,
+          "z": -3109
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human_fighter007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        10
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": -91036,
+          "y": 248044,
+          "z": -3568
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human_mage007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        18
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": 46112,
+          "y": 41200,
+          "z": -3504
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        25
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": 46112,
+          "y": 41200,
+          "z": -3504
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        31
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": 28384,
+          "y": 11056,
+          "z": -4233
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        38
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": 28384,
+          "y": 11056,
+          "z": -4233
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        44
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": -56736,
+          "y": -113680,
+          "z": -672
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": -56736,
+          "y": -113680,
+          "z": -672
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE8",
+      "when": "started",
+      "maxLevel": 5,
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "add_radar",
+          "x": 108567,
+          "y": -173994,
+          "z": -406
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_dwarven_fighter007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE30",
+      "when": "started",
+      "varBelow": {
+        "Die": 1
+      },
       "maxLevel": 9,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 1498,
-          "count": 1
+          "op": "voice",
+          "name": "tutorial_voice_016"
         },
         {
-          "op": "give_exp_sp",
-          "exp": 0,
-          "sp": 50
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
         },
         {
-          "op": "complete"
+          "op": "set",
+          "key": "Die",
+          "value": "1"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 8
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 0
         }
       ],
-      "htmlFile": "30528-event-30528_02-c2-079.htm"
+      "html": ""
     },
     {
-      "npcId": 30528,
-      "hook": "talk",
-      "when": "completed",
-      "races": [
-        4
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE800000",
+      "when": "started",
+      "varBelow": {
+        "sit": 1
+      },
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_018"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "sit",
+          "value": "1"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 0
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21z.htm"
+        }
       ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE40",
+      "when": "started",
+      "varBelow": {
+        "lvl": 5
+      },
+      "minLevel": 5,
+      "maxLevel": 5,
       "isMage": false,
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_014"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 9
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "lvl",
+          "value": "5"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE40",
+      "when": "started",
+      "minLevel": 5,
+      "maxLevel": 5,
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_014"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 9
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "lvl",
+          "value": "5"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE40",
+      "when": "started",
+      "varBelow": {
+        "lvl": 6
+      },
+      "minLevel": 6,
+      "maxLevel": 6,
+      "classes": [
+        0,
+        10,
+        18,
+        25,
+        31,
+        38,
+        44,
+        49,
+        53
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_020"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 24
+        },
+        {
+          "op": "set",
+          "key": "lvl",
+          "value": "6"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE40",
+      "when": "started",
+      "varBelow": {
+        "lvl": 7
+      },
+      "minLevel": 7,
+      "maxLevel": 7,
+      "classes": [
+        10,
+        25,
+        38
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_019"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "lvl",
+          "value": "7"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 11
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE40",
+      "when": "started",
+      "varBelow": {
+        "lvl": 15
+      },
+      "minLevel": 15,
+      "maxLevel": 15,
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "lvl",
+          "value": "15"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 33
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE40",
+      "when": "started",
+      "varBelow": {
+        "lvl": 19
+      },
+      "minLevel": 19,
+      "maxLevel": 19,
+      "classes": [
+        0,
+        10,
+        18,
+        25,
+        31,
+        38,
+        44,
+        49,
+        53
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "lvl",
+          "value": "19"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 35
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE40",
+      "when": "started",
+      "varBelow": {
+        "lvl": 35
+      },
+      "minLevel": 35,
+      "maxLevel": 35,
+      "classes": [
+        1,
+        4,
+        7,
+        11,
+        15,
+        19,
+        22,
+        26,
+        29,
+        32,
+        35,
+        39,
+        42,
+        45,
+        47,
+        50,
+        54,
+        56
+      ],
+      "ops": [
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "lvl",
+          "value": "35"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 34
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE45",
+      "when": "started",
+      "varBelow": {
+        "HP": 1
+      },
       "maxLevel": 9,
-      "htmlFile": "30528-talk-080.htm"
-    },
-    {
-      "npcId": 18342,
-      "hook": "kill",
-      "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353
-      ],
-      "html": "",
       "ops": [
         {
-          "op": "drop_item",
-          "itemId": 6353,
-          "count": 1,
-          "chance": 1.0,
-          "limit": 1,
-          "condAtLimit": 1
+          "op": "voice",
+          "name": "tutorial_voice_017"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "HP",
+          "value": "1"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 10
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 800000
         }
-      ]
+      ],
+      "html": ""
     },
     {
-      "npcId": 20001,
-      "hook": "kill",
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE57",
       "when": "started",
-      "cond": 1,
-      "lacksItems": [
-        6353
-      ],
-      "html": "",
+      "varBelow": {
+        "Adena": 1
+      },
+      "maxLevel": 5,
       "ops": [
         {
-          "op": "drop_item",
-          "itemId": 6353,
-          "count": 1,
-          "chance": 1.0,
-          "limit": 1,
-          "condAtLimit": 1
+          "op": "voice",
+          "name": "tutorial_voice_012"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "Adena",
+          "value": "1"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 23
         }
-      ]
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE6353",
+      "when": "started",
+      "varBelow": {
+        "Gemstone": 1
+      },
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_013"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "Gemstone",
+          "value": "1"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 5
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "CE1048576",
+      "when": "started",
+      "maxLevel": 5,
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 5
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_013"
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        0
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": -71424,
+          "y": 258336,
+          "z": -3109
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human_fighter007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        10
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": -91036,
+          "y": 248044,
+          "z": -3568
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human_mage007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        18
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": 46112,
+          "y": 41200,
+          "z": -3504
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        25
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": 46112,
+          "y": 41200,
+          "z": -3504
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        31
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": 28384,
+          "y": 11056,
+          "z": -4233
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        38
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": 28384,
+          "y": 11056,
+          "z": -4233
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        44
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": -56736,
+          "y": -113680,
+          "z": -672
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": -56736,
+          "y": -113680,
+          "z": -672
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": 108567,
+          "y": -173994,
+          "z": -406
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_dwarven_fighter007.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM1",
+      "when": "started",
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_007"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "-5"
+        },
+        {
+          "op": "add_radar",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM3",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "client_event",
+          "id": 1048576
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_09.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        0
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -71424,
+          "y": 258336,
+          "z": -3109
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        10
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -91036,
+          "y": 248044,
+          "z": -3568
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        18
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 46112,
+          "y": 41200,
+          "z": -3504
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        25
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 46112,
+          "y": 41200,
+          "z": -3504
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        31
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 28384,
+          "y": 11056,
+          "z": -4233
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        38
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 28384,
+          "y": 11056,
+          "z": -4233
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        44
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -56736,
+          "y": -113680,
+          "z": -672
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -56736,
+          "y": -113680,
+          "z": -672
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 108567,
+          "y": -173994,
+          "z": -406
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM5",
+      "when": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_11.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM7",
+      "when": "started",
+      "ops": [
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_15.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM8",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_18.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        0
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -83165,
+          "y": 242711,
+          "z": -3720
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        10
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -85247,
+          "y": 244718,
+          "z": -3720
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_mage017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        18
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45610,
+          "y": 52206,
+          "z": -2792
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        25
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45610,
+          "y": 52206,
+          "z": -2792
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_mage017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        31
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 10344,
+          "y": 14445,
+          "z": -4242
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        38
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 10344,
+          "y": 14445,
+          "z": -4242
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_mage017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        44
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -46324,
+          "y": -114384,
+          "z": -200
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -46305,
+          "y": -112763,
+          "z": -200
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM9",
+      "when": "started",
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115447,
+          "y": -182672,
+          "z": -1440
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        0
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -83165,
+          "y": 242711,
+          "z": -3720
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        10
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -85247,
+          "y": 244718,
+          "z": -3720
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_mage017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        18
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45610,
+          "y": 52206,
+          "z": -2792
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        25
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45610,
+          "y": 52206,
+          "z": -2792
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_mage017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        31
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 10344,
+          "y": 14445,
+          "z": -4242
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        38
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 10344,
+          "y": 14445,
+          "z": -4242
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_mage017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        44
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -46324,
+          "y": -114384,
+          "z": -200
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -46305,
+          "y": -112763,
+          "z": -200
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM11",
+      "when": "started",
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115447,
+          "y": -182672,
+          "z": -1440
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_fighter017.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM10",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_19.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM12",
+      "when": "started",
+      "ops": [
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "4"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_15.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM17",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_30.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM23",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_24.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        0
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        10
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_human009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        18
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elf009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        25
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_elf009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        31
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        38
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_delf009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        44
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_orc009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM24",
+      "when": "started",
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_dwarven009.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM26",
+      "when": "started",
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_newbie004a.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM26",
+      "when": "started",
+      "isMage": true,
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_newbie004b.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM26",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_newbie004a.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM33",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_27.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM34",
+      "when": "started",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_28.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        0
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        10
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21a.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        18
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21b.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        25
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21c.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        31
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21g.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        38
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21h.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        44
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21d.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        49
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21e.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "event": "QM35",
+      "when": "started",
+      "classes": [
+        53
+      ],
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "show_html",
+          "htmlFile": "tutorial_21f.htm"
+        }
+      ],
+      "html": ""
     }
-  ],
-  "condClientFx": {
-    "1": [
-      {
-        "op": "tutorial_ui",
-        "kind": "question_mark",
-        "on": true
-      },
-      {
-        "op": "sound",
-        "name": "tutorial_voice_007"
-      }
-    ],
-    "2": [
-      {
-        "op": "tutorial_ui",
-        "kind": "question_mark",
-        "on": true
-      },
-      {
-        "op": "sound",
-        "name": "tutorial_voice_017"
-      }
-    ]
-  }
+  ]
 }

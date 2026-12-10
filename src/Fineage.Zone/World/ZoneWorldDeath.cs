@@ -1,3 +1,4 @@
+using Fineage.Game.Quests;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
@@ -119,6 +120,7 @@ public sealed partial class ZoneWorld
         if (player.Session != null)
             player.Intent.SitOnArrive = false;
         player.Sitting = false;
+        CancelSitTransition(player);
         player.Running = false;
         player.ActiveEnchantObjectId = 0;
         // NoblesseBless is consumed with every other abnormal. The death penalty below has to
@@ -193,6 +195,9 @@ public sealed partial class ZoneWorld
                 player.MaxCp,
                 player.CurCp);
         }
+
+        // Mobius PlayerStatus.reduceHp → doDie, then the tutorial hears CE30.
+        NotifyTutorial(player, TutorialScript.Died);
     }
 
     static void ClearReviveOffer(ZoneEntity player)

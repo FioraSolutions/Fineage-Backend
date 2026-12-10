@@ -212,6 +212,8 @@ public sealed partial class ZoneWorld
             CancelTradeSession(session);
     }
 
+    internal void TickTradeRangeForTests() => TickTradeRange();
+
     bool TradeInRange(int objectIdA, int objectIdB)
     {
         if (!_byId.TryGetValue(objectIdA, out var a) || !_byId.TryGetValue(objectIdB, out var b))

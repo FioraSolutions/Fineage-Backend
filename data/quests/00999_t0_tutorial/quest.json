@@ -1,0 +1,6803 @@
+{
+  "id": 999,
+  "name": "T0 Tutorial",
+  "hidden": true,
+  "repeatable": false,
+  "abortable": false,
+  "questItems": [
+    6353,
+    1067,
+    1068,
+    1069,
+    1070,
+    1498,
+    1496
+  ],
+  "dialogs": [
+    {
+      "npcId": 30017,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30017-first_talk-000.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 4
+      },
+      "varAtLeast": {
+        "step": 3
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30017-first_talk-001.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30017-first_talk-002.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "varAtLeast": {
+        "step": 4
+      },
+      "varBelow": {
+        "step": 5
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30017-first_talk-003.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30008,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30008-first_talk-005.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 4
+      },
+      "varAtLeast": {
+        "step": 3
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30008-first_talk-006.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30008-first_talk-007.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "varAtLeast": {
+        "step": 4
+      },
+      "varBelow": {
+        "step": 5
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30008-first_talk-008.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30370,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30370-first_talk-010.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 4
+      },
+      "varAtLeast": {
+        "step": 3
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30370-first_talk-011.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30370-first_talk-012.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "varAtLeast": {
+        "step": 4
+      },
+      "varBelow": {
+        "step": 5
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30370-first_talk-013.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30129,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30129-first_talk-015.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 4
+      },
+      "varAtLeast": {
+        "step": 3
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30129-first_talk-016.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30129-first_talk-017.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "varAtLeast": {
+        "step": 4
+      },
+      "varBelow": {
+        "step": 5
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30129-first_talk-018.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30573,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30573-first_talk-020.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 4
+      },
+      "varAtLeast": {
+        "step": 3
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30573-first_talk-021.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30573-first_talk-022.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "varAtLeast": {
+        "step": 4
+      },
+      "varBelow": {
+        "step": 5
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30573-first_talk-023.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30528,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30528-first_talk-025.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 4
+      },
+      "varAtLeast": {
+        "step": 3
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30528-first_talk-026.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30528-first_talk-027.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "varAtLeast": {
+        "step": 4
+      },
+      "varBelow": {
+        "step": 5
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30528-first_talk-028.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30019-first_talk-030.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30019-first_talk-031.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30019-first_talk-032.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30019-first_talk-033.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1068
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1068,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30019-first_talk-034.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1068
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1068,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30019-first_talk-035.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1068
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30019-first_talk-036.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1068
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30019-first_talk-037.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30019-first_talk-038.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30019-first_talk-039.htm"
+    },
+    {
+      "npcId": 30019,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30009-first_talk-041.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30009-first_talk-042.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30009-first_talk-043.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30009-first_talk-044.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1067
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1067,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30009-first_talk-045.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1067
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1067,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30009-first_talk-046.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1067
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30009-first_talk-047.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1067
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30009-first_talk-048.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30009-first_talk-049.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        0
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30009-first_talk-050.htm"
+    },
+    {
+      "npcId": 30009,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30400-first_talk-052.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30400-first_talk-053.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30400-first_talk-054.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30400-first_talk-055.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30400-first_talk-056.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30400-first_talk-057.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30400-first_talk-058.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30400-first_talk-059.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30400-first_talk-060.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30400-first_talk-061.htm"
+    },
+    {
+      "npcId": 30400,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30401-first_talk-063.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30401-first_talk-064.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30401-first_talk-065.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30401-first_talk-066.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30401-first_talk-067.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30401-first_talk-068.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30401-first_talk-069.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30401-first_talk-070.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30401-first_talk-071.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30401-first_talk-072.htm"
+    },
+    {
+      "npcId": 30401,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30402-first_talk-074.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30402-first_talk-075.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30402-first_talk-076.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30402-first_talk-077.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30402-first_talk-078.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30402-first_talk-079.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30402-first_talk-080.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30402-first_talk-081.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30402-first_talk-082.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30402-first_talk-083.htm"
+    },
+    {
+      "npcId": 30402,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30403-first_talk-085.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30403-first_talk-086.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30403-first_talk-087.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30403-first_talk-088.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30403-first_talk-089.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30403-first_talk-090.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30403-first_talk-091.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1069
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30403-first_talk-092.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30403-first_talk-093.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        1
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30403-first_talk-094.htm"
+    },
+    {
+      "npcId": 30403,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30131-first_talk-096.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30131-first_talk-097.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30131-first_talk-098.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30131-first_talk-099.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30131-first_talk-100.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30131-first_talk-101.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30131-first_talk-102.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30131-first_talk-103.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30131-first_talk-104.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30131-first_talk-105.htm"
+    },
+    {
+      "npcId": 30131,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30404-first_talk-107.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30404-first_talk-108.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30404-first_talk-109.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30404-first_talk-110.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30404-first_talk-111.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30404-first_talk-112.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30404-first_talk-113.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1070
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30404-first_talk-114.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30404-first_talk-115.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        2
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30404-first_talk-116.htm"
+    },
+    {
+      "npcId": 30404,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30575-first_talk-118.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30575-first_talk-119.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30575-first_talk-120.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30575-first_talk-121.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1496
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30575-first_talk-122.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1496
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30575-first_talk-123.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1496
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30575-first_talk-124.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1496
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30575-first_talk-125.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30575-first_talk-126.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        3
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30575-first_talk-127.htm"
+    },
+    {
+      "npcId": 30575,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "minLevel": 10,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30530-first_talk-129.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "varAtLeast": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30530-first_talk-130.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30530-first_talk-131.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 0
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "0",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "htmlFile": "30530-first_talk-132.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1498
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1498,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        }
+      ],
+      "htmlFile": "30530-first_talk-133.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "hasItem": 6353,
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1498
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "take_all",
+          "items": [
+            6353
+          ]
+        },
+        {
+          "op": "give_item",
+          "itemId": 1498,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "2"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_NewbieHelper",
+          "delayMs": 30000
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "3",
+          "quest": 255
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        }
+      ],
+      "htmlFile": "30530-first_talk-134.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": true,
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1498
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30530-first_talk-135.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "isMage": false,
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 2
+      },
+      "varAtLeast": {
+        "step": 1
+      },
+      "lacksItems": [
+        1498
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30530-first_talk-136.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1,
+        "step": 3
+      },
+      "varAtLeast": {
+        "step": 2
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30530-first_talk-137.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "maxLevel": 9,
+      "races": [
+        4
+      ],
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ],
+      "htmlFile": "30530-first_talk-138.htm"
+    },
+    {
+      "npcId": 30530,
+      "hook": "first_talk",
+      "when": "any",
+      "html": "",
+      "ops": [
+        {
+          "op": "create"
+        }
+      ]
+    },
+    {
+      "npcId": 30008,
+      "hook": "event",
+      "when": "present",
+      "event": "30008_02",
+      "classes": [
+        0
+      ],
+      "hasItem": 1067,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1067,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30008-event-30008_02-140.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "event",
+      "when": "present",
+      "event": "30008_02",
+      "hasItem": 1067,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1067,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30008-event-30008_02-141.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "event",
+      "when": "present",
+      "event": "30008_02",
+      "classes": [
+        0
+      ],
+      "hasItem": 1067,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1067,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30008-event-30008_02-142.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "event",
+      "when": "present",
+      "event": "30008_02",
+      "hasItem": 1067,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1067,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30008-event-30008_02-143.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "event",
+      "when": "present",
+      "event": "30008_02",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        }
+      ],
+      "htmlFile": "30008-event-30008_02-144.htm"
+    },
+    {
+      "npcId": 30008,
+      "hook": "event",
+      "when": "present",
+      "event": "30008_04",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        }
+      ],
+      "htmlFile": "30008-event-30008_04-145.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "event",
+      "when": "present",
+      "event": "30017_02",
+      "classes": [
+        10
+      ],
+      "hasItem": 1068,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1068,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30017-event-30017_02-146.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "event",
+      "when": "present",
+      "event": "30017_02",
+      "hasItem": 1068,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1068,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30017-event-30017_02-147.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "event",
+      "when": "present",
+      "event": "30017_02",
+      "classes": [
+        10
+      ],
+      "hasItem": 1068,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1068,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30017-event-30017_02-148.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "event",
+      "when": "present",
+      "event": "30017_02",
+      "hasItem": 1068,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1068,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30017-event-30017_02-149.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "event",
+      "when": "present",
+      "event": "30017_02",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        }
+      ],
+      "htmlFile": "30017-event-30017_02-150.htm"
+    },
+    {
+      "npcId": 30017,
+      "hook": "event",
+      "when": "present",
+      "event": "30017_04",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -84058,
+          "y": 243239,
+          "z": -3730
+        }
+      ],
+      "htmlFile": "30017-event-30017_04-151.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_02",
+      "classes": [
+        25
+      ],
+      "hasItem": 1069,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30370-event-30370_02-152.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_02",
+      "classes": [
+        18
+      ],
+      "hasItem": 1069,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30370-event-30370_02-153.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_02",
+      "hasItem": 1069,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30370-event-30370_02-154.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_02",
+      "classes": [
+        25
+      ],
+      "hasItem": 1069,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30370-event-30370_02-155.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_02",
+      "classes": [
+        18
+      ],
+      "hasItem": 1069,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30370-event-30370_02-156.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_02",
+      "hasItem": 1069,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1069,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30370-event-30370_02-157.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_02",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        }
+      ],
+      "htmlFile": "30370-event-30370_02-158.htm"
+    },
+    {
+      "npcId": 30370,
+      "hook": "event",
+      "when": "present",
+      "event": "30370_04",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 45491,
+          "y": 48359,
+          "z": -3086
+        }
+      ],
+      "htmlFile": "30370-event-30370_04-159.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_02",
+      "classes": [
+        38
+      ],
+      "hasItem": 1070,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30129-event-30129_02-160.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_02",
+      "classes": [
+        31
+      ],
+      "hasItem": 1070,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30129-event-30129_02-161.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_02",
+      "hasItem": 1070,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30129-event-30129_02-162.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_02",
+      "classes": [
+        38
+      ],
+      "hasItem": 1070,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30129-event-30129_02-163.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_02",
+      "classes": [
+        31
+      ],
+      "hasItem": 1070,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30129-event-30129_02-164.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_02",
+      "hasItem": 1070,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1070,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30129-event-30129_02-165.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_02",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        }
+      ],
+      "htmlFile": "30129-event-30129_02-166.htm"
+    },
+    {
+      "npcId": 30129,
+      "hook": "event",
+      "when": "present",
+      "event": "30129_04",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 12116,
+          "y": 16666,
+          "z": -4610
+        }
+      ],
+      "htmlFile": "30129-event-30129_04-167.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "event",
+      "when": "present",
+      "event": "30528_02",
+      "classes": [
+        53
+      ],
+      "hasItem": 1498,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115642,
+          "y": -178046,
+          "z": -941
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1498,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30528-event-30528_02-168.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "event",
+      "when": "present",
+      "event": "30528_02",
+      "hasItem": 1498,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115642,
+          "y": -178046,
+          "z": -941
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1498,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30528-event-30528_02-169.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "event",
+      "when": "present",
+      "event": "30528_02",
+      "classes": [
+        53
+      ],
+      "hasItem": 1498,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115642,
+          "y": -178046,
+          "z": -941
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1498,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30528-event-30528_02-170.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "event",
+      "when": "present",
+      "event": "30528_02",
+      "hasItem": 1498,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115642,
+          "y": -178046,
+          "z": -941
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1498,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30528-event-30528_02-171.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "event",
+      "when": "present",
+      "event": "30528_02",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115642,
+          "y": -178046,
+          "z": -941
+        }
+      ],
+      "htmlFile": "30528-event-30528_02-172.htm"
+    },
+    {
+      "npcId": 30528,
+      "hook": "event",
+      "when": "present",
+      "event": "30528_04",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": 115642,
+          "y": -178046,
+          "z": -941
+        }
+      ],
+      "htmlFile": "30528-event-30528_04-173.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_02",
+      "classes": [
+        49
+      ],
+      "hasItem": 1496,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30573-event-30573_02-174.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_02",
+      "classes": [
+        44
+      ],
+      "hasItem": 1496,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30573-event-30573_02-175.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_02",
+      "hasItem": 1496,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30573-event-30573_02-176.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_02",
+      "classes": [
+        49
+      ],
+      "hasItem": 1496,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5790,
+          "count": 100
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_027"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30573-event-30573_02-177.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_02",
+      "classes": [
+        44
+      ],
+      "hasItem": 1496,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "give_item",
+          "itemId": 5789,
+          "count": 200
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_026"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30573-event-30573_02-178.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_02",
+      "hasItem": 1496,
+      "varBelow": {
+        "onlyone": 1
+      },
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        },
+        {
+          "op": "give_exp_sp",
+          "exp": 0,
+          "sp": 50
+        },
+        {
+          "op": "start_timer",
+          "name": "TimerEx_GrandMaster",
+          "delayMs": 60000
+        },
+        {
+          "op": "take_item",
+          "itemId": 1496,
+          "count": 1
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "3"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "4"
+        },
+        {
+          "op": "set",
+          "key": "onlyone",
+          "value": "1"
+        }
+      ],
+      "htmlFile": "30573-event-30573_02-179.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_02",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        }
+      ],
+      "htmlFile": "30573-event-30573_02-180.htm"
+    },
+    {
+      "npcId": 30573,
+      "hook": "event",
+      "when": "present",
+      "event": "30573_04",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "ops": [
+        {
+          "op": "add_radar",
+          "x": -45067,
+          "y": -113549,
+          "z": -235
+        }
+      ],
+      "htmlFile": "30573-event-30573_04-181.htm"
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "present",
+      "event": "TimerEx_NewbieHelper",
+      "isMage": true,
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 0
+      },
+      "requiresVarBelow": {
+        "Ex": 1
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_009b"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "1",
+          "quest": 255
+        }
+      ]
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "present",
+      "event": "TimerEx_NewbieHelper",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 0
+      },
+      "requiresVarBelow": {
+        "Ex": 1
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_009a"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "1",
+          "quest": 255
+        }
+      ]
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "present",
+      "event": "TimerEx_NewbieHelper",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 3
+      },
+      "requiresVarBelow": {
+        "Ex": 4
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_010a"
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "4",
+          "quest": 255
+        }
+      ]
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "present",
+      "event": "TimerEx_GrandMaster",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 4
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 7
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "voice",
+          "name": "tutorial_voice_025"
+        }
+      ]
+    },
+    {
+      "npcId": 18342,
+      "hook": "kill",
+      "when": "present",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 2
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_011"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 3
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "2",
+          "quest": 255
+        }
+      ]
+    },
+    {
+      "npcId": 18342,
+      "hook": "kill",
+      "when": "present",
+      "lacksItems": [
+        6353
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 2
+      },
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "npc_drop",
+          "itemId": 6353,
+          "count": 1
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "npcId": 20001,
+      "hook": "kill",
+      "when": "present",
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarBelow": {
+        "Ex": 2
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "voice",
+          "name": "tutorial_voice_011"
+        },
+        {
+          "op": "tutorial_ui",
+          "kind": "question_mark",
+          "id": 3
+        },
+        {
+          "op": "set",
+          "key": "Ex",
+          "value": "2",
+          "quest": 255
+        }
+      ]
+    },
+    {
+      "npcId": 20001,
+      "hook": "kill",
+      "when": "present",
+      "lacksItems": [
+        6353
+      ],
+      "requiresQuest": 255,
+      "requiresQuestPhase": "started",
+      "requiresVarAtLeast": {
+        "Ex": 2
+      },
+      "requiresVarBelow": {
+        "Ex": 3
+      },
+      "html": "",
+      "ops": [
+        {
+          "op": "npc_drop",
+          "itemId": 6353,
+          "count": 1
+        },
+        {
+          "op": "sound",
+          "name": "ItemSound.quest_tutorial"
+        },
+        {
+          "op": "set",
+          "key": "step",
+          "value": "1"
+        }
+      ]
+    }
+  ]
+}

@@ -147,9 +147,6 @@ public sealed partial class ZoneWorld
 
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
-        // Mobius NpcAction sends MoveToPawn(player, npc, 100) before the chat window so the NPC faces the talker.
-        npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
-
         // Mobius PetAction / SummonAction: talking to your OWN pet or servitor sends PetStatusShow (0xB0) and
         // nothing else — no first-talk quest HTML, no NPC dialog. Handing it to the quest engine made the
         // summon answer like a quest NPC.
@@ -159,12 +156,13 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        // Mobius NewbieHelper onFirstTalk — before guide HTML / other quest hooks.
+        // Mobius NpcClick (interact click that opens the chat): MoveToPawn(player, npc, 100) before the chat window.
+        // Bypass links (eventName != null) go through Npc.onBypassFeedback, which sends no turn.
+        if (eventName == null)
+            FaceTalkersToEachOther(player, npc);
+
         if (eventName == null && npc.NpcId == _weddingSettings.ManagerNpcId && _weddingSettings.AllowWedding)
             return WeddingNpcTalk(session, player, npc);
-
-        if (eventName == null)
-            TryNewbieHelperGift(session, player, npc);
 
         outcome = RecordQuest(player, () => eventName == null
             ? _quests.FirstTalk(player.Quests, player.Inventory!, npc.NpcId, npc.Name, QuestActorOf(player))
@@ -179,7 +177,9 @@ public sealed partial class ZoneWorld
 
         if (outcome.Ok || outcome.Lines.Count > 0 || outcome.JournalChanged)
             Publish(session, player, outcome, npc.ObjectId, npc.NpcId);
-        if (eventName == null && !outcome.Ok && outcome.Lines.Count == 0 && !outcome.JournalChanged)
+        // A first-talk step without a page is Mobius onFirstTalk → npc.showChatWindow(player) (NewbieHelper gift, Q999
+        // steps for another race): its ops ran above, and the NPC's own chat window opens.
+        if (eventName == null && (outcome.Ok ? outcome.Html.Length == 0 : outcome.Lines.Count == 0 && !outcome.JournalChanged))
         {
             SendNpcPage(session, player, npc, 0);
             return null;
@@ -235,7 +235,7 @@ public sealed partial class ZoneWorld
             ByPet = byPet,
             InRiftPeace = IsInDimensionalRiftPeace(player.X, player.Y, player.Z),
             InRift = IsInDimensionalRift(player.X, player.Y, player.Z),
-            StartedQuestCount = player.Quests.StartedCount,
+            StartedQuestCount = _quests.VisibleStartedCount(player.Quests),
             Roll = Rng(_questRandom, player).NextDouble
         };
 
@@ -378,7 +378,8 @@ public sealed partial class ZoneWorld
         if (outcome.QuestId == 0 || !outcome.Ok || player.Session == null)
             return;
         if (outcome.Items.Count == 0 && !outcome.JournalChanged && outcome.Sounds.Count == 0 && outcome.Spawns.Count == 0 &&
-            outcome.SpawnsAt.Count == 0 && outcome.Extras.Empty)
+            outcome.SpawnsAt.Count == 0 && outcome.Extras.Empty && outcome.ClientFx.Count == 0 && outcome.Timers.Count == 0 &&
+            outcome.NpcDrops.Count == 0)
             return;
         Publish(player.Session, player, outcome, npc.ObjectId, npc.NpcId);
     }
@@ -425,7 +426,7 @@ public sealed partial class ZoneWorld
         if (outcome.Noble)
             SetNoble(player, true);
         if (outcome.Social > 0)
-            NetBridge?.FanoutSocialAction(KnownNetPlayersOf(player), player.ObjectId, outcome.Social);
+            BroadcastSocial(player, new SocialActionId(outcome.Social));
         if (outcome.Items.Count > 0 && player.Inventory != null)
         {
             var invUpdate = new InventoryUpdateMsg
@@ -474,17 +475,18 @@ public sealed partial class ZoneWorld
             }
         }
 
-        ApplyTutorialUiOutcome(session, outcome.TutorialUi);
+        ApplyQuestClientFx(session, player, outcome.ClientFx);
+        ApplyQuestTimers(session, outcome.Timers);
+        if (outcome.NpcDrops.Count > 0 && _byId.TryGetValue(npcObjectId, out var dropper))
+            ApplyQuestNpcDrops(player, dropper, outcome.NpcDrops);
 
-        if (outcome.JournalChanged)
+        // A hidden script state (Q255 / Q999 / NewbieHelper) is not in QuestList: its var writes change no journal.
+        if (outcome.JournalChanged && !outcome.Hidden)
         {
-            if (outcome.QuestId > 0)
-            {
-                var row = player.Quests.Find(outcome.QuestId);
-                if (row != null)
-                    EmitCondClientFx(session, player, outcome.QuestId, row.Cond, playSounds: true);
-            }
             QueueList(session);
+            // Mobius QuestState.setCond: QuestList, then ExShowQuestMark per quest whose step changed.
+            foreach (int questId in outcome.CondSet)
+                NetBridge?.FanoutShowQuestMark([session.ObjectId], new Fineage.Net.Contract.ShowQuestMarkNetMsg { QuestId = questId });
         }
 
         // Mobius addLevel runs after the exp/sp that caused it, so the level packets follow the quest reward lines.
