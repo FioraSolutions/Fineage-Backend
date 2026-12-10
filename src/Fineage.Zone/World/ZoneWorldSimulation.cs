@@ -353,6 +353,8 @@ public sealed partial class ZoneWorld
         ticks.AddWorldStage("pending-pickups", tick => TickPendingPickups(tick.NowUnixMs));
         ticks.AddWorldStage("pending-talks", tick => TickPendingTalks(tick.NowUnixMs));
         ticks.AddWorldStage("quest-timers", tick => TickQuestTimers(tick.NowUnixMs));
+        // HP writes made off the simulation thread (handler and flush threads) defer their CE45 test to here.
+        ticks.AddWorldStage("quest-low-hp", _ => TickDeferredLowHpChecks());
         ticks.AddWorldStage("wedding-teleport", tick => TickPendingWeddingTeleports(tick.NowUnixMs));
         ticks.AddWorldStage("fear", tick => TickFear(tick.NowUnixMs));
         ticks.AddRegionStage(_aggressionStage);

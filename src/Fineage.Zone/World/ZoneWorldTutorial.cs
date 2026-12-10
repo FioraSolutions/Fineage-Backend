@@ -19,6 +19,13 @@ public sealed partial class ZoneWorld
     readonly Dictionary<int, List<PendingQuestTimer>> _questTimers = [];
 
     /// <summary>
+    /// A CE45 test that landed outside a step: the HP write happened on a thread that may not read the world, so the
+    /// tutorial script waits for the next step instead of running there. Keyed by object id, the logon order is the
+    /// order the writes happened.
+    /// </summary>
+    readonly SortedSet<int> _pendingLowHpChecks = [];
+
+    /// <summary>
     /// Mobius <c>player.getQuestState("Q00255_Tutorial")</c> → <c>notifyEvent(evt, null, player)</c>. Nothing happens when the
     /// character has no tutorial state (created before the tutorial existed, like a Mobius character without the row).
     /// </summary>
@@ -107,10 +114,35 @@ public sealed partial class ZoneWorld
     /// </summary>
     void OnPlayerHpChanged(ZoneEntity player)
     {
+        if (player.Dead || player.MaxHp <= 0)
+            return;
+        if (player.CurHp > player.MaxHp * 0.3)
+            return;
+        // The setter runs on whoever wrote the HP: a world stage, a command, a region body on a worker thread, or a
+        // handler/flush thread outside any of those. Only the first three may run the quest script, which reads region
+        // ownership and rolls from the owning region's stream; off-step the test is repeated by the next step, which is
+        // where Mobius' setCurrentHp caller would have been anyway.
+        if (!MayRunQuestScript)
+        {
+            _pendingLowHpChecks.Add(player.ObjectId);
+            return;
+        }
+        RunLowHpCheck(player);
+    }
+
+    /// <summary>
+    /// Whether this thread may run a quest script: the world's step (world stages, commands), a region body, or a
+    /// world nobody drives (tests and tools), where every thread may touch it.
+    /// </summary>
+    bool MayRunQuestScript => _affinity.MayTouch || RegionBodyScope.Of(this) != null;
+
+    /// <summary>The CE45 step for one player; callers already established that HP is at or under 30%.</summary>
+    void RunLowHpCheck(ZoneEntity player)
+    {
         // Reentrancy guard: a CE45 step may itself move HP, and the setter runs this handler synchronously. Mobius
         // nests the same way (setCurrentHp → notifyEvent → any HP write → setCurrentHp), but a guard keeps one
         // assignment from recursing through the script engine; the next real HP write re-checks anyway.
-        if (_inHpHook || player.Dead || player.MaxHp <= 0)
+        if (_inHpHook)
             return;
         try
         {
@@ -121,6 +153,23 @@ public sealed partial class ZoneWorld
         finally
         {
             _inHpHook = false;
+        }
+    }
+
+    /// <summary>
+    /// Runs the CE45 tests deferred by HP writes made off the simulation thread. A player that left the world, or whose
+    /// bar recovered before the step, needs nothing.
+    /// </summary>
+    void TickDeferredLowHpChecks()
+    {
+        if (_pendingLowHpChecks.Count == 0)
+            return;
+        int[] due = [.. _pendingLowHpChecks];
+        _pendingLowHpChecks.Clear();
+        foreach (int objectId in due)
+        {
+            if (_byId.TryGetValue(objectId, out var player) && player.Session != null)
+                RunLowHpCheck(player);
         }
     }
 

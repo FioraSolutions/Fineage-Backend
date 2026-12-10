@@ -179,6 +179,32 @@ public sealed class NewbieTutorialZoneTests
     }
 
     [Fact]
+    public async Task Hp_write_off_the_simulation_thread_defers_its_CE45_test_to_the_next_step()
+    {
+        // The setter runs on whoever wrote the HP. A world that is driven (live loop, or a host that pumps commands)
+        // refuses world reads off the step, and the CE45 path reads region ownership for the quest actor's roll, so a
+        // write from a handler or flush thread must not run the script there: it defers the test to the next step.
+        // Before the deferral the write threw "reading region owners off the simulation thread" (#1212 regression).
+        var bench = new WorldBench();
+        BenchPlayer actor = await bench.EnterAsync("deferred", "Deferred", level: 5, quests: [Tutorial()]);
+        var p = actor.Player;
+        var tutorial = p.Quests.Find(TutorialScript.QuestId)!;
+
+        bench.World.DriveForTest();
+        bench.Rec.Calls.Clear();
+
+        // "off" thread write: the world affinity belongs to no thread here, so this is exactly the handler case.
+        p.CurHp = (int)(p.MaxHp * 0.25); // hp-write: drives the deferred CE45 path, not damage
+        Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
+        Assert.Null(tutorial.Get("HP"));
+
+        bench.World.RunStepForTest();
+        var mark = Ui(bench, TutorialUiKind.QuestionMark);
+        Assert.Equal(10, mark.EventId);
+        Assert.Equal("1", tutorial.Get("HP"));
+    }
+
+    [Fact]
     public async Task Two_players_in_Q255_at_once_do_not_cancel_each_others_quest_timer()
     {
         // Mobius Quest.cancelQuestTimers(String name) (Quest.java:308-330) drops every timer stored under that name,
