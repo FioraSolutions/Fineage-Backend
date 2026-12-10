@@ -1,0 +1,177 @@
+using Fineage.Accounts;
+using Fineage.Game.Economy;
+using Fineage.Login;
+using Fineage.Net.Contract;
+using Fineage.Protocol;
+using Fineage.Zone.Geo;
+using Fineage.Zone.Interest;
+using Fineage.Zone.Net;
+using Fineage.Zone.Simulation;
+using Fineage.Zone.Spawns;
+using Fineage.Zone.World;
+using Xunit;
+using PlayerStatsMsg = Fineage.Net.Contract.PlayerStatsMsg;
+
+namespace Fineage.Zone.Tests;
+
+/// <summary>
+/// #1218: a freshly created character entered at 0 HP and never regenerated. The enter-self frames were projected
+/// off the simulation tick from the loaded body before its HP was restored, and the projection freshness check does
+/// not look at vitals, so the stale zero was shipped while the server sat at full HP.
+/// <para>
+/// These tests use the production path end to end — a real Net host, a real lobby ticket, a real <c>EnterWorld</c>
+/// request — and assert on the frames decoded off the socket. There is deliberately no test hook into the projection:
+/// the ordering pinned here is the one an operator sees, and a prod-code seam for it would be the same disease the
+/// #1219 cleanup removes (TrySetPlayerDead, KillPlayerByNpcForTest).
+/// </para>
+/// </summary>
+[Trait("Category", "Integration")]
+public sealed class EnterBurstHpTests
+{
+    static CancellationToken Ct => CancellationToken.None;
+
+    sealed class Rig : IAsyncDisposable
+    {
+        readonly HandoffTokens _tokens;
+
+        Rig(MemoryAccountStore store, NetZoneHost host, HandoffTokens tokens)
+        {
+            Store = store;
+            Host = host;
+            _tokens = tokens;
+        }
+
+        public MemoryAccountStore Store { get; }
+        public NetZoneHost Host { get; }
+
+        LoginService Lobby => new(Store, _tokens);
+
+        public static async Task<Rig> StartAsync()
+        {
+            // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
+            var store = MemoryAccountStore.InMemory();
+            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var world = new ZoneWorld(
+                new RangeAoi(NetMoveVisibilityRig.Range),
+                accounts: store,
+                spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+                {
+                    [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [])
+                }),
+                geo: GeoEngine.Empty,
+                ledgerJournal: new MemoryLedgerJournal(),
+                allowAmbientBoats: false);
+            var host = await NetZoneHost.StartAsync(world, store, tokens);
+            return new Rig(store, host, tokens);
+        }
+
+        public HandoffTicket CreateHuman(string account, string name)
+        {
+            // Real lobby creation, so the row carries the HP the creation pipeline wrote.
+            Lobby.Register(account, "pass1234");
+            var created = Lobby.CreateHuman(account, name, HumanClasses.Fighter,
+                race: HumanClasses.RaceHuman, sex: HumanClasses.SexMale);
+            Assert.True(created.Ok, $"lobby refused to create {name}: {created.Code}");
+            return Play(account, name);
+        }
+
+        public HandoffTicket Play(string account, string name)
+        {
+            var play = Lobby.Play(account, "pass1234", name, HumanClasses.Fighter);
+            Assert.True(play.Ok && play.Value != null, $"lobby refused the play of {name}");
+            return play.Value!;
+        }
+
+        /// <summary>Logs in over the wire; <see cref="NetZoneSession.EnterFrames"/> is the enter burst the client got.</summary>
+        public async Task<NetZoneSession> EnterAsync(HandoffTicket ticket)
+        {
+            var session = await Host.ConnectAsync();
+            await session.HelloAsync(Ct);
+            await session.AuthWithTicketAsync(ticket.Account, ticket.Token, Ct);
+            await session.EnterWorldAsync(Ct);
+            Assert.NotEqual(0UL, session.EnteredEntityValue);
+            return session;
+        }
+
+        /// <summary>
+        /// Closes the socket and waits for the server's leave to finish, so its character write is not still in flight
+        /// while the test rewrites the row. This is the presence hub's own fact, not a sleep.
+        /// </summary>
+        public async Task LeaveAsync(NetZoneSession session)
+        {
+            int objectId = (int)session.EnteredEntityValue;
+            await session.DisposeAsync();
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (sw.ElapsedMilliseconds < 5000 && Host.IsRegistered(objectId))
+                await Task.Delay(5, Ct);
+            Assert.False(Host.IsRegistered(objectId), $"leave for {objectId} never detached");
+        }
+
+        public async ValueTask DisposeAsync() => await Host.DisposeAsync();
+    }
+
+    /// <summary>The self row of the burst, keyed by the entity value the session entered as.</summary>
+    static T SelfOf<T>(NetZoneSession session, ushort opcode, Func<ReadOnlySpan<byte>, T> decode, Func<T, ulong> entityOf)
+    {
+        var decoded = session.EnterFrames
+            .Where(f => f.Opcode == opcode)
+            .Select(f => decode(f.Payload));
+        return Assert.Single(decoded, m => entityOf(m) == session.EnteredEntityValue);
+    }
+
+    static EntitySpawnMsg SpawnOf(NetZoneSession session) =>
+        SelfOf(session, NetOpcode.EntitySpawn, NetCodec.DecodeEntitySpawn, m => m.EntityValue);
+
+    static PlayerStatsMsg StatsOf(NetZoneSession session) =>
+        SelfOf(session, NetOpcode.PlayerStats, NetCodec.DecodePlayerStats, m => m.EntityValue);
+
+    static UserInfoNetMsg UserInfoOf(NetZoneSession session) =>
+        SelfOf(session, NetOpcode.UserInfo, NetCodec.DecodeUserInfo, m => m.EntityValue);
+
+    [Fact]
+    public async Task A_new_character_bursts_with_full_hp_and_not_zero()
+    {
+        await using var rig = await Rig.StartAsync();
+        var ticket = rig.CreateHuman("newchar", "Newchar");
+        await using var session = await rig.EnterAsync(ticket);
+
+        var spawn = SpawnOf(session);
+        Assert.False(spawn.Dead, "a new character is not a corpse");
+        Assert.True(spawn.MaxHp > 0, "the spawn must carry the real maximum");
+        Assert.Equal(spawn.MaxHp, spawn.CurHp);
+
+        var stats = StatsOf(session);
+        Assert.Equal(spawn.MaxHp, stats.MaxHp);
+        Assert.Equal(spawn.CurHp, stats.Hp);
+        Assert.True(stats.Hp > 0, "PlayerStats.Hp was 0: the burst was projected before the HP was on the body");
+
+        var user = UserInfoOf(session);
+        Assert.True(user.CurHp > 0, "UserInfo.CurHp was 0: the burst was projected before the HP was on the body");
+        Assert.Equal(spawn.CurHp, user.CurHp);
+        Assert.Equal(spawn.MaxHp, user.MaxHp);
+    }
+
+    [Fact]
+    public async Task A_wounded_relogin_bursts_the_stored_bar_not_zero()
+    {
+        await using var rig = await Rig.StartAsync();
+        var ticket = rig.CreateHuman("wounded", "Wounded");
+
+        int maxHp;
+        int maxMp;
+        var first = await rig.EnterAsync(ticket);
+        maxHp = SpawnOf(first).MaxHp;
+        maxMp = UserInfoOf(first).MaxMp;
+        // Real teardown: the disconnect runs the zone's leave, which persists the bar and frees the character id.
+        await rig.LeaveAsync(first);
+
+        // A quarter bar is what the next login reads off the row.
+        int storedHp = Math.Max(1, maxHp / 4);
+        Assert.True(rig.Store.TrySaveVitals(ticket.Account, ticket.CharacterId, storedHp, maxMp, 0));
+
+        await using var second = await rig.EnterAsync(rig.Play(ticket.Account, ticket.CharacterName));
+        Assert.Equal(storedHp, SpawnOf(second).CurHp);
+        Assert.Equal(storedHp, StatsOf(second).Hp);
+        Assert.Equal(storedHp, UserInfoOf(second).CurHp);
+    }
+}
