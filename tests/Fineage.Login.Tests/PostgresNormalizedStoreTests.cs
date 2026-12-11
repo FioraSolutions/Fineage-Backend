@@ -1,44 +1,29 @@
+using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Protocol;
-using Npgsql;
+using Fineage.Testing.Postgres;
 using Xunit;
-using Fineage.Accounts;
 
 namespace Fineage.Login.Tests;
 
-/// <summary>Requires local docker-compose postgres (FINEAGE_DATABASE_URL or defaults).</summary>
+/// <summary>
+/// The normalized account store against real PostgreSQL. Every test owns a throwaway schema
+/// (<see cref="PostgresTestSchema"/>); nothing here reads or writes the database a server runs on.
+/// </summary>
 [Trait("Category", "Integration")]
 public class PostgresNormalizedStoreTests
 {
-    static string? ConnectionString()
-    {
-        string? url = Environment.GetEnvironmentVariable("FINEAGE_DATABASE_URL");
-        if (string.IsNullOrWhiteSpace(url))
-            url = AccountStoreFactory.DefaultPostgresUrl;
-        try
-        {
-            using var conn = new NpgsqlConnection(url);
-            conn.Open();
-            return url;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
     [Fact]
     public void Login_create_never_reuses_item_ids_a_second_process_reserved()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgblk" + suffix;
-        using var zoneStore = PostgresAccountStore.Open(url);
-        using var loginStore = PostgresAccountStore.Open(url);
+        using var zoneStore = db.OpenStore();
+        using var loginStore = db.OpenStore();
         var zoneIds = new ItemObjectIdAllocator(zoneStore.ReserveItemObjectIds, blockSize: 64);
         var zoneTaken = Enumerable.Range(0, 100).Select(_ => zoneIds.Next()).ToHashSet();
 
@@ -54,62 +39,56 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Create_after_reopen_allocates_unique_item_object_ids()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgoid" + suffix;
-        using (var store = PostgresAccountStore.Open(url))
+        IReadOnlyList<StoredItem> firstItems;
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "A" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
+            firstItems = created.Value!.Items!;
+            Assert.NotEmpty(firstItems);
         }
 
         // Lagging store_meta mimics a stale store_snapshot allocator after durable items landed in SQL.
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE store_meta SET value_bigint = @low WHERE key = 'next_item_object_id'";
-            cmd.Parameters.AddWithValue("low", PlayerInventory.FirstObjectId);
-            Assert.Equal(1, cmd.ExecuteNonQuery());
-        }
+        db.Execute(
+            $"UPDATE store_meta SET value_bigint = {PlayerInventory.FirstObjectId} WHERE key = 'next_item_object_id'");
 
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         var service2 = new LoginService(reopened, new HandoffTokens(HandoffTokens.DefaultSecret));
         var created2 = service2.CreateHuman(account, "B" + suffix, HumanClasses.Fighter);
         Assert.True(created2.Ok, created2.Message);
+        IReadOnlyList<StoredItem> secondItems = created2.Value!.Items!;
+        Assert.NotEmpty(secondItems);
 
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(*), COUNT(DISTINCT object_id) FROM character_items";
-            using var reader = cmd.ExecuteReader();
-            Assert.True(reader.Read());
-            Assert.Equal(reader.GetInt64(0), reader.GetInt64(1));
-            Assert.True(reader.GetInt64(0) >= 24);
-        }
+        // The count comes from the two characters this test created, not from whatever else shares the database.
+        using var conn = db.OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*), COUNT(DISTINCT object_id) FROM character_items";
+        using var reader = cmd.ExecuteReader();
+        Assert.True(reader.Read());
+        Assert.Equal(reader.GetInt64(0), reader.GetInt64(1));
+        Assert.Equal(firstItems.Count + secondItems.Count, reader.GetInt64(0));
+
+        // Reopening the store must not have reissued an id the first character already spent.
+        var reused = firstItems.Select(item => item.ObjectId).Intersect(secondItems.Select(item => item.ObjectId));
+        Assert.Empty(reused);
     }
 
     [Fact]
     public void Create_presence_and_items_land_in_normalized_tables()
     {
-        string? url = ConnectionString();
-        if (url == null)
-        {
-            // Local CI without Postgres: skip without failing the suite.
-            return;
-        }
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgnorm" + suffix;
         string charName = "Pg" + suffix;
 
-        using var store = PostgresAccountStore.Open(url);
+        using var store = db.OpenStore();
         var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         var registered = service.Register(account, "secret1");
         Assert.True(registered.Ok, registered.Message);
@@ -120,8 +99,7 @@ public class PostgresNormalizedStoreTests
 
         Assert.True(store.TrySavePresence(account, characterId, 100, 200, 300, DateTimeOffset.UtcNow));
 
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
+        using var conn = db.OpenConnection();
         using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = "SELECT x, y, z, has_position FROM characters WHERE id = @id";
@@ -162,15 +140,13 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void FindById_reads_normalized_pg_as_source_of_truth_over_stale_memory()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgcross" + suffix;
         string charName = "Xc" + suffix;
 
-        using var store = PostgresAccountStore.Open(url);
+        using var store = db.OpenStore();
         var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, charName, HumanClasses.Mystic);
@@ -178,14 +154,7 @@ public class PostgresNormalizedStoreTests
         int characterId = created.Value!.Id;
 
         // Mutate durable race without touching in-memory mirror (Zone lag scenario).
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE characters SET race = 1 WHERE id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(1, cmd.ExecuteNonQuery());
-        }
+        db.Execute($"UPDATE characters SET race = 1 WHERE id = {characterId}");
 
         var row = store.FindById(account, characterId);
         Assert.NotNull(row);
@@ -197,14 +166,12 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Shortcuts_land_in_character_shortcuts_and_reload()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgbar" + suffix;
         int characterId;
-        using (var store = PostgresAccountStore.Open(url))
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
@@ -218,16 +185,15 @@ public class PostgresNormalizedStoreTests
             ]));
         }
 
-        using (var conn = new NpgsqlConnection(url))
+        using (var conn = db.OpenConnection())
         {
-            conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM character_shortcuts WHERE character_id = @id";
             cmd.Parameters.AddWithValue("id", characterId);
             Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
         }
 
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         var rows = reopened.FindById(account, characterId)!.Shortcuts!;
         Assert.Equal(2, rows.Count);
         Assert.Contains(rows, s => s.WorldSlot == 14 && s.Type == StoredShortcut.TypeAction);
@@ -236,14 +202,12 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Item_custom_types_roundtrip_through_postgres_inventory()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgct" + suffix;
         int characterId;
-        using (var store = PostgresAccountStore.Open(url))
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
@@ -257,7 +221,7 @@ public class PostgresNormalizedStoreTests
             ]));
         }
 
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         var ticket = Assert.Single(reopened.FindById(account, characterId)!.Items!);
         Assert.Equal(MonsterRaceProtocol.TicketItemId, ticket.ItemId);
         Assert.Equal(4, ticket.CustomType1);
@@ -268,15 +232,12 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Open_does_not_reproject_stale_snapshot_over_live_normalized_rows()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgopen" + suffix;
         int characterId;
-        long itemCount;
-        using (var store = PostgresAccountStore.Open(url))
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
@@ -290,18 +251,16 @@ public class PostgresNormalizedStoreTests
             ]));
         }
 
-        using (var conn = new NpgsqlConnection(url))
+        using (var conn = db.OpenConnection())
         {
-            conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM character_items WHERE character_id = @id";
             cmd.Parameters.AddWithValue("id", characterId);
-            itemCount = (long)cmd.ExecuteScalar()!;
-            Assert.Equal(1L, itemCount);
+            Assert.Equal(1L, (long)cmd.ExecuteScalar()!);
         }
 
         // Re-open must keep the hot-path SQL row (not wipe from the stale JSON backup).
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         var row = reopened.FindById(account, characterId);
         Assert.NotNull(row);
         Assert.NotNull(row!.Items);
@@ -313,13 +272,11 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Login_snapshot_backup_does_not_reproject_over_zone_inventory_rows()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgbak" + suffix;
-        using var store = PostgresAccountStore.Open(url);
+        using var store = db.OpenStore();
         var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, "Bk" + suffix, HumanClasses.Fighter);
@@ -345,58 +302,37 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Hard_delete_removes_character_rows_from_sql()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgdel" + suffix;
-        using var store = PostgresAccountStore.Open(url);
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(service.Register(account, "secret1").Ok);
-        var created = service.CreateHuman(account, "Dl" + suffix, HumanClasses.Fighter);
-        Assert.True(created.Ok, created.Message);
-        int characterId = created.Value!.Id;
-        Assert.True(store.TryReplaceShortcuts(account, characterId, [
-            new StoredShortcut(0, 0, StoredShortcut.TypeItem, 57, 1)
-        ]));
-        Assert.True(store.SavePet(new StoredPet(
-            characterId * 10 + 1, characterId, 12077, "Wolf", 1, 0, 100, 100, 10, [])));
+        int characterId;
+        using (var store = db.OpenStore())
+        {
+            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            Assert.True(service.Register(account, "secret1").Ok);
+            var created = service.CreateHuman(account, "Dl" + suffix, HumanClasses.Fighter);
+            Assert.True(created.Ok, created.Message);
+            characterId = created.Value!.Id;
+            Assert.True(store.TryReplaceShortcuts(account, characterId, [
+                new StoredShortcut(0, 0, StoredShortcut.TypeItem, 57, 1)
+            ]));
+            Assert.True(store.SavePet(new StoredPet(
+                characterId * 10 + 1, characterId, 12077, "Wolf", 1, 0, 100, 100, 10, [])));
 
-        var deleted = service.Delete(account, characterId: characterId);
-        Assert.True(deleted.Ok, deleted.Message);
-        Assert.True(deleted.Value!.HardDeleted);
-        Assert.Null(store.FindById(account, characterId));
+            var deleted = service.Delete(account, characterId: characterId);
+            Assert.True(deleted.Ok, deleted.Message);
+            Assert.True(deleted.Value!.HardDeleted);
+            Assert.Null(store.FindById(account, characterId));
 
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM characters WHERE id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
-        }
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM character_items WHERE character_id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
-        }
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM character_shortcuts WHERE character_id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
-        }
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM pets WHERE owner_character_id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM characters WHERE id = @id", ("id", characterId)));
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM character_items WHERE character_id = @id", ("id", characterId)));
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM character_shortcuts WHERE character_id = @id", ("id", characterId)));
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM pets WHERE owner_character_id = @id", ("id", characterId)));
         }
 
         // A reopen must not resurrect the row from a stale snapshot backup.
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         Assert.Null(reopened.FindById(account, characterId));
     }
 }

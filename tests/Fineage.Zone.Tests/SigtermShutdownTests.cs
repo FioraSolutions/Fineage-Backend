@@ -17,6 +17,8 @@ public sealed class SigtermShutdownTests
     [Fact]
     public void Sigterm_to_the_zone_process_saves_online_characters_flushes_the_ledger_and_commits_world_state()
     {
+        // The drill creates its own database (fineage_drill_sigterm) and drops it afterwards; it never touches
+        // the database FINEAGE_DATABASE_URL names.
         if (!PostgresReachable())
         {
             throw Xunit.Sdk.SkipException.ForSkip(

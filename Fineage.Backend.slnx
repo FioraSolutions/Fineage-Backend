@@ -23,6 +23,7 @@
     <Project Path="tests/Fineage.Agent.Observation.Tests/Fineage.Agent.Observation.Tests.csproj" />
     <Project Path="tests/Fineage.Agent.Gate.Tests/Fineage.Agent.Gate.Tests.csproj" />
     <Project Path="tests/Fineage.Game.Tests/Fineage.Game.Tests.csproj" />
+    <Project Path="tests/Fineage.Testing.Postgres/Fineage.Testing.Postgres.csproj" />
     <Project Path="tests/Fineage.Login.Tests/Fineage.Login.Tests.csproj" />
     <Project Path="tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj" />
     <Project Path="tests/Fineage.Net.Tests/Fineage.Net.Tests.csproj" />
