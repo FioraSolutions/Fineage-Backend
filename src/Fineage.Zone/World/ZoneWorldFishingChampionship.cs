@@ -57,6 +57,6 @@ public sealed partial class ZoneWorld
         var rewards = FishingChampionship.Settings.Rewards;
         if (rewards.Length >= 5)
             html = html.Replace("<td width=70 align=center>800000</td>", $"<td width=70 align=center>{rewards[0]}</td>", StringComparison.Ordinal).Replace("<td width=70 align=center>500000</td>", $"<td width=70 align=center>{rewards[1]}</td>", StringComparison.Ordinal).Replace("<td width=70 align=center>300000</td>", $"<td width=70 align=center>{rewards[2]}</td>", StringComparison.Ordinal).Replace("<td width=70 align=center>200000</td>", $"<td width=70 align=center>{rewards[3]}</td>", StringComparison.Ordinal).Replace("<td width=70 align=center>100000</td>", $"<td width=70 align=center>{rewards[4]}</td>", StringComparison.Ordinal);
-        return html.Replace("This list will be updated in 0 minute(s)!", $"This list will be updated in {FishingChampionship.MinutesRemaining(NowUnixMs())} minute(s)!", StringComparison.Ordinal).Replace("%objectId%", npc.ObjectId.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        return html.Replace("This list will be updated in 0 minute(s)!", $"This list will be updated in {FishingChampionship.MinutesRemaining(NowUnixMs())} minute(s)!", StringComparison.Ordinal);
     }
 }

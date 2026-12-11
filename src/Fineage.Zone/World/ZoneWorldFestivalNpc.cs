@@ -303,8 +303,7 @@ public sealed partial class ZoneWorld
     {
         string npcName = _pages.Name(player.Session?.Language, "npc", npc.NpcId, npc.Name);
         string html = TryPage(player.Session?.Language, path, out var body) ? body : "<html><body>%npcname%</body></html>";
-        html = html.Replace("%objectId%", npc.ObjectId.ToString(), StringComparison.Ordinal)
-            .Replace("%npc_name%", npcName, StringComparison.Ordinal)
+        html = html.Replace("%npc_name%", npcName, StringComparison.Ordinal)
             .Replace("%npcname%", npcName, StringComparison.Ordinal)
             .Replace("%festivalType%", SevenSignsFestivalGuide.FestivalName(profile.TierId), StringComparison.Ordinal)
             .Replace("%festivalMins%", FestivalMinsLine(), StringComparison.Ordinal)
