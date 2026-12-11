@@ -168,7 +168,12 @@ public sealed record CharacterRecord(
     IReadOnlyList<StoredEffect>? Effects = null,
     CharacterClassState? ClassState = null,
     int MaxCp = 0,
-    int Cp = 0)
+    int Cp = 0,
+    /// <summary>
+    /// Whether <see cref="BlockAll"/> carries a real saved value. <c>characters.block_all</c> is nullable because a
+    /// database that never stored the flag must not overwrite one that did with a default <c>false</c> (#1224).
+    /// </summary>
+    bool BlockAllKnown = false)
 {
     /// <summary>Mobius <c>getBaseClass</c>: the class the character was created into (falls back to the active class).</summary>
     public int BaseClassId => ClassState is { BaseClassId: > 0 } s ? s.BaseClassId : ClassId;

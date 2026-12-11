@@ -330,6 +330,14 @@ static partial class NormalizedStoreWriter
         ReplaceMacros(conn, tx, character.Id, character.Macros);
         ReplaceLearnedSkills(conn, tx, character.Id, character.LearnedSkills);
         ReplaceEffects(conn, tx, character.Id, character.Effects);
+        ReplaceKnownRecipes(conn, tx, character.Id, character.KnownRecipes);
+        ReplaceFriends(conn, tx, character.Id, character.Friends);
+        ReplaceBlocked(
+            conn,
+            tx,
+            character.Id,
+            character.Blocked,
+            character.BlockAllKnown ? character.BlockAll : null);
     }
 
     public static void UpdatePresence(

@@ -128,7 +128,7 @@ static partial class NormalizedStoreReader
                c.death_penalty_level, c.karma, c.pk_kills, c.pvp_kills,
                c.henna_dye1, c.henna_dye2, c.henna_dye3,
                c.created_at, c.last_access, c.delete_at,
-               c.max_cp, c.cp
+               c.max_cp, c.cp, c.block_all
         FROM characters c
         """;
 
@@ -169,7 +169,9 @@ static partial class NormalizedStoreReader
         DateTimeOffset LastAccess,
         DateTimeOffset? DeleteAt,
         int MaxCp,
-        int Cp);
+        int Cp,
+        bool BlockAll,
+        bool BlockAllKnown);
 
     static CharacterRecord? ReadOneCharacter(NpgsqlConnection conn, NpgsqlCommand cmd)
     {
@@ -223,7 +225,9 @@ static partial class NormalizedStoreReader
                 ? null
                 : new DateTimeOffset(DateTime.SpecifyKind(reader.GetDateTime(34), DateTimeKind.Utc)),
             reader.FieldCount > 35 && !reader.IsDBNull(35) ? reader.GetInt32(35) : 0,
-            reader.FieldCount > 36 && !reader.IsDBNull(36) ? reader.GetInt32(36) : 0);
+            reader.FieldCount > 36 && !reader.IsDBNull(36) ? reader.GetInt32(36) : 0,
+            reader.FieldCount > 37 && !reader.IsDBNull(37) && reader.GetBoolean(37),
+            reader.FieldCount > 37 && !reader.IsDBNull(37));
 
     static CharacterRecord Materialize(NpgsqlConnection conn, CharacterStub stub)
     {
@@ -236,6 +240,9 @@ static partial class NormalizedStoreReader
         var learned = LoadLearnedSkills(conn, stub.Id);
         var effects = LoadEffects(conn, stub.Id);
         var classState = LoadClassState(conn, stub.Id);
+        var recipes = LoadKnownRecipes(conn, stub.Id);
+        var friends = LoadFriends(conn, stub.Id);
+        var blocked = LoadBlocked(conn, stub.Id);
         return new CharacterRecord(
             stub.Id,
             stub.Name,
@@ -277,6 +284,11 @@ static partial class NormalizedStoreReader
             stub.Karma,
             stub.PkKills,
             stub.PvpKills,
+            KnownRecipes: recipes,
+            Friends: friends,
+            Blocked: blocked,
+            BlockAll: stub.BlockAll,
+            BlockAllKnown: stub.BlockAllKnown,
             HennaDye1: stub.HennaDye1,
             HennaDye2: stub.HennaDye2,
             HennaDye3: stub.HennaDye3,
