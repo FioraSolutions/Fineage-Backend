@@ -3,6 +3,7 @@ using System.Net.Http;
 using System.Text.Json;
 using Fineage.Accounts;
 using Fineage.Protocol.Health;
+using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
 
@@ -73,41 +74,10 @@ public sealed class LoginHealthTests
     [Trait("Category", "Integration")]
     public void Migrated_postgres_is_ready()
     {
-        string url = AccountStoreFactory.ResolveConnectionString();
-        try
-        {
-            using var probe = new NpgsqlConnection(url);
-            probe.Open();
-        }
-        catch
-        {
-            throw Xunit.Sdk.SkipException.ForSkip("PostgreSQL is not reachable. Start `docker compose up -d postgres` or set FINEAGE_DATABASE_URL.");
-        }
-
-        string schema = "health_" + Guid.NewGuid().ToString("n")[..8];
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"CREATE SCHEMA {schema}";
-            cmd.ExecuteNonQuery();
-        }
-
-        try
-        {
-            string scoped = new NpgsqlConnectionStringBuilder(url) { SearchPath = schema }.ConnectionString;
-            using var store = PostgresAccountStore.Open(scoped);
-            var check = store.CheckDatabase(TimeSpan.FromSeconds(5));
-            Assert.True(check.Ok, check.Detail);
-            Assert.True(Cli.LoginHealth(store).Readiness().Ok);
-        }
-        finally
-        {
-            using var conn = new NpgsqlConnection(url);
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = $"DROP SCHEMA {schema} CASCADE";
-            cmd.ExecuteNonQuery();
-        }
+        using var db = PostgresTestSchema.Create();
+        using var store = db.OpenStore();
+        var check = store.CheckDatabase(TimeSpan.FromSeconds(5));
+        Assert.True(check.Ok, check.Detail);
+        Assert.True(Cli.LoginHealth(store).Readiness().Ok);
     }
 }

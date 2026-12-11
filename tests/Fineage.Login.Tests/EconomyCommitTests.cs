@@ -1,6 +1,6 @@
 using Fineage.Accounts;
 using Fineage.Game.Economy;
-using Npgsql;
+using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.Login.Tests;
@@ -40,60 +40,45 @@ public sealed class EconomyCommitTests
     [Trait("Category", "Integration")]
     public void Item_replace_failure_rolls_back_the_ledger_row_and_the_bag()
     {
-        string? baseUrl = ConnectionString();
-        if (baseUrl == null)
-        {
-            throw Xunit.Sdk.SkipException.ForSkip(
-                "PostgreSQL is not reachable. Start `docker compose up -d postgres` or set FINEAGE_DATABASE_URL.");
-        }
+        using var db = PostgresTestSchema.Create();
+        using var store = db.OpenStore();
+        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("eco", "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+            "eco", "Eco", 0, 0, 0, out var created, items: [new StoredItem(57, 10, -1, 0, 100_001)]));
+        Assert.NotNull(created);
 
-        string schema = "econ_" + Guid.NewGuid().ToString("n")[..8];
-        Execute(baseUrl, $"CREATE SCHEMA {schema}");
-        try
-        {
-            string url = new NpgsqlConnectionStringBuilder(baseUrl) { SearchPath = schema }.ConnectionString;
-            using var store = PostgresAccountStore.Open(url);
-            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("eco", "hash", "salt", 1, null));
-            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
-                "eco", "Eco", 0, 0, 0, out var created, items: [new StoredItem(57, 10, -1, 0, 100_001)]));
-            Assert.NotNull(created);
+        var journal = new MemoryLedgerJournal();
+        var ledger = new EconomyLedger(journal, 100);
+        var bag = LedgerAccount.Inventory(created.Id);
+        Assert.True(ledger.Submit(Tx(created.Id, 10, 0, new(Shop, 57, -15), new(bag, 57, 15))).Ok);
+        Assert.True(ledger.Submit(Tx(created.Id, 10, 1, new(Shop, 57, -5), new(bag, 57, 5))).Ok);
 
-            var journal = new MemoryLedgerJournal();
-            var ledger = new EconomyLedger(journal, 100);
-            var bag = LedgerAccount.Inventory(created.Id);
-            Assert.True(ledger.Submit(Tx(created.Id, 10, 0, new(Shop, 57, -15), new(bag, 57, 15))).Ok);
-            Assert.True(ledger.Submit(Tx(created.Id, 10, 1, new(Shop, 57, -5), new(bag, 57, 5))).Ok);
+        store.CommitEconomy(
+            [journal.Entries[0]],
+            [new EconomyBagWrite("eco", created.Id) { Inventory = [new StoredItem(57, 25, -1, 0, 100_001)] }]);
+        Assert.Equal([1L], store.OpenLedgerJournal().ReadAll().Select(entry => entry.Position));
+        Assert.Equal(25, store.FindById("eco", created.Id)!.Items!.Single().Count);
 
-            store.CommitEconomy(
-                [journal.Entries[0]],
-                [new EconomyBagWrite("eco", created.Id) { Inventory = [new StoredItem(57, 25, -1, 0, 100_001)] }]);
-            Assert.Equal([1L], store.OpenLedgerJournal().ReadAll().Select(entry => entry.Position));
-            Assert.Equal(25, store.FindById("eco", created.Id)!.Items!.Single().Count);
+        var failed = Assert.Throws<InvalidOperationException>(() => store.CommitEconomy(
+            [journal.Entries[1]],
+            [new EconomyBagWrite("eco", created.Id)
+            {
+                Inventory =
+                [
+                    new StoredItem(57, 1, -1, 0, 100_002),
+                    new StoredItem(57, 1, -1, 0, 0),
+                ],
+            }]));
+        Assert.Contains("missing object_id", failed.Message, StringComparison.Ordinal);
 
-            var failed = Assert.Throws<InvalidOperationException>(() => store.CommitEconomy(
-                [journal.Entries[1]],
-                [new EconomyBagWrite("eco", created.Id)
-                {
-                    Inventory =
-                    [
-                        new StoredItem(57, 1, -1, 0, 100_002),
-                        new StoredItem(57, 1, -1, 0, 0),
-                    ],
-                }]));
-            Assert.Contains("missing object_id", failed.Message, StringComparison.Ordinal);
-
-            var durable = store.OpenLedgerJournal().ReadAll();
-            Assert.Equal([1L], durable.Select(entry => entry.Position));
-            var items = store.FindById("eco", created.Id)!.Items!;
-            var kept = Assert.Single(items);
-            Assert.Equal(100_001, kept.ObjectId);
-            Assert.Equal(25, kept.Count);
-            Assert.Equal(0, CountObject(url, 100_002));
-        }
-        finally
-        {
-            Execute(baseUrl, $"DROP SCHEMA {schema} CASCADE");
-        }
+        var durable = store.OpenLedgerJournal().ReadAll();
+        Assert.Equal([1L], durable.Select(entry => entry.Position));
+        var items = store.FindById("eco", created.Id)!.Items!;
+        var kept = Assert.Single(items);
+        Assert.Equal(100_001, kept.ObjectId);
+        Assert.Equal(25, kept.Count);
+        Assert.Equal(0L, db.ScalarLong(
+            "SELECT COUNT(*) FROM character_items WHERE object_id = @id", ("id", 100_002L)));
     }
 
     /// <summary>#955: lookups by id and the full list read the bag the economy commit wrote, not the account snapshot.</summary>
@@ -101,85 +86,35 @@ public sealed class EconomyCommitTests
     [Trait("Category", "Integration")]
     public void Lookups_by_id_and_the_character_list_see_the_committed_bag()
     {
-        string? baseUrl = ConnectionString();
-        if (baseUrl == null)
+        using var db = PostgresTestSchema.Create();
+        int id;
+        using (var store = db.OpenStore())
         {
-            throw Xunit.Sdk.SkipException.ForSkip(
-                "PostgreSQL is not reachable. Start `docker compose up -d postgres` or set FINEAGE_DATABASE_URL.");
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("eco", "hash", "salt", 1, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                "eco", "Eco", 0, 0, 0, out var created, items: [new StoredItem(57, 10, -1, 0, 100_001)]));
+            id = created!.Id;
+            store.CommitEconomy([],
+            [
+                new EconomyBagWrite("eco", id)
+                {
+                    Inventory = [new StoredItem(57, 7, -1, 0, 100_001)],
+                    Warehouse = [new StoredItem(57, 3, -1, 0, 100_002)],
+                }
+            ]);
+
+            Assert.Equal(7, store.FindByCharacterId(id)!.Items!.Single().Count);
+            Assert.Equal(3, store.ListAllCharacters().Single(c => c.Id == id).Warehouse!.Single().Count);
         }
 
-        string schema = "econ_" + Guid.NewGuid().ToString("n")[..8];
-        Execute(baseUrl, $"CREATE SCHEMA {schema}");
-        try
+        using (var reopened = db.OpenStore())
         {
-            string url = new NpgsqlConnectionStringBuilder(baseUrl) { SearchPath = schema }.ConnectionString;
-            int id;
-            using (var store = PostgresAccountStore.Open(url))
-            {
-                Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("eco", "hash", "salt", 1, null));
-                Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
-                    "eco", "Eco", 0, 0, 0, out var created, items: [new StoredItem(57, 10, -1, 0, 100_001)]));
-                id = created!.Id;
-                store.CommitEconomy([],
-                [
-                    new EconomyBagWrite("eco", id)
-                    {
-                        Inventory = [new StoredItem(57, 7, -1, 0, 100_001)],
-                        Warehouse = [new StoredItem(57, 3, -1, 0, 100_002)],
-                    }
-                ]);
-
-                Assert.Equal(7, store.FindByCharacterId(id)!.Items!.Single().Count);
-                Assert.Equal(3, store.ListAllCharacters().Single(c => c.Id == id).Warehouse!.Single().Count);
-            }
-
-            using (var reopened = PostgresAccountStore.Open(url))
-            {
-                var listed = reopened.ListAllCharacters().Single(c => c.Id == id);
-                Assert.Equal(7, listed.Items!.Single().Count);
-                Assert.Equal(3, listed.Warehouse!.Single().Count);
-            }
-        }
-        finally
-        {
-            Execute(baseUrl, $"DROP SCHEMA {schema} CASCADE");
+            var listed = reopened.ListAllCharacters().Single(c => c.Id == id);
+            Assert.Equal(7, listed.Items!.Single().Count);
+            Assert.Equal(3, listed.Warehouse!.Single().Count);
         }
     }
 
     static LedgerTransaction Tx(int characterId, long tick, int sequence, params LedgerPosting[] postings) =>
         new(new LedgerTxId(tick, sequence), LedgerTxKind.ShopBuy, characterId, 30001, tick * 200, postings);
-
-    static int CountObject(string url, int objectId)
-    {
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT COUNT(*) FROM character_items WHERE object_id = @id";
-        cmd.Parameters.AddWithValue("id", (long)objectId);
-        return Convert.ToInt32(cmd.ExecuteScalar());
-    }
-
-    static void Execute(string url, string sql)
-    {
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.ExecuteNonQuery();
-    }
-
-    static string? ConnectionString()
-    {
-        string url = AccountStoreFactory.ResolveConnectionString();
-        try
-        {
-            using var conn = new NpgsqlConnection(url);
-            conn.Open();
-            return url;
-        }
-        catch
-        {
-            return null;
-        }
-    }
 }
