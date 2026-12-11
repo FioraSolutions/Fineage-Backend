@@ -285,15 +285,37 @@ public sealed partial class PostgresAccountStore
             });
 
     public bool TryReplaceKnownRecipes(string account, int characterId, IReadOnlyList<int> recipeIds) =>
-        // Recipe book rows: JSON mirror for now; normalized table follow-up (#281).
-        _inner.TryReplaceKnownRecipes(account, characterId, recipeIds);
+        RunSilent(
+            () => _inner.TryReplaceKnownRecipes(account, characterId, recipeIds),
+            conn =>
+            {
+                using var tx = conn.BeginTransaction();
+                EnsureCharacterRow(conn, account, characterId, tx);
+                NormalizedStoreWriter.ReplaceKnownRecipes(conn, tx, characterId, recipeIds);
+                tx.Commit();
+            });
 
     public bool TryReplaceFriends(string account, int characterId, IReadOnlyList<StoredSocial> friends) =>
-        // Friends: JSON mirror for now; normalized character_friends follow-up (#285).
-        _inner.TryReplaceFriends(account, characterId, friends);
+        RunSilent(
+            () => _inner.TryReplaceFriends(account, characterId, friends),
+            conn =>
+            {
+                using var tx = conn.BeginTransaction();
+                EnsureCharacterRow(conn, account, characterId, tx);
+                NormalizedStoreWriter.ReplaceFriends(conn, tx, characterId, friends);
+                tx.Commit();
+            });
 
     public bool TryReplaceBlocked(string account, int characterId, IReadOnlyList<StoredSocial> blocked, bool blockAll) =>
-        _inner.TryReplaceBlocked(account, characterId, blocked, blockAll);
+        RunSilent(
+            () => _inner.TryReplaceBlocked(account, characterId, blocked, blockAll),
+            conn =>
+            {
+                using var tx = conn.BeginTransaction();
+                EnsureCharacterRow(conn, account, characterId, tx);
+                NormalizedStoreWriter.ReplaceBlocked(conn, tx, characterId, blocked, blockAll);
+                tx.Commit();
+            });
 
     /// <summary>
     /// Every character as the normalized tables hold it. <see cref="CommitEconomy"/> writes only those tables, so the

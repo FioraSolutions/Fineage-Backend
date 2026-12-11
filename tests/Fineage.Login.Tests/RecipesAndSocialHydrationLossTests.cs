@@ -1,59 +1,119 @@
 using Fineage.Accounts;
+using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.Login.Tests;
 
 /// <summary>
-/// Phase 2 characterisation of a live data-loss bug (#1181), found while fixing the deleted-character path.
+/// Recipes and the friend / block lists used to live only in <c>store_snapshot</c> (#1224). A character read from SQL
+/// carried none of them, hydration replaced the in-memory row with that partial projection, and the next snapshot write
+/// dropped them from the backup too — so an ordinary restart silently wiped the recipe book, the friend list, the block
+/// list and <c>blockAll</c>.
 /// <para>
-/// Recipes and the friend / block lists have no normalized table: <c>007_character_recipes.sql</c> is a
-/// <c>SELECT 1</c> placeholder, and <c>NormalizedStoreReader</c> never reads them. Their only home is the
-/// <c>store_snapshot</c> JSON, which the store loads into memory at boot. The first read that hydrates a character
-/// from SQL (<see cref="PostgresAccountStore.List"/>, <c>FindById</c>, <c>ListAllCharacters</c>) replaces the in-memory
-/// row with the SQL projection, whose recipe / friend / block fields are null, so the saved data is gone from memory
-/// and the next snapshot write drops it from the backup too.
-/// </para>
-/// <para>
-/// This test pins the mechanism, not the plumbing: it hydrates exactly what the SQL reader produces. It must be
-/// inverted (recipes and friends survive) when #1181 lands the normalized tables.
+/// The invariant these tests hold: an empty list is a valid state and <b>no row</b> is not the same thing. SQL now has
+/// the columns, so a restart reads back exactly what was saved; and a projection that never carried a list leaves the
+/// stored one alone instead of erasing it.
 /// </para>
 /// </summary>
+[Trait("Category", "Integration")]
 public sealed class RecipesAndSocialHydrationLossTests
 {
     [Fact]
-    public void Hydrating_from_sql_wipes_recipes_and_social_lists_held_only_in_the_snapshot()
+    public void Recipes_and_social_lists_survive_a_restart()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "phase2" + db.Suffix;
+        string name = "Cook" + db.Suffix;
+        int id;
+
+        using (var store = db.OpenStore())
+        {
+            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            Assert.True(service.Register(account, "secret1").Ok);
+            var created = service.CreateHuman(account, name, HumanClasses.Fighter);
+            Assert.True(created.Ok, created.Message);
+            id = created.Value!.Id;
+
+            Assert.True(store.TryReplaceKnownRecipes(account, id, [23, 42]));
+            Assert.True(store.TryReplaceFriends(account, id, [new StoredSocial(7, "Friend")]));
+            Assert.True(store.TryReplaceBlocked(account, id, [new StoredSocial(8, "Blocked")], blockAll: true));
+        }
+
+        // Nothing but the tables: the restart must not depend on the snapshot having been rewritten.
+        using (var reopened = db.OpenStore())
+        {
+            var after = reopened.FindById(account, id)!;
+            Assert.Equal([23, 42], after.KnownRecipes);
+            Assert.Equal(7, Assert.Single(after.Friends!).ObjectId);
+            Assert.Equal("Friend", after.Friends![0].Name);
+            Assert.Equal(8, Assert.Single(after.Blocked!).ObjectId);
+            Assert.True(after.BlockAll);
+        }
+    }
+
+    [Fact]
+    public void An_emptied_list_stays_empty_and_is_not_confused_with_never_saved()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "phase2e" + db.Suffix;
+        string name = "Empty" + db.Suffix;
+        int id;
+
+        using (var store = db.OpenStore())
+        {
+            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            Assert.True(service.Register(account, "secret1").Ok);
+            var created = service.CreateHuman(account, name, HumanClasses.Fighter);
+            Assert.True(created.Ok, created.Message);
+            id = created.Value!.Id;
+
+            Assert.True(store.TryReplaceKnownRecipes(account, id, [23]));
+            Assert.True(store.TryReplaceFriends(account, id, [new StoredSocial(7, "Friend")]));
+
+            // The player really removed everything: that is a saved empty state, not a missing one.
+            Assert.True(store.TryReplaceKnownRecipes(account, id, []));
+            Assert.True(store.TryReplaceFriends(account, id, []));
+        }
+
+        using var reopened = db.OpenStore();
+        var after = reopened.FindById(account, id)!;
+        Assert.Empty(after.KnownRecipes!);
+        Assert.Empty(after.Friends!);
+    }
+
+    /// <summary>
+    /// The mechanism that caused the loss: hydration used to replace the in-memory row wholesale, so a projection
+    /// carrying no recipe / friend / block fields wiped what the snapshot still held. A partial projection now merges.
+    /// </summary>
+    [Fact]
+    public void Hydrating_a_projection_without_the_lists_does_not_wipe_them()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("phase2", "hash", "salt", 1, null));
+        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("phase2m", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
-            "phase2", "Cook", 0, 0, 0, out var created, items: [new StoredItem(57, 1, -1, 0, 100_001)]));
+            "phase2m", "Cook", 0, 0, 0, out var created, items: [new StoredItem(57, 1, -1, 0, 100_001)]));
         Assert.NotNull(created);
 
         int id = created.Id;
-        Assert.True(store.TryReplaceKnownRecipes("phase2", id, [23, 42]));
-        Assert.True(store.TryReplaceFriends("phase2", id, [new StoredSocial(7, "Friend")]));
-        Assert.True(store.TryReplaceBlocked("phase2", id, [new StoredSocial(8, "Blocked")], blockAll: true));
+        Assert.True(store.TryReplaceKnownRecipes("phase2m", id, [23, 42]));
+        Assert.True(store.TryReplaceFriends("phase2m", id, [new StoredSocial(7, "Friend")]));
+        Assert.True(store.TryReplaceBlocked("phase2m", id, [new StoredSocial(8, "Blocked")], blockAll: true));
 
-        var before = store.FindById("phase2", id)!;
-        Assert.Equal(2, before.KnownRecipes!.Count);
-        Assert.Single(before.Friends!);
-        Assert.Single(before.Blocked!);
-        Assert.True(before.BlockAll);
+        var before = store.FindById("phase2m", id)!;
 
-        // Exactly what NormalizedStoreReader.Materialize returns today: no recipe / friend / block columns exist.
-        var fromSql = before with
+        // A projection from a writer that does not know these columns: nulls, not empty lists.
+        store.HydrateCharacter(before with
         {
             KnownRecipes = null,
             Friends = null,
             Blocked = null,
             BlockAll = false,
-        };
-        store.HydrateCharacter(fromSql);
+        });
 
-        var after = store.FindById("phase2", id)!;
-        Assert.Null(after.KnownRecipes);
-        Assert.Null(after.Friends);
-        Assert.Null(after.Blocked);
-        Assert.False(after.BlockAll);
+        var after = store.FindById("phase2m", id)!;
+        Assert.Equal([23, 42], after.KnownRecipes);
+        Assert.Single(after.Friends!);
+        Assert.Single(after.Blocked!);
+        Assert.True(after.BlockAll);
     }
 }
