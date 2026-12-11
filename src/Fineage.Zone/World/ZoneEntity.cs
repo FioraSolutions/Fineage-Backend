@@ -232,14 +232,4 @@ sealed partial class ZoneEntity : IRegionMember
     /// stays a plain hook so the setter does not reach into the world.
     /// </summary>
     public Action<ZoneEntity>? HpChanged { get; set; }
-
-    /// <summary>
-    /// Stored HP read at load, before the world exists for this body. The insert assigns it through
-    /// <see cref="CurHp"/> after subscribing <see cref="HpChanged"/>, which is the Mobius login order: read the row,
-    /// then <c>setCurrentHp</c> (<c>Player.java:6674</c>), so the tutorial's CE45 test runs for a login exactly as it
-    /// runs for damage and needs no separate check. Null once applied: the value is a one-shot restore, never a live
-    /// source, so a replayed insert or a reconnect cannot write the stored bar over the current one. A later enter
-    /// builds a new entity and loads a fresh value from the store.
-    /// </summary>
-    internal int? HpRestoreFromLoad { get; set; }
 }
