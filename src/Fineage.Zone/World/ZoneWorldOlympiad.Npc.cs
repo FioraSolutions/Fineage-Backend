@@ -277,10 +277,7 @@ public sealed partial class ZoneWorld
         if (player.Session == null)
             return;
         NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
-        SelfUserInfo(player);
-        var peers = KnownNetPlayersOf(player).Where(id => id != player.ObjectId).ToList();
-        if (peers.Count > 0)
-            NetBridge?.FanoutCharInfo(peers, player.ObjectId);
+        BroadcastUserInfo(player);
     }
 
     /// <summary>

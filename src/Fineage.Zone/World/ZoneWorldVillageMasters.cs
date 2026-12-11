@@ -221,15 +221,7 @@ public sealed partial class ZoneWorld
         });
 
         // Mobius broadcastUserInfo: peers see the new class.
-        List<int>? netPeers = null;
-        foreach (int id in player.Knownlist)
-        {
-            if (_byId.TryGetValue(id, out var other) && other.Session != null)
-                (netPeers ??= []).Add(id);
-        }
-
-        if (netPeers != null)
-            NetBridge?.FanoutCharInfo(netPeers, player.ObjectId);
+        FanoutCharInfoPeers(player);
 
         _persist.SaveClass(session.Account, session.ObjectId, change.ClassId);
         if (trackBase || player.SubClassActive)

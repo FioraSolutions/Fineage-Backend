@@ -251,20 +251,8 @@ public sealed partial class ZoneWorld
                 if (levelChangedWhileWorn || destroyedWhileWorn || slotChanges.Count > 0)
                 {
                     RefreshGradePenalty(player);
-                    SelfUserInfo(player);
-                    // Mobius broadcastUserInfo: peers must see the new paperdoll after an equip change, so this has to
-                    // reach Net too — the V2 Pending fanout alone left Net peers looking at the pre-enchant gear.
-                    List<int>? netPeers = null;
-                    foreach (int id in player.Knownlist)
-                    {
-                        if (_byId.TryGetValue(id, out var other) && other.Session != null)
-                        {
-                            (netPeers ??= []).Add(id);
-                        }
-                    }
-
-                    if (netPeers != null && NetBridge != null)
-                        NetBridge.FanoutCharInfo(netPeers, player.ObjectId);
+                    // Mobius broadcastUserInfo: peers must see the new paperdoll after an equip change.
+                    BroadcastUserInfo(player);
                 }
 
                 SaveInventory(session, inventory);

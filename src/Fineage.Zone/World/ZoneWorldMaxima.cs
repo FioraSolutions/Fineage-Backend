@@ -99,10 +99,7 @@ public sealed partial class ZoneWorld
             MaxCp = vitals.MaxCp
         });
 
-        var peers = KnownNetPlayersOf(player);
-        peers.Remove(player.ObjectId);
-        if (peers.Count > 0)
-            NetBridge.FanoutCharInfo(peers, player.ObjectId);
+        FanoutCharInfoPeers(player);
     }
 
     /// <summary>

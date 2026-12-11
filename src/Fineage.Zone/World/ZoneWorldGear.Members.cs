@@ -31,17 +31,8 @@ public sealed partial class ZoneWorld
                 [session.ObjectId],
                 Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
         }
-        List<int>? netPeers = null;
-        foreach (int id in player.Knownlist)
-        {
-            if (_byId.TryGetValue(id, out var other) && other.Session != null)
-            {
-                (netPeers ??= []).Add(id);
-            }
-        }
         // Mobius broadcastUserInfo: peers get a fresh CharInfo (Net EntitySpawn with paperdoll) after gear changes.
-        if (netPeers != null && NetBridge != null)
-            NetBridge.FanoutCharInfo(netPeers, player.ObjectId);
+        FanoutCharInfoPeers(player);
 
         return true;
     }

@@ -224,13 +224,7 @@ public sealed partial class ZoneWorld
     /// <summary>Self UserInfo + knownlist CharInfo so purple/red nameplates update for peers.</summary>
     void BroadcastPvpAppearance(ZoneEntity player)
     {
-        if (player.Session != null)
-            SelfUserInfo(player);
-        if (NetBridge == null)
-            return;
-        var watchers = NetWatchersOfCharInfo(player);
-        if (watchers is { Count: > 0 })
-            NetBridge.FanoutCharInfo(watchers, player.ObjectId);
+        BroadcastUserInfo(player);
     }
 
     void PersistKarmaPk(ZoneEntity player)

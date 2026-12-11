@@ -112,4 +112,55 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius <c>sendPacket(new UserInfo)</c>: the owner's sheet only, straight to its Net client.</summary>
     void SelfUserInfo(ZoneEntity entity) =>
         NetBridge?.FanoutUserInfo([entity.ObjectId], BuildUserInfo(entity));
+
+    /// <summary>
+    /// The PAtkSpd every remote spawn frame (enter burst, knownlist spawn, CharInfo) carries for <paramref name="player"/>,
+    /// remembered as what peers now hold. This is the single read of it, so <see cref="SyncPeerAttackSpeed"/> compares
+    /// against exactly what was put on the wire.
+    /// </summary>
+    internal int PeerVisiblePAtkSpd(ZoneEntity player)
+    {
+        int pAtkSpd = PlayerStats(player).PAtkSpd;
+        player.PeerPAtkSpd = pAtkSpd;
+        return pAtkSpd;
+    }
+
+    /// <summary>
+    /// Mobius <c>Creature.broadcastModifiedStats</c> (<c>Creature.java:3780-3830</c>): a recalculated attack speed is
+    /// announced to the watchers, not only to the owner. The Fineage wire carries it in the remote spawn row, so the
+    /// announcement is a CharInfo, sent only when the value peers hold actually differs (a PDef buff sends nothing).
+    /// </summary>
+    void SyncPeerAttackSpeed(ZoneEntity player)
+    {
+        if (player.Kind != ZoneEntityKind.Player || NetBridge == null)
+            return;
+        if (PlayerStats(player).PAtkSpd != player.PeerPAtkSpd)
+            FanoutCharInfoPeers(player);
+    }
+
+    /// <summary>
+    /// Mobius <c>Player.broadcastCharInfo</c> (<c>Player.java:4194</c>): the public spawn row (<c>CharInfo</c>: paperdoll,
+    /// name colours, cubics, attack speed, …) to every other player that knows <paramref name="player"/>. The one place
+    /// that collects those watchers; nothing else may rebuild the list by hand.
+    /// </summary>
+    void FanoutCharInfoPeers(ZoneEntity player)
+    {
+        if (NetBridge == null)
+            return;
+        var watchers = NetWatchersOfCharInfo(player);
+        if (watchers is { Count: > 0 })
+            NetBridge.FanoutCharInfo(watchers, player.ObjectId);
+    }
+
+    /// <summary>
+    /// Mobius <c>Player.broadcastUserInfo</c> (<c>Player.java:4179-4186</c>): <c>UserInfo</c> to the owner and
+    /// <c>CharInfo</c> to the knownlist. Every player-visible state change that Mobius announces this way goes through
+    /// here, so owner and watchers cannot drift apart.
+    /// </summary>
+    void BroadcastUserInfo(ZoneEntity player)
+    {
+        if (player.Session != null)
+            SelfUserInfo(player);
+        FanoutCharInfoPeers(player);
+    }
 }
