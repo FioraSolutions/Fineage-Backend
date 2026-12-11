@@ -39,13 +39,14 @@ public sealed class WorldThreadLifetimeTests
     public void A_bench_that_is_disposed_leaves_no_world_threads()
     {
         int economyBefore = Live("fineage-economy");
+        int dispatchersBefore = Live("fanout-dispatch");
         var bench = new WorldBench();
         Assert.Equal(economyBefore + 1, Live("fineage-economy"));
 
         bench.Dispose();
 
         Assert.Equal(economyBefore, Live("fineage-economy"));
-        Assert.Equal(0, Live("fanout-dispatch"));
+        Assert.Equal(dispatchersBefore, Live("fanout-dispatch"));
     }
 
     [Fact]
