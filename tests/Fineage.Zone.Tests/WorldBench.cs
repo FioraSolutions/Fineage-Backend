@@ -17,7 +17,7 @@ namespace Fineage.Zone.Tests;
 /// Feature rules assert on the recorded Net fanout instead of reading MessagePack frames, so a test states
 /// what the client receives without dragging in the retired V2 wire.
 /// </summary>
-internal sealed class WorldBench
+internal sealed class WorldBench : IDisposable
 {
     public WorldBench(
         GameData? game = null,
@@ -123,7 +123,10 @@ internal sealed class WorldBench
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersistForTests();
+        DisposeTestOwnersAttribute.Own(this);
     }
+
+    public void Dispose() => World.Dispose();
 
     public GameData Game { get; }
     public MemoryAccountStore Store { get; }
