@@ -471,7 +471,7 @@ public sealed partial class ZoneWorld
             if (_byId.TryGetValue(npcObjectId, out var npcEntity))
             {
                 string html = _pages.Document(session.Language, outcome.HtmlKey, outcome.Html);
-                FanoutNetHtml(session, npcEntity, html);
+                SendHtml(session, player, npcEntity, html);
             }
         }
 

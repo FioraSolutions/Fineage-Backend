@@ -8,6 +8,8 @@ namespace Fineage.Zone.NpcHtml;
 /// </summary>
 public static class NpcHtmlText
 {
+    public const string ObjectIdToken = "%objectId%";
+
     public const string NothingToSay = "<html><body>I have nothing to say to you.</body></html>";
 
     public readonly record struct Tokens(int ObjectId, int NpcId, string NpcName, string PlayerName);
@@ -18,7 +20,7 @@ public static class NpcHtmlText
             return "";
 
         return html
-            .Replace("%objectId%", tokens.ObjectId.ToString(), StringComparison.Ordinal)
+            .Replace(ObjectIdToken, tokens.ObjectId.ToString(), StringComparison.Ordinal)
             .Replace("%npcId%", tokens.NpcId.ToString(), StringComparison.Ordinal)
             .Replace("%npcname%", tokens.NpcName ?? "", StringComparison.Ordinal)
             .Replace("%playername%", tokens.PlayerName ?? "", StringComparison.Ordinal)

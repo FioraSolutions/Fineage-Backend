@@ -271,6 +271,26 @@ public sealed class NewbieTutorialZoneTests
     static TutorialUiNetMsg Ui(WorldBench bench, TutorialUiKind kind) =>
         bench.Rec.Of(FanoutTutorialUi).Select(c => Assert.IsType<TutorialUiNetMsg>(c[1])).Single(m => m.Kind == kind);
 
+    [Fact]
+    public async Task Quest_dialog_page_expands_object_id_like_every_other_npc_page()
+    {
+        // Q999 first talk at Grand Master Roien 30008 (step 3..4) serves 30008-first_talk-006.htm, which carries
+        // <a action="bypass -h npc_%objectId%_Quest">. Mobius Npc.insertObjectIdAndShowChatWindow (Npc.java:735)
+        // substitutes the object id before the page leaves the server; the quest dialog path must do the same.
+        var master = Assert.Single(
+            SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId).Npcs,
+            row => row.NpcId == 30008);
+        var bench = Village();
+        BenchPlayer actor = await bench.EnterAsync("gmpupil", "Pupil", level: 5, x: master.X, y: master.Y, z: master.Z,
+            quests: [Tutorial(), new QuestSaveRow(TutorialScript.T0QuestId, (int)QuestPhase.Started, [new QuestSaveVar("step", "3")])]);
+
+        Assert.Null(await actor.Talk(master.ObjectId));
+        string html = LastHtml(bench);
+        Assert.Contains("Grand Master Roien", html, StringComparison.Ordinal);
+        Assert.Contains($"npc_{master.ObjectId}_Quest", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("%objectId%", html, StringComparison.Ordinal);
+    }
+
     static WorldBench Village()
     {
         var village = SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId);
