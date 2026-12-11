@@ -133,7 +133,7 @@ public sealed partial class ZoneWorld
     {
         string html = _quests.QuestChoiceHtml(player.Quests, npc.NpcId, npc.Name, QuestActorOf(player));
         // Net client shows quest choice as the same HTML window.
-        FanoutNetHtml(session, npc, html);
+        SendHtml(session, player, npc, html);
     }
 
     void SendHtml(ZoneSession session, ZoneEntity player, ZoneEntity npc, string html)
@@ -144,10 +144,17 @@ public sealed partial class ZoneWorld
         FanoutNetHtml(session, npc, rendered);
     }
 
+    /// <summary>
+    /// The one exit for NPC dialog html. Mobius substitutes <c>%objectId%</c> before the packet leaves
+    /// (<c>Npc.insertObjectIdAndShowChatWindow</c>, Npc.java:735), so every NPC page — talk, bypass reply,
+    /// quest list, quest dialog — must arrive here already rendered by <see cref="SendHtml"/>.
+    /// </summary>
     void FanoutNetHtml(ZoneSession session, ZoneEntity npc, string html)
     {
         if (NetBridge == null || session.ObjectId <= 0)
             return;
+        if (html != null && html.Contains(NpcHtmlText.ObjectIdToken, StringComparison.Ordinal))
+            ZoneLog.Error($"[npc-html] unexpanded {NpcHtmlText.ObjectIdToken} in page for npc objectId={npc.ObjectId} npcId={npc.NpcId}; page bypassed SendHtml");
         NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
         {
             NpcObjectId = npc.ObjectId,
