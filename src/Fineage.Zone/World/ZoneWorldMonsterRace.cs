@@ -370,7 +370,7 @@ public sealed partial class ZoneWorld
     }
 
     string RaceHtml(ZoneSession session, ZoneEntity npc, int page) =>
-        _pages.ReadNpc(session.Language, npc.NpcType, npc.NpcId, page).Replace("%objectId%", npc.ObjectId.ToString(CultureInfo.InvariantCulture));
+        _pages.ReadNpc(session.Language, npc.NpcType, npc.NpcId, page); // %objectId% is expanded by SendHtml (NpcHtmlText.Apply)
 
     string? ShowRaceChat(ZoneSession session, ZoneEntity player, ZoneEntity npc, int page)
     {
