@@ -343,13 +343,11 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Delete_writes_the_outbox_and_refuses_a_character_in_a_live_session()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgdel" + suffix;
-        using var store = PostgresAccountStore.Open(url);
+        using var store = db.OpenStore();
         var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, "D" + suffix, HumanClasses.Fighter);
@@ -370,27 +368,14 @@ public class PostgresNormalizedStoreTests
             store.ListCharacterDeletedEvents(), e => e.CharacterId == characterId);
         Assert.Equal(characterId, deleted.CharacterId);
 
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            // No FK cascade: the evidence of an owed closure has to survive the delete it records.
-            cmd.CommandText =
-                "SELECT count(*) FROM character_deleted WHERE event_id = @event AND character_id = @id";
-            cmd.Parameters.AddWithValue("event", deleted.EventId);
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(1L, (long)cmd.ExecuteScalar()!);
-        }
+        // No FK cascade: the evidence of an owed closure has to survive the delete it records.
+        Assert.Equal(1L, db.ScalarLong(
+            "SELECT count(*) FROM character_deleted WHERE event_id = @event AND character_id = @id",
+            ("event", deleted.EventId),
+            ("id", characterId)));
 
         // Closing it records the row and the mark together; the rows are what the journal handed over.
-        long position;
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT coalesce(max(position), 0) + 1 FROM economy_ledger";
-            position = (long)cmd.ExecuteScalar()!;
-        }
+        long position = db.ScalarLong("SELECT coalesce(max(position), 0) + 1 FROM economy_ledger");
 
         long tick = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var closing = new Fineage.Game.Economy.LedgerEntry(
@@ -418,13 +403,7 @@ public class PostgresNormalizedStoreTests
         Assert.Equal(1, store.CommitCharacterDeletedClosures([closing], [deleted]));
         Assert.DoesNotContain(store.ListCharacterDeletedEvents(), e => e.EventId == deleted.EventId);
 
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT count(*) FROM economy_ledger WHERE position = @position";
-            cmd.Parameters.AddWithValue("position", position);
-            Assert.Equal(1L, (long)cmd.ExecuteScalar()!);
-        }
+        Assert.Equal(1L, db.ScalarLong(
+            "SELECT count(*) FROM economy_ledger WHERE position = @position", ("position", position)));
     }
 }
