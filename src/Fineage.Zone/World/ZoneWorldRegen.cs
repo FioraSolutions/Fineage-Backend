@@ -210,9 +210,7 @@ public sealed partial class ZoneWorld
         {
             ShutdownSaveOnlinePlayers();
             // Logouts already handed to the lane finish while the persist workers still run.
-            _logoutPersist.Stop(TimeSpan.FromSeconds(30));
-            _snapshots.Stop();
-            _economyPersist?.Stop();
+            StopPersistWorkers();
             FlushLedgerOnShutdown();
             AnswerCarriedEconomyRepliesOnShutdown();
             CloseCommandIngress($"the zone simulation stopped at tick {_simulationTicks.Tick}");

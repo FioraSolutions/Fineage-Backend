@@ -53,7 +53,7 @@ public class NetBridgeRecorder : DispatchProxy
 }
 
 /// <summary>Elven Village style world with Interlude starter-kit characters entered through <see cref="ZoneWorld.TryEnterAsync"/>.</summary>
-internal sealed class NetTestKit
+internal sealed class NetTestKit : IDisposable
 {
     public const int ElfX = 46045, ElfY = 41251, ElfZ = -3440;
     public MemoryAccountStore Store { get; }
@@ -122,7 +122,10 @@ internal sealed class NetTestKit
             bosses: bosses, ledgerJournal: Ledger, rates: rates, allowAmbientBoats: allowAmbientBoats, gameTime: gameTime,
             skillEffects: skillEffects);
         World.StartEconomyPersistForTests();
+        DisposeTestOwnersAttribute.Own(this);
     }
+
+    public void Dispose() => World.Dispose();
 
     /// <summary>One stored character row, without entering the world. Use <see cref="EnterAsync(Character)"/> to log in.</summary>
     public readonly record struct Character(string Account, int CharacterId, string Name, int ClassId);

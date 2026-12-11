@@ -70,6 +70,7 @@ public sealed class NetFanoutStripes : IAsyncDisposable
         int stripe = StripeIndex(handle.Connection.ConnectionId);
         long waitStarted = Stopwatch.GetTimestamp();
         Interlocked.Increment(ref _undelivered);
+        _stripes[stripe].EnsureWorker();
         if (!_stripes[stripe].Writer.TryWrite(item))
         {
             Interlocked.Decrement(ref _undelivered);
@@ -196,6 +197,7 @@ public sealed class NetFanoutStripes : IAsyncDisposable
         {
             stripe.Writer.TryComplete();
             stripe.Wakeup.Stop();
+            stripe.Close();
         }
 
         // Workers drain what is queued, then exit on the completed channel.
@@ -203,7 +205,7 @@ public sealed class NetFanoutStripes : IAsyncDisposable
         {
             foreach (Stripe stripe in _stripes)
             {
-                if (!stripe.Worker.Join(TimeSpan.FromSeconds(10)))
+                if (stripe.Worker is { } worker && !worker.Join(TimeSpan.FromSeconds(10)))
                     NetHostLog.Error($"fan-out stripe {stripe.Index} worker did not stop within 10s");
             }
         }).ConfigureAwait(false);
@@ -220,7 +222,15 @@ public sealed class NetFanoutStripes : IAsyncDisposable
         public Channel<WorkItem> Channel { get; }
         public ChannelWriter<WorkItem> Writer => Channel.Writer;
         public ChannelReader<WorkItem> Reader => Channel.Reader;
-        public Thread Worker { get; }
+        /// <summary>
+        /// The consumer thread. It starts with the stripe's first item rather than with the hub, so a hub that never
+        /// delivers (every world-only test builds one, and so does a host that has no client yet) owns no threads
+        /// (#1222). Null until then.
+        /// </summary>
+        public Thread? Worker => Volatile.Read(ref _worker);
+        readonly Action<Stripe> _loop;
+        readonly object _gate = new();
+        bool _closed;
         public WorkerWakeup Wakeup { get; } = new();
         public int Index { get; }
 
@@ -237,8 +247,29 @@ public sealed class NetFanoutStripes : IAsyncDisposable
                     SingleWriter = false,
                     AllowSynchronousContinuations = false
                 });
-            Worker = new Thread(() => loop(this)) { IsBackground = true, Name = $"fanout-stripe-{index}" };
-            Worker.Start();
+            _loop = loop;
         }
+
+        public void EnsureWorker()
+        {
+            if (Worker != null)
+                return;
+            lock (_gate)
+            {
+                if (_closed || _worker != null)
+                    return;
+                var worker = new Thread(() => _loop(this)) { IsBackground = true, Name = $"fanout-stripe-{Index}" };
+                Volatile.Write(ref _worker, worker);
+                worker.Start();
+            }
+        }
+
+        public void Close()
+        {
+            lock (_gate)
+                _closed = true;
+        }
+
+        Thread? _worker;
     }
 }

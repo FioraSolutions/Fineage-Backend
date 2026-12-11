@@ -42,7 +42,8 @@ internal sealed class FanoutDispatcher : IDisposable
     readonly ConcurrentQueue<QueuedFanoutBatch> _queue = new();
     sealed record QueuedFanoutBatch(SealedWorldFanoutBatch Batch, long EnqueuedAt, long ChargedWork);
     readonly WorkerWakeup _wakeup = new();
-    readonly Thread _worker;
+    Thread? _worker;
+    readonly object _workerGate = new();
     readonly CancellationTokenSource _cts = new();
     readonly object _enqueueOrder = new();
     FanoutReliableAdmission? _reliableAdmission;
@@ -99,8 +100,25 @@ internal sealed class FanoutDispatcher : IDisposable
             throw new ArgumentOutOfRangeException(nameof(hardBacklogWork), _hardWork,
                 $"fan-out hard backlog work ({_hardWork}) must be at least the soft backlog work ({_softWork})");
 
-        _worker = new Thread(Process) { IsBackground = true, Name = "fanout-dispatcher" };
-        _worker.Start();
+    }
+
+    /// <summary>
+    /// The worker thread starts with the first batch, not with the dispatcher: a world that never fans anything out
+    /// (every unit-test world that is built and dropped) owns no thread, and a world that does is stopped by
+    /// <see cref="Dispose"/> through its owner.
+    /// </summary>
+    void EnsureWorker()
+    {
+        if (Volatile.Read(ref _worker) != null)
+            return;
+        lock (_workerGate)
+        {
+            if (_worker != null || Volatile.Read(ref _closed) != 0)
+                return;
+            var worker = new Thread(Process) { IsBackground = true, Name = "fanout-dispatcher" };
+            Volatile.Write(ref _worker, worker);
+            worker.Start();
+        }
     }
 
     static int ReadLimit(string name, int fallback, string what)
@@ -169,6 +187,8 @@ internal sealed class FanoutDispatcher : IDisposable
             ExecuteBatch(batch);
             return;
         }
+
+        EnsureWorker();
 
         long started = Stopwatch.GetTimestamp();
         long previousWork;
@@ -587,7 +607,10 @@ internal sealed class FanoutDispatcher : IDisposable
 
         _cts.Cancel();
         _wakeup.Stop();
-        if (!_worker.Join(TimeSpan.FromSeconds(5)))
+        Thread? worker;
+        lock (_workerGate)
+            worker = _worker;
+        if (worker != null && !worker.Join(TimeSpan.FromSeconds(5)))
             ZoneLog.Error($"fan-out dispatcher worker did not stop within 5s; {DescribeQueue()}");
         _wakeup.Dispose();
         _cts.Dispose();

@@ -4,7 +4,7 @@ using Fineage.Zone.Persistence;
 namespace Fineage.Zone.World;
 
 /// <summary>P1-10: detach and persist every online player, then refuse further commands.</summary>
-public sealed partial class ZoneWorld
+public sealed partial class ZoneWorld : IDisposable
 {
     /// <summary>
     /// One simulation step that detaches and persists every online player. Safe to call when the loop already saved on
@@ -15,6 +15,26 @@ public sealed partial class ZoneWorld
         ShutdownSaveOnlinePlayers();
         CloseCommandIngress("zone shutdown");
         _fanoutDispatcher.WaitUntilIdle(TimeSpan.FromSeconds(30));
+        Dispose();
+    }
+
+    /// <summary>
+    /// Stops every thread the world owns: the logout, character-snapshot and economy persist workers (each flushes what it
+    /// still holds first) and the fan-out dispatcher. The simulation loop does the persist half in its own shutdown and
+    /// the dispatcher half is <see cref="ShutdownGracefully"/>; a world that was never run through a loop (a tool, a test
+    /// harness, an embedding host) is stopped by its owner through <see cref="Dispose"/>. Every step is idempotent.
+    /// </summary>
+    void StopPersistWorkers()
+    {
+        _logoutPersist.Stop(TimeSpan.FromSeconds(30));
+        _snapshots.Stop();
+        _economyPersist?.Stop();
+    }
+
+    /// <summary>Owner-driven stop of everything the world started. Does not save players; that is <see cref="ShutdownGracefully"/>.</summary>
+    public void Dispose()
+    {
+        StopPersistWorkers();
         _fanoutDispatcher.Dispose();
     }
 
