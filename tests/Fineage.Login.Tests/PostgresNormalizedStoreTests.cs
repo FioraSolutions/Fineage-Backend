@@ -36,13 +36,19 @@ public class PostgresNormalizedStoreTests
         Assert.DoesNotContain(Enumerable.Range(0, 100).Select(_ => zoneIds.Next()), id => created.Value.Items!.Any(i => i.ObjectId == id));
     }
 
+    /// <summary>
+    /// The allocator must be monotonic: every id handed out above the highest one ever issued, including ids whose
+    /// rows no longer exist. A reopened store that trusted only <c>MAX(object_id)</c> over live rows would rewind
+    /// behind closed items and hand a live item an id an old ledger entry or mail attachment still names.
+    /// </summary>
     [Fact]
-    public void Create_after_reopen_allocates_unique_item_object_ids()
+    public void Create_after_reopen_keeps_item_object_ids_above_the_high_water_mark()
     {
         using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgoid" + suffix;
+        int firstCharacterId;
         IReadOnlyList<StoredItem> firstItems;
         using (var store = db.OpenStore())
         {
@@ -50,11 +56,20 @@ public class PostgresNormalizedStoreTests
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "A" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
-            firstItems = created.Value!.Items!;
+            firstCharacterId = created.Value!.Id;
+            firstItems = created.Value.Items!;
             Assert.NotEmpty(firstItems);
         }
 
-        // Lagging store_meta mimics a stale store_snapshot allocator after durable items landed in SQL.
+        int highestIssued = firstItems.Max(item => item.ObjectId);
+
+        // Closing the first character removes its item rows, so MAX(object_id) over the table falls back to nothing.
+        // This is the state that made a row-derived counter rewind: the durable high-water mark has to outlive it.
+        using (var store = db.OpenStore())
+            Assert.True(store.TryHardDelete(account, firstCharacterId));
+        Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM character_items"));
+
+        // A lagging store_meta mimics a stale store_snapshot allocator after durable items already landed in SQL.
         db.Execute(
             $"UPDATE store_meta SET value_bigint = {PlayerInventory.FirstObjectId} WHERE key = 'next_item_object_id'");
 
@@ -65,18 +80,27 @@ public class PostgresNormalizedStoreTests
         IReadOnlyList<StoredItem> secondItems = created2.Value!.Items!;
         Assert.NotEmpty(secondItems);
 
-        // The count comes from the two characters this test created, not from whatever else shares the database.
+        // The whole point: nothing is reissued below the highest id the database ever handed out, even though the
+        // rows that used it are gone and store_meta was rewound.
+        int lowestReissued = secondItems.Min(item => item.ObjectId);
+        Assert.True(
+            lowestReissued > highestIssued,
+            $"reopened store issued {lowestReissued} below the high-water mark {highestIssued}");
+
+        // And the counter it now keeps is the high-water mark, not a value derived from the surviving rows.
+        long nextItemObjectId = db.ScalarLong("SELECT value_bigint FROM store_meta WHERE key = 'next_item_object_id'");
+        Assert.True(
+            nextItemObjectId > highestIssued,
+            $"the stored next item id {nextItemObjectId} fell back to (or below) the high-water mark {highestIssued}");
+
+        // No duplicates among what actually exists, and this test's two characters are the whole population.
         using var conn = db.OpenConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*), COUNT(DISTINCT object_id) FROM character_items";
         using var reader = cmd.ExecuteReader();
         Assert.True(reader.Read());
         Assert.Equal(reader.GetInt64(0), reader.GetInt64(1));
-        Assert.Equal(firstItems.Count + secondItems.Count, reader.GetInt64(0));
-
-        // Reopening the store must not have reissued an id the first character already spent.
-        var reused = firstItems.Select(item => item.ObjectId).Intersect(secondItems.Select(item => item.ObjectId));
-        Assert.Empty(reused);
+        Assert.Equal(secondItems.Count, reader.GetInt64(0));
     }
 
     [Fact]
