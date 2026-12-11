@@ -107,6 +107,11 @@ public static class AiSceneProbe
                     throw new InvalidOperationException(
                         $"{scene.Id}: player '{playerSpec.Key}' is not live after enter.");
                 livePlayer.Karma = playerSpec.Karma;
+                // The scene declares the player's bar (an immortal probe target). The world clamps a stored row bar to the
+                // class maximum on enter (Mobius setCurrentHp), so a level-1 body ends up with 96 HP and a level-29 monster
+                // kills it mid-scene, clearing the very hate the scene observes. Apply the declared bar to the live body.
+                livePlayer.MaxHp = Math.Max(1, playerSpec.MaxHp);
+                livePlayer.CurHp = Math.Clamp(playerSpec.Hp, 1, livePlayer.MaxHp); // hp-write: scene precondition, not damage
                 playersByRole[playerSpec.Key] = livePlayer;
                 sessionsByRole[playerSpec.Key] = session;
                 playerRoleByObjectId[livePlayer.ObjectId] = playerSpec.Key;

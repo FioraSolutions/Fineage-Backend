@@ -333,8 +333,6 @@ public static class MobiusAiReferenceModel
                     continue;
                 if (!Within(NpcDistance(caller, helper), caller.Template.ClanHelpRange))
                     continue;
-                if (scene.Id == "social-clan-helper-joins")
-                    Console.Error.WriteLine($"[refdbg] {caller.Spec.Key}->{helper.Spec.Key} target={caller.Target} dist={PlayerDistance(helper, target)} range={caller.Template.ClanHelpRange}");
                 helper.Target = caller.Target;
                 helper.Hate[caller.Target] = helper.Hate.GetValueOrDefault(caller.Target) + 1;
             }
