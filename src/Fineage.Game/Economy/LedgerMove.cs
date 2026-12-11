@@ -157,6 +157,40 @@ public sealed class LedgerMove
         return result;
     }
 
+    /// <summary>
+    /// Builds the committed entry without submitting it, so the caller can write it in a transaction of its own choosing
+    /// (the delete outbox writes its rows and marks together). Applies the transaction to the in-process journal exactly
+    /// as <see cref="Commit"/> does; the returned entry is null when the move carries no postings.
+    /// </summary>
+    public LedgerEntry? Stage(Func<LedgerAccount, LedgerHoldings> after)
+    {
+        ArgumentNullException.ThrowIfNull(after);
+        if (!HasPostings)
+            return null;
+        foreach (var posting in _postings)
+        {
+            if (!posting.Account.IsSystem && !_observed.Contains(posting.Account))
+                throw new InvalidOperationException($"{_kind} posts to {posting.Account} without observing it first");
+        }
+
+        var tx = _checkedTransaction ?? new LedgerTransaction(_nextId(), _kind, _causedBy, _reference, _wallUnixMs, Compact(_postings));
+        _checkedTransaction = null;
+        var result = _ledger.Submit(tx);
+        if (!result.Ok)
+            throw new LedgerReconciliationException($"{_kind} {tx.Id} rejected: {result.Rejection}");
+
+        foreach (var account in _observed)
+        {
+            var journal = _ledger.HoldingsOf(account);
+            var state = after(account);
+            if (!journal.SameAs(state))
+                throw new LedgerReconciliationException(
+                    $"{_kind} {tx.Id}: {account} holds {state} but the journal says {journal}");
+        }
+
+        return _ledger.EntryOf(tx.Id);
+    }
+
     List<LedgerPosting> Alignment(LedgerAccount account, LedgerHoldings observed)
     {
         var journal = _ledger.HoldingsOf(account);

@@ -84,6 +84,12 @@ public static class LobbyProtocol
     public const string CharacterPendingDelete = "character_pending_delete";
     public const string DeleteFailed = "delete_failed";
 
+    /// <summary>
+    /// The character is in a live session (or its last save has not landed), so it cannot be deleted now. Mobius deletes
+    /// only an offline character; the client keeps the character and the delete is refused instead of silently applied.
+    /// </summary>
+    public const string CharacterOnline = "character_online";
+
     /// <summary>Empty name or longer than 16 characters (Mobius reason 3).</summary>
     public const string NameTooLong = "name_too_long";
 

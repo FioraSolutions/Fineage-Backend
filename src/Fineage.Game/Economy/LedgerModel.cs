@@ -335,6 +335,12 @@ public enum LedgerTxKind
 
     /// <summary>PC Cafe coupon redeem item grant: <c>Reference</c> is item id.</summary>
     PcCafeCoupon = 61,
+
+    /// <summary>
+    /// An owner the store no longer has (a deleted character, pet or clan): its remaining holdings are closed into
+    /// <see cref="SystemAccount.Destroyed"/>. <c>Reference</c> is the owner id; <c>CausedBy</c> is 0.
+    /// </summary>
+    OwnerDeleted = 62,
 }
 
 /// <summary>

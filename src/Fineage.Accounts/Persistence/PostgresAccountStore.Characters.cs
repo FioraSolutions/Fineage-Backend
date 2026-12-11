@@ -298,23 +298,42 @@ public sealed partial class PostgresAccountStore
     /// <summary>
     /// Every character as the normalized tables hold it. <see cref="CommitEconomy"/> writes only those tables, so the
     /// in-memory snapshot's containers go stale as soon as the zone commits; reading them made the startup audit and
-    /// the economy reconcile report the pre-commit bags (#955). The snapshot only names the characters.
+    /// the economy reconcile report the pre-commit bags (#955).
+    /// <para>
+    /// The <c>characters</c> table is the enumeration, never <c>store_snapshot</c>: a character deleted anywhere is gone
+    /// from SQL, so a stale backup JSON can no longer resurrect it as a ghost and fail the load with
+    /// "in the account snapshot but not in the characters table".
+    /// </para>
     /// </summary>
     public IReadOnlyList<CharacterRecord> ListAllCharacters()
     {
-        var names = _inner.ListAllCharacters();
-        var records = new List<CharacterRecord>(names.Count);
         using var conn = _dataSource.OpenConnection();
-        foreach (var known in names)
-            records.Add(LoadNormalized(conn, known.Account, known.Id));
+        var stubs = NormalizedStoreReader.ListAllCharacterStubs(conn);
+        var records = new List<CharacterRecord>(stubs.Count);
+        foreach (var stub in stubs)
+            records.Add(LoadNormalized(conn, stub));
         return records;
     }
 
-    CharacterRecord LoadNormalized(NpgsqlConnection conn, string account, int characterId)
+    /// <inheritdoc />
+    public IReadOnlyList<int> ListCharacterIds()
     {
-        var record = NormalizedStoreReader.TryLoadById(conn, account, characterId)
+        using var conn = _dataSource.OpenConnection();
+        return NormalizedStoreReader.ListAllCharacterStubs(conn).Select(stub => stub.Id).ToList();
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<int> ListPetIds()
+    {
+        using var conn = OpenReadConnection();
+        return NormalizedStoreWriter.LoadAllPetIds(conn);
+    }
+
+    CharacterRecord LoadNormalized(NpgsqlConnection conn, NormalizedStoreReader.CharacterRef stub)
+    {
+        var record = NormalizedStoreReader.TryLoadById(conn, stub.Account, stub.Id)
             ?? throw new InvalidOperationException(
-                $"character {characterId} (account {account}) is in the account snapshot but not in the characters table");
+                $"character {stub.Id} (account {stub.Account}) was enumerated from the characters table but could not be loaded");
         Hydrate(conn, record);
         return record;
     }
@@ -322,10 +341,14 @@ public sealed partial class PostgresAccountStore
     /// <summary>The normalized row, for the same reason as <see cref="ListAllCharacters"/>.</summary>
     public CharacterRecord? FindByCharacterId(int characterId)
     {
-        if (_inner.FindByCharacterId(characterId) is not { } known)
+        if (characterId < 1)
             return null;
         using var conn = _dataSource.OpenConnection();
-        return LoadNormalized(conn, known.Account, characterId);
+        var record = NormalizedStoreReader.TryLoadById(conn, characterId);
+        if (record == null)
+            return null;
+        Hydrate(conn, record);
+        return record;
     }
 
     public CharacterRecord? FindByCharacterName(string name) =>
@@ -362,16 +385,141 @@ public sealed partial class PostgresAccountStore
     public bool TryClearDeletion(string account, int characterId) =>
         _inner.TryClearDeletion(account, characterId);
 
-    public bool TryHardDelete(string account, int characterId) =>
-        RunSilent(
-            () => _inner.TryHardDelete(account, characterId),
-            conn =>
+    /// <summary>
+    /// Deletes the character and its rows, updates the backup snapshot through the same path as every other write, and
+    /// records the delete in the <c>character_deleted</c> outbox in the same transaction.
+    /// <para>
+    /// This used to run under <c>RunSilent</c>, which suppresses <c>AfterSaveSnapshot</c>: the SQL rows went away while
+    /// <c>store_snapshot</c> kept the character, so the next boot resurrected it in memory and the first
+    /// <c>ListAllCharacters</c> / enter-world hit "in the account snapshot but not in the characters table".
+    /// </para>
+    /// <para>
+    /// A character in a live session is refused here (the lease is read inside the delete transaction), because Mobius
+    /// deletes a character that is offline: the delete runs from the character selection screen, and a session that is
+    /// still attached — or whose zone has not finished the logout — would keep writing rows the delete just removed.
+    /// </para>
+    /// <para>
+    /// No ledger rows are written here: the auditable ledger has exactly one writer, the zone, and a login process must
+    /// not become a second one. The outbox row is the hand-off; the zone posts the closing move and marks the event
+    /// handled in the same transaction that writes the move, so nothing is lost when the zone restarts first.
+    /// </para>
+    /// </summary>
+    public bool TryHardDelete(string account, int characterId)
+    {
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        try
+        {
+            // Validate first, so a refused delete never rewrites the snapshot.
+            if (_inner.FindById(account, characterId) is not { } record)
+                return false;
+            if (record.ClanId != 0)
+                return false;
+            if (_inner.ListClans().Any(clan => clan.Members.Any(member => member.CharacterId == characterId)))
+                return false;
+
+            using (EnterPersist())
             {
+                using var conn = _dataSource.OpenConnection();
                 using var tx = conn.BeginTransaction();
+                if (NormalizedStoreWriter.IsCharacterInSession(conn, tx, characterId))
+                {
+                    tx.Rollback();
+                    FineageLogging.Write("accounts", "warning", "character_delete_refused_in_session",
+                        ("account", account), ("character", characterId));
+                    return false;
+                }
+
                 NormalizedStoreWriter.PurgeWeddingCouplesForCharacter(conn, tx, characterId);
                 NormalizedStoreWriter.DeleteCharacter(conn, tx, characterId);
+                // The outbox row goes in with the delete: a delete can never be forgotten by the zone.
+                NormalizedStoreWriter.EnqueueCharacterDeleted(conn, tx, characterId);
                 tx.Commit();
-            });
+            }
+
+            // Rows are durable: the in-memory removal and its backup snapshot now land together.
+            if (!_inner.RemoveCharacterWithoutPublishing(account, characterId))
+                throw new InvalidOperationException(
+                    $"character {characterId} (account {account}) was deleted in SQL but not in memory");
+            WriteSnapshotBackup(_inner.ExportSnapshot());
+            return true;
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
+    }
+
+
+    /// <inheritdoc />
+    public IReadOnlyList<CharacterDeletedEvent> ListCharacterDeletedEvents()
+    {
+        using var conn = OpenReadConnection();
+        return NormalizedStoreWriter.LoadCharacterDeletedEvents(conn);
+    }
+
+    /// <inheritdoc />
+    public int CommitCharacterDeletedClosures(
+        IReadOnlyList<LedgerEntry> entries,
+        IReadOnlyList<CharacterDeletedEvent> events)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        ArgumentNullException.ThrowIfNull(events);
+        if (events.Count == 0)
+            return 0;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            int marked = NormalizedStoreWriter.CommitCharacterDeletedClosures(conn, tx, entries, events);
+            tx.Commit();
+            return marked;
+        }
+    }
+
+    /// <inheritdoc />
+    public bool TryClaimCharacterSession(string account, int characterId, string owner)
+    {
+        using var conn = _dataSource.OpenConnection();
+        return NormalizedStoreWriter.TryClaimCharacterSession(conn, account, characterId, owner);
+    }
+
+    /// <inheritdoc />
+    public bool TryRefreshCharacterSession(string account, int characterId, string owner)
+    {
+        using var conn = _dataSource.OpenConnection();
+        return NormalizedStoreWriter.TryRefreshCharacterSession(conn, account, characterId, owner);
+    }
+
+    /// <inheritdoc />
+    public bool TryReleaseCharacterSession(string account, int characterId, string owner)
+    {
+        using var conn = _dataSource.OpenConnection();
+        return NormalizedStoreWriter.TryReleaseCharacterSession(conn, account, characterId, owner);
+    }
+
+    /// <inheritdoc />
+    public bool IsCharacterInSession(int characterId)
+    {
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.IsCharacterInSession(conn, characterId);
+    }
+
+    /// <inheritdoc />
+    public int ReleaseSessionLeases(IReadOnlyList<string> owners)
+    {
+        ArgumentNullException.ThrowIfNull(owners);
+        if (owners.Count == 0)
+            return 0;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            int released = NormalizedStoreWriter.ReleaseSessionLeases(conn, owners);
+            tx.Commit();
+            return released;
+        }
+    }
 
     public CharacterRecord? FindById(string account, int characterId)
     {
@@ -393,8 +541,29 @@ public sealed partial class PostgresAccountStore
         return record;
     }
 
+    /// <summary>
+    /// The roster, with the delete timer enforced first.
+    /// <para>
+    /// Deleting inside a read is a smell, but it is the original behavior: Mobius
+    /// <c>CharSelectionInfo.restoreChar</c> deletes a character whose delete time has passed while it builds the
+    /// selection list (ref/mobius-ct0-interlude/.../serverpackets/CharSelectionInfo.java:244 ->
+    /// <c>GameClient.deleteCharByObjId</c>), which is what removes the character and its items in one go. It runs
+    /// through the same <see cref="TryHardDelete"/> as every other delete, so the SQL rows, the backup snapshot and the
+    /// ledger closure queue all land together, and the roster below only ever returns rows that still exist.
+    /// </para>
+    /// </summary>
     public IReadOnlyList<CharacterRecord> List(string account, DateTimeOffset now)
     {
+        foreach (int expired in _inner.ExpiredForDeletion(account, now))
+        {
+            if (TryHardDelete(account, expired))
+                FineageLogging.Write("accounts", "information", "character_purged",
+                    ("account", account), ("character", expired));
+            else
+                FineageLogging.Write("accounts", "warning", "character_purge_refused",
+                    ("account", account), ("character", expired));
+        }
+
         using var conn = _dataSource.OpenConnection();
         var rows = NormalizedStoreReader.ListByAccount(conn, account);
         if (rows.Count == 0)
@@ -411,7 +580,7 @@ public sealed partial class PostgresAccountStore
                 cred?.Email);
         }
 
-        // Honour pending-delete purge rules from the in-memory store after hydrate.
+        // Every expired character was already deleted by the durable path above; this returns the remaining rows.
         return _inner.List(account, now);
     }
 

@@ -383,6 +383,8 @@ public sealed partial class ZoneWorld
         foreach (var entry in journal.ReadAll())
             _ledgerIds.Adopt(entry.Transaction.Id);
         ExpireOrphanGroundJournalAccounts();
+        ReleaseCrashedSessionLeases();
+        RepairGhostLedgerOwnersOnBoot();
         _itemIds = SeedItemObjectIds(accounts, itemIds, _ledger);
         _deathRules = deathRules ?? DeathRuleCatalog.LoadDefault();
         _deathDrop = deathDrop ?? Fineage.Game.Services.DeathDropRules.LoadDefault();

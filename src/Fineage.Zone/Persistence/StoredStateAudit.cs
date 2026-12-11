@@ -380,7 +380,8 @@ public static class StoredStateAudit
         return holdings;
     }
 
-    static bool IsOwnedContainer(LedgerAccount account) => account switch
+    /// <summary>Containers a character, pet or clan owns as state (what an orphan check must account for).</summary>
+    public static bool IsOwnedContainer(LedgerAccount account) => account switch
     {
         { Owner: LedgerOwnerKind.Character, Container: LedgerContainer.Inventory or LedgerContainer.Warehouse or LedgerContainer.Freight } => true,
         { Owner: LedgerOwnerKind.Pet } => true,

@@ -380,6 +380,9 @@ public sealed partial class ZoneWorld
         // sieges, manor, lottery, mammon) take the step's wall sample; the rest follows simulation time.
         ticks.AddRegionStage(_regenPlayersStage, slow);
         ticks.AddRegionStage(_regenNpcsStage, slow);
+        // Deletes queue their owner in the same transaction; the zone closes those containers here instead of scanning
+        // every owner each tick. Simulation time, not the wall: the interval belongs to the stage that drains it.
+        ticks.AddWorldStage("ledger-delete-outbox", tick => TickDrainCharacterDeletedOutbox(tick.NowUnixMs), slow);
         ticks.AddWorldStage("spawns", _ =>
         {
             TickDayNightSpawns();

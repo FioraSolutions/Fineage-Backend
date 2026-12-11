@@ -233,6 +233,11 @@ public sealed partial class LoginService
 
         int resolvedSlot = SlotOf(account, character.Id, now);
         bool hard = _deleteAfterDays == 0;
+        // A character in a live session is refused with its own reason, so the player learns why instead of a generic
+        // failure; the store decides inside the delete transaction, so the answer cannot race the session.
+        if (_store.IsCharacterInSession(character.Id))
+            return LoginResult<CharacterDeleteOutcome>.Fail(
+                LobbyProtocol.CharacterOnline, "Character is still in the world.");
         bool stored = hard
             ? _store.TryHardDelete(account, character.Id)
             : _store.TrySetDeleteAt(account, character.Id, now.AddDays(_deleteAfterDays));
