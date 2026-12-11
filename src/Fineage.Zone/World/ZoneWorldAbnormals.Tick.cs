@@ -167,7 +167,10 @@ public sealed partial class ZoneWorld
         if (speedChanged)
             FanoutNetMoveType(target);
         if ((statful || target.HasStatAbnormal) && target.Kind == ZoneEntityKind.Player && target.Session != null)
+        {
             SelfUserInfo(target);
+            SyncPeerAttackSpeed(target);
+        }
         target.HasStatAbnormal = statful;
         var netWatchers = NetWatchersOf(target);
 

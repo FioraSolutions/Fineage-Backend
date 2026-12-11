@@ -70,10 +70,7 @@ public sealed partial class ZoneWorld
         RefreshKnownSkills(player);
         RefreshPledgeClass(player);
         NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
-        SelfUserInfo(player);
-        var peers = KnownNetPlayersOf(player).Where(id => id != player.ObjectId).ToList();
-        if (peers.Count > 0)
-            NetBridge?.FanoutCharInfo(peers, player.ObjectId);
+        BroadcastUserInfo(player);
         SaveClassState(session, player);
         ZoneLog.Info($"noble object={player.ObjectId} noble={noble}");
         return true;

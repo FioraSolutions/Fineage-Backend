@@ -113,7 +113,7 @@ public sealed partial class NetZoneServer
     }
 
     int PlayerSpawnPAtkSpd(ZoneEntity entity) =>
-        entity.Kind == ZoneEntityKind.Player ? _world.PlayerStats(entity).PAtkSpd : 0;
+        entity.Kind == ZoneEntityKind.Player ? _world.PeerVisiblePAtkSpd(entity) : 0;
 
     /// <summary>Tests and selftest: wraps <paramref name="tokens"/> in a consuming in-memory store.</summary>
     public NetZoneServer(

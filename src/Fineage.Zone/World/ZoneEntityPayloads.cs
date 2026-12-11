@@ -267,6 +267,8 @@ sealed class ZonePlayerSkillsPayload
     public int MacroNextId { get; set; } = Fineage.Accounts.StoredMacro.FirstId;
     public Dictionary<int, int> LearnedSkills { get; } = [];
     public bool HasStatAbnormal { get; set; }
+    /// <summary>The PAtkSpd the last remote spawn frame (CharInfo) carried for this player; see <c>PeerVisiblePAtkSpd</c>.</summary>
+    public int PeerPAtkSpd { get; set; }
     public List<ZoneAbnormalEntry> Abnormals { get; } = [];
     public Dictionary<int, int> KnownSkills { get; } = [];
     /// <summary>
