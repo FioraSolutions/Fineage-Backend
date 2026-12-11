@@ -318,7 +318,12 @@ public sealed class PostgresTestSchema : IDisposable
     /// The database a test may reach, or <see cref="SkipException"/> when none is. Tests never read the environment
     /// themselves; this keeps the "which database" decision in one place.
     /// </summary>
-    public static string RequiredBaseConnectionString()
+    /// <summary>
+    /// The unscoped connection string, for this assembly only. A test project cannot build a connection that skips the
+    /// schema check: <see cref="OpenConnection"/> is the only door, and it verifies <c>current_schema()</c> on the live
+    /// server first. Keeping this <c>internal</c> is what makes that structural rather than a convention.
+    /// </summary>
+    internal static string RequiredBaseConnectionString()
     {
         string url = AccountStoreFactory.ResolveConnectionString();
         try
