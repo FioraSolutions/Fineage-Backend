@@ -53,6 +53,14 @@ public sealed class PostgresTestSchema : IDisposable
     /// <summary>Name of the throwaway schema this test owns.</summary>
     public string Schema { get; }
 
+    /// <summary>A random tag for the account / character names a test creates, so two runs never collide on a unique key.</summary>
+    public string Suffix { get; } = Guid.NewGuid().ToString("n")[..8];
+
+    /// <summary>Whether the <c>store_snapshot</c> backup document mentions <paramref name="text"/>.</summary>
+    public bool SnapshotMentions(string text) =>
+        ScalarText("SELECT coalesce(payload::text, '') FROM store_snapshot WHERE id = 1")
+            ?.Contains(text, StringComparison.Ordinal) == true;
+
     /// <summary>
     /// Scoped connection string, private on purpose: a test must not build its own <see cref="NpgsqlConnection"/> from a
     /// string and skip the live <c>search_path</c> check. Use <see cref="OpenConnection"/> and the query helpers.
@@ -105,12 +113,14 @@ public sealed class PostgresTestSchema : IDisposable
     }
 
     /// <summary>Runs SQL against this test's schema.</summary>
-    public void Execute(string sql)
+    public void Execute(string sql, params (string Name, object Value)[] parameters)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         using var conn = OpenConnection();
         using var cmd = conn.CreateCommand();
         cmd.CommandText = sql;
+        foreach (var (name, value) in parameters)
+            cmd.Parameters.AddWithValue(name, value);
         cmd.ExecuteNonQuery();
     }
 

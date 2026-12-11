@@ -47,6 +47,29 @@ static partial class NormalizedStoreReader
         return ReadOneCharacter(conn, cmd);
     }
 
+    /// <summary>One character by id alone: ids are unique across accounts.</summary>
+    public static CharacterRecord? TryLoadById(NpgsqlConnection conn, int characterId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = CharacterSelectSql + " WHERE c.id = @id LIMIT 1";
+        cmd.Parameters.AddWithValue("id", characterId);
+        return ReadOneCharacter(conn, cmd);
+    }
+
+    /// <summary>Every saved character's id and account, ordered by id: the enumeration the store lists from.</summary>
+    public static IReadOnlyList<CharacterRef> ListAllCharacterStubs(NpgsqlConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT id, account FROM characters ORDER BY id";
+        var rows = new List<CharacterRef>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            rows.Add(new CharacterRef(reader.GetInt32(0), reader.GetString(1)));
+        return rows;
+    }
+
+    public readonly record struct CharacterRef(int Id, string Account);
+
     public static CharacterRecord? TryLoadByName(NpgsqlConnection conn, string account, string name)
     {
         using var cmd = conn.CreateCommand();
@@ -54,6 +77,29 @@ static partial class NormalizedStoreReader
         cmd.Parameters.AddWithValue("account", account.Trim());
         cmd.Parameters.AddWithValue("name", name.Trim());
         return ReadOneCharacter(conn, cmd);
+    }
+
+    /// <summary>
+    /// A character's live-session lease (<c>characters.session_owner</c> / <c>session_heartbeat_ms</c>), when it has one.
+    /// See <see cref="IAccountStore.IsCharacterInSession"/>.
+    /// </summary>
+    /// <summary>
+    /// Whether a character's lease is still fresh, judged on the database clock that stamps it.
+    /// See <see cref="IAccountStore.IsCharacterInSession"/>.
+    /// </summary>
+    public static bool IsCharacterInSession(NpgsqlConnection conn, int characterId)
+    {
+        ArgumentNullException.ThrowIfNull(conn);
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint - session_heartbeat_ms < @lease
+            FROM characters
+            WHERE id = @id AND session_owner IS NOT NULL
+            """;
+        cmd.Parameters.AddWithValue("id", characterId);
+        cmd.Parameters.AddWithValue("lease", CharacterSessionLease.LengthMs);
+        return cmd.ExecuteScalar() is bool live && live;
     }
 
     public static IReadOnlyList<CharacterRecord> ListByAccount(NpgsqlConnection conn, string account)

@@ -335,4 +335,75 @@ public class PostgresNormalizedStoreTests
         using var reopened = db.OpenStore();
         Assert.Null(reopened.FindById(account, characterId));
     }
+
+    /// <summary>
+    /// The outbox row is written with the delete and survives it, the delete refuses while a live session holds the
+    /// character, and closing the event writes the ledger rows, its key and the mark in one transaction.
+    /// </summary>
+    [Fact]
+    public void Delete_writes_the_outbox_and_refuses_a_character_in_a_live_session()
+    {
+        using var db = PostgresTestSchema.Create();
+
+        string suffix = Guid.NewGuid().ToString("n")[..8];
+        string account = "pgdel" + suffix;
+        using var store = db.OpenStore();
+        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        Assert.True(service.Register(account, "secret1").Ok);
+        var created = service.CreateHuman(account, "D" + suffix, HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+        int characterId = created.Value!.Id;
+
+        // A live session holds the character: the delete is refused and nothing is removed or queued.
+        Assert.True(store.TryClaimCharacterSession(account, characterId, "zone-1"));
+        Assert.False(store.TryHardDelete(account, characterId));
+        Assert.NotNull(store.FindById(account, characterId));
+        // Scoped to this character: the database is shared with other runs.
+        Assert.DoesNotContain(store.ListCharacterDeletedEvents(), e => e.CharacterId == characterId);
+
+        // End the session and delete: the outbox event is written in the delete transaction and outlives the row.
+        Assert.True(store.TryReleaseCharacterSession(account, characterId, "zone-1"));
+        Assert.True(store.TryHardDelete(account, characterId));
+        CharacterDeletedEvent deleted = Assert.Single(
+            store.ListCharacterDeletedEvents(), e => e.CharacterId == characterId);
+        Assert.Equal(characterId, deleted.CharacterId);
+
+        // No FK cascade: the evidence of an owed closure has to survive the delete it records.
+        Assert.Equal(1L, db.ScalarLong(
+            "SELECT count(*) FROM character_deleted WHERE event_id = @event AND character_id = @id",
+            ("event", deleted.EventId),
+            ("id", characterId)));
+
+        // Closing it records the row and the mark together; the rows are what the journal handed over.
+        long position = db.ScalarLong("SELECT coalesce(max(position), 0) + 1 FROM economy_ledger");
+
+        long tick = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var closing = new Fineage.Game.Economy.LedgerEntry(
+            position,
+            new Fineage.Game.Economy.LedgerTransaction(
+                new Fineage.Game.Economy.LedgerTxId(tick, 1),
+                Fineage.Game.Economy.LedgerTxKind.OwnerDeleted,
+                0,
+                characterId,
+                0,
+                [
+                    new Fineage.Game.Economy.LedgerPosting(
+                        new Fineage.Game.Economy.LedgerAccount(
+                            Fineage.Game.Economy.LedgerOwnerKind.Character,
+                            characterId,
+                            Fineage.Game.Economy.LedgerContainer.Inventory),
+                        57,
+                        -1),
+                    new Fineage.Game.Economy.LedgerPosting(
+                        Fineage.Game.Economy.LedgerAccount.Of(Fineage.Game.Economy.SystemAccount.Destroyed),
+                        57,
+                        1)
+                ]),
+            new string('0', 64));
+        Assert.Equal(1, store.CommitCharacterDeletedClosures([closing], [deleted]));
+        Assert.DoesNotContain(store.ListCharacterDeletedEvents(), e => e.EventId == deleted.EventId);
+
+        Assert.Equal(1L, db.ScalarLong(
+            "SELECT count(*) FROM economy_ledger WHERE position = @position", ("position", position)));
+    }
 }

@@ -31,7 +31,7 @@ public sealed class RegionSimulationDeterminismTests
 
     static readonly string[] LegacySimulationOrder =
     [
-        "regen.players", "regen.npcs", "spawns", "abnormals", "bosses", "dimensional-rift", "clan.dissolutions", "clan.hall-auctions",
+        "regen.players", "regen.npcs", "ledger-delete-outbox", "spawns", "abnormals", "bosses", "dimensional-rift", "clan.dissolutions", "clan.hall-auctions",
         "clan.hall-functions",
         "sieges", "clan.ch-sieges", "manor", "fishing", "lottery", "fishing-championship", "monster-race", "seven-signs", "seven-signs-festival", "mammon", "olympiad"
     ];

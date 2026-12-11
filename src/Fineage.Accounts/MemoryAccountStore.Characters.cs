@@ -42,13 +42,15 @@ public sealed partial class MemoryAccountStore
         if (items != null)
             CharacterInventory.Validate(items);
 
+        // A timer that already passed frees its slot and its name through the delete path, not a silent removal.
+        if (now is { } purgeAt)
+            PurgeExpiredDeletions(account, purgeAt);
+
         using (EnterStore())
         {
             var row = FindAccount(account);
             if (row == null)
                 return CreateCharacterStatus.AccountMissing;
-            if (now is { } purgeAt && PurgeUnlocked(row, purgeAt) > 0)
-                Save();
             int cap = maxCharacters ?? HumanClasses.MaxCharactersPerAccount;
             if (cap > 0 && row.Characters.Count >= cap)
                 return CreateCharacterStatus.TooMany;

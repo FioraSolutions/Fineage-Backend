@@ -137,6 +137,7 @@ public sealed partial class ZoneWorld
             return null;
 
         SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
+        ClaimCharacterSession(session);
         ZoneLog.EnterWorld(session, entered.Known);
         SendPcCafeOnEnter(session);
         return entered.Projection;

@@ -33,15 +33,26 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         try
         {
             ApplyMigrations(dataSource);
+            // Normalized tables are the character-domain SoT (FindById reads SQL). Reprojecting
+            // from store_snapshot on every Open would let a stale Login/Zone JSON wipe live rows
+            // (Claude B9).
+            //
+            // Whether the normalized tables were already imported from the snapshot is recorded in the database, never
+            // inferred from how many rows they happen to hold: "no characters" is a valid state, and a row-count test
+            // turned it into "not initialized" — so deleting the last character made boot re-import the stale snapshot
+            // and resurrect it.
+            //
+            // The flag gates the REPROJECT only. store_snapshot stays the backup the in-memory graph is seeded from;
+            // gating that as well would boot an empty memory store over a populated database.
+            bool imported;
+            using (var conn = dataSource.OpenConnection())
+                imported = NormalizedStoreMeta.HasImportedSnapshot(conn);
             string? existing = LoadSnapshot(dataSource);
             var inner = string.IsNullOrWhiteSpace(existing)
                 ? MemoryAccountStore.InMemory()
                 : MemoryAccountStore.FromSnapshot(existing);
             var store = new PostgresAccountStore(dataSource, inner);
-            // Normalized tables are the character-domain SoT (FindById reads SQL). Reprojecting
-            // from store_snapshot on every Open would let a stale Login/Zone JSON wipe live rows
-            // (Claude B9). Bootstrap only when the SQL side is empty.
-            if (!store.HasNormalizedCharacterRows())
+            if (!imported)
                 store.BackfillNormalizedFromSnapshot();
             else
                 store.SyncAllocationCountersFromDatabase();
@@ -56,7 +67,13 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         }
     }
 
-    /// <summary>Re-project normalized tables from the current in-memory snapshot (CLI / recovery).</summary>
+    /// <summary>
+    /// Re-project normalized tables from the current in-memory snapshot (boot import, CLI / recovery).
+    /// <para>
+    /// The import and the mark that records it commit together: a crash between them would either lose the rows or
+    /// leave the database thinking it never imported and import again.
+    /// </para>
+    /// </summary>
     public void BackfillNormalizedFromSnapshot()
     {
         string snapshotJson = _inner.ExportSnapshot();
@@ -67,6 +84,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             using var tx = conn.BeginTransaction();
             UpsertSnapshotRow(conn, tx, snapshotJson);
             NormalizedStoreWriter.UpsertFromSnapshot(conn, tx, snapshotJson);
+            NormalizedStoreMeta.MarkSnapshotImported(conn, tx);
             tx.Commit();
         }
     }
@@ -202,14 +220,6 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         }
 
         return true;
-    }
-
-    bool HasNormalizedCharacterRows()
-    {
-        using var conn = _dataSource.OpenConnection();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = "SELECT EXISTS (SELECT 1 FROM characters LIMIT 1)";
-        return cmd.ExecuteScalar() is true;
     }
 
     void SyncAllocationCountersFromDatabase()

@@ -189,6 +189,13 @@ public sealed record CharacterRecord(
     public bool IsPendingDelete => DeleteAt != null;
 }
 
+/// <summary>
+/// A character delete recorded in the outbox <c>character_deleted</c> (#1181). The delete writes it in its own
+/// transaction; the zone is the only ledger writer and posts the closing move for <see cref="CharacterId"/>, then marks
+/// the event handled in the transaction that wrote that move.
+/// </summary>
+public sealed record CharacterDeletedEvent(long EventId, int CharacterId);
+
 /// <summary>One friend or block-list entry (Mobius character_friends row with a name snapshot).</summary>
 public sealed record StoredSocial(int ObjectId, string Name);
 

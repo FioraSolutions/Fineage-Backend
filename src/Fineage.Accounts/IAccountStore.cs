@@ -232,6 +232,57 @@ public interface IAccountStore
     /// </summary>
     IReadOnlyList<CharacterRecord> ListAllCharacters();
 
+    /// <summary>
+    /// Just the saved character ids, ordered. The ledger closure of a deleted owner (#984) needs to know which
+    /// containers the store still has without materializing every bag.
+    /// </summary>
+    IReadOnlyList<int> ListCharacterIds();
+
+    /// <summary>Just the stored pet control object ids, ordered (see <see cref="ListCharacterIds"/>).</summary>
+    IReadOnlyList<int> ListPetIds();
+
+    /// <summary>
+    /// Pending character deletes, oldest first, from the <c>character_deleted</c> outbox (#1181). Only queued events are
+    /// read — never every stored owner — and the zone drains this on a slow stage and at boot.
+    /// </summary>
+    IReadOnlyList<CharacterDeletedEvent> ListCharacterDeletedEvents();
+
+    /// <summary>
+    /// Writes the closing ledger rows the caller hands over and marks the events handled, in one transaction.
+    /// <paramref name="entries"/> is what the journal handed to the caller (<c>ILedgerJournal.CommitThrough</c>), so the
+    /// store never writes the ledger beside the journal. A crash before the commit leaves the events queued and no row
+    /// written, so the replay writes the same rows again; a replay of already-closed events is impossible, because the
+    /// event and its rows commit together.
+    /// </summary>
+    int CommitCharacterDeletedClosures(
+        IReadOnlyList<Fineage.Game.Economy.LedgerEntry> entries,
+        IReadOnlyList<CharacterDeletedEvent> events);
+
+    /// <summary>
+    /// A live-session lease on the character (Mobius keeps a character offline while its delete is armed). A delete
+    /// refuses while the lease is fresh, so a character in a zone is never removed under its own session. The store
+    /// stamps and compares the lease on its own clock (Postgres on the database clock), so callers cannot disagree.
+    /// </summary>
+    bool TryClaimCharacterSession(string account, int characterId, string owner);
+
+    /// <summary>Refreshes the lease while the session lives. False when the lease is gone (another owner, or a delete).</summary>
+    bool TryRefreshCharacterSession(string account, int characterId, string owner);
+
+    /// <summary>Drops the lease on leave, so the character can be deleted again.</summary>
+    bool TryReleaseCharacterSession(string account, int characterId, string owner);
+
+    /// <summary>
+    /// Whether a live session currently holds the character: its lease exists and has not run past
+    /// <see cref="CharacterSessionLease.LengthMs"/>. The store compares against its own clock (Postgres against the
+    /// database clock), so a caller-side clock cannot decide this.
+    /// </summary>
+    bool IsCharacterInSession(int characterId);
+
+    /// <summary>
+    /// Drops every lease held by <paramref name="owners"/>. A zone calls this once at start with its own id: after a
+    /// restart it holds nobody in the world, so any lease in its name is a leftover of the process that died.
+    /// </summary>
+    int ReleaseSessionLeases(IReadOnlyList<string> owners);
     /// <summary>Every stored pet row, ordered by control object id (startup state audit, #984).</summary>
     IReadOnlyList<StoredPet> ListAllPets();
 

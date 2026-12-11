@@ -299,5 +299,9 @@ public sealed partial class ZoneWorld
         SaveQuestProgress(session, entity);
         SaveEffects(session, entity);
         SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
+        // This is the last write of the session, so the live-session lease ends here, by character id: the detach may
+        // already have taken the entity out of the world map, and a second hook in the leave chain would be a second
+        // place that owns the same fact. After it the character is offline and a delete is allowed again.
+        ReleaseCharacterSession(session.Account, session.ObjectId);
     }
 }
