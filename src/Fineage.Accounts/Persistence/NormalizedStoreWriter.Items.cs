@@ -213,4 +213,5 @@ static partial class NormalizedStoreWriter
         }
 
         return pets;
-    }}
+    }
+}
