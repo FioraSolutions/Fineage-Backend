@@ -41,6 +41,105 @@ public sealed partial class ZoneWorld
         return null;
     }
     /// <summary>
+    /// Mobius <c>ai/others/HealerTrainer</c>: healer-trainer first talk and info pages from
+    /// <c>data/html/trainer/</c> (imported from the script folder by <c>tools/import_npc_html.py</c>),
+    /// plus the skill-transfer pages. Empty event is first talk ({id}.html).
+    /// </summary>
+    string? HealerTrainerBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
+    {
+        string evt = (scriptEvent ?? "").Trim();
+        if (!Fineage.Zone.NpcHtml.NpcHtmlPaths.IsHealerTrainer(npc.NpcId))
+        {
+            ZoneLog.Error($"[npc-script] HealerTrainer npcId={npc.NpcId} is not a Mobius healer trainer");
+            return FinishUnhandledScriptPage(session, player, npc, "HealerTrainer", evt, "not a healer trainer");
+        }
+
+        if (evt.Length == 0)
+            return SendHealerTrainerPage(session, player, npc, $"{npc.NpcId}.htm");
+
+        if (Fineage.Zone.NpcHtml.NpcHtmlPaths.IsHealerTrainerInfoPage(npc.NpcId, evt))
+            return SendHealerTrainerPage(session, player, npc, evt.Replace(".html", ".htm", StringComparison.OrdinalIgnoreCase));
+
+        if (evt.Equals("SkillTransfer", StringComparison.OrdinalIgnoreCase))
+            return SendHealerTrainerPage(session, player, npc, "main.htm");
+
+        if (evt.Equals("SkillTransferLearn", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!HealerTrainerCanTeach(player))
+                return SendHealerTrainerPage(session, player, npc, $"{npc.NpcId}-noteach.htm");
+            if (!HealerTrainerEligibleForTransfer(player))
+                return SendHealerTrainerPage(session, player, npc, "learn-lowlevel.htm");
+            // Mobius sends SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN (750) here: no transfer-skill
+            // learn flow exists in Fineage yet, so name the gap instead of inventing a learn.
+            ZoneLog.Warn($"[npc-script] HealerTrainer npcId={npc.NpcId} SkillTransferLearn: transfer-skill learning is not ported; player {player.ObjectId} class {player.ClassId} level {player.Level}");
+            NotifyLine(player.ObjectId, SysMsgNoOtherSkillsToLearn, "There are no other skills to learn.");
+            return null;
+        }
+
+        if (evt.Equals("SkillTransferCleanse", StringComparison.OrdinalIgnoreCase))
+        {
+            if (!HealerTrainerCanTeach(player) || !HealerTrainerEligibleForTransfer(player))
+                return SendHealerTrainerPage(session, player, npc, "cleanse-no.htm");
+            // Mobius: adena < Config.FEE_DELETE_TRANSFER_SKILLS → SystemMessageId
+            // YOU_CANNOT_RESET_THE_SKILL_LINK_BECAUSE_THERE_IS_NOT_ENOUGH_ADENA; that fee and the cleanse
+            // flow are not ported, so the fee-less case still names the gap rather than claiming a reset.
+            ZoneLog.Warn($"[npc-script] HealerTrainer npcId={npc.NpcId} SkillTransferCleanse: transfer-skill cleanse is not ported; player {player.ObjectId}");
+            return SendHealerTrainerPage(session, player, npc, "cleanse-no_skills.htm");
+        }
+
+        return FinishUnhandledScriptPage(session, player, npc, "HealerTrainer", evt, "unknown event");
+    }
+
+    string? SendHealerTrainerPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, string fileName)
+    {
+        string path = $"trainer/{fileName}";
+        if (!TryPage(session.Language, path, out var html) || string.IsNullOrWhiteSpace(html))
+        {
+            ZoneLog.Error($"[npc-script] HealerTrainer missing HTML data/html/{path} for npc {npc.NpcId}");
+            SendHtml(session, player, npc,
+                $"<html><body>%npcname%:<br>My text is missing:<br>data/html/{path}</body></html>");
+            return null;
+        }
+
+        SendHtml(session, player, npc, html, path);
+        return null;
+    }
+
+    /// <summary>
+    /// Mobius <c>NpcTemplate.canTeach(ClassId)</c> for the healer trainers: the player's class chain must
+    /// contain a healer second-class (Bishop 16 / Prophet 17, Elven Elder 30, Shillien Elder 43) or a healer
+    /// third-class (Cardinal 97, Eva's Saint 105, Shillien Saint 111). Outside that scope the trainer answers
+    /// with the {id}-noteach page. (Fineage npcs.json carries no teach-info table; the chain is the scope.)
+    /// </summary>
+    bool HealerTrainerCanTeach(ZoneEntity player)
+    {
+        foreach (int classId in HealerClassChain(player.ClassId))
+        {
+            if (classId is 16 or 17 or 30 or 43 or 97 or 105 or 111)
+                return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Mobius HealerTrainer gates (level 76+ and third class). Class level follows
+    /// <c>VillageMasters.Actor</c>: the parent chain length minus one.
+    /// </summary>
+    bool HealerTrainerEligibleForTransfer(ZoneEntity player) =>
+        player.Level >= 76 && HealerClassChain(player.ClassId).Count - 1 >= 3;
+
+    IReadOnlyList<int> HealerClassChain(int classId)
+    {
+        var classes = _game.Classes;
+        return classes != null && classes.TryGet(classId, out _)
+            ? classes.ParentChain(classId)
+            : [classId];
+    }
+
+    /// <summary>Mobius <c>SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN</c> (750), answered by SkillTransferLearn when no transfer skill can be taught.</summary>
+    const int SysMsgNoOtherSkillsToLearn = 750;
+
+    /// <summary>
     /// Mobius <c>custom.RaidbossInfo</c>: level HTML from <c>data/html/raidboss_info/</c>,
     /// digit events place a radar marker on the raid's <see cref="Bosses.BossCatalog"/> spawn.
     /// </summary>

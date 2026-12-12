@@ -30,17 +30,33 @@ ids = set()
 for a in args:
     ids |= {r["npcId"] for r in json.loads(pathlib.Path(a).read_text())["npcs"]}
 
+# Mobius ai/others/HealerTrainer (AbstractNpcAI.onFirstTalk -> {id}.html): 42 Trainer healers serve their
+# first talk from scripts/ai/others/HealerTrainer/, never from data/html/trainer/. Import those pages into
+# trainer/ so the script pipeline (npc-scripts.json: HealerTrainer) owns first talk for exactly those ids.
+HEALER_SCRIPT = mob.parent / "scripts/ai/others/HealerTrainer"
+
 queue = []
 for i in sorted(ids):
     n = npcs.get(i)
     if not n or n.get("attackable"):
         continue
+    found = False
     for f in (folder(n.get("type")), "default"):
         d = mob / f
         hits = sorted(d.glob(f"{i}.htm")) + sorted(d.glob(f"{i}-*.htm")) + sorted(d.glob(f"{i}-*.html"))
         if hits:
             queue += [p.relative_to(mob).as_posix() for p in hits]
+            found = True
             break
+    if not found and n.get("type") == "Trainer" and HEALER_SCRIPT.is_dir():
+        hits = sorted(HEALER_SCRIPT.glob(f"{i}.html")) + sorted(HEALER_SCRIPT.glob(f"{i}-*.html"))
+        for p in hits:
+            queue.append(f"trainer/{p.name[:-5]}.htm")
+# HealerTrainer shared script pages (main / cleanse-* / learn-lowlevel), answered by event name, not by id.
+if HEALER_SCRIPT.is_dir():
+    for name in ("main", "cleanse-no", "cleanse-no_skills", "learn-lowlevel"):
+        if (HEALER_SCRIPT / f"{name}.html").is_file():
+            queue.append(f"trainer/{name}.htm")
 
 # Mobius CT0 gatekeeper pages still link legacy teleport.sql ids (`goto 1014`); data/teleports.json is
 # list + 0-based index. Rewrite each goto by the location name in msg="811;<name>" (Token label -> NOBLES_TOKEN).
@@ -112,6 +128,9 @@ while queue:
         continue
     seen.add(rel)
     src = mob / rel
+    if not src.is_file() and rel.startswith("trainer/"):
+        # HealerTrainer script page imported under trainer/{id}.htm (see HEALER_SCRIPT above).
+        src = HEALER_SCRIPT / (pathlib.Path(rel).stem + ".html")
     if not src.is_file():
         continue
     text = src.read_text(encoding="utf-8", errors="replace")

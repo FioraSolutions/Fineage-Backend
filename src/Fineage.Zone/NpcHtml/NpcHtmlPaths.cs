@@ -28,6 +28,30 @@ public static class NpcHtmlPaths
         31942, 31943, 31944
     };
 
+    /// <summary>
+    /// Mobius <c>ai/others/HealerTrainer</c> (<c>AbstractNpcAI.onFirstTalk</c> → <c>{id}.html</c> in the script
+    /// folder): 42 healer Trainers whose first talk never comes from <c>data/html/trainer/</c>. Fineage imports
+    /// those pages into <c>trainer/</c> and the script pipeline owns first talk for exactly these ids.
+    /// </summary>
+    public static readonly IReadOnlySet<int> HealerTrainerTalkIds = new HashSet<int>
+    {
+        30022, 30030, 30032, 30036, 30067, 30068, 30116, 30117, 30118, 30119,
+        30144, 30145, 30188, 30194, 30293, 30330, 30375, 30377, 30464, 30473,
+        30476, 30680, 30701, 30720, 30721, 30858, 30859, 30860, 30861, 30864,
+        30906, 30908, 30912, 31280, 31281, 31287, 31329, 31330, 31335, 31969,
+        31970, 31976
+    };
+
+    /// <summary>True when the Mobius HealerTrainer AI script owns the first talk for this NPC id.</summary>
+    public static bool IsHealerTrainer(int npcId) => HealerTrainerTalkIds.Contains(npcId);
+
+    /// <summary>
+    /// HealerTrainer info pages the script answers by event name instead of a Chat number:
+    /// <c>{id}-1.html</c> for the six EnchantSkillList healers and <c>30864.html</c> itself.
+    /// </summary>
+    public static bool IsHealerTrainerInfoPage(int npcId, string? pageFile) =>
+        pageFile is "30032-1.html" or "30188-1.html" or "30680-1.html" or "30721-1.html" or "30864.html" or "30864-1.html";
+
     /// <summary>Typed folder for an NPC: the Four Sepulchers script ids first, then the instance type.</summary>
     public static string Folder(string? npcType, int npcId) =>
         FourSepulchersTalkIds.Contains(npcId) ? "SepulcherNpc" : Folder(npcType);

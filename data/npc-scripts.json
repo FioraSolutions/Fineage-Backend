@@ -60,6 +60,12 @@
     { "id": "ElfHumanFighterChange2", "pipeline": "village_master", "status": "implemented", "mobiusRef": "village_master/ElfHumanFighterChange2" },
     { "id": "ElfHumanWizardChange1", "pipeline": "village_master", "status": "implemented", "mobiusRef": "village_master/ElfHumanWizardChange1" },
     { "id": "ElfHumanWizardChange2", "pipeline": "village_master", "status": "implemented", "mobiusRef": "village_master/ElfHumanWizardChange2" },
+    {
+      "id": "HealerTrainer",
+      "pipeline": "healer_trainer",
+      "status": "implemented",
+      "mobiusRef": "ai/others/HealerTrainer"
+    },
     { "id": "FirstClassTransferTalk", "pipeline": "village_master", "status": "implemented", "mobiusRef": "village_master/FirstClassTransferTalk" },
     { "id": "MonumentOfHeroes", "pipeline": "monument_of_heroes", "status": "implemented", "mobiusRef": "ai/others/MonumentOfHeroes" },
     { "id": "NewbieTravelToken", "pipeline": "newbie_travel", "status": "implemented", "mobiusRef": "ai/others/NewbieTravelToken" },

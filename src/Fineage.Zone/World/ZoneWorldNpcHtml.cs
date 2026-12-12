@@ -126,6 +126,13 @@ public sealed partial class ZoneWorld
             SendHtml(session, player, npc, raidRanking!);
             return;
         }
+        // Mobius ai/others/HealerTrainer.onFirstTalk: the healer trainers answer from the script folder
+        // (imported into trainer/{id}.htm), not from Trainer.getHtmlPath. Same first-talk seam as the others.
+        if (page == 0 && NpcHtmlPaths.IsHealerTrainer(npc.NpcId))
+        {
+            HealerTrainerBypass(session, player, npc, "");
+            return;
+        }
         SendHtml(session, player, npc, _pages.ReadNpcPage(session.Language, npc.NpcType, npc.NpcId, page, out string pageSource), pageSource);
     }
 
