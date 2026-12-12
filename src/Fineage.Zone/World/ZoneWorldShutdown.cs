@@ -84,7 +84,5 @@ public sealed partial class ZoneWorld : IDisposable
 
     internal IReadOnlyList<string> LastStateFlushFailures => _stateFlushes.LastFailures;
 
-    internal void FlushWorldStateForTests() => _stateFlushes.FlushAll();
-
     internal void CloseCommandIngress(string reason) => _ingress.Close(reason);
 }

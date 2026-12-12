@@ -20,9 +20,7 @@ src/Fineage.Zone/World/FanoutDispatcher.cs:HoldWorkerBeforeReadForTest
 src/Fineage.Zone/World/ZoneCommandIngress.cs:BankedApplyMsForTest
 src/Fineage.Zone/World/ZoneCommandIngress.cs:ClockForTest
 src/Fineage.Zone/World/ZoneCommandIngress.cs:WakeSignalCountForTest
-src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:CharacterSnapshotWriterThreadForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:CommitEconomyOffStepForTests
-src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:DrainCharacterSnapshotsForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:DrainEconomyPersistForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:EconomyPersistBlockingWaitForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:EconomyPersistPendingForTests
@@ -49,14 +47,12 @@ src/Fineage.Zone/World/ZoneWorld.Watchers.cs:FanoutMoveSyncToNewWatchersForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:LegacyActorNetWatchersForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:LegacyNetWatchersOfForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:MovePlayerCoordsForTests
-src/Fineage.Zone/World/ZoneWorld.Watchers.cs:RefreshMovingKnownlistForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:RefreshMovingKnownlistMidRunForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:TeleportPlayerForTests
 src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:AbnormalSnapshotForTest
 src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:ApplyAbnormalFromSkillForTest
 src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:TickDotDamageForTest
 src/Fineage.Zone/World/ZoneWorldAlly.cs:CreateAllyForTest
-src/Fineage.Zone/World/ZoneWorldAttack.cs:CombatTimersForTest
 src/Fineage.Zone/World/ZoneWorldAttack.cs:MeleeHitAppliedForTest
 src/Fineage.Zone/World/ZoneWorldAttack.cs:RunCombatTimersUntilForTest
 src/Fineage.Zone/World/ZoneWorldBoats.cs:BoatsForTests
@@ -78,7 +74,6 @@ src/Fineage.Zone/World/ZoneWorldCombat.More.cs:NpcPDefForTest
 src/Fineage.Zone/World/ZoneWorldCombat.cs:ProtectionBlessingRefusesForTest
 src/Fineage.Zone/World/ZoneWorldCommands.cs:SubmissionWakeCountForTest
 src/Fineage.Zone/World/ZoneWorldCubics.cs:CubicActionUsesMagicAtkForTests
-src/Fineage.Zone/World/ZoneWorldCubics.cs:CubicCatalogForTest
 src/Fineage.Zone/World/ZoneWorldCubics.cs:SummonCubicForTest
 src/Fineage.Zone/World/ZoneWorldCubics.cs:TickCubicsForTest
 src/Fineage.Zone/World/ZoneWorldCursedWeapons.cs:ActivateCursedWeaponForTest
@@ -100,7 +95,6 @@ src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:EconomyReservationsForTests
 src/Fineage.Zone/World/ZoneWorldFishing.cs:SetFishModeForTests
 src/Fineage.Zone/World/ZoneWorldFishing.cs:TickFishingForTests
 src/Fineage.Zone/World/ZoneWorldFishingChampionship.cs:FishingChampionshipForTest
-src/Fineage.Zone/World/ZoneWorldFishingChampionship.cs:TickFishingChampionshipForTests
 src/Fineage.Zone/World/ZoneWorldFriends.cs:SocialListsForTests
 src/Fineage.Zone/World/ZoneWorldGround.cs:DropDeathLootForTest
 src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:DrainCharacterDeletedOutboxForTests
@@ -158,14 +152,12 @@ src/Fineage.Zone/World/ZoneWorldPledge.HallFunctions.cs:SetHallWarehouseAdenaFor
 src/Fineage.Zone/World/ZoneWorldPledge.HallFunctions.cs:TickHallFunctionsForTest
 src/Fineage.Zone/World/ZoneWorldPledge.Halls.cs:AddClanWarehouseItemForTest
 src/Fineage.Zone/World/ZoneWorldPledge.Halls.cs:EndHallAuctionsForTest
-src/Fineage.Zone/World/ZoneWorldPledge.Master.cs:ApplyLeaderDelegationForTest
 src/Fineage.Zone/World/ZoneWorldPledge.Warehouse.cs:ClanWarehouseForTest
 src/Fineage.Zone/World/ZoneWorldPledge.Warehouse.cs:ClanWarehouseStacksForTest
 src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:ClanWarDeathExpShareForTest
 src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:RelationOfForTest
 src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:SetMutualWarForTest
 src/Fineage.Zone/World/ZoneWorldPledge.cs:ClanDetailsForTest
-src/Fineage.Zone/World/ZoneWorldPledge.cs:ClanIdOfForTest
 src/Fineage.Zone/World/ZoneWorldPledge.cs:PledgeTypeOfForTest
 src/Fineage.Zone/World/ZoneWorldPledge.cs:SetClanLevelForTest
 src/Fineage.Zone/World/ZoneWorldPledge.cs:SetClanReputationForTest
@@ -192,10 +184,8 @@ src/Fineage.Zone/World/ZoneWorldRegen.cs:DriveForTest
 src/Fineage.Zone/World/ZoneWorldRegions.cs:PlaceForTests
 src/Fineage.Zone/World/ZoneWorldRequests.cs:PendingRequestsForTest
 src/Fineage.Zone/World/ZoneWorldRuleZones.cs:TickRuleZonesForTest
-src/Fineage.Zone/World/ZoneWorldShutdown.cs:FlushWorldStateForTests
 src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:SiegeNpcsForTests
 src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:TickSiegesForTests
-src/Fineage.Zone/World/ZoneWorldSiege.Lord.cs:CastleForTests
 src/Fineage.Zone/World/ZoneWorldSiege.Lord.cs:RemoveCircletsForTest
 src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:CastleDoorForTests
 src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:DoorStatusForTests

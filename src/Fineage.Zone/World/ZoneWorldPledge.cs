@@ -246,12 +246,6 @@ public sealed partial class ZoneWorld
             return _clan.TryGet(clanId, out var c) ? (c.Level, c.LeaderId, c.CrestId, c.Members.Count) : null;
     }
 
-    internal int ClanIdOfForTest(int characterId)
-    {
-        using (_affinity.Step())
-            return ClanIdFor(characterId);
-    }
-
     internal int PledgeTypeOfForTest(int characterId)
     {
         using (_affinity.Step())
