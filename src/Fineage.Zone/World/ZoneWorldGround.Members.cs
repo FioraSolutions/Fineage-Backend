@@ -408,15 +408,6 @@ public sealed partial class ZoneWorld
     /// </summary>
     void PickUpGroundItem(ZoneEntity picker, ZoneEntity ground)
     {
-        if (NetBridge != null)
-        {
-            var audience = CopyNetWatcherIds(ground.ObjectId);
-            if (picker.Session != null && !audience.Contains(picker.ObjectId))
-                audience.Add(picker.ObjectId);
-            if (audience.Count > 0)
-                NetBridge.FanoutGetItem(audience, picker.ObjectId, ground.ObjectId, ground.X, ground.Y, ground.Z);
-        }
-
         RemoveGroundItem(ground);
     }
 
