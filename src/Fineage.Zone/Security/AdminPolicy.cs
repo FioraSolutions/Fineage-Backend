@@ -36,12 +36,14 @@ public sealed class AdminPolicy
         DeploymentEnvironment environment,
         Dictionary<string, AdminRole> roles,
         AdminRole? wildcardRole,
-        string? error)
+        string? error,
+        bool wildcardAllowedInProduction)
     {
         Environment = environment;
         _roles = roles;
         _wildcardRole = wildcardRole;
         Error = error;
+        WildcardAllowedInProduction = wildcardAllowedInProduction;
     }
 
     public DeploymentEnvironment Environment { get; }
@@ -52,6 +54,12 @@ public sealed class AdminPolicy
     public int ExplicitNameCount => _roles.Count;
 
     public bool HasWildcard => _wildcardRole != null;
+
+    /// <summary>The file explicitly opted this production deployment into the <c>*</c> wildcard.</summary>
+    public bool WildcardAllowedInProduction { get; }
+
+    /// <summary>Role granted to every character by an active wildcard; null when no wildcard applies.</summary>
+    public AdminRole? WildcardRole => _wildcardRole;
 
     public AdminRole RoleOf(string? characterName)
     {
@@ -73,13 +81,16 @@ public sealed class AdminPolicy
     /// <summary>
     /// Parses the file's two optional collections. <paramref name="names"/> are legacy admin grants;
     /// <paramref name="rolesByName"/> overrides a name's role. Unknown role words and wildcard use in
-    /// production are rejected, not silently downgraded.
+    /// production are rejected, not silently downgraded — unless the same file explicitly opts in with
+    /// <c>"allowWildcardInProduction": true</c> (a deployment decision shipped with that allowlist).
     /// </summary>
     public static AdminPolicy Parse(
         IEnumerable<string>? names,
         IReadOnlyDictionary<string, string>? rolesByName,
-        DeploymentEnvironment environment)
+        DeploymentEnvironment environment,
+        bool allowWildcardInProduction = false)
     {
+        bool wildcardPermitted = environment != DeploymentEnvironment.Production || allowWildcardInProduction;
         var roles = new Dictionary<string, AdminRole>(StringComparer.OrdinalIgnoreCase);
         AdminRole? wildcard = null;
         var errors = new List<string>();
@@ -93,8 +104,8 @@ public sealed class AdminPolicy
                 string name = raw.Trim();
                 if (name == AnyCharacter)
                 {
-                    if (environment == DeploymentEnvironment.Production)
-                        errors.Add($"{AnyCharacter} is not allowed in production; list explicit character names");
+                    if (!wildcardPermitted)
+                        errors.Add($"{AnyCharacter} is not allowed in production; list explicit character names or set \"allowWildcardInProduction\": true");
                     else
                         wildcard = AdminRole.Admin;
                     continue;
@@ -124,10 +135,10 @@ public sealed class AdminPolicy
 
                 if (name == AnyCharacter)
                 {
-                    if (environment == DeploymentEnvironment.Production)
+                    if (!wildcardPermitted)
                     {
                         wildcard = null;
-                        errors.Add($"{AnyCharacter} is not allowed in production; list explicit character names");
+                        errors.Add($"{AnyCharacter} is not allowed in production; list explicit character names or set \"allowWildcardInProduction\": true");
                     }
                     else
                     {
@@ -143,7 +154,12 @@ public sealed class AdminPolicy
         if (roles.Count == 0 && wildcard == null && errors.Count == 0)
             errors.Add("no explicit admin names or roles");
 
-        return new AdminPolicy(environment, roles, wildcard, errors.Count == 0 ? null : string.Join("; ", errors));
+        return new AdminPolicy(
+            environment,
+            roles,
+            wildcard,
+            errors.Count == 0 ? null : string.Join("; ", errors),
+            allowWildcardInProduction);
     }
 
     public static bool TryParseRole(string? text, out AdminRole role)

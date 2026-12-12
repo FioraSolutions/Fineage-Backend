@@ -47,7 +47,13 @@ character gets a role, and the concrete path/error is logged. There is no silent
 - anything else → startup error naming the accepted values
 
 A wildcard `*` allowlist is accepted only in development (local playtests). Production rejects it,
-logs the file path and reason, and grants no wildcard role. Production deployments set
+logs the file path and reason, and grants no wildcard role.
+
+Exception, explicit only: an allowlist file may set `"allowWildcardInProduction": true` next to
+`*`; then production accepts the wildcard for that deployment. The homeserver deploy writes
+`deploy/homeserver/admin-characters.json` into the published Zone (`deploy.yml`), so every character on
+homeserver is admin. The repo file `data/admin-characters.json` has no opt-in. A non-boolean value makes
+the file unreadable, which fails closed. Production deployments set
 `FINEAGE_ENV=production`; local scripts set `development`.
 
 ## 2. Central dispatch

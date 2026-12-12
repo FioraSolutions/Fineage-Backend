@@ -173,8 +173,9 @@ if (zoneStatus != null)
 
 var adminPolicy = ZoneAdminPolicy.LoadFromEnvironment();
 bool adminCommands = adminPolicy.Enabled;
-if (adminCommands)
-    Console.WriteLine($"[ZONE] admin policy {adminPolicy.DescribePolicy()}");
+Console.WriteLine($"[ZONE] admin policy {adminPolicy.DescribePolicy()}");
+if (adminPolicy.GrantsEveryCharacter)
+    ZoneLog.Warn($"[admin] allow-all policy active: every character has role {adminPolicy.EveryCharacterRole} ({adminPolicy.DescribePolicy()})");
 ZoneWorld world;
 Required.SilentFallbackObserver = static (kind, key) =>
     FineageTelemetry.DataSilentFallback.Add(1, new KeyValuePair<string, object?>("kind", kind.ToId()));
