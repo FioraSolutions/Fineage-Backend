@@ -162,7 +162,8 @@ public sealed partial class ZoneWorld
         FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
         ZoneHotPathLogs.NpcSkillHit(hit.Combat.SkillId, hit.Level, damage);
         // The target may be owned by another region: HP, triggers, death land at the stage barrier.
-        Post(new SkillDamageMessage(npc.ObjectId, target.ObjectId, damage, hit.Combat.SkillId, hit.Level, now));
+        Post(new SkillDamageMessage(npc.ObjectId, target.ObjectId, damage, hit.Combat.SkillId, hit.Level, now,
+            roll.Lethal));
     }
 
     /// <summary>
@@ -170,7 +171,8 @@ public sealed partial class ZoneWorld
     /// branches, HP, cast break and death. Runs where the target may be written: at the stage barrier
     /// (<see cref="SkillDamageMessage"/>) or anywhere a region body is not running.
     /// </summary>
-    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now)
+    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now,
+        ZoneCombat.LethalOutcome lethal = ZoneCombat.LethalOutcome.None)
     {
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage runs before the summon branch splits the victim kinds.
         if (damage > 0 && target.Kind == ZoneEntityKind.Player)
@@ -197,6 +199,7 @@ public sealed partial class ZoneWorld
             return;
 
         ApplyTargetDamage(target, npc, damage);
+        ApplyLethalOnPlayer(target, lethal);
         FanoutVitals(target, PlayerVitalsStatus(target));
         SendVictimHitLines(npc, target, damage, 0);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
@@ -217,46 +220,62 @@ public sealed partial class ZoneWorld
         }
     }
 
-    /// <summary>Mobius NPC skill damage vs a player using template P.Atk/M.Atk and player defence.</summary>
-    internal SkillHitRoll RollNpcSkillDamage(ZoneEntity npc, ZoneEntity player, SkillCombatData combat, int level)
+    /// <summary>
+    /// Mobius NPC skill damage. Everything except the caster's own numbers comes from
+    /// <see cref="DefenceAgainst"/>, so a monster hitting a player, a summon or another monster runs the same
+    /// physical/magic formula the player cast path runs. A blow skill (NPC Mortal Blow, Cursed Blow, …) goes through
+    /// <see cref="RollBlow"/> like a dagger blow does.
+    /// </summary>
+    internal SkillHitRoll RollNpcSkillDamage(ZoneEntity npc, ZoneEntity target, SkillCombatData combat, int level)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - combat.MpAt(level));
-        bool npcTarget = player.Kind == ZoneEntityKind.Npc;
-        double targetMDef, targetPDef;
-        if (npcTarget)
-        {
-            targetMDef = Math.Max(1d, player.MDef);
-            targetPDef = NpcPDef(player);
-        }
-        else
-        {
-            var ps = PlayerStats(player);
-            targetMDef = Math.Max(1d, ps.MDef);
-            targetPDef = Math.Max(1d, ps.PDef);
-        }
         double power = combat.PowerAt(level);
         if (!combat.IsPhysical)
         {
+            double mDef = target.Kind == ZoneEntityKind.Player
+                ? PlayerStats(target).MDef
+                : StatMods(target).Apply(CombatStat.MDef, target.MDef > 0 ? target.MDef : Math.Max(1, target.Level) * 30d);
             bool spirit = npc.NpcSpiritshotCharged;
             double mAtk = Math.Max(1d, npc.MAtk) * ZoneCombat.SpiritshotMAtkMultiplier(spirit ? 1 : 0);
             int magicLevel = combat.MagicLevelAt(level);
             if (magicLevel <= 0)
                 magicLevel = npc.Level;
             // NPC mCritRate table not imported — use unarmed base 10‰ (Mobius default).
-            var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, targetMDef, power,
-                npc.Level, magicLevel, player.Level, mCritRate: 10, casterIsPlayer: false);
+            var (damage, _) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, npc), mAtk, mDef, power,
+                npc.Level, magicLevel, target.Level, mCritRate: 10, casterIsPlayer: false);
             DischargeAndRechargeNpcSkillShots(npc, physical: false);
             return new SkillHitRoll(damage, 0);
         }
 
         bool ss = npc.NpcSoulshotCharged;
-        // Blow without blowEffect in catalog → physical skill formula (NPC Mortal Blow).
-        var position = ZoneCombat.PositionOf(npc.X, npc.Y, player.X, player.Y, player.Heading);
+        // Mobius has no NPC-specific blow: a monster's FatalBlow/Backstab effect goes through the same
+        // Formulas.calcBlowSuccess / calcBlowDamage with the monster's own P.Atk, STR and weapon type.
+        if (combat.Kind == SkillDamageKind.Blow && combat.Blow is { } blow)
+        {
+            var blowRoll = RollBlow(npc, target, combat, level, blow, ss);
+            DischargeAndRechargeNpcSkillShots(npc, physical: true);
+            return blowRoll;
+        }
+        // Mobius PhysicalAttack (no blow effect): calcPhysicalSkillEvasion then calcPhysDam.
+        var defence = DefenceAgainst(npc, target);
+        if (ZoneCombat.RollPhysicalSkillEvasion(Rng(_combatRandom, npc), defence.PSkillEvasion))
+        {
+            DischargeAndRechargeNpcSkillShots(npc, physical: true);
+            return new SkillHitRoll(0, ZoneCombat.HitFlagMiss);
+        }
+        var (front, behind) = (ZoneCombat.IsInFrontOf(npc.X, npc.Y, target.X, target.Y, target.Heading),
+            ZoneCombat.IsBehind(npc.X, npc.Y, target.X, target.Y, target.Heading));
+        var targetMods = TargetStatMods(target);
+        bool crit = ZoneCombat.RollSkillCrit(Rng(_combatRandom, npc), combat.BaseCritRate,
+            StatBonus(PlayerClasses.StatBonuses, StatSlot.Str, npc.Str),
+            targetMods.Apply(CombatStat.DefCritRate, 1d),
+            targetMods.Apply(CombatStat.DefCritRateAdd, 0d));
         int physical = ZoneCombat.PhysicalSkillDamage(
-            StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), targetPDef, power, ss, crit: false,
-            proximity: ZoneCombat.ProximityBonus(position));
+            StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), defence.PDef, power, ss, crit,
+            StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind));
         DischargeAndRechargeNpcSkillShots(npc, physical: true);
-        return new SkillHitRoll(physical, ss ? ZoneCombat.HitFlagSoulshot : (byte)0);
+        return new SkillHitRoll(physical, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)
+            | (crit ? ZoneCombat.HitFlagCrit : 0)));
     }
 
     /// <summary>

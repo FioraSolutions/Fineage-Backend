@@ -77,8 +77,10 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// One target row of a damage skill: the damage and the Interlude hit flags (miss = dodged / blow failed, crit,
     /// shield, soulshot) the client presents at the skill clip's AnimNotify_AttackShot / arrow arrival.
+    /// <paramref name="Lethal"/> is the blow's Lethal effect on a player victim: Mobius sets CP (half) or CP and HP
+    /// (full) to 1 instead of dealing that HP as damage, so it is applied at the barrier where the victim lives.
     /// </summary>
-    internal readonly record struct SkillHitRoll(int Damage, byte Flags);
+    internal readonly record struct SkillHitRoll(int Damage, byte Flags, ZoneCombat.LethalOutcome Lethal = ZoneCombat.LethalOutcome.None);
 
     SkillHitRoll RollSkillDamage(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources = true)
     {
@@ -114,13 +116,13 @@ public sealed partial class ZoneWorld
             if (magicLevel <= 0)
                 magicLevel = player.Level;
             // Mobius calcMagicDam: a shield block adds sDef to mDef, a perfect block deals 1.
-            var magicShield = ZoneCombat.RollShield(Rng(_combatRandom, player),
-                ShieldRateInArc(target, player, NpcShieldRate(target), 0),
+            var targetDefence = DefenceAgainst(player, target);
+            var magicShield = ZoneCombat.RollShield(Rng(_combatRandom, player), targetDefence.ShieldRate,
                 ps.Weapon == Fineage.Game.WeaponType.Bow);
             if (magicShield == ZoneCombat.ShieldResult.Perfect)
                 return new SkillHitRoll(1, ZoneCombat.HitFlagShield);
             if (magicShield == ZoneCombat.ShieldResult.Block)
-                mDef += target.ShieldDef;
+                mDef += targetDefence.ShieldDef;
             int randomPercent = ZoneCombat.MagicRandomPercent(
                 ps.Weapon != Fineage.Game.WeaponType.None, ps.RandomDamage, player.Level);
             var (damage, outcome) = ZoneCombat.RollMagicDamage(Rng(_combatRandom, player), mAtk, mDef, power,
@@ -142,24 +144,22 @@ public sealed partial class ZoneWorld
         // FatalBlow / Backstab run calcPhysicalSkillEvasion inside their own calcSuccess, and the Lethal effect of the
         // same skill still rolls afterwards (each instant effect succeeds on its own), so a blow owns its evasion roll.
         if (combat.Kind == SkillDamageKind.Blow && combat.Blow is { } blow)
-            return RollBlow(player, target, combat, level, blow, ps, ss);
+            return RollBlow(player, target, combat, level, blow, ss);
+        var defence = DefenceAgainst(player, target);
         // Mobius calcPhysicalSkillEvasion on PhysicalAttack / FatalBlow / Backstab / EnergyAttack.
-        double targetEvas = (target.Kind == ZoneEntityKind.Player ? PlayerStatMods(target) : StatMods(target))
-            .Apply(CombatStat.PSkillEvasion, 0d);
-        if (ZoneCombat.RollPhysicalSkillEvasion(Rng(_combatRandom, player), targetEvas))
+        if (ZoneCombat.RollPhysicalSkillEvasion(Rng(_combatRandom, player), defence.PSkillEvasion))
         {
             if (player.Session != null)
                 ShotNotice(player.Session, SysMsgSkillDodged, $"{target.Name} dodges the attack.");
             return new SkillHitRoll(0, (byte)(ZoneCombat.HitFlagMiss | ssFlag));
         }
-        double pDef = NpcPDef(target);
-        var shield = ZoneCombat.RollShield(Rng(_combatRandom, player),
-            ShieldRateInArc(target, player, NpcShieldRate(target), 0),
+        double pDef = defence.PDef;
+        var shield = ZoneCombat.RollShield(Rng(_combatRandom, player), defence.ShieldRate,
             ps.Weapon == Fineage.Game.WeaponType.Bow);
         if (shield == ZoneCombat.ShieldResult.Perfect)
             return new SkillHitRoll(1, (byte)(ZoneCombat.HitFlagShield | ssFlag));
         if (shield == ZoneCombat.ShieldResult.Block)
-            pDef += target.ShieldDef;
+            pDef += defence.ShieldDef;
         double str = EffectiveAttributes(player).StrBonus;
         bool crit = ZoneCombat.RollSkillCrit(Rng(_combatRandom, player), combat.BaseCritRate, str);
         if (crit && player.Session != null)
@@ -181,51 +181,6 @@ public sealed partial class ZoneWorld
     }
 
     public const int SysMsgLethalSuccess = 1668;
-
-    /// <summary>
-    /// Mobius FatalBlow / Backstab + Lethal effects for a player blow skill on a mob (<see cref="ZoneCombat.RollBlowSkill"/>:
-    /// each instant effect has its own <c>calcSuccess</c>, so Lethal still rolls after a failed blow).
-    /// </summary>
-    SkillHitRoll RollBlow(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, BlowEffect blow,
-        PlayerCombatStats ps, bool ss)
-    {
-        bool front = ZoneCombat.IsInFrontOf(player.X, player.Y, target.X, target.Y, target.Heading);
-        bool behind = ZoneCombat.IsBehind(player.X, player.Y, target.X, target.Y, target.Heading);
-        var attrs = EffectiveAttributes(player);
-        double targetEvas = (target.Kind == ZoneEntityKind.Player ? PlayerStatMods(target) : StatMods(target))
-            .Apply(CombatStat.PSkillEvasion, 0d);
-        var attackTraits = AttackTraitCatalog.FromAbnormals(player.Abnormals.Select(a => (a.Id, a.SkillLevel)));
-        // calcBlowDamage halves the positional crit-damage bonus: criticalModPos = ((critDmgPos − 1) / 2) + 1.
-        var position = ZoneCombat.PositionOf(player.X, player.Y, target.X, target.Y, target.Heading);
-        var positional = SkillStatEffects.CollectPositional(_statEffects, player.Abnormals, position);
-        double critDamageMod = positional.IsEmpty
-            ? ps.CritDmg
-            : ps.CritDmg * ZoneCombat.BlowPositionalCritDamage(positional.Apply(CombatStat.CritDmgPos, 1d));
-        // Mobius calcBlowSuccess runs calcStat(BLOW_RATE, …, target, null), so a positional blow-rate func would fold
-        // into ps.BlowRate here too; CT0's dagger buffs only carry positional crit rate/damage.
-        var result = ZoneCombat.RollBlowSkill(Rng(_combatRandom, player), new BlowSkillInput(
-            blow, combat.BlowChance, attrs.DexBonus, ps.BlowRate, front, behind, targetEvas, ps.PAtkPrecise,
-            NpcPDef(target), combat.PowerAt(level), ss, ps.RandomDamage, combat.BaseCritRate, attrs.StrBonus,
-            ShieldRateInArc(target, player, NpcShieldRate(target), 0), target.ShieldDef, critDamageMod,
-            ZoneCombat.AttackTraitBonus(ps.Weapon, target.DefenceTraits, attackTraits), ps.CritDmgAdd,
-            combat.FullLethal, combat.HalfLethal, combat.MagicLevelAt(level), target.Level, target.CurHp,
-            target.NpcType is not ("RaidBoss" or "GrandBoss")));
-        if (!result.Landed)
-            ZoneHotPathLogs.SkillBlowFailed(combat.SkillId, front, behind);
-        if (player.Session != null)
-        {
-            if (result.Evaded)
-                ShotNotice(player.Session, SysMsgSkillDodged, $"{target.Name} dodges the attack.");
-            if (result.Outcome == ZoneCombat.BlowOutcome.Critical)
-                ShotNotice(player.Session, SysMsgCriticalHit, "Critical hit!");
-            LethalNotice(player, result.Lethal);
-        }
-        int total = result.Damage + result.LethalExtra;
-        // A dodged or failed blow that took no HP (no Lethal either) is a miss row: no hit reaction on the client.
-        return new SkillHitRoll(total, (byte)((ss ? ZoneCombat.HitFlagSoulshot : 0)
-            | (total <= 0 ? ZoneCombat.HitFlagMiss : 0)
-            | (result.Outcome == ZoneCombat.BlowOutcome.Critical ? ZoneCombat.HitFlagCrit : 0)));
-    }
 
     void LethalNotice(ZoneEntity player, ZoneCombat.LethalOutcome lethal)
     {

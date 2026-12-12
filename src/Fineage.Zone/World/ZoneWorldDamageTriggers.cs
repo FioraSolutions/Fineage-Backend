@@ -121,7 +121,13 @@ public sealed partial class ZoneWorld
     /// <c>Bluff</c> (the victim turns its back on the caster) plus <c>TargetCancel</c> / <c>DeleteHateOfMe</c>
     /// (the victim forgets who hit it). Each rolls its own <c>chance</c>; a skill without these rows is a no-op.
     /// </summary>
-    void RunInstantPayloadEffects(ZoneEntity caster, ZoneEntity target, int skillId, int level = 1, long now = 0)
+    /// <param name="skipLethal">
+    /// A damage skill (Stunning Shot 101, Shock 5083, Lethal Shot 343, the blows) rolls its <c>Lethal</c> row inside
+    /// its own damage formula (<see cref="RollSkillDamage"/>, <see cref="RollBlow"/>) and applies the outcome at the
+    /// barrier, so the payload pass that follows the damage must not roll the same Lethal a second time.
+    /// </param>
+    void RunInstantPayloadEffects(ZoneEntity caster, ZoneEntity target, int skillId, int level = 1, long now = 0,
+        bool skipLethal = false)
     {
         if (caster == null || target == null || skillId <= 0)
             return;
@@ -130,6 +136,8 @@ public sealed partial class ZoneWorld
         var template = _game.Skills.Find(skillId);
         foreach (var effect in EffectsOf(skillId))
         {
+            if (skipLethal && EffectNameIs(effect, "Lethal"))
+                continue;
             switch (effect.Name)
             {
                 case "Bluff":

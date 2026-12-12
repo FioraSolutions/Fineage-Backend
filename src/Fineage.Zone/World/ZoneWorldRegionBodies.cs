@@ -21,7 +21,8 @@ internal sealed record HateMessage(int NpcObjectId, int AttackerObjectId, long H
 /// region order, so the sequential and parallel executors produce the same world.
 /// </summary>
 internal sealed record SkillDamageMessage(
-    int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs)
+    int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs,
+    Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -93,9 +94,15 @@ public sealed partial class ZoneWorld
                     break;
                 }
                 if (hitter.Kind == ZoneEntityKind.Npc)
-                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs);
+                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.Lethal);
                 else
-                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs);
+                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Lethal);
+                // Mobius runs ONE effect list per skill: a damage skill's <for> payloads (Bluff on Blinding Blow 321,
+                // TargetCancel on Stunning Shot 101 / Shock Blast 361 / Earthquake 347 / Aura Flash 1417, Fear on
+                // Sword Symphony 98) execute on the same hit that dealt the damage. The Lethal row is excluded: a
+                // damage skill rolls it inside its damage formula and the outcome arrived with `hit.Lethal`.
+                if (hit.SkillId > 0 && !target.Dead && target.CurHp > 0)
+                    RunInstantPayloadEffects(hitter, target, hit.SkillId, hit.Level, hit.NowUnixMs, skipLethal: true);
                 break;
             case AbnormalApplyMessage apply:
                 if (!_byId.TryGetValue(apply.AttackerObjectId, out var caster))

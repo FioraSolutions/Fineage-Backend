@@ -290,6 +290,19 @@ public sealed partial class ZoneWorld
         if (liveTemplate.IsGroundDamageChannel)
             return TrySkillUseChannel(session, player, request, liveTemplate, liveLevelData, level, now);
 
+        // Mobius nukes that also buff the caster through <selfEffects> (Critical Blow 409, Blinding Blow 321,
+        // Evade Shot 369, Aura Flare 1231) are flagged abnormalTime + abnormalType in skills.json while isDebuff
+        // stays false. They are still offensive skills, so `_skillCombat` must win over IsBuffSkill: the old order
+        // sent Critical Blow down the friendly-buff path, which then refused the hostile monster target.
+        // A damage skill also keeps the damage handler over the derangement payload list below: Mobius builds one
+        // effect list per skill and `PhysicalAttack` / `FatalBlow` / `Backstab` / `MagicalAttack` compute its damage,
+        // while Lethal, TargetCancel and Bluff on the SAME skill are extra instant effects of that one cast. Backstab
+        // (30), Deadly Blow (263), Lethal Blow (344), Blinding Blow (321), Critical Blow (409), Lethal Shot (343),
+        // Stunning Shot (101), Shock Blast (361), Earthquake (347) and Shock (5083) all carry such a payload, so the
+        // payload list must never decide the handler for a skill skill-combat.json knows as a damage skill.
+        if (_skillCombat.TryGet(request.SkillId, out _))
+            return TrySkillUseAttack(session, player, request, liveTemplate, liveLevelData, level, now);
+
         // Mobius `isBad()` is `effectPoint < 0 && targetType != SELF`, and RequestMagicSkillUse's target check lets a
         // bad skill pick an attackable victim. Trick (11) / Switch (12) / Bluff (358) / Lure (51) are that family:
         // ONE-target derangement skills with power 0, whose `<for>` payloads (TargetCancel / DeleteHateOfMe /
@@ -303,12 +316,6 @@ public sealed partial class ZoneWorld
             return TrySkillUseHostileUtility(session, player, request, liveTemplate, liveLevelData, level, now);
         }
 
-        // Mobius nukes that also buff the caster through <selfEffects> (Critical Blow 409, Blinding Blow 321,
-        // Evade Shot 369, Aura Flare 1231) are flagged abnormalTime + abnormalType in skills.json while isDebuff
-        // stays false. They are still offensive skills, so `_skillCombat` must win over IsBuffSkill: the old order
-        // sent Critical Blow down the friendly-buff path, which then refused the hostile monster target.
-        if (_skillCombat.TryGet(request.SkillId, out _))
-            return TrySkillUseAttack(session, player, request, liveTemplate, liveLevelData, level, now);
         if (liveTemplate.IsBuffSkill)
             return TrySkillUseBuff(session, player, request, liveTemplate, liveLevelData, level, now);
         if (liveTemplate.IsDebuffSkill)
