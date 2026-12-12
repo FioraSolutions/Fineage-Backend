@@ -14,19 +14,19 @@ one PR per seam, not one PR per hook.
 
 | measure | value |
 |---|---|
-| declarations `*ForTest` / `*ForTests` in `src/` | **233** |
-| distinct hooks (file + name) | **230** |
-| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **230** |
-| referenced by at least one test or tool | 229 |
+| declarations `*ForTest` / `*ForTests` in `src/` | **232** |
+| distinct hooks (file + name) | **229** |
+| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **229** |
+| referenced by at least one test or tool | 228 |
 | referenced by nothing (dead) | 1 |
-| reachable from production code (`dangerous`) | 18 |
+| reachable from production code (`dangerous`) | 17 |
 | test seams **without** `ForTest` in the name (below) | 14 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
 declaration count above is the real number, and the baseline freezes it.
 
-Of the 230, 18 are already on the production path (batch 1), 1 are dead (batch 0), and the remaining 211 are
+Of the 229, 17 are already on the production path (batch 1), 1 are dead (batch 0), and the remaining 211 are
 reached only from `tests/` and `tools/`.
 
 There was no baseline to compare against before this PR (`rg ForTests scripts/ .github/ tools/` finds
@@ -36,7 +36,7 @@ nothing), so there was no existing guard: this was the first one and it started 
 
 | shunt | hooks | what it substitutes | how the seam removes it |
 |---|---|---|---|
-| `dangerous` — changes production behaviour | 18 | the hook is read or invoked by production code, not only by a test | move observability to the real port (log, metric, wire) and mutation to the real command path |
+| `dangerous` — changes production behaviour | 17 | the hook is read or invoked by production code, not only by a test | move observability to the real port (log, metric, wire) and mutation to the real command path |
 | `time` — time | 32 | the production clock or one simulation step: it substitutes «now», or runs a tick by hand | `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks |
 | `random` — randomness | 0 | a roll: crit, drop, skill success | the seam already exists: `IRegionRandom` / `SeededRegionRandom` (`src/Fineage.Zone/Simulation/RegionRandom.cs`) is seeded per (world seed, purpose, region), so thread it into the rolling subsystem instead of a settable field |
 | `persistence` — disk / durability | 23 | persistence: the snapshot worker, the durable economy commit, file writes | one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks |
@@ -108,8 +108,7 @@ cosmetic next to them.
 | `PlayersForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:220` | `src/Fineage.Zone/World/EconomyWorldReconciler.cs:38` | read by `EconomyWorldReconciler` | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | M |
 | `RefreshKnownSkillsForTest` | `src/Fineage.Zone/World/ZoneWorld.More.cs:87` | `src/Fineage.Zone/World/ZoneWorldLoadTestEconomy.cs:44` | the load-test economy provisioning (`ZoneWorldLoadTestEconomy`) calls it | (a) rename to `RefreshKnownSkills`; the load-test provisioning already calls it | L |
 | `InSiegeZoneForTests` | `src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:110` | `src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:182` | the production answer of `SkillCastConditionContext.InSiegeZone` — every siege skill check goes through a method named for tests | (a) rename to `InSiegeZone`; its only caller is `SkillCastConditionContext` | M |
-| `MeleeHitAppliedForTest` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:30` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:47` | invoked on **every melee hit applied**, so the combat path must ask the hook every swing | (a) `CombatTrace.Write("combat.hit", …)` already emits every applied swing | L |
-| `LastDeathDropNpcIdForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:314` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:235` | written by the death-drop path on every kill | (a) assert on the ground item the drop path creates, not on the last npc id | M |
+| `LastDeathDropNpcIdForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:313` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:234` | written by the death-drop path on every kill | (a) assert on the ground item the drop path creates, not on the last npc id | M |
 | `BeforeEconomyReplyReleaseForTests` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:28` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:203` | the economy reply path invokes it before releasing a reservation | (b) the reservation release waits on the persist port; inject a port that signals when the batch is durable | M |
 | `LedgerForTests` | `src/Fineage.Zone/World/ZoneWorldLedger.cs:24` | `src/Fineage.Zone/World/EconomyWorldReconciler.cs:13`, `src/Fineage.Zone/World/EconomyWorldReconciler.cs:14`, `src/Fineage.Zone/World/EconomyWorldReconciler.cs:43` | read by `EconomyWorldReconciler` | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | L |
 | `LastLedgerInvariantMessageForTests` | `src/Fineage.Zone/World/ZoneWorldLedgerInvariants.cs:33` | — | written whenever a ledger invariant fails | (a) `ZoneLog.Error` and the reconciler violation already carry it | M |
@@ -128,7 +127,7 @@ only tests start is a hook chain, not production.
 
 `tests` is how many test/tool files name the hook (up to three listed).
 
-### changes production behaviour (`dangerous`) — 18
+### changes production behaviour (`dangerous`) — 17
 
 **What they stand in for:** the hook is read or invoked by production code, not only by a test.
 
@@ -147,8 +146,7 @@ only tests start is a hook chain, not production.
 | `PlayersForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:220` | — | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | M |
 | `RefreshKnownSkillsForTest` | `src/Fineage.Zone/World/ZoneWorld.More.cs:87` | 6: `AdminSetLevelSkillPruneTests.cs`, `NetCraftTests.cs`, `NetManufactureTests.cs` | production behaviour | (a) rename to `RefreshKnownSkills`; the load-test provisioning already calls it | L |
 | `InSiegeZoneForTests` | `src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:110` | — | production behaviour | (a) rename to `InSiegeZone`; its only caller is `SkillCastConditionContext` | M |
-| `MeleeHitAppliedForTest` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:30` | 3: `MeleeCadenceTimingTests.cs`, `MissAggroAndBowHitTimingTests.cs`, `NpcShotChargeParityTests.cs` | production behaviour | (a) `CombatTrace.Write("combat.hit", …)` already emits every applied swing | L |
-| `LastDeathDropNpcIdForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:314` | 1: `ZoneUnlockTests.cs` | production behaviour | (a) assert on the ground item the drop path creates, not on the last npc id | M |
+| `LastDeathDropNpcIdForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:313` | 1: `ZoneUnlockTests.cs` | production behaviour | (a) assert on the ground item the drop path creates, not on the last npc id | M |
 | `BeforeEconomyReplyReleaseForTests` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:28` | 1: `EconomyAckAfterDurableTests.cs` | production behaviour | (b) the reservation release waits on the persist port; inject a port that signals when the batch is durable | M |
 | `LedgerForTests` | `src/Fineage.Zone/World/ZoneWorldLedger.cs:24` | 23: `CastleManorLedgerTests.cs`, `CharacterDeleteLedgerTests.cs`, `EconomyConcurrencyTests.cs` | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | L |
 | `LastLedgerInvariantMessageForTests` | `src/Fineage.Zone/World/ZoneWorldLedgerInvariants.cs:33` | — | production behaviour | (a) `ZoneLog.Error` and the reconciler violation already carry it | M |
@@ -163,7 +161,7 @@ only tests start is a hook chain, not production.
 | `ClockForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:59` | 1: `ZoneCommandSchedulerTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
 | `BankedApplyMsForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:570` | 1: `ZoneCommandSchedulerTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
 | `TickDotDamageForTest` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:128` | 1: `TargetDamagePipelineTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
-| `RunCombatTimersUntilForTest` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:215` | 4: `MeleeCadenceTimingTests.cs`, `MissAggroAndBowHitTimingTests.cs`, `NetMoveCancelsAttackTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | M |
+| `RunCombatTimersUntilForTest` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:213` | 4: `MeleeCadenceTimingTests.cs`, `MissAggroAndBowHitTimingTests.cs`, `NetMoveCancelsAttackTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | M |
 | `AdvanceBossesForTests` | `src/Fineage.Zone/World/ZoneWorldBosses.cs:113` | 1: `ZoneBossScheduleTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
 | `TickCubicsForTest` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:582` | 1: `NetCubicTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
 | `TickDoorAutoCloseForTests` | `src/Fineage.Zone/World/ZoneWorldDoors.cs:208` | 1: `LiveDoorTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
@@ -259,7 +257,7 @@ only tests start is a hook chain, not production.
 | `RunDamageTriggersForTest` | `src/Fineage.Zone/World/ZoneWorldCastInterrupt.cs:64` | 1: `ZonePositionalCritAndMirageTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `HitPlayerForTest` | `src/Fineage.Zone/World/ZoneWorldCastInterrupt.cs:66` | 3: `AdminVerbTailTests.cs`, `CastInterruptTests.cs`, `DeferredEffectTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
 | `TrySetClanSkillForTest` | `src/Fineage.Zone/World/ZoneWorldClan.Persist.cs:262` | 1: `ZoneClanSkillStatsTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `DamageNpcByForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:316` | 7: `DeathClearsAggroTests.cs`, `GuardTownAiTests.cs`, `KillRewardTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
+| `DamageNpcByForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:315` | 7: `DeathClearsAggroTests.cs`, `GuardTownAiTests.cs`, `KillRewardTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
 | `NpcMeleeSwingForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Members.cs:80` | 1: `NpcShotChargeParityTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `NpcRechargeShotsForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Members.cs:83` | 1: `NpcShotChargeParityTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `NpcPDefForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.More.cs:125` | 2: `BossCombatStatsTests.cs`, `ZoneCombatFormulaTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
@@ -420,7 +418,7 @@ varied group for last, split per domain.
 | # | batch | hooks | seam / mechanism | why this order |
 |---|---|---|---|---|
 | 0 | delete dead hooks | 1 | none — delete | no behaviour to preserve; shrinks the baseline first |
-| 1 | production behaviour under a test name | 18 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
+| 1 | production behaviour under a test name | 17 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
 | 1b | name the unnamed seams | 14 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 | 2 | persistence and durability | 23 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port replacing the static `AtomicJsonFile` callbacks | one worker covers the whole group, and the static callbacks are a cross-world global |
 | 3 | clock and tick | 32 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |

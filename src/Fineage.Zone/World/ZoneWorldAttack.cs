@@ -26,8 +26,6 @@ public sealed partial class ZoneWorld
 
     readonly CombatTimerQueue _combatTimers = new();
 
-    /// <summary>Test hook: every melee hit that was applied, with the simulation ms it was applied at.</summary>
-    internal Action<PendingMeleeHit, long>? MeleeHitAppliedForTest { get; set; }
 
     /// <summary>One hit of a swing: damage, flags and when it lands after the swing start.</summary>
     internal readonly record struct SwingHit(int Damage, byte Flags, long DueAfterMs, bool RechargeShots = false,

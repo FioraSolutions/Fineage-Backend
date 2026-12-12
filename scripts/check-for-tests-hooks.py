@@ -127,7 +127,6 @@ REMOVAL = {
     "InsideZoneIdForTests": ("a", "`PlayerInsideMobiusZone` must ask the rule-zone registry; today it answers "
                                   "`false`, which is a missing feature, not a test"),
     "InSiegeZoneForTests": ("a", "rename to `InSiegeZone`; its only caller is `SkillCastConditionContext`"),
-    "MeleeHitAppliedForTest": ("a", "`CombatTrace.Write(\"combat.hit\", …)` already emits every applied swing"),
     "LastDeathDropNpcIdForTest": ("a", "assert on the ground item the drop path creates, not on the last npc id"),
     "NpcSaysForTest": ("a", "the line is fanned out as `CreatureSay`; assert on the recorded packet"),
     "LastNpcHtmlForTest": ("a", "the page is fanned out as `NpcHtml`; assert on the recorded packet"),
@@ -153,7 +152,7 @@ DANGEROUS_PUBLIC = {
     "ForcePeriodForTests",
     "NpcSaysForTest", "LastNpcHtmlForTest",
     "LastLedgerInvariantMessageForTests",
-    "MeleeHitAppliedForTest", "LastDeathDropNpcIdForTest",
+    "LastDeathDropNpcIdForTest",
     "InsideZoneIdForTests", "InSiegeZoneForTests",
     "PathForTests",
     "RefreshKnownSkillsForTest",
@@ -192,7 +191,6 @@ NOTES = {
                             "rule zone; the hook's name hides that this is a missing feature",
     "InSiegeZoneForTests": "the production answer of `SkillCastConditionContext.InSiegeZone` — every siege skill check "
                            "goes through a method named for tests",
-    "MeleeHitAppliedForTest": "invoked on **every melee hit applied**, so the combat path must ask the hook every swing",
     "LastDeathDropNpcIdForTest": "written by the death-drop path on every kill",
     "BeforeEconomyReplyReleaseForTests": "the economy reply path invokes it before releasing a reservation",
     "LedgerForTests": "read by `EconomyWorldReconciler`",
