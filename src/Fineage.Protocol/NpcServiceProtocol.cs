@@ -126,6 +126,8 @@ public static class NpcServiceIntent
     public const string GiveBlessing = "give-blessing";
     public const string SkillList = "skill-list";
     public const string LearnSkill = "learn-skill";
+    /// <summary>Trainer <c>EnchantSkillList</c> (Mobius <c>Folk.showEnchantSkillList</c>): open the enchant offers window.</summary>
+    public const string EnchantSkillList = "enchant-skill-list";
     public const string TerritoryStatus = "territory-status";
     /// <summary>Fisherman <c>FishSkillList</c>: the fishing guild skill window.</summary>
     public const string FishSkillList = "fish-skill-list";

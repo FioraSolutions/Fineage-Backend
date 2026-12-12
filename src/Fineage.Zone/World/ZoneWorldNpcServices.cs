@@ -108,6 +108,9 @@ public sealed partial class ZoneWorld
                 return ShowFishingChampionship(session, player, npc, claim: true);
             case NpcServiceIntent.SkillList:
                 return ShowTrainerSkills(session, player, npc);
+            case NpcServiceIntent.EnchantSkillList:
+                PublishEnchantSkillList(session, player);
+                return null;
             case NpcServiceIntent.LearnSkill:
                 return LearnTrainerSkill(session, player, npc, reply.ServiceId);
             case NpcServiceIntent.WyvernRide:

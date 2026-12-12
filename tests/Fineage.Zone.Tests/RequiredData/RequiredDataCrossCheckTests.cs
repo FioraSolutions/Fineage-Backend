@@ -80,6 +80,20 @@ public sealed class RequiredDataCrossCheckTests : IDisposable
     }
 
     [Fact]
+    public void Trainer_without_a_first_page_is_named_with_the_expected_path()
+    {
+        Write("npcs.json", """{"npcs":[{"npcId":100},{"npcId":30032,"type":"Trainer","attackable":false}]}""");
+        var violations = RequiredDataCrossCheck.Run(_dir, RegistryWithoutHoles());
+        var v = Assert.Single(violations, x => x.Key == "30032");
+        Assert.Equal(RequiredDataKind.NpcScript, v.Kind);
+        Assert.Equal("30032", v.Key);
+        Assert.Contains("data/html/trainer/30032.htm", v.Detail, StringComparison.Ordinal);
+
+        Write("html/trainer/30032.htm", "<html><body>Priest Yohanes</body></html>");
+        Assert.Empty(RequiredDataCrossCheck.Run(_dir, RegistryWithoutHoles()));
+    }
+
+    [Fact]
     public void KnownAbsent_suppresses_listed_hole_and_flags_stale_rows()
     {
         Write("html/default/100.htm", """<a action="bypass -h Script NotPorted">Talk</a>""");

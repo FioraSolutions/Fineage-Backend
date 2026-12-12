@@ -67,11 +67,18 @@ public sealed class ZoneAdminPolicy
         return _policy.HasExplicitName(characterName) && RoleOf(characterName) >= AdminRole.Gm;
     }
 
+    /// <summary>True when admin commands are on and the active policy grants a wildcard role to every character.</summary>
+    public bool GrantsEveryCharacter => _enabled && _policy.HasWildcard;
+
+    /// <summary>The wildcard role every character gets, or null when the policy lists characters explicitly.</summary>
+    public AdminRole? EveryCharacterRole => GrantsEveryCharacter ? _policy.WildcardRole : null;
+
     /// <summary>Concrete description for boot logs and the status endpoint; never contains a secret.</summary>
     public string DescribePolicy()
     {
         AdminPolicy policy = _policy;
-        return $"environment={policy.Environment} explicit={policy.ExplicitNameCount} wildcard={policy.HasWildcard}"
+        return $"enabled={_enabled} environment={policy.Environment} explicit={policy.ExplicitNameCount} wildcard={policy.HasWildcard}"
+            + $" allowWildcardInProduction={policy.WildcardAllowedInProduction}"
             + (policy.Error == null ? "" : $" error=\"{policy.Error}\"")
             + $" file=\"{_loadedFrom}\"";
     }
@@ -124,7 +131,7 @@ public sealed class ZoneAdminPolicy
             return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env), path);
         }
 
-        AdminPolicy parsed = AdminPolicy.Parse(dto?.Names, dto?.Roles, env);
+        AdminPolicy parsed = AdminPolicy.Parse(dto?.Names, dto?.Roles, env, dto?.AllowWildcardInProduction ?? false);
         if (parsed.Error != null)
             ZoneLog.Error($"[admin] allowlist rejected path={path} error=\"{parsed.Error}\"; denied characters are Player");
         return new ZoneAdminPolicy(enabled, parsed, path);
@@ -162,5 +169,8 @@ public sealed class ZoneAdminPolicy
     {
         public List<string>? Names { get; set; }
         public Dictionary<string, string>? Roles { get; set; }
+
+        /// <summary>Explicit opt-in: accept <c>*</c> even when the deployment environment is production.</summary>
+        public bool? AllowWildcardInProduction { get; set; }
     }
 }

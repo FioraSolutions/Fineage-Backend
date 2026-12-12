@@ -30,6 +30,7 @@ public sealed partial class ZoneWorld
             "wedding" => WeddingNpcBypass(session, player, npc, scriptEvent),
             "newbie_travel" => _newbieBuffs.TravelToken is { } travel ? NewbieTravel(session, player, npc, travel, scriptEvent) : FinishUnhandledScriptPage(session, player, npc, scriptName, scriptEvent, "travelToken data missing"),
             "newbie_helper" => FinishUnhandledScriptPage(session, player, npc, scriptName, scriptEvent, "use NpcTalk first-talk"),
+            "healer_trainer" => HealerTrainerBypass(session, player, npc, scriptEvent),
             "oracle_teleport" => OracleTeleportBypass(session, player, npc, scriptEvent),
             "monster_race_teleport" => TeleportToRaceTrackBypass(session, player, npc, scriptEvent),
             "raid_boss_info" => RaidbossInfoBypass(session, player, npc, scriptEvent),

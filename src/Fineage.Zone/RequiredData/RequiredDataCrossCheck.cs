@@ -58,6 +58,7 @@ public static partial class RequiredDataCrossCheck
         ctx.CheckRecipes();
         ctx.CheckNpcAiSupport();
         ctx.CheckHtmlBypasses();
+        ctx.CheckNpcFirstPages();
         ctx.CheckStaleKnownAbsent();
         return ctx.Violations;
     }
@@ -362,6 +363,44 @@ public static partial class RequiredDataCrossCheck
                     if (!Scripts.Contains(script))
                         Report(RequiredDataKind.NpcScript, script, rel, "Script bypass to a script npc-scripts.json does not register");
                 }
+            }
+        }
+
+        /// <summary>
+        /// #1249: every spawned <c>Trainer</c> / <c>VillageMaster*</c> template must have its first page in the
+        /// typed folder (or <c>default/</c>). A missing page is the silent "nothing to say" fallback at runtime;
+        /// here it is a named violation with the expected path. Healer trainers' pages live in <c>trainer/</c>
+        /// (Mobius script import), so the typed folder resolves them like any other trainer.
+        /// </summary>
+        public void CheckNpcFirstPages()
+        {
+            string root = Path.Combine(_dir, "html");
+            if (!Directory.Exists(root))
+                throw new RequiredDataException(RequiredDataKind.NpcScript, "html", "html/", $"NPC html pack missing at {root}");
+            var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (string path in Directory.EnumerateFiles(root, "*.htm", SearchOption.AllDirectories))
+                present.Add(Path.GetRelativePath(root, path).Replace('\\', '/'));
+
+            foreach (var row in Root("npcs.json", "npcs"))
+            {
+                string type = (string?)row?["type"] ?? "";
+                bool typed = type == "Trainer" || type.StartsWith("VillageMaster", StringComparison.Ordinal);
+                if (!typed)
+                    continue;
+                int npcId = Int(row, "npcId", "npcs.json");
+                bool attackable = row?["attackable"]?.GetValue<bool>() ?? false;
+                if (attackable)
+                    continue;
+                string folder = type.StartsWith("VillageMaster", StringComparison.Ordinal) ? "villagemaster" : "trainer";
+                // The first page is {id}.htm only: a {id}-noteach.htm alone is shown by a script event,
+                // never as first talk, so it must not satisfy this audit.
+                if (present.Contains($"{folder}/{npcId}.htm") || present.Contains($"default/{npcId}.htm"))
+                    continue;
+                Report(
+                    RequiredDataKind.NpcScript,
+                    npcId.ToString(CultureInfo.InvariantCulture),
+                    "npcs.json",
+                    $"npc {npcId} ({type}) has no first page: expected data/html/{folder}/{npcId}.htm");
             }
         }
 
