@@ -137,7 +137,7 @@ public sealed partial class ZoneWorld
         string source,
         out string refusal)
     {
-        AdminRole actual = ZoneAdmin.RoleOf(session.Name);
+        AdminRole actual = _admin.RoleOf(session.Name);
         if (AdminCommandCatalog.Allows(actual, required))
         {
             refusal = "";

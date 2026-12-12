@@ -134,8 +134,6 @@ REMOVAL = {
     "LastLedgerInvariantMessageForTests": ("a", "`ZoneLog.Error` and the reconciler violation already carry it"),
     "BeforeEconomyReplyReleaseForTests": ("b", "the reservation release waits on the persist port; inject a port that "
                                               "signals when the batch is durable"),
-    "SetPolicyForTest": ("b", "`static` allowlist → inject an `IAdminPolicy` (loaded from the file in production)"),
-    "SetNamesForTest": ("b", "same port; this is the shorthand over `SetPolicyForTest`"),
     "SubmissionWakeCountForTest": ("c", "wraps the ingress hook; the observable is a woken submission"),
     "PauseDrainerForTest": ("b", "the metrics collector's drain loop → an injectable drainer/tick"),
     "ResetForTest": ("c", "reset the state machine by constructing a fresh one in the test"),
@@ -149,7 +147,6 @@ REMOVAL = {
 # is a hook inside src/. The scan also marks a hook dangerous when src/ itself names it; this set covers the ones the
 # scan cannot see (a private field written by production, a `public` method nobody calls yet).
 DANGEROUS_PUBLIC = {
-    "SetPolicyForTest", "SetNamesForTest",
     "BeforeReplaceForTests", "BeforeDirectorySyncForTests",
     "TryMarkOwnedForTest", "ClearForTest",
     "PauseForTests", "ResumeForTests",
@@ -168,7 +165,6 @@ FORCED_SHUNT = {
     "SubmissionWakeCountForTest": "network",   # reached only from another hook, never from shipping code
     "RunStepForTest": "time",                  # plumbing: it wraps one simulation step
     "DriveForTest": "time",
-    "TickFishingChampionshipForTests": "time",
     "PauseDrainerForTest": "time",
     "ResetForTest": "state",
     "JoinPartyForTest": "fixture",
@@ -204,10 +200,6 @@ NOTES = {
     "NpcSaysForTest": "`NpcSay` appends **every line every NPC says** to a list production never reads — unbounded "
                       "growth for the life of the process",
     "LastNpcHtmlForTest": "`SendHtml` retains **every rendered page** (a full string per dialog) for the process lifetime",
-    "SetPolicyForTest": "**static** — replaces the admin allowlist for the whole process, bypassing the file and the "
-                        "environment check; a test that forgets to reset it leaves every world in the process open or "
-                        "closed",
-    "SetNamesForTest": "**static** shorthand over `SetPolicyForTest`, same global effect",
     "PathForTests": "the admin-audit **error** log prints it, so the audit sink's path is part of production output",
     "SubmissionWakeCountForTest": "wraps another hook (`ZoneCommandIngress.WakeSignalCountForTest`)",
     "RunStepForTest": "chained by other hooks **inside `src/`** (`ZoneWorldSpoil.Members`, `ZoneWorldNpcSkills`), so it "

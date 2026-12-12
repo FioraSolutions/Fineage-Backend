@@ -476,7 +476,7 @@ public sealed partial class ZoneWorld
     void BindKnownlistOnEnter(ZoneEntity entity)
     {
         using var aoiTimer = Fineage.Zone.Net.EnterMetrics.MeasureTryAoiBind();
-        bool selfIsGm = entity.Kind == ZoneEntityKind.Player && ZoneAdmin.IsAdminCharacter(entity.Name);
+        bool selfIsGm = entity.Kind == ZoneEntityKind.Player && _admin.IsAdminCharacter(entity.Name);
         foreach (int id in _aoi.GetVisible(entity.ObjectId))
         {
             if (!_byId.TryGetValue(id, out var other) || other.InstanceId != entity.InstanceId)
@@ -490,7 +490,7 @@ public sealed partial class ZoneWorld
             TrackWatcher(entity.ObjectId, id);
             if (other.Session != null)
             {
-                if (!(entity.Invisible && !ZoneAdmin.IsAdminCharacter(other.Name)))
+                if (!(entity.Invisible && !_admin.IsAdminCharacter(other.Name)))
                 {
                     other.Knownlist.Add(entity.ObjectId);
                     TrackWatcher(id, entity.ObjectId);

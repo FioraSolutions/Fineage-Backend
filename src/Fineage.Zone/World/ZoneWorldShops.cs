@@ -138,7 +138,7 @@ public sealed partial class ZoneWorld
                 return "bad_request";
             if (player.Dead)
                 return InventoryProtocol.Dead;
-            if (!ZoneAdmin.IsAdminCharacter(player.Name))
+            if (!_admin.IsAdminCharacter(player.Name))
                 return "forbidden";
             if (!_buyLists.TryGet(listId, out var adminList))
                 return "bad_request";

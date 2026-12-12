@@ -234,5 +234,3 @@ src/Fineage.Zone/World/ZoneWorldVillageMasters.cs:VillageMasterForTest
 src/Fineage.Zone/World/ZoneWorldWedding.cs:WeddingActorForTests
 src/Fineage.Zone/World/ZoneWorldWedding.cs:WeddingNpcBypassForTests
 src/Fineage.Zone/World/ZoneWorldWedding.cs:WeddingSettingsForTests
-src/Fineage.Zone/ZoneAdmin.cs:SetNamesForTest
-src/Fineage.Zone/ZoneAdmin.cs:SetPolicyForTest

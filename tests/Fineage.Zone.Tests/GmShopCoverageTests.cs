@@ -14,7 +14,7 @@ namespace Fineage.Zone.Tests;
 /// the item (stack, unique, gear, arrows, consumables).
 /// </summary>
 [Collection("Zone admin gate")]
-public sealed class GmShopCoverageTests : IDisposable
+public sealed class GmShopCoverageTests
 {
     const int AdminBuyBatch = 40;
 
@@ -39,21 +39,8 @@ public sealed class GmShopCoverageTests : IDisposable
         InventoryProtocol.Blocked
     ];
 
-    readonly string? _prevEnv;
     readonly ItemSkillCatalog _itemSkills = ItemSkillCatalog.LoadDefault();
-
-    public GmShopCoverageTests()
-    {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
-    }
-
-    public void Dispose()
-    {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
-    }
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
 
     [Fact]
     public void Gm_shop_html_pages_and_buylists_all_exist()
@@ -151,7 +138,7 @@ public sealed class GmShopCoverageTests : IDisposable
     [Fact]
     public async Task Every_gm_shop_item_buys_and_behaves()
     {
-        var kit = new WorldBench(expertisePenalty: false);
+        var kit = new WorldBench(adminPolicy: KukAdmin, expertisePenalty: false);
         BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 80);
         var lists = Fineage.Game.Shops.BuyListCatalog.LoadDefault();
         var entries = EnumerateGmShopItems(lists).ToList();

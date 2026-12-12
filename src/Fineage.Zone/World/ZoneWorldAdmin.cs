@@ -21,7 +21,7 @@ public sealed partial class ZoneWorld
     {
         string verb = BypassCommands.Token(command);
         string args = ArgsAfter(command, verb);
-        AdminRole role = ZoneAdmin.RoleOf(player.Name);
+        AdminRole role = _admin.RoleOf(player.Name);
         if (role == AdminRole.Player)
         {
             AuditAdminDenied(session, verb, AdminAuditTarget(session, args), role, AdminRole.Helper, AdminSourceBypass);

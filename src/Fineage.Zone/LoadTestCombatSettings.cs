@@ -23,7 +23,7 @@ public static class LoadTestCombatSettings
     /// paths instead of the pipeline. Matches what a real character of this level carries, not a blank purse.
     /// </summary>
     public const int StartingAdena = 10_000_000;
-    public static bool Enabled => ZoneAdmin.IsEnabled(Environment.GetEnvironmentVariable(EnvVar));
+    public static bool Enabled => ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(EnvVar));
 
     /// <summary>
     /// <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c> lets load-test accounts (and only those) send
@@ -32,7 +32,7 @@ public static class LoadTestCombatSettings
     /// </summary>
     public const string TeleportEnvVar = "FINEAGE_ZONE_LOADTEST_TELEPORT";
 
-    public static bool TeleportEnabled => ZoneAdmin.IsEnabled(Environment.GetEnvironmentVariable(TeleportEnvVar));
+    public static bool TeleportEnabled => ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(TeleportEnvVar));
 
     public static bool AppliesToAccount(string? account) => Enabled && IsLoadTestAccount(account);
 

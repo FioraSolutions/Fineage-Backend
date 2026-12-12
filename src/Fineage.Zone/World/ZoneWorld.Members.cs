@@ -183,7 +183,7 @@ public sealed partial class ZoneWorld
         if (other.Session != null)
         {
             // Invisible self must not appear on a non-GM peer's knownlist (Mobius hide / admin_invis).
-            if (!(self.Invisible && !ZoneAdmin.IsAdminCharacter(other.Name)))
+            if (!(self.Invisible && !_admin.IsAdminCharacter(other.Name)))
             {
                 other.Knownlist.Add(self.ObjectId);
                 TrackWatcher(other.ObjectId, self.ObjectId);

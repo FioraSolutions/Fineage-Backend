@@ -9,7 +9,7 @@ public sealed partial class ZoneWorld
     internal PetitionQueue Petitions { get; } = new(msg => ZoneLog.Warn(msg));
 
     /// <summary>When false (tests / no admin gate), skip the live-GM requirement.</summary>
-    internal bool PetitionRequireOnlineGm { get; set; } = ZoneAdmin.Enabled;
+    internal bool PetitionRequireOnlineGm { get; set; }
 
     /// <summary>Mobius <c>RequestPetition</c>.</summary>
     public Task<string?> TryPetitionAsync(ZoneSession session, PetitionRequestMsg request, CancellationToken ct)
@@ -115,7 +115,7 @@ public sealed partial class ZoneWorld
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var gm)
             || gm.Kind != ZoneEntityKind.Player)
             return Task.FromResult<string?>("world");
-        if (PetitionRequireOnlineGm && !ZoneAdmin.IsGmCharacter(gm.Name))
+        if (PetitionRequireOnlineGm && !_admin.IsGmCharacter(gm.Name))
             return Task.FromResult<string?>("forbidden");
 
         if (!Petitions.Accept(session.ObjectId, gm.Name, petitionId, out var entry) || entry == null)
@@ -162,7 +162,7 @@ public sealed partial class ZoneWorld
     {
         foreach (var e in _byId.Values)
         {
-            if (e.Kind == ZoneEntityKind.Player && ZoneAdmin.IsGmCharacter(e.Name))
+            if (e.Kind == ZoneEntityKind.Player && _admin.IsGmCharacter(e.Name))
                 return true;
         }
 
@@ -175,7 +175,7 @@ public sealed partial class ZoneWorld
         {
             if (e.Kind != ZoneEntityKind.Player || e.Session == null)
                 continue;
-            if (!ZoneAdmin.IsGmCharacter(e.Name))
+            if (!_admin.IsGmCharacter(e.Name))
                 continue;
             NetBridge?.FanoutCreatureSay([e.ObjectId], new CreatureSayMsg
             {

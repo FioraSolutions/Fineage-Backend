@@ -187,7 +187,7 @@ public sealed partial class ZoneWorld : IPunishmentSink
     {
         foreach (var player in Players())
         {
-            if (player.Session == null || ZoneAdmin.IsGmCharacter(player.Name))
+            if (player.Session == null || _admin.IsGmCharacter(player.Name))
                 continue;
             if (!_punishments.IsJailed(player.ObjectId, nowUnixMs))
                 continue;

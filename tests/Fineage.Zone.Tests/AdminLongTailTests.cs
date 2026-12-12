@@ -4,6 +4,7 @@ using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Punishment;
 using Fineage.Game.Punishment;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -13,23 +14,18 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class AdminLongTailTests : IDisposable
 {
-    readonly string? _prevEnv;
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
 
     public AdminLongTailTests()
     {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
         _stateDir = Path.Combine(Path.GetTempPath(), "fineage-admin-tail-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_stateDir);
     }
 
     public void Dispose()
     {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
         try { Directory.Delete(_stateDir, recursive: true); } catch { }
     }
 
@@ -42,7 +38,7 @@ public sealed class AdminLongTailTests : IDisposable
     [Fact]
     public async Task Unknown_admin_bypass_rejects_without_gm_shop_html()
     {
-        var kit = new WorldBench(html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        var kit = new WorldBench(adminPolicy: KukAdmin, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
             ["admin/gmshops.htm"] = "<html><body>GM SHOP FALLBACK</body></html>"
         }));
@@ -58,7 +54,7 @@ public sealed class AdminLongTailTests : IDisposable
     public async Task Admin_kick_disconnects_target_and_writes_audit()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(punishments: manager);
+        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "KickedOne");
 
@@ -76,7 +72,7 @@ public sealed class AdminLongTailTests : IDisposable
     public async Task Gm_chat_kick_disconnects_target()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(punishments: manager);
+        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "VictimKick");
 
@@ -92,7 +88,7 @@ public sealed class AdminLongTailTests : IDisposable
     [Fact]
     public async Task Admin_kick_offline_name_is_bad_request()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_kick NobodyHere"));
     }

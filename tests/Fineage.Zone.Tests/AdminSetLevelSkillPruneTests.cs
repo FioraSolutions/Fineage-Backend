@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -11,30 +12,17 @@ namespace Fineage.Zone.Tests;
 /// to be pruned explicitly when the class or the level changes.
 /// </summary>
 [Collection("Zone admin gate")]
-public sealed class AdminSetLevelSkillPruneTests : IDisposable
+public sealed class AdminSetLevelSkillPruneTests
 {
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
     const int BodyToMind = 1157;   // Necromancer/Sorcerer line only — never a Knight row
     const int SpellsingerClass = 27;
     const int KnightClass = 4;
-    readonly string? _prevEnv;
-
-    public AdminSetLevelSkillPruneTests()
-    {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
-    }
-
-    public void Dispose()
-    {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
-    }
 
     [Fact]
     public async Task Setlevel_drops_skills_that_belong_to_another_profession()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 70, classId: SpellsingerClass);
 
         // A row of a mystic profession the character does not have; both an active and a passive of that family.
@@ -60,7 +48,7 @@ public sealed class AdminSetLevelSkillPruneTests : IDisposable
     [Fact]
     public async Task Setclass_drops_the_previous_profession_book()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 40, classId: SpellsingerClass);
         me.Player.LearnedSkills[BodyToMind] = 1;
         kit.World.RefreshKnownSkillsForTest(me.Player);
