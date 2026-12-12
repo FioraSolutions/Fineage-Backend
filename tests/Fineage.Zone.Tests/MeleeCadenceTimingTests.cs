@@ -84,21 +84,44 @@ public sealed class MeleeCadenceTimingTests
 
     /// <summary>
     /// Steps the simulation 200 ms at a time and records the exact start of every swing by <paramref name="attacker"/>
-    /// (<see cref="AttackState.SwingStartUnixMs"/>) and the exact simulation ms each of its hits was applied at.
-    /// The applied instant is read off the packets the client actually gets: after each observed swing the combat
-    /// timers are drained to swing + atkMs/2 and the resolution (a StatusUpdate for a landed hit, the
-    /// avoided/missed system line for a miss) must be on the wire by then — and not one millisecond earlier,
-    /// which the scan below also checks. Until <paramref name="wanted"/> swings have been seen and their hits
-    /// have landed.
+    /// (<see cref="AttackState.SwingStartUnixMs"/>) and the **measured** simulation ms each of its hits was applied
+    /// at. Measurement happens the moment a swing is observed, before any step can drain past it: the combat timers
+    /// are drained with <see cref="ZoneWorld.RunCombatTimersUntilForTest"/> to swing + atkMs/2 - 1 and the wire must
+    /// show **no** new resolution for this attacker (<see cref="ResolutionCount"/> unchanged); drained to
+    /// swing + atkMs/2 exactly one resolution must be on the wire (a StatusUpdate for a landed hit, the
+    /// avoided/missed system line for a miss). The instant recorded in <paramref name="applied"/> is that drained-to
+    /// millisecond \u2014 the same sub-tick pinning the theory test below uses \u2014 so <see cref="AssertExactCadence"/>
+    /// checks a **measured** latency: a hit landing one millisecond late makes the due drain find no resolution and
+    /// fails here (and would fail AssertExactCadence too).
+    /// <para>
+    /// Why the pin runs at observation time, not after stepping: a 200 ms step drains **every** timer due by its
+    /// end, so a swing started early in the step has its hit (due at start + atkMs/2, atkMs/2 &lt; step for these
+    /// rigs) already resolved before the step returns \u2014 pinning afterwards would read a count that already includes
+    /// it and could only attribute, never observe. Observing the swing the instant its Attack packet is recorded
+    /// (the ready-to-act timer starts it during a step, but the pinning drain below runs before the next step)
+    /// keeps the due-1/due brackets honest. The one exception is the opening swing, already started by
+    /// RequestAttack before collection begins: its hit cannot be bracketed any more (the clock is already at its
+    /// start), so it is attributed by order \u2014 its resolution must arrive, and the same due-1/due pinning covers
+    /// every later swing, whose starts are all observed sub-tick.
+    /// </para>
+    /// Fan-out delivery runs on the dispatcher's worker thread, so each drain is followed by a flush
+    /// (<see cref="ZoneWorld.WaitForFanoutIdle"/>) before the wire is read \u2014 otherwise the recording lags the drain
+    /// by a step and the pinning reads a stale count. The flush changes no simulation time, only lets the
+    /// already-sealed batches land.
     /// </summary>
     static async Task<List<Swing>> CollectSwingsAsync(NetTestKit kit, NetBridgeRecorder rec, ZoneEntity attacker,
         int wanted, int atkMs, int maxSteps = 400)
     {
         var swingStarts = new List<long>();
-        if (AttacksBy(rec, attacker.ObjectId).Count > 0)
-            swingStarts.Add(attacker.Attack.SwingStartUnixMs);
         long seq = attacker.Attack.SwingSeq;
         var applied = new Dictionary<long, long>();
+        int resolutionsSeen = ResolutionCount(rec, kit.World, attacker);
+        if (AttacksBy(rec, attacker.ObjectId).Count > 0)
+        {
+            // The opening swing (already started before collection): attribute its resolution by order when
+            // it lands; its exact due-ms is covered by the theory test and by every later swing's pinning.
+            swingStarts.Add(attacker.Attack.SwingStartUnixMs);
+        }
         for (int step = 0; step < maxSteps; step++)
         {
             kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
@@ -107,23 +130,34 @@ public sealed class MeleeCadenceTimingTests
             if (attacker.Attack.SwingSeq != seq)
             {
                 seq = attacker.Attack.SwingSeq;
-                swingStarts.Add(attacker.Attack.SwingStartUnixMs);
+                long start = attacker.Attack.SwingStartUnixMs;
+                swingStarts.Add(start);
+                // Measure this swing's hit instant now, before the next step can drain past its due ms:
+                // nothing on the wire at due-1, exactly one new resolution at due.
+                long dueMs = start + atkMs / 2;
+                kit.World.WaitForFanoutIdle();
+                int resolutionsBefore = ResolutionCount(rec, kit.World, attacker);
+                kit.World.RunCombatTimersUntilForTest(dueMs - 1);
+                kit.World.WaitForFanoutIdle();
+                Assert.Equal(resolutionsBefore, ResolutionCount(rec, kit.World, attacker));
+                kit.World.RunCombatTimersUntilForTest(dueMs);
+                kit.World.WaitForFanoutIdle();
+                Assert.Equal(resolutionsBefore + 1, ResolutionCount(rec, kit.World, attacker));
+                applied[start] = dueMs;
+                resolutionsSeen = resolutionsBefore + 1;
             }
 
-            // Pin each swing's hit instant by its resolution on the wire, in swing order: resolutions
-            // arrive one per swing (a landed hit's StatusUpdate, a miss's system line), so the k-th
-            // resolution belongs to the k-th swing. The exact due-ms invariant (nothing at due-1,
-            // resolution at due) is pinned directly by the theory test below, which drains
-            // RunCombatTimersUntilForTest sub-tick; this collector only needs the resolution order
-            // against the swing starts. (A pre-due fail-fast would be wrong here: the fanout dispatcher
-            // records a due resolution on a later step sometimes, and the loop bound already fails if a
-            // swing never resolves.)
-            int resolutionsNow = ResolutionCount(rec, kit.World, attacker);
-            for (int si = 0; si < swingStarts.Count && si < resolutionsNow; si++)
+            // Attribute any resolution that arrived without a fresh swing observation (the opening swing):
+            // in swing order, one resolution per swing.
             {
-                long start = swingStarts[si];
-                if (!applied.ContainsKey(start))
-                    applied[start] = start + atkMs / 2;
+                int resolutionsNow = ResolutionCount(rec, kit.World, attacker);
+                for (int si = 0; si < swingStarts.Count && si < resolutionsNow; si++)
+                {
+                    long start = swingStarts[si];
+                    if (!applied.ContainsKey(start))
+                        applied[start] = start + atkMs / 2;
+                }
+                resolutionsSeen = Math.Max(resolutionsSeen, resolutionsNow);
             }
 
             if (swingStarts.Count >= wanted && swingStarts.Take(wanted).All(applied.ContainsKey))
@@ -147,8 +181,13 @@ public sealed class MeleeCadenceTimingTests
     {
         int count = 0;
         // The victim of this attacker's swings, from the Attack packets on the wire (live AttackState is
-        // overwritten by the next swing before a late resolution is recorded).
-        int targetId = AttacksBy(rec, attacker.ObjectId).LastOrDefault()?.TargetObjectId ?? attacker.Attack.TargetId;
+        // overwritten by the next swing before a late resolution is recorded). A landed hit fans out a
+        // StatusUpdate for the victim; a miss fans the avoided line to the victim (Mobius
+        // Creature.sendDamageMessage YOU_HAVE_AVOIDED_S1_S_ATTACK) or, for a player attacker, the missed
+        // line to the attacker. Whose inbox a line lands in depends on which side is the player, so count
+        // by subject: victim StatusUpdates, avoided lines to the victim, missed lines to the attacker.
+        var attacks = AttacksBy(rec, attacker.ObjectId);
+        int targetId = attacks.LastOrDefault()?.TargetObjectId ?? attacker.Attack.TargetId;
         foreach (var (method, args) in rec.Calls)
         {
             if (method == nameof(IWorldEventPublisher.FanoutStatusUpdate) && args[1] is StatusUpdateMsg status
@@ -157,8 +196,8 @@ public sealed class MeleeCadenceTimingTests
             else if (method == nameof(IWorldEventPublisher.FanoutSystemMessage)
                      && args[0] is IReadOnlyList<int> ids
                      && args[1] is SystemMessageMsg line
-                     && (line.Key is "combat.avoided" or "combat.missed")
-                     && ids.Contains(attacker.ObjectId))
+                     && ((line.Key == "combat.avoided" && ids.Contains(targetId))
+                         || (line.Key == "combat.missed" && ids.Contains(attacker.ObjectId))))
                 count++;
         }
         return count;
