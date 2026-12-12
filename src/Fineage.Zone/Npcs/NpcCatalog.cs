@@ -37,6 +37,8 @@ public sealed record NpcTemplate(
     int Critical = 0,
     int RandomDamage = 0,
     int Dex = 30,
+    /// <summary>Mobius <c>stats str</c> (default 40). Folded into <see cref="PAtk"/>.</summary>
+    int Str = 40,
     int ShieldDef = 0,
     int ShieldRate = 0,
     double MAtk = 0,
@@ -270,6 +272,7 @@ public sealed class NpcCatalog
                 Math.Max(0, row.Critical),
                 Math.Max(0, row.RandomDamage),
                 row.Dex > 0 ? row.Dex : 30,
+                row.Str is > 0 ? row.Str.Value : DefaultStr,
                 Math.Max(0, row.ShieldDef),
                 Math.Max(0, row.ShieldRate),
                 fold.MAtk,

@@ -185,6 +185,7 @@ public sealed class SpawnCatalog
         template.Critical,
         template.RandomDamage,
         template.Dex,
+        template.Str,
         template.ShieldDef,
         template.ShieldRate,
         template.MAtk,

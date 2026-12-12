@@ -264,6 +264,7 @@ public sealed partial class ZoneWorld
             BaseCritical = npc.Critical,
             RandomDamage = npc.RandomDamage,
             Dex = npc.Dex,
+            Str = npc.Str,
             ShieldDef = npc.ShieldDef,
             ShieldRate = npc.ShieldRate,
             AttackRange = npc.AttackRange,

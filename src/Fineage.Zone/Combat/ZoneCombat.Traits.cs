@@ -225,9 +225,19 @@ public static partial class ZoneCombat
     public static bool RollPhysicalSkillEvasion(Random rnd, double pSkillEvasionPercent) =>
         pSkillEvasionPercent > 0 && rnd.Next(100) < pSkillEvasionPercent;
 
-    /// <summary>Mobius <c>calcCrit</c> for a skill: baseCritRate · 10 · STR bonus ‰.</summary>
-    public static bool RollSkillCrit(Random rnd, int baseCritRate, double strBonus) =>
-        baseCritRate > 0 && baseCritRate * 10 * strBonus > rnd.Next(1000);
+    /// <summary>
+    /// Mobius <c>Formulas.calcCrit(attacker, target, skill)</c>: the skill crit rate is
+    /// <c>baseCritRate · 10 · STR bonus</c>, then the target's <c>DEFENCE_CRITICAL_RATE</c> multiplier and
+    /// <c>DEFENCE_CRITICAL_RATE_ADD</c> flat value are folded in, and the roll is <c>&gt; Rnd(1000)</c> in ‰.
+    /// </summary>
+    public static bool RollSkillCrit(Random rnd, int baseCritRate, double strBonus,
+        double critRateMultiplier = 1d, double critRateAdd = 0d)
+    {
+        if (baseCritRate <= 0)
+            return false;
+        double rate = baseCritRate * 10 * strBonus * Math.Max(0d, critRateMultiplier) + critRateAdd;
+        return rate > rnd.Next(1000);
+    }
 
     /// <summary>
     /// Mobius <c>CreatureStat.getMCriticalHit</c> / <c>FuncMAtkCritical</c> (WIT only when armed), then skill

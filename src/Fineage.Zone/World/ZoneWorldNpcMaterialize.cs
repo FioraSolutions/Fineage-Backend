@@ -59,6 +59,7 @@ public sealed partial class ZoneWorld
             BaseCritical = def.Critical,
             RandomDamage = def.RandomDamage,
             Dex = def.Dex,
+            Str = def.Str,
             ShieldDef = def.ShieldDef,
             ShieldRate = def.ShieldRate,
             MAtk = def.MAtk,

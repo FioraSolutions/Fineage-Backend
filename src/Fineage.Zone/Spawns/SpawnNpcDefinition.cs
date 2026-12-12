@@ -34,6 +34,8 @@ public sealed record SpawnNpcDefinition(
     int Critical = 0,
     int RandomDamage = 0,
     int Dex = 30,
+    /// <summary>Mobius <c>stats str</c> (default 40); only the blow crit rate reads it.</summary>
+    int Str = 40,
     int ShieldDef = 0,
     int ShieldRate = 0,
     double MAtk = 0,

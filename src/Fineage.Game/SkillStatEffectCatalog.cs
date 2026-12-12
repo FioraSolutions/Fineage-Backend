@@ -37,6 +37,14 @@ public sealed class SkillStatEffectCatalog
         ["critDmgAdd"] = CombatStat.CritDmgAdd,
         ["blowRate"] = CombatStat.BlowRate,
         ["pSkillEvas"] = CombatStat.PSkillEvasion,
+        // Mobius PVP BONUS block (Stat.java:64-68): PvP damage and defence multipliers.
+        ["pvpPhysDmg"] = CombatStat.PvpPhysDmg,
+        ["pvpPhysSkillsDmg"] = CombatStat.PvpPhysSkillDmg,
+        ["pvpPhysSkillsDef"] = CombatStat.PvpPhysSkillDef,
+        ["defCritDamage"] = CombatStat.DefCritDamage,
+        ["defCritRate"] = CombatStat.DefCritRate,
+        ["defCritRateAdd"] = CombatStat.DefCritRateAdd,
+        ["defCritDamageAdd"] = CombatStat.DefCritDamageAdd,
         // Mobius positional stats (Focus Chance 356 / Focus Power 357 / Focus Death 355 / Assassin Servitor 1348).
         ["critRatePos"] = CombatStat.CritRatePos,
         ["critDmgPos"] = CombatStat.CritDmgPos,

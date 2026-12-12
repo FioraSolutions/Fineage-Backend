@@ -3567,6 +3567,28 @@
       4.0,
       0.0
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -3582,6 +3604,24 @@
       1.3,
       1.3,
       1.3
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -3679,6 +3719,32 @@
       99.9
      ],
      "hpBelow": 60
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05
+     ]
     }
    ]
   },
@@ -3819,6 +3885,32 @@
       1.09
      ],
      "hpBelow": 60
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05
+     ]
     }
    ]
   },
@@ -3928,6 +4020,58 @@
       331.38,
       361.06
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -3980,6 +4124,58 @@
       103.5,
       109.2
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4012,6 +4208,58 @@
       1.09,
       1.09,
       1.1
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -4046,6 +4294,58 @@
       6.5,
       6.5
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4059,6 +4359,24 @@
      "op": "mul",
      "values": [
       1.15
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -4085,6 +4403,24 @@
       0.6,
       0.6
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4099,6 +4435,22 @@
      "values": [
       61.6
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4112,6 +4464,22 @@
      "op": "add",
      "values": [
       67.3
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
      ]
     }
    ]
@@ -4130,6 +4498,24 @@
       1.11
      ],
      "hpBelow": 60
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4147,6 +4533,26 @@
       32.05,
       78.33
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4161,6 +4567,22 @@
      "values": [
       38.09,
       39.0
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
      ]
     }
    ]
@@ -4177,6 +4599,22 @@
       1.37,
       1.37
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4191,6 +4629,20 @@
      "values": [
       3.95
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -4204,6 +4656,20 @@
      "op": "add",
      "values": [
       5.41
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
      ]
     }
    ]
@@ -4222,6 +4688,26 @@
       200.79,
       559.0
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4236,6 +4722,22 @@
      "values": [
       297.68,
       326.28
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
      ]
     }
    ]
@@ -4252,6 +4754,24 @@
       1.06,
       1.06,
       1.06
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -4284,6 +4804,22 @@
       130.0
      ],
      "hpBelow": 60
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.05
+     ]
     }
    ]
   },
@@ -4299,6 +4835,22 @@
       30.76,
       31.38
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -4313,6 +4865,22 @@
      "values": [
       153.28,
       167.02
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
      ]
     }
    ]
@@ -4640,6 +5208,38 @@
       1.12,
       1.13,
       1.14,
+      1.15
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
+      1.15,
       1.15
      ]
     }
@@ -5909,6 +6509,26 @@
       0.0,
       4.0
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.1,
+      1.1
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.1,
+      1.1
+     ]
     }
    ]
   },
@@ -6250,6 +6870,24 @@
       1.1,
       1.11
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -6265,6 +6903,24 @@
       80.6,
       107.0,
       96.0
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -6282,6 +6938,24 @@
       111.5,
       100.1
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -6298,6 +6972,24 @@
       116.0,
       104.1
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -6311,6 +7003,22 @@
      "op": "add",
      "values": [
       3.0
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05
      ]
     }
    ]
@@ -6328,6 +7036,26 @@
       4.92,
       5.15,
       5.18
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -6357,6 +7085,20 @@
      "values": [
       1.3
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -6374,6 +7116,26 @@
       999.0,
       1059.0
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -6389,6 +7151,24 @@
       5.27,
       5.32,
       7.5
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -6407,6 +7187,26 @@
       166.54,
       176.53
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -6423,6 +7223,26 @@
       1.95,
       2.04,
       2.05
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05,
+      1.05,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -6466,6 +7286,20 @@
      "values": [
       9.0
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -6508,6 +7342,20 @@
      "values": [
       9.0
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -6529,6 +7377,20 @@
      "values": [
       78.7
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -6542,6 +7404,20 @@
      "op": "mul",
      "values": [
       1.07
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
      ]
     }
    ]
@@ -6557,6 +7433,20 @@
      "values": [
       78.7
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -6570,6 +7460,20 @@
      "op": "add",
      "values": [
       3.15
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
      ]
     }
    ]
@@ -6592,6 +7496,20 @@
      "values": [
       0.51
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -6612,6 +7530,20 @@
      "op": "add",
      "values": [
       4.89
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
      ]
     }
    ]
@@ -6634,6 +7566,20 @@
      "values": [
       1.5
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.07
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.07
+     ]
     }
    ]
   },
@@ -6655,6 +7601,20 @@
      "values": [
       1.0
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
     }
    ]
   },
@@ -6675,6 +7635,20 @@
      "op": "add",
      "values": [
       0.51
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.05
      ]
     }
    ]
@@ -6713,6 +7687,38 @@
       45.0,
       78.33
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -6736,6 +7742,22 @@
       1.07,
       1.09
      ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
     }
    ]
   },
@@ -6758,6 +7780,38 @@
       3.95,
       5.27,
       7.5
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.05,
+      1.05,
+      1.05,
+      1.05
      ]
     }
    ]
@@ -12166,6 +13220,50 @@
      "op": "mul",
      "values": [
       1.1
+     ]
+    },
+    {
+     "stat": "pvpPhysDmg",
+     "op": "mul",
+     "values": [
+      0.98,
+      0.96,
+      0.94,
+      0.92,
+      0.9,
+      0.88,
+      0.86,
+      0.84,
+      0.82,
+      0.8,
+      0.78,
+      0.76,
+      0.74,
+      0.72,
+      0.7,
+      0.5
+     ]
+    },
+    {
+     "stat": "pvpPhysSkillsDmg",
+     "op": "mul",
+     "values": [
+      0.98,
+      0.96,
+      0.94,
+      0.92,
+      0.9,
+      0.88,
+      0.86,
+      0.84,
+      0.82,
+      0.8,
+      0.78,
+      0.76,
+      0.74,
+      0.72,
+      0.7,
+      0.5
      ]
     }
    ]

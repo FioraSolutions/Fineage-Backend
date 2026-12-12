@@ -154,6 +154,7 @@ public sealed partial class ZoneWorld
             BaseCritical = template.Critical,
             RandomDamage = template.RandomDamage,
             Dex = template.Dex,
+            Str = template.Str,
             ShieldDef = template.ShieldDef,
             ShieldRate = template.ShieldRate,
             MAtk = template.MAtk,

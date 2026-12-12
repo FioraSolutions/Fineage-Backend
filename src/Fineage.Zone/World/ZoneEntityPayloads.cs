@@ -91,6 +91,8 @@ sealed class ZoneNpcTemplatePayload
     public double BaseEvasion { get; set; }
     public int BaseCritical { get; set; }
     public int RandomDamage { get; set; }
+    /// <summary>Mobius <c>getSTR()</c> (default 40); only the blow crit rate reads it.</summary>
+    public int Str { get; set; } = 40;
     public int ShieldDef { get; set; }
     public int ShieldRate { get; set; }
     public double MAtk { get; set; }

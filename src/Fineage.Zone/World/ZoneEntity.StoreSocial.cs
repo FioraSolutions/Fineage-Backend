@@ -6,6 +6,7 @@ using Fineage.Protocol;
 using Fineage.Zone.Chat;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Interest;
+using Fineage.Zone.Npcs;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.Drops;
 using Fineage.Zone.Bosses;
@@ -219,6 +220,14 @@ sealed partial class ZoneEntity
     {
         get => Combat?.Dex ?? 30;
         set => EnsureCombat().Dex = value;
+    }
+
+    /// <summary>Mobius <c>getSTR()</c>: the template <c>stats str</c> (default 40), read by <c>calcCrit</c> for
+    /// skill crit rate. Split from <see cref="Dex"/> only because a player's STR comes from the class template.</summary>
+    public int Str
+    {
+        get => NpcTemplate?.Str ?? NpcCatalog.DefaultStr;
+        init => EnsureNpcTemplate().Str = value;
     }
     /// <summary>NPC Mobius shield defence / block rate (players read the equipped shield).</summary>
     public int ShieldDef

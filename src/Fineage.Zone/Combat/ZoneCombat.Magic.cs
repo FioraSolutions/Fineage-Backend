@@ -90,43 +90,18 @@ public static partial class ZoneCombat
         rnd.Next(100) < BlowSuccessRate(blowChance, dexBonus, front, behind, blowRateMod);
 
     /// <summary>
-    /// Mobius <c>calcBlowDamage</c> (FatalBlow) / <c>calcBackstabDamage</c> plus the effect's <c>calcCrit</c>:
-    /// <c>base = 77·(power + pAtk·ss1.458)/pDef</c> (Backstab: <c>77·(power + pAtk)/pDef·ss1.458</c>);
-    /// <c>damage = base · CRITICAL_DAMAGE · criticalModPos · proximity + critDmgAdd·6.1·77/pDef</c>, then
-    /// <c>· weaponTrait · randomWeaponMod</c>, <c>max(damage, 1)</c>, and finally <c>×2</c> when the skill crit
-    /// (<c>baseCritRate·10·STR</c> ‰) lands. The crit-damage multiplier and the flat add are applied to every
-    /// blow, crit or not (Mobius folds them before the crit roll). A perfect shield block returns 1 and can still
-    /// be doubled by the crit roll. <paramref name="critDamageMod"/> already carries the halved positional bonus.
+    /// Positional (non-PvP) blow roll by loose numbers: <see cref="RollBlowDamage(Random, in BlowDamageInput, int, double)"/>
+    /// with a 1× PvP bonus. Kept for the callers that hold raw pAtk/pDef rather than a resolved pair.
     /// </summary>
     public static (int Damage, BlowOutcome Outcome) RollBlowDamage(Random rnd, BlowEffect effect, double pAtk, double pDef,
         double power, bool soulshot, bool front, bool behind, int randomPercent, int baseCritRate, double strBonus,
         double shieldRate = 0, int shieldDef = 0, double critDamageMod = 1d, double weaponTraitBonus = 1d,
         double critDamageAdd = 0)
     {
-        var shield = RollShield(rnd, shieldRate, false);
-        double damage;
-        if (shield == ShieldResult.Perfect)
-        {
-            damage = 1;
-        }
-        else
-        {
-            double def = Math.Max(1d, pDef + (shield == ShieldResult.Block ? shieldDef : 0));
-            double proximity = behind ? 1.2 : front ? 1 : 1.1;
-            double ss = soulshot ? 1.458 : 1;
-            double baseMod = effect == BlowEffect.Backstab
-                ? 77d * (power + pAtk) / def * ss
-                : 77d * (power + pAtk * ss) / def;
-            damage = baseMod * critDamageMod * proximity + critDamageAdd * 6.1 * 77 / def;
-            damage *= weaponTraitBonus;
-            if (randomPercent > 0)
-                damage *= 1 + rnd.Next(-randomPercent, randomPercent + 1) / 100d;
-            damage = Math.Max(damage, 1d);
-        }
-        bool crit = RollSkillCrit(rnd, baseCritRate, strBonus);
-        if (crit)
-            damage *= 2;
-        return (Math.Max(1, (int)damage), crit ? BlowOutcome.Critical : BlowOutcome.Hit);
+        var result = RollBlowDamage(rnd, new BlowDamageInput(
+            effect, pAtk, pDef, power, soulshot, front, behind, randomPercent, critDamageMod, weaponTraitBonus,
+            critDamageAdd, shieldRate, shieldDef), baseCritRate, strBonus);
+        return (result.Damage, result.Critical ? BlowOutcome.Critical : BlowOutcome.Hit);
     }
 
     /// <summary>
@@ -163,6 +138,9 @@ public static partial class ZoneCombat
     /// <c>76 * pAtk * proximity / pDef</c>, min 1. Proximity is 1 front, 1.1 side, 1.2 behind.
     /// </summary>
     public const double PhysDamCoefficient = 76d;
+
+    /// <summary>Mobius proximity factor from the behind/front flags: behind 1.2, front 1, side 1.1.</summary>
+    public static double ProximityBonus(bool front, bool behind) => behind ? 1.2 : front ? 1 : 1.1;
 
     public static double ProximityBonus(SkillPosition position) => position switch
     {
