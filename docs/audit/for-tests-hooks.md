@@ -14,19 +14,19 @@ one PR per seam, not one PR per hook.
 
 | measure | value |
 |---|---|
-| declarations `*ForTest` / `*ForTests` in `src/` | **238** |
-| distinct hooks (file + name) | **235** |
-| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **235** |
-| referenced by at least one test or tool | 234 |
+| declarations `*ForTest` / `*ForTests` in `src/` | **236** |
+| distinct hooks (file + name) | **233** |
+| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **233** |
+| referenced by at least one test or tool | 232 |
 | referenced by nothing (dead) | 1 |
-| reachable from production code (`dangerous`) | 23 |
-| test seams **without** `ForTest` in the name (below) | 15 |
+| reachable from production code (`dangerous`) | 21 |
+| test seams **without** `ForTest` in the name (below) | 14 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
 declaration count above is the real number, and the baseline freezes it.
 
-Of the 235, 23 are already on the production path (batch 1), 1 are dead (batch 0), and the remaining 211 are
+Of the 233, 21 are already on the production path (batch 1), 1 are dead (batch 0), and the remaining 211 are
 reached only from `tests/` and `tools/`.
 
 There was no baseline to compare against before this PR (`rg ForTests scripts/ .github/ tools/` finds
@@ -36,7 +36,7 @@ nothing), so there was no existing guard: this was the first one and it started 
 
 | shunt | hooks | what it substitutes | how the seam removes it |
 |---|---|---|---|
-| `dangerous` — changes production behaviour | 23 | the hook is read or invoked by production code, not only by a test | move observability to the real port (log, metric, wire) and mutation to the real command path |
+| `dangerous` — changes production behaviour | 21 | the hook is read or invoked by production code, not only by a test | move observability to the real port (log, metric, wire) and mutation to the real command path |
 | `time` — time | 32 | the production clock or one simulation step: it substitutes «now», or runs a tick by hand | `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks |
 | `random` — randomness | 0 | a roll: crit, drop, skill success | the seam already exists: `IRegionRandom` / `SeededRegionRandom` (`src/Fineage.Zone/Simulation/RegionRandom.cs`) is seeded per (world seed, purpose, region), so thread it into the rolling subsystem instead of a settable field |
 | `persistence` — disk / durability | 23 | persistence: the snapshot worker, the durable economy commit, file writes | one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks |
@@ -83,7 +83,6 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 | `EconomyReplyCarryBudget` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:20` | `EconomyReplyCarryTests.cs:55` |
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:58` |
-| `PetitionRequireOnlineGm` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:12` | `AdminVerbTailTests.cs:151`, `ZonePetitionTests.cs:18` |
 | `TrainerSpLearn` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:32` | `NetAcquireSkillTests.cs:22`, `TestHostDefaults.cs:8` |
 | `SubclassRequireQuests` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:52` | `NetSubclassTests.cs:189` |
 
@@ -117,8 +116,6 @@ cosmetic next to them.
 | `LastLedgerInvariantMessageForTests` | `src/Fineage.Zone/World/ZoneWorldLedgerInvariants.cs:33` | — | written whenever a ledger invariant fails | (a) `ZoneLog.Error` and the reconciler violation already carry it | M |
 | `NpcSaysForTest` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:76` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:64` | `NpcSay` appends **every line every NPC says** to a list production never reads — unbounded growth for the life of the process | (a) the line is fanned out as `CreatureSay`; assert on the recorded packet | M |
 | `LastNpcHtmlForTest` | `src/Fineage.Zone/World/ZoneWorldVillageMasters.cs:243` | `src/Fineage.Zone/World/ZoneWorldAdmin.cs:201`, `src/Fineage.Zone/World/ZoneWorldNpcHtml.cs:162` | `SendHtml` retains **every rendered page** (a full string per dialog) for the process lifetime | (a) the page is fanned out as `NpcHtml`; assert on the recorded packet | M |
-| `SetNamesForTest` | `src/Fineage.Zone/ZoneAdmin.cs:76` | — | **static** shorthand over `SetPolicyForTest`, same global effect | (b) same port; this is the shorthand over `SetPolicyForTest` | L |
-| `SetPolicyForTest` | `src/Fineage.Zone/ZoneAdmin.cs:82` | — | **static** — replaces the admin allowlist for the whole process, bypassing the file and the environment check; a test that forgets to reset it leaves every world in the process open or closed | (b) `static` allowlist → inject an `IAdminPolicy` (loaded from the file in production) | M |
 
 ## Dead hooks (no test, no shipping caller)
 
@@ -134,7 +131,7 @@ only tests start is a hook chain, not production.
 
 `tests` is how many test/tool files name the hook (up to three listed).
 
-### changes production behaviour (`dangerous`) — 23
+### changes production behaviour (`dangerous`) — 21
 
 **What they stand in for:** the hook is read or invoked by production code, not only by a test.
 
@@ -161,8 +158,6 @@ only tests start is a hook chain, not production.
 | `LastLedgerInvariantMessageForTests` | `src/Fineage.Zone/World/ZoneWorldLedgerInvariants.cs:33` | — | production behaviour | (a) `ZoneLog.Error` and the reconciler violation already carry it | M |
 | `NpcSaysForTest` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:76` | 1: `NetSagaTests.cs` | production behaviour | (a) the line is fanned out as `CreatureSay`; assert on the recorded packet | M |
 | `LastNpcHtmlForTest` | `src/Fineage.Zone/World/ZoneWorldVillageMasters.cs:243` | 2: `AdminTeleportTests.cs`, `RaidBossPointsTests.cs` | production behaviour | (a) the page is fanned out as `NpcHtml`; assert on the recorded packet | M |
-| `SetNamesForTest` | `src/Fineage.Zone/ZoneAdmin.cs:76` | 11: `AdminLongTailTests.cs`, `AdminRbacTests.cs`, `AdminSetLevelSkillPruneTests.cs` | production behaviour | (b) same port; this is the shorthand over `SetPolicyForTest` | L |
-| `SetPolicyForTest` | `src/Fineage.Zone/ZoneAdmin.cs:82` | 1: `AdminRbacTests.cs` | production behaviour | (b) `static` allowlist → inject an `IAdminPolicy` (loaded from the file in production) | M |
 
 ### time (`time`) — 32
 
@@ -431,8 +426,8 @@ varied group for last, split per domain.
 | # | batch | hooks | seam / mechanism | why this order |
 |---|---|---|---|---|
 | 0 | delete dead hooks | 1 | none — delete | no behaviour to preserve; shrinks the baseline first |
-| 1 | production behaviour under a test name | 23 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
-| 1b | name the unnamed seams | 15 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
+| 1 | production behaviour under a test name | 21 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
+| 1b | name the unnamed seams | 14 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 | 2 | persistence and durability | 23 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port replacing the static `AtomicJsonFile` callbacks | one worker covers the whole group, and the static callbacks are a cross-world global |
 | 3 | clock and tick | 32 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |
 | 4 | network observation | 15 | assert on recorded `NetBridge` packets | the fake already records packets; the hooks read world indexes instead |

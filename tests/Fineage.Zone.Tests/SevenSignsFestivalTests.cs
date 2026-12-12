@@ -1,27 +1,15 @@
 using Fineage.Protocol;
 using Fineage.Zone.Punishment;
 using Fineage.Zone.SevenSigns;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-public sealed class SevenSignsFestivalTests : IDisposable
+public sealed class SevenSignsFestivalTests
 {
-    readonly string? _prevEnv;
-
-    public SevenSignsFestivalTests()
-    {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
-    }
-
-    public void Dispose()
-    {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
-    }
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
 
     static readonly DateTimeOffset Start = new(2026, 10, 26, 18, 0, 0, TimeSpan.Zero);
 
@@ -47,7 +35,7 @@ public sealed class SevenSignsFestivalTests : IDisposable
         Assert.True(engine.TryAdvance(Start.AddMinutes(15), notices));
         Assert.Equal(SevenSignsPeriod.Competition, engine.Period);
 
-        var bench = new WorldBench(clock: () => clock.UtcNow, sevenSigns: engine, festivalRuntime: festival);
+        var bench = new WorldBench(adminPolicy: KukAdmin, clock: () => clock.UtcNow, sevenSigns: engine, festivalRuntime: festival);
         var leader = await bench.EnterAsync(name: "KuK");
         var mate = await bench.EnterAsync(name: "Mate");
 

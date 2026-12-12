@@ -76,7 +76,7 @@ public sealed partial class NetZoneServer
         _clock = clock ?? (() => Fineage.Zone.Time.SystemZoneTime.Instance.UtcNow);
         _maxMessagesPerSecond = maxMessagesPerSecond ?? ZoneNetSettings.MaxMessagesPerSecond;
         _idleTimeout = idleTimeout ?? TcpSessionSettings.IdleTimeout;
-        _adminCommands = adminCommands ?? ZoneAdmin.Enabled;
+        _adminCommands = adminCommands ?? world.AdminEnabled;
         _enchant = new EnchantPacketHandler(_world, RejectAsync);
         _augment = new AugmentPacketHandler(_world, RejectAsync);
         _clan = new ClanPacketHandler(_world, RejectAsync);

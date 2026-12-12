@@ -1,6 +1,7 @@
 using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Net;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -8,22 +9,9 @@ namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius <c>AdminTeleport</c> bypasses, as the admin teleport pages send them (issue #950).</summary>
 [Collection("Zone admin gate")]
-public sealed class AdminTeleportTests : IDisposable
+public sealed class AdminTeleportTests
 {
-    readonly string? _prevEnv;
-
-    public AdminTeleportTests()
-    {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
-    }
-
-    public void Dispose()
-    {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
-    }
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
 
     // Giran town square (Mobius admin/teleports/TownAreas).
     const int GiranX = 83400, GiranY = 147943, GiranZ = -3404;
@@ -31,7 +19,7 @@ public sealed class AdminTeleportTests : IDisposable
     [Fact]
     public async Task Move_to_relocates_the_gm_and_the_menus_open()
     {
-        var kit = new WorldBench(includeEnabledMaps: true);
+        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, $"bypass -h admin_move_to {GiranX} {GiranY} {GiranZ}"));
@@ -51,7 +39,7 @@ public sealed class AdminTeleportTests : IDisposable
     [Fact]
     public async Task Teleportto_and_recall_move_between_players()
     {
-        var kit = new WorldBench(includeEnabledMaps: true);
+        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer other = await kit.EnterAsync(name: "Alice", x: GiranX, y: GiranY, z: GiranZ);
 
@@ -67,7 +55,7 @@ public sealed class AdminTeleportTests : IDisposable
     [Fact]
     public async Task Unknown_teleport_verbs_refuse_and_name_the_real_ones()
     {
-        var kit = new WorldBench(includeEnabledMaps: true);
+        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         int x = gm.Player.X;
 

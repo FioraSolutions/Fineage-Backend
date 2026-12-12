@@ -64,7 +64,8 @@ internal sealed class WorldBench : IDisposable
         PunishmentManager? punishments = null,
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         IAccountStore? accounts = null,
-        MemoryAccountStore? store = null)
+        MemoryAccountStore? store = null,
+        ZoneAdminPolicy? adminPolicy = null)
     {
         Game = game ?? TestCatalogs.Game;
         // A restart test hands the previous bench's store in, so the new world loads what the old one committed.
@@ -119,7 +120,8 @@ internal sealed class WorldBench : IDisposable
             simulationObserver: simulationObserver,
             ledgerJournal: Journal,
             punishments: punishments,
-            raidBossPoints: raidBossPoints);
+            raidBossPoints: raidBossPoints,
+            adminPolicy: adminPolicy);
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersistForTests();

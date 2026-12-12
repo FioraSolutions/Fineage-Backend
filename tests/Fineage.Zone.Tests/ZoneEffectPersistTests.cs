@@ -2,6 +2,7 @@ using Fineage.Game.Skills;
 using Fineage.Game.Services;
 using Fineage.Zone;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -9,27 +10,14 @@ namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius character_skills_save / characters.hp-mp-cp: logout persist and enter restore.</summary>
 [Collection("Zone admin gate")]
-public sealed class ZoneEffectPersistTests : IDisposable
+public sealed class ZoneEffectPersistTests
 {
-    readonly string? _prevEnv;
-
-    public ZoneEffectPersistTests()
-    {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
-    }
-
-    public void Dispose()
-    {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
-    }
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
 
     [Fact]
     public async Task Mbuff_abnormals_restore_remaining_time_on_relog()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "buffs", name: "KuK");
         Assert.Null(await me.BypassAsync(0, "admin_mbuff"));
         Assert.Contains(me.Player.Abnormals, a => a.Id == ZoneBuffs.SampleWindWalk);
@@ -47,7 +35,7 @@ public sealed class ZoneEffectPersistTests : IDisposable
     [Fact]
     public async Task Relog_restores_hp_mp_cp_including_zero_hp()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "vitals", name: "HeroV");
         Assert.True(me.Player.MaxHp > 1);
         Assert.True(me.Player.MaxMp > 1);
@@ -79,7 +67,7 @@ public sealed class ZoneEffectPersistTests : IDisposable
     public async Task Buff_remaining_time_does_not_tick_offline_but_reuse_systime_does()
     {
         long nowMs = 1_800_000_000_000;
-        var kit = new WorldBench(clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Volatile.Read(ref nowMs)));
+        var kit = new WorldBench(adminPolicy: KukAdmin, clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Volatile.Read(ref nowMs)));
         BenchPlayer me = await kit.EnterAsync(account: "time", name: "HeroT");
         long now = kit.Now().ToUnixTimeMilliseconds();
         Assert.True(ZoneAbnormals.Apply(me.Player.Abnormals, ZoneBuffs.SampleWindWalk, value: 2, durationSeconds: 1000, nowUnixMs: now, skillLevel: 2, slot: "SPEED_UP"));
@@ -103,7 +91,7 @@ public sealed class ZoneEffectPersistTests : IDisposable
     [Fact]
     public async Task Toggles_dances_and_herbs_are_not_restored()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "skip", name: "HeroS");
         long now = kit.Now().ToUnixTimeMilliseconds();
         Assert.True(ZoneAbnormals.Apply(me.Player.Abnormals, 226, value: 1, durationSeconds: 3600, nowUnixMs: now, skillLevel: 1)); // Relax toggle

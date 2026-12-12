@@ -7,55 +7,47 @@ using Fineage.Zone;
 using Fineage.Zone.Combat;
 using Fineage.Zone.NpcHtml;
 using Fineage.Zone.Net;
+using Fineage.Zone.Security;
 using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Tests that swap <see cref="ZoneAdmin"/> and <c>FINEAGE_ZONE_ADMIN</c>. Both are process-wide, and
-/// <c>data/admin-characters.json</c> is <c>*</c>, so a parallel dispose reloads "any name" and a non-admin passes.
+/// The admin gate used to be process-wide (<c>ZoneAdmin</c> + <c>FINEAGE_ZONE_ADMIN</c>), so these suites
+/// serialized on one collection. The gate is now per-world (<see cref="ZoneAdminPolicy"/> built in each
+/// test), but the suites stay collected: several still drive worlds built elsewhere in this file's history.
 /// </summary>
 [CollectionDefinition("Zone admin gate", DisableParallelization = true)]
 public sealed class ZoneAdminGateCollection;
 
-/// <summary>Mobius admin_gmshop / admin_buy / setlevel gated by KuK + FINEAGE_ZONE_ADMIN.</summary>
+/// <summary>Mobius admin_gmshop / admin_buy / setlevel gated by KuK (per-world admin policy).</summary>
 [Collection("Zone admin gate")]
-public sealed class AdminShopTests : IDisposable
+public sealed class AdminShopTests
 {
-    readonly string? _prevEnv;
-
-    public AdminShopTests()
-    {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
-    }
-
-    public void Dispose()
-    {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
-    }
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
 
     [Fact]
     public void Allowlist_requires_env_and_name()
     {
-        Assert.True(ZoneAdmin.IsAdminCharacter("KuK"));
-        Assert.True(ZoneAdmin.IsAdminCharacter("kuk"));
-        Assert.False(ZoneAdmin.IsAdminCharacter("Other"));
+        // The gate is per-instance now: the same names under three gates (enabled, env-off, wildcard)
+        // must not leak into each other — the old static swap this test drove could not express that.
+        Assert.True(KukAdmin.IsAdminCharacter("KuK"));
+        Assert.True(KukAdmin.IsAdminCharacter("kuk"));
+        Assert.False(KukAdmin.IsAdminCharacter("Other"));
 
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "0");
-        Assert.False(ZoneAdmin.IsAdminCharacter("KuK"));
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
+        var envOff = ZoneAdminPolicy.FromGrants(["KuK"], enabled: false);
+        Assert.False(envOff.IsAdminCharacter("KuK"));
 
-        ZoneAdmin.SetNamesForTest([ZoneAdmin.AnyCharacter]);
-        Assert.True(ZoneAdmin.IsAdminCharacter("Other"));
-        Assert.True(ZoneAdmin.IsAdminCharacter("anyone"));
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "0");
-        Assert.False(ZoneAdmin.IsAdminCharacter("anyone"));
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
+        var wildcard = ZoneAdminPolicy.FromGrants([ZoneAdminPolicy.AnyCharacter]);
+        Assert.True(wildcard.IsAdminCharacter("Other"));
+        Assert.True(wildcard.IsAdminCharacter("anyone"));
+        Assert.False(ZoneAdminPolicy.FromGrants([ZoneAdminPolicy.AnyCharacter], enabled: false)
+            .IsAdminCharacter("anyone"));
+
+        // Building the other gates did not touch this one.
+        Assert.True(KukAdmin.IsAdminCharacter("KuK"));
+        Assert.False(KukAdmin.IsAdminCharacter("Other"));
     }
 
     [Fact]
@@ -75,7 +67,7 @@ public sealed class AdminShopTests : IDisposable
             ["admin/gmstore/gear/jewels.htm"] = "<html><body>Jewels</body></html>"
         });
 
-        var kit = new WorldBench(buyLists: buyLists, html: html);
+        var kit = new WorldBench(adminPolicy: KukAdmin, buyLists: buyLists, html: html);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
 
         Assert.Null(await me.BypassAsync(0, "admin_gmshop"));
@@ -96,7 +88,7 @@ public sealed class AdminShopTests : IDisposable
     {
         // Live catalog: GM Shop "Currency" is buylist 9916 (Adena, Ancient Adena, Festival Adena,
         // Gold Bar, Apiga, Golden Apiga) with price 0 on every row.
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
 
         foreach (int itemId in new[] { 57, 5575, 6673, 3470, 9142, 9143 })
@@ -120,7 +112,7 @@ public sealed class AdminShopTests : IDisposable
     [Fact]
     public async Task Non_admin_name_is_forbidden()
     {
-        var kit = new WorldBench(html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        var kit = new WorldBench(adminPolicy: KukAdmin, html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
             ["admin/gmshops.htm"] = "<html><body>GM</body></html>"
         }));
@@ -131,7 +123,7 @@ public sealed class AdminShopTests : IDisposable
     [Fact]
     public async Task Setlevel_and_setclass_update_player()
     {
-        var kit = new WorldBench(html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        var kit = new WorldBench(adminPolicy: KukAdmin, html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
             ["admin/setclass/human_fighter.htm"] = "<html><body>Classes</body></html>"
         }));
@@ -166,7 +158,7 @@ public sealed class AdminShopTests : IDisposable
     public async Task Arcana_SA_and_Draconic_set_are_buyable()
     {
         // Live catalogs: S weapons 9998 (Arcana Acumen) + S sets 9956 (Draconic Leather).
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.True(kit.Game.Items.TryGet(6608, out _));
         Assert.True(kit.Game.Items.TryGet(6379, out _));
@@ -183,7 +175,7 @@ public sealed class AdminShopTests : IDisposable
     [Fact]
     public async Task Shots_buylist_and_mbuff_work_for_KuK()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.True(kit.Game.Items.TryGet(1835, out _));
         Assert.True(kit.Game.Items.TryGet(1465, out _)); // B-grade was missing from items.json
@@ -215,7 +207,7 @@ public sealed class AdminShopTests : IDisposable
         Assert.Contains(268, ZoneBuffs.FighterSelfBuffs);
         Assert.Contains(1062, ZoneBuffs.FighterSelfBuffs);
 
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.Null(await me.BypassAsync(0, "admin_fbuff"));
 
@@ -237,7 +229,7 @@ public sealed class AdminShopTests : IDisposable
     [Fact]
     public async Task Mana_potion_thief_key_and_cursed_bone_are_on_the_gm_shop()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.True(kit.Game.Items.TryGet(728, out _), "Mana Potion 728 missing from items.json");
         Assert.True(kit.Game.Items.TryGet(1661, out _), "Thief Key 1661 missing from items.json");
@@ -268,7 +260,7 @@ public sealed class AdminShopTests : IDisposable
     [Fact]
     public async Task Gm_shop_arrows_buy_any_quantity_and_stack_into_the_existing_row()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         foreach (int id in new[] { 17, 1341, 1342, 1343, 1344, 1345, 8192 })
         {
@@ -306,7 +298,7 @@ public sealed class AdminShopTests : IDisposable
     [Fact]
     public async Task Bought_mana_potion_restores_mp()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.Null(await me.BypassAsync(0, "admin_buy 9928"));
         int before = me.Inventory.CountOf(728);
@@ -324,7 +316,7 @@ public sealed class AdminShopTests : IDisposable
     public async Task Admin_spawn_places_the_npc_in_front_of_the_gm()
     {
         const int ChestId = 18268; // Treasure Chest lv 30
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         me.Player.Heading = 0;
         int x0 = me.Player.X;
@@ -355,7 +347,7 @@ public sealed class AdminShopTests : IDisposable
     public async Task Admin_spawn_monster_alias_spawns_the_requested_count()
     {
         const int ChestId = 18268;
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         me.Player.Heading = 0;
         Assert.Null(await me.BypassAsync(0, "admin_spawn_monster 18268 3"));
@@ -365,7 +357,7 @@ public sealed class AdminShopTests : IDisposable
     [Fact]
     public async Task Admin_spawn_refuses_an_unknown_npc_and_a_non_admin()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.Equal("bad_request", await me.BypassAsync(0, "admin_spawn 99999999"));
         Assert.Equal("bad_request", await me.BypassAsync(0, "admin_spawn"));

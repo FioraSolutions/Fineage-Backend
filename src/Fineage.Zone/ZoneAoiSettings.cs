@@ -52,7 +52,8 @@ public static class ZoneAoiSettings
         ILedgerJournal? ledgerJournal = null,
         PunishmentManager? punishments = null,
         RaidBossPointsManager? raidBossPoints = null,
-        Fineage.Zone.Time.IZoneTime? time = null)
+        Fineage.Zone.Time.IZoneTime? time = null,
+        ZoneAdminPolicy? adminPolicy = null)
     {
         if (aoi != null)
         {
@@ -67,7 +68,8 @@ public static class ZoneAoiSettings
                 ledgerJournal: ledgerJournal,
                 punishments: punishments,
                 raidBossPoints: raidBossPoints,
-                time: time);
+                time: time,
+                adminPolicy: adminPolicy);
         }
 
         int cell = AoiCellSize;
@@ -84,13 +86,14 @@ public static class ZoneAoiSettings
                 ledgerJournal: ledgerJournal,
                 punishments: punishments,
                 raidBossPoints: raidBossPoints,
-                time: time);
+                time: time,
+                adminPolicy: adminPolicy);
         }
 
         int range = InterestRange;
         return range <= 0
-            ? new ZoneWorld(accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time)
-            : new ZoneWorld(new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time);
+            ? new ZoneWorld(accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy)
+            : new ZoneWorld(new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
     }
 
     static int ReadInt(string name, int fallback, int min, int max)

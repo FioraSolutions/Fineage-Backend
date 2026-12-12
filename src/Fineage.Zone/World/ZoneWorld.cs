@@ -31,6 +31,7 @@ using Fineage.Game.Wedding;
 using Fineage.Zone.Wedding;
 using System.Reflection;
 using Fineage.Zone.Simulation;
+using Fineage.Zone.Security;
 using Fineage.Zone.CursedWeapons;
 using Fineage.Net.Host;
 
@@ -51,6 +52,11 @@ public sealed partial class ZoneWorld
     readonly IRegionRandom _spawnRandom;
     readonly IRegionRandom _dropRandom;
     readonly IAccountStore? _accounts;
+    readonly ZoneAdminPolicy _admin;
+
+    /// <summary>The world's admin gate: env flag + parsed allowlist, fixed at construction (no static mutator).</summary>
+    public ZoneAdminPolicy AdminPolicy => _admin;
+    public bool AdminEnabled => _admin.Enabled;
     readonly ZoneCharacterPersist _persist;
     readonly bool _expertisePenalty;
     readonly IRegionRandom _enchantRandom;
@@ -261,13 +267,16 @@ public sealed partial class ZoneWorld
         PunishmentManager? punishments = null,
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
-        Fineage.Zone.Time.IZoneTime? time = null)
+        Fineage.Zone.Time.IZoneTime? time = null,
+        ZoneAdminPolicy? adminPolicy = null)
     {
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole
         // world alive when a caller drops it without disposing (the full Zone test suite creates hundreds).
         _fanoutDispatcher = new FanoutDispatcher { ReliableAdmission = _reliableAudienceAdmission };
         _fanout = new WorldFanoutSequencer(_fanoutDispatcher);
         _clock = time ?? (clock is null ? Fineage.Zone.Time.SystemZoneTime.Instance : new Fineage.Zone.Time.WallClockZoneTime(clock));
+        _admin = adminPolicy ?? ZoneAdminPolicy.LoadFromEnvironment();
+        PetitionRequireOnlineGm = _admin.Enabled;
         _simulationSeed = simulationSeed ?? ZoneSimulationSettings.WorldSeed();
         InitSimulation(regions ?? GridRegionPartition.MapTiles, simulationObserver ?? new ZoneSimulationObserver(),
             regionExecutor ?? ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));

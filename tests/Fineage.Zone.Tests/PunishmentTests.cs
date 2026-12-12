@@ -10,23 +10,18 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class PunishmentTests : IDisposable
 {
-    readonly string? _prevEnv;
+    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
 
     public PunishmentTests()
     {
-        _prevEnv = Environment.GetEnvironmentVariable(ZoneAdmin.EnvVar);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, "1");
-        ZoneAdmin.SetNamesForTest(["KuK"]);
         _stateDir = Path.Combine(Path.GetTempPath(), "fineage-punish-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_stateDir);
     }
 
     public void Dispose()
     {
-        ZoneAdmin.SetNamesForTest(null);
-        Environment.SetEnvironmentVariable(ZoneAdmin.EnvVar, _prevEnv);
         try { Directory.Delete(_stateDir, recursive: true); } catch { /* best effort */ }
     }
 
@@ -40,7 +35,7 @@ public sealed class PunishmentTests : IDisposable
     public async Task Admin_chat_ban_blocks_general_say()
     {
         var manager = OpenManager();
-        var bench = new WorldBench(punishments: manager);
+        var bench = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
         var gm = await bench.EnterAsync(name: "KuK");
         var target = await bench.EnterAsync(name: "Victim");
 
@@ -63,7 +58,7 @@ public sealed class PunishmentTests : IDisposable
     public async Task Admin_jail_teleports_and_persists()
     {
         var manager = OpenManager();
-        var bench = new WorldBench(punishments: manager);
+        var bench = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
         var gm = await bench.EnterAsync(name: "KuK");
         var target = await bench.EnterAsync(name: "Jailed", x: 46045, y: 41251, z: -3440);
 
@@ -81,7 +76,7 @@ public sealed class PunishmentTests : IDisposable
     [Fact]
     public void Participation_registry_drives_zone_checks()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(adminPolicy: KukAdmin);
         var world = bench.World;
         const int id = 90210;
         Assert.False(PlayerZoneChecks.IsInFestivalArena(world, id));
@@ -98,7 +93,7 @@ public sealed class PunishmentTests : IDisposable
     public async Task Char_ban_refuses_enter_and_audit_appends()
     {
         var manager = OpenManager();
-        var bench = new WorldBench(punishments: manager);
+        var bench = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
         var gm = await bench.EnterAsync(name: "KuK");
         var target = await bench.EnterAsync(name: "BannedOne");
 
@@ -117,7 +112,7 @@ public sealed class PunishmentTests : IDisposable
     [Fact]
     public void Player_zone_check_stubs_exist()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(adminPolicy: KukAdmin);
         Assert.False(PlayerZoneChecks.IsInFestivalArena(bench.World, 1));
         Assert.False(PlayerZoneChecks.IsInDimensionalRift(bench.World, 1));
         Assert.False(PlayerZoneChecks.IsOlympiadObserver(bench.World, 1));
