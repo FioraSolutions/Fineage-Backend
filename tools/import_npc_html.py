@@ -30,9 +30,10 @@ ids = set()
 for a in args:
     ids |= {r["npcId"] for r in json.loads(pathlib.Path(a).read_text())["npcs"]}
 
-# Mobius ai/others/HealerTrainer (AbstractNpcAI.onFirstTalk -> {id}.html): 42 Trainer healers serve their
+# Mobius ai/others/HealerTrainer (AbstractNpcAI.onFirstTalk -> {id}.html): healer Trainers serve their
 # first talk from scripts/ai/others/HealerTrainer/, never from data/html/trainer/. Import those pages into
-# trainer/ so the script pipeline (npc-scripts.json: HealerTrainer) owns first talk for exactly those ids.
+# trainer/; which ids the script owns is listed once in data/npc-scripts.json (HealerTrainer npcIds) and
+# read by the zone from there — do not duplicate the list here.
 HEALER_SCRIPT = mob.parent / "scripts/ai/others/HealerTrainer"
 
 queue = []

@@ -46,7 +46,9 @@ public sealed class HealerTrainerHtmlTests
         Assert.Contains("Yohanes", firstPage, StringComparison.Ordinal);
         Assert.Contains("SkillList", firstPage, StringComparison.Ordinal);
 
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 30032, "HealerTrainer", "30032-1.html"));
+        // Real entrance: the packet the client sends for the {id}-1.html link on the first page
+        // (bypass -h Quest HealerTrainer 30032-1.html), checked on the wire — no test hook.
+        Assert.Null(await kit.World.TryBypassAsync(session, 61000, "bypass -h Quest HealerTrainer 30032-1.html", CancellationToken.None));
         string infoPage = Assert.IsType<NpcHtmlMsg>(rec.LastHtml()).Html;
         Assert.Contains("Einhasad", infoPage, StringComparison.Ordinal);
     }

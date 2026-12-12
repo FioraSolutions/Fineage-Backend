@@ -128,7 +128,8 @@ public sealed partial class ZoneWorld
         }
         // Mobius ai/others/HealerTrainer.onFirstTalk: the healer trainers answer from the script folder
         // (imported into trainer/{id}.htm), not from Trainer.getHtmlPath. Same first-talk seam as the others.
-        if (page == 0 && NpcHtmlPaths.IsHealerTrainer(npc.NpcId))
+        if (page == 0 && NpcScripts.TryScriptForNpc(npc.NpcId, out var script) &&
+            script.Pipeline.Equals("healer_trainer", StringComparison.Ordinal))
         {
             HealerTrainerBypass(session, player, npc, "");
             return;

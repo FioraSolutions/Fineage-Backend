@@ -43,22 +43,33 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Mobius <c>ai/others/HealerTrainer</c>: healer-trainer first talk and info pages from
     /// <c>data/html/trainer/</c> (imported from the script folder by <c>tools/import_npc_html.py</c>),
-    /// plus the skill-transfer pages. Empty event is first talk ({id}.html).
+    /// plus the skill-transfer pages. Empty event is first talk ({id}.html). Which templates the script
+    /// owns comes from <c>data/npc-scripts.json</c> (<c>HealerTrainer.npcIds</c>), read through
+    /// <see cref="Fineage.Game.Services.NpcScriptRegistry.HandlesNpc"/> — never a C# id list.
     /// </summary>
     string? HealerTrainerBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
     {
         string evt = (scriptEvent ?? "").Trim();
-        if (!Fineage.Zone.NpcHtml.NpcHtmlPaths.IsHealerTrainer(npc.NpcId))
+        if (!NpcScripts.HandlesNpc("HealerTrainer", npc.NpcId))
         {
-            ZoneLog.Error($"[npc-script] HealerTrainer npcId={npc.NpcId} is not a Mobius healer trainer");
+            ZoneLog.Error($"[npc-script] HealerTrainer npcId={npc.NpcId} is not listed in data/{Fineage.Game.Services.NpcScriptRegistry.FileName} under HealerTrainer");
             return FinishUnhandledScriptPage(session, player, npc, "HealerTrainer", evt, "not a healer trainer");
         }
 
         if (evt.Length == 0)
             return SendHealerTrainerPage(session, player, npc, $"{npc.NpcId}.htm");
 
-        if (Fineage.Zone.NpcHtml.NpcHtmlPaths.IsHealerTrainerInfoPage(npc.NpcId, evt))
-            return SendHealerTrainerPage(session, player, npc, evt.Replace(".html", ".htm", StringComparison.OrdinalIgnoreCase));
+        // Event pages are decided by data, not by a filename list: a Mobius script writes
+        // `Quest HealerTrainer {id}-1.html` (or {id}.htm); that page exists only when the catalog
+        // holds trainer/{id}-*.htm for this npc. Serving a different npc's {id'}-*.htm by accident,
+        // or silently dropping the event, are both wrong — name the expected path and fail loud.
+        if (TryHealerTrainerEventPage(npc.NpcId, evt, out string eventPage))
+            return SendHealerTrainerPage(session, player, npc, eventPage);
+        if (IsHealerTrainerPageEvent(npc.NpcId, evt))
+        {
+            ZoneLog.Error($"[npc-script] HealerTrainer missing HTML data/html/trainer/{evt.Replace(".html", ".htm", StringComparison.OrdinalIgnoreCase)} for npc {npc.NpcId} (event '{evt}')");
+            return FinishUnhandledScriptPage(session, player, npc, "HealerTrainer", evt, "missing event page in data/html/trainer/");
+        }
 
         if (evt.Equals("SkillTransfer", StringComparison.OrdinalIgnoreCase))
             return SendHealerTrainerPage(session, player, npc, "main.htm");
@@ -88,6 +99,47 @@ public sealed partial class ZoneWorld
         }
 
         return FinishUnhandledScriptPage(session, player, npc, "HealerTrainer", evt, "unknown event");
+    }
+
+    /// <summary>
+    /// True when <paramref name="evt"/> names a page of this npc's own script folder:
+    /// <c>{npcId}.htm{l}</c> (first talk by file name) or <c>{npcId}-*.htm{l}</c> — decided by the
+    /// name pattern against the npc id, never by enumerating which ids have such pages.
+    /// </summary>
+    static bool IsHealerTrainerPageEvent(int npcId, string evt)
+    {
+        string id = npcId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        foreach (string suffix in new[] { ".htm", ".html" })
+        {
+            if (evt.Equals(id + suffix, StringComparison.OrdinalIgnoreCase))
+                return true;
+            string prefix = id + "-";
+            if (evt.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
+                evt.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) &&
+                evt.Length > prefix.Length + suffix.Length)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// The catalog form of a page event: <c>{npcId}.html</c> → <c>{npcId}.htm</c> and
+    /// <c>{npcId}-1.html</c> → <c>{npcId}-1.htm</c>, when that file is actually in the catalog.
+    /// A page event for a file the catalog does not hold is not served from another npc's page.
+    /// </summary>
+    bool TryHealerTrainerEventPage(int npcId, string evt, out string pageFile)
+    {
+        pageFile = "";
+        if (!IsHealerTrainerPageEvent(npcId, evt))
+            return false;
+        string candidate = evt.EndsWith(".html", StringComparison.OrdinalIgnoreCase)
+            ? evt[..^5] + ".htm"
+            : evt;
+        if (!_html.Contains($"trainer/{candidate}"))
+            return false;
+        pageFile = candidate;
+        return true;
     }
 
     string? SendHealerTrainerPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, string fileName)

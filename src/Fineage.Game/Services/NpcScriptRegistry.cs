@@ -21,6 +21,30 @@ public sealed class NpcScriptRegistry
         if (string.IsNullOrWhiteSpace(scriptId)) return false;
         return _byId.TryGetValue(scriptId.Trim(), out entry);
     }
+
+    /// <summary>
+    /// The first <c>implemented</c> script whose <c>npcIds</c> list names <paramref name="npcId"/>
+    /// (the single source for ids a script owns — e.g. <c>HealerTrainer</c>).
+    /// </summary>
+    public bool TryScriptForNpc(int npcId, out NpcScriptEntry entry)
+    {
+        foreach (var candidate in _byId.Values)
+        {
+            if (candidate.Status.Equals("implemented", StringComparison.OrdinalIgnoreCase) &&
+                candidate.NpcIds.Contains(npcId))
+            {
+                entry = candidate;
+                return true;
+            }
+        }
+
+        entry = default!;
+        return false;
+    }
+
+    /// <summary>True when the script named <paramref name="scriptId"/> lists <paramref name="npcId"/> in its <c>npcIds</c>.</summary>
+    public bool HandlesNpc(string scriptId, int npcId) =>
+        TryGet(scriptId, out var entry) && entry.NpcIds.Contains(npcId);
     public static NpcScriptRegistry LoadDefault()
     {
         var path = TeleportCatalog.FindFile(FileName) ?? throw new FileNotFoundException($"Could not find data/{FileName}.");
@@ -41,13 +65,34 @@ public sealed class NpcScriptRegistry
             if (string.IsNullOrWhiteSpace(row.Status))
                 throw new InvalidDataException($"{source} script '{row.Id}' has no status.");
             string id = row.Id.Trim();
-            if (!map.TryAdd(id, new NpcScriptEntry(id, row.Pipeline.Trim(), row.Status.Trim(), row.MobiusRef ?? "")))
+            var npcIds = new HashSet<int>();
+            if (row.NpcIds != null)
+            {
+                foreach (int npcId in row.NpcIds)
+                {
+                    if (npcId <= 0)
+                        throw new InvalidDataException($"{source} script '{id}' lists a non-positive npcId {npcId}.");
+                    if (!npcIds.Add(npcId))
+                        throw new InvalidDataException($"{source} script '{id}' lists npcId {npcId} twice.");
+                }
+            }
+
+            if (!map.TryAdd(id, new NpcScriptEntry(id, row.Pipeline.Trim(), row.Status.Trim(), row.MobiusRef ?? "",
+                    npcIds.Count == 0 ? [] : npcIds)))
                 throw new InvalidDataException($"{source} lists script '{id}' twice.");
         }
 
         return new NpcScriptRegistry(map);
     }
 }
-public readonly record struct NpcScriptEntry(string Id, string Pipeline, string Status, string MobiusRef);
+public readonly record struct NpcScriptEntry(string Id, string Pipeline, string Status, string MobiusRef,
+    IReadOnlySet<int> NpcIds);
 sealed class NpcScriptFile { public List<NpcScriptRow>? Scripts { get; set; } }
-sealed class NpcScriptRow { public string? Id { get; set; } public string? Pipeline { get; set; } public string? Status { get; set; } public string? MobiusRef { get; set; } }
+sealed class NpcScriptRow
+{
+    public string? Id { get; set; }
+    public string? Pipeline { get; set; }
+    public string? Status { get; set; }
+    public string? MobiusRef { get; set; }
+    public List<int>? NpcIds { get; set; }
+}
