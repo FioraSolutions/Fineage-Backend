@@ -1,0 +1,43 @@
+name: quest-data-check
+
+# The tutorial pack (Q255 / Q999 / Q256) must reproduce from the tracked Mobius dialog snapshot in
+# data/mobius-quest-dialogs. Issue #1211: a local ref/ checkout holds a second, different copy of the same Q255
+# pages, so a page that ships is generated only from the tracked snapshot and data/quests/00255_tutorial must match
+# it byte for byte. A hand edit, a page generated from ref/, or a page no Q00255_Tutorial branch shows fails here.
+on:
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'data/quests/00255_tutorial/**'
+      - 'data/quests/00999_t0_tutorial/**'
+      - 'data/quests/00256_newbie_helper/**'
+      - 'data/mobius-quest-dialogs/scripts/quests/Q00255_Tutorial/**'
+      - 'data/mobius-quest-dialogs/scripts/quests/Q00999_T0Tutorial/**'
+      - 'scripts/gen_t0_tutorial.py'
+      - 'scripts/questio.py'
+      - '.github/workflows/quest-data-check.yml'
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quest-data-check:
+    name: quest-data-check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # No ref/ and no .cache on a runner: the pages must come from the tracked snapshot alone. A generator that
+      # still reached for ref/ would fail here with a missing page, which is the point of the check.
+      - name: Tutorial pages reproduce from the tracked snapshot
+        run: python3 scripts/gen_t0_tutorial.py --check
+
+      - name: Regeneration leaves data/quests unchanged
+        run: |
+          python3 scripts/gen_t0_tutorial.py
+          git diff --stat --exit-code data/quests

@@ -101,6 +101,73 @@ def mobius_quest_html(qroot: pathlib.Path, script: str, qid: int, name: str) -> 
 SCRIPT_EVENT_LINK = r"bypass -h Script {script} ([A-Za-z0-9_\-]+)"
 SCRIPT_QUEST_LINK = re.compile(r'action="bypass Script"')
 
+# ---- tracked dialog pages ---------------------------------------------------------------------------------------
+# Some packs ship their Mobius pages byte for byte (Q255 / Q999 tutorial pages). The one source of those bytes is
+# the snapshot tracked in this repository. A local ``ref/`` checkout is a second copy of the same files and it does
+# differ (issue #1211: 46 Q255 pages carry other wording, link spellings and image heights), so a page that ships
+# must never be read from it: every accessor below refuses any root but the tracked snapshot and names both paths.
+HTML_ACTION = re.compile(r'action="([^"]*)"')
+TUTORIAL_LINK = re.compile(r'action="link ([A-Za-z0-9_\-]+)"')
+
+
+def tracked_quest_pages(script: str) -> pathlib.Path:
+    """The one tracked folder a shipping Mobius page may come from."""
+    root = VENDORED_MOBIUS_QUEST_DIALOGS / script
+    if not root.is_dir():
+        raise SystemExit(
+            f"{script}: tracked Mobius dialog folder {root.relative_to(ROOT)} is missing. Restore it from git — "
+            f"a page that ships in data/quests is never read from ref/."
+        )
+    return root
+
+
+def tracked_page(script: str, name: str) -> pathlib.Path:
+    """One tracked Mobius page by the name its script uses; a name the snapshot lacks is an error with the path."""
+    folder = tracked_quest_pages(script)
+    for path in _mobius_html_candidates(folder, name):
+        if path.is_file():
+            return path
+    raise SystemExit(
+        f"{script}: missing page {name}; expected it at {(folder / name).relative_to(ROOT)} "
+        f"(tracked Mobius snapshot — ref/ is never a source for a page that ships)."
+    )
+
+
+def canonical_tutorial_links(path: pathlib.Path, text: str) -> str:
+    """Fold a Q255 tutorial page's ``link <EVENT>`` anchors into the event the tutorial window actually sends.
+
+    Mobius writes its tutorial anchors ``action="link TE023"``: the retail client strips the ``link`` verb and sends
+    ``TE023`` in ``RequestTutorialLinkHtml``, which ``Q00255_Tutorial.onEvent`` reads as ``TE`` + ``parseInt`` of the
+    tail. Fineage's page renderer forwards the action verbatim, so without this fold the server would receive the
+    string ``link TE023``, which no branch of the script handles. The verb is therefore folded here, once, at
+    generation — the same way ``mobius_script_html`` folds the ``bypass -h Quest``/``bypass -h Script`` spellings of
+    a ``Script`` page. Any other action spelling is a link this pack has never seen, so it throws with the file.
+    """
+    text = TUTORIAL_LINK.sub(r'action="\1"', text)
+    stray = [a for a in HTML_ACTION.findall(text) if not re.fullmatch(r"[A-Za-z0-9_\-]+", a)]
+    if stray:
+        raise SystemExit(f"{path}: unknown tutorial action spelling {stray}")
+    return text
+
+
+def canonical_script_links(path: pathlib.Path, text: str, script: str) -> str:
+    """Fold a CT0 ``Script`` page's handler spelling into the one form the loader reads.
+
+    A Mobius ``Script`` (``Q00999_T0Tutorial``) links its own events ``bypass -h Script <script> <event>``, but the
+    datapack writes some of them ``bypass -h Quest <script> <event>`` (the same handler under its old name). The
+    loader only accepts the ``Script`` spelling, so that one shape is folded here, once, before the page is
+    converted. The bare ``bypass Script`` quest-list button is the loader's own shape and is left alone; any other
+    ``bypass`` is a spelling this pack has never seen and throws with the file and the leftover links.
+    """
+    self_event = rf'action="bypass -h Quest {re.escape(script)} ([A-Za-z0-9_\-]+)"'
+    text = re.sub(self_event, rf'action="bypass -h Script {script} \1"', text)
+    stray = [link for link in re.findall(r'action="bypass[^"]*"', text)
+             if link not in ('action="bypass Script"', 'action="bypass -h npc_%objectId%_Quest"')
+             and f"Script {script} " not in link]
+    if stray:
+        raise SystemExit(f"{path}: unknown Script bypass spelling {stray}")
+    return text
+
 
 def mobius_script_html(script: str, qid: int, name: str) -> str:
     """Load one dialog page of a Mobius CT0 ``Script`` (not a ``Quest``) and rewrite its links for Fineage.

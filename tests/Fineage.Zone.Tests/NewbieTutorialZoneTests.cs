@@ -74,11 +74,12 @@ public sealed class NewbieTutorialZoneTests
         Assert.Equal("-2", actor.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
         Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
 
-        // The 10 s QT timer: class voice and the welcome page (original Mobius file, links "link TE02").
+        // The 10 s QT timer: class voice and the welcome page (original Mobius file; its `link TE02` anchor ships as
+        // `TE02` because the retail client strips the `link` verb and Fineage sends the action verbatim).
         bench.World.TickQuestTimersForTest(long.MaxValue / 4);
         Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a" && (int)c[1]! == 2);
         var page = Ui(bench, TutorialUiKind.ShowHtml);
-        Assert.Contains("link TE02", page.Html, StringComparison.Ordinal);
+        Assert.Contains("action=\"TE02\"", page.Html, StringComparison.Ordinal);
         Assert.Equal("-3", actor.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
 
         // RequestTutorialLinkHtml "TE02": page 02 and client event 1.
