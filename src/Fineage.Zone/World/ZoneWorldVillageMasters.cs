@@ -80,7 +80,7 @@ public sealed partial class ZoneWorld
             }, 0, result.HtmlPath);
         }
 
-        SendHtml(session, player, npc, html);
+        SendHtml(session, player, npc, html, result.HtmlPath);
         return null;
     }
 
@@ -93,12 +93,18 @@ public sealed partial class ZoneWorld
     /// </summary>
     string? NewbieTravel(ZoneSession session, ZoneEntity player, ZoneEntity npc, NewbieTravelToken travel, string evt)
     {
-        string Page(string file) => TryPage(session.Language, $"newbie_travel/{file}", out var h) ? h : QuestBypassHandler.Unavailable;
+        // Mobius Npc.showChatWindow after setFile: the page file is the name the sender reports a token against.
+        void SendPage(string file)
+        {
+            string relative = "newbie_travel/" + file;
+            if (!TrySendPage(session, player, npc, relative))
+                SendHtml(session, player, npc, QuestBypassHandler.Unavailable, relative);
+        }
         if (evt.Length == 0)
         {
             if (!travel.Destinations.ContainsKey(npc.NpcId))
                 return null;
-            SendHtml(session, player, npc, Page(player.Level >= travel.RefusedLevel ? "cant-travel.htm" : $"{npc.NpcId}.htm"));
+            SendPage(player.Level >= travel.RefusedLevel ? "cant-travel.htm" : $"{npc.NpcId}.htm");
             return null;
         }
 
@@ -106,7 +112,7 @@ public sealed partial class ZoneWorld
             return null;
         if (player.Level >= travel.RefusedLevel)
         {
-            SendHtml(session, player, npc, Page("cant-travel.htm"));
+            SendPage("cant-travel.htm");
             return null;
         }
 
