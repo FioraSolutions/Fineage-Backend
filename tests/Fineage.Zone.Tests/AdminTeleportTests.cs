@@ -28,13 +28,16 @@ public sealed class AdminTeleportTests
 
         Assert.Null(await gm.BypassAsync(0, "admin_goeast 200"));
         Assert.Equal(GiranX + 200, gm.Player.X);
-        Assert.Contains("admin_gonorth", kit.World.LastNpcHtmlForTest, StringComparison.Ordinal);
+        Assert.Contains("admin_gonorth", LastPage(kit));
 
         Assert.Null(await gm.BypassAsync(0, "admin_show_moves"));
-        Assert.Contains("teleports/TownAreas.htm", kit.World.LastNpcHtmlForTest, StringComparison.Ordinal);
+        Assert.Contains("teleports/TownAreas.htm", LastPage(kit));
         Assert.Null(await gm.BypassAsync(0, "admin_html teleports/TownAreas/giran.htm"));
-        Assert.Contains("admin_move_to", kit.World.LastNpcHtmlForTest, StringComparison.Ordinal);
+        Assert.Contains("admin_move_to", LastPage(kit));
     }
+
+    /// <summary>The page the GM's client was last sent: the fanned-out <c>NpcHtml</c>, not world state.</summary>
+    static string LastPage(WorldBench kit) => Assert.IsType<NpcHtmlMsg>(kit.Rec.LastHtml()).Html;
 
     [Fact]
     public async Task Teleportto_and_recall_move_between_players()

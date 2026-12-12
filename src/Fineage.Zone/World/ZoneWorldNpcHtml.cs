@@ -159,7 +159,6 @@ public sealed partial class ZoneWorld
         string rendered = NpcHtmlText.Apply(html, tokens);
         foreach (string problem in NpcHtmlText.Validate(rendered, tokens))
             ZoneLog.Error(problem);
-        LastNpcHtmlForTest = rendered;
         FanoutNetHtml(session, npc, rendered);
     }
 

@@ -238,21 +238,15 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    /// <summary>Test hook: run a village-master bypass against a stand-in NPC.</summary>
-    /// <summary>Last HTML rendered by <see cref="SendHtml"/>: the test seam that replaced reading a V2 frame.</summary>
-    internal string? LastNpcHtmlForTest { get; private set; }
-
-    internal string? VillageMasterForTest(ZoneSession session, int npcId, string script, string evt, out string html)
+    /// <summary>Test hook: run a village-master bypass against a stand-in NPC; the page is the fanned-out <c>NpcHtml</c>.</summary>
+    internal string? VillageMasterForTest(ZoneSession session, int npcId, string script, string evt)
     {
-        html = "";
         using (_affinity.Step())
         {
             if (!TryPlayer(session, out var player))
                 return "world";
             var npc = new ZoneEntity { Kind = ZoneEntityKind.Npc, NpcId = npcId, Name = "Master", ObjectId = 0 };
-            var error = VillageMasterBypass(session, player, npc, script, evt);
-            html = LastNpcHtmlForTest ?? "";
-            return error;
+            return VillageMasterBypass(session, player, npc, script, evt);
         }
     }
 }

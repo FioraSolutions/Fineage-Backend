@@ -42,7 +42,6 @@ src/Fineage.Zone/World/ZoneWorld.More.cs:DecreaseSkillsOnDelevelForTest
 src/Fineage.Zone/World/ZoneWorld.More.cs:KillPlayerByNpcForTest
 src/Fineage.Zone/World/ZoneWorld.More.cs:RefreshKnownSkillsForTest
 src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:InSiegeZoneForTests
-src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:InsideZoneIdForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:FanoutMoveSyncToNewWatchersForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:LegacyActorNetWatchersForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:LegacyNetWatchersOfForTests
@@ -164,7 +163,6 @@ src/Fineage.Zone/World/ZoneWorldPledge.cs:SetClanReputationForTest
 src/Fineage.Zone/World/ZoneWorldPvp.cs:OnKillUpdatePvPKarmaForTest
 src/Fineage.Zone/World/ZoneWorldPvp.cs:UpdatePvPStatusForTest
 src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:ApplyOwnedSkillSeeForTest
-src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:NpcSaysForTest
 src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:QuestKillEntityForTest
 src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:TickQuestSpawnsForTest
 src/Fineage.Zone/World/ZoneWorldQuests.More.cs:CountNpcTemplateForTest
@@ -229,7 +227,6 @@ src/Fineage.Zone/World/ZoneWorldTargetDamage.cs:ApplyTargetDamageForTest
 src/Fineage.Zone/World/ZoneWorldTargetDamage.cs:ReduceCpForTest
 src/Fineage.Zone/World/ZoneWorldTrade.Members.cs:TickTradeRangeForTests
 src/Fineage.Zone/World/ZoneWorldTutorial.cs:TickQuestTimersForTest
-src/Fineage.Zone/World/ZoneWorldVillageMasters.cs:LastNpcHtmlForTest
 src/Fineage.Zone/World/ZoneWorldVillageMasters.cs:VillageMasterForTest
 src/Fineage.Zone/World/ZoneWorldWedding.cs:WeddingActorForTests
 src/Fineage.Zone/World/ZoneWorldWedding.cs:WeddingNpcBypassForTests

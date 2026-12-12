@@ -1,5 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Game.Quests;
+using Fineage.Protocol;
+using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -53,13 +55,25 @@ public sealed class NetSagaTests
     {
         var bench = new WorldBench();
         var p = await bench.EnterAsync(classId: Gladiator, level: 76);
+        // Mobius addSpawn(_mob[0], _npcSpawnLocations[0]) puts the foe at its fixed saga spot, far from the master:
+        // {164650, -74121, -2871}. autoChat is npc.broadcastPacket, so only a player who can see the foe hears it.
+        var witness = await bench.EnterAsync(classId: Gladiator, level: 76, x: 164_650, y: -74_121);
         var spirit = bench.World.SpawnFolkForTests(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 8, ("spawned", "0"));
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
         Assert.Equal(1, bench.World.CountNpcTemplateForTest(FirstFoe));
         Assert.Equal("1", p.Player.Quests.Find(Saga)!.Get("spawned"));
-        Assert.Contains(bench.World.NpcSaysForTest, line => line.StartsWith(p.Player.Name + "!", StringComparison.Ordinal));
+        // The arrival line is what the client receives: Mobius NpcSay with PLAYERNAME filled in, in general chat,
+        // sent to the players who know the NPC (World.forEachVisibleObject) — not to the owner standing elsewhere.
+        var said = Assert.Single(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCreatureSay)));
+        var audience = Assert.IsAssignableFrom<IReadOnlyList<int>>(said[0]);
+        var say = Assert.IsType<CreatureSayMsg>(said[1]);
+        Assert.Contains(witness.ObjectId, audience);
+        Assert.DoesNotContain(p.ObjectId, audience);
+        Assert.Equal(bench.World.FindNpcTemplateForTest(FirstFoe)!.ObjectId, say.ObjectId);
+        Assert.StartsWith(p.Player.Name + "!", say.Text, StringComparison.Ordinal);
+        Assert.Equal(ChatProtocol.All, say.ChatType);
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
         Assert.Equal(1, bench.World.CountNpcTemplateForTest(FirstFoe));
