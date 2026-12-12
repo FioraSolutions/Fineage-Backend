@@ -17,14 +17,40 @@ public sealed class SkillCatalog
     };
 
     readonly FrozenDictionary<int, SkillDefinition> _byId;
+    IReadOnlyList<(int SkillId, int? ZoneId, string Raw)>? _zoneIds;
 
-    SkillCatalog(IReadOnlyList<SkillDefinition> skills)
+    SkillCatalog(IReadOnlyList<SkillDefinition> skills, string source)
     {
         Skills = skills;
+        Source = source;
         _byId = skills.ToFrozenDictionary(static skill => skill.SkillId);
     }
 
     public IReadOnlyList<SkillDefinition> Skills { get; }
+
+    /// <summary>The catalog file the rows came from, so a data error can name it (never a bare "skills").</summary>
+    public string Source { get; }
+
+    /// <summary>
+    /// Every <c>&lt;player insideZoneId="N"/&gt;</c> in this catalog as (skill id, zone id, raw text), in row order.
+    /// Built once: the cast-condition trees never change after load, and the boot zone check walks this list instead
+    /// of re-traversing every skill.
+    /// </summary>
+    public IReadOnlyList<(int SkillId, int? ZoneId, string Raw)> InsideZoneIds
+    {
+        get
+        {
+            if (_zoneIds != null)
+                return _zoneIds;
+            var found = new List<(int, int?, string)>();
+            foreach (var skill in Skills)
+            {
+                foreach (var (id, raw) in SkillCastConditionZones.InsideZoneIds(skill.CastCondition))
+                    found.Add((skill.SkillId, id, raw));
+            }
+            return _zoneIds = found;
+        }
+    }
 
     public SkillDefinition? Find(int skillId) => _byId.TryGetValue(skillId, out var skill) ? skill : null;
 
@@ -136,7 +162,7 @@ public sealed class SkillCatalog
             });
         }
 
-        return new SkillCatalog(skills);
+        return new SkillCatalog(skills, where);
     }
 
 

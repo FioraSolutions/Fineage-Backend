@@ -24,6 +24,9 @@ public sealed partial class ZoneWorld
     void InitRuleZones()
     {
         ZoneRules = ZoneTypeRegistry.SharedDefault;
+        // Every skill condition names a zone the datapack actually defines: an id with no row can never hold, so the
+        // hole has to fail boot here instead of answering false once per cast (Mobius registers all zones up front).
+        SkillZoneConditionValidator.RequireKnownZoneIds(_game.Skills, ZoneRules);
         _ruleZoneEpochMs = NowUnixMs();
     }
 

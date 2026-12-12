@@ -132,8 +132,12 @@ public sealed partial class GameData
         return null;
     }
 
-    /// <summary>Builds game data from an in-memory catalog. Used by tests that need body slots the shipped catalog does not list.</summary>
-    public static GameData From(ItemCatalog items, StarterKits starterKits, QuestCatalog? quests = null)
+    /// <summary>Builds game data from an in-memory catalog. Used by tests that need body slots or skill rows the shipped catalog does not list.</summary>
+    public static GameData From(
+        ItemCatalog items,
+        StarterKits starterKits,
+        QuestCatalog? quests = null,
+        SkillCatalog? skills = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(starterKits);
@@ -142,7 +146,7 @@ public sealed partial class GameData
             starterKits,
             classes: null,
             quests ?? QuestCatalog.Empty,
-            skills: SkillCatalog.Parse("{\"skills\":[]}", "memory"),
+            skills: skills ?? SkillCatalog.Parse("{\"skills\":[]}", "memory"),
             skillTrees: SkillTreeCatalog.Parse("{\"trees\":[]}", "memory"),
             skillEnchants: SkillEnchantCatalog.Empty,
             recipes: RecipeCatalog.Empty);

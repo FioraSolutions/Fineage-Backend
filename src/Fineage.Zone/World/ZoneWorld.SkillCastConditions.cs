@@ -2,14 +2,12 @@ using Fineage.Game;
 using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
-using Fineage.Zone.Geo.ZoneTypes;
 using Fineage.Zone.Npcs;
 
 namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    readonly HashSet<int> _loggedMissingZoneIds = [];
     ZoneEntity? ResolveSkillConditionTarget(
         ZoneSession session,
         ZoneEntity player,
@@ -89,23 +87,14 @@ public sealed partial class ZoneWorld
     /// (<c>ZoneManager.java:643-655</c>), the same registry every other zone rule reads. That is the whole answer:
     /// it is neither the player's instance id (Mobius has a separate <c>ConditionPlayerInstanceId</c>, and no
     /// Interlude skill uses it) nor a test seam.
+    /// <para>
+    /// The id is known to exist before any cast: <see cref="SkillZoneConditionValidator"/> rejects a skill catalog
+    /// naming a zone row <c>data/zone-types.json</c> does not define, so this method is geometry only and a miss means
+    /// the player simply stands outside.
+    /// </para>
     /// </summary>
-    internal bool PlayerInsideMobiusZone(ZoneEntity player, int zoneId)
-    {
-        if (zoneId <= 0)
-            return false;
-        if (ZoneRules.ContainsId(zoneId, player.X, player.Y, player.Z))
-            return true;
-        // A condition that names an id the datapack does not define is a data fault, not a legitimate "outside":
-        // say which id is missing once per world, then answer false like any other point outside a zone.
-        if (!ZoneRules.HasId(zoneId) && _loggedMissingZoneIds.Add(zoneId))
-        {
-            ZoneLog.Error(
-                $"[skill] insideZoneId={zoneId} is not a loaded zone id — condition can never match " +
-                $"(applied ids come from data/{ZoneTypeRegistry.FileName})");
-        }
-        return false;
-    }
+    internal bool PlayerInsideMobiusZone(ZoneEntity player, int zoneId) =>
+        zoneId > 0 && ZoneRules.ContainsId(zoneId, player.X, player.Y, player.Z);
 
     internal bool InSiegeZoneForTests(ZoneEntity player) =>
         CastleAtEntity(player) > 0 || SiegeAreas.CastleAt(player.X, player.Y, player.Z) > 0;
