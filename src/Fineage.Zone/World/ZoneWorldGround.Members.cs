@@ -400,6 +400,26 @@ public sealed partial class ZoneWorld
         return ground;
     }
 
+    /// <summary>
+    /// The one pickup path for ground items. Mobius <c>Item.pickupMe</c> (Item.java:249):
+    /// <c>creature.broadcastPacket(new GetItem(this, creature.getObjectId()))</c> to the picker and everyone who knows the
+    /// item, then the item despawns. <paramref name="picker"/> is the creature that took it (a player, or a pet for
+    /// <c>PetPickUp</c>), not the party member who ends up owning it.
+    /// </summary>
+    void PickUpGroundItem(ZoneEntity picker, ZoneEntity ground)
+    {
+        if (NetBridge != null)
+        {
+            var audience = CopyNetWatcherIds(ground.ObjectId);
+            if (picker.Session != null && !audience.Contains(picker.ObjectId))
+                audience.Add(picker.ObjectId);
+            if (audience.Count > 0)
+                NetBridge.FanoutGetItem(audience, picker.ObjectId, ground.ObjectId, ground.X, ground.Y, ground.Z);
+        }
+
+        RemoveGroundItem(ground);
+    }
+
     void RemoveGroundItem(ZoneEntity ground)
     {
         int objectId = ground.ObjectId;

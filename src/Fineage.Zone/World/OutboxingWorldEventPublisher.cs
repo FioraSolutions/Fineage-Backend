@@ -105,6 +105,9 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
     void IWorldEventPublisher.FanoutDropItem(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.DropItemMsg drop) =>
         Record(FanoutKind.DropItem, 0, watcherObjectIds, new FanoutArgs(Payload: drop), replaceable: false);
 
+    void IWorldEventPublisher.FanoutGetItem(IReadOnlyList<int> watcherObjectIds, int pickerObjectId, int itemObjectId, int x, int y, int z) =>
+        Record(FanoutKind.GetItem, 0, watcherObjectIds, new FanoutArgs(A: pickerObjectId, B: itemObjectId, C: x, D: y, E: z), replaceable: false);
+
     void IWorldEventPublisher.FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId) =>
         Record(FanoutKind.EntityDespawn, 0, watcherObjectIds, new FanoutArgs(A: objectId), replaceable: false);
 

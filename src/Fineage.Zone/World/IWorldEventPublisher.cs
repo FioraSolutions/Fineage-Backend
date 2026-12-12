@@ -79,6 +79,12 @@ interface IWorldEventPublisher
     /// <summary>Mobius DeleteObject for <paramref name="objectId"/>. Called on the simulation thread.</summary>
     void FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId);
 
+    /// <summary>
+    /// Mobius <c>GetItem</c> (Item.java:249 <c>pickupMe</c>: <c>creature.broadcastPacket(new GetItem(this, creature.getObjectId()))</c>):
+    /// <paramref name="pickerObjectId"/> picked up ground item <paramref name="itemObjectId"/> at x/y/z. Sent before the despawn.
+    /// </summary>
+    void FanoutGetItem(IReadOnlyList<int> watcherObjectIds, int pickerObjectId, int itemObjectId, int x, int y, int z);
+
     /// <summary>Mobius InventoryUpdate to watchers. Called on the simulation thread.</summary>
     void FanoutInventoryUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.InventoryUpdateMsg update);
 
