@@ -40,7 +40,7 @@ public sealed class MissAggroAndBowHitTimingTests
             ])
         });
 
-    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob)> OpenAsync(Random rolls, bool bow)
+    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)> OpenAsync(Random rolls, bool bow)
     {
         var kit = new NetTestKit(Map(), "miss-aggro", combatRandom: rolls);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
@@ -56,27 +56,30 @@ public sealed class MissAggroAndBowHitTimingTests
             bag.Add(WoodenArrow, 5);
         }
         player.TestCombatFuncs = [new SkillStatFunc(CombatStat.PAtkSpd, '=', [PlayerPAtkSpd])];
-        var (bridge, _) = NetBridgeRecorder.Create();
+        var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobObjectId, CancellationToken.None));
-        return (kit, session, player, mob);
+        rec.Calls.Clear();
+        return (kit, session, player, mob, rec);
     }
 
     [Fact]
     public async Task Missed_swing_puts_no_hate_on_a_passive_monster()
     {
-        var (kit, session, player, mob) = await OpenAsync(new Always(999), bow: false);
+        var (kit, session, player, mob, rec) = await OpenAsync(new Always(999), bow: false);
         long swingAt = kit.Now.ToUnixTimeMilliseconds();
-        PendingMeleeHit? applied = null;
-        kit.World.MeleeHitAppliedForTest = (hit, _) => applied = hit;
 
         Assert.Null(await kit.World.TryAttackAsync(session, MobObjectId, CancellationToken.None));
         player.Intent.AutoAttackTargetId = 0;
         int hitMs = (int)(ZoneCombat.AttackTimeMs(kit.World.PlayerStats(player).PAtkSpdPrecise) / 2);
         kit.World.RunCombatTimersUntilForTest(swingAt + hitMs + 1);
 
-        Assert.NotNull(applied);
-        Assert.True((applied!.Flags & ZoneCombat.HitFlagMiss) != 0, "the forced roll must be a miss");
+        // The swing resolved as a miss the client can see: "You have missed." to the attacker, no damage
+        // line, no StatusUpdate for the mob (Mobius sends none on a miss), HP untouched.
+        var lines = SystemLinesTo(rec, player.ObjectId);
+        Assert.Contains(lines, l => l.Key == "combat.missed");
+        Assert.DoesNotContain(lines, l => l.Key == "combat.hit_target");
+        Assert.Empty(StatusUpdatesFor(rec, mob.ObjectId));
         Assert.Empty(mob.HateList);
         Assert.Equal(0, mob.AggroTargetId);
         Assert.Equal(50_000, mob.CurHp);
@@ -85,7 +88,7 @@ public sealed class MissAggroAndBowHitTimingTests
     [Fact]
     public async Task Landed_swing_still_puts_hate_on_the_monster()
     {
-        var (kit, session, player, mob) = await OpenAsync(new Always(0), bow: false);
+        var (kit, session, player, mob, _) = await OpenAsync(new Always(0), bow: false);
         long swingAt = kit.Now.ToUnixTimeMilliseconds();
 
         Assert.Null(await kit.World.TryAttackAsync(session, MobObjectId, CancellationToken.None));
@@ -101,7 +104,7 @@ public sealed class MissAggroAndBowHitTimingTests
     [Fact]
     public async Task Missed_bow_shot_puts_no_hate_but_still_spends_the_arrow()
     {
-        var (kit, session, player, mob) = await OpenAsync(new Always(999), bow: true);
+        var (kit, session, player, mob, rec) = await OpenAsync(new Always(999), bow: true);
         long swingAt = kit.Now.ToUnixTimeMilliseconds();
 
         Assert.Null(await kit.World.TryAttackAsync(session, MobObjectId, CancellationToken.None));
@@ -111,6 +114,8 @@ public sealed class MissAggroAndBowHitTimingTests
         int timeAtk = ZoneCombat.AttackTimeMs(kit.World.PlayerStats(player).PAtkSpdPrecise);
         kit.World.RunCombatTimersUntilForTest(swingAt + timeAtk + 1);
 
+        Assert.Contains(SystemLinesTo(rec, player.ObjectId), l => l.Key == "combat.missed");
+        Assert.Empty(StatusUpdatesFor(rec, mob.ObjectId));
         Assert.Empty(mob.HateList);
         Assert.Equal(0, mob.AggroTargetId);
         Assert.Equal(4, player.Inventory.GetEquipped(PaperdollSlot.LHand)!.Count);
@@ -119,7 +124,7 @@ public sealed class MissAggroAndBowHitTimingTests
     [Fact]
     public async Task Bow_hit_lands_at_the_full_timeAtk_not_half_the_swing_interval()
     {
-        var (kit, session, player, mob) = await OpenAsync(new Always(0), bow: true);
+        var (kit, session, player, mob, rec) = await OpenAsync(new Always(0), bow: true);
         long swingAt = kit.Now.ToUnixTimeMilliseconds();
         var stats = kit.World.PlayerStats(player);
         Assert.Equal(WeaponType.Bow, stats.Weapon);
@@ -127,20 +132,33 @@ public sealed class MissAggroAndBowHitTimingTests
         int interval = ZoneCombat.AttackIntervalMs(stats.PAtkSpdPrecise, WeaponType.Bow);
         Assert.True(interval > timeAtk, "a bow adds its reuse on top of timeAtk");
 
-        long? appliedAt = null;
-        kit.World.MeleeHitAppliedForTest = (hit, at) => appliedAt = at;
         Assert.Null(await kit.World.TryAttackAsync(session, MobObjectId, CancellationToken.None));
         player.Intent.AutoAttackTargetId = 0;
 
         kit.World.RunCombatTimersUntilForTest(swingAt + timeAtk - 1);
-        Assert.Null(appliedAt);
+        Assert.Empty(StatusUpdatesFor(rec, mob.ObjectId));
         Assert.Equal(50_000, mob.CurHp);
         kit.World.RunCombatTimersUntilForTest(swingAt + timeAtk);
-        Assert.Equal(swingAt + timeAtk, appliedAt);
+        var status = Assert.Single(StatusUpdatesFor(rec, mob.ObjectId));
+        Assert.Contains(InterludeStatus.CurHp, status.AttributeIds);
         Assert.True(mob.CurHp < 50_000);
         // The next swing is still gated by timeAtk + reuse.
         Assert.Equal(swingAt + interval, player.Attack.SwingEndUnixMs);
     }
+
+    /// <summary>System lines the bridge sent to one recipient, in order.</summary>
+    static List<SystemMessageMsg> SystemLinesTo(NetBridgeRecorder rec, int recipientObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
+            .Where(args => args[0] is IReadOnlyList<int> ids && ids.Contains(recipientObjectId))
+            .Select(args => Assert.IsType<SystemMessageMsg>(args[1]))
+            .ToList();
+
+    /// <summary>StatusUpdates for one subject (HP changes the client was told about), in order.</summary>
+    static List<StatusUpdateMsg> StatusUpdatesFor(NetBridgeRecorder rec, int subjectObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate))
+            .Select(args => Assert.IsType<StatusUpdateMsg>(args[1]))
+            .Where(status => status.ObjectId == subjectObjectId)
+            .ToList();
 
     [Theory]
     [InlineData(WeaponType.Bow, 1000, 1000)]

@@ -1,3 +1,4 @@
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Net;
 using Fineage.Zone.Spawns;
@@ -34,7 +35,7 @@ public sealed class NpcShotChargeParityTests
             ])
         });
 
-    static async Task<(NetTestKit Kit, ZoneEntity Player, ZoneEntity Mob)> OpenAsync(Random rolls)
+    static async Task<(NetTestKit Kit, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)> OpenAsync(Random rolls)
     {
         var kit = new NetTestKit(Map(), "npc-shots", combatRandom: rolls);
         var (_, player) = await kit.EnterAsync(classId: 0, race: 0);
@@ -44,31 +45,46 @@ public sealed class NpcShotChargeParityTests
         Assert.True(mob.PAtk > 0, "the swing must go through the rolled melee path");
         mob.NpcSoulShotLeft = 5;
         mob.NpcSoulShotChance = 100;
-        var (bridge, _) = NetBridgeRecorder.Create();
+        var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
-        return (kit, player, mob);
+        rec.Calls.Clear();
+        return (kit, player, mob, rec);
     }
 
-    static PendingMeleeHit Swing(NetTestKit kit, ZoneEntity mob, ZoneEntity player)
+    static void Swing(NetTestKit kit, ZoneEntity mob, ZoneEntity player, long now)
     {
-        long now = kit.Now.ToUnixTimeMilliseconds();
-        PendingMeleeHit? applied = null;
-        kit.World.MeleeHitAppliedForTest = (hit, _) => applied = hit;
         kit.World.NpcMeleeSwingForTest(mob, player, now);
         kit.World.RunCombatTimersUntilForTest(now + ZoneCombat.AttackTimeMs(253) / 2 + 1);
-        Assert.NotNull(applied);
-        return applied!;
     }
+
+    /// <summary>System lines the bridge sent to one recipient, in order.</summary>
+    static List<SystemMessageMsg> SystemLinesTo(NetBridgeRecorder rec, int recipientObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
+            .Where(args => args[0] is IReadOnlyList<int> ids && ids.Contains(recipientObjectId))
+            .Select(args => Assert.IsType<SystemMessageMsg>(args[1]))
+            .ToList();
+
+    /// <summary>StatusUpdates for one subject (HP changes the client was told about), in order.</summary>
+    static List<StatusUpdateMsg> StatusUpdatesFor(NetBridgeRecorder rec, int subjectObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate))
+            .Select(args => Assert.IsType<StatusUpdateMsg>(args[1]))
+            .Where(status => status.ObjectId == subjectObjectId)
+            .ToList();
 
     [Fact]
     public async Task Missed_swing_keeps_the_charge_and_the_hit_timer_recharges()
     {
-        var (kit, player, mob) = await OpenAsync(new Always(999));
+        var (kit, player, mob, rec) = await OpenAsync(new Always(999));
         mob.NpcSoulshotCharged = true;
+        long now = kit.Now.ToUnixTimeMilliseconds();
 
-        var hit = Swing(kit, mob, player);
+        Swing(kit, mob, player, now);
 
-        Assert.False(ZoneCombat.HitLanded(hit.Flags), "the forced roll must be a miss");
+        // The swing resolved as a miss the victim can see: "avoided" line to the player, no StatusUpdate
+        // (a miss changes no HP), so nothing was applied — the charge survives as Mobius keeps it.
+        Assert.Contains(SystemLinesTo(rec, player.ObjectId), l => l.Key == "combat.avoided");
+        Assert.Empty(StatusUpdatesFor(rec, player.ObjectId));
+        Assert.Equal(50_000, player.CurHp);
         Assert.True(mob.NpcSoulshotCharged, "a miss keeps the shot (doAttack discharges only if hitted)");
         // onHitTimer → rechargeShots(true, false): Rnd.get(100)=99 > 100 is false, so one more shot is spent (no charged check).
         Assert.Equal(4, mob.NpcSoulShotLeft);
@@ -77,7 +93,7 @@ public sealed class NpcShotChargeParityTests
     [Fact]
     public async Task Landed_swing_discharges_and_the_hit_timer_charges_the_next_swing()
     {
-        var (kit, player, mob) = await OpenAsync(new Always(0));
+        var (kit, player, mob, rec) = await OpenAsync(new Always(0));
         mob.NpcSoulshotCharged = true;
         long now = kit.Now.ToUnixTimeMilliseconds();
         kit.World.NpcMeleeSwingForTest(mob, player, now);
@@ -86,6 +102,9 @@ public sealed class NpcShotChargeParityTests
         Assert.Equal(5, mob.NpcSoulShotLeft);
 
         kit.World.RunCombatTimersUntilForTest(now + ZoneCombat.AttackTimeMs(253) / 2 + 1);
+        var status = Assert.Single(StatusUpdatesFor(rec, player.ObjectId));
+        Assert.Contains(InterludeStatus.CurHp, status.AttributeIds);
+        Assert.True(player.CurHp < 50_000);
         Assert.True(mob.NpcSoulshotCharged);
         Assert.Equal(4, mob.NpcSoulShotLeft);
     }
@@ -93,7 +112,7 @@ public sealed class NpcShotChargeParityTests
     [Fact]
     public async Task Uncharged_npc_swings_without_a_shot()
     {
-        var (kit, player, mob) = await OpenAsync(new Always(0));
+        var (kit, player, mob, _) = await OpenAsync(new Always(0));
         long now = kit.Now.ToUnixTimeMilliseconds();
         kit.World.NpcMeleeSwingForTest(mob, player, now);
 
@@ -106,7 +125,7 @@ public sealed class NpcShotChargeParityTests
     [InlineData(31, false)]
     public async Task Recharge_roll_uses_strictly_greater_than_chance(int roll, bool charged)
     {
-        var (kit, _, mob) = await OpenAsync(new Always(roll));
+        var (kit, _, mob, _) = await OpenAsync(new Always(roll));
         mob.NpcSoulShotChance = 30;
 
         kit.World.NpcRechargeShotsForTest(mob, physical: true, magic: false);
@@ -118,7 +137,7 @@ public sealed class NpcShotChargeParityTests
     [Fact]
     public async Task Empty_soulshot_stock_returns_before_the_spiritshot_roll()
     {
-        var (kit, _, mob) = await OpenAsync(new Always(0));
+        var (kit, _, mob, _) = await OpenAsync(new Always(0));
         mob.NpcSoulShotLeft = 0;
         mob.NpcSpiritShotLeft = 3;
         mob.NpcSpiritShotChance = 100;

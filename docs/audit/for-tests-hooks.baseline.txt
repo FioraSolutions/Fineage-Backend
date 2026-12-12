@@ -52,7 +52,6 @@ src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:AbnormalSnapshotForTest
 src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:ApplyAbnormalFromSkillForTest
 src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:TickDotDamageForTest
 src/Fineage.Zone/World/ZoneWorldAlly.cs:CreateAllyForTest
-src/Fineage.Zone/World/ZoneWorldAttack.cs:MeleeHitAppliedForTest
 src/Fineage.Zone/World/ZoneWorldAttack.cs:RunCombatTimersUntilForTest
 src/Fineage.Zone/World/ZoneWorldBoats.cs:BoatsForTests
 src/Fineage.Zone/World/ZoneWorldBoats.cs:BroadcastBoatMoveForTests
