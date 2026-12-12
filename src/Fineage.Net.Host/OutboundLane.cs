@@ -27,7 +27,7 @@ static class OutboundLanePolicy
     {
         NetOpcode.MoveState or NetOpcode.ChangeMoveType or NetOpcode.PositionCorrection
             or NetOpcode.StatusUpdate or NetOpcode.AbnormalStatusUpdate => OutboundLane.Movement,
-        NetOpcode.EntitySpawn or NetOpcode.EntityDespawn or NetOpcode.RelationChanged
+        NetOpcode.EntitySpawn or NetOpcode.EntityDespawn or NetOpcode.GetItem or NetOpcode.RelationChanged
             or NetOpcode.ChangeWaitType => OutboundLane.Snapshot,
         NetOpcode.AttackState or NetOpcode.MagicSkillUse or NetOpcode.MagicSkillLaunched
             or NetOpcode.MagicSkillCanceled or NetOpcode.AutoAttackStart or NetOpcode.AutoAttackStop

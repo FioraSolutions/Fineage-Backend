@@ -25,6 +25,11 @@ namespace Fineage.Net.Contract
         public const ushort ZoneAuth = 0x0301;
         public const ushort ZoneAuthResult = 0x0302;
         public const ushort EnterWorld = 0x0303;
+        /// <summary>
+        /// Zone → client: Mobius <c>GetItem</c> (Item.java:249 <c>pickupMe</c>): a creature picked a ground item up.
+        /// Sent to the picker and every watcher of the ground item, immediately before its <see cref="EntityDespawn"/>.
+        /// </summary>
+        public const ushort GetItem = 0x0300;
         public const ushort EntitySpawn = 0x0304;
         public const ushort PlayerStats = 0x0305;
         public const ushort MoveInput = 0x0306;
