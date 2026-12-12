@@ -198,6 +198,18 @@ public sealed class NewbieTutorialChainTests
         Assert.Null(error);
     }
 
+    /// <summary>
+    /// The page anchor carries the event, not the <c>link</c> verb: a raw Mobius <c>action="link TE02"</c> would
+    /// reach <c>TutorialScript.Event</c> as the string <c>link TE02</c> and select no branch, so the tutorial would
+    /// stall on its first page. The generator folds the verb (issue #1211); this pins what the fold protects.
+    /// </summary>
+    [Theory]
+    [InlineData("link TE02")]
+    [InlineData("link TE023")]
+    [InlineData("link close")]
+    public void A_page_that_kept_its_link_verb_selects_no_tutorial_event(string raw) =>
+        Assert.Null(TutorialScript.Event(raw, out _));
+
     [Fact]
     public void Unparsable_tutorial_number_names_the_event()
     {

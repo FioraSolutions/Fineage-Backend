@@ -22,7 +22,6 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 import questio
 
-QROOT = questio.mobius_quest_root()
 Q255, Q999, Q256 = 255, 999, 256
 SCRIPT_255, SCRIPT_999 = "Q00255_Tutorial", "Q00999_T0Tutorial"
 TUTORIAL_SOUND = "ItemSound.quest_tutorial"
@@ -245,39 +244,14 @@ def h999(name: str) -> str:
     The conversion itself reuses the loader's own patterns (``questio.SCRIPT_EVENT_LINK`` /
     ``questio.SCRIPT_QUEST_LINK``) verbatim, so this generator cannot drift from what the loader means.
     """
-    path = _script_page_path(name)
-    text = _canonical_script_links(path, path.read_text(encoding="utf-8").strip())
+    path = questio.tracked_page(SCRIPT_999, name)
+    text = questio.canonical_script_links(path, path.read_text(encoding="utf-8").strip(), SCRIPT_999)
     text = re.sub(questio.SCRIPT_EVENT_LINK.format(script=re.escape(SCRIPT_999)),
                   lambda m: f"quest_event:{Q999}:{m.group(1)}", text)
     text = questio.SCRIPT_QUEST_LINK.sub('action="bypass -h npc_%objectId%_Quest"', text)
     stray = re.findall(r'action="bypass(?! -h npc_%objectId%_Quest")[^"]*"', text)
     if stray:
         raise SystemExit(f"{path}: unported Script links {stray}")
-    return text
-
-
-def _script_page_path(name: str) -> pathlib.Path:
-    """The one Q00999 dialog file for ``name``; a name the pinned tree does not have is an error."""
-    for root in questio.MOBIUS_QUEST_ROOT_CANDIDATES:
-        for path in questio._mobius_html_candidates(root / SCRIPT_999, name):
-            if path.is_file():
-                return path
-    raise SystemExit(f"{SCRIPT_999}: missing html {name}")
-
-
-def _canonical_script_links(path: pathlib.Path, text: str) -> str:
-    """Fold the pinned checkout's ``-h Quest <script> <event>`` spelling into the canonical ``-h Script ...``.
-
-    Only the self-event link is allowed to differ: it carries this exact script name and a numeric event, which is
-    what ``mobius_script_html`` requires in the canonical form. Every other ``bypass`` shape is a spelling this pack
-    has never seen, so it throws with the file and the leftover links instead of guessing.
-    """
-    self_event = rf'action="bypass -h Quest {re.escape(SCRIPT_999)} ([A-Za-z0-9_\-]+)"'
-    text = re.sub(self_event, rf'action="bypass -h Script {SCRIPT_999} \1"', text)
-    stray = [link for link in re.findall(r'action="bypass[^"]*"', text)
-             if "npc_%objectId%_Quest" not in link and f"Script {SCRIPT_999}" not in link]
-    if stray:
-        raise SystemExit(f"{path}: unknown Script bypass spelling {stray}")
     return text
 
 
@@ -419,20 +393,39 @@ for npc in GUIDES:
                       "html": "", "ops": [CREATE, voice("tutorial_voice_026"), give(SS, 200)] + tail256})
 
 # ---- write -----------------------------------------------------------------------------------------------------
-# Tutorial pages ship byte for byte from the vendored Mobius snapshot (the tree this pack was committed from, equal
-# to upstream Mobius). The local ``ref/`` checkout is a second, diverging copy of the same pages and is deliberately
-# not a source here; unifying the two is tracked separately.
-PAGE_SOURCE_ROOTS = (questio.VENDORED_MOBIUS_QUEST_DIALOGS,)
+# The tutorial pages ship as the tracked Mobius snapshot, with links folded to the event the window sends
+# (``link TE023`` -> ``TE023``). The tracked snapshot is the only page source: a local ``ref/`` checkout is a second
+# copy of the same files and it differs (issue #1211). Nothing here reads ``ref/``.
+def tutorial_page(name: str) -> str:
+    """One Q255 page in the form the tutorial window sends: ``link <EVENT>`` folded to ``<EVENT>``.
 
-
-def copy_page(src: pathlib.Path, dst: pathlib.Path) -> None:
-    """Copy a Mobius tutorial page from the vendored snapshot, byte for byte (line endings included).
-
-    The vendored snapshot is the tree this pack was committed from and it matches upstream Mobius (all 106 Q255
-    pages). The local ``ref/`` checkout is a second, diverging copy of the same pages, so it must not decide the
-    bytes of the pack: a page is taken from the snapshot, and a missing page throws instead of falling back.
+    The bytes are decoded without newline translation, so a page that ships keeps the exact line endings of the
+    tracked snapshot and the fold is the only difference between the two.
     """
-    dst.write_bytes(src.read_bytes())
+    path = questio.tracked_page(SCRIPT_255, name)
+    return questio.canonical_tutorial_links(path, path.read_bytes().decode("utf-8"))
+
+
+def write_tutorial_page(dst: pathlib.Path) -> None:
+    """Write the page ``dst.name`` from the tracked snapshot; only the link fold differs from its bytes."""
+    dst.write_bytes(tutorial_page(dst.name).encode("utf-8"))
+
+
+def check_page_set(folder: pathlib.Path) -> None:
+    """Every rendered page must exist, and the folder must hold nothing the script never shows.
+
+    A page the script shows but the folder lacks, or a page the folder keeps that no branch shows, is a stale or
+    invented file: both throw with the file name and the expected path instead of shipping quietly.
+    """
+    missing = sorted(tutorial_pages - {p.name for p in folder.glob("*.htm")})
+    extra = sorted({p.name for p in folder.glob("*.htm")} - tutorial_pages)
+    if missing:
+        raise SystemExit(f"{SCRIPT_255}: generator did not write {missing} to {folder.relative_to(ROOT)}")
+    if extra:
+        raise SystemExit(
+            f"{SCRIPT_255}: {folder.relative_to(ROOT)} holds pages no Q00255_Tutorial branch shows: {extra}. "
+            f"Delete them, or add the branch that shows them."
+        )
 
 
 quests = [
@@ -443,14 +436,57 @@ quests = [
     {"id": Q256, "name": "Newbie Helper", "hidden": True, "repeatable": False, "abortable": False, "questItems": [],
      "dialogs": q256_rows},
 ]
-for quest in quests:
-    folder = questio.upsert_quest(quest)
-    if quest["id"] == Q255:
-        for name in sorted(tutorial_pages):
-            src = next((root / SCRIPT_255 / name for root in PAGE_SOURCE_ROOTS
-                        if (root / SCRIPT_255 / name).is_file()), None)
-            if src is None:
-                raise SystemExit(f"{SCRIPT_255}: missing tutorial page {name}")
-            copy_page(src, folder / name)
-    print(f"quest {quest['id']}: {len(quest['dialogs'])} dialogs -> {folder.relative_to(ROOT)}")
-print(f"tutorial pages: {len(tutorial_pages)}")
+
+
+def write_pack() -> None:
+    for quest in quests:
+        folder = questio.upsert_quest(quest)
+        if quest["id"] == Q255:
+            for name in sorted(tutorial_pages):
+                write_tutorial_page(folder / name)
+            check_page_set(folder)
+        print(f"quest {quest['id']}: {len(quest['dialogs'])} dialogs -> {folder.relative_to(ROOT)}")
+    print(f"tutorial pages: {len(tutorial_pages)}")
+
+
+def check_pack() -> None:
+    """Fail when data/quests no longer reproduces from the tracked snapshot (the CI guard).
+
+    The pages are rendered into memory and compared byte for byte with what ships: a page regenerated from the
+    tracked snapshot must equal the committed file, or the pack was edited by hand or generated from another copy.
+    The same holds for the folder's page set, so a stray or missing page fails here instead of at play time.
+    """
+    folder = questio.find_quest_dir(Q255)
+    if folder is None:
+        raise SystemExit(f"{SCRIPT_255}: {questio.QUESTS_DIR.relative_to(ROOT)} has no 00255 quest folder")
+    problems: list[str] = []
+    for name in sorted(tutorial_pages):
+        path = folder / name
+        if not path.is_file():
+            problems.append(f"{path.relative_to(ROOT)}: missing (regenerate: python3 scripts/gen_t0_tutorial.py)")
+            continue
+        expected = tutorial_page(name).encode("utf-8")
+        if path.read_bytes() != expected:
+            problems.append(
+                f"{path.relative_to(ROOT)}: differs from {questio.tracked_page(SCRIPT_255, name).relative_to(ROOT)} "
+                f"(regenerate: python3 scripts/gen_t0_tutorial.py)"
+            )
+    extra = sorted({p.name for p in folder.glob("*.htm")} - tutorial_pages)
+    for name in extra:
+        problems.append(f"{(folder / name).relative_to(ROOT)}: no Q00255_Tutorial branch shows this page")
+    if problems:
+        head = "\n".join(problems[:10])
+        more = "" if len(problems) <= 10 else f"\n… and {len(problems) - 10} more"
+        raise SystemExit(
+            f"{head}{more}\n{len(problems)} Q255 page(s) do not reproduce from the tracked snapshot "
+            f"{questio.VENDORED_MOBIUS_QUEST_DIALOGS.relative_to(ROOT)}; regenerate with "
+            f"python3 scripts/gen_t0_tutorial.py"
+        )
+    print(f"tutorial pages: {len(tutorial_pages)} reproduce from {questio.VENDORED_MOBIUS_QUEST_DIALOGS.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv[1:]:
+        check_pack()
+    else:
+        write_pack()

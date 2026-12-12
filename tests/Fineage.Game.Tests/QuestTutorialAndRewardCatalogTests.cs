@@ -19,12 +19,15 @@ public sealed class QuestTutorialAndRewardCatalogTests
             Assert.DoesNotContain(quest.Dialogs, d => d.Hook == QuestHook.Talk);
         }
 
-        // Q255 pages are the original Mobius files, served from the quest folder.
+        // Q255 pages are the original Mobius files, served from the quest folder. The page's `link TE02` anchor
+        // ships as `TE02`: the retail client strips the `link` verb before RequestTutorialLinkHtml, and Fineage
+        // forwards the action verbatim, so the generator folds the verb (scripts/gen_t0_tutorial.py).
         var q255 = data.Quests.Find(TutorialScript.QuestId)!;
         var welcome = q255.Dialogs
             .Where(d => d.Event == "QT" && d.Classes is [0])
             .SelectMany(d => d.Ops).OfType<TutorialUiOp>().Single(o => o.Kind == TutorialUiWireKind.ShowHtml);
-        Assert.Contains("link TE02", welcome.Html, StringComparison.Ordinal);
+        Assert.Contains("action=\"TE02\"", welcome.Html, StringComparison.Ordinal);
+        Assert.DoesNotContain("action=\"link ", welcome.Html, StringComparison.Ordinal);
         Assert.EndsWith("tutorial_human_fighter001.htm", welcome.HtmlKey, StringComparison.Ordinal);
 
         var q998 = data.Quests.Quests.FirstOrDefault(q => q.Id == 998);
