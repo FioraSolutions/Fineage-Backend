@@ -10,7 +10,6 @@ public sealed partial class ZoneWorld
     readonly FishingChampionshipActor _fishingChampionship;
     internal FishingChampionshipBoard FishingChampionship => _fishingChampionship.Board;
     public void UseFishingChampionship(FishingChampionshipBoard board) { using (_affinity.Step()) _fishingChampionship.Use(board); }
-    internal void TickFishingChampionshipForTests() => AtHookTick(tick => _fishingChampionship.Step(tick));
     void RecordFishingChampionshipCatch(ZoneEntity player, int lureId) { if (player.Session == null) return; FishingChampionship.RecordCatch(player.Name, lureId, _fishingRandom); }
     string? ShowFishingChampionship(ZoneSession session, ZoneEntity player, ZoneEntity npc, bool claim)
     {

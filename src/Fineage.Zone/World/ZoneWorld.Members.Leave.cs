@@ -191,11 +191,7 @@ public sealed partial class ZoneWorld
 
     internal void ResumeCharacterSnapshotsForTests() => _snapshots.ResumeForTests();
 
-    internal void DrainCharacterSnapshotsForTests() => _snapshots.Drain(TimeSpan.FromSeconds(5));
-
     internal void StopCharacterSnapshotsForTests() => _snapshots.Stop();
-
-    internal int CharacterSnapshotWriterThreadForTests => _snapshots.LastWriterThreadId;
 
     internal void StartEconomyPersistForTests() => _economyPersist?.Start();
 

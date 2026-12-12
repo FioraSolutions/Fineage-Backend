@@ -330,12 +330,6 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void RefreshMovingKnownlistForTests(ZoneEntity entity, MoveToMsg ack)
-    {
-        using (_affinity.Step())
-            RefreshMovingKnownlist(entity, ack);
-    }
-
     internal void RefreshMovingKnownlistMidRunForTests(ZoneEntity entity)
     {
         using (_affinity.Step())

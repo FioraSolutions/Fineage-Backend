@@ -328,19 +328,6 @@ public sealed partial class ZoneWorld
         ZoneLog.Info($"[clan] leader delegation applied clan={clan.Id} {previous}->{next}");
     }
 
-    /// <summary>Test hook: run the start-of-server delegation step without reloading the world.</summary>
-    internal bool ApplyLeaderDelegationForTest(int clanId)
-    {
-        using (_affinity.Step())
-        {
-            if (!_clan.TryGet(clanId, out var clan) || clan.D.NewLeaderId == 0)
-                return false;
-            ApplyLeaderDelegation(clan);
-            BroadcastClan(clan, charInfo: true);
-            return true;
-        }
-    }
-
     bool ValidUnitName(ZoneSession session, string name)
     {
         if (!ClanRules.IsAlphaNumeric(name) || name.Length < ClanProtocol.MinNameLength)
