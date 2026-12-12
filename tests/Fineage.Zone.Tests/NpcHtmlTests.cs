@@ -24,11 +24,25 @@ public sealed class NpcHtmlTests
     public void Substitution_replaces_the_window_tokens()
     {
         var html = NpcHtmlText.Apply(
-            "<html>%objectId% %npcId% %npcname% %playername% %player_name% %festivalMins% %kept%</html>",
-            new NpcHtmlText.Tokens(61000, 30001, "Lector", "Talker"));
+            "<html>%objectId% %npcId% %npcname% %npc_name% %playername% %player_name% %festivalMins% %kept%</html>",
+            new NpcHtmlText.Tokens(61000, 30001, "Lector", "Talker", "3 minutes", "merchant/home.htm"));
 
-        Assert.Equal("<html>61000 30001 Lector Talker Talker 0 %kept%</html>", html);
+        Assert.Equal("<html>61000 30001 Lector Lector Talker Talker 3 minutes %kept%</html>", html);
         Assert.Equal("", NpcHtmlText.Apply(null, new NpcHtmlText.Tokens(1, 2, "A", "B")));
+    }
+
+    [Fact]
+    public void A_sender_token_with_no_value_stays_and_is_reported()
+    {
+        // No seven signs line behind %festivalMins%: Mobius computes it in the sender, so an unset one is a bug to name,
+        // not a "0" to invent (FestivalGuide pages show the real countdown).
+        var tokens = new NpcHtmlText.Tokens(61000, 30001, "Lector", "Talker", Source: "seven_signs/festival/dawn_guide.htm");
+        string html = NpcHtmlText.Apply("<html>%festivalMins%</html>", tokens);
+
+        Assert.Equal("<html>%festivalMins%</html>", html);
+        string problem = Assert.Single(NpcHtmlText.Validate(html, tokens));
+        Assert.Contains("seven_signs/festival/dawn_guide.htm", problem, StringComparison.Ordinal);
+        Assert.Contains("30001", problem, StringComparison.Ordinal);
     }
 
     [Fact]

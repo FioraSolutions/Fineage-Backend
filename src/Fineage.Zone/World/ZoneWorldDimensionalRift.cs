@@ -365,11 +365,12 @@ public sealed partial class ZoneWorld
         _ = instance;
     }
 
-    void SendRiftHtml(ZoneSession session, ZoneEntity player, ZoneEntity npc, string path)
-    {
-        string html = LoadRiftHtml(session, path).Replace("%npc_name%", npc.Name, StringComparison.Ordinal);
-        SendHtml(session, player, npc, html);
-    }
+    /// <summary>
+    /// Mobius <c>DimensionalRiftManager.showHtmlFile</c> (DimensionalRiftManager.java:430): load the file, hand it to the
+    /// NPC chat-window sender, which fills <c>%npc_name%</c>. The page file is passed on so the sender can name it.
+    /// </summary>
+    void SendRiftHtml(ZoneSession session, ZoneEntity player, ZoneEntity npc, string path) =>
+        SendHtml(session, player, npc, LoadRiftHtml(session, path), path);
 
     string LoadRiftHtml(ZoneSession session, string path) =>
         TryPage(session.Language, path, out var html) ? html : "<html><body>%npcname%</body></html>";

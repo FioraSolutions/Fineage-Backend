@@ -31,9 +31,12 @@ public sealed partial class ZoneWorld
                 }, _ => rank);
             }
         }
-        var page = _pages.ReadLink(session.Language, npc.NpcType, "Link fisherman/fishing_championship.htm");
+        const string file = "fisherman/fishing_championship.htm";
+        var page = _pages.ReadLink(session.Language, npc.NpcType, "Link " + file);
         if (page.RejectedPath) return "bad_request";
-        SendHtml(session, player, npc, RenderFishingChampionshipPage(page.Html, npc));
+        // The table rows are the builder's own tokens; %npcname% and %objectId% come from the NPC sender, which is
+        // handed the file so it can name it when a token has no value.
+        SendHtml(session, player, npc, RenderFishingChampionshipPage(page.Html, npc), file);
         return null;
     }
     internal string? FishingChampionshipForTest(ZoneSession session, bool claim = false, int npcId = 31562)

@@ -2,6 +2,7 @@ using System.Globalization;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Protocol;
+using Fineage.Zone.NpcHtml;
 using Fineage.Zone.Olympiad;
 
 namespace Fineage.Zone.World;
@@ -24,19 +25,23 @@ public sealed partial class ZoneWorld
     static bool HasHeroWeapon(PlayerInventory? inventory) =>
         inventory?.Items.Any(i => i.ItemId is >= OlympiadProtocol.FirstHeroWeapon and <= OlympiadProtocol.LastHeroWeapon) == true;
 
-    string? OlympiadPage(ZoneEntity player, string file) =>
-        TryPage(player.Session?.Language, "olympiad/" + file, out var html) ? html : null;
+    string? OlympiadPage(ZoneEntity player, string file, out string source)
+    {
+        source = "olympiad/" + file;
+        return TryPage(player.Session?.Language, source, out var html) ? html : null;
+    }
 
     /// <summary>First talk: a noble gets the manager menu / monument menu; everyone else the default page.</summary>
-    bool OlympiadFirstPage(ZoneEntity player, ZoneEntity npc, out string? html)
+    bool OlympiadFirstPage(ZoneEntity player, ZoneEntity npc, out string? html, out string? source)
     {
         html = null;
+        source = null;
         if (!player.Noble)
             return false;
         if (npc.NpcId == OlympiadManagerId)
-            html = OlympiadPage(player, "noble_main.htm");
+            html = OlympiadPage(player, "noble_main.htm", out source);
         else if (HeroMonumentIds.Contains(npc.NpcId))
-            html = OlympiadPage(player, "hero_main.htm");
+            html = OlympiadPage(player, "hero_main.htm", out source);
         return html != null;
     }
 
@@ -48,7 +53,8 @@ public sealed partial class ZoneWorld
             if (tail.Length == 0 || !char.IsDigit(tail[0]) || tail.Any(c => !char.IsLetterOrDigit(c)))
                 return "bad_request";
             string file = tail == "0" ? "noble_main.htm" : $"noble_desc{tail}.htm";
-            SendHtml(session, player, npc, OlympiadPage(player, file) ?? NpcHtmlTextFallback(file));
+            string? page = OlympiadPage(player, file, out string source);
+            SendHtml(session, player, npc, page ?? NpcHtmlTextFallback(file), source);
             return null;
         }
 
@@ -66,10 +72,10 @@ public sealed partial class ZoneWorld
             case 1:
                 {
                     var matches = _olympiad.Board.MatchesByStadium();
-                    string html = OlympiadPage(player, "olympiad_observe1.htm") ?? "";
+                    string html = OlympiadPage(player, "olympiad_observe1.htm", out string source) ?? "";
                     for (int i = 0; i < _olympiad.Board.Stadiums.Count; i++)
                         html = html.Replace($"%title{i + 1}%", matches.TryGetValue(i, out var m) ? m.Title : "Initial State", StringComparison.Ordinal);
-                    SendHtml(session, player, npc, html);
+                    SendHtml(session, player, npc, html, source);
                     return null;
                 }
             case 2:
@@ -77,14 +83,14 @@ public sealed partial class ZoneWorld
                     if (!PlayerClasses.TryGet(arg, out var cls) || cls == null || cls.ClassLevel != 3)
                         return "bad_request";
                     var names = _olympiad.Board.ClassLeaders(arg);
-                    string html = OlympiadPage(player, "olympiad_ranking.htm") ?? "";
+                    string html = OlympiadPage(player, "olympiad_ranking.htm", out string source) ?? "";
                     for (int i = 1; i <= 10; i++)
                     {
                         bool has = i <= names.Count;
                         html = html.Replace($"%place{i}%", has ? i.ToString(CultureInfo.InvariantCulture) : "", StringComparison.Ordinal)
                             .Replace($"%rank{i}%", has ? names[i - 1] : "", StringComparison.Ordinal);
                     }
-                    SendHtml(session, player, npc, html);
+                    SendHtml(session, player, npc, html, source);
                     return null;
                 }
             case 3:
@@ -102,7 +108,9 @@ public sealed partial class ZoneWorld
                                 line += $" — {h.Message}";
                             return line + "<br>";
                         }));
-                    SendHtml(session, player, npc, $"<html><body>{npc.Name}:<br>{body}</body></html>");
+                    // Mobius ExHeroList names the speaker with the localised NPC name, the same value the sender uses
+                    // for %npcname%; the page is built inline, so it has no file to report against.
+                    SendHtml(session, player, npc, "<html><body>" + NpcHtmlText.NpcNameToken + ":<br>" + body + "</body></html>");
                     return null;
                 }
             default:
@@ -116,12 +124,12 @@ public sealed partial class ZoneWorld
     {
         if (player.SubClassActive)
         {
-            SendHtml(session, player, npc, OlympiadPage(player, "noble_desc5.htm") ?? NpcHtmlTextFallback("noble_desc5.htm"));
+            SendHtml(session, player, npc, OlympiadPage(player, "noble_desc5.htm", out string desc5) ?? NpcHtmlTextFallback("noble_desc5.htm"), desc5);
             return null;
         }
         if (!player.Noble || !PlayerClasses.TryGet(player.ClassId, out var cls) || cls == null || cls.ClassLevel < 3)
         {
-            SendHtml(session, player, npc, OlympiadPage(player, "noble_desc6.htm") ?? NpcHtmlTextFallback("noble_desc6.htm"));
+            SendHtml(session, player, npc, OlympiadPage(player, "noble_desc6.htm", out string desc6) ?? NpcHtmlTextFallback("noble_desc6.htm"), desc6);
             return null;
         }
 
@@ -136,32 +144,34 @@ public sealed partial class ZoneWorld
                 return null;
             case 2:
                 {
-                    string html = (OlympiadPage(player, "noble_registered.htm") ?? "")
+                    string html = (OlympiadPage(player, "noble_registered.htm", out string registered) ?? "")
                         .Replace("%listClassed%", _olympiad.Board.RegistrationCount(classed: true).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal)
                         .Replace("%listNonClassedTeam%", "0", StringComparison.Ordinal)
                         .Replace("%listNonClassed%", _olympiad.Board.RegistrationCount(classed: false).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
-                    SendHtml(session, player, npc, html);
+                    SendHtml(session, player, npc, html, registered);
                     return null;
                 }
             case 3:
-                SendHtml(session, player, npc, (OlympiadPage(player, "noble_points1.htm") ?? "")
-                    .Replace("%points%", _olympiad.Board.PointsOf(player.ObjectId).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal));
+                SendHtml(session, player, npc, (OlympiadPage(player, "noble_points1.htm", out string points1) ?? "")
+                    .Replace("%points%", _olympiad.Board.PointsOf(player.ObjectId).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), points1);
                 return null;
             case 4:
             case 5:
                 ApplyOlympiad(_olympiad.Board.Register(ActorFor(player), classed: val == 5, now));
                 return null;
             case 6:
-                SendHtml(session, player, npc, OlympiadPage(player, _olympiad.Board.UnclaimedPasses(player.ObjectId) > 0 ? "noble_settle.htm" : "noble_nopoints.htm") ?? "");
+                SendHtml(session, player, npc,
+                    OlympiadPage(player, _olympiad.Board.UnclaimedPasses(player.ObjectId) > 0 ? "noble_settle.htm" : "noble_nopoints.htm", out string settle) ?? "",
+                    settle);
                 return null;
             case 7:
             case 8:
                 // Mobius multisell 102 / 103 (hero and noble shops) are not converted in data/multisell.json.
-                SendHtml(session, player, npc, OlympiadPage(player, "noble_nopoints.htm") ?? "");
+                SendHtml(session, player, npc, OlympiadPage(player, "noble_nopoints.htm", out string nopoints) ?? "", nopoints);
                 return null;
             case 9:
-                SendHtml(session, player, npc, (OlympiadPage(player, "noble_points2.htm") ?? "")
-                    .Replace("%points%", _olympiad.Board.LastPeriodPoints(player.ObjectId).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal));
+                SendHtml(session, player, npc, (OlympiadPage(player, "noble_points2.htm", out string points2) ?? "")
+                    .Replace("%points%", _olympiad.Board.LastPeriodPoints(player.ObjectId).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal), points2);
                 return null;
             case 10:
                 {
@@ -191,14 +201,18 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius <c>MonumentOfHeroes.onEvent</c>.</summary>
     string? MonumentOfHeroesBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
     {
-        string? Monument(string file) =>
-            TryPage(player.Session?.Language, "olympiad/monument/" + file, out var html) ? html : null;
+        string? Monument(string file, out string monumentSource)
+        {
+            monumentSource = "olympiad/monument/" + file;
+            return TryPage(player.Session?.Language, monumentSource, out var html) ? html : null;
+        }
+
         switch (scriptEvent)
         {
             case "HeroClaim":
                 SendHtml(session, player, npc, Monument(_olympiad.Board.IsHero(player.ObjectId)
                     ? "already_hero_status.htm"
-                    : _olympiad.Board.IsUnclaimedHero(player.ObjectId) ? "receive_hero.htm" : "no_hero_status.htm") ?? "");
+                    : _olympiad.Board.IsUnclaimedHero(player.ObjectId) ? "receive_hero.htm" : "no_hero_status.htm", out string heroClaim) ?? "", heroClaim);
                 return null;
             case "HeroReceive":
                 if (!_olympiad.Board.ClaimHero(player.ObjectId))
@@ -209,23 +223,23 @@ public sealed partial class ZoneWorld
             case "HeroWeapon":
                 if (!player.Hero)
                 {
-                    SendHtml(session, player, npc, Monument("not_a_hero.htm") ?? "");
+                    SendHtml(session, player, npc, Monument("not_a_hero.htm", out string notHero) ?? "", notHero);
                     return null;
                 }
                 bool hasWeapon = HasHeroWeapon(player.Inventory);
                 if (hasWeapon)
                     SelfLine(session, OlympiadProtocol.HeroWeaponAlready, OlympiadProtocol.HeroWeaponAlreadyText);
-                SendHtml(session, player, npc, Monument(hasWeapon ? "already_have_weapon.htm" : "weapon_list.htm") ?? "");
+                SendHtml(session, player, npc, Monument(hasWeapon ? "already_have_weapon.htm" : "weapon_list.htm", out string weaponPage) ?? "", weaponPage);
                 return null;
             case "HeroCirclet":
                 if (!player.Hero)
                 {
-                    SendHtml(session, player, npc, Monument("not_a_hero.htm") ?? "");
+                    SendHtml(session, player, npc, Monument("not_a_hero.htm", out string notHero) ?? "", notHero);
                     return null;
                 }
                 if (player.Inventory!.CountOf(OlympiadProtocol.HeroCirclet) > 0)
                 {
-                    SendHtml(session, player, npc, Monument("already_have_circlet.htm") ?? "");
+                    SendHtml(session, player, npc, Monument("already_have_circlet.htm", out string hasCirclet) ?? "", hasCirclet);
                     return null;
                 }
                 GrantHeroItem(session, player, OlympiadProtocol.HeroCirclet);
@@ -235,7 +249,7 @@ public sealed partial class ZoneWorld
                     return "bad_request";
                 if (!player.Hero)
                 {
-                    SendHtml(session, player, npc, Monument("not_a_hero.htm") ?? "");
+                    SendHtml(session, player, npc, Monument("not_a_hero.htm", out string notHero) ?? "", notHero);
                     return null;
                 }
                 if (HasHeroWeapon(player.Inventory))
