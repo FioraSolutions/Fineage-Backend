@@ -21,7 +21,7 @@ public sealed partial class ZoneWorld
     {
         string verb = BypassCommands.Token(command);
         string args = ArgsAfter(command, verb);
-        AdminRole role = ZoneAdmin.RoleOf(player.Name);
+        AdminRole role = _admin.RoleOf(player.Name);
         if (role == AdminRole.Player)
         {
             AuditAdminDenied(session, verb, AdminAuditTarget(session, args), role, AdminRole.Helper, AdminSourceBypass);
@@ -184,16 +184,20 @@ public sealed partial class ZoneWorld
             return "bad_request";
         }
 
-        SendAdminRawHtml(session, player, html);
+        SendAdminRawHtml(session, player, html, relativePath);
         return null;
     }
 
-    void SendAdminRawHtml(ZoneSession session, ZoneEntity player, string html)
+    /// <summary>
+    /// A GM page has no NPC behind it, so it goes through the same <see cref="NpcHtmlText.Apply"/> with object id 0 and a
+    /// fixed speaker, and a token the sender cannot fill is reported with the page file (Npc.java:1034-1038 style).
+    /// </summary>
+    void SendAdminRawHtml(ZoneSession session, ZoneEntity player, string html, string? source)
     {
-        string rendered = NpcHtmlText.Apply(
-            html,
-            new NpcHtmlText.Tokens(0, 0, "GM Shop", player.Name));
-        LastNpcHtmlForTest = rendered;
+        var tokens = new NpcHtmlText.Tokens(0, 0, "GM Shop", player.Name, FestivalMins: null, Source: source);
+        string rendered = NpcHtmlText.Apply(html, tokens);
+        foreach (string problem in NpcHtmlText.Validate(rendered, tokens))
+            ZoneLog.Error(problem);
         if (NetBridge != null && session.ObjectId > 0)
         {
             NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg

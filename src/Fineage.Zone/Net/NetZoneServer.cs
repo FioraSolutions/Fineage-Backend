@@ -76,7 +76,7 @@ public sealed partial class NetZoneServer
         _clock = clock ?? (() => Fineage.Zone.Time.SystemZoneTime.Instance.UtcNow);
         _maxMessagesPerSecond = maxMessagesPerSecond ?? ZoneNetSettings.MaxMessagesPerSecond;
         _idleTimeout = idleTimeout ?? TcpSessionSettings.IdleTimeout;
-        _adminCommands = adminCommands ?? ZoneAdmin.Enabled;
+        _adminCommands = adminCommands ?? world.AdminEnabled;
         _enchant = new EnchantPacketHandler(_world, RejectAsync);
         _augment = new AugmentPacketHandler(_world, RejectAsync);
         _clan = new ClanPacketHandler(_world, RejectAsync);
@@ -113,7 +113,7 @@ public sealed partial class NetZoneServer
     }
 
     int PlayerSpawnPAtkSpd(ZoneEntity entity) =>
-        entity.Kind == ZoneEntityKind.Player ? _world.PlayerStats(entity).PAtkSpd : 0;
+        entity.Kind == ZoneEntityKind.Player ? _world.PeerVisiblePAtkSpd(entity) : 0;
 
     /// <summary>Tests and selftest: wraps <paramref name="tokens"/> in a consuming in-memory store.</summary>
     public NetZoneServer(

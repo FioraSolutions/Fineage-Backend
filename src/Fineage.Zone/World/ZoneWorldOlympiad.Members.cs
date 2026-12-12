@@ -158,7 +158,7 @@ public sealed partial class ZoneWorld
         var visible = t_reconcileVisible ??= [];
         visible.Clear();
         _aoi.CollectVisible(self.ObjectId, visible);
-        bool selfIsGm = self.Kind == ZoneEntityKind.Player && ZoneAdmin.IsAdminCharacter(self.Name);
+        bool selfIsGm = self.Kind == ZoneEntityKind.Player && _admin.IsAdminCharacter(self.Name);
         foreach (int id in visible)
         {
             if (!_byId.TryGetValue(id, out var other) || other.InstanceId != self.InstanceId)

@@ -182,14 +182,26 @@ static partial class NormalizedStoreWriter
     /// Permanently remove a character. Child tables with ON DELETE CASCADE go with the
     /// row; pets have no FK and are deleted first.
     /// </summary>
-    public static void DeleteCharacter(NpgsqlConnection conn, NpgsqlTransaction tx, int characterId)
+    /// <returns>The pet control object ids the delete removed, so the caller can queue their ledger closure too.</returns>
+    public static IReadOnlyList<int> DeleteCharacter(NpgsqlConnection conn, NpgsqlTransaction tx, int characterId)
     {
-        using (var pets = conn.CreateCommand())
+        var pets = new List<int>();
+        using (var selectPets = conn.CreateCommand())
         {
-            pets.Transaction = tx;
-            pets.CommandText = "DELETE FROM pets WHERE owner_character_id = @id";
-            pets.Parameters.AddWithValue("id", characterId);
-            pets.ExecuteNonQuery();
+            selectPets.Transaction = tx;
+            selectPets.CommandText = "SELECT control_object_id FROM pets WHERE owner_character_id = @id";
+            selectPets.Parameters.AddWithValue("id", characterId);
+            using var reader = selectPets.ExecuteReader();
+            while (reader.Read())
+                pets.Add(reader.GetInt32(0));
+        }
+
+        using (var delPets = conn.CreateCommand())
+        {
+            delPets.Transaction = tx;
+            delPets.CommandText = "DELETE FROM pets WHERE owner_character_id = @id";
+            delPets.Parameters.AddWithValue("id", characterId);
+            delPets.ExecuteNonQuery();
         }
 
         using (var del = conn.CreateCommand())
@@ -199,5 +211,7 @@ static partial class NormalizedStoreWriter
             del.Parameters.AddWithValue("id", characterId);
             del.ExecuteNonQuery();
         }
+
+        return pets;
     }
 }

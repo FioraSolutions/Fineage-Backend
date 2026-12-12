@@ -185,9 +185,21 @@ public sealed partial class MemoryAccountStore : IAccountStore
             var dto = ToDto(character);
             int index = account.Characters.FindIndex(c => c.Id == character.Id);
             if (index >= 0)
+            {
+                // A projection that carries no list must merge into the stored row, not replace it: "this writer did not
+                // know the column" is not "the player has no entries" (#1224). Empty stays empty, null keeps what we have.
+                var existing = account.Characters[index];
+                dto.KnownRecipes ??= existing.KnownRecipes;
+                dto.Friends ??= existing.Friends;
+                dto.Blocked ??= existing.Blocked;
+                if (!character.BlockAllKnown)
+                    dto.BlockAll = existing.BlockAll;
                 account.Characters[index] = dto;
+            }
             else
+            {
                 account.Characters.Add(dto);
+            }
 
             if (character.Id >= _data.NextCharacterId)
                 _data.NextCharacterId = character.Id + 1;

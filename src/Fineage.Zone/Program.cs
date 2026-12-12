@@ -171,6 +171,10 @@ await using ZoneStatusHost? zoneStatus = statusPort > 0
 if (zoneStatus != null)
     Console.WriteLine($"[ZONE] status {zoneStatus.Url} health {zoneStatus.BaseUrl}/health/live {zoneStatus.BaseUrl}/health/ready");
 
+var adminPolicy = ZoneAdminPolicy.LoadFromEnvironment();
+bool adminCommands = adminPolicy.Enabled;
+if (adminCommands)
+    Console.WriteLine($"[ZONE] admin policy {adminPolicy.DescribePolicy()}");
 ZoneWorld world;
 Required.SilentFallbackObserver = static (kind, key) =>
     FineageTelemetry.DataSilentFallback.Add(1, new KeyValuePair<string, object?>("kind", kind.ToId()));
@@ -181,7 +185,7 @@ try
     Fineage.Zone.RequiredData.RequiredDataCrossCheck.AssertClean(dataDir, Required.Registry);
     _ = GeoEngine.LoadDefault();
     world = ZoneAoiSettings.CreateWorld(accounts: accounts, sevenSigns: sevenSigns, festivalRuntime: festivalRuntime, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad,
-        ledgerJournal: accounts.OpenLedgerJournal(), punishments: punishments, raidBossPoints: raidBossPoints, time: time);
+        ledgerJournal: accounts.OpenLedgerJournal(), punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
     long loadedAtUnixMs = time.UtcNow.ToUnixTimeMilliseconds();
     world.UseWorldState(worldState);
     world.UseLottery(Fineage.Zone.Lottery.LotteryBoard.Open(worldState, loadedAtUnixMs));
@@ -212,7 +216,6 @@ string host = bindAddress.Equals(IPAddress.Any) ? "0.0.0.0" : bindDisplay;
 int maxConnections = ZoneNetSettings.MaxConnections;
 int outboundQueue = ZoneNetSettings.OutboundQueue;
 int maxMsgPerSec = ZoneNetSettings.MaxMessagesPerSecond;
-bool adminCommands = ZoneAdmin.Enabled;
 MemoryHandoffStore handoffStore;
 try
 {

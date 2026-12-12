@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
 
@@ -6,7 +7,8 @@ namespace Fineage.Login.Tests;
 
 /// <summary>
 /// Real PostgreSQL coverage for the checksum history and pre-checksum upgrade path. Runs only when
-/// a database is reachable; the fast migration suite uses fakes and stays database-free.
+/// a database is reachable, in a throwaway schema of its own; the fast migration suite uses fakes and stays
+/// database-free.
 /// </summary>
 [Trait("Category", "Integration")]
 public sealed class MigrationRunnerPostgresTests
@@ -14,13 +16,7 @@ public sealed class MigrationRunnerPostgresTests
     [Fact]
     public void Plan_is_read_only_checksums_are_recorded_and_legacy_rows_are_adopted_explicitly()
     {
-        string? baseUrl = ConnectionString();
-        if (baseUrl == null)
-            return;
-
-        string schema = "migrations_" + Guid.NewGuid().ToString("n")[..8];
-        Execute(baseUrl, $"CREATE SCHEMA {schema}");
-        string url = new NpgsqlConnectionStringBuilder(baseUrl) { SearchPath = schema }.ConnectionString;
+        using var db = PostgresTestSchema.Create();
         string directory = Path.Combine(Path.GetTempPath(), "fineage-pg-migrations-" + Guid.NewGuid().ToString("n"));
         Directory.CreateDirectory(directory);
         File.WriteAllText(Path.Combine(directory, "001_first.sql"), "CREATE TABLE first (id int);");
@@ -29,8 +25,7 @@ public sealed class MigrationRunnerPostgresTests
         {
             MigrationCatalog catalog = MigrationCatalog.Load(directory);
             var runner = new MigrationRunner(catalog);
-            using var conn = new NpgsqlConnection(url);
-            conn.Open();
+            using var conn = db.OpenConnection();
             var database = new NpgsqlMigrationDatabase(conn);
 
             MigrationPlan plan = runner.Plan(database);
@@ -43,7 +38,7 @@ public sealed class MigrationRunnerPostgresTests
                 "SELECT checksum FROM schema_migrations WHERE id = '001_first.sql'"));
 
             // Simulate a database migrated by the pre-checksum runner.
-            Execute(url, "UPDATE schema_migrations SET checksum = NULL WHERE id = '001_first.sql'");
+            db.Execute("UPDATE schema_migrations SET checksum = NULL WHERE id = '001_first.sql'");
             MigrationPlan legacy = runner.Plan(database);
             Assert.Equal(["001_first.sql"], legacy.AppliedWithoutChecksum);
             runner.Apply(database);
@@ -63,35 +58,7 @@ public sealed class MigrationRunnerPostgresTests
             {
                 // Best-effort temp cleanup.
             }
-
-            Execute(baseUrl, $"DROP SCHEMA {schema} CASCADE");
         }
-    }
-
-    static string? ConnectionString()
-    {
-        string? url = Environment.GetEnvironmentVariable("FINEAGE_DATABASE_URL");
-        if (string.IsNullOrWhiteSpace(url))
-            url = AccountStoreFactory.DefaultPostgresUrl;
-        try
-        {
-            using var conn = new NpgsqlConnection(url);
-            conn.Open();
-            return url;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    static void Execute(string url, string sql)
-    {
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.ExecuteNonQuery();
     }
 
     static int CountRows(NpgsqlConnection conn, string sql)

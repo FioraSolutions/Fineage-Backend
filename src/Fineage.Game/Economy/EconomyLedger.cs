@@ -24,6 +24,11 @@ public sealed class EconomyLedger : IEconomyLedger
     readonly Queue<LedgerEntry> _recent = new();
     readonly Dictionary<LedgerAccount, LedgerHoldings> _balances = [];
     readonly Dictionary<int, LedgerAccount> _owners = [];
+    /// <summary>
+    /// Highest instance id the journal ever handed out. Kept apart from <see cref="_owners"/> because closing an owner
+    /// releases its pieces: the ids themselves are spent for good, so the allocator floor must not fall back with them.
+    /// </summary>
+    int _maxInstanceId;
     string _head = LedgerChain.Genesis;
     long _position;
     long _latestTick = long.MinValue;
@@ -111,6 +116,13 @@ public sealed class EconomyLedger : IEconomyLedger
         }
     }
 
+    /// <summary>The stored entry of a transaction this ledger submitted, or null when it holds none.</summary>
+    public LedgerEntry? EntryOf(LedgerTxId id)
+    {
+        lock (_sync)
+            return _byId.TryGetValue(id, out var entry) ? entry : null;
+    }
+
     /// <summary>
     /// Accounts holding anything. Emptied accounts are forgotten, so short-lived ones (a ground stack) do not pile up.
     /// </summary>
@@ -163,20 +175,13 @@ public sealed class EconomyLedger : IEconomyLedger
             return _owners.TryGetValue(instanceId, out var owner) ? owner : null;
     }
 
-    /// <summary>Highest piece instance id recorded in the journal, or 0 when none were ever posted.</summary>
+    /// <summary>Highest piece instance id ever recorded in the journal, or 0 when none were ever posted.</summary>
     public int MaxInstanceId
     {
         get
         {
             lock (_sync)
-            {
-                if (_owners.Count == 0)
-                    return 0;
-                int max = 0;
-                foreach (int id in _owners.Keys)
-                    max = Math.Max(max, id);
-                return max;
-            }
+                return _maxInstanceId;
         }
     }
 
@@ -369,7 +374,10 @@ public sealed class EconomyLedger : IEconomyLedger
         foreach (int instance in released)
             _owners.Remove(instance);
         foreach (var (instance, account) in claimed)
+        {
             _owners[instance] = account;
+            _maxInstanceId = Math.Max(_maxInstanceId, instance);
+        }
         return LedgerRejection.None;
     }
 }

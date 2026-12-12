@@ -80,17 +80,21 @@ public sealed partial class ZoneWorld
     internal bool CanResurrectForSkillCheck(ZoneEntity player, ZoneEntity? target) =>
         target is { Dead: true, Kind: ZoneEntityKind.Player };
 
-    /// <summary>Mobius <c>ConditionPlayerInsideZone</c>: instance id match (Olympiad stadium, etc.).</summary>
-    internal bool PlayerInsideMobiusZone(ZoneEntity player, int zoneId)
-    {
-        if (zoneId <= 0)
-            return false;
-        if (player.InstanceId == zoneId)
-            return true;
-        return InsideZoneIdForTests(player, zoneId);
-    }
-
-    internal bool InsideZoneIdForTests(ZoneEntity player, int zoneId) => false;
+    /// <summary>
+    /// Mobius <c>ConditionPlayerInsideZoneId</c> (<c>ConditionPlayerInsideZoneId.java:41-53</c>): true when the
+    /// player's own position is inside a loaded zone whose id is <paramref name="zoneId"/>. Mobius iterates
+    /// <c>ZoneManager.getZones(creature)</c> — plain geometry over the registered zone rows
+    /// (<c>ZoneManager.java:643-655</c>), the same registry every other zone rule reads. That is the whole answer:
+    /// it is neither the player's instance id (Mobius has a separate <c>ConditionPlayerInstanceId</c>, and no
+    /// Interlude skill uses it) nor a test seam.
+    /// <para>
+    /// The id is known to exist before any cast: <see cref="SkillZoneConditionValidator"/> rejects a skill catalog
+    /// naming a zone row <c>data/zone-types.json</c> does not define, so this method is geometry only and a miss means
+    /// the player simply stands outside.
+    /// </para>
+    /// </summary>
+    internal bool PlayerInsideMobiusZone(ZoneEntity player, int zoneId) =>
+        zoneId > 0 && ZoneRules.ContainsId(zoneId, player.X, player.Y, player.Z);
 
     internal bool InSiegeZoneForTests(ZoneEntity player) =>
         CastleAtEntity(player) > 0 || SiegeAreas.CastleAt(player.X, player.Y, player.Z) > 0;

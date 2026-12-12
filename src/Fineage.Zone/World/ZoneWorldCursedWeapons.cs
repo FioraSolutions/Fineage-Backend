@@ -280,8 +280,7 @@ public sealed partial class ZoneWorld
         AnnounceCursedDropped(runtime, player);
         PersistCursedWeapons();
         FanoutCursedWeaponState();
-        SelfUserInfo(player);
-        FanoutCharInfoPeers(player);
+        BroadcastUserInfo(player);
     }
 
     void EndCursedWeaponLife(CursedWeaponRuntime runtime, long nowUnixMs)
@@ -292,8 +291,7 @@ public sealed partial class ZoneWorld
         {
             ClearCursedOwnerState(owner, runtime);
             DestroyCursedInventoryItem(owner, runtime.Definition.ItemId);
-            SelfUserInfo(owner);
-            FanoutCharInfoPeers(owner);
+            BroadcastUserInfo(owner);
         }
         else if (runtime.GroundObjectId > 0 && _byId.TryGetValue(runtime.GroundObjectId, out var ground))
             RemoveGroundItem(ground);
@@ -471,19 +469,6 @@ public sealed partial class ZoneWorld
         }
 
         return list;
-    }
-
-    void FanoutCharInfoPeers(ZoneEntity player)
-    {
-        List<int>? peers = null;
-        foreach (int id in player.Knownlist)
-        {
-            if (_byId.TryGetValue(id, out var other) && other.Session != null)
-                (peers ??= []).Add(id);
-        }
-
-        if (peers != null && NetBridge != null)
-            NetBridge.FanoutCharInfo(peers, player.ObjectId);
     }
 
     void FanoutPlayerStats(ZoneEntity player)

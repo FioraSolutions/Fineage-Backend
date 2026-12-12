@@ -1,0 +1,44 @@
+name: for-tests-hooks
+
+# Production code may not grow `*ForTest` / `*ForTests` members (issue #1225). There was no baseline before this
+# PR, so the guard starts at the current number: 245 hooks across 248 declarations. The count may only go DOWN — a
+# PR that removes a hook rewrites docs/audit/for-tests-hooks.baseline.txt in the same commit, and the check keeps
+# the smaller number. A new hook fails here with its file, line and shunt.
+on:
+  pull_request:
+    branches: [main, dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'src/**/*.cs'
+      - 'docs/audit/for-tests-hooks.baseline.txt'
+      - 'docs/audit/for-tests-hooks.md'
+      - 'scripts/check-for-tests-hooks.py'
+      - '.github/workflows/for-tests-hooks.yml'
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  for-tests-hooks:
+    name: for-tests-hooks
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # No build and no restore: the scan reads src/ alone, so it is the cheapest gate in the repo (~0.5 s) and it
+      # cannot be skipped by a compile error hiding the new hook.
+      - name: No new test-only hook in src/
+        run: python3 scripts/check-for-tests-hooks.py --check
+
+      - name: The audit doc matches the code
+        run: |
+          python3 scripts/check-for-tests-hooks.py --write-doc
+          git diff --exit-code docs/audit/for-tests-hooks.md

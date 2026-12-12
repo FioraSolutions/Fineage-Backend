@@ -437,10 +437,4 @@ public sealed partial class ZoneWorld
         _ => AdenCastleId
     };
 
-    /// <summary>Test hook: castle as the board holds it.</summary>
-    internal CastleSiege? CastleForTests(int castleId)
-    {
-        using (_affinity.Step())
-            return _siege.Board.Find(castleId);
-    }
 }

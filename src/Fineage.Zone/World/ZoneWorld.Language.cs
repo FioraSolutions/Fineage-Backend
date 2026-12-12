@@ -20,6 +20,18 @@ public sealed partial class ZoneWorld
     public string ReadNpcPage(string? locale, string? npcType, int npcId, int page) =>
         _pages.ReadNpc(locale, npcType, npcId, page);
 
+    /// <summary>
+    /// Loads a page under <c>data/html</c> and sends it through the single NPC sender, naming the file so a token the
+    /// sender cannot fill is logged with it. False when neither locale has the page (the miss is logged by the reader).
+    /// </summary>
+    bool TrySendPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, string relative)
+    {
+        if (!TryPage(session.Language, relative, out string html))
+            return false;
+        SendHtml(session, player, npc, html, relative);
+        return true;
+    }
+
     internal bool TryPage(string? locale, string relative, out string html)
     {
         string? page = _pages.File(locale, relative);

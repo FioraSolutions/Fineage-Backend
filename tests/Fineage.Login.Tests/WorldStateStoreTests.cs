@@ -1,5 +1,6 @@
 using Fineage.Accounts;
 using Fineage.Game.Economy;
+using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
 
@@ -58,96 +59,47 @@ public sealed class WorldStateStoreTests
     [Trait("Category", "Integration")]
     public void Postgres_store_keeps_the_world_state_contract_and_its_check()
     {
-        WithSchema(url =>
-        {
-            using (var store = PostgresAccountStore.Open(url))
-                Contract(store);
+        using var db = PostgresTestSchema.Create();
+        using (var store = db.OpenStore())
+            Contract(store);
 
-            using (var reopened = PostgresAccountStore.Open(url))
-                Assert.Equal(5, reopened.LoadWorldState("lottery")!.Revision);
+        using (var reopened = db.OpenStore())
+            Assert.Equal(5, reopened.LoadWorldState("lottery")!.Revision);
 
-            var refused = Assert.Throws<PostgresException>(() => Execute(url,
-                "INSERT INTO world_state(system, schema_version, revision, payload) VALUES ('x', 1, 1, '{\"schemaVersion\":2}')"));
-            Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
-        });
+        var refused = Assert.Throws<PostgresException>(() => db.Execute(
+            "INSERT INTO world_state(system, schema_version, revision, payload) VALUES ('x', 1, 1, '{\"schemaVersion\":2}')"));
+        Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
     }
 
     [Fact]
     [Trait("Category", "Integration")]
     public void Postgres_failed_bag_write_rolls_back_the_ledger_row_and_the_document()
     {
-        WithSchema(url =>
-        {
-            using var store = PostgresAccountStore.Open(url);
-            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("ws", "hash", "salt", 1, null));
-            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
-                "ws", "Ws", 0, 0, 0, out var created, items: [new StoredItem(57, 10, -1, 0, 100_001)]));
-            var journal = new MemoryLedgerJournal();
-            var ledger = new EconomyLedger(journal, 100);
-            var bag = LedgerAccount.Inventory(created!.Id);
-            var shop = LedgerAccount.Of(SystemAccount.NpcShop);
-            Assert.True(ledger.Submit(new LedgerTransaction(new LedgerTxId(10, 0), LedgerTxKind.ShopBuy, created.Id, 30001, 2000,
-                [new LedgerPosting(shop, 57, -2), new LedgerPosting(bag, 57, 2)])).Ok);
+        using var db = PostgresTestSchema.Create();
+        using var store = db.OpenStore();
+        Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("ws", "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+            "ws", "Ws", 0, 0, 0, out var created, items: [new StoredItem(57, 10, -1, 0, 100_001)]));
+        var journal = new MemoryLedgerJournal();
+        var ledger = new EconomyLedger(journal, 100);
+        var bag = LedgerAccount.Inventory(created!.Id);
+        var shop = LedgerAccount.Of(SystemAccount.NpcShop);
+        Assert.True(ledger.Submit(new LedgerTransaction(new LedgerTxId(10, 0), LedgerTxKind.ShopBuy, created.Id, 30001, 2000,
+            [new LedgerPosting(shop, 57, -2), new LedgerPosting(bag, 57, 2)])).Ok);
 
-            Assert.Throws<InvalidOperationException>(() => store.CommitEconomy(
-                [journal.Entries[0]],
-                [new EconomyBagWrite("ws", created.Id) { Inventory = [new StoredItem(57, 12, -1, 0, 100_001), new StoredItem(57, 1, -1, 0, 0)] }],
-                [Doc("lottery", 1)]));
+        Assert.Throws<InvalidOperationException>(() => store.CommitEconomy(
+            [journal.Entries[0]],
+            [new EconomyBagWrite("ws", created.Id) { Inventory = [new StoredItem(57, 12, -1, 0, 100_001), new StoredItem(57, 1, -1, 0, 0)] }],
+            [Doc("lottery", 1)]));
 
-            Assert.Empty(store.OpenLedgerJournal().ReadAll());
-            Assert.Null(store.LoadWorldState("lottery"));
+        Assert.Empty(store.OpenLedgerJournal().ReadAll());
+        Assert.Null(store.LoadWorldState("lottery"));
 
-            store.CommitEconomy(
-                [journal.Entries[0]],
-                [new EconomyBagWrite("ws", created.Id) { Inventory = [new StoredItem(57, 12, -1, 0, 100_001)] }],
-                [Doc("lottery", 1)]);
-            Assert.Single(store.OpenLedgerJournal().ReadAll());
-            Assert.Equal(1, store.LoadWorldState("lottery")!.Revision);
-        });
-    }
-
-    static void WithSchema(Action<string> body)
-    {
-        string? baseUrl = ConnectionString();
-        if (baseUrl == null)
-        {
-            throw Xunit.Sdk.SkipException.ForSkip(
-                "PostgreSQL is not reachable. Start `docker compose up -d postgres` or set FINEAGE_DATABASE_URL.");
-        }
-
-        string schema = "ws_" + Guid.NewGuid().ToString("n")[..8];
-        Execute(baseUrl, $"CREATE SCHEMA {schema}");
-        try
-        {
-            body(new NpgsqlConnectionStringBuilder(baseUrl) { SearchPath = schema }.ConnectionString);
-        }
-        finally
-        {
-            Execute(baseUrl, $"DROP SCHEMA {schema} CASCADE");
-        }
-    }
-
-    static void Execute(string url, string sql)
-    {
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText = sql;
-        cmd.ExecuteNonQuery();
-    }
-
-    static string? ConnectionString()
-    {
-        string url = AccountStoreFactory.ResolveConnectionString();
-        try
-        {
-            using var conn = new NpgsqlConnection(url);
-            conn.Open();
-            return url;
-        }
-        catch
-        {
-            return null;
-        }
+        store.CommitEconomy(
+            [journal.Entries[0]],
+            [new EconomyBagWrite("ws", created.Id) { Inventory = [new StoredItem(57, 12, -1, 0, 100_001)] }],
+            [Doc("lottery", 1)]);
+        Assert.Single(store.OpenLedgerJournal().ReadAll());
+        Assert.Equal(1, store.LoadWorldState("lottery")!.Revision);
     }
 }

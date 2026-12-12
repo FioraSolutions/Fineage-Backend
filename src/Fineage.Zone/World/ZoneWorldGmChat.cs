@@ -7,7 +7,7 @@ namespace Fineage.Zone.World;
 
 /// <summary>
 /// Mobius-style GM chat verbs (<c>//teleport</c>, …). Swallowed before normal chat fanout; gated by
-/// <see cref="ZoneAdmin"/>.
+/// <see cref="ZoneAdminPolicy"/>.
 /// </summary>
 public sealed partial class ZoneWorld
 {
@@ -51,7 +51,7 @@ public sealed partial class ZoneWorld
         if (!GmChatCommand.TrySplit(text, out string verb, out string args))
             return Plain("Unknown GM command.");
 
-        AdminRole role = ZoneAdmin.RoleOf(player.Name);
+        AdminRole role = _admin.RoleOf(player.Name);
         if (role < AdminRole.Gm)
         {
             ZoneLog.Info($"gmchat denied object={player.ObjectId} name={player.Name} cmd={verb} role={role}");

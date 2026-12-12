@@ -109,6 +109,18 @@ static partial class NormalizedStoreWriter
         return pets;
     }
 
+    /// <summary>Just the stored control object ids, ordered (see <see cref="IAccountStore.ListPetIds"/>).</summary>
+    public static IReadOnlyList<int> LoadAllPetIds(NpgsqlConnection conn)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT control_object_id FROM pets ORDER BY control_object_id";
+        using var reader = cmd.ExecuteReader();
+        var ids = new List<int>();
+        while (reader.Read())
+            ids.Add(reader.GetInt32(0));
+        return ids;
+    }
+
     public static bool PetNameExists(NpgsqlConnection conn, string name, int npcId, int exceptControlObjectId)
     {
         using var cmd = conn.CreateCommand();

@@ -93,9 +93,10 @@ public sealed partial class ZoneWorld
     /// Mobius <c>Npc.showChatWindow</c> for 31092 / 31113 / 31126. True when the NPC is a Mammon; <paramref name="html"/>
     /// is null when the strict rule refused the talk (a system line went out instead).
     /// </summary>
-    bool MammonFirstPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, out string? html)
+    bool MammonFirstPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, out string? html, out string? source)
     {
         html = null;
+        source = null;
         string file;
         switch (npc.NpcId)
         {
@@ -116,8 +117,18 @@ public sealed partial class ZoneWorld
                 return false;
         }
 
+        source = file;
         html = TryPage(session.Language, file, out var page) ? page : NpcHtmlTextMissing(file);
         return true;
+    }
+
+    /// <summary>A seven-signs page through the single sender, which names the file if a token in it has no value.</summary>
+    void SendMammonPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, string name)
+    {
+        string file = "seven_signs/" + name;
+        if (TrySendPage(session, player, npc, file))
+            return;
+        SendHtml(session, player, npc, NpcHtmlTextMissing(name), file);
     }
 
     static string NpcHtmlTextMissing(string file) => "<html><body>My Text is missing:<br>" + file + "</body></html>";
@@ -154,15 +165,14 @@ public sealed partial class ZoneWorld
     string? AncientAdenaToAdena(ZoneSession session, ZoneEntity player, ZoneEntity npc, int amount)
     {
         var inventory = player.Inventory!;
-        string Page(string name) => TryPage(session.Language, "seven_signs/" + name, out var h) ? h : NpcHtmlTextMissing(name);
         if (amount < 1)
         {
-            SendHtml(session, player, npc, Page("blkmrkt_3.htm"));
+            SendMammonPage(session, player, npc, "blkmrkt_3.htm");
             return null;
         }
         if (inventory.CountOf(SevenSignsProtocol.AncientAdenaItemId) < amount)
         {
-            SendHtml(session, player, npc, Page("blkmrkt_4.htm"));
+            SendMammonPage(session, player, npc, "blkmrkt_4.htm");
             return null;
         }
 
@@ -176,7 +186,7 @@ public sealed partial class ZoneWorld
                 Take(inventory, SevenSignsProtocol.AncientAdenaItemId, amount, changes);
                 GiveItem(session, inventory, SevenSignsProtocol.AdenaItemId, amount);
                 ZoneLog.Info($"[mammon] aa->adena object={player.ObjectId} amount={amount}");
-                SendHtml(session, player, npc, Page("blkmrkt_5.htm"));
+                SendMammonPage(session, player, npc, "blkmrkt_5.htm");
                 return true;
             },
             _ => amount);

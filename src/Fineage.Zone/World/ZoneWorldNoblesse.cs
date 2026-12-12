@@ -70,10 +70,7 @@ public sealed partial class ZoneWorld
         RefreshKnownSkills(player);
         RefreshPledgeClass(player);
         NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
-        SelfUserInfo(player);
-        var peers = KnownNetPlayersOf(player).Where(id => id != player.ObjectId).ToList();
-        if (peers.Count > 0)
-            NetBridge?.FanoutCharInfo(peers, player.ObjectId);
+        BroadcastUserInfo(player);
         SaveClassState(session, player);
         ZoneLog.Info($"noble object={player.ObjectId} noble={noble}");
         return true;
@@ -182,9 +179,10 @@ public sealed partial class ZoneWorld
     void SendNoblesPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, bool noble)
     {
         string file = noble ? "teleporter/nobles_select.htm" : "teleporter/not_nobles.htm";
-        SendHtml(session, player, npc, TryPage(session.Language, file, out var html)
-            ? html
-            : "<html><body>%npcname%:<br>" + NpcServiceProtocol.NoblesOnlyText + "</body></html>");
+        if (TrySendPage(session, player, npc, file))
+            return;
+        SendHtml(session, player, npc,
+            "<html><body>%npcname%:<br>" + NpcServiceProtocol.NoblesOnlyText + "</body></html>", file);
     }
 
     void RefreshPledgeClass(ZoneEntity player)

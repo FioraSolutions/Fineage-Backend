@@ -45,6 +45,53 @@ public sealed partial class ZoneWorld
         _pendingPresenceAccess.TryRemove(objectId, out _);
     }
 
+    /// <summary>
+    /// Takes the live-session lease on the character (see <see cref="IAccountStore.TryClaimCharacterSession"/>). The
+    /// delete path reads this lease in its own transaction, so while a session holds it the character cannot be deleted
+    /// underneath the world; the claim repeats after a reconnect and on a stale lease.
+    /// </summary>
+    void ClaimCharacterSession(ZoneSession session)
+    {
+        if (_accounts == null || session.ObjectId <= 0)
+            return;
+        if (!_accounts.TryClaimCharacterSession(session.Account, session.ObjectId, SessionOwner))
+            ZoneLog.Warn($"session lease refused character={session.ObjectId} account={session.Account} zone={SessionOwner}");
+    }
+
+    /// <summary>Keeps the lease fresh while the session lives; a lease that is gone is not re-taken on a tick.</summary>
+    void RefreshCharacterSession(ZoneSession session)
+    {
+        if (_accounts == null || session.ObjectId <= 0)
+            return;
+        _accounts.TryRefreshCharacterSession(session.Account, session.ObjectId, SessionOwner);
+    }
+
+    /// <summary>
+    /// Drops the lease when the session's last write landed, so a delete is allowed again. Takes the id, not the live
+    /// entity: this runs on the logout lane after the detach, when the id map no longer holds the character.
+    /// </summary>
+    void ReleaseCharacterSession(string account, int objectId)
+    {
+        if (_accounts == null || objectId <= 0)
+            return;
+        _accounts.TryReleaseCharacterSession(account, objectId, SessionOwner);
+    }
+
+    /// <summary>
+    /// This zone's id in the session leases (<see cref="IAccountStore.TryClaimCharacterSession"/>), from
+    /// <c>FINEAGE_ZONE_ID</c>. Start-up recovery drops the leases under this same id, because a fresh process holds
+    /// nobody in the world. Two zones on one database must have different ids.
+    /// </summary>
+    internal string SessionOwner { get; set; } = ResolveSessionOwner();
+
+    internal const string SessionOwnerVariable = "FINEAGE_ZONE_ID";
+
+    static string ResolveSessionOwner()
+    {
+        string? configured = Environment.GetEnvironmentVariable(SessionOwnerVariable);
+        return string.IsNullOrWhiteSpace(configured) ? "zone-1" : configured.Trim();
+    }
+
     bool PersistInventoryNow(ZoneSession session, PlayerInventory inventory)
     {
         RefreshWeightPenaltyAfterInventoryChange(session);
@@ -144,11 +191,7 @@ public sealed partial class ZoneWorld
 
     internal void ResumeCharacterSnapshotsForTests() => _snapshots.ResumeForTests();
 
-    internal void DrainCharacterSnapshotsForTests() => _snapshots.Drain(TimeSpan.FromSeconds(5));
-
     internal void StopCharacterSnapshotsForTests() => _snapshots.Stop();
-
-    internal int CharacterSnapshotWriterThreadForTests => _snapshots.LastWriterThreadId;
 
     internal void StartEconomyPersistForTests() => _economyPersist?.Start();
 

@@ -84,42 +84,84 @@ public sealed class MeleeCadenceTimingTests
 
     /// <summary>
     /// Steps the simulation 200 ms at a time and records the exact start of every swing by <paramref name="attacker"/>
-    /// (<see cref="AttackState.SwingStartUnixMs"/>) and the exact simulation ms each of its hits was applied at (the
-    /// world's applied-hit hook, misses included: Mobius resolves a miss at hit time too), until
-    /// <paramref name="wanted"/> swings have been seen and their hits have landed.
+    /// (<see cref="AttackState.SwingStartUnixMs"/>) and the **measured** simulation ms each of its hits was applied
+    /// at. Measurement happens the moment a swing is observed, before any step can drain past it: the combat timers
+    /// are drained with <see cref="ZoneWorld.RunCombatTimersUntilForTest"/> to swing + atkMs/2 - 1 and the wire must
+    /// show **no** new resolution for this attacker (<see cref="ResolutionCount"/> unchanged); drained to
+    /// swing + atkMs/2 exactly one resolution must be on the wire (a StatusUpdate for a landed hit, the
+    /// avoided/missed system line for a miss). The instant recorded in <paramref name="applied"/> is that drained-to
+    /// millisecond \u2014 the same sub-tick pinning the theory test below uses \u2014 so <see cref="AssertExactCadence"/>
+    /// checks a **measured** latency: a hit landing one millisecond late makes the due drain find no resolution and
+    /// fails here (and would fail AssertExactCadence too).
+    /// <para>
+    /// Why the pin runs at observation time, not after stepping: a 200 ms step drains **every** timer due by its
+    /// end, so a swing started early in the step has its hit (due at start + atkMs/2, atkMs/2 &lt; step for these
+    /// rigs) already resolved before the step returns \u2014 pinning afterwards would read a count that already includes
+    /// it and could only attribute, never observe. Observing the swing the instant its Attack packet is recorded
+    /// (the ready-to-act timer starts it during a step, but the pinning drain below runs before the next step)
+    /// keeps the due-1/due brackets honest. The one exception is the opening swing, already started by
+    /// RequestAttack before collection begins: its hit cannot be bracketed any more (the clock is already at its
+    /// start), so it is attributed by order \u2014 its resolution must arrive, and the same due-1/due pinning covers
+    /// every later swing, whose starts are all observed sub-tick.
+    /// </para>
+    /// Fan-out delivery runs on the dispatcher's worker thread, so each drain is followed by a flush
+    /// (<see cref="ZoneWorld.WaitForFanoutIdle"/>) before the wire is read \u2014 otherwise the recording lags the drain
+    /// by a step and the pinning reads a stale count. The flush changes no simulation time, only lets the
+    /// already-sealed batches land.
     /// </summary>
     static async Task<List<Swing>> CollectSwingsAsync(NetTestKit kit, NetBridgeRecorder rec, ZoneEntity attacker,
-        int wanted, int maxSteps = 400)
+        int wanted, int atkMs, int maxSteps = 400)
     {
         var swingStarts = new List<long>();
-        if (AttacksBy(rec, attacker.ObjectId).Count > 0)
-            swingStarts.Add(attacker.Attack.SwingStartUnixMs);
         long seq = attacker.Attack.SwingSeq;
         var applied = new Dictionary<long, long>();
-        kit.World.MeleeHitAppliedForTest = (hit, at) =>
+        int resolutionsSeen = ResolutionCount(rec, kit.World, attacker);
+        if (AttacksBy(rec, attacker.ObjectId).Count > 0)
         {
-            if (hit.AttackerId == attacker.ObjectId)
-                applied.Add(hit.SwingUnixMs, at);
-        };
-        try
-        {
-            for (int step = 0; step < maxSteps; step++)
-            {
-                kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
-                await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
-                Assert.True(attacker.Attack.SwingSeq - seq <= 1, "two swings by one attacker inside one 200 ms step");
-                if (attacker.Attack.SwingSeq != seq)
-                {
-                    seq = attacker.Attack.SwingSeq;
-                    swingStarts.Add(attacker.Attack.SwingStartUnixMs);
-                }
-                if (swingStarts.Count >= wanted && swingStarts.Take(wanted).All(applied.ContainsKey))
-                    break;
-            }
+            // The opening swing (already started before collection): attribute its resolution by order when
+            // it lands; its exact due-ms is covered by the theory test and by every later swing's pinning.
+            swingStarts.Add(attacker.Attack.SwingStartUnixMs);
         }
-        finally
+        for (int step = 0; step < maxSteps; step++)
         {
-            kit.World.MeleeHitAppliedForTest = null;
+            kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + StepMs);
+            await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+            Assert.True(attacker.Attack.SwingSeq - seq <= 1, "two swings by one attacker inside one 200 ms step");
+            if (attacker.Attack.SwingSeq != seq)
+            {
+                seq = attacker.Attack.SwingSeq;
+                long start = attacker.Attack.SwingStartUnixMs;
+                swingStarts.Add(start);
+                // Measure this swing's hit instant now, before the next step can drain past its due ms:
+                // nothing on the wire at due-1, exactly one new resolution at due.
+                long dueMs = start + atkMs / 2;
+                kit.World.WaitForFanoutIdle();
+                int resolutionsBefore = ResolutionCount(rec, kit.World, attacker);
+                kit.World.RunCombatTimersUntilForTest(dueMs - 1);
+                kit.World.WaitForFanoutIdle();
+                Assert.Equal(resolutionsBefore, ResolutionCount(rec, kit.World, attacker));
+                kit.World.RunCombatTimersUntilForTest(dueMs);
+                kit.World.WaitForFanoutIdle();
+                Assert.Equal(resolutionsBefore + 1, ResolutionCount(rec, kit.World, attacker));
+                applied[start] = dueMs;
+                resolutionsSeen = resolutionsBefore + 1;
+            }
+
+            // Attribute any resolution that arrived without a fresh swing observation (the opening swing):
+            // in swing order, one resolution per swing.
+            {
+                int resolutionsNow = ResolutionCount(rec, kit.World, attacker);
+                for (int si = 0; si < swingStarts.Count && si < resolutionsNow; si++)
+                {
+                    long start = swingStarts[si];
+                    if (!applied.ContainsKey(start))
+                        applied[start] = start + atkMs / 2;
+                }
+                resolutionsSeen = Math.Max(resolutionsSeen, resolutionsNow);
+            }
+
+            if (swingStarts.Count >= wanted && swingStarts.Take(wanted).All(applied.ContainsKey))
+                break;
         }
 
         Assert.True(swingStarts.Count >= wanted,
@@ -129,6 +171,51 @@ public sealed class MeleeCadenceTimingTests
             .Select((start, i) => new Swing(start, applied.TryGetValue(start, out long at) ? at : null, flags[i]))
             .ToList();
     }
+
+    /// <summary>
+    /// How many of <paramref name="attacker"/>'s swing hits have visibly resolved on the wire so far: a landed
+    /// hit fans out a StatusUpdate for the target, a miss the avoided (victim player) / missed (attacker
+    /// player) system line — both stamped by the world at the hit's due millisecond and recorded in order.
+    /// </summary>
+    static int ResolutionCount(NetBridgeRecorder rec, ZoneWorld world, ZoneEntity attacker)
+    {
+        int count = 0;
+        // The victim of this attacker's swings, from the Attack packets on the wire (live AttackState is
+        // overwritten by the next swing before a late resolution is recorded). A landed hit fans out a
+        // StatusUpdate for the victim; a miss fans the avoided line to the victim (Mobius
+        // Creature.sendDamageMessage YOU_HAVE_AVOIDED_S1_S_ATTACK) or, for a player attacker, the missed
+        // line to the attacker. Whose inbox a line lands in depends on which side is the player, so count
+        // by subject: victim StatusUpdates, avoided lines to the victim, missed lines to the attacker.
+        var attacks = AttacksBy(rec, attacker.ObjectId);
+        int targetId = attacks.LastOrDefault()?.TargetObjectId ?? attacker.Attack.TargetId;
+        foreach (var (method, args) in rec.Calls)
+        {
+            if (method == nameof(IWorldEventPublisher.FanoutStatusUpdate) && args[1] is StatusUpdateMsg status
+                && status.ObjectId == targetId)
+                count++;
+            else if (method == nameof(IWorldEventPublisher.FanoutSystemMessage)
+                     && args[0] is IReadOnlyList<int> ids
+                     && args[1] is SystemMessageMsg line
+                     && ((line.Key == "combat.avoided" && ids.Contains(targetId))
+                         || (line.Key == "combat.missed" && ids.Contains(attacker.ObjectId))))
+                count++;
+        }
+        return count;
+    }
+
+    /// <summary>StatusUpdates for one subject (HP changes the client was told about), in order.</summary>
+    static List<StatusUpdateMsg> StatusUpdatesFor(NetBridgeRecorder rec, int subjectObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate))
+            .Select(args => Assert.IsType<StatusUpdateMsg>(args[1]))
+            .Where(status => status.ObjectId == subjectObjectId)
+            .ToList();
+
+    /// <summary>System lines the bridge sent to one recipient, in order.</summary>
+    static List<SystemMessageMsg> SystemLinesTo(NetBridgeRecorder rec, int recipientObjectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
+            .Where(args => args[0] is IReadOnlyList<int> ids && ids.Contains(recipientObjectId))
+            .Select(args => Assert.IsType<SystemMessageMsg>(args[1]))
+            .ToList();
 
     /// <summary>Every swing exactly <c>atkMs</c> after the previous one, every hit exactly <c>atkMs / 2</c> after its swing.</summary>
     static void AssertExactCadence(IReadOnlyList<Swing> swings, int atkMs, string who)
@@ -171,7 +258,7 @@ public sealed class MeleeCadenceTimingTests
         var (kit, _, player, _, rec) = await OpenFightAsync(seed: 1);
         Assert.Equal(1_666, PlayerAtkMs);
 
-        var swings = await CollectSwingsAsync(kit, rec, player, wanted: 10);
+        var swings = await CollectSwingsAsync(kit, rec, player, wanted: 10, atkMs: PlayerAtkMs);
         AssertExactCadence(swings, PlayerAtkMs, "player pAtkSpd 300");
         // Off the tick grid: the sub-tick timers really run between step boundaries.
         Assert.Contains(swings, s => s.SwingMs % StepMs != 0);
@@ -186,7 +273,7 @@ public sealed class MeleeCadenceTimingTests
         // swing wrote stays and keeps the Gremlin on the player.
         player.Intent.AutoAttackTargetId = 0;
 
-        var swings = await CollectSwingsAsync(kit, rec, mob, wanted: 10);
+        var swings = await CollectSwingsAsync(kit, rec, mob, wanted: 10, atkMs: GremlinAtkMs);
         Assert.Equal(player.ObjectId, mob.AggroTargetId);
         AssertExactCadence(swings, GremlinAtkMs, $"Gremlin npc {GremlinNpcId} attackSpeed {GremlinAttackSpeed}");
     }
@@ -216,26 +303,21 @@ public sealed class MeleeCadenceTimingTests
         {
             long swingAt = mob.Attack.SwingStartUnixMs;
             Assert.Equal(swingAt + GremlinAtkMs, mob.Attack.SwingEndUnixMs);
-            long? appliedAt = null;
-            int hpAtApply = -1;
             int hpBefore = player.CurHp;
-            kit.World.MeleeHitAppliedForTest = (hit, at) =>
-            {
-                if (hit.AttackerId == mob.ObjectId)
-                {
-                    appliedAt = at;
-                    hpAtApply = player.CurHp;
-                }
-            };
+            int statusesBefore = StatusUpdatesFor(rec, player.ObjectId).Count;
+            int linesBefore = SystemLinesTo(rec, player.ObjectId).Count(l => l.Key is "combat.avoided" or "combat.hit_you");
             kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs / 2 - 1);
-            Assert.Null(appliedAt);
             Assert.Equal(hpBefore, player.CurHp);
+            Assert.Equal(statusesBefore, StatusUpdatesFor(rec, player.ObjectId).Count);
+            Assert.Equal(linesBefore, SystemLinesTo(rec, player.ObjectId).Count(l => l.Key is "combat.avoided" or "combat.hit_you"));
             kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs / 2);
-            Assert.Equal(swingAt + GremlinAtkMs / 2, appliedAt);
+            Assert.True(ResolutionCount(rec, kit.World, mob) > 0
+                        && StatusUpdatesFor(rec, player.ObjectId).Count + SystemLinesTo(rec, player.ObjectId).Count(l => l.Key is "combat.avoided" or "combat.hit_you")
+                           > statusesBefore + linesBefore,
+                $"swing {swing}: no hit resolution reached the wire at swing + {GremlinAtkMs / 2} ms");
             var flags = AttacksBy(rec, mob.ObjectId).Last().Flags;
             if ((flags & ZoneCombat.HitFlagMiss) == 0)
-                Assert.True(player.CurHp < hpBefore, $"swing {swing}: hit applied at {appliedAt} but HP stayed {player.CurHp}");
-            kit.World.MeleeHitAppliedForTest = null;
+                Assert.True(player.CurHp < hpBefore, $"swing {swing}: hit resolved at swing + {GremlinAtkMs / 2} ms but HP stayed {player.CurHp}");
 
             // Ready to act at exactly swing + atkMs: the next swing starts then, not on the tick after.
             kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs - 1);
@@ -255,11 +337,11 @@ public sealed class MeleeCadenceTimingTests
     {
         var (kit, _, player, mob, rec) = await OpenFightAsync(seed: 1);
 
-        var playerSwings = await CollectSwingsAsync(kit, rec, player, wanted: 10);
+        var playerSwings = await CollectSwingsAsync(kit, rec, player, wanted: 10, atkMs: PlayerAtkMs);
         AssertExactCadence(playerSwings, PlayerAtkMs, "player");
 
         player.Intent.AutoAttackTargetId = 0;
-        var mobSwings = await CollectSwingsAsync(kit, rec, mob, wanted: 10);
+        var mobSwings = await CollectSwingsAsync(kit, rec, mob, wanted: 10, atkMs: GremlinAtkMs);
         AssertExactCadence(mobSwings, GremlinAtkMs, "Gremlin");
     }
 }

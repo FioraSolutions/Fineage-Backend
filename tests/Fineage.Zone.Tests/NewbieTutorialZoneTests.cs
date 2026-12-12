@@ -74,11 +74,12 @@ public sealed class NewbieTutorialZoneTests
         Assert.Equal("-2", actor.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
         Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
 
-        // The 10 s QT timer: class voice and the welcome page (original Mobius file, links "link TE02").
+        // The 10 s QT timer: class voice and the welcome page (original Mobius file; its `link TE02` anchor ships as
+        // `TE02` because the retail client strips the `link` verb and Fineage sends the action verbatim).
         bench.World.TickQuestTimersForTest(long.MaxValue / 4);
         Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a" && (int)c[1]! == 2);
         var page = Ui(bench, TutorialUiKind.ShowHtml);
-        Assert.Contains("link TE02", page.Html, StringComparison.Ordinal);
+        Assert.Contains("action=\"TE02\"", page.Html, StringComparison.Ordinal);
         Assert.Equal("-3", actor.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
 
         // RequestTutorialLinkHtml "TE02": page 02 and client event 1.
@@ -130,32 +131,30 @@ public sealed class NewbieTutorialZoneTests
     }
 
     [Fact]
-    public async Task Login_already_below_thirty_percent_fires_CE45_once_like_the_mobius_restore()
+    public async Task Login_restores_the_stored_bar_and_does_not_fire_CE45_like_mobius()
     {
-        // Mobius restores the stored HP through setCurrentHp during login (Player.java:6674), so a character that
-        // logged out at or under 30% hears CE45 on the way in — through the ordinary setter, after the hook is attached.
-        // The loaded value is one-shot and cleared once applied, so a replayed insert cannot write it a second time.
+        // Mobius loads quest states in Quest.playerEnter (EnterWorld.java:350), after UserInfo (EnterWorld.java:153),
+        // so at Player.load's setCurrentHp (Player.java:6674) the getQuestState("Q00255_Tutorial") guard inside
+        // PlayerStatus.java:320 is null and CE45 never runs on login. The login tutorial event is UC
+        // (EnterWorld.java:725-732). The bar itself is still restored from the row, before EnterWorld builds UserInfo.
         var bench = new WorldBench();
         BenchPlayer first = await bench.EnterAsync("relogin", "Relogin", level: 5, quests: [Tutorial()]);
         await bench.World.LeaveAsync(first.Session, CancellationToken.None);
-        // The logout save writes the live bar, so the low HP is stored after it — that is the row the next login reads.
+        int storedHp = Math.Max(1, first.Player.MaxHp / 4);
         Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId,
-            hp: Math.Max(1, first.Player.MaxHp / 4), mp: first.Player.MaxMp, cp: 0));
+            hp: storedHp, mp: first.Player.MaxMp, cp: 0));
 
         bench.Rec.Calls.Clear();
         BenchPlayer again = await bench.EnterAsync("relogin", "Relogin", clearRecorder: false);
-        Assert.True(again.Player.CurHp <= again.Player.MaxHp * 0.3,
-            $"hp={again.Player.CurHp} max={again.Player.MaxHp}");
-        var mark = Ui(bench, TutorialUiKind.QuestionMark);
-        Assert.Equal(10, mark.EventId);
-        Assert.Equal("1", again.Player.Quests.Find(TutorialScript.QuestId)!.Get("HP"));
-
-        // One event for the one restore: a later HP write above the threshold fires nothing.
-        bench.Rec.Calls.Clear();
-        again.Player.CurHp = again.Player.MaxHp;
+        // The row bar reaches the live body at load, not at a post-insert restore.
+        Assert.Equal(storedHp, again.Player.CurHp);
         Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
-        // The loaded value is spent, so nothing can replay the stored bar over live HP.
-        Assert.Null(again.Player.HpRestoreFromLoad);
+        Assert.Null(again.Player.Quests.Find(TutorialScript.QuestId)!.Get("HP"));
+
+        // The same threshold through the ordinary write path still fires it.
+        again.Player.CurHp = (int)(again.Player.MaxHp * 0.25);
+        Assert.Equal(10, Ui(bench, TutorialUiKind.QuestionMark).EventId);
+        Assert.Equal("1", again.Player.Quests.Find(TutorialScript.QuestId)!.Get("HP"));
     }
 
     [Fact]
@@ -272,6 +271,26 @@ public sealed class NewbieTutorialZoneTests
 
     static TutorialUiNetMsg Ui(WorldBench bench, TutorialUiKind kind) =>
         bench.Rec.Of(FanoutTutorialUi).Select(c => Assert.IsType<TutorialUiNetMsg>(c[1])).Single(m => m.Kind == kind);
+
+    [Fact]
+    public async Task Quest_dialog_page_expands_object_id_like_every_other_npc_page()
+    {
+        // Q999 first talk at Grand Master Roien 30008 (step 3..4) serves 30008-first_talk-006.htm, which carries
+        // <a action="bypass -h npc_%objectId%_Quest">. Mobius Npc.insertObjectIdAndShowChatWindow (Npc.java:735)
+        // substitutes the object id before the page leaves the server; the quest dialog path must do the same.
+        var master = Assert.Single(
+            SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId).Npcs,
+            row => row.NpcId == 30008);
+        var bench = Village();
+        BenchPlayer actor = await bench.EnterAsync("gmpupil", "Pupil", level: 5, x: master.X, y: master.Y, z: master.Z,
+            quests: [Tutorial(), new QuestSaveRow(TutorialScript.T0QuestId, (int)QuestPhase.Started, [new QuestSaveVar("step", "3")])]);
+
+        Assert.Null(await actor.Talk(master.ObjectId));
+        string html = LastHtml(bench);
+        Assert.Contains("Grand Master Roien", html, StringComparison.Ordinal);
+        Assert.Contains($"npc_{master.ObjectId}_Quest", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("%objectId%", html, StringComparison.Ordinal);
+    }
 
     static WorldBench Village()
     {

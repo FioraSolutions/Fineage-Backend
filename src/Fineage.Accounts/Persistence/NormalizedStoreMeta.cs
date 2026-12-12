@@ -8,6 +8,27 @@ static class NormalizedStoreMeta
 {
     public readonly record struct AllocationCounters(int NextCharacterId, int NextClanId, long NextItemObjectId);
 
+    /// <summary>
+    /// Set once, when this database imported the legacy <c>store_snapshot</c> into the normalized tables. Boot decides
+    /// from this flag alone: an empty <c>characters</c> table is a valid state ("this account has no characters"), not
+    /// a signal to fall back to the snapshot. Inferring initialization from the row count made a delete resurrect the
+    /// last deleted character on the next start.
+    /// </summary>
+    public const string SnapshotImportedKey = "snapshot_imported";
+
+    public static bool HasImportedSnapshot(NpgsqlConnection conn)
+    {
+        ArgumentNullException.ThrowIfNull(conn);
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT EXISTS (SELECT 1 FROM store_meta WHERE key = @key)";
+        cmd.Parameters.AddWithValue("key", SnapshotImportedKey);
+        return cmd.ExecuteScalar() is true;
+    }
+
+    /// <summary>Marks the one-time snapshot import as done. Must run in the same transaction as the import itself.</summary>
+    public static void MarkSnapshotImported(NpgsqlConnection conn, NpgsqlTransaction tx) =>
+        SetMeta(conn, tx, SnapshotImportedKey, 1);
+
     public static AllocationCounters ReadAllocationCounters(NpgsqlConnection conn)
     {
         long nextItem = Math.Max(

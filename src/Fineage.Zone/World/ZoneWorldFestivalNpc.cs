@@ -14,14 +14,16 @@ public sealed partial class ZoneWorld
         31137, 31138, 31139, 31140, 31141
     ];
 
-    bool FestivalFirstPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, out string? html)
+    bool FestivalFirstPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, out string? html, out string? source)
     {
         html = null;
+        source = null;
         if (!SevenSignsFestivalGuide.TryProfile(npc.NpcId, out var profile) || SevenSignsFestivalGuide.IsWitch(npc.NpcId))
         {
             if (SevenSignsFestivalGuide.IsWitch(npc.NpcId))
             {
-                html = LoadFestivalHtml("seven_signs/festival/festival_witch.htm", npc, player, profile);
+                source = "seven_signs/festival/festival_witch.htm";
+                html = LoadFestivalHtml(session.Language, source, npc, profile);
                 return true;
             }
             return false;
@@ -30,10 +32,12 @@ public sealed partial class ZoneWorld
         if (!FestivalGuideNpcIds.Contains(npc.NpcId))
             return false;
 
-        string file = profile.Cabal == SevenSignsCabal.Dawn
+        // Mobius Npc.showChatWindow routes the guide ids to festival/dawn_guide.htm and dusk_guide.htm (Npc.java:854, 863);
+        // the tokens in those pages are filled by the same sender (Npc.java:1034-1038).
+        source = profile.Cabal == SevenSignsCabal.Dawn
             ? "seven_signs/festival/dawn_guide.htm"
             : "seven_signs/festival/dusk_guide.htm";
-        html = LoadFestivalHtml(file, npc, player, profile);
+        html = LoadFestivalHtml(session.Language, source, npc, profile);
         return true;
     }
 
@@ -256,7 +260,7 @@ public sealed partial class ZoneWorld
             : suffix == null
                 ? $"seven_signs/festival/festival_{page}.htm"
                 : $"seven_signs/festival/festival_{page}{suffix}.htm";
-        SendHtml(session, player, npc, LoadFestivalHtml(file, npc, player, profile));
+        SendHtml(session, player, npc, LoadFestivalHtml(session.Language, file, npc, profile), file);
     }
 
     void SendFestivalBonusTable(ZoneSession session, ZoneEntity player, ZoneEntity npc)
@@ -271,9 +275,10 @@ public sealed partial class ZoneWorld
                 .Append(bonus)
                 .Append("</td></tr>");
         }
-        string html = LoadFestivalHtml("seven_signs/festival/festival_6.htm", npc, player, default)
+        const string file = "seven_signs/festival/festival_6.htm";
+        string html = LoadFestivalHtml(session.Language, file, npc, default)
             .Replace("%bonusTable%", rows.ToString(), StringComparison.Ordinal);
-        SendHtml(session, player, npc, html);
+        SendHtml(session, player, npc, html, file);
     }
 
     void SendFestivalStatus(ZoneSession session, ZoneEntity player, ZoneEntity npc, FestivalGuideProfile profile)
@@ -294,26 +299,30 @@ public sealed partial class ZoneWorld
                 .Append(winner)
                 .Append("</td></tr>");
         }
-        string html = LoadFestivalHtml("seven_signs/festival/festival_5.htm", npc, player, profile)
+        const string file = "seven_signs/festival/festival_5.htm";
+        string html = LoadFestivalHtml(session.Language, file, npc, profile)
             .Replace("%statsTable%", rows.ToString(), StringComparison.Ordinal);
-        SendHtml(session, player, npc, html);
+        SendHtml(session, player, npc, html, file);
     }
 
-    string LoadFestivalHtml(string path, ZoneEntity npc, ZoneEntity player, FestivalGuideProfile profile)
+    /// <summary>
+    /// The festival guide page with the guide's own table tokens filled (Mobius <c>FestivalGuide.showChatWindow</c>,
+    /// <c>FestivalGuide.java:205-228</c>). The name and the seven-signs line are not its business: both come from the
+    /// NPC chat-window sender (<c>Npc.java:1036-1038</c>), which is the only path they are expanded on.
+    /// A missing page keeps the page name visible to the sender, which reports it with the NPC ids.
+    /// </summary>
+    string LoadFestivalHtml(string? locale, string path, ZoneEntity npc, FestivalGuideProfile profile)
     {
-        string npcName = _pages.Name(player.Session?.Language, "npc", npc.NpcId, npc.Name);
-        string html = TryPage(player.Session?.Language, path, out var body) ? body : "<html><body>%npcname%</body></html>";
-        html = html.Replace("%objectId%", npc.ObjectId.ToString(), StringComparison.Ordinal)
-            .Replace("%npc_name%", npcName, StringComparison.Ordinal)
-            .Replace("%npcname%", npcName, StringComparison.Ordinal)
+        string html = TryPage(locale, path, out var body)
+            ? body
+            : "<html><body>" + NpcHtmlText.NpcNameToken + "</body></html>";
+        return html
             .Replace("%festivalType%", SevenSignsFestivalGuide.FestivalName(profile.TierId), StringComparison.Ordinal)
-            .Replace("%festivalMins%", FestivalMinsLine(), StringComparison.Ordinal)
             .Replace("%cycleMins%", (_festivalCatalog.CycleLengthMs / 60_000).ToString(), StringComparison.Ordinal)
             .Replace("%blueStoneNeeded%", profile.BlueStones.ToString(), StringComparison.Ordinal)
             .Replace("%greenStoneNeeded%", profile.GreenStones.ToString(), StringComparison.Ordinal)
             .Replace("%redStoneNeeded%", profile.RedStones.ToString(), StringComparison.Ordinal)
             .Replace("%minFestivalPartyMembers%", _festivalCatalog.MinPartySize.ToString(), StringComparison.Ordinal);
-        return html;
     }
 
     string FestivalMinsLine()

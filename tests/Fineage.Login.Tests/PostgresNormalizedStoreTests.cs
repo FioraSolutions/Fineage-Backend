@@ -1,44 +1,29 @@
+using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Protocol;
-using Npgsql;
+using Fineage.Testing.Postgres;
 using Xunit;
-using Fineage.Accounts;
 
 namespace Fineage.Login.Tests;
 
-/// <summary>Requires local docker-compose postgres (FINEAGE_DATABASE_URL or defaults).</summary>
+/// <summary>
+/// The normalized account store against real PostgreSQL. Every test owns a throwaway schema
+/// (<see cref="PostgresTestSchema"/>); nothing here reads or writes the database a server runs on.
+/// </summary>
 [Trait("Category", "Integration")]
 public class PostgresNormalizedStoreTests
 {
-    static string? ConnectionString()
-    {
-        string? url = Environment.GetEnvironmentVariable("FINEAGE_DATABASE_URL");
-        if (string.IsNullOrWhiteSpace(url))
-            url = AccountStoreFactory.DefaultPostgresUrl;
-        try
-        {
-            using var conn = new NpgsqlConnection(url);
-            conn.Open();
-            return url;
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
     [Fact]
     public void Login_create_never_reuses_item_ids_a_second_process_reserved()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgblk" + suffix;
-        using var zoneStore = PostgresAccountStore.Open(url);
-        using var loginStore = PostgresAccountStore.Open(url);
+        using var zoneStore = db.OpenStore();
+        using var loginStore = db.OpenStore();
         var zoneIds = new ItemObjectIdAllocator(zoneStore.ReserveItemObjectIds, blockSize: 64);
         var zoneTaken = Enumerable.Range(0, 100).Select(_ => zoneIds.Next()).ToHashSet();
 
@@ -51,65 +36,83 @@ public class PostgresNormalizedStoreTests
         Assert.DoesNotContain(Enumerable.Range(0, 100).Select(_ => zoneIds.Next()), id => created.Value.Items!.Any(i => i.ObjectId == id));
     }
 
+    /// <summary>
+    /// The allocator must be monotonic: every id handed out above the highest one ever issued, including ids whose
+    /// rows no longer exist. A reopened store that trusted only <c>MAX(object_id)</c> over live rows would rewind
+    /// behind closed items and hand a live item an id an old ledger entry or mail attachment still names.
+    /// </summary>
     [Fact]
-    public void Create_after_reopen_allocates_unique_item_object_ids()
+    public void Create_after_reopen_keeps_item_object_ids_above_the_high_water_mark()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgoid" + suffix;
-        using (var store = PostgresAccountStore.Open(url))
+        int firstCharacterId;
+        IReadOnlyList<StoredItem> firstItems;
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "A" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
+            firstCharacterId = created.Value!.Id;
+            firstItems = created.Value.Items!;
+            Assert.NotEmpty(firstItems);
         }
 
-        // Lagging store_meta mimics a stale store_snapshot allocator after durable items landed in SQL.
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE store_meta SET value_bigint = @low WHERE key = 'next_item_object_id'";
-            cmd.Parameters.AddWithValue("low", PlayerInventory.FirstObjectId);
-            Assert.Equal(1, cmd.ExecuteNonQuery());
-        }
+        int highestIssued = firstItems.Max(item => item.ObjectId);
 
-        using var reopened = PostgresAccountStore.Open(url);
+        // Closing the first character removes its item rows, so MAX(object_id) over the table falls back to nothing.
+        // This is the state that made a row-derived counter rewind: the durable high-water mark has to outlive it.
+        using (var store = db.OpenStore())
+            Assert.True(store.TryHardDelete(account, firstCharacterId));
+        Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM character_items"));
+
+        // A lagging store_meta mimics a stale store_snapshot allocator after durable items already landed in SQL.
+        db.Execute(
+            $"UPDATE store_meta SET value_bigint = {PlayerInventory.FirstObjectId} WHERE key = 'next_item_object_id'");
+
+        using var reopened = db.OpenStore();
         var service2 = new LoginService(reopened, new HandoffTokens(HandoffTokens.DefaultSecret));
         var created2 = service2.CreateHuman(account, "B" + suffix, HumanClasses.Fighter);
         Assert.True(created2.Ok, created2.Message);
+        IReadOnlyList<StoredItem> secondItems = created2.Value!.Items!;
+        Assert.NotEmpty(secondItems);
 
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT COUNT(*), COUNT(DISTINCT object_id) FROM character_items";
-            using var reader = cmd.ExecuteReader();
-            Assert.True(reader.Read());
-            Assert.Equal(reader.GetInt64(0), reader.GetInt64(1));
-            Assert.True(reader.GetInt64(0) >= 24);
-        }
+        // The whole point: nothing is reissued below the highest id the database ever handed out, even though the
+        // rows that used it are gone and store_meta was rewound.
+        int lowestReissued = secondItems.Min(item => item.ObjectId);
+        Assert.True(
+            lowestReissued > highestIssued,
+            $"reopened store issued {lowestReissued} below the high-water mark {highestIssued}");
+
+        // And the counter it now keeps is the high-water mark, not a value derived from the surviving rows.
+        long nextItemObjectId = db.ScalarLong("SELECT value_bigint FROM store_meta WHERE key = 'next_item_object_id'");
+        Assert.True(
+            nextItemObjectId > highestIssued,
+            $"the stored next item id {nextItemObjectId} fell back to (or below) the high-water mark {highestIssued}");
+
+        // No duplicates among what actually exists, and this test's two characters are the whole population.
+        using var conn = db.OpenConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*), COUNT(DISTINCT object_id) FROM character_items";
+        using var reader = cmd.ExecuteReader();
+        Assert.True(reader.Read());
+        Assert.Equal(reader.GetInt64(0), reader.GetInt64(1));
+        Assert.Equal(secondItems.Count, reader.GetInt64(0));
     }
 
     [Fact]
     public void Create_presence_and_items_land_in_normalized_tables()
     {
-        string? url = ConnectionString();
-        if (url == null)
-        {
-            // Local CI without Postgres: skip without failing the suite.
-            return;
-        }
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgnorm" + suffix;
         string charName = "Pg" + suffix;
 
-        using var store = PostgresAccountStore.Open(url);
+        using var store = db.OpenStore();
         var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         var registered = service.Register(account, "secret1");
         Assert.True(registered.Ok, registered.Message);
@@ -120,8 +123,7 @@ public class PostgresNormalizedStoreTests
 
         Assert.True(store.TrySavePresence(account, characterId, 100, 200, 300, DateTimeOffset.UtcNow));
 
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
+        using var conn = db.OpenConnection();
         using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = "SELECT x, y, z, has_position FROM characters WHERE id = @id";
@@ -162,15 +164,13 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void FindById_reads_normalized_pg_as_source_of_truth_over_stale_memory()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgcross" + suffix;
         string charName = "Xc" + suffix;
 
-        using var store = PostgresAccountStore.Open(url);
+        using var store = db.OpenStore();
         var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, charName, HumanClasses.Mystic);
@@ -178,14 +178,7 @@ public class PostgresNormalizedStoreTests
         int characterId = created.Value!.Id;
 
         // Mutate durable race without touching in-memory mirror (Zone lag scenario).
-        using (var conn = new NpgsqlConnection(url))
-        {
-            conn.Open();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "UPDATE characters SET race = 1 WHERE id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(1, cmd.ExecuteNonQuery());
-        }
+        db.Execute($"UPDATE characters SET race = 1 WHERE id = {characterId}");
 
         var row = store.FindById(account, characterId);
         Assert.NotNull(row);
@@ -197,14 +190,12 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Shortcuts_land_in_character_shortcuts_and_reload()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgbar" + suffix;
         int characterId;
-        using (var store = PostgresAccountStore.Open(url))
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
@@ -218,16 +209,15 @@ public class PostgresNormalizedStoreTests
             ]));
         }
 
-        using (var conn = new NpgsqlConnection(url))
+        using (var conn = db.OpenConnection())
         {
-            conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM character_shortcuts WHERE character_id = @id";
             cmd.Parameters.AddWithValue("id", characterId);
             Assert.Equal(2L, (long)cmd.ExecuteScalar()!);
         }
 
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         var rows = reopened.FindById(account, characterId)!.Shortcuts!;
         Assert.Equal(2, rows.Count);
         Assert.Contains(rows, s => s.WorldSlot == 14 && s.Type == StoredShortcut.TypeAction);
@@ -236,14 +226,12 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Item_custom_types_roundtrip_through_postgres_inventory()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgct" + suffix;
         int characterId;
-        using (var store = PostgresAccountStore.Open(url))
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
@@ -257,7 +245,7 @@ public class PostgresNormalizedStoreTests
             ]));
         }
 
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         var ticket = Assert.Single(reopened.FindById(account, characterId)!.Items!);
         Assert.Equal(MonsterRaceProtocol.TicketItemId, ticket.ItemId);
         Assert.Equal(4, ticket.CustomType1);
@@ -268,15 +256,12 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Open_does_not_reproject_stale_snapshot_over_live_normalized_rows()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgopen" + suffix;
         int characterId;
-        long itemCount;
-        using (var store = PostgresAccountStore.Open(url))
+        using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
             Assert.True(service.Register(account, "secret1").Ok);
@@ -290,18 +275,16 @@ public class PostgresNormalizedStoreTests
             ]));
         }
 
-        using (var conn = new NpgsqlConnection(url))
+        using (var conn = db.OpenConnection())
         {
-            conn.Open();
             using var cmd = conn.CreateCommand();
             cmd.CommandText = "SELECT count(*) FROM character_items WHERE character_id = @id";
             cmd.Parameters.AddWithValue("id", characterId);
-            itemCount = (long)cmd.ExecuteScalar()!;
-            Assert.Equal(1L, itemCount);
+            Assert.Equal(1L, (long)cmd.ExecuteScalar()!);
         }
 
         // Re-open must keep the hot-path SQL row (not wipe from the stale JSON backup).
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         var row = reopened.FindById(account, characterId);
         Assert.NotNull(row);
         Assert.NotNull(row!.Items);
@@ -313,13 +296,11 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Login_snapshot_backup_does_not_reproject_over_zone_inventory_rows()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgbak" + suffix;
-        using var store = PostgresAccountStore.Open(url);
+        using var store = db.OpenStore();
         var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, "Bk" + suffix, HumanClasses.Fighter);
@@ -345,58 +326,108 @@ public class PostgresNormalizedStoreTests
     [Fact]
     public void Hard_delete_removes_character_rows_from_sql()
     {
-        string? url = ConnectionString();
-        if (url == null)
-            return;
+        using var db = PostgresTestSchema.Create();
 
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgdel" + suffix;
-        using var store = PostgresAccountStore.Open(url);
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(service.Register(account, "secret1").Ok);
-        var created = service.CreateHuman(account, "Dl" + suffix, HumanClasses.Fighter);
-        Assert.True(created.Ok, created.Message);
-        int characterId = created.Value!.Id;
-        Assert.True(store.TryReplaceShortcuts(account, characterId, [
-            new StoredShortcut(0, 0, StoredShortcut.TypeItem, 57, 1)
-        ]));
-        Assert.True(store.SavePet(new StoredPet(
-            characterId * 10 + 1, characterId, 12077, "Wolf", 1, 0, 100, 100, 10, [])));
+        int characterId;
+        using (var store = db.OpenStore())
+        {
+            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            Assert.True(service.Register(account, "secret1").Ok);
+            var created = service.CreateHuman(account, "Dl" + suffix, HumanClasses.Fighter);
+            Assert.True(created.Ok, created.Message);
+            characterId = created.Value!.Id;
+            Assert.True(store.TryReplaceShortcuts(account, characterId, [
+                new StoredShortcut(0, 0, StoredShortcut.TypeItem, 57, 1)
+            ]));
+            Assert.True(store.SavePet(new StoredPet(
+                characterId * 10 + 1, characterId, 12077, "Wolf", 1, 0, 100, 100, 10, [])));
 
-        var deleted = service.Delete(account, characterId: characterId);
-        Assert.True(deleted.Ok, deleted.Message);
-        Assert.True(deleted.Value!.HardDeleted);
-        Assert.Null(store.FindById(account, characterId));
+            var deleted = service.Delete(account, characterId: characterId);
+            Assert.True(deleted.Ok, deleted.Message);
+            Assert.True(deleted.Value!.HardDeleted);
+            Assert.Null(store.FindById(account, characterId));
 
-        using var conn = new NpgsqlConnection(url);
-        conn.Open();
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM characters WHERE id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
-        }
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM character_items WHERE character_id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
-        }
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM character_shortcuts WHERE character_id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
-        }
-        using (var cmd = conn.CreateCommand())
-        {
-            cmd.CommandText = "SELECT count(*) FROM pets WHERE owner_character_id = @id";
-            cmd.Parameters.AddWithValue("id", characterId);
-            Assert.Equal(0L, (long)cmd.ExecuteScalar()!);
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM characters WHERE id = @id", ("id", characterId)));
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM character_items WHERE character_id = @id", ("id", characterId)));
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM character_shortcuts WHERE character_id = @id", ("id", characterId)));
+            Assert.Equal(0L, db.ScalarLong("SELECT count(*) FROM pets WHERE owner_character_id = @id", ("id", characterId)));
         }
 
         // A reopen must not resurrect the row from a stale snapshot backup.
-        using var reopened = PostgresAccountStore.Open(url);
+        using var reopened = db.OpenStore();
         Assert.Null(reopened.FindById(account, characterId));
+    }
+
+    /// <summary>
+    /// The outbox row is written with the delete and survives it, the delete refuses while a live session holds the
+    /// character, and closing the event writes the ledger rows, its key and the mark in one transaction.
+    /// </summary>
+    [Fact]
+    public void Delete_writes_the_outbox_and_refuses_a_character_in_a_live_session()
+    {
+        using var db = PostgresTestSchema.Create();
+
+        string suffix = Guid.NewGuid().ToString("n")[..8];
+        string account = "pgdel" + suffix;
+        using var store = db.OpenStore();
+        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        Assert.True(service.Register(account, "secret1").Ok);
+        var created = service.CreateHuman(account, "D" + suffix, HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+        int characterId = created.Value!.Id;
+
+        // A live session holds the character: the delete is refused and nothing is removed or queued.
+        Assert.True(store.TryClaimCharacterSession(account, characterId, "zone-1"));
+        Assert.False(store.TryHardDelete(account, characterId));
+        Assert.NotNull(store.FindById(account, characterId));
+        // Scoped to this character: the database is shared with other runs.
+        Assert.DoesNotContain(store.ListCharacterDeletedEvents(), e => e.CharacterId == characterId);
+
+        // End the session and delete: the outbox event is written in the delete transaction and outlives the row.
+        Assert.True(store.TryReleaseCharacterSession(account, characterId, "zone-1"));
+        Assert.True(store.TryHardDelete(account, characterId));
+        CharacterDeletedEvent deleted = Assert.Single(
+            store.ListCharacterDeletedEvents(), e => e.CharacterId == characterId);
+        Assert.Equal(characterId, deleted.CharacterId);
+
+        // No FK cascade: the evidence of an owed closure has to survive the delete it records.
+        Assert.Equal(1L, db.ScalarLong(
+            "SELECT count(*) FROM character_deleted WHERE event_id = @event AND character_id = @id",
+            ("event", deleted.EventId),
+            ("id", characterId)));
+
+        // Closing it records the row and the mark together; the rows are what the journal handed over.
+        long position = db.ScalarLong("SELECT coalesce(max(position), 0) + 1 FROM economy_ledger");
+
+        long tick = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var closing = new Fineage.Game.Economy.LedgerEntry(
+            position,
+            new Fineage.Game.Economy.LedgerTransaction(
+                new Fineage.Game.Economy.LedgerTxId(tick, 1),
+                Fineage.Game.Economy.LedgerTxKind.OwnerDeleted,
+                0,
+                characterId,
+                0,
+                [
+                    new Fineage.Game.Economy.LedgerPosting(
+                        new Fineage.Game.Economy.LedgerAccount(
+                            Fineage.Game.Economy.LedgerOwnerKind.Character,
+                            characterId,
+                            Fineage.Game.Economy.LedgerContainer.Inventory),
+                        57,
+                        -1),
+                    new Fineage.Game.Economy.LedgerPosting(
+                        Fineage.Game.Economy.LedgerAccount.Of(Fineage.Game.Economy.SystemAccount.Destroyed),
+                        57,
+                        1)
+                ]),
+            new string('0', 64));
+        Assert.Equal(1, store.CommitCharacterDeletedClosures([closing], [deleted]));
+        Assert.DoesNotContain(store.ListCharacterDeletedEvents(), e => e.EventId == deleted.EventId);
+
+        Assert.Equal(1L, db.ScalarLong(
+            "SELECT count(*) FROM economy_ledger WHERE position = @position", ("position", position)));
     }
 }

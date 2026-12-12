@@ -139,9 +139,8 @@ public sealed partial class ZoneWorld
                     NewbieBuffRefusal.LevelLow => "default/SupportMagicLowLevel.htm",
                     _ => null
                 };
-                SendHtml(session, player, npc, page != null && TryPage(session.Language, page, out var mobius)
-                    ? mobius
-                    : "<html><body>%npcname%:<br>" + text + "</body></html>");
+                if (page == null || !TrySendPage(session, player, npc, page))
+                    SendHtml(session, player, npc, "<html><body>%npcname%:<br>" + text + "</body></html>", page);
             }
 
             return null;

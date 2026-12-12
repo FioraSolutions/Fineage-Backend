@@ -21,6 +21,7 @@ public sealed partial class MemoryAccountStore
         data.Pets ??= [];
         data.WorldState ??= [];
         data.WorldStateImports ??= [];
+        data.CharacterDeleted ??= [];
         if (data.NextItemObjectId < PlayerInventory.FirstObjectId)
             data.NextItemObjectId = PlayerInventory.FirstObjectId;
         EnsureItemObjectIds(data);

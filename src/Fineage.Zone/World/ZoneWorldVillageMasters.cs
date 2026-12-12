@@ -80,7 +80,7 @@ public sealed partial class ZoneWorld
             }, 0, result.HtmlPath);
         }
 
-        SendHtml(session, player, npc, html);
+        SendHtml(session, player, npc, html, result.HtmlPath);
         return null;
     }
 
@@ -93,12 +93,18 @@ public sealed partial class ZoneWorld
     /// </summary>
     string? NewbieTravel(ZoneSession session, ZoneEntity player, ZoneEntity npc, NewbieTravelToken travel, string evt)
     {
-        string Page(string file) => TryPage(session.Language, $"newbie_travel/{file}", out var h) ? h : QuestBypassHandler.Unavailable;
+        // Mobius Npc.showChatWindow after setFile: the page file is the name the sender reports a token against.
+        void SendPage(string file)
+        {
+            string relative = "newbie_travel/" + file;
+            if (!TrySendPage(session, player, npc, relative))
+                SendHtml(session, player, npc, QuestBypassHandler.Unavailable, relative);
+        }
         if (evt.Length == 0)
         {
             if (!travel.Destinations.ContainsKey(npc.NpcId))
                 return null;
-            SendHtml(session, player, npc, Page(player.Level >= travel.RefusedLevel ? "cant-travel.htm" : $"{npc.NpcId}.htm"));
+            SendPage(player.Level >= travel.RefusedLevel ? "cant-travel.htm" : $"{npc.NpcId}.htm");
             return null;
         }
 
@@ -106,7 +112,7 @@ public sealed partial class ZoneWorld
             return null;
         if (player.Level >= travel.RefusedLevel)
         {
-            SendHtml(session, player, npc, Page("cant-travel.htm"));
+            SendPage("cant-travel.htm");
             return null;
         }
 
@@ -221,15 +227,7 @@ public sealed partial class ZoneWorld
         });
 
         // Mobius broadcastUserInfo: peers see the new class.
-        List<int>? netPeers = null;
-        foreach (int id in player.Knownlist)
-        {
-            if (_byId.TryGetValue(id, out var other) && other.Session != null)
-                (netPeers ??= []).Add(id);
-        }
-
-        if (netPeers != null)
-            NetBridge?.FanoutCharInfo(netPeers, player.ObjectId);
+        FanoutCharInfoPeers(player);
 
         _persist.SaveClass(session.Account, session.ObjectId, change.ClassId);
         if (trackBase || player.SubClassActive)
@@ -240,21 +238,15 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    /// <summary>Test hook: run a village-master bypass against a stand-in NPC.</summary>
-    /// <summary>Last HTML rendered by <see cref="SendHtml"/>: the test seam that replaced reading a V2 frame.</summary>
-    internal string? LastNpcHtmlForTest { get; private set; }
-
-    internal string? VillageMasterForTest(ZoneSession session, int npcId, string script, string evt, out string html)
+    /// <summary>Test hook: run a village-master bypass against a stand-in NPC; the page is the fanned-out <c>NpcHtml</c>.</summary>
+    internal string? VillageMasterForTest(ZoneSession session, int npcId, string script, string evt)
     {
-        html = "";
         using (_affinity.Step())
         {
             if (!TryPlayer(session, out var player))
                 return "world";
             var npc = new ZoneEntity { Kind = ZoneEntityKind.Npc, NpcId = npcId, Name = "Master", ObjectId = 0 };
-            var error = VillageMasterBypass(session, player, npc, script, evt);
-            html = LastNpcHtmlForTest ?? "";
-            return error;
+            return VillageMasterBypass(session, player, npc, script, evt);
         }
     }
 }

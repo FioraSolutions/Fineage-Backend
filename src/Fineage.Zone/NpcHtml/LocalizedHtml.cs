@@ -20,7 +20,14 @@ public sealed class LocalizedHtml
 
     readonly System.Collections.Concurrent.ConcurrentDictionary<(int NpcId, int Page), byte> _defaultPageServed = new();
 
-    public string ReadNpc(string? locale, string? npcType, int npcId, int page)
+    public string ReadNpc(string? locale, string? npcType, int npcId, int page) =>
+        ReadNpcPage(locale, npcType, npcId, page, out _);
+
+    /// <summary>
+    /// The page plus the relative <c>data/html</c> path it came from, so the sender can name the file when a token in
+    /// it has no value. A page with no file of its own reports <c>npcdefault.htm</c>, the file it was served from.
+    /// </summary>
+    public string ReadNpcPage(string? locale, string? npcType, int npcId, int page, out string source)
     {
         var candidates = NpcHtmlPaths.Candidates(npcType, npcId, page);
         string tag = PlayerLocale.Normalize(locale);
@@ -30,6 +37,7 @@ public sealed class LocalizedHtml
             {
                 if (relative == NpcHtmlPaths.DefaultPage)
                     ReportDefaultPage(npcType, npcId, page, candidates);
+                source = relative;
                 return hit;
             }
         }
@@ -40,14 +48,19 @@ public sealed class LocalizedHtml
             foreach (string relative in candidates)
             {
                 if (TryExact(PlayerLocale.Default, relative, out string english))
+                {
+                    source = relative;
                     return _l10n.Resolve(primary, tag, english);
+                }
             }
 
             _l10n.Get(primary, tag);
+            source = NpcHtmlPaths.DefaultPage;
             return NpcHtmlText.NothingToSay;
         }
 
         _l10n.Get(primary, tag);
+        source = NpcHtmlPaths.DefaultPage;
         return NpcHtmlText.NothingToSay;
     }
 

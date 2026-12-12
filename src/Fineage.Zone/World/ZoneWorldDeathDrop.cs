@@ -139,15 +139,7 @@ public sealed partial class ZoneWorld
         {
             RefreshGradePenalty(player);
             RefreshRunSpeedAndFanout(player);
-            SelfUserInfo(player);
-            List<int>? netPeers = null;
-            foreach (int id in player.Knownlist)
-            {
-                if (_byId.TryGetValue(id, out var other) && other.Session != null)
-                    (netPeers ??= []).Add(id);
-            }
-            if (netPeers != null)
-                NetBridge?.FanoutCharInfo(netPeers, player.ObjectId);
+            BroadcastUserInfo(player);
         }
     }
 

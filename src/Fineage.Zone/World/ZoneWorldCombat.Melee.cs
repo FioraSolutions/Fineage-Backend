@@ -44,7 +44,6 @@ public sealed partial class ZoneWorld
                 ("due", hit.DueUnixMs), ("lateMs", now - hit.DueUnixMs),
                 ("sinceSwingMs", hit.SwingUnixMs > 0 ? now - hit.SwingUnixMs : -1),
                 ("hpBefore", target.CurHp), ("line", hit.AttackerLine));
-        MeleeHitAppliedForTest?.Invoke(hit, now);
 
         // Mobius Creature.doAttack: any swing at a playable (hit or miss) runs updatePvPStatus on the players behind
         // both sides (a summon acts for its owner, a hit on a summon is a hit on its owner).

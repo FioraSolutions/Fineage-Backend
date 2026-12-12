@@ -104,21 +104,21 @@ public sealed partial class ZoneWorld
 
     void SendNpcPage(ZoneSession session, ZoneEntity player, ZoneEntity npc, int page)
     {
-        if (page == 0 && OlympiadFirstPage(player, npc, out var olympiad))
+        if (page == 0 && OlympiadFirstPage(player, npc, out var olympiad, out string? olympiadSource))
         {
-            SendHtml(session, player, npc, olympiad!);
+            SendHtml(session, player, npc, olympiad!, olympiadSource);
             return;
         }
-        if (page == 0 && MammonFirstPage(session, player, npc, out var mammon))
+        if (page == 0 && MammonFirstPage(session, player, npc, out var mammon, out string? mammonSource))
         {
             if (mammon != null)
-                SendHtml(session, player, npc, mammon);
+                SendHtml(session, player, npc, mammon, mammonSource);
             return;
         }
-        if (page == 0 && FestivalFirstPage(session, player, npc, out var festival))
+        if (page == 0 && FestivalFirstPage(session, player, npc, out var festival, out string? festivalSource))
         {
             if (festival != null)
-                SendHtml(session, player, npc, festival);
+                SendHtml(session, player, npc, festival, festivalSource);
             return;
         }
         if (page == 0 && RaidBossRankingFirstPage(player, npc, out var raidRanking))
@@ -126,28 +126,53 @@ public sealed partial class ZoneWorld
             SendHtml(session, player, npc, raidRanking!);
             return;
         }
-        SendHtml(session, player, npc, _pages.ReadNpc(session.Language, npc.NpcType, npc.NpcId, page));
+        SendHtml(session, player, npc, _pages.ReadNpcPage(session.Language, npc.NpcType, npc.NpcId, page, out string pageSource), pageSource);
     }
 
     void SendQuestList(ZoneSession session, ZoneEntity player, ZoneEntity npc)
     {
         string html = _quests.QuestChoiceHtml(player.Quests, npc.NpcId, npc.Name, QuestActorOf(player));
         // Net client shows quest choice as the same HTML window.
-        FanoutNetHtml(session, npc, html);
+        SendHtml(session, player, npc, html);
     }
 
-    void SendHtml(ZoneSession session, ZoneEntity player, ZoneEntity npc, string html)
+    void SendHtml(ZoneSession session, ZoneEntity player, ZoneEntity npc, string html) =>
+        SendHtml(session, player, npc, html, source: null);
+
+    /// <summary>
+    /// The one sender for NPC dialog html. Every page token — <c>%objectId%</c>, <c>%npcId%</c>,
+    /// <c>%npcname%</c>/<c>%npc_name%</c>, <c>%playername%</c>, <c>%festivalMins%</c> — is expanded here and only here,
+    /// which is where Mobius does it too: <c>Npc.showChatWindow</c> after <c>setFile</c> (Npc.java:1034-1038),
+    /// <c>DimensionalRiftManager.showHtmlFile</c> (DimensionalRiftManager.java:430-434). A page builder fills its own
+    /// table tokens and hands the template over; it never expands a sender token.
+    /// <paramref name="source"/> is the relative <c>data/html</c> path the template came from, so a token the sender
+    /// cannot fill is logged with the page file next to the NPC ids.
+    /// </summary>
+    void SendHtml(ZoneSession session, ZoneEntity player, ZoneEntity npc, string html, string? source)
     {
         string npcName = _pages.Name(session.Language, "npc", npc.NpcId, npc.Name);
-        string rendered = NpcHtmlText.Apply(html, new NpcHtmlText.Tokens(npc.ObjectId, npc.NpcId, npcName, player.Name));
-        LastNpcHtmlForTest = rendered;
+        // Mobius computes the seven-signs line in the sender (Npc.java:1038) and only pages that carry the token need it.
+        string? festivalMins = html != null && html.Contains(NpcHtmlText.FestivalMinsToken, StringComparison.Ordinal)
+            ? FestivalMinsLine()
+            : null;
+        var tokens = new NpcHtmlText.Tokens(npc.ObjectId, npc.NpcId, npcName, player.Name, festivalMins, source);
+        string rendered = NpcHtmlText.Apply(html, tokens);
+        foreach (string problem in NpcHtmlText.Validate(rendered, tokens))
+            ZoneLog.Error(problem);
         FanoutNetHtml(session, npc, rendered);
     }
 
+    /// <summary>
+    /// The one exit for NPC dialog html. Mobius substitutes <c>%objectId%</c> before the packet leaves
+    /// (<c>Npc.insertObjectIdAndShowChatWindow</c>, Npc.java:735), so every NPC page — talk, bypass reply,
+    /// quest list, quest dialog — must arrive here already rendered by <see cref="SendHtml"/>.
+    /// </summary>
     void FanoutNetHtml(ZoneSession session, ZoneEntity npc, string html)
     {
         if (NetBridge == null || session.ObjectId <= 0)
             return;
+        if (html != null && html.Contains(NpcHtmlText.ObjectIdToken, StringComparison.Ordinal))
+            ZoneLog.Error($"[npc-html] unexpanded {NpcHtmlText.ObjectIdToken} in page for npc objectId={npc.ObjectId} npcId={npc.NpcId}; page bypassed SendHtml");
         NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
         {
             NpcObjectId = npc.ObjectId,

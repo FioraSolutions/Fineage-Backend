@@ -282,5 +282,5 @@ public sealed partial class ZoneWorld
 
     /// <summary>The crest and clan name ride on the spawn row, so every watcher needs it again.</summary>
     void QueueCharInfo(ZoneEntity player) =>
-        NetBridge?.FanoutCharInfo([.. player.Knownlist.OrderBy(value => value)], player.ObjectId);
+        FanoutCharInfoPeers(player);
 }

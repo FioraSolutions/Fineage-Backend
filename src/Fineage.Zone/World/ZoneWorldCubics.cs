@@ -130,10 +130,7 @@ public sealed partial class ZoneWorld
     {
         if (player.Session == null)
             return;
-        SelfUserInfo(player);
-        var peers = KnownNetPlayersOf(player).Where(id => id != player.ObjectId).ToList();
-        if (peers.Count > 0)
-            NetBridge?.FanoutCharInfo(peers, player.ObjectId);
+        BroadcastUserInfo(player);
     }
 
     /// <summary>Mobius <c>Player.stopCubicsByOthers</c> on Olympiad arena entry.</summary>
@@ -597,5 +594,4 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal CubicCatalog CubicCatalogForTest => Cubics;
 }

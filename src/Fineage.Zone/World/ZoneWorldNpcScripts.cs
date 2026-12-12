@@ -67,16 +67,14 @@ public sealed partial class ZoneWorld
         if (!_loggedNpcScriptMiss.Add($"{scriptId}:{npcId}:{scriptEvent}")) return;
         ZoneLog.Warn($"[npc-script] script '{scriptId}' npcId={npcId} event='{scriptEvent}' — {detail}; showed unavailable page");
     }
-    internal string? NpcScriptBypassForTest(ZoneSession session, int npcId, string script, string evt, out string html)
+    /// <summary>Test hook: run an NPC script bypass against a stand-in NPC; the page is the fanned-out <c>NpcHtml</c>.</summary>
+    internal string? NpcScriptBypassForTest(ZoneSession session, int npcId, string script, string evt)
     {
-        html = "";
         using (_affinity.Step())
         {
             if (!TryPlayer(session, out var player)) return "world";
             var npc = new ZoneEntity { Kind = ZoneEntityKind.Npc, NpcId = npcId, Name = "Npc", ObjectId = 90_001, NpcType = "Folk" };
-            var error = NpcScriptBypass(session, player, npc, script, evt);
-            html = LastNpcHtmlForTest ?? "";
-            return error;
+            return NpcScriptBypass(session, player, npc, script, evt);
         }
     }
 }

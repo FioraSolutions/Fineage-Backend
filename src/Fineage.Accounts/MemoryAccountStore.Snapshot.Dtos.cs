@@ -27,6 +27,10 @@ public sealed partial class MemoryAccountStore
         public List<CursedWeaponRecord> CursedWeapons { get; set; } = [];
         public List<WorldStateDocument> WorldState { get; set; } = [];
         public List<WorldStateImport> WorldStateImports { get; set; } = [];
+        /// <summary>Deletes recorded in the outbox, still owed a ledger closure by the zone (#1181).</summary>
+        public List<CharacterDeletedEvent> CharacterDeleted { get; set; } = [];
+        /// <summary>Last outbox event id this store handed out.</summary>
+        public long NextCharacterDeletedEventId { get; set; }
     }
 
     sealed class AccountDto
@@ -93,6 +97,9 @@ public sealed partial class MemoryAccountStore
         public int HennaDye3 { get; set; }
         public List<StoredEffectDto>? Effects { get; set; }
         public CharacterClassState? ClassState { get; set; }
+        /// <summary>Process holding this character in a live session, and its last heartbeat (Mobius keeps it offline).</summary>
+        public string? SessionOwner { get; set; }
+        public long SessionHeartbeatMs { get; set; }
     }
 
     sealed class StoredSocialDto

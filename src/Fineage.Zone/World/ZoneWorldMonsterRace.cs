@@ -156,9 +156,10 @@ public sealed partial class ZoneWorld
             val = 0;
 
         string html;
+        string source;
         if (val is >= 0 and <= 9)
         {
-            html = RaceHtml(session, npc, 2);
+            html = RaceHtml(session, npc, 2, out source);
             html = ReplaceRunners(html, board);
             html = html.Replace("No1", val == 0 ? "" : val.ToString(CultureInfo.InvariantCulture));
             if (val != 0)
@@ -168,7 +169,7 @@ public sealed partial class ZoneWorld
         {
             if (session.RaceTicketLane == 0)
                 return null;
-            html = RaceHtml(session, npc, 3);
+            html = RaceHtml(session, npc, 3, out source);
             html = html.Replace("0place", session.RaceTicketLane.ToString(CultureInfo.InvariantCulture));
             html = html.Replace("Mob1", RunnerName(board, session.RaceTicketLane - 1));
             int priceIndex = val - 10;
@@ -180,7 +181,7 @@ public sealed partial class ZoneWorld
         {
             if (session.RaceTicketLane == 0 || session.RaceTicketPriceIndex == 0)
                 return null;
-            html = RaceHtml(session, npc, 4);
+            html = RaceHtml(session, npc, 4, out source);
             int price = MonsterRaceProtocol.TicketPrices[session.RaceTicketPriceIndex - 1];
             html = html.Replace("0place", session.RaceTicketLane.ToString(CultureInfo.InvariantCulture));
             html = html.Replace("Mob1", RunnerName(board, session.RaceTicketLane - 1));
@@ -230,7 +231,7 @@ public sealed partial class ZoneWorld
             return "bad_request";
 
         html = html.Replace("1race", board.RaceNumber.ToString(CultureInfo.InvariantCulture));
-        SendHtml(session, player, npc, html);
+        SendHtml(session, player, npc, html, source);
         return null;
     }
 
@@ -244,7 +245,7 @@ public sealed partial class ZoneWorld
             return ShowRaceChat(session, player, npc, 0);
         }
 
-        string html = RaceHtml(session, npc, 5);
+        string html = RaceHtml(session, npc, 5, out string source);
         html = ReplaceRunners(html, board);
         var odds = board.Odds;
         for (int i = 0; i < 8; i++)
@@ -256,14 +257,14 @@ public sealed partial class ZoneWorld
         }
 
         html = html.Replace("1race", board.RaceNumber.ToString(CultureInfo.InvariantCulture));
-        SendHtml(session, player, npc, html);
+        SendHtml(session, player, npc, html, source);
         return null;
     }
 
     string? ShowRaceInfo(ZoneSession session, ZoneEntity player, ZoneEntity npc)
     {
-        string html = ReplaceRunners(RaceHtml(session, npc, 6), MonsterRace);
-        SendHtml(session, player, npc, html);
+        string html = ReplaceRunners(RaceHtml(session, npc, 6, out string source), MonsterRace);
+        SendHtml(session, player, npc, html, source);
         return null;
     }
 
@@ -282,8 +283,8 @@ public sealed partial class ZoneWorld
                 .Append(ticket.CustomType2 * 100).Append("</font> Adena</td></tr>");
         }
 
-        string html = RaceHtml(session, npc, 7).Replace("%tickets%", sb.ToString());
-        SendHtml(session, player, npc, html);
+        string html = RaceHtml(session, npc, 7, out string source).Replace("%tickets%", sb.ToString());
+        SendHtml(session, player, npc, html, source);
         return null;
     }
 
@@ -301,7 +302,7 @@ public sealed partial class ZoneWorld
         int lane = ticket.CustomType1;
         int bet = ticket.CustomType2 * 100;
         bool winner = lane == info.FirstLane + 1;
-        string html = RaceHtml(session, npc, 8)
+        string html = RaceHtml(session, npc, 8, out string source)
             .Replace("%raceId%", ticket.EnchantLevel.ToString(CultureInfo.InvariantCulture))
             .Replace("%lane%", lane.ToString(CultureInfo.InvariantCulture))
             .Replace("%bet%", bet.ToString(CultureInfo.InvariantCulture))
@@ -310,7 +311,7 @@ public sealed partial class ZoneWorld
                 ? info.WinnerOdd.ToString("0.00", CultureInfo.InvariantCulture)
                 : _monsterRaceSettings.LoserPayoutRate.ToString("0.00", CultureInfo.InvariantCulture))
             .Replace("%ticketObjectId%", objectId.ToString(CultureInfo.InvariantCulture));
-        SendHtml(session, player, npc, html);
+        SendHtml(session, player, npc, html, source);
         return null;
     }
 
@@ -364,17 +365,18 @@ public sealed partial class ZoneWorld
                 .Append("</font> Times</td></tr>");
         }
 
-        string html = RaceHtml(session, npc, 9).Replace("%infos%", sb.ToString());
-        SendHtml(session, player, npc, html);
+        string html = RaceHtml(session, npc, 9, out string source).Replace("%infos%", sb.ToString());
+        SendHtml(session, player, npc, html, source);
         return null;
     }
 
-    string RaceHtml(ZoneSession session, ZoneEntity npc, int page) =>
-        _pages.ReadNpc(session.Language, npc.NpcType, npc.NpcId, page).Replace("%objectId%", npc.ObjectId.ToString(CultureInfo.InvariantCulture));
+    string RaceHtml(ZoneSession session, ZoneEntity npc, int page, out string source) =>
+        _pages.ReadNpcPage(session.Language, npc.NpcType, npc.NpcId, page, out source);
 
     string? ShowRaceChat(ZoneSession session, ZoneEntity player, ZoneEntity npc, int page)
     {
-        SendHtml(session, player, npc, RaceHtml(session, npc, page));
+        string html = RaceHtml(session, npc, page, out string source);
+        SendHtml(session, player, npc, html, source);
         return null;
     }
 

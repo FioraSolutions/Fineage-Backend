@@ -492,11 +492,8 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, now));
         NetBridge?.FanoutShortcutInit([player.ObjectId], BuildShortcutInit(session));
-        SelfUserInfo(player);
+        BroadcastUserInfo(player);
         var watchers = KnownNetPlayersOf(player);
-        var peers = watchers.Where(id => id != player.ObjectId).ToList();
-        if (peers.Count > 0)
-            NetBridge?.FanoutCharInfo(peers, player.ObjectId);
         if (announce)
         {
             NetBridge?.FanoutMagicSkillUse(watchers, new MagicSkillUseMsg

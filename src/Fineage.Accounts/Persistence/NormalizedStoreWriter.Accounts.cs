@@ -172,6 +172,14 @@ static partial class NormalizedStoreWriter
         ReplaceMacros(conn, tx, id, ReadMacros(ch));
         ReplaceLearnedSkills(conn, tx, id, ReadLearnedSkills(ch));
         ReplaceEffects(conn, tx, id, ReadEffects(ch));
+        ReplaceKnownRecipes(conn, tx, id, ReadRecipes(ch));
+        ReplaceFriends(conn, tx, id, ReadSocial(ch, "friends", "objectId", "name"));
+        ReplaceBlocked(
+            conn, tx, id,
+            ReadSocial(ch, "blocked", "objectId", "name"),
+            ch.TryGetProperty("blockAll", out var blockAll) && blockAll.ValueKind is JsonValueKind.True or JsonValueKind.False
+                ? blockAll.GetBoolean()
+                : null);
         if (ch.TryGetProperty("classState", out var classState) && classState.ValueKind == JsonValueKind.Object
             && CharacterClassState.FromJson(classState.GetRawText()) is { } state)
             UpsertClassState(conn, tx, id, state);

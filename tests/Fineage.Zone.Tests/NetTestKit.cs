@@ -45,6 +45,25 @@ public class NetBridgeRecorder : DispatchProxy
             return Calls.Where(c => c.Method == method).Select(c => c.Args).ToList();
     }
 
+    /// <summary>Every NPC dialog page the world fanned out, in send order (opcode <c>NpcHtml</c>).</summary>
+    public List<NpcHtmlMsg> Html()
+    {
+        lock (Calls)
+            return Calls.Where(c => c.Method == nameof(IWorldEventPublisher.FanoutNpcHtml))
+                .Select(c => c.Args[1]).OfType<NpcHtmlMsg>().ToList();
+    }
+
+    /// <summary>The last NPC dialog page sent — the page a client would be looking at.</summary>
+    public NpcHtmlMsg? LastHtml() => Html() is { Count: > 0 } pages ? pages[^1] : null;
+
+    /// <summary>Every line an NPC or creature said, in send order (opcode <c>CreatureSay</c>).</summary>
+    public List<CreatureSayMsg> Says()
+    {
+        lock (Calls)
+            return Calls.Where(c => c.Method == nameof(IWorldEventPublisher.FanoutCreatureSay))
+                .Select(c => c.Args[1]).OfType<CreatureSayMsg>().ToList();
+    }
+
     internal static (IWorldEventPublisher Bridge, NetBridgeRecorder Recorder) Create()
     {
         var bridge = DispatchProxy.Create<IWorldEventPublisher, NetBridgeRecorder>();
@@ -53,7 +72,7 @@ public class NetBridgeRecorder : DispatchProxy
 }
 
 /// <summary>Elven Village style world with Interlude starter-kit characters entered through <see cref="ZoneWorld.TryEnterAsync"/>.</summary>
-internal sealed class NetTestKit
+internal sealed class NetTestKit : IDisposable
 {
     public const int ElfX = 46045, ElfY = 41251, ElfZ = -3440;
     public MemoryAccountStore Store { get; }
@@ -108,7 +127,8 @@ internal sealed class NetTestKit
         Func<DateTimeOffset>? clock = null,
         bool allowAmbientBoats = true,
         ZoneGameTime? gameTime = null,
-        Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null)
+        Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
+        ZoneAdminPolicy? adminPolicy = null)
     {
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
@@ -120,8 +140,19 @@ internal sealed class NetTestKit
             combatRandom: combatRandom, spawnRandom: spawnRandom, dropRandom: dropRandom, regions: regions,
             simulationObserver: simulationObserver, simulationSeed: simulationSeed, regionExecutor: resolvedExecutor,
             bosses: bosses, ledgerJournal: Ledger, rates: rates, allowAmbientBoats: allowAmbientBoats, gameTime: gameTime,
-            skillEffects: skillEffects);
+            skillEffects: skillEffects, adminPolicy: adminPolicy);
         World.StartEconomyPersistForTests();
+        DisposeTestOwnersAttribute.Own(this);
+    }
+
+    public void Dispose() => World.Dispose();
+
+    /// <summary>Installs the recording <c>NetBridge</c> fake and returns it: every fanned-out packet lands there.</summary>
+    public NetBridgeRecorder Record()
+    {
+        var (bridge, recorder) = NetBridgeRecorder.Create();
+        World.NetBridge = bridge;
+        return recorder;
     }
 
     /// <summary>One stored character row, without entering the world. Use <see cref="EnterAsync(Character)"/> to log in.</summary>

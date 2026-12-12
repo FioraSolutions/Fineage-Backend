@@ -17,7 +17,7 @@ namespace Fineage.Zone.Tests;
 /// Feature rules assert on the recorded Net fanout instead of reading MessagePack frames, so a test states
 /// what the client receives without dragging in the retired V2 wire.
 /// </summary>
-internal sealed class WorldBench
+internal sealed class WorldBench : IDisposable
 {
     public WorldBench(
         GameData? game = null,
@@ -60,15 +60,18 @@ internal sealed class WorldBench
         Fineage.Zone.Simulation.IRegionExecutor? regionExecutor = null,
         Fineage.Zone.Simulation.ISimulationObserver? simulationObserver = null,
         Fineage.Game.Economy.MemoryLedgerJournal? ledgerJournal = null,
+        Fineage.Game.Economy.ILedgerJournal? journal = null,
         PunishmentManager? punishments = null,
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         IAccountStore? accounts = null,
-        MemoryAccountStore? store = null)
+        MemoryAccountStore? store = null,
+        ZoneAdminPolicy? adminPolicy = null)
     {
         Game = game ?? TestCatalogs.Game;
         // A restart test hands the previous bench's store in, so the new world loads what the old one committed.
         Store = store ?? MemoryAccountStore.InMemory();
         Ledger = ledgerJournal ?? new Fineage.Game.Economy.MemoryLedgerJournal();
+        Journal = journal ?? Ledger;
         Now = clock ?? (() => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000));
         IRegionExecutor resolvedExecutor = regionExecutor ??
             (combatRandom != null || dropRandom != null
@@ -115,17 +118,23 @@ internal sealed class WorldBench
             simulationSeed: simulationSeed,
             regionExecutor: resolvedExecutor,
             simulationObserver: simulationObserver,
-            ledgerJournal: Ledger,
+            ledgerJournal: Journal,
             punishments: punishments,
-            raidBossPoints: raidBossPoints);
+            raidBossPoints: raidBossPoints,
+            adminPolicy: adminPolicy);
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersistForTests();
+        DisposeTestOwnersAttribute.Own(this);
     }
+
+    public void Dispose() => World.Dispose();
 
     public GameData Game { get; }
     public MemoryAccountStore Store { get; }
     public Fineage.Game.Economy.MemoryLedgerJournal Ledger { get; }
+    /// <summary>The journal the world actually writes through, which may be a durable one the test supplies.</summary>
+    public Fineage.Game.Economy.ILedgerJournal Journal { get; }
     public ZoneWorld World { get; }
     public IWorldEventPublisher Bridge { get; }
     public NetBridgeRecorder Rec { get; }
