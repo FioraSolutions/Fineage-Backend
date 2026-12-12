@@ -117,8 +117,10 @@ public sealed class QuestTutorialPageSourceTests
             return;
 
         string text = File.ReadAllText(generator);
+        // A page source is a questio accessor over the tracked snapshot, never a root candidate list walk.
         Assert.DoesNotContain("MOBIUS_QUEST_ROOT_CANDIDATES", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("mobius_quest_root", text, StringComparison.Ordinal);
         Assert.DoesNotContain("ref/mobius-ct0-interlude", text, StringComparison.Ordinal);
-        Assert.Contains("tracked_quest_pages", text, StringComparison.Ordinal);
+        Assert.Contains("questio.tracked_page", text, StringComparison.Ordinal);
     }
 }
