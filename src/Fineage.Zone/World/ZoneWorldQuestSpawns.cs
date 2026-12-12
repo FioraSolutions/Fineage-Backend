@@ -57,23 +57,20 @@ public sealed partial class ZoneWorld
         }
     }
 
-    /// <summary>Mobius <c>NpcSay</c> (general chat) with <c>PLAYERNAME</c> filled in, heard within 1250.</summary>
+    /// <summary>
+    /// Mobius <c>NpcSay</c> (general chat) with <c>PLAYERNAME</c> filled in: <c>Quest.autoChat</c> →
+    /// <c>npc.broadcastPacket(new NpcSay(...))</c> (AbstractSagaQuest.java:1087-1090) → <c>World.forEachVisibleObject</c>
+    /// (World.java:600-636), i.e. the players whose knownlist holds the NPC. That is the subject audience
+    /// (<see cref="NetWatchersOf"/>), not the speaker's own knownlist: an NPC never links players into one
+    /// (<c>LinkSeen</c> only fills a player's list), so asking the NPC produced an empty audience and no line.
+    /// </summary>
     void NpcSay(ZoneEntity speaker, string text, string playerName)
     {
         string line = text.Replace("PLAYERNAME", playerName, StringComparison.Ordinal);
-        NpcSaysForTest.Add(line);
-        List<int>? netWatchers = null;
-        foreach (var entity in Players())
-        {
-            if (entity.Session != null && HearsLocal(speaker, entity))
-                (netWatchers ??= []).Add(entity.ObjectId);
-        }
-
-        if (netWatchers != null)
-            NetBridge?.FanoutCreatureSay(netWatchers, Line(speaker, Fineage.Protocol.ChatProtocol.All, line));
+        var audience = NetWatchersOf(speaker);
+        if (audience.Count > 0)
+            NetBridge?.FanoutCreatureSay(audience, Line(speaker, Fineage.Protocol.ChatProtocol.All, line));
     }
-
-    internal List<string> NpcSaysForTest { get; } = [];
 
     ZoneEntity? QuestSpawnOwner(ZoneEntity npc) =>
         npc.QuestSpawn is { } q && _byId.TryGetValue(q.OwnerObjectId, out var owner) && owner.Kind == ZoneEntityKind.Player &&

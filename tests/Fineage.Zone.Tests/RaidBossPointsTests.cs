@@ -1,3 +1,5 @@
+using Fineage.Protocol;
+using Fineage.Zone.Net;
 using Fineage.Zone.RaidBossPoints;
 using Fineage.Zone.World;
 using Xunit;
@@ -67,7 +69,8 @@ public sealed class RaidBossPointsTests
 
         string? error = bench.World.RaidBossRankingForTest(actor.Session, actor.Ticket.CharacterId);
         Assert.Null(error);
-        string html = bench.World.LastNpcHtmlForTest ?? "";
+        // The page the ranking NPC sends: the fanned-out NpcHtml, the same string the client renders.
+        string html = Assert.IsType<NpcHtmlMsg>(bench.Rec.LastHtml()).Html;
         Assert.Contains("Top", html);
         Assert.Contains("90", html);
         Assert.Contains("Second", html);

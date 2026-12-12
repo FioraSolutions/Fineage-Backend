@@ -45,6 +45,25 @@ public class NetBridgeRecorder : DispatchProxy
             return Calls.Where(c => c.Method == method).Select(c => c.Args).ToList();
     }
 
+    /// <summary>Every NPC dialog page the world fanned out, in send order (opcode <c>NpcHtml</c>).</summary>
+    public List<NpcHtmlMsg> Html()
+    {
+        lock (Calls)
+            return Calls.Where(c => c.Method == nameof(IWorldEventPublisher.FanoutNpcHtml))
+                .Select(c => c.Args[1]).OfType<NpcHtmlMsg>().ToList();
+    }
+
+    /// <summary>The last NPC dialog page sent — the page a client would be looking at.</summary>
+    public NpcHtmlMsg? LastHtml() => Html() is { Count: > 0 } pages ? pages[^1] : null;
+
+    /// <summary>Every line an NPC or creature said, in send order (opcode <c>CreatureSay</c>).</summary>
+    public List<CreatureSayMsg> Says()
+    {
+        lock (Calls)
+            return Calls.Where(c => c.Method == nameof(IWorldEventPublisher.FanoutCreatureSay))
+                .Select(c => c.Args[1]).OfType<CreatureSayMsg>().ToList();
+    }
+
     internal static (IWorldEventPublisher Bridge, NetBridgeRecorder Recorder) Create()
     {
         var bridge = DispatchProxy.Create<IWorldEventPublisher, NetBridgeRecorder>();
@@ -127,6 +146,14 @@ internal sealed class NetTestKit : IDisposable
     }
 
     public void Dispose() => World.Dispose();
+
+    /// <summary>Installs the recording <c>NetBridge</c> fake and returns it: every fanned-out packet lands there.</summary>
+    public NetBridgeRecorder Record()
+    {
+        var (bridge, recorder) = NetBridgeRecorder.Create();
+        World.NetBridge = bridge;
+        return recorder;
+    }
 
     /// <summary>One stored character row, without entering the world. Use <see cref="EnterAsync(Character)"/> to log in.</summary>
     public readonly record struct Character(string Account, int CharacterId, string Name, int ClassId);

@@ -51,6 +51,48 @@ public sealed class ZoneTypeRegistry
     public int CountOf(string typeName) =>
         _byType.TryGetValue(typeName, out var profile) ? profile.Count : 0;
 
+    /// <summary>
+    /// Mobius <c>ZoneManager.getZones(x, y, z)</c> by id — the answer behind
+    /// <c>ConditionPlayerInsideZoneId</c> (<c>ConditionPlayerInsideZoneId.java:47-53</c>): is the point inside a
+    /// registered zone whose id is <paramref name="zoneId"/>. Pure geometry over the rows each profile applied, the
+    /// same rows every other zone rule reads; a row a profile rejected is not a zone (Mobius never registers it).
+    /// </summary>
+    public bool ContainsId(int zoneId, int x, int y, int z) =>
+        ShapesById.TryGetValue(zoneId, out var shape) && shape.Contains(x, y, z);
+
+    /// <summary>Whether the datapack loaded a zone with this id at all, so a condition can name a missing one.</summary>
+    public bool HasId(int zoneId) => ShapesById.ContainsKey(zoneId);
+
+    Dictionary<int, ZoneShape>? _byId;
+
+    /// <summary>
+    /// Every applied row with an id, built once after the load. Mobius keys its region index by zone id, so a
+    /// duplicate id is the same hazard there: it logs and the later row wins (<c>ZoneManager.checkId</c> +
+    /// <c>addZone</c>). Catalog-backed types (water, peace, olympiad, …) keep their own files without ids, so a
+    /// condition naming one of their ids finds nothing here and is reported as a missing zone id by its caller.
+    /// </summary>
+    Dictionary<int, ZoneShape> ShapesById
+    {
+        get
+        {
+            if (_byId != null)
+                return _byId;
+            var byId = new Dictionary<int, ZoneShape>();
+            foreach (var profile in _byType.Values)
+            {
+                foreach (var shape in profile.Shapes)
+                {
+                    if (shape.Id <= 0)
+                        continue;
+                    if (byId.TryGetValue(shape.Id, out var previous))
+                        ZoneLog.Error($"[zone] duplicate id {shape.Id}: '{shape.Name}' overrides '{previous.Name}' — later row wins");
+                    byId[shape.Id] = shape;
+                }
+            }
+            return _byId = byId;
+        }
+    }
+
     public ZoneFlags Query(int x, int y, int z, int race)
     {
         var flags = new ZoneFlags();

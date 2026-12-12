@@ -198,7 +198,6 @@ public sealed partial class ZoneWorld
         string rendered = NpcHtmlText.Apply(html, tokens);
         foreach (string problem in NpcHtmlText.Validate(rendered, tokens))
             ZoneLog.Error(problem);
-        LastNpcHtmlForTest = rendered;
         if (NetBridge != null && session.ObjectId > 0)
         {
             NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg

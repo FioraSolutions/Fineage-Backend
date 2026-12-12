@@ -227,7 +227,7 @@ public static class ChainProbe
 
             case "village-master":
                 // Mobius village_master scripts (Quest FirstClassTransferTalk / *Change1 / *Change2) as data.
-                return worlds.World.VillageMasterForTest(session, Int("npcId"), Arg("script"), Arg("evt"), out _);
+                return worlds.World.VillageMasterForTest(session, Int("npcId"), Arg("script"), Arg("evt"));
 
             case "quest-event":
                 {

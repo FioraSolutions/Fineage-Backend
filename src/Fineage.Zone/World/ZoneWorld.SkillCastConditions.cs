@@ -2,12 +2,14 @@ using Fineage.Game;
 using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Geo.ZoneTypes;
 using Fineage.Zone.Npcs;
 
 namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
+    readonly HashSet<int> _loggedMissingZoneIds = [];
     ZoneEntity? ResolveSkillConditionTarget(
         ZoneSession session,
         ZoneEntity player,
@@ -80,17 +82,30 @@ public sealed partial class ZoneWorld
     internal bool CanResurrectForSkillCheck(ZoneEntity player, ZoneEntity? target) =>
         target is { Dead: true, Kind: ZoneEntityKind.Player };
 
-    /// <summary>Mobius <c>ConditionPlayerInsideZone</c>: instance id match (Olympiad stadium, etc.).</summary>
+    /// <summary>
+    /// Mobius <c>ConditionPlayerInsideZoneId</c> (<c>ConditionPlayerInsideZoneId.java:41-53</c>): true when the
+    /// player's own position is inside a loaded zone whose id is <paramref name="zoneId"/>. Mobius iterates
+    /// <c>ZoneManager.getZones(creature)</c> — plain geometry over the registered zone rows
+    /// (<c>ZoneManager.java:643-655</c>), the same registry every other zone rule reads. That is the whole answer:
+    /// it is neither the player's instance id (Mobius has a separate <c>ConditionPlayerInstanceId</c>, and no
+    /// Interlude skill uses it) nor a test seam.
+    /// </summary>
     internal bool PlayerInsideMobiusZone(ZoneEntity player, int zoneId)
     {
         if (zoneId <= 0)
             return false;
-        if (player.InstanceId == zoneId)
+        if (ZoneRules.ContainsId(zoneId, player.X, player.Y, player.Z))
             return true;
-        return InsideZoneIdForTests(player, zoneId);
+        // A condition that names an id the datapack does not define is a data fault, not a legitimate "outside":
+        // say which id is missing once per world, then answer false like any other point outside a zone.
+        if (!ZoneRules.HasId(zoneId) && _loggedMissingZoneIds.Add(zoneId))
+        {
+            ZoneLog.Error(
+                $"[skill] insideZoneId={zoneId} is not a loaded zone id — condition can never match " +
+                $"(applied ids come from data/{ZoneTypeRegistry.FileName})");
+        }
+        return false;
     }
-
-    internal bool InsideZoneIdForTests(ZoneEntity player, int zoneId) => false;
 
     internal bool InSiegeZoneForTests(ZoneEntity player) =>
         CastleAtEntity(player) > 0 || SiegeAreas.CastleAt(player.X, player.Y, player.Z) > 0;

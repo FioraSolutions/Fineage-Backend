@@ -9,6 +9,8 @@ namespace Fineage.Zone.Geo.ZoneTypes;
 /// </summary>
 public abstract class ZoneTypeProfile
 {
+    readonly List<ZoneShape> _shapes = [];
+
     public abstract string TypeName { get; }
 
     public abstract void Accept(
@@ -21,7 +23,17 @@ public abstract class ZoneTypeProfile
     {
     }
 
-    public int Count { get; protected set; }
+    /// <summary>
+    /// Every row this profile kept, in file order — Mobius <c>ZoneManager.addZone</c>: a row that failed its own
+    /// validation (disabled, missing stat) is not a zone and is not here. The registry asks the shape itself
+    /// (<see cref="ZoneShape.Contains"/>) and its id, so no profile has to know which ids exist.
+    /// </summary>
+    public IReadOnlyList<ZoneShape> Shapes => _shapes;
+
+    public int Count => _shapes.Count;
+
+    /// <summary>The one way a profile keeps an accepted row: it becomes countable and id-addressable.</summary>
+    protected void Applied(ZoneShape shape) => _shapes.Add(shape);
 
     protected static bool IsDisabled(IReadOnlyDictionary<string, string> stats) =>
         stats.TryGetValue("default_enabled", out var value)
@@ -140,7 +152,6 @@ public sealed class NpcSpawnTerritoryProfile : CatalogBackedZoneProfile
 
 public sealed class NoStoreZoneProfile : ZoneTypeProfile
 {
-    readonly List<ZoneShape> _zones = [];
     public override string TypeName => "NoStoreZone";
 
     public override void Accept(ZoneShape shape, IReadOnlyDictionary<string, string> stats, IReadOnlyList<ZoneRacePoint> races, IReadOnlyList<ZoneSpawn> spawns)
@@ -148,20 +159,18 @@ public sealed class NoStoreZoneProfile : ZoneTypeProfile
         RejectUnknownStats(TypeName, shape.Name, stats);
         if (IsDisabled(stats))
             return;
-        _zones.Add(shape);
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
     {
-        if (First(_zones, x, y, z) != null)
+        if (First(Shapes, x, y, z) != null)
             flags.BlocksStore = true;
     }
 }
 
 public sealed class NoSummonFriendZoneProfile : ZoneTypeProfile
 {
-    readonly List<ZoneShape> _zones = [];
     public override string TypeName => "NoSummonFriendZone";
 
     public override void Accept(ZoneShape shape, IReadOnlyDictionary<string, string> stats, IReadOnlyList<ZoneRacePoint> races, IReadOnlyList<ZoneSpawn> spawns)
@@ -169,13 +178,12 @@ public sealed class NoSummonFriendZoneProfile : ZoneTypeProfile
         RejectUnknownStats(TypeName, shape.Name, stats);
         if (IsDisabled(stats))
             return;
-        _zones.Add(shape);
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
     {
-        if (First(_zones, x, y, z) != null)
+        if (First(Shapes, x, y, z) != null)
             flags.BlocksSummon = true;
     }
 }
@@ -193,8 +201,9 @@ public sealed class NoRestartZoneProfile : ZoneTypeProfile
         if (!TryInt(stats, "restartTime", out int restartSec))
             ZoneLog.Error($"[zone] NoRestartZone '{shape.Name}' missing restartTime");
         TryInt(stats, "restartAllowedTime", out int allowedSec);
-        _zones.Add(new NoRestartRow(shape, Math.Max(0, restartSec) * 1000, Math.Max(0, allowedSec) * 1000));
-        Count++;
+        var row = new NoRestartRow(shape, Math.Max(0, restartSec) * 1000, Math.Max(0, allowedSec) * 1000);
+        _zones.Add(row);
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
@@ -294,7 +303,7 @@ public sealed class EffectZoneProfile : ZoneTypeProfile
             MinLevel = Math.Max(0, minLevel),
             Skills = skills.ToArray()
         });
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
@@ -321,7 +330,6 @@ public sealed class EffectZoneProfile : ZoneTypeProfile
 
 public sealed class ScriptZoneProfile : ZoneTypeProfile
 {
-    readonly List<ZoneShape> _zones = [];
     public override string TypeName => "ScriptZone";
 
     public override void Accept(ZoneShape shape, IReadOnlyDictionary<string, string> stats, IReadOnlyList<ZoneRacePoint> races, IReadOnlyList<ZoneSpawn> spawns)
@@ -335,13 +343,12 @@ public sealed class ScriptZoneProfile : ZoneTypeProfile
 
         if (IsDisabled(stats))
             return;
-        _zones.Add(shape);
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
     {
-        var hit = First(_zones, x, y, z);
+        var hit = First(Shapes, x, y, z);
         if (hit != null)
             flags.ScriptZone = hit.Name;
     }
@@ -366,7 +373,7 @@ public sealed class TownZoneProfile : ZoneTypeProfile
         if (!TryInt(stats, "taxById", out int taxBy))
             ZoneLog.Error($"[zone] TownZone '{shape.Name}' missing taxById");
         _zones.Add(new TownRow(shape, townId, Math.Max(0, taxBy)));
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
@@ -415,7 +422,7 @@ public sealed class RespawnZoneProfile : ZoneTypeProfile
         if (byRace.Count == 0)
             return;
         _zones.Add(new RespawnRow(shape, byRace));
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
@@ -479,7 +486,7 @@ public sealed class ConditionZoneProfile : ZoneTypeProfile
         }
 
         _zones.Add(new ConditionRow(shape, bookmark, noDrop));
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
@@ -500,7 +507,6 @@ public sealed class ConditionZoneProfile : ZoneTypeProfile
 
 public sealed class DerbyTrackZoneProfile : ZoneTypeProfile
 {
-    readonly List<ZoneShape> _zones = [];
     public override string TypeName => "DerbyTrackZone";
 
     public override void Accept(ZoneShape shape, IReadOnlyDictionary<string, string> stats, IReadOnlyList<ZoneRacePoint> races, IReadOnlyList<ZoneSpawn> spawns)
@@ -508,13 +514,12 @@ public sealed class DerbyTrackZoneProfile : ZoneTypeProfile
         RejectUnknownStats(TypeName, shape.Name, stats, "default_enabled");
         if (IsDisabled(stats))
             return;
-        _zones.Add(shape);
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
     {
-        if (First(_zones, x, y, z) != null)
+        if (First(Shapes, x, y, z) != null)
             flags.InDerby = true;
     }
 }
@@ -546,7 +551,7 @@ public abstract class ResidenceTeleportProfile : ZoneTypeProfile
         if (spawns.Count == 0)
             ZoneLog.Error($"[zone] {TypeName} '{shape.Name}' missing spawn — oust has no destination");
         _zones.Add(new ResidenceRow(shape, residenceId, spawns.ToArray()));
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
@@ -622,7 +627,7 @@ public sealed class TaxZoneProfile : ZoneTypeProfile
         }
 
         _zones.Add(new TaxRow(shape, domain));
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
@@ -641,7 +646,6 @@ public sealed class TaxZoneProfile : ZoneTypeProfile
 
 public sealed class BossZoneProfile : ZoneTypeProfile
 {
-    readonly List<ZoneShape> _zones = [];
     public override string TypeName => "BossZone";
 
     public override void Accept(ZoneShape shape, IReadOnlyDictionary<string, string> stats, IReadOnlyList<ZoneRacePoint> races, IReadOnlyList<ZoneSpawn> spawns)
@@ -651,30 +655,27 @@ public sealed class BossZoneProfile : ZoneTypeProfile
             return;
         if (!TryInt(stats, "oustX", out _) || !TryInt(stats, "oustY", out _) || !TryInt(stats, "oustZ", out _))
             ZoneLog.Error($"[zone] BossZone '{shape.Name}' missing oustX/oustY/oustZ");
-        _zones.Add(shape);
-        Count++;
+        Applied(shape);
     }
 
     public override void Contribute(int x, int y, int z, int race, ZoneFlags flags)
     {
-        if (First(_zones, x, y, z) != null)
+        if (First(Shapes, x, y, z) != null)
             flags.InBoss = true;
     }
 }
 
 public sealed class NoPvPZoneProfile : ZoneTypeProfile
 {
-    readonly List<ZoneShape> _zones = [];
     public override string TypeName => "NoPvPZone";
-    public IReadOnlyList<ZoneShape> Zones => _zones;
+    public IReadOnlyList<ZoneShape> Zones => Shapes;
 
     public override void Accept(ZoneShape shape, IReadOnlyDictionary<string, string> stats, IReadOnlyList<ZoneRacePoint> races, IReadOnlyList<ZoneSpawn> spawns)
     {
         RejectUnknownStats(TypeName, shape.Name, stats, "default_enabled");
         if (IsDisabled(stats))
             return;
-        _zones.Add(shape);
-        Count++;
+        Applied(shape);
     }
 }
 
@@ -693,7 +694,7 @@ public sealed class CastleZoneProfile : ZoneTypeProfile
 
         if (spawns.Count == 0)
             ZoneLog.Error($"[zone] CastleZone '{shape.Name}' missing spawn");
-        Count++;
+        Applied(shape);
     }
 }
 
@@ -710,7 +711,7 @@ public sealed class ClanHallZoneProfile : ZoneTypeProfile
             return;
         }
 
-        Count++;
+        Applied(shape);
     }
 }
 
@@ -727,6 +728,6 @@ public sealed class SiegableHallZoneProfile : ZoneTypeProfile
             return;
         }
 
-        Count++;
+        Applied(shape);
     }
 }
