@@ -105,25 +105,30 @@ public static partial class ZoneCombat
     }
 
     /// <summary>
-    /// Mobius <c>Lethal</c> effect vs a monster: skipped when skill magicLvl &lt; target level − 6 or the target is not
-    /// lethalable (raid / grand boss); both chances scale by <c>calcAttributeBonus · calcGeneralTraitBonus</c>
-    /// (<paramref name="chanceMultiplier"/>, 1 for every CT0 target Fineage models); roll = Rnd(1e6)/1e4;
-    /// &lt; full → HP 1, &lt; full+half → HP ×0.5. Returns the extra HP to remove after <paramref name="hpAfterDamage"/>.
+    /// Mobius <c>Lethal</c> effect roll: skipped when skill magicLvl &lt; target level − 6, when the target is not
+    /// lethalable (raid / grand boss / NonLethalableNpcs) or when the victim has 1 HP left; both chances scale by
+    /// <c>calcAttributeBonus · calcGeneralTraitBonus</c> (<paramref name="chanceMultiplier"/>, 1 for every CT0 target
+    /// Fineage models); roll = Rnd(1e6)/1e4; &lt; full → full lethal, &lt; full+half → half lethal.
+    /// <para>
+    /// The roll returns the <em>outcome only</em>. What the outcome does to the victim depends on the victim kind
+    /// (player CP/HP, monster/summon HP) and is decided exactly once, in <c>ZoneWorld.ApplyLethalOutcome</c> — Mobius
+    /// <c>Lethal.java:74-106</c>. Nothing here may compute an HP amount: that would be a second copy of the rule.
+    /// </para>
     /// </summary>
-    public static (int ExtraDamage, LethalOutcome Outcome) RollLethal(Random rnd, int fullLethal, int halfLethal,
+    public static LethalOutcome RollLethal(Random rnd, int fullLethal, int halfLethal,
         int magicLevel, int targetLevel, int hpAfterDamage, bool lethalable = true, double chanceMultiplier = 1d)
     {
         if ((fullLethal <= 0 && halfLethal <= 0) || !lethalable || hpAfterDamage <= 1 || magicLevel < targetLevel - 6)
-            return (0, LethalOutcome.None);
+            return LethalOutcome.None;
         double mult = Math.Max(0d, chanceMultiplier);
         double full = Math.Clamp(fullLethal * mult, 0d, 100d);
         double half = Math.Clamp(full + Math.Clamp(halfLethal * mult, 0d, 100d), 0d, 100d);
         double roll = rnd.Next(1000000) / 10000.0;
         if (roll < full)
-            return (hpAfterDamage - 1, LethalOutcome.Full);
+            return LethalOutcome.Full;
         if (roll < half)
-            return (hpAfterDamage - (int)(hpAfterDamage * 0.5), LethalOutcome.Half);
-        return (0, LethalOutcome.None);
+            return LethalOutcome.Half;
+        return LethalOutcome.None;
     }
 
     /// <summary>Mobius calcMagicDam M.Atk multiplier: blessed spiritshot ×4, spiritshot ×2.</summary>

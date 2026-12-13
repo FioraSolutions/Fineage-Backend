@@ -171,8 +171,7 @@ public sealed partial class ZoneWorld
     /// branches, HP, cast break and death. Runs where the target may be written: at the stage barrier
     /// (<see cref="SkillDamageMessage"/>) or anywhere a region body is not running.
     /// </summary>
-    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now,
-        ZoneCombat.LethalOutcome lethal = ZoneCombat.LethalOutcome.None)
+    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now)
     {
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage runs before the summon branch splits the victim kinds.
         if (damage > 0 && target.Kind == ZoneEntityKind.Player)
@@ -199,7 +198,6 @@ public sealed partial class ZoneWorld
             return;
 
         ApplyTargetDamage(target, npc, damage);
-        ApplyLethalOnPlayer(target, lethal);
         FanoutVitals(target, PlayerVitalsStatus(target));
         SendVictimHitLines(npc, target, damage, 0);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;

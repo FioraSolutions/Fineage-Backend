@@ -94,9 +94,14 @@ public sealed partial class ZoneWorld
                     break;
                 }
                 if (hitter.Kind == ZoneEntityKind.Npc)
-                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.Lethal);
+                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs);
                 else
-                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Lethal);
+                    ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs);
+                // Mobius writes a damage skill's Lethal on the victim after notifyDamageReceived, whatever the victim
+                // kind: a player takes CP/HP, a monster or summon HP. The row travelled beside the damage
+                // (`hit.Lethal`), never inside it, so it is applied here — the one place where every kind of victim
+                // is written under the same lock — by the single Lethal rule.
+                ApplyLethalOutcome(target, hit.Lethal);
                 // Mobius runs ONE effect list per skill: a damage skill's <for> payloads (Bluff on Blinding Blow 321,
                 // TargetCancel on Stunning Shot 101 / Shock Blast 361 / Earthquake 347 / Aura Flash 1417, Fear on
                 // Sword Symphony 98) execute on the same hit that dealt the damage. The Lethal row is excluded: a

@@ -48,13 +48,11 @@ public readonly record struct BlowSkillInput(
 /// <param name="Evaded">calcPhysicalSkillEvasion fired.</param>
 /// <param name="Landed">The FatalBlow / Backstab effect applied (calcSuccess true).</param>
 /// <param name="Damage">HP removed by the blow itself (0 when it did not land).</param>
-/// <param name="LethalExtra">Extra HP removed by the Lethal effect after the blow.</param>
 public readonly record struct BlowSkillResult(
     bool Evaded,
     bool Landed,
     int Damage,
     ZoneCombat.BlowOutcome Outcome,
-    int LethalExtra,
     ZoneCombat.LethalOutcome Lethal);
 
 public static partial class ZoneCombat
@@ -93,8 +91,8 @@ public static partial class ZoneCombat
             outcome = blow.Critical ? BlowOutcome.Critical : BlowOutcome.Hit;
         }
 
-        var (extra, lethal) = RollLethal(rnd, i.FullLethal, i.HalfLethal, i.MagicLevel, i.TargetLevel,
+        var lethal = RollLethal(rnd, i.FullLethal, i.HalfLethal, i.MagicLevel, i.TargetLevel,
             Math.Max(0, i.TargetHp - damage), i.Lethalable);
-        return new BlowSkillResult(evaded, landed, damage, outcome, extra, lethal);
+        return new BlowSkillResult(evaded, landed, damage, outcome, lethal);
     }
 }

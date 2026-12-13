@@ -7,11 +7,55 @@ namespace Fineage.Zone.World;
 /// Mobius blow damage (<c>Formulas.calcBlowDamage</c> / <c>calcBackstabDamage</c>) for any attacker/target pair.
 /// The formula itself never asks what kind of pawn it is given: a player and an NPC are resolved into the same
 /// <see cref="BlowDamageInput"/> here — P.Atk, P.Def, STR/DEX bonuses, crit-damage mods, shield, traits and the PvP
-/// multipliers all come from the entity's own stat source. Pawn-kind branching stops at this resolver, which is the
-/// same split Mobius makes in its <c>CreatureStat</c> calculators.
+/// multipliers all come from <see cref="BlowNumbers"/>, which is the one place the pawn-kind stat split exists.
 /// </summary>
 public sealed partial class ZoneWorld
 {
+    /// <summary>
+    /// Every blow-relevant number of one pawn, already through that pawn's own stat source:
+    /// <list type="bullet">
+    /// <item>Player — <see cref="PlayerStats"/>: the layered pipeline (template + henna → gear/enchant →
+    /// Mobius formulas → abnormals/passives/weight/grade/death). Its precise getters already carry the mods, so
+    /// nothing is applied here twice.</item>
+    /// <item>NPC — the template value folded through <see cref="StatMods"/> (abnormals only: Mobius <c>calcStat</c>
+    /// for a non-playable), with STR/DEX through the same base-stat bonus table players use.</item>
+    /// </list>
+    /// Mobius reaches the identical numbers through one <c>CreatureStat</c>/<c>calcStat</c> call for both kinds; Fineage
+    /// keeps two stat sources (a player's line is layered, an NPC's is a template row), so the selector that picks the
+    /// right one for a pawn lives here and nowhere else. Do not read <c>PlayerStats</c> or <c>StatMods</c> directly in
+    /// this file.
+    /// </summary>
+    readonly record struct BlowNumbers(
+        double PAtk, double PDef, double DexBonus, double StrBonus, double BlowRateMod, double CritDamageMod,
+        double CritDamageAdd, int RandomPercent, WeaponType Weapon, double ShieldRate, int ShieldDef,
+        int ShieldDefAngle);
+
+    BlowNumbers NumbersOf(ZoneEntity pawn)
+    {
+        if (pawn.Kind == ZoneEntityKind.Player)
+        {
+            var ps = PlayerStats(pawn);
+            var attrs = EffectiveAttributes(pawn);
+            return new BlowNumbers(ps.PAtkPrecise, ps.PDefPrecise, attrs.DexBonus, attrs.StrBonus, ps.BlowRate,
+                ps.CritDmg, ps.CritDmgAdd, ps.RandomDamage, ps.Weapon, ps.ShieldRate, ps.ShieldDef,
+                ps.ShieldDefAngle);
+        }
+        var mods = StatMods(pawn);
+        return new BlowNumbers(
+            mods.Apply(CombatStat.PAtk, pawn.PAtk),
+            NpcPDef(pawn),
+            StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, pawn.Dex),
+            StatBonus(PlayerClasses.StatBonuses, StatSlot.Str, pawn.Str),
+            mods.Apply(CombatStat.BlowRate, 1d),
+            mods.Apply(CombatStat.CritDmg, 1d),
+            mods.Apply(CombatStat.CritDmgAdd, 0d),
+            pawn.RandomDamage,
+            AttackTypeWeapon(pawn.AttackType),
+            NpcShieldRate(pawn),
+            pawn.ShieldDef,
+            0);
+    }
+
     /// <summary>
     /// Every number Mobius' blow path reads for this pair. Passed straight to
     /// <see cref="ZoneCombat.RollBlowSkill"/>, which is the only place a blow's damage is decided.
@@ -19,17 +63,17 @@ public sealed partial class ZoneWorld
     internal BlowSkillInput ResolveBlow(ZoneEntity attacker, ZoneEntity target, SkillCombatData combat, int level,
         BlowEffect blow, bool soulshot)
     {
-        var a = AttackerBlowStats(attacker, target, soulshot);
+        var a = AttackerBlowStats(attacker, target);
         var t = TargetBlowStats(target, attacker);
         // Mobius calcBlowDamage: isPvP = attacker.isPlayable() && target.isPlayable(); calcBackstabDamage narrows the
         // target to isPlayer(). A summon is playable, so only Backstab differs.
         bool pvp = IsPlayable(attacker) &&
                    (blow == BlowEffect.Backstab ? target.Kind == ZoneEntityKind.Player : IsPlayable(target));
-        var attackerMods = AttackerStatMods(attacker);
-        var targetMods = TargetStatMods(target);
         int magicLevel = combat.MagicLevelAt(level);
         if (magicLevel <= 0)
             magicLevel = attacker.Level;
+        var attackerMods = AttackerStatMods(attacker);
+        var targetMods = TargetStatMods(target);
         return new BlowSkillInput(
             blow, combat.BlowChance, a.DexBonus, a.BlowRateMod, a.Front, a.Behind,
             t.PSkillEvasion, a.PAtk, t.PDef, combat.PowerAt(level), soulshot, a.RandomPercent,
@@ -45,13 +89,6 @@ public sealed partial class ZoneWorld
             DefenceCritRateAdd = targetMods.Apply(CombatStat.DefCritRateAdd, 0d)
         };
     }
-
-    /// <summary>
-    /// Mobius <c>isLethalable</c>: a raid / grand boss is immune, everything else can be killed outright. A player is
-    /// lethalable (CP and HP both drop to 1 on a full lethal).
-    /// </summary>
-    internal static bool Lethalable(ZoneEntity target) =>
-        target.Kind != ZoneEntityKind.Npc || target.NpcType is not ("RaidBoss" or "GrandBoss");
 
     /// <summary>
     /// One blow against <paramref name="target"/> from any caster. This is the single blow entry point: the player
@@ -75,16 +112,15 @@ public sealed partial class ZoneWorld
                 ShotNotice(attacker.Session, SysMsgSkillDodged, $"{target.Name} dodges the attack.");
             if (result.Outcome == ZoneCombat.BlowOutcome.Critical)
                 ShotNotice(attacker.Session, SysMsgCriticalHit, "Critical hit!");
-            LethalNotice(attacker, result.Lethal);
+            AnnounceLethal(attacker, result.Lethal);
         }
-        // The Lethal effect of a player victim is a CP/HP write, not damage: Mobius sets CP (half) or CP and HP
-        // (full) to 1 after notifyDamageReceived. It travels beside the damage so the barrier applies it to the
-        // victim, and the HP part is left out of the damage number.
-        int damage = result.Damage + (target.Kind == ZoneEntityKind.Player ? 0 : result.LethalExtra);
-        return new SkillHitRoll(damage, (byte)((soulshot ? ZoneCombat.HitFlagSoulshot : 0)
-            | (damage <= 0 ? ZoneCombat.HitFlagMiss : 0)
+        // Lethal is an outcome, never HP folded into the damage total: Mobius writes it on the victim after
+        // notifyDamageReceived (Lethal.java:76-106), and what it writes depends only on the victim kind, so the
+        // barrier applies it through ApplyLethalOutcome. A blow that did not land still rolls its Lethal row.
+        return new SkillHitRoll(result.Damage, (byte)((soulshot ? ZoneCombat.HitFlagSoulshot : 0)
+            | (result.Damage <= 0 ? ZoneCombat.HitFlagMiss : 0)
             | (result.Outcome == ZoneCombat.BlowOutcome.Critical ? ZoneCombat.HitFlagCrit : 0)),
-            target.Kind == ZoneEntityKind.Player ? result.Lethal : ZoneCombat.LethalOutcome.None);
+            result.Lethal);
     }
 
     static (bool Front, bool Behind) ResolveBlowPosition(ZoneEntity attacker, ZoneEntity target) =>
@@ -96,38 +132,20 @@ public sealed partial class ZoneWorld
         double CritDamageAdd, int RandomPercent, WeaponType Weapon,
         IReadOnlyDictionary<string, double>? AttackTraits, bool Front, bool Behind);
 
-    /// <summary>Attacker side of a blow: the player stat pipeline or the NPC template folded through its buffs.</summary>
-    AttackerBlowNumbers AttackerBlowStats(ZoneEntity attacker, ZoneEntity target, bool soulshot)
+    /// <summary>Attacker side of a blow from <see cref="NumbersOf"/>, plus the positional crit-damage fold.</summary>
+    AttackerBlowNumbers AttackerBlowStats(ZoneEntity attacker, ZoneEntity target)
     {
         var (front, behind) = ResolveBlowPosition(attacker, target);
-        var attackTraits = AttackTraitCatalog.FromAbnormals(attacker.Abnormals.Select(a => (a.Id, a.SkillLevel)));
+        var n = NumbersOf(attacker);
+        // calcBlowDamage halves the positional crit-damage bonus: criticalModPos = ((critDmgPos − 1) / 2) + 1.
         var position = ZoneCombat.PositionOf(attacker.X, attacker.Y, target.X, target.Y, target.Heading);
         var positional = SkillStatEffects.CollectPositional(_statEffects, attacker.Abnormals, position);
-        if (attacker.Kind == ZoneEntityKind.Player)
-        {
-            var ps = PlayerStats(attacker);
-            var attrs = EffectiveAttributes(attacker);
-            // calcBlowDamage halves the positional crit-damage bonus: criticalModPos = ((critDmgPos − 1) / 2) + 1.
-            double critDamageMod = positional.IsEmpty
-                ? ps.CritDmg
-                : ps.CritDmg * ZoneCombat.BlowPositionalCritDamage(positional.Apply(CombatStat.CritDmgPos, 1d));
-            return new AttackerBlowNumbers(ps.PAtkPrecise, attrs.DexBonus, attrs.StrBonus, ps.BlowRate,
-                critDamageMod, ps.CritDmgAdd, ps.RandomDamage, ps.Weapon, attackTraits, front, behind);
-        }
-        var mods = StatMods(attacker);
-        double npcCritDamageMod = positional.IsEmpty
-            ? mods.Apply(CombatStat.CritDmg, 1d)
-            : mods.Apply(CombatStat.CritDmg, 1d) * ZoneCombat.BlowPositionalCritDamage(positional.Apply(CombatStat.CritDmgPos, 1d));
-        return new AttackerBlowNumbers(
-            mods.Apply(CombatStat.PAtk, attacker.PAtk),
-            StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, attacker.Dex),
-            StatBonus(PlayerClasses.StatBonuses, StatSlot.Str, attacker.Str),
-            mods.Apply(CombatStat.BlowRate, 1d),
-            npcCritDamageMod,
-            mods.Apply(CombatStat.CritDmgAdd, 0d),
-            attacker.RandomDamage,
-            AttackTypeWeapon(attacker.AttackType),
-            attackTraits, front, behind);
+        double critDamageMod = positional.IsEmpty
+            ? n.CritDamageMod
+            : n.CritDamageMod * ZoneCombat.BlowPositionalCritDamage(positional.Apply(CombatStat.CritDmgPos, 1d));
+        return new AttackerBlowNumbers(n.PAtk, n.DexBonus, n.StrBonus, n.BlowRateMod, critDamageMod,
+            n.CritDamageAdd, n.RandomPercent, n.Weapon,
+            AttackTraitCatalog.FromAbnormals(attacker.Abnormals.Select(a => (a.Id, a.SkillLevel))), front, behind);
     }
 
     /// <summary>Mobius <c>isPlayable</c>: a player or a summon (any kind of servitor / pet).</summary>
@@ -141,19 +159,13 @@ public sealed partial class ZoneWorld
     internal readonly record struct TargetBlowNumbers(
         double PDef, double PSkillEvasion, double ShieldRate, int ShieldDef);
 
-    /// <summary>Target side of a blow: P.Def, physical-skill evasion and the shield arc, from the target's own source.</summary>
+    /// <summary>Target side of a blow from <see cref="NumbersOf"/>, plus the shield arc against this attacker.</summary>
     internal TargetBlowNumbers TargetBlowStats(ZoneEntity target, ZoneEntity attacker)
     {
-        if (target.Kind == ZoneEntityKind.Player)
-        {
-            var ts = PlayerStats(target);
-            return new TargetBlowNumbers(ts.PDefPrecise,
-                PlayerStatMods(target).Apply(CombatStat.PSkillEvasion, 0d),
-                ShieldRateInArc(target, attacker, ts.ShieldRate, ts.ShieldDefAngle), ts.ShieldDef);
-        }
-        return new TargetBlowNumbers(NpcPDef(target),
-            StatMods(target).Apply(CombatStat.PSkillEvasion, 0d),
-            ShieldRateInArc(target, attacker, NpcShieldRate(target), 0), target.ShieldDef);
+        var n = NumbersOf(target);
+        double pSkillEvasion = TargetStatMods(target).Apply(CombatStat.PSkillEvasion, 0d);
+        return new TargetBlowNumbers(n.PDef, pSkillEvasion,
+            ShieldRateInArc(target, attacker, n.ShieldRate, n.ShieldDefAngle), n.ShieldDef);
     }
 
     CombatStatMods AttackerStatMods(ZoneEntity attacker) =>
@@ -161,20 +173,6 @@ public sealed partial class ZoneWorld
 
     CombatStatMods TargetStatMods(ZoneEntity target) =>
         target.Kind == ZoneEntityKind.Player ? PlayerStatMods(target) : StatMods(target);
-
-    /// <summary>
-    /// Mobius <c>Lethal.onStart</c> on a player victim: a full lethal sets CP and HP to 1, a half lethal sets CP to 1.
-    /// Both are direct writes in the Java (after <c>notifyDamageReceived</c>), so they run next to the damage the blow
-    /// already dealt, not as another damage packet.
-    /// </summary>
-    internal static void ApplyLethalOnPlayer(ZoneEntity target, ZoneCombat.LethalOutcome lethal)
-    {
-        if (target.Kind != ZoneEntityKind.Player || lethal == ZoneCombat.LethalOutcome.None)
-            return;
-        target.CurCp = 1; // hp-write: Lethal sets CP directly, it is not damage routed through the CP barrier
-        if (lethal == ZoneCombat.LethalOutcome.Full)
-            target.CurHp = 1; // hp-write: Lethal sets HP directly, it is not damage routed through CP
-    }
 
     /// <summary>
     /// Mobius <c>AttackType</c> → the <c>WeaponType</c> keys <c>defenceTraits</c> use, so an NPC's sword gets the same

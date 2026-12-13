@@ -85,9 +85,15 @@ public sealed partial class ZoneWorld
     SkillHitRoll RollSkillDamage(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources = true)
     {
         var roll = RollSkillDamageCore(player, target, combat, level, consumeResources);
-        // Lethal Shot (343): PhysicalDamage + Lethal. Blow skills roll their own Lethal inside RollBlow.
-        if (combat.IsPhysical && combat.Blow == null && (combat.FullLethal > 0 || combat.HalfLethal > 0))
-            roll = roll with { Damage = roll.Damage + RollSkillLethal(player, target, combat, level, roll.Damage) };
+        // A damage skill's Lethal row (Lethal Shot 343: PhysicalAttack + Lethal) rolls against the HP the hit left and
+        // travels beside the damage exactly as a blow's does: Mobius writes CP/HP on the victim (Lethal.java:76-106),
+        // it never adds that HP to the damage number. The barrier applies it through ApplyLethalOutcome.
+        if (combat.Blow == null)
+            roll = roll with
+            {
+                Lethal = RollLethalFor(player, target, combat.FullLethal, combat.HalfLethal,
+                    combat.MagicLevelAt(level), Math.Max(0, target.CurHp - roll.Damage))
+            };
         return roll;
     }
 
@@ -178,34 +184,6 @@ public sealed partial class ZoneWorld
         return new SkillHitRoll(physical, (byte)(ssFlag
             | (crit ? ZoneCombat.HitFlagCrit : 0)
             | (shield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)));
-    }
-
-    public const int SysMsgLethalSuccess = 1668;
-
-    void LethalNotice(ZoneEntity player, ZoneCombat.LethalOutcome lethal)
-    {
-        if (player.Session == null)
-            return;
-        if (lethal == ZoneCombat.LethalOutcome.Full)
-            ShotNotice(player.Session, SysMsgLethalSuccess, "Your lethal strike was successful!");
-        else if (lethal == ZoneCombat.LethalOutcome.Half)
-            ShotNotice(player.Session, 0, "Half-Kill!");
-    }
-
-    /// <summary>
-    /// Mobius <c>Lethal</c> effect of a damage skill (Backstab, Deadly/Lethal Blow, Lethal Shot…): rolls against the
-    /// target's HP after <paramref name="damage"/> and returns the extra HP to remove. Raid / grand bosses are not lethalable.
-    /// </summary>
-    int RollSkillLethal(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, int damage)
-    {
-        if (combat.FullLethal <= 0 && combat.HalfLethal <= 0)
-            return 0;
-        int hpAfter = Math.Max(0, target.CurHp - damage);
-        bool lethalable = target.NpcType is not ("RaidBoss" or "GrandBoss");
-        var (extra, lethal) = ZoneCombat.RollLethal(Rng(_combatRandom, player), combat.FullLethal, combat.HalfLethal,
-            combat.MagicLevelAt(level), target.Level, hpAfter, lethalable);
-        LethalNotice(player, lethal);
-        return extra;
     }
 
     public const int SysMsgCriticalHit = 44;

@@ -128,8 +128,7 @@ public sealed partial class ZoneWorld
     /// Runs where the target may be written: at the stage barrier (<see cref="SkillDamageMessage"/>) or anywhere a
     /// region body is not running.
     /// </summary>
-    void ApplyPlayerSkillDamage(ZoneEntity player, ZoneEntity target, int damage, int skillId, int level, long now,
-        ZoneCombat.LethalOutcome lethal = ZoneCombat.LethalOutcome.None)
+    void ApplyPlayerSkillDamage(ZoneEntity player, ZoneEntity target, int damage, int skillId, int level, long now)
     {
         // Two pending hits due in the same tick both reach the barrier before either is applied; the first one's
         // death flag makes the second a no-op instead of a second death/drop/reward roll.
@@ -145,7 +144,7 @@ public sealed partial class ZoneWorld
         }
         if (target.Kind == ZoneEntityKind.Player)
         {
-            var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now, lethal);
+            var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now);
             if (skillId > 0 && playerLoss.HpLoss > 0)
                 ApplyHpDrainAfterDamage(player, target, playerLoss.HpLoss, skillId);
             return;
@@ -180,8 +179,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Offensive skill landing on a player: CP/HP, purple name, cast break, death. Same gate as a melee hit.</summary>
-    DamageSplit ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now,
-        ZoneCombat.LethalOutcome lethal = ZoneCombat.LethalOutcome.None)
+    DamageSplit ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now)
     {
         // Mobius callSkill: an offensive skill on a playable flags the caster whether it landed for damage or not.
         if (attacker.Kind == ZoneEntityKind.Player)
@@ -204,7 +202,6 @@ public sealed partial class ZoneWorld
         var dealt = ApplyTargetDamage(target, attacker, damage);
         ApplyReflectAndAbsorb(attacker, target, damage);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-        ApplyLethalOnPlayer(target, lethal);
         FanoutVitals(target, PlayerVitalsStatus(target));
         SendVictimHitLines(attacker, target, damage, 0);
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).

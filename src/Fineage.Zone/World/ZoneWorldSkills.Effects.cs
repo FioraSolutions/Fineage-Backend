@@ -282,7 +282,11 @@ public sealed partial class ZoneWorld
         MaybeBreakCast(target, damage);
     }
 
-    /// <summary>Mobius Lethal effect: full → HP (and player CP) to 1; half → monster HP ×0.5 or player CP to 1.</summary>
+    /// <summary>
+    /// Mobius <c>Lethal.onStart</c> for a skill whose Lethal is an instant payload (no damage formula rolls it). The
+    /// roll is <see cref="RollLethalFor"/> — the same one the blow and damage-skill paths use — and what it does to
+    /// the victim is decided once, by <see cref="ApplyLethalOutcome"/>.
+    /// </summary>
     internal void ApplyLethalEffect(ZoneEntity caster, ZoneEntity target, SkillEffectCatalog.Effect effect, SkillDefinition? template, int level)
     {
         int full = effect.ReadExtraInt("fullLethal");
@@ -290,37 +294,9 @@ public sealed partial class ZoneWorld
         int magicLevel = 0;
         if (template != null && template.TryLevelData(level, out var ld))
             magicLevel = ld.MagicLevel;
-        else if (template != null)
-            magicLevel = caster.Level;
-        bool lethalable = target.Kind != ZoneEntityKind.Npc || target.NpcType is not ("RaidBoss" or "GrandBoss");
-        int hp = Math.Max(0, target.CurHp);
-        var (extra, outcome) = ZoneCombat.RollLethal(Rng(_combatRandom, caster), full, half, magicLevel, target.Level, hp, lethalable);
-        if (outcome == ZoneCombat.LethalOutcome.None)
-            return;
-        if (target.Kind == ZoneEntityKind.Player)
-        {
-            if (outcome == ZoneCombat.LethalOutcome.Full)
-            {
-                target.CurCp = 1;
-                target.CurHp = 1; // hp-write: Lethal sets HP directly, it is not damage routed through CP
-            }
-            else
-                target.CurCp = 1;
-            FanoutVitals(target, PlayerVitalsStatus(target));
-        }
-        else
-        {
-            if (extra > 0)
-                target.CurHp = Math.Max(1, target.CurHp - extra); // hp-write: Lethal half-kill sets the remainder
-            FanoutVitals(target, StatusFor(target));
-        }
-        if (caster.Session != null)
-        {
-            if (outcome == ZoneCombat.LethalOutcome.Full)
-                ShotNotice(caster.Session, SysMsgLethalSuccess, "Your lethal strike was successful!");
-            else
-                ShotNotice(caster.Session, 0, "Half-Kill!");
-        }
+        // Both gates (no Lethal row, dead victim) live in RollLethalFor / ApplyLethalOutcome, so this site cannot
+        // drift from the blow and damage-skill paths.
+        ApplyLethalOutcome(target, RollLethalFor(caster, target, full, half, magicLevel, Math.Max(0, target.CurHp)));
     }
 
     /// <summary>Mobius RunAway: attackable only, <c>Rnd(100) &gt; power</c> fails, then fear for <c>time</c> seconds.</summary>

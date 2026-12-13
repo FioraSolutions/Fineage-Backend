@@ -86,6 +86,10 @@ public sealed partial class ZoneWorld
         FanPartyVitals(subject);
     }
 
+    /// <summary>Vitals fanout for either kind of victim: a player carries CP/MaxCp, an NPC only HP/MaxHp.</summary>
+    internal void FanoutVitalsOf(ZoneEntity entity) =>
+        FanoutVitals(entity, entity.Kind == ZoneEntityKind.Player ? PlayerVitalsStatus(entity) : StatusFor(entity));
+
     static StatusUpdateMsg PlayerVitalsStatus(ZoneEntity entity) => new()
     {
         ObjectId = entity.ObjectId,
