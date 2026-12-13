@@ -17,6 +17,9 @@ public sealed class PlayerHelpBypassHandler : IBypassHandler
 
     public IReadOnlyList<string> Commands { get; } = ["player_help"];
 
+    /// <summary>The help book has no NPC: Mobius calls PlayerHelp with a null target.</summary>
+    public bool RequiresNpc => false;
+
     public BypassReply Handle(BypassCall call)
     {
         const string prefix = "player_help ";

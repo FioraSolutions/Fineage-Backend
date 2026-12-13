@@ -66,8 +66,32 @@ public sealed class PlayerHelpBypassTests
         Assert.DoesNotContain(bench.Rec.Html(), h => h.Html.Contains("Chapter one", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// Round 2 (#1238): "needs no NPC" is the handler's own declaration, asked through the registry — the parser
+    /// knows no command names. A registered handler that requires an NPC must stay unreachable with npc 0 even
+    /// when the command parses cleanly as a no-NPC candidate.
+    /// </summary>
     [Fact]
-    public void No_npc_commands_parse_without_an_npc_but_npc_token_does_not()
+    public async Task Registered_npc_bound_handler_is_not_reached_without_npc()
+    {
+        var registry = BypassRegistry.CreateDefault(HelpCatalog());
+        registry.Register(new NpcBoundProbeHandler());
+        using var bench = new WorldBench(html: HelpCatalog(), bypasses: registry);
+        var player = await bench.EnterAsync("probe", "ProbeReader");
+
+        string? error = await bench.World.TryBypassAsync(
+            player.Session, npcObjectId: 0, "probe_only hello", CancellationToken.None);
+
+        Assert.Equal("bad_request", error);
+        Assert.DoesNotContain(bench.Rec.Html(), h => h.Html.Contains("PROBE", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The candidate parser stays pure: normalization and safety refusals only. Any token with an argument
+    /// parses — the registry's RequiresNpc decision is what gates dispatch, not this parser.
+    /// </summary>
+    [Fact]
+    public void No_npc_candidate_parser_is_pure_and_refuses_unsafe_shapes()
     {
         Assert.True(BypassCommands.TrySplitNpcLess("player_help tutorial/5588-1.htm#5588", out string command));
         Assert.Equal("player_help tutorial/5588-1.htm#5588", command);
@@ -75,13 +99,23 @@ public sealed class PlayerHelpBypassTests
         Assert.True(BypassCommands.TrySplitNpcLess("bypass -h player_help tutorial/5588-1.htm#5588", out command));
         Assert.Equal("player_help tutorial/5588-1.htm#5588", command);
 
-        // Not a no-NPC command: the NPC-bound parser still owns it and refuses it without an id.
-        Assert.False(BypassCommands.TrySplitNpcLess("Chat 1", out _));
+        // Unknown tokens parse too; FindNpcLess is the gate, and the NPC-bound TrySplit still refuses npc 0.
+        Assert.True(BypassCommands.TrySplitNpcLess("Chat 1", out command));
+        Assert.Equal("Chat 1", command);
         Assert.False(BypassCommands.TrySplit(0, "Chat 1", out _, out _));
 
-        // player_help with no page argument, with a traversal, and with control chars never parse.
+        // Bare token, npc_<id>_ form, traversal, and control chars never parse as a no-NPC candidate.
         Assert.False(BypassCommands.TrySplitNpcLess("player_help", out _));
+        Assert.False(BypassCommands.TrySplitNpcLess("npc_61000_Chat 1", out _));
         Assert.False(BypassCommands.TrySplitNpcLess("player_help ../secret.htm#1", out _));
         Assert.False(BypassCommands.TrySplitNpcLess("player_help a.htm\n#1", out _));
+    }
+
+    /// <summary>A handler that needs its NPC: the default RequiresNpc (true) must keep it off the npc-0 branch.</summary>
+    sealed class NpcBoundProbeHandler : IBypassHandler
+    {
+        public IReadOnlyList<string> Commands { get; } = ["probe_only"];
+
+        public BypassReply Handle(BypassCall call) => BypassReply.Page("<html><body>PROBE</body></html>");
     }
 }

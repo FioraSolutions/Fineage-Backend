@@ -50,17 +50,13 @@ public static class BypassCommands
     }
 
     /// <summary>
-    /// Commands Mobius runs with no NPC origin at all (#1238): <c>Player.validateHtmlAction</c> returns 0 for HTML
-    /// that was never bound to an NPC (the help book is shown with npc 0), and <c>RequestBypassToServer</c> then
-    /// calls the handler with a null target. The token must match without case ("player_help" in every help book);
-    /// anything else keeps going through the NPC-bound <see cref="TrySplit"/> and is refused without an id.
-    /// </summary>
-    static readonly string[] NpcLessTokens = ["player_help"];
-
-    /// <summary>
-    /// Splits a bypass that needs no NPC. Applies the same length/control/prefix rules as <see cref="TrySplit"/>,
-    /// then accepts only a command whose first token is a known no-NPC command. An <c>npc_&lt;id&gt;_</c> prefix is
-    /// never a no-NPC command — that form names its NPC inside the command and stays on the NPC-bound path.
+    /// Normalizes a bypass candidate for the no-NPC dispatch branch (#1238). Pure parsing — the same
+    /// length/control/prefix rules as <see cref="TrySplit"/>, plus the properties a no-NPC command itself must
+    /// have: an <c>npc_&lt;id&gt;_</c> form names its NPC inside the command and stays on the NPC-bound path, the
+    /// bare token with no argument never parses (Mobius PlayerHelp length guard), and a <c>..</c> traversal in
+    /// the argument is refused here, in the shared parse path. Whether the command may run without an NPC is
+    /// the registered handler's declaration (<see cref="IBypassHandler.RequiresNpc"/>), asked through
+    /// <see cref="BypassRegistry.FindNpcLess"/> — this parser knows no command names.
     /// </summary>
     public static bool TrySplitNpcLess(string? raw, out string command)
     {
@@ -79,22 +75,13 @@ public static class BypassCommands
 
         if (text.Length == 0 || text.StartsWith("npc_", StringComparison.OrdinalIgnoreCase))
             return false;
+        if (text.IndexOf(' ') < 0)
+            return false;
+        if (text.Contains("..", StringComparison.Ordinal))
+            return false;
 
-        string token = Token(text);
-        foreach (string known in NpcLessTokens)
-        {
-            // A no-NPC command names its page/argument: the bare token alone (Mobius PlayerHelp length guard)
-            // never parses, and a traversal in the argument is refused here, in the shared parse path.
-            if (string.Equals(token, known, StringComparison.OrdinalIgnoreCase) &&
-                text.Length > token.Length &&
-                !text.Contains("..", StringComparison.Ordinal))
-            {
-                command = text;
-                return true;
-            }
-        }
-
-        return false;
+        command = text;
+        return true;
     }
 
     public static string Token(string command)

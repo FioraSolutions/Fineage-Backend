@@ -12,6 +12,13 @@ public interface IBypassHandler
 {
     IReadOnlyList<string> Commands { get; }
 
+    /// <summary>
+    /// Whether this handler needs an NPC origin (Mobius <c>IBypassHandler.useBypass(command, player, target)</c>
+    /// with a null target is only legal for handlers that never read it). The one declaration of "this command
+    /// runs without an NPC" — the no-NPC dispatch branch asks the registered handler, never a second list.
+    /// </summary>
+    bool RequiresNpc => true;
+
     BypassReply Handle(BypassCall call);
 }
 

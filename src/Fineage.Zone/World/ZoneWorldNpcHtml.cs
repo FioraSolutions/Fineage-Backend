@@ -28,10 +28,10 @@ public sealed partial class ZoneWorld
             return TryCommunityBoardBypass(session, player, command.Trim());
 
         // Mobius RequestBypassToServer: HTML shown with no NPC (the help book) validates with origin 0 and its
-        // handler runs with a null target. Only commands that name no NPC take this branch; everything else still
-        // goes through the NPC-bound split below and is refused without an id (#1238).
+        // handler runs with a null target. The registry answers from the handler's own RequiresNpc declaration —
+        // no second token list; everything else still goes through the NPC-bound split below (#1238).
         if (npcObjectId <= 0 && BypassCommands.TrySplitNpcLess(command, out string npcLessCommand) &&
-            _bypasses.Find(npcLessCommand) is { } npcLessHandler)
+            _bypasses.FindNpcLess(npcLessCommand) is { } npcLessHandler)
         {
             if (player.Dead)
                 return InventoryProtocol.Dead;
