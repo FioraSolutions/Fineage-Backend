@@ -116,10 +116,8 @@ public sealed partial class ZoneWorld
         // difference. A delevel never refills HP/MP (only a level *gain* does), so the maxima move but the bars stay.
         if (deleveled && _game.Classes != null && _game.Classes.TryGet(player.ClassId, out var template) && template != null)
         {
-            player.MaxHp = template.ModifiedHp(player.Level);
-            player.MaxMp = template.ModifiedMp(player.Level);
-            player.CurHp = Math.Min(player.CurHp, player.MaxHp);
-            player.CurMp = Math.Min(player.CurMp, player.MaxMp);
+            // Shared maxima path: class table + equipped bonuses + stat mods, clamping current down.
+            RefreshPlayerMaxima(player, fanout: false);
             DecreaseSkillsOnDelevel(player);
             RefreshKnownSkills(player);
             RefreshGradePenalty(player);

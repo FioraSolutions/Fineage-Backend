@@ -69,6 +69,56 @@ public static class AugmentationStatMods
         }
     }
 
+    /// <summary>
+    /// Flat maxima bonuses from equipped augmentation options (Mobius
+    /// <c>&lt;add stat="maxHp|maxMp|maxCp"&gt;</c>). Fractional Mobius values truncate per
+    /// <c>(int) calcStat(...)</c>, so each option contributes <c>(int) val</c>.
+    /// </summary>
+    public static (int Hp, int Mp, int Cp) MaxVitalsBonuses(PlayerInventory? inventory, AugmentationCatalog catalog)
+    {
+        if (inventory == null || !catalog.IsLoaded)
+            return (0, 0, 0);
+
+        int hp = 0;
+        int mp = 0;
+        int cp = 0;
+        foreach (var item in inventory.Items)
+        {
+            if (!item.IsEquipped || !AugmentationRules.IsAugmented(item))
+                continue;
+            (hp, mp, cp) = AddOptionVitals(catalog, item.Option1, hp, mp, cp);
+            (hp, mp, cp) = AddOptionVitals(catalog, item.Option2, hp, mp, cp);
+        }
+
+        return (hp, mp, cp);
+    }
+
+    static (int Hp, int Mp, int Cp) AddOptionVitals(
+        AugmentationCatalog catalog, int optionId, int hp, int mp, int cp)
+    {
+        if (optionId <= 0)
+            return (hp, mp, cp);
+        if (!catalog.TryGetOption(optionId, out var opt))
+        {
+            ZoneLog.Warn($"Augmentation option {optionId} missing from catalog.");
+            return (hp, mp, cp);
+        }
+
+        foreach (var row in opt.Stats)
+        {
+            if (row.Kind != "add")
+                continue;
+            switch (row.Stat.ToLowerInvariant())
+            {
+                case "maxhp": hp += (int)row.Val; break;
+                case "maxmp": mp += (int)row.Val; break;
+                case "maxcp": cp += (int)row.Val; break;
+            }
+        }
+
+        return (hp, mp, cp);
+    }
+
     public static void CollectGearSkills(PlayerInventory? inventory, AugmentationCatalog catalog, IDictionary<int, int> target)
     {
         if (inventory == null || !catalog.IsLoaded)

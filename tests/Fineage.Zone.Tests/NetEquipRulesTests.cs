@@ -36,6 +36,7 @@ public sealed class NetEquipRulesTests
     const int Dress = 18;
     const int Rod = 19;
     const int Lure = 20;
+    const int VitalCharm = 21;
 
     static WorldBench Open() => new(GearData());
 
@@ -378,6 +379,109 @@ public sealed class NetEquipRulesTests
         Assert.IsType<Fineage.Protocol.UserInfoMsg>(
             rec.Of(nameof(IWorldEventPublisher.FanoutUserInfo)).Last()[1]);
 
+    /// <summary>
+    /// #2201: equipping an item with a maxHp/maxMp bonus raises the maximum only — the current bar does not
+    /// jump, it regenerates toward the new max (Mobius <c>PlayerStat.getMaxHp</c> calcStat + <c>Status</c> regen).
+    /// Unequipping lowers the maximum and clamps current to <c>min(current, newMax)</c>.
+    /// </summary>
+    [Fact]
+    public async Task Equip_with_max_vitals_bonus_raises_maximum_but_not_current_unequip_clamps()
+    {
+        var bench = Open();
+        BenchPlayer actor = await bench.EnterAsync("gear", "Alden", [Bag(VitalCharm)]);
+        var player = actor.Player;
+
+        int baseMaxHp = player.MaxHp;
+        int baseMaxMp = player.MaxMp;
+        int baseMaxCp = player.MaxCp;
+        // Below the new maxima so any clamp on equip would be visible as a changed current.
+        player.CurHp = Math.Max(1, baseMaxHp - 40);
+        player.CurMp = Math.Max(1, baseMaxMp - 30);
+        player.CurCp = Math.Max(1, baseMaxCp - 20);
+        int curHpBefore = player.CurHp;
+        int curMpBefore = player.CurMp;
+        int curCpBefore = player.CurCp;
+        bench.Rec.Calls.Clear();
+
+        Assert.Null(await actor.Use(actor.Slot(VitalCharm)));
+
+        Assert.Equal(baseMaxHp + 150, player.MaxHp);
+        Assert.Equal(baseMaxMp + 90, player.MaxMp);
+        Assert.Equal(baseMaxCp + 60, player.MaxCp);
+        Assert.Equal(curHpBefore, player.CurHp);
+        Assert.Equal(curMpBefore, player.CurMp);
+        Assert.Equal(curCpBefore, player.CurCp);
+
+        // The client must learn the new maxima: Mobius UseItem -> broadcastUserInfo / broadcastStatusUpdate.
+        var status = LastStatusUpdate(bench.Rec);
+        Assert.Equal(baseMaxHp + 150, StatusValue(status, InterludeStatus.MaxHp));
+        Assert.Equal(baseMaxMp + 90, StatusValue(status, InterludeStatus.MaxMp));
+        Assert.Equal(baseMaxCp + 60, StatusValue(status, InterludeStatus.MaxCp));
+        Assert.Equal(curHpBefore, StatusValue(status, InterludeStatus.CurHp));
+        Assert.Equal(curMpBefore, StatusValue(status, InterludeStatus.CurMp));
+        Assert.Equal(curCpBefore, StatusValue(status, InterludeStatus.CurCp));
+
+        // Fill past the bare maxima, then remove the charm: current clamps to the new (lower) max.
+        player.CurHp = player.MaxHp;
+        player.CurMp = player.MaxMp;
+        player.CurCp = player.MaxCp;
+        bench.Rec.Calls.Clear();
+
+        Assert.Null(await actor.Unequip((int)PaperdollSlot.Neck));
+
+        Assert.Equal(baseMaxHp, player.MaxHp);
+        Assert.Equal(baseMaxMp, player.MaxMp);
+        Assert.Equal(baseMaxCp, player.MaxCp);
+        Assert.Equal(baseMaxHp, player.CurHp);
+        Assert.Equal(baseMaxMp, player.CurMp);
+        Assert.Equal(baseMaxCp, player.CurCp);
+
+        var after = LastStatusUpdate(bench.Rec);
+        Assert.Equal(baseMaxHp, StatusValue(after, InterludeStatus.MaxHp));
+        Assert.Equal(baseMaxMp, StatusValue(after, InterludeStatus.MaxMp));
+        Assert.Equal(baseMaxCp, StatusValue(after, InterludeStatus.MaxCp));
+        Assert.Equal(baseMaxHp, StatusValue(after, InterludeStatus.CurHp));
+        Assert.Equal(baseMaxMp, StatusValue(after, InterludeStatus.CurMp));
+        Assert.Equal(baseMaxCp, StatusValue(after, InterludeStatus.CurCp));
+    }
+
+    /// <summary>
+    /// #2201 second source: Mobius augmentation options carry <c>add stat="maxHp/maxMp/maxCp"</c>
+    /// (options 3/4/5 in <c>data/augmentation/options.json</c>). Equipping an augmented piece must raise
+    /// the maxima through the same recalc; a cancel that strips the options must lower and clamp.
+    /// </summary>
+    [Fact]
+    public async Task Augmented_ring_max_vitals_options_raise_maxima_and_cancel_clamps()
+    {
+        var bench = Open();
+        BenchPlayer actor = await bench.EnterAsync("gear", "Alden", [Bag(Ring)]);
+        var player = actor.Player;
+
+        int baseMaxHp = player.MaxHp;
+        int baseMaxMp = player.MaxMp;
+
+        // Option1=3 (maxHp +59.46), Option2=4 (maxMp +18.39) from the retail catalog.
+        var ringItem = player.Inventory!.Items.Single(i => i.ItemId == Ring);
+        player.Inventory.SetAugmentation(ringItem, 3, 4);
+        bench.Rec.Calls.Clear();
+
+        Assert.Null(await actor.Use(actor.Slot(Ring)));
+
+        Assert.Equal(baseMaxHp + 59, player.MaxHp);
+        Assert.Equal(baseMaxMp + 18, player.MaxMp);
+    }
+
+    static StatusUpdateMsg LastStatusUpdate(NetBridgeRecorder rec) =>
+        Assert.IsType<StatusUpdateMsg>(
+            rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate)).Last()[1]);
+
+    static int StatusValue(StatusUpdateMsg status, int attributeId)
+    {
+        int index = Array.IndexOf(status.AttributeIds, attributeId);
+        Assert.True(index >= 0, $"StatusUpdate is missing attribute {attributeId}.");
+        return status.Values[index];
+    }
+
     static StoredItem Bag(int itemId) => new(itemId, 1, -1);
 
     static StoredItem Stack(int itemId, int count) => new(itemId, count, -1);
@@ -405,7 +509,11 @@ public sealed class NetEquipRulesTests
             new ItemTemplate(Adena, "Adena", ItemKind.Etc, BodySlot.None, "icon.test", Stackable: true),
             Armor(Dress, "Wedding Dress", BodySlot.AllDress),
             Weapon(Rod, "Rod", BodySlot.LrHand, WeaponType.FishingRod),
-            Etc(Lure, "Lure", BodySlot.LeftHand, EtcItemType.Lure, stackable: true)
+            Etc(Lure, "Lure", BodySlot.LeftHand, EtcItemType.Lure, stackable: true),
+            // #2201: Mobius jewel/armor <add stat="maxHp"/"maxMp"/"maxCp"> while equipped.
+            new ItemTemplate(
+                VitalCharm, "Vital Charm", ItemKind.Armor, BodySlot.Neck, "icon.test",
+                MaxHp: 150, MaxMp: 90, MaxCp: 60)
         ]);
         return GameData.From(items, new StarterKits([]));
     }

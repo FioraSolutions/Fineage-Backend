@@ -49,6 +49,8 @@ public sealed partial class GameData
         public int MaxMp { get; set; }
         /// <summary>Mobius item <c>add stat="maxHp"</c>.</summary>
         public int MaxHp { get; set; }
+        /// <summary>Mobius item <c>add stat="maxCp"</c>.</summary>
+        public int MaxCp { get; set; }
         /// <summary>Mobius weapon <c>soulshots</c>: shots consumed per charge.</summary>
         public int Soulshots { get; set; }
         /// <summary>Mobius shield <c>sDef</c> / <c>rShld</c> / <c>sub rEvas</c>.</summary>

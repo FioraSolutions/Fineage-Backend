@@ -31,6 +31,8 @@ public sealed partial class PlayerInventory
                 ItemInstance instance = row.ObjectId > 0
                     ? AddRestored(row.ObjectId, row.ItemId, row.Count, row.EnchantLevel, row.CustomType1, row.CustomType2, row.Option1, row.Option2)
                     : Add(row.ItemId, row.Count, row.EnchantLevel, row.CustomType1, row.CustomType2);
+                if (row.ObjectId <= 0 && (row.Option1 != 0 || row.Option2 != 0))
+                    SetAugmentation(instance, row.Option1, row.Option2);
                 if (row.EquippedSlot >= 0 && instance.Template.Equippable)
                     Equip(instance);
             }
