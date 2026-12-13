@@ -127,7 +127,14 @@ public sealed partial class ZoneWorld
                     continue;
                 maxHp += Math.Max(0, item.Template.MaxHp);
                 maxMp += Math.Max(0, item.Template.MaxMp);
+                maxCp += Math.Max(0, item.Template.MaxCp);
             }
+
+            // Mobius augmentation <add stat="maxHp/maxMp/maxCp"> on equipped pieces rides the same calcStat.
+            var aug = Augmentation.AugmentationStatMods.MaxVitalsBonuses(player.Inventory, _augmentation);
+            maxHp += aug.Hp;
+            maxMp += aug.Mp;
+            maxCp += aug.Cp;
         }
 
         var mods = PlayerStatMods(player);

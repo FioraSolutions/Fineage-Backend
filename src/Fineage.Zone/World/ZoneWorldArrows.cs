@@ -59,6 +59,7 @@ public sealed partial class ZoneWorld
         {
             return null;
         }
+        RefreshPlayerMaxima(player, fanout: true);
         if (player.Session != null)
             SaveInventory(player.Session, bag);
         return arrow;

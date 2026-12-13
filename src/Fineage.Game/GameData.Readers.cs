@@ -83,6 +83,7 @@ public sealed partial class GameData
                 Math.Max(0, row.MDef),
                 Math.Max(0, row.MaxMp),
                 Math.Max(0, row.MaxHp),
+                Math.Max(0, row.MaxCp),
                 Math.Max(0, row.Soulshots),
                 Math.Max(0, row.ShieldDef),
                 Math.Max(0, row.ShieldRate),

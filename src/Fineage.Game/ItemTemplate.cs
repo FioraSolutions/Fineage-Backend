@@ -35,6 +35,8 @@ public sealed record ItemTemplate(
     int MaxMp = 0,
     /// <summary>Mobius item <c>add stat="maxHp"</c> while equipped (rare on jewelry).</summary>
     int MaxHp = 0,
+    /// <summary>Mobius item <c>add stat="maxCp"</c> while equipped.</summary>
+    int MaxCp = 0,
     int Soulshots = 0,
     int ShieldDef = 0,
     int ShieldRate = 0,

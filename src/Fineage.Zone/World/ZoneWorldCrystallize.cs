@@ -139,7 +139,10 @@ public sealed partial class ZoneWorld
                     crystalTemplate.Name, yield.ToString());
                 SaveInventory(session, inventory);
                 if (wasEquipped)
+                {
+                    RefreshPlayerMaxima(player, fanout: true);
                     SelfUserInfo(player);
+                }
                 return true;
             },
             _ => itemId);
