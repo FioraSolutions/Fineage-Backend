@@ -10,6 +10,8 @@ on:
       - 'data/npcs.json'
       - 'data/skill-combat.json'
       - 'data/npc-ai-support.json'
+      - 'data/skills.json'
+      - 'data/item-skills.json'
       - 'tools/import_skill_combat.py'
       - 'tools/mobius_pin.py'
       - 'scripts/sync_skill_defs_from_mobius.py'
@@ -51,6 +53,11 @@ jobs:
 
       - name: skill-combat.json == pinned CT 0 (power, mp, hit/cool time, ranges, magicLevel, levels)
         run: python3 tools/import_skill_combat.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude"
+
+      - name: skills.json hit/cool time per rank == pinned CT 0 for every referenced skill (one source)
+        run: |
+          python3 scripts/sync_skill_defs_from_mobius.py --self-test
+          python3 scripts/sync_skill_defs_from_mobius.py --cast-times --check --mobius "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills"
 
       - name: npc-ai-support.json reproduces from pinned CT 0
         run: python3 scripts/gen_npc_ai_support.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude" --check

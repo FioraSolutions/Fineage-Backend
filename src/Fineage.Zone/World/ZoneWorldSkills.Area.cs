@@ -358,7 +358,7 @@ public sealed partial class ZoneWorld
     ZoneCombat.SkillCastTimes CastTimesOf(ZoneEntity player, SkillDefinition template, int level)
     {
         var ps = PlayerStats(player);
-        return ZoneCombat.SkillCast(template.HitTimeMs, template.CoolTimeMsAt(level), template.MagicType == 1, ps.MAtkSpd, ps.PAtkSpd);
+        return ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), template.MagicType == 1, ps.MAtkSpd, ps.PAtkSpd);
     }
 
     /// <summary>Mobius calcAtkSpd for skill HitTime + CoolTime (<see cref="CastTimesOf"/>) and ReuseDelay.</summary>

@@ -503,7 +503,7 @@ public sealed partial class ZoneWorld
         SkillLevelData levelData, int level, long now, Action<ZoneEntity, long> effect)
     {
         var casterStatus = PaySkillCost(player, template, levelData);
-        var times = ZoneCombat.UnscaledSkillCast(template.HitTimeMs, template.CoolTimeMsAt(level));
+        var times = ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         int hitMs = times.HitMs;
         int castMs = times.CastMs;
         int reuseMs = Math.Max(0, template.ReuseDelayMs);

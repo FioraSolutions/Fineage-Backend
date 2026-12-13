@@ -59,7 +59,7 @@ public sealed class SkillCoolTimeDataTests
     public void Cool_time_matches_the_mobius_first_rank(int id, int level, int hit, int cool)
     {
         var skill = SkillCatalog.Load(SkillsJsonPath()).Require(id);
-        Assert.Equal(hit, skill.HitTimeMs);
+        Assert.Equal(hit, skill.HitTimeMsAt(level));
         Assert.Equal(cool, skill.CoolTimeMsAt(level));
     }
 

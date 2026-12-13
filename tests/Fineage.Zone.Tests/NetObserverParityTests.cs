@@ -287,7 +287,7 @@ public sealed class NetObserverParityTests
         await using var _ = rig;
         var mob = rig.EntityOf(MobId);
         a.Entity.MaxHp = a.Entity.CurHp = 1_000_000;
-        var debuff = new NpcAiSupportSkill(4038, 2, HitTimeMs: 1000, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
+        var debuff = new NpcAiSupportSkill(4038, 2, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
             AbnormalTimeSeconds: 30, AbnormalLevel: 2);
         mob.AiDebuffSkills = [debuff];
         mob.CurMp = mob.MaxMp;

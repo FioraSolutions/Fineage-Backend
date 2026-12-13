@@ -66,10 +66,6 @@ public sealed class SkillCombatParityTests
                 mismatches.Add($"{row.SkillId} levels {got.Levels} != {row.Levels}");
             if (got.Magic != row.Magic)
                 mismatches.Add($"{row.SkillId} magic {got.Magic} != {row.Magic}");
-            if (got.HitTimeMs != row.HitTimeMs)
-                mismatches.Add($"{row.SkillId} hitTimeMs {got.HitTimeMs} != {row.HitTimeMs}");
-            if (got.CoolTimeMs != row.CoolTimeMs)
-                mismatches.Add($"{row.SkillId} coolTimeMs {got.CoolTimeMs} != {row.CoolTimeMs}");
             if (got.ReuseDelayMs != row.ReuseDelayMs)
                 mismatches.Add($"{row.SkillId} reuseDelayMs {got.ReuseDelayMs} != {row.ReuseDelayMs}");
             if (row.CastRange is int cast && got.CastRange != cast)
@@ -118,31 +114,39 @@ public sealed class SkillCombatParityTests
     }
 
     /// <summary>
-    /// #1276 round 4: skills.json is the one source of coolTime/hitTime (per rank). skill-combat.json still keeps a first-rank
-    /// scalar for its 387 combat skills because 278 of them are not in skills.json (NPC-only skills); where both files carry a
-    /// skill they must agree, so the two copies cannot drift (a card tracks removing the duplicate).
+    /// #1276 round 5: skills.json levelData is the ONE source of hit/cool time. skill-combat.json, npc-ai-support.json and
+    /// item-skills.json store none (their loaders refuse it), and every skill they cast has a skills.json template whose every
+    /// rank answers HitTimeMsAt / CoolTimeMsAt (the Mobius per-rank values are pinned by the npc-data-check CI step
+    /// sync_skill_defs_from_mobius.py --cast-times --check against the pinned datapack).
     /// </summary>
     [Fact]
-    public void Skill_combat_hit_and_cool_agree_with_skills_json_where_both_carry_the_skill()
+    public void Every_catalog_skill_takes_hit_and_cool_of_every_rank_from_skills_json_only()
     {
-        string combatPath = TeleportCatalog.FindFile("skill-combat.json") ?? throw new InvalidOperationException("skill-combat.json");
-        var rows = JsonSerializer.Deserialize<FileDto>(File.ReadAllText(combatPath), JsonOptions)?.Skills
-            ?? throw new InvalidDataException("empty skill-combat.json");
         var defs = SkillCatalog.Load(TeleportCatalog.FindFile(SkillCatalog.FileName) ?? throw new InvalidOperationException("skills.json"));
-        var mismatches = new List<string>();
-        int both = 0;
-        foreach (var row in rows)
+        var missing = new List<string>();
+        int ranks = 0;
+        foreach (var name in new[] { "skill-combat.json", "npc-ai-support.json", "item-skills.json" })
+        {
+            string path = TeleportCatalog.FindFile(name) ?? throw new InvalidOperationException(name);
+            string raw = File.ReadAllText(path);
+            Assert.DoesNotContain("\"hitTimeMs\"", raw);
+            Assert.DoesNotContain("\"coolTimeMs\"", raw);
+        }
+        foreach (var row in SkillCombatCatalog.LoadDefault().All)
         {
             var def = defs.Find(row.SkillId);
             if (def == null)
+            {
+                missing.Add(row.SkillId + " (skill-combat.json)");
                 continue;
-            both++;
-            if (row.HitTimeMs != def.HitTimeMs)
-                mismatches.Add($"{row.SkillId} hit combat={row.HitTimeMs} skills={def.HitTimeMs}");
-            if (row.CoolTimeMs != def.CoolTimeMsAt(1))
-                mismatches.Add($"{row.SkillId} cool combat={row.CoolTimeMs} skills.json rank1={def.CoolTimeMsAt(1)}");
+            }
+            for (int level = 1; level <= row.Levels; level++, ranks++)
+            {
+                Assert.True(def.HitTimeMsAt(level) >= 0);
+                Assert.True(def.CoolTimeMsAt(level) >= 0);
+            }
         }
-        Assert.True(both > 100, "expected the combat and skills.json overlap, got " + both);
-        Assert.True(mismatches.Count == 0, string.Join("; ", mismatches.Take(10)));
+        Assert.True(missing.Count == 0, "combat skills without a skills.json template: " + string.Join(", ", missing.Take(20)));
+        Assert.True(ranks > 2000, "expected every combat rank, got " + ranks);
     }
 }

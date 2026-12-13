@@ -39,19 +39,31 @@ public sealed partial class ZoneWorld
         return CastNpcSuicideSkill(npc, player, pick, now);
     }
 
-    /// <summary>skillTime of an NPC support/suicide skill: its hit + the data coolTime of the skills.json template (throws naming skill+level if absent).</summary>
-    int NpcSupportCastTimeMs(NpcAiSupportSkill skill, int hitTime) =>
-        ZoneCombat.UnscaledSkillCast(hitTime, _game.Skills.Require(skill.SkillId).CoolTimeMsAt(skill.Level)).CastMs;
+    /// <summary>
+    /// The ONE NPC cast-time function: hit and cool of <paramref name="level"/> from the skills.json template (throws naming skill and
+    /// level when absent), through <see cref="ZoneCombat.SkillCast"/> (physical attack skills, scaled by Pspd) or
+    /// <see cref="ZoneCombat.UnscaledSkillCast"/> (magic and AISkillScope support skills: no NPC Cspd import yet).
+    /// </summary>
+    ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level, bool scaleByPAtkSpd)
+    {
+        var template = _game.Skills.Require(skillId);
+        int hit = template.HitTimeMsAt(level);
+        int cool = template.CoolTimeMsAt(level);
+        return scaleByPAtkSpd
+            ? ZoneCombat.SkillCast(hit, cool, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc))
+            : ZoneCombat.UnscaledSkillCast(hit, cool);
+    }
 
     bool CastNpcSuicideSkill(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill, long now)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - skill.MpInitial);
-        int hitTime = Math.Max(0, skill.HitTimeMs);
+        var times = NpcCastTimes(npc, skill.SkillId, skill.Level, scaleByPAtkSpd: false);
+        int hitTime = times.HitMs;
         if (skill.ReuseDelayMs > 0)
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;
 
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, hateTarget.X, hateTarget.Y);
-        int castTime = NpcSupportCastTimeMs(skill, hitTime);
+        int castTime = times.CastMs;
         FanoutNpcMagicSkillUse(npc, hateTarget, skill.SkillId, skill.Level, hitTime, skill.ReuseDelayMs, castTime);
         npc.CastingUntilMs = now + castTime;
         npc.NextMobAttackMs = npc.CastingUntilMs;
@@ -357,12 +369,13 @@ public sealed partial class ZoneWorld
         long now)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - skill.MpInitial);
-        int hitTime = Math.Max(0, skill.HitTimeMs);
+        var times = NpcCastTimes(npc, skill.SkillId, skill.Level, scaleByPAtkSpd: false);
+        int hitTime = times.HitMs;
         if (skill.ReuseDelayMs > 0)
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;
 
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, target.X, target.Y);
-        int castTime = NpcSupportCastTimeMs(skill, hitTime);
+        int castTime = times.CastMs;
         FanoutNpcMagicSkillUse(npc, target, skill.SkillId, skill.Level, hitTime, skill.ReuseDelayMs, castTime);
         npc.CastingUntilMs = now + castTime;
         npc.NextMobAttackMs = npc.CastingUntilMs;

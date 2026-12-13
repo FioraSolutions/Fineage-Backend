@@ -214,7 +214,6 @@ def flatten(sk, skill_id, level, item_name):
             # 2179 (Blessed Scroll of Resurrection for Pets) adds <cond><target npcType="Pet"/>: it may only revive a
             # pet, so the row records that instead of letting the runtime guess from the selected target.
             row.update(kind="resurrection", castRange=set_int(sk, sets, "castRange", level),
-                       hitTimeMs=set_int(sk, sets, "hitTime", level),
                        power=param_int(sk, params, level),
                        targetNpcType=target_npc_type(sk))
         rows.append(row)

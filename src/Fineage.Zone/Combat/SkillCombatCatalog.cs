@@ -7,11 +7,11 @@ public enum SkillDamageKind { Physical, Magical, Blow, Energy }
 
 public enum BlowEffect { FatalBlow, Backstab }
 
-/// <summary>One Mobius attack skill: per-level power/MP, base hit/cool/reuse timing.</summary>
+/// <summary>One Mobius attack skill: per-level power/MP, reuse. Hit/cool time come from the skills.json template (one source, #1276).</summary>
 public sealed record SkillCombatData(
     int SkillId, string Name, int Levels, SkillDamageKind Kind, bool Magic,
     double[] Power, int[] MpConsume, int[] MpInitialConsume,
-    int HitTimeMs, int CoolTimeMs, int ReuseDelayMs, int CastRange, int BaseCritRate)
+    int ReuseDelayMs, int CastRange, int BaseCritRate)
 {
     /// <summary>Mobius blow effect: FatalBlow (any side) or Backstab (not from the front); null = not a modelled blow.</summary>
     public BlowEffect? Blow { get; init; }
@@ -43,6 +43,9 @@ public sealed class SkillCombatCatalog
     SkillCombatCatalog(Dictionary<int, SkillCombatData> byId) => _byId = byId;
     public static readonly SkillCombatCatalog Empty = new([]);
     public int Count => _byId.Count;
+
+    /// <summary>Every combat row (tests / data checks).</summary>
+    public IEnumerable<SkillCombatData> All => _byId.Values;
     public bool TryGet(int skillId, out SkillCombatData data) => _byId.TryGetValue(skillId, out data!);
 
     public static SkillCombatCatalog LoadDefault()
@@ -65,6 +68,9 @@ public sealed class SkillCombatCatalog
                 _ => SkillDamageKind.Physical
             };
             int id = r.GetProperty("skillId").GetInt32();
+            if (r.TryGetProperty("hitTimeMs", out _) || r.TryGetProperty("coolTimeMs", out _))
+                throw new InvalidDataException(
+                    $"skill-combat.json skill {id} stores hitTimeMs/coolTimeMs; they live only in skills.json levelData (sync_skill_defs_from_mobius.py --cast-times).");
             byId[id] = new SkillCombatData(
                 id,
                 r.GetProperty("name").GetString() ?? "",
@@ -74,8 +80,6 @@ public sealed class SkillCombatCatalog
                 r.GetProperty("power").EnumerateArray().Select(v => v.GetDouble()).ToArray(),
                 r.GetProperty("mpConsume").EnumerateArray().Select(v => v.GetInt32()).ToArray(),
                 r.GetProperty("mpInitialConsume").EnumerateArray().Select(v => v.GetInt32()).ToArray(),
-                r.GetProperty("hitTimeMs").GetInt32(),
-                r.GetProperty("coolTimeMs").GetInt32(),
                 r.GetProperty("reuseDelayMs").GetInt32(),
                 r.GetProperty("castRange").GetInt32(),
                 r.GetProperty("baseCritRate").GetInt32())

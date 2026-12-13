@@ -94,7 +94,7 @@ public sealed class ZoneUnlockTests
         Assert.NotNull(skill);
         Assert.Equal("UNLOCKABLE", skill!.TargetType);
         Assert.Equal(40, skill.CastRange);
-        Assert.Equal(2500, skill.HitTimeMs);
+        Assert.Equal(2500, skill.HitTimeMsAt(1));
         Assert.True(skill.TryLevelData(1, out var lv1));
         Assert.Equal(ThiefKey, lv1.ItemConsumeId);
         Assert.Equal(2, lv1.ItemConsumeCount);

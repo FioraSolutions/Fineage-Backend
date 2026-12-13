@@ -24,8 +24,8 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Hp;
 
         var ps = PlayerStats(player);
-        // The cool is the template's per-rank value (skills.json is the one source; skill-combat.json keeps only a first-rank scalar).
-        var times = ZoneCombat.SkillCast(combat.HitTimeMs, template.CoolTimeMsAt(level), combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
+        // hit + cool of THIS rank from the skills.json template: the one source (skill-combat.json stores no timing, #1276).
+        var times = ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
         int hitTime = times.HitMs;
         int reuse = SkillReuseMsFor(player, combat.Magic, combat.ReuseDelayMs);
 

@@ -39,7 +39,7 @@ public sealed partial class ZoneWorld
         }
 
         int tickMs = template.ChannelingTickMs > 0 ? template.ChannelingTickMs : 2000;
-        int duration = Math.Max(tickMs, template.HitTimeMs > 0 ? template.HitTimeMs : 15_000);
+        int duration = Math.Max(tickMs, template.HitTimeMsAt(level) > 0 ? template.HitTimeMsAt(level) : 15_000);
         int range = ResolveAffectRange(template);
         if (range <= 0)
             range = 200;
@@ -139,7 +139,7 @@ public sealed partial class ZoneWorld
             ? combat with { MpConsume = [0], MpInitialConsume = combat.MpInitialConsume.Length == 0 ? [0] : [0] }
             : new SkillCombatData(
                 caster.ChannelSkillId, template?.Name ?? "", 1, SkillDamageKind.Magical, true,
-                [power], [0], [0], 0, 0, 0, 0, 0);
+                [power], [0], [0], 0, 0, 0);
         foreach (var entity in _byId.Values)
         {
             if (entity.Dead || entity.CurHp <= 0 || ReferenceEquals(entity, caster))

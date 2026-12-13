@@ -75,7 +75,6 @@ public sealed partial class ZoneWorld
     /// <summary>Blessed Scroll of Resurrection for Pets and its skill (Mobius 2179, hitTime 15000, power 100).</summary>
     public const int PetResurrectScrollId = 6387;
     public const int PetResurrectSkillId = 2179;
-    public const int PetResurrectHitMs = 15_000;
 
     readonly PetCatalog _pets = PetCatalog.LoadDefault();
     /// <summary>Pets kept here when the world runs without an account store (tests, dev).</summary>
@@ -154,7 +153,10 @@ public sealed partial class ZoneWorld
         if (_summonTemplates?.ById.ContainsKey(template.NpcId) == false)
             return null;
 
-        int hitMs = template.SummonCastMs;
+        // The summon item's own cast time (summon-items data, Mobius SummonItems) is the hit; the whole cast adds skill 2046's
+        // data coolTime through the shared formula, so the packet and CastingUntilMs never fall back to "cast = hit".
+        var summonTimes = ZoneCombat.UnscaledSkillCast(template.SummonCastMs, _game.Skills.Require(PetSummonSkillId).CoolTimeMsAt(1));
+        int hitMs = summonTimes.HitMs;
         var cast = new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
@@ -162,14 +164,14 @@ public sealed partial class ZoneWorld
             SkillId = PetSummonSkillId,
             SkillLevel = 1,
             HitTimeMs = hitMs,
-            CastTimeMs = hitMs,
+            CastTimeMs = summonTimes.CastMs,
             ReuseDelayMs = 0
         };
         StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, CasterMpStatus(player));
-        player.CastingUntilMs = now + hitMs;
+        player.CastingUntilMs = now + summonTimes.CastMs;
         var skill = new SkillDefinition(PetSummonSkillId, "Summon Pet", passive: false, operateType: "A1", targetType: "SELF",
-            castRange: 0, hitTimeMs: hitMs, reuseDelayMs: 0, abnormalTimeSeconds: 0, isDebuff: false,
+            castRange: 0, reuseDelayMs: 0, abnormalTimeSeconds: 0, isDebuff: false,
             levels: [new SkillLevelData(1, mpConsume: 0, power: 0)])
         {
             MagicType = 2
@@ -891,20 +893,17 @@ public sealed partial class ZoneWorld
             SelfLine(session, SysMsgUnsuitableTerms, $"{name} cannot be used due to unsuitable terms.", name);
             return null;
         }
-        var template = new SkillDefinition(PetResurrectSkillId, "Blessed Scroll of Resurrection: Pet", passive: false,
-            operateType: "A1", targetType: "PC_BODY", castRange: 400, hitTimeMs: PetResurrectHitMs, reuseDelayMs: 0,
-            abnormalTimeSeconds: 0, isDebuff: false, levels: [new SkillLevelData(1, mpConsume: 0, power: 100)])
-        {
-            MagicType = 2
-        };
+        // Skill 2179 is a real static cast: hit + cool of the skills.json template (Mobius skills 02100-02199.xml), one formula.
+        var template = _game.Skills.Require(PetResurrectSkillId);
+        var times = ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(1), template.CoolTimeMsAt(1));
         if (!ZoneCombat.InCastRange(player.X, player.Y, target.X, target.Y, template.CastRange))
             return SkillProtocol.Range;
-        var cast = BuildCast(player, target, PetResurrectSkillId, 1, PetResurrectHitMs, PetResurrectHitMs, 0);
+        var cast = BuildCast(player, target, PetResurrectSkillId, 1, times.HitMs, times.CastMs, 0);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
-        player.CastingUntilMs = now + PetResurrectHitMs;
+        player.CastingUntilMs = now + times.CastMs;
         int scrollObjectId = scroll.ObjectId;
-        ScheduleEffect(player, player, template, 1, now, PetResurrectHitMs, (_, _) =>
+        ScheduleEffect(player, player, template, 1, now, times.HitMs, (_, _) =>
         {
             if (!_byId.ContainsKey(target.ObjectId) || !target.Dead || player.Inventory?.Find(scrollObjectId) is not { } item)
                 return;

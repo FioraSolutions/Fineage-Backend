@@ -85,7 +85,7 @@ public sealed class SkillCatalogTests
         var skill = data.Skills.Find(skillId);
         Assert.NotNull(skill);
         Assert.Equal("SELF", skill!.TargetType);
-        Assert.Equal(hitTimeMs, skill.HitTimeMs);
+        Assert.Equal(hitTimeMs, skill.HitTimeMsAt(1));
     }
 
     /// <summary>

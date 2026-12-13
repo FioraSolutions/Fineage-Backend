@@ -96,7 +96,7 @@ public sealed partial class ZoneWorld
         Action onLand)
     {
         int skillId = skill.SkillId;
-        var times = ZoneCombat.UnscaledSkillCast(skill.HitTimeMs, skill.CoolTimeMsAt(level));
+        var times = ZoneCombat.UnscaledSkillCast(skill.HitTimeMsAt(level), skill.CoolTimeMsAt(level));
         int hitTimeMs = times.HitMs;
         var cast = new MagicSkillUseMsg
         {
@@ -118,7 +118,6 @@ public sealed partial class ZoneWorld
             operateType: "A1",
             targetType: "SELF",
             castRange: 0,
-            hitTimeMs: hitTimeMs,
             reuseDelayMs: Math.Max(0, reuseDelayMs),
             abnormalTimeSeconds: 0,
             isDebuff: false,
@@ -145,7 +144,7 @@ public sealed partial class ZoneWorld
         var skill = ItemCastSkill(item, effect);
         int skillId = skill.SkillId;
         int level = Math.Max(1, effect.SkillLevel);
-        var times = ZoneCombat.UnscaledSkillCast(skill.HitTimeMs, skill.CoolTimeMsAt(level));
+        var times = ZoneCombat.UnscaledSkillCast(skill.HitTimeMsAt(level), skill.CoolTimeMsAt(level));
         int hitTimeMs = times.HitMs;
         var dest = ClanHallDestination(player);
         if (dest is not { } loc)
@@ -171,7 +170,6 @@ public sealed partial class ZoneWorld
             operateType: "A1",
             targetType: "SELF",
             castRange: 0,
-            hitTimeMs: hitTimeMs,
             reuseDelayMs: Math.Max(0, reuseDelayMs),
             abnormalTimeSeconds: 0,
             isDebuff: false,
@@ -260,8 +258,8 @@ public sealed partial class ZoneWorld
 
         int skillId = effect.SkillId;
         int level = Math.Max(1, effect.SkillLevel);
-        var times = ZoneCombat.UnscaledSkillCast(
-            effect.HitTimeMs, CatalogCastSkill(skillId, $"item {item.ItemId} ({effect.Name})").CoolTimeMsAt(level));
+        var castSkill = CatalogCastSkill(skillId, $"item {item.ItemId} ({effect.Name})");
+        var times = ZoneCombat.UnscaledSkillCast(castSkill.HitTimeMsAt(level), castSkill.CoolTimeMsAt(level));
         int hitTimeMs = times.HitMs;
         double power = SkillResurrectRestorePercent(player, effect.Power);
         long restoreExp = 0;
@@ -269,7 +267,7 @@ public sealed partial class ZoneWorld
             restoreExp = (long)Math.Round((target.ExpBeforeDeath - target.Exp) * power / 100d);
 
         var template = new SkillDefinition(skillId, effect.Name, passive: false,
-            operateType: "A1", targetType: "PC_BODY", castRange: castRange, hitTimeMs: hitTimeMs,
+            operateType: "A1", targetType: "PC_BODY", castRange: castRange,
             reuseDelayMs: Math.Max(0, reuseDelayMs), abnormalTimeSeconds: 0, isDebuff: false,
             levels: [new SkillLevelData(level, mpConsume: 0, power: effect.Power)])
         {

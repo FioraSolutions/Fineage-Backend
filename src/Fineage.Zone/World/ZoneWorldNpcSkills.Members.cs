@@ -103,15 +103,11 @@ public sealed partial class ZoneWorld
             return false;
 
         npc.CurMp = Math.Max(0, npc.CurMp - mpInitial);
-        // NPC cast speed: physical skills scale by Pspd; magic keeps catalog hitTime until Cspd is imported.
-        int hitTime = combat.Magic
-            ? Math.Max(0, combat.HitTimeMs)
-            : ZoneCombat.SkillTimeMs(combat.HitTimeMs, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc));
-        // The whole cast: physical scales hit+cool together (Creature.java:1812-1815) through the shared formula; magic is not
-        // scaled yet (no Cspd import), so its cast is hit + cool as catalogued.
-        int castTime = combat.Magic
-            ? ZoneCombat.UnscaledSkillCast(hitTime, combat.CoolTimeMs).CastMs
-            : ZoneCombat.SkillCast(combat.HitTimeMs, combat.CoolTimeMs, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc)).CastMs;
+        // hit + cool of THIS rank from the skills.json template (the one source); physical scales by Pspd through the shared
+        // formula (Creature.java:1812-1815), magic stays unscaled until NPC Cspd is imported.
+        var times = NpcCastTimes(npc, ai.SkillId, level, scaleByPAtkSpd: !combat.Magic);
+        int hitTime = times.HitMs;
+        int castTime = times.CastMs;
         int reuse = combat.ReuseDelayMs;
         if (reuse > 0)
             npc.SkillReuseUntilMs[ai.SkillId] = now + reuse;

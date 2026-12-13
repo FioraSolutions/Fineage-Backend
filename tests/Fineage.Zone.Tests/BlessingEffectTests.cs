@@ -157,7 +157,7 @@ public sealed class BlessingEffectTests
     static SkillLevelData Level() => new(1, 0, 0, abnormalLevel: 1);
 
     static SkillDefinition Buff(int id, string slot) => new(
-        id, "t", false, "A2", "SELF", 0, 0, 0, 30, false, [Level()])
+        id, "t", false, "A2", "SELF", 0, 0, 30, false, [Level()])
     { AbnormalType = slot };
 
     static ZoneEntity Npc(NetTestKit kit)

@@ -74,7 +74,7 @@ public sealed class SkillDefinitionParityTests
             if (row.EffectRange is int effect)
                 Cmp(mismatches, row.SkillId, "effectRange", skill.EffectRange, effect);
             if (row.HitTimeMs is int hit)
-                Cmp(mismatches, row.SkillId, "hitTimeMs", skill.HitTimeMs, hit);
+                Cmp(mismatches, row.SkillId, "hitTimeMs", skill.HitTimeMsAt(1), hit);
 
             if (row.ReuseDelayMs.ValueKind == JsonValueKind.Number)
                 Cmp(mismatches, row.SkillId, "reuseDelayMs", skill.ReuseDelayMs, row.ReuseDelayMs.GetInt32());

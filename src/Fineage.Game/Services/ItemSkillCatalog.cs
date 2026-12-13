@@ -43,8 +43,6 @@ public sealed record ItemSkillEffect
     /// </summary>
     public int CastRange { get; init; }
 
-    public int HitTimeMs { get; init; }
-
     /// <summary>
     /// Mobius <c>&lt;cond&gt;&lt;target npcType="Pet"/&gt;&lt;/cond&gt;</c> on the item skill. 2179 (Blessed Scroll of
     /// Resurrection for Pets) carries <c>Pet</c>; the player scrolls 2014 / 2049 carry nothing. Kept as the original's
@@ -122,6 +120,10 @@ public sealed class ItemSkillCatalog
         {
             throw new InvalidDataException($"{source} is not an item skill table.", ex);
         }
+
+        // Hit/cool time live only in skills.json levelData (#1276); an item row carrying one would be a second source.
+        if (json.Contains("\"hitTimeMs\"", StringComparison.Ordinal) || json.Contains("\"coolTimeMs\"", StringComparison.Ordinal))
+            throw new InvalidDataException($"{source} stores hitTimeMs/coolTimeMs; the item's skill template in skills.json owns them.");
 
         var byItem = new Dictionary<int, ItemSkillUse>();
         foreach (var row in file?.Items ?? [])
