@@ -412,14 +412,14 @@ public sealed partial class ZoneWorld
             return null;
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
-        var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         session.SelectedTargetId = targetId;
 
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) =>
@@ -508,15 +508,15 @@ public sealed partial class ZoneWorld
         if (target != null)
             UpdatePvPStatus(player, target, now);
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
         var anim = target ?? player;
-        var cast = BuildCast(player, anim, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, anim, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, anim, now);
         FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         if (target != null)
             session.SelectedTargetId = target.ObjectId;
         ScheduleEffect(player, anim, template, level, now, hitMs, (_, at) =>

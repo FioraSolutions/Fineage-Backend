@@ -81,7 +81,7 @@ public sealed class ZoneTrickTests
         var skill = GameData.LoadDefault().Skills.Find(Trick);
         Assert.NotNull(skill);
         Assert.Equal(400, skill!.CastRange);
-        Assert.Equal(1200, skill.HitTimeMs);
+        Assert.Equal(1200, skill.HitTimeMsAt(1));
         Assert.Equal(20_000, skill.ReuseDelayMs);
         Assert.NotNull(skill.CastCondition);
         Assert.Equal("using", skill.CastCondition.Op);

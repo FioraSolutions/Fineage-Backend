@@ -24,8 +24,9 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Hp;
 
         var ps = PlayerStats(player);
-        int hitTime = ZoneCombat.SkillTimeMs(combat.HitTimeMs, combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
-        int coolTime = ZoneCombat.SkillTimeMs(combat.CoolTimeMs, combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
+        // hit + cool of THIS rank from the skills.json template: the one source (skill-combat.json stores no timing, #1276).
+        var times = ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
+        int hitTime = times.HitMs;
         int reuse = SkillReuseMsFor(player, combat.Magic, combat.ReuseDelayMs);
 
         // Mobius beginCast order: the initial MP is taken and the reuse is booked, and only then the consumable leaves
@@ -47,6 +48,7 @@ public sealed partial class ZoneWorld
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTime,
+            CastTimeMs = times.CastMs,
             ReuseDelayMs = reuse
         };
         StopForCast(player, target, now);
@@ -55,13 +57,13 @@ public sealed partial class ZoneWorld
         // Mobius onMagicFinalizer: attack/stance only for isBad() (negative effectPoint, non-SELF target type).
         EnterCombatStanceOnCast(player, template, level, now);
         session.SelectedTargetId = target.ObjectId;
-        player.CastingUntilMs = now + hitTime + coolTime;
+        player.CastingUntilMs = now + times.CastMs;
         var pending = new PendingSkillHit(target.ObjectId, 0, now + hitTime, combat, level)
         {
             HpConsume = Math.Max(0, levelData.HpConsume)
         };
         SetPendingHit(player, pending);
-        ZoneHotPathLogs.SkillCast(skillId, level, combat.Kind.ToString(), hitTime, coolTime, reuse);
+        ZoneHotPathLogs.SkillCast(skillId, level, combat.Kind.ToString(), hitTime, times.CoolMs, reuse);
         if (hitTime == 0)
             ResolvePendingHit(player, now);
         return null;

@@ -274,6 +274,7 @@ public sealed partial class ZoneWorld
             SkillId = SoeSkillId,
             SkillLevel = 1,
             HitTimeMs = castMs,
+            CastTimeMs = castMs,
             ReuseDelayMs = 0
         });
         return null;
@@ -434,6 +435,10 @@ public sealed partial class ZoneWorld
 
     void BroadcastWeddingEffects(ZoneEntity player, ZoneEntity partner)
     {
+        // Mobius custom/events/Wedding/Wedding.java:142-143 sends the march (2230) as a literal MagicSkillUse(.., 1, 0) packet;
+        // :146-150 casts LARGE_FIREWORK for real (doCast), so its time is the 2025 template's hit + cool (static, unscaled).
+        var firework = _game.Skills.Require(_weddingSettings.LargeFireworkSkillId);
+        var fireworkTimes = Fineage.Zone.Combat.ZoneCombat.UnscaledSkillCast(firework.HitTimeMsAt(1), firework.CoolTimeMsAt(1));
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
@@ -441,6 +446,7 @@ public sealed partial class ZoneWorld
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
+            CastTimeMs = 1,
             ReuseDelayMs = 0
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
@@ -450,6 +456,7 @@ public sealed partial class ZoneWorld
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
+            CastTimeMs = 1,
             ReuseDelayMs = 0
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
@@ -458,7 +465,8 @@ public sealed partial class ZoneWorld
             TargetObjectId = player.ObjectId,
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
-            HitTimeMs = 500,
+            HitTimeMs = fireworkTimes.HitMs,
+            CastTimeMs = fireworkTimes.CastMs,
             ReuseDelayMs = 0
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
@@ -467,7 +475,8 @@ public sealed partial class ZoneWorld
             TargetObjectId = partner.ObjectId,
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
-            HitTimeMs = 500,
+            HitTimeMs = fireworkTimes.HitMs,
+            CastTimeMs = fireworkTimes.CastMs,
             ReuseDelayMs = 0
         });
     }

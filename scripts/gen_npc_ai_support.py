@@ -82,7 +82,6 @@ def parse_skill_meta(skills_dir: pathlib.Path) -> dict[int, dict]:
                 amount = [int(float(x)) for x in amount_table]
             power = per_level("power")
             affect = per_level("affectRange")
-            hit = per_level("hitTime")
             reuse = per_level("reuseDelay")
             abn_time = per_level("abnormalTime")
             abn_level = per_level("abnormalLevel")
@@ -111,7 +110,6 @@ def parse_skill_meta(skills_dir: pathlib.Path) -> dict[int, dict]:
                 "slot": slot,
                 "mp": per_level("mpConsume"),
                 "mpi": per_level("mpInitialConsume"),
-                "hitTimeMs": hit,
                 "reuseDelayMs": reuse,
                 "abnormalTimeSeconds": abn_time,
                 "abnormalLevels": abn_level,
@@ -134,7 +132,7 @@ def skill_row(sid: int, level: int, info: dict) -> dict:
     row = {
         "id": sid,
         "level": level,
-        "hitTimeMs": table_at(info.get("hitTimeMs"), level),
+        # hit/cool time: skills.json levelData only (#1276, sync_skill_defs_from_mobius.py --cast-times).
         "reuseDelayMs": table_at(info.get("reuseDelayMs"), level),
         "mp": table_at(info.get("mp"), level),
         "mpInitial": table_at(info.get("mpi"), level),

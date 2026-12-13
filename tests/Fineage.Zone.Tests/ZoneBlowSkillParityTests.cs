@@ -541,7 +541,7 @@ public sealed class ZoneBlowSkillParityTests
         "{" +
         "\"skillId\": 9001, \"name\": \"Blow Probe\", \"levels\": 1, \"kind\": \"blow\", \"magic\": false, " +
         (power ? "\"power\": [100], " : "\"power\": [0], ") +
-        "\"mpConsume\": [10], \"mpInitialConsume\": [0], \"hitTimeMs\": 1000, \"coolTimeMs\": 0, " +
+        "\"mpConsume\": [10], \"mpInitialConsume\": [0], " +
         "\"reuseDelayMs\": 0, \"castRange\": 40, \"baseCritRate\": 0" +
         (blowEffect ? ", \"blowEffect\": \"fatalBlow\"" : "") +
         (blowChance ? ", \"blowChance\": 20" : "") +

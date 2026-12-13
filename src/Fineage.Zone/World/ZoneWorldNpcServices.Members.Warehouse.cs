@@ -103,13 +103,17 @@ public sealed partial class ZoneWorld
             return;
         long now = NowUnixMs();
         ZoneAbnormals.Apply(player.Abnormals, skillId, abnormalLevel, durationSeconds, now, level);
+        // A real cast in Mobius (herb ItemSkills, newbie helper doCast): the packet time is the template's hit + cool (static: unscaled).
+        var template = _game.Skills.Require(skillId);
+        var times = ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         var cast = new MagicSkillUseMsg
         {
             CasterObjectId = npc.ObjectId,
             TargetObjectId = player.ObjectId,
             SkillId = skillId,
             SkillLevel = level,
-            HitTimeMs = 0,
+            HitTimeMs = times.HitMs,
+            CastTimeMs = times.CastMs,
             ReuseDelayMs = 0
         };
         // Net clients only see the gesture through the bridge; the abnormal row alone leaves the pawn silent.

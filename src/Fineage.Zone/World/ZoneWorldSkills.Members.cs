@@ -88,19 +88,19 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Range;
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
         FlagForcedSupport(player, target, request.CtrlPressed, now);
-        var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         if (target.Kind == ZoneEntityKind.Npc && ApplyOwnedSkillSee(player, target))
             return null;
         // Mobius onMagicFinalizer: a friendly buff (Dash, Might, Wind Walk) is not isBad() → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         // Mobius onMagicHitTimer: the buff lands at hitTime (interruptible for magic/static skills).
         ScheduleEffect(player, target, template, level, now, hitMs,
             (t, at) => ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player));

@@ -15,7 +15,7 @@ public sealed class ZoneSkillDamageTests
         Assert.Equal(SkillDamageKind.Physical, ps.Kind);
         Assert.Equal(25, ps.PowerAt(1));
         Assert.Equal(13_000, ps.ReuseDelayMs);
-        Assert.Equal(720, ps.CoolTimeMs);
+        Assert.Equal(720, TestCatalogs.Game.Skills.Require(3).CoolTimeMsAt(1)); // cool time: the skills.json template only
         Assert.True(cat.TryGet(1177, out var ws));   // Wind Strike
         Assert.True(ws.Magic);
         Assert.Equal(SkillDamageKind.Magical, ws.Kind);

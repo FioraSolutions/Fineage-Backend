@@ -50,17 +50,17 @@ public sealed partial class ZoneWorld
                 $"skill {request.SkillId} lv{level} heal power missing — refuse invented heal amount");
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
         FlagForcedSupport(player, target, request.CtrlPressed, now);
-        var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         // Mobius onMagicFinalizer: a heal / resurrection is not isBad() → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         // Mobius instant effects land at hitTime: the bar rises when the cast completes, not when it starts.
         ScheduleEffect(player, target, template, level, now, hitMs,
             (t, _) => ApplyRecoveryEffects(player, t, template, levelData, level));
@@ -123,16 +123,16 @@ public sealed partial class ZoneWorld
         if (target.ExpBeforeDeath > target.Exp && power > 0d)
             restoreExp = (long)Math.Round((target.ExpBeforeDeath - target.Exp) * power / 100d);
 
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
-        var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
         // Mobius onMagicFinalizer: resurrection is a positive self/support skill → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
 
         // Offer lands at hitTime (Mobius BuffInfo onStart for Resurrection).
         string reviverName = player.Name;

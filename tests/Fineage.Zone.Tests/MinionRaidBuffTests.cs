@@ -33,7 +33,7 @@ public sealed class MinionRaidBuffTests
         minion.Z = leader.Z;
         minion.CurMp = minion.MaxMp = 500;
         var imported = NpcAiSupportCatalog.LoadDefault().Get(25017)!.Value.Buff![0];
-        var skill = imported with { HitTimeMs = 0 };
+        var skill = imported;
         minion.AiBuffSkills = [skill];
         minion.Abnormals.Add(new ZoneAbnormalEntry
         {
@@ -44,6 +44,8 @@ public sealed class MinionRaidBuffTests
         });
 
         Assert.True(kit.World.TryNpcLeaderBuffForTest(minion, kit.Now.ToUnixTimeMilliseconds()));
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000); // the buff lands at its skills.json hit time
+        kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.Contains(leader.Abnormals, a => a.Id == skill.SkillId);
     }
 }

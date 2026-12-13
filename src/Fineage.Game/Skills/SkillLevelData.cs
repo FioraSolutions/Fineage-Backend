@@ -27,6 +27,18 @@ public sealed class SkillLevelData
 
     public int Level { get; }
 
+    /// <summary>
+    /// Mobius <c>coolTime</c> of this rank (Skill.java:250 reads <c>getInt("coolTime", 0)</c>; skills.json records an explicit 0).
+    /// Null only on a hand-built template that carries no data; <see cref="SkillDefinition.CoolTimeMsAt"/> then throws.
+    /// </summary>
+    public int? CoolTimeMs { get; init; }
+
+    /// <summary>
+    /// Mobius <c>hitTime</c> of this rank (Skill.java:249 <c>getInt("hitTime", 0)</c>; skills.json records an explicit 0). The ONE
+    /// hit-time source (#1276): skill-combat / npc-ai-support / item-skills carry none. Null only on a hand-built template.
+    /// </summary>
+    public int? HitTimeMs { get; init; }
+
     public int MpConsume { get; }
 
     /// <summary>

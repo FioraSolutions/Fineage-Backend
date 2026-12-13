@@ -177,8 +177,11 @@ namespace Fineage.Net.Contract
         public int TargetObjectId { get; set; }
         public int SkillId { get; set; }
         public int SkillLevel { get; set; }
+        /// <summary>The hit moment (scaled hitTime). Not the whole cast.</summary>
         public int HitTimeMs { get; set; }
         public int ReuseDelayMs { get; set; }
+        /// <summary>The whole cast = Mobius skillTime (hit + cool, cast-speed scaled), Creature.java:1809-1815,1943. Cast bar and cast lease.</summary>
+        public int CastTimeMs { get; set; }
     }
 
     public sealed class ReviveRequestNetMsg

@@ -107,7 +107,7 @@ public sealed class AttackCastRangeParityTests
         Assert.Equal("Lure", skill!.Name);
         Assert.Equal(400, skill.CastRange);
         Assert.Equal(900, skill.EffectRange);
-        Assert.Equal(1500, skill.HitTimeMs);
+        Assert.Equal(1500, skill.HitTimeMsAt(1));
         Assert.Equal(10_000, skill.ReuseDelayMs);
         Assert.Equal("ONE", skill.TargetType);
         Assert.True(SkillEffectCatalog.LoadDefault().TryGet(51, out var rows));

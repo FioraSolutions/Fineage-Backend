@@ -78,8 +78,9 @@ public sealed partial class ZoneWorld
         if (player.FakeDeath)
             return ActionProtocol.Blocked;
 
-        var ps = PlayerStats(player);
-        int hitMs = ZoneCombat.SkillTimeMs(template.HitTimeMs, template.MagicType == 1, ps.MAtkSpd, ps.PAtkSpd);
+        var times = CastTimesOf(player, template, level);
+        int hitMs = times.HitMs;
+        int castMs = times.CastMs;
         int reuseMs = SkillReuseMsFor(player, template, template.ReuseDelayMsAt(level));
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
@@ -101,7 +102,7 @@ public sealed partial class ZoneWorld
             casterStatus = CasterMpStatus(player);
         }
 
-        var cast = BuildCast(player, player, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, player, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, casterStatus);
         session.SelectedTargetId = player.ObjectId;

@@ -34,8 +34,8 @@ public sealed class SkillZoneConditionValidationTests
           "skills": [
             {
               "skillId": 2234, "name": "Disrupting Arrow", "operateType": "A1", "targetType": "ONE",
-              "castRange": 900, "hitTimeMs": 500,
-              "levelData": [ { "level": 1, "power": 2320 } ],
+              "castRange": 900,
+              "levelData": [ { "level": 1, "power": 2320, "hitTimeMs": 500, "coolTimeMs": 0 } ],
               "castCondition": { "op": "player", "insideZoneId": {{zoneId}} }
             }
           ]
@@ -75,8 +75,8 @@ public sealed class SkillZoneConditionValidationTests
               "skills": [
                 {
                   "skillId": 2234, "name": "Disrupting Arrow", "operateType": "A1", "targetType": "ONE",
-                  "castRange": 900, "hitTimeMs": 500,
-                  "levelData": [ { "level": 1, "power": 2320 } ],
+                  "castRange": 900,
+                  "levelData": [ { "level": 1, "power": 2320, "hitTimeMs": 500, "coolTimeMs": 0 } ],
                   "castCondition": {
                     "op": "and",
                     "items": [
@@ -103,7 +103,7 @@ public sealed class SkillZoneConditionValidationTests
               "skills": [
                 {
                   "skillId": 2234, "name": "Disrupting Arrow", "operateType": "A1", "targetType": "ONE",
-                  "levelData": [ { "level": 1, "power": 2320 } ],
+                  "levelData": [ { "level": 1, "power": 2320, "hitTimeMs": 500, "coolTimeMs": 0 } ],
                   "castCondition": { "op": "player", "insideZoneId": "castle" }
                 }
               ]

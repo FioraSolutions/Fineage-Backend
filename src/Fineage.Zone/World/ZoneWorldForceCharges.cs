@@ -152,14 +152,14 @@ public sealed partial class ZoneWorld
         }
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
-        var cast = BuildCast(player, player, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, player, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, casterStatus!);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         ScheduleEffect(player, player, template, level, now, hitMs,
             (_, _) => ApplyFocusEnergy(session, player, request.SkillId, level));
         return null;

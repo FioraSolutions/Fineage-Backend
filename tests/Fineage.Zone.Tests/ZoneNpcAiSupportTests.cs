@@ -39,13 +39,19 @@ public sealed class ZoneNpcAiSupportTests
         var mob = kit.World.AttackableForTest()!;
         mob.AiHealSkills =
         [
-            new NpcAiSupportSkill(4065, 5, HitTimeMs: 0, ReuseDelayMs: 8000, Mp: 64, MpInitial: 16, Amount: 494)
+            new NpcAiSupportSkill(4065, 5, ReuseDelayMs: 8000, Mp: 64, MpInitial: 16, Amount: 494)
         ];
         mob.CurHp = Math.Max(1, mob.MaxHp / 4);
         mob.CurMp = mob.MaxMp;
         int before = mob.CurHp;
 
         Assert.True(kit.World.CastNpcSupportForTest(mob, mob, mob.AiHealSkills![0], "heal"));
+
+        // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
+
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000);
+
+        kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.True(mob.CurHp > before);
         Assert.True(mob.CurHp <= mob.MaxHp);
     }
@@ -55,12 +61,18 @@ public sealed class ZoneNpcAiSupportTests
     {
         var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
-        var skill = new NpcAiSupportSkill(4028, 3, HitTimeMs: 0, ReuseDelayMs: 8000, Mp: 33, MpInitial: 0,
+        var skill = new NpcAiSupportSkill(4028, 3, ReuseDelayMs: 8000, Mp: 33, MpInitial: 0,
             AbnormalTimeSeconds: 300, AbnormalLevel: 3);
         mob.AiBuffSkills = [skill];
         mob.CurMp = mob.MaxMp;
 
         Assert.True(kit.World.CastNpcSupportForTest(mob, mob, skill, "buff"));
+
+        // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
+
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000);
+
+        kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.Contains(mob.Abnormals, a => a.Id == 4028);
     }
 
@@ -70,12 +82,18 @@ public sealed class ZoneNpcAiSupportTests
         var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (_, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
-        var skill = new NpcAiSupportSkill(4038, 2, HitTimeMs: 0, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
+        var skill = new NpcAiSupportSkill(4038, 2, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
             AbnormalTimeSeconds: 30, AbnormalLevel: 2);
         mob.AiDebuffSkills = [skill];
         mob.CurMp = mob.MaxMp;
 
         Assert.True(kit.World.CastNpcSupportForTest(mob, player, skill, "debuff"));
+
+        // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
+
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000);
+
+        kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.Contains(player.Abnormals, a => a.Id == 4038);
     }
 
@@ -93,11 +111,17 @@ public sealed class ZoneNpcAiSupportTests
         var mob = kit.World.AttackableForTest()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.KnownSkills[4032] = 1;
-        var skill = new NpcAiSupportSkill(4046, 5, HitTimeMs: 0, ReuseDelayMs: 8000, Mp: 45, MpInitial: 0,
+        var skill = new NpcAiSupportSkill(4046, 5, ReuseDelayMs: 8000, Mp: 45, MpInitial: 0,
             AbnormalTimeSeconds: 30, AbnormalLevel: 1, Slot: "SLEEP");
         mob.CurMp = mob.MaxMp;
 
         Assert.True(kit.World.CastNpcSupportForTest(mob, player, skill, "immobilize"));
+
+        // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
+
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000);
+
+        kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.True(ZoneWorld.IsImmobilized(player));
         Assert.Equal(ActionProtocol.Immobilized,
             await kit.World.TryMoveAsync(session, player.X + 200, player.Y, player.Z, default));
@@ -118,10 +142,13 @@ public sealed class ZoneNpcAiSupportTests
         mate.Z = healer.Z;
         mate.CurHp = Math.Max(1, mate.MaxHp / 5);
         healer.CurMp = healer.MaxMp;
-        var skill = new NpcAiSupportSkill(4065, 5, HitTimeMs: 0, ReuseDelayMs: 8000, Mp: 64, MpInitial: 16, Amount: 494);
+        var skill = new NpcAiSupportSkill(4065, 5, ReuseDelayMs: 8000, Mp: 64, MpInitial: 16, Amount: 494);
 
         int before = mate.CurHp;
         Assert.True(kit.World.CastNpcSupportForTest(healer, mate, skill, "heal"));
+        // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000);
+        kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.True(mate.CurHp > before);
     }
 
@@ -141,7 +168,7 @@ public sealed class ZoneNpcAiSupportTests
         var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (_, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
-        var skill = new NpcAiSupportSkill(4614, 5, HitTimeMs: 0, ReuseDelayMs: 0, Mp: 74, MpInitial: 0,
+        var skill = new NpcAiSupportSkill(4614, 5, ReuseDelayMs: 0, Mp: 74, MpInitial: 0,
             Power: 203, AffectRange: 150);
         mob.AiSuicideSkills = [skill];
         mob.CurMp = mob.MaxMp;

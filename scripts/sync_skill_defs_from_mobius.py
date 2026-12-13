@@ -222,6 +222,7 @@ def parse_mobius_skills(src: Path) -> dict[int, dict]:
                 "hasEffectRange": direct(node, "effectRange") is not None or "#effectRange" in tables or "effectRange" in tables,
                 "hasAffectRange": direct(node, "affectRange") is not None or "#affectRange" in tables or "affectRange" in tables,
                 "hasCoolTime": direct(node, "coolTime") is not None,
+                "hasHitTime": direct(node, "hitTime") is not None,
             }
     return skills
 
@@ -273,15 +274,11 @@ def apply_combat(row: dict, ms: dict) -> list[str]:
         row["mpInitialConsume"] = want_init
         changed.append("mpInitialConsume")
 
-    if ms["hitTime"] is not None:
-        hit = int(first_or_scalar(ms["hitTime"]))
-        if row.get("hitTimeMs") != hit:
-            row["hitTimeMs"] = hit
-            changed.append("hitTimeMs")
-    cool = int(first_or_scalar(ms["coolTime"])) if ms["coolTime"] is not None else 0
-    if row.get("coolTimeMs") != cool:
-        row["coolTimeMs"] = cool
-        changed.append("coolTimeMs")
+    # hit/cool time live only in skills.json levelData (apply_cast_times); a combat row never stores them.
+    for key in ("hitTimeMs", "coolTimeMs"):
+        if key in row:
+            row.pop(key)
+            changed.append(key)
     if ms["reuseDelay"] is not None:
         reuse = int(first_or_scalar(ms["reuseDelay"]))
         if row.get("reuseDelayMs") != reuse:
@@ -325,6 +322,48 @@ def apply_combat(row: dict, ms: dict) -> list[str]:
     return changed
 
 
+def mobius_per_level(ms: dict, field: str) -> list[int]:
+    """Mobius hitTime / coolTime of every rank, exactly as Skill.java reads them (pinned e4b90cdf,
+    java/org/l2jmobius/gameserver/model/skill/Skill.java:249 _hitTime = set.getInt("hitTime", 0) and
+    :250 _coolTime = set.getInt("coolTime", 0)).
+
+    The value is the skill's own <hitTime>/<coolTime> element: a scalar repeats for every rank, a "#table" is read per rank.
+    No element means 0 (the getInt default), even if a same-named table exists (Mobius only reads a table that the element
+    names). A table that does not resolve to every rank is an error, never a guess.
+    """
+    levels = ms["levels"]
+    has = ms["hasHitTime"] if field == "hitTime" else ms["hasCoolTime"]
+    if not has:
+        return [0] * levels
+    vals = ms[field]
+    if vals is None or not isinstance(vals, list) or len(vals) < levels:
+        raise SystemExit(f"skill {ms['skillId']}: {field} in Mobius XML does not resolve to {levels} per-level values ({vals!r})")
+    return [int(v) for v in vals[:levels]]
+
+
+def apply_cast_times(row: dict, ms: dict) -> list[str]:
+    """Write Mobius hitTime and coolTime into every levelData row as explicit hitTimeMs / coolTimeMs.
+
+    skills.json levelData[] is the ONE source of a skill's cast timing (#1276): no top-level hitTimeMs, nothing in
+    skill-combat.json / npc-ai-support.json / item-skills.json. SkillCatalog throws on a rank without either value.
+    """
+    levels = ms["levels"]
+    level_data = row.get("levelData") or []
+    if len(level_data) != levels:
+        raise SystemExit(f"skill {ms['skillId']}: levelData has {len(level_data)} rows for {levels} levels")
+    changed = []
+    for key, field in (("hitTimeMs", "hitTime"), ("coolTimeMs", "coolTime")):
+        for data, value in zip(level_data, mobius_per_level(ms, field)):
+            if data.get(key) != value:
+                data[key] = value
+                if key not in changed:
+                    changed.append(key)
+    if "hitTimeMs" in row:
+        row.pop("hitTimeMs")
+        changed.append("hitTimeMs.top")
+    return changed
+
+
 def apply_definition(row: dict, ms: dict) -> list[str]:
     changed = []
     levels = ms["levels"]
@@ -358,11 +397,8 @@ def apply_definition(row: dict, ms: dict) -> list[str]:
         if er == 0:
             row.pop("effectRange", None)
 
-    if ms["hitTime"] is not None:
-        hit = int(first_or_scalar(ms["hitTime"]))
-        if (row.get("hitTimeMs") or 0) != hit:
-            row["hitTimeMs"] = hit
-            changed.append("hitTimeMs")
+    changed.extend(apply_cast_times(row, ms))
+
     if ms["reuseDelay"] is not None:
         if len(set(ms["reuseDelay"])) == 1:
             reuse = int(ms["reuseDelay"][0])
@@ -563,8 +599,6 @@ def combat_snapshot_row(row: dict, ms: dict) -> dict:
         "power": as_float_list(ms["power"]) if ms["power"] is not None else [0.0] * levels,
         "mpConsume": as_int_list(ms["mpConsume"]) if ms["mpConsume"] is not None else [0] * levels,
         "mpInitialConsume": as_int_list(ms["mpInitialConsume"]) if ms["mpInitialConsume"] is not None else [0] * levels,
-        "hitTimeMs": int(first_or_scalar(ms["hitTime"])) if ms["hitTime"] is not None else row["hitTimeMs"],
-        "coolTimeMs": int(first_or_scalar(ms["coolTime"])) if ms["coolTime"] is not None else 0,
         "reuseDelayMs": int(first_or_scalar(ms["reuseDelay"])) if ms["reuseDelay"] is not None else row["reuseDelayMs"],
         "overHit": bool(ms["overHit"]),
         "usingKinds": list(ms["usingKinds"]),
@@ -590,7 +624,6 @@ def definition_snapshot_row(ms: dict) -> dict:
         "skillId": ms["skillId"],
         "operateType": ms["operateType"] or "",
         "targetType": ms["targetType"] or "",
-        "hitTimeMs": int(first_or_scalar(ms["hitTime"])) if ms["hitTime"] is not None else None,
         "reuseDelayMs": None if ms["reuseDelay"] is None else (
             as_int_list(ms["reuseDelay"]) if len(set(ms["reuseDelay"])) > 1 else int(ms["reuseDelay"][0])
         ),
@@ -678,6 +711,184 @@ def replace_skill_objects(raw: str, updated: dict[int, dict], indent: int, obj_i
     return raw if raw.endswith("\n") else raw + "\n"
 
 
+NPC_AI_JSON = ROOT / "data/npc-ai-support.json"
+ITEM_SKILLS_JSON = ROOT / "data/item-skills.json"
+
+
+# Skills the zone casts by a code constant rather than through a catalog row.
+ZONE_CODE_CAST_IDS = {
+    2046: "ZoneWorldPets.PetSummonSkillId (collar summon, Mobius 02000-02099.xml Wolves' Necklace)",
+    2025: "WeddingSettings.LargeFireworkSkillId (Mobius custom/events/Wedding/Wedding.java:146-150 doCast(LARGE_FIREWORK))",
+}
+
+
+def referenced_skill_ids() -> set[int]:
+    """Every skill id the server casts: skills.json itself, skill-combat.json, npc-ai-support.json, item-skills.json, code constants."""
+    ids = {s["skillId"] for s in json.loads(SKILLS_JSON.read_text())["skills"]} | set(ZONE_CODE_CAST_IDS)
+    ids |= {s["skillId"] for s in json.loads(COMBAT_JSON.read_text())["skills"]}
+    for npc in json.loads(NPC_AI_JSON.read_text())["npcs"]:
+        for value in npc.values():
+            if isinstance(value, list):
+                ids |= {e["id"] for e in value if isinstance(e, dict) and "id" in e}
+    for item in json.loads(ITEM_SKILLS_JSON.read_text())["items"]:
+        ids |= {e["skillId"] for e in item.get("effects", []) if "skillId" in e}
+    # herbs and newbie/blessing buffs are cast through ZoneWorld.CastBuff, which reads the template's hit/cool time
+    def walk(node) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if key == "skillId" and isinstance(value, int) and value > 0:
+                    ids.add(value)
+                else:
+                    walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+    # pets.json: baby-pet skills (Mobius BabyPet.castSkill -> useMagic, a real cast)
+    for name in ("herbs.json", "newbie-buffs.json", "pets.json"):
+        walk(json.loads((ROOT / "data" / name).read_text()))
+    return ids
+
+
+def strip_cast_times(doc: dict, kind: str) -> int:
+    """Drop hitTimeMs / coolTimeMs from a secondary catalog (skills.json is the one source). Returns the number removed."""
+    n = 0
+    def drop(row: dict) -> None:
+        nonlocal n
+        for key in ("hitTimeMs", "coolTimeMs"):
+            if key in row:
+                row.pop(key)
+                n += 1
+    if kind == "combat":
+        for row in doc["skills"]:
+            drop(row)
+    elif kind == "npc":
+        for npc in doc["npcs"]:
+            for value in npc.values():
+                if isinstance(value, list):
+                    for e in value:
+                        if isinstance(e, dict):
+                            drop(e)
+    elif kind == "item":
+        for item in doc["items"]:
+            for e in item.get("effects", []):
+                drop(e)
+    return n
+
+
+def new_definition_row(ms: dict) -> dict:
+    """A skills.json row for a skill another catalog casts (NPC-only skills), built by the same apply_definition."""
+    row = {"skillId": ms["skillId"], "name": ms["name"], "levels": ms["levels"], "passive": False,
+           "operateType": "", "targetType": "", "castRange": 0, "reuseDelayMs": 0,
+           "levelData": [{"level": i + 1} for i in range(ms["levels"])]}
+    apply_definition(row, ms)
+    apply_abnormal_levels(row, ms)
+    return row
+
+
+def apply_abnormal_levels(row: dict, ms: dict) -> None:
+    """levelData[].abnormalLevel of a newly added skill from its Mobius <abnormalLevel> (scalar or per-rank table)."""
+    raw = ms.get("abnormalLevel")
+    if raw is None:
+        return
+    vals = raw if isinstance(raw, list) else [raw] * ms["levels"]
+    if len(vals) < ms["levels"]:
+        raise SystemExit(f"skill {ms['skillId']}: abnormalLevel does not resolve to {ms['levels']} per-level values ({raw!r})")
+    for lv in row["levelData"]:
+        lv["abnormalLevel"] = int(vals[lv["level"] - 1])
+
+
+def sync_cast_times(mobius_dir: Path, check: bool) -> int:
+    """skills.json levelData[].hitTimeMs / coolTimeMs for EVERY referenced skill and rank == Mobius; the other catalogs carry none.
+
+    --check (CI, npc-data-check against the pinned datapack) changes nothing and exits 1 on any difference.
+    """
+    mobius = parse_mobius_skills(mobius_dir)
+    doc = json.loads(SKILLS_JSON.read_text())
+    have = {s["skillId"] for s in doc["skills"]}
+    wanted = referenced_skill_ids()
+    absent = sorted(i for i in wanted if i not in mobius)
+    # 10001 (Fineage mana potion effect id) is not a Mobius skill and is not cast through the skill catalog.
+    absent_known = {10001}
+    if [i for i in absent if i not in absent_known]:
+        print(f"referenced skill ids absent from Mobius XML: {absent[:30]}", file=sys.stderr)
+        return 2
+    added = sorted(i for i in wanted if i not in have and i in mobius)
+    problems: list[str] = []
+    if check:
+        if added:
+            problems.append(f"skills.json lacks {len(added)} referenced skills: {added[:20]}")
+        for row in doc["skills"]:
+            ms = mobius.get(row["skillId"])
+            if ms is None:
+                problems.append(f"skill {row['skillId']} not in Mobius")
+                continue
+            if "hitTimeMs" in row:
+                problems.append(f"skill {row['skillId']}: top-level hitTimeMs (must be per rank in levelData)")
+            for key, field in (("hitTimeMs", "hitTime"), ("coolTimeMs", "coolTime")):
+                want = mobius_per_level(ms, field)
+                got = [d.get(key) for d in row.get("levelData") or []]
+                if got != want:
+                    bad = [i + 1 for i, (g, w) in enumerate(zip(got, want)) if g != w] or ["count"]
+                    problems.append(f"skill {row['skillId']} {key} ranks {bad[:5]}: skills.json {got[:5]} Mobius {want[:5]}")
+        for path, kind in ((COMBAT_JSON, "combat"), (NPC_AI_JSON, "npc"), (ITEM_SKILLS_JSON, "item")):
+            n = strip_cast_times(json.loads(path.read_text()), kind)
+            if n:
+                problems.append(f"{path.name} still stores {n} hitTimeMs/coolTimeMs values (skills.json is the one source)")
+        for p in problems[:40]:
+            print(p, file=sys.stderr)
+        levels = sum(len(r["levelData"]) for r in doc["skills"])
+        print(f"cast-times check: skills={len(doc['skills'])} levels={levels} problems={len(problems)}")
+        return 1 if problems else 0
+    rows = {r["skillId"]: r for r in doc["skills"]}
+    for sid in added:
+        rows[sid] = new_definition_row(mobius[sid])
+    for sid, row in rows.items():
+        apply_cast_times(row, mobius[sid])
+    doc["skills"] = [rows[k] for k in sorted(rows)]
+    SKILLS_JSON.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
+    stripped = 0
+    for path, kind, indent in ((COMBAT_JSON, "combat", 1), (NPC_AI_JSON, "npc", 1), (ITEM_SKILLS_JSON, "item", 2)):
+        cat = json.loads(path.read_text())
+        n = strip_cast_times(cat, kind)
+        if n:
+            path.write_text(json.dumps(cat, indent=indent, ensure_ascii=False) + "\n")
+        stripped += n
+    levels = sum(len(r["levelData"]) for r in doc["skills"])
+    hit_nz = sum(1 for r in doc["skills"] for d in r["levelData"] if d["hitTimeMs"] > 0)
+    cool_nz = sum(1 for r in doc["skills"] for d in r["levelData"] if d["coolTimeMs"] > 0)
+    cool_sk = sum(1 for r in doc["skills"] if any(d["coolTimeMs"] > 0 for d in r["levelData"]))
+    print(f"skills={len(doc['skills'])} added={len(added)} levels={levels} levels_hit>0={hit_nz} "
+          f"levels_cool>0={cool_nz} skills_cool>0={cool_sk} stripped_from_other_catalogs={stripped}")
+    return 0
+
+
+def self_test() -> int:
+    """Remark 5 of review r3: the scalar, table, absent and table-without-element forms of hitTime / coolTime."""
+    import tempfile
+    xml = """<list>
+<skill id="1" levels="3" name="Scalar"><hitTime>1080</hitTime><coolTime>720</coolTime></skill>
+<skill id="2" levels="3" name="Table"><table name="#coolTime">440 440 391</table><hitTime>1360</hitTime><coolTime>#coolTime</coolTime></skill>
+<skill id="3" levels="2" name="Absent"><hitTime>4000</hitTime></skill>
+<skill id="4" levels="2" name="TableNoElement"><table name="#coolTime">500 600</table><hitTime>100</hitTime></skill>
+<skill id="5" levels="3" name="ShortTable"><table name="#hitTime">1 2</table><hitTime>#hitTime</hitTime></skill>
+</list>"""
+    with tempfile.TemporaryDirectory() as d:
+        Path(d, "t.xml").write_text(xml)
+        ms = parse_mobius_skills(Path(d))
+    def row(sid):
+        r = {"skillId": sid, "hitTimeMs": 9, "levelData": [{"level": i + 1} for i in range(ms[sid]["levels"])]}
+        apply_cast_times(r, ms[sid])
+        assert "hitTimeMs" not in r, r
+        return [(x["hitTimeMs"], x["coolTimeMs"]) for x in r["levelData"]]
+    assert row(1) == [(1080, 720)] * 3, row(1)
+    assert row(2) == [(1360, 440), (1360, 440), (1360, 391)], row(2)
+    assert row(3) == [(4000, 0)] * 2, row(3)
+    assert row(4) == [(100, 0)] * 2, row(4)  # Mobius only reads a table the element names
+    assert row(5) == [(1, 0), (2, 0), (2, 0)], row(5)  # resolve() repeats the last entry of a short table
+    print("self-test ok: scalar, table, absent, table-without-element, short table")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mobius", type=Path, default=DEFAULT_SKILLS)
@@ -685,7 +896,20 @@ def main() -> int:
     ap.add_argument("--class-ids", type=str, default="")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--snapshot-only", action="store_true")
+    ap.add_argument(
+        "--cast-times",
+        action="store_true",
+        help="write levelData[].hitTimeMs/coolTimeMs (explicit 0 when Mobius has none) for EVERY referenced skill and rank, "
+             "add skills other catalogs cast, strip hit/cool from skill-combat/npc-ai-support/item-skills",
+    )
+    ap.add_argument("--check", action="store_true", help="with --cast-times: verify only (CI), exit 1 on drift")
+    ap.add_argument("--self-test", action="store_true", help="hitTime/coolTime parse forms (scalar, table, absent)")
     args = ap.parse_args()
+
+    if args.self_test:
+        return self_test()
+    if args.cast_times:
+        return sync_cast_times(args.mobius, args.check)
 
     classes = {c["classId"]: c for c in json.loads(CLASSES.read_text())["classes"]}
     selected: set[int] = set()

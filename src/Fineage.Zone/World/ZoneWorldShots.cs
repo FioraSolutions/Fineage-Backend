@@ -44,7 +44,9 @@ public sealed partial class ZoneWorld
             CasterObjectId = npc.ObjectId,
             TargetObjectId = npc.ObjectId,
             SkillId = skill,
-            SkillLevel = 1
+            SkillLevel = 1,
+            HitTimeMs = 0,
+            CastTimeMs = 0
         });
     }
 
@@ -151,7 +153,9 @@ public sealed partial class ZoneWorld
             CasterObjectId = player.ObjectId,
             TargetObjectId = player.ObjectId,
             SkillId = skill,
-            SkillLevel = 1
+            SkillLevel = 1,
+            HitTimeMs = 0,
+            CastTimeMs = 0
         };
         var netWatchers = NetWatchersOf(player);
         NetBridge?.FanoutMagicSkillUse(netWatchers, new MagicSkillUseMsg
@@ -159,7 +163,9 @@ public sealed partial class ZoneWorld
             CasterObjectId = player.ObjectId,
             TargetObjectId = player.ObjectId,
             SkillId = skill,
-            SkillLevel = 1
+            SkillLevel = 1,
+            HitTimeMs = 0,
+            CastTimeMs = 0
         });
 
         SaveInventory(session, player.Inventory);

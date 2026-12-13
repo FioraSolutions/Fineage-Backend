@@ -31,7 +31,7 @@ public sealed class InsideZoneSkillCastConditionTests
     /// <summary>Skill 2234's own gate: <c>&lt;player insideZoneId="2234"/&gt;</c>.</summary>
     static SkillDefinition ArrowTemplate() =>
         new(DisruptingArrow, "Disrupting Arrow", passive: false, operateType: "A1", targetType: "ONE",
-            castRange: 900, hitTimeMs: 500, reuseDelayMs: 30_000, abnormalTimeSeconds: 0, isDebuff: false,
+            castRange: 900, reuseDelayMs: 30_000, abnormalTimeSeconds: 0, isDebuff: false,
             levels: [new SkillLevelData(1, mpConsume: 0, power: 2320)])
         {
             CastCondition = SkillCastCondition.Parse(

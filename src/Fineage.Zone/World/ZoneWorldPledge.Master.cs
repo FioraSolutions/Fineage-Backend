@@ -195,7 +195,9 @@ public sealed partial class ZoneWorld
             CasterObjectId = player.ObjectId,
             TargetObjectId = player.ObjectId,
             SkillId = PledgeProtocol.LevelUpSkillId,
-            SkillLevel = 1
+            SkillLevel = 1,
+            HitTimeMs = 0,
+            CastTimeMs = 0
         });
         BroadcastClan(clan, charInfo: true);
         return null;

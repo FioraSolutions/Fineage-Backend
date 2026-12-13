@@ -98,6 +98,9 @@ public sealed class SkillCatalog
                 throw new InvalidDataException($"{where} skill {row.SkillId} needs a name.");
             if (row.LevelData == null || row.LevelData.Count == 0)
                 throw new InvalidDataException($"{where} skill {row.SkillId} has no levelData.");
+            if (row.HitTimeMs != null)
+                throw new InvalidDataException(
+                    $"{where} skill {row.SkillId} has a top-level hitTimeMs; hit time is per rank in levelData[].hitTimeMs (scripts/sync_skill_defs_from_mobius.py --cast-times).");
 
             var levels = new SkillLevelData[row.LevelData.Count]; for (int i = 0; i < row.LevelData.Count; i++)
             {
@@ -116,6 +119,12 @@ public sealed class SkillCatalog
                     Math.Max(0, levelRow.HpConsume))
                 {
                     ReuseDelayMs = levelRow.ReuseDelayMs,
+                    HitTimeMs = levelRow.HitTimeMs
+                        ?? throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, row.SkillId,
+                            $"{where} skill {row.SkillId} level {level} has no hitTimeMs (import it: scripts/sync_skill_defs_from_mobius.py --cast-times)"),
+                    CoolTimeMs = levelRow.CoolTimeMs
+                        ?? throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, row.SkillId,
+                            $"{where} skill {row.SkillId} level {level} has no coolTimeMs (import it: scripts/sync_skill_defs_from_mobius.py --cast-times)"),
                     Extractable = (levelRow.Extractable ?? [])
                         .Select(g => new ExtractableGroup(
                             (g.Items ?? [])
@@ -135,7 +144,6 @@ public sealed class SkillCatalog
                 (row.OperateType ?? "A1").Trim(),
                 (row.TargetType ?? "ONE").Trim(),
                 Math.Max(0, row.CastRange),
-                Math.Max(0, row.HitTimeMs),
                 Math.Max(0, row.ReuseDelayMs),
                 Math.Max(0, row.AbnormalTimeSeconds),
                 row.IsDebuff,
@@ -196,7 +204,7 @@ public sealed class SkillCatalog
         public string? OperateType { get; set; }
         public string? TargetType { get; set; }
         public int CastRange { get; set; }
-        public int HitTimeMs { get; set; }
+        public int? HitTimeMs { get; set; }
         public int ReuseDelayMs { get; set; }
         public int AbnormalTimeSeconds { get; set; }
         public bool IsDebuff { get; set; }
@@ -242,6 +250,8 @@ public sealed class SkillCatalog
         public int ItemConsumeCount { get; set; }
         public int HpConsume { get; set; }
         public int? ReuseDelayMs { get; set; }
+        public int? CoolTimeMs { get; set; }
+        public int? HitTimeMs { get; set; }
         public List<ExtractableDto>? Extractable { get; set; }
     }
 

@@ -6,7 +6,6 @@ namespace Fineage.Zone.Npcs;
 public readonly record struct NpcAiSupportSkill(
     int SkillId,
     int Level,
-    int HitTimeMs,
     int ReuseDelayMs,
     int Mp,
     int MpInitial,
@@ -99,10 +98,12 @@ public sealed class NpcAiSupportCatalog
         {
             if (r.Id <= 0 || r.Level <= 0)
                 continue;
+            if (r.HitTimeMs != null)
+                throw new InvalidDataException(
+                    $"npc-ai-support.json skill {r.Id} stores hitTimeMs; hit/cool time live only in skills.json levelData (#1276).");
             list.Add(new NpcAiSupportSkill(
                 r.Id,
                 r.Level,
-                Math.Max(0, r.HitTimeMs),
                 Math.Max(0, r.ReuseDelayMs),
                 Math.Max(0, r.Mp),
                 Math.Max(0, r.MpInitial),
@@ -144,7 +145,7 @@ public sealed class NpcAiSupportCatalog
     {
         public int Id { get; set; }
         public int Level { get; set; }
-        public int HitTimeMs { get; set; }
+        public int? HitTimeMs { get; set; }
         public int ReuseDelayMs { get; set; }
         public int Mp { get; set; }
         public int MpInitial { get; set; }

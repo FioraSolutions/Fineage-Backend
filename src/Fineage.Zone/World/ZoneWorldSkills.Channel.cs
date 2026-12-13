@@ -39,7 +39,7 @@ public sealed partial class ZoneWorld
         }
 
         int tickMs = template.ChannelingTickMs > 0 ? template.ChannelingTickMs : 2000;
-        int duration = Math.Max(tickMs, template.HitTimeMs > 0 ? template.HitTimeMs : 15_000);
+        int duration = Math.Max(tickMs, template.HitTimeMsAt(level) > 0 ? template.HitTimeMsAt(level) : 15_000);
         int range = ResolveAffectRange(template);
         if (range <= 0)
             range = 200;
@@ -51,16 +51,18 @@ public sealed partial class ZoneWorld
             AbortCast(player, "item-consume", notify: true);
             return null;
         }
-        var (_, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (scaledHitMs, reuseMs, scaledCastMs) = ScaledSkillTimes(player, template, level);
+        // The channel runs for its own duration; the aftercast is the template's scaled cool (cast - hit).
+        int castMs = duration + (scaledCastMs - scaledHitMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
         var anim = player;
-        var cast = BuildCast(player, anim, request.SkillId, level, duration, reuseMs);
+        var cast = BuildCast(player, anim, request.SkillId, level, duration, castMs, reuseMs);
         StopForCast(player, anim, now);
         FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + duration;
+        player.CastingUntilMs = now + castMs;
         player.ChannelUntilMs = now + duration;
         player.ChannelSkillId = request.SkillId;
         player.ChannelSkillLevel = level;
@@ -137,7 +139,7 @@ public sealed partial class ZoneWorld
             ? combat with { MpConsume = [0], MpInitialConsume = combat.MpInitialConsume.Length == 0 ? [0] : [0] }
             : new SkillCombatData(
                 caster.ChannelSkillId, template?.Name ?? "", 1, SkillDamageKind.Magical, true,
-                [power], [0], [0], 0, 0, 0, 0, 0);
+                [power], [0], [0], 0, 0, 0);
         foreach (var entity in _byId.Values)
         {
             if (entity.Dead || entity.CurHp <= 0 || ReferenceEquals(entity, caster))

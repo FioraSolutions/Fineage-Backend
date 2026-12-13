@@ -106,12 +106,14 @@ public sealed class CombatCodecRoundTripTests
             SkillId = 1147,
             SkillLevel = 3,
             HitTimeMs = 1200,
-            ReuseDelayMs = 4000
+            ReuseDelayMs = 4000,
+            CastTimeMs = 1800
         }));
         Assert.Equal(1147, skill.SkillId);
         Assert.Equal(3, skill.SkillLevel);
         Assert.Equal(1200, skill.HitTimeMs);
         Assert.Equal(4000, skill.ReuseDelayMs);
+        Assert.Equal(1800, skill.CastTimeMs);
     }
 
     [Fact]
