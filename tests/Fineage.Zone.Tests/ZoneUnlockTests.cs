@@ -39,12 +39,13 @@ public sealed class ZoneUnlockTests
     static SpawnNpcDefinition Box(int objectId, int npcId, int dx, int level, string name, long exp = 0) =>
         new(objectId, npcId, name,
             NetTestKit.ElfX + dx, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 1_000, 1f, 80f, 0, 0, "", "Chest",
-            Level: level, Exp: exp, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0);
+            Level: level, Exp: exp, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
+            Lethalable: true);
 
     static SpawnNpcDefinition Monster(int objectId, int dx) =>
         new(objectId, 90000 + 729, "Gremlin",
             NetTestKit.ElfX + dx, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-            Level: 21, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0);
+            Level: 21, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true);
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(Random? combatRandom = null, Random? dropRandom = null)
     {

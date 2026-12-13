@@ -30,12 +30,22 @@ STAT_NAMES = {
     "pAtk", "pDef", "mAtk", "mDef", "pAtkSpd", "mAtkSpd", "accCombat", "rEvas", "critRate",
     "runSpd", "regHp", "regMp", "regCp", "weightLimit", "weightPenalty", "mCritRate", "mCritPower",
     "critDmg", "critDmgAdd", "blowRate", "pSkillEvas", "critRatePos", "critDmgPos",
+    "pvpPhysDmg", "pvpPhysSkillsDmg", "pvpPhysSkillsDef",
+    "defCritDamage", "defCritRate", "defCritRateAdd", "defCritDamageAdd",
     "maxHp", "maxMp", "maxCp", "healEffect", "pReuse", "mReuse", "dReuse", "sDef", "rShld",
     "reflectDam", "reflectSkillPhysic", "reflectSkillMagic", "vengeancePdam", "vengeanceMdam",
     "absorbDam", "physicalMpConsumeRate", "magicalMpConsumeRate", "danceMpConsumeRate",
     "shieldDefAngle", "skillCritical", "skillCriticalProbability", "atkCountMax", "pAtkRange",
     "breath", "fall", "cancelVuln", "debuffVuln", "holyPower", "firePower", "darkRes",
     "holyRes", "fireRes", "waterRes", "windRes", "earthRes", "transDam", "cancel", "damageZoneVuln",
+}
+
+
+# Stats this script started modelling after the catalog rows already existed: their functions are merged into
+# existing rows instead of being ignored. A stat added for the first time belongs here.
+NEW_STATS = {
+    "pvpPhysDmg", "pvpPhysSkillsDmg", "pvpPhysSkillsDef",
+    "defCritDamage", "defCritRate", "defCritRateAdd", "defCritDamageAdd",
 }
 
 
@@ -265,6 +275,57 @@ def format_skill_object(skill: dict) -> str:
     return "\n".join("  " + line for line in dumped.splitlines())
 
 
+def merge_effects(path: Path, parsed: dict[int, dict], stats: set[str], dry_run: bool = False) -> int:
+    """Add the funcs of the given stats that Mobius carries and a catalog row lacks.
+
+    Only whole rows for new ids were inserted before; a buff written before a stat was modelled (``pvpPhysSkillsDmg``)
+    stayed short that function for ever because the row already existed. The merge is limited to ``stats`` so it cannot
+    quietly rewrite unrelated catalog rows that predate other stat names.
+    """
+    text = path.read_text()
+    data = json.loads(text)
+    rows = {int(s["skillId"]): s for s in data["skills"]}
+    changed = 0
+    for sid, sk in sorted(parsed.items()):
+        row = rows.get(sid)
+        if row is None:
+            continue
+        have = {json.dumps(e, sort_keys=True) for e in row.get("effects", [])}
+        added = [e for e in sk["effects"]
+                 if e["stat"] in stats and json.dumps(e, sort_keys=True) not in have]
+        if not added:
+            continue
+        changed += 1
+        # Splice the new funcs into the row's own "effects" array in the file text, leaving the row's other keys
+        # (using, defenceTraits, attackTraits) and its formatting untouched.
+        marker = f'"skillId": {sid},'
+        at = text.find(marker)
+        if at < 0:
+            raise SystemExit(f"{path}: row {sid} not found in text")
+        tail = text.find('"effects": [', at)
+        if tail < 0:
+            raise SystemExit(f"{path}: row {sid} has no effects array")
+        end = text.find('\n   ]', tail)
+        if end < 0:
+            raise SystemExit(f"{path}: row {sid} effects array is unterminated")
+        body = text[tail + len('"effects": ['):end]
+        chunk = ",\n".join(format_effect_object(e) for e in added)
+        if body.strip() == "":
+            replacement = '"effects": [\n' + chunk + '\n   ]'
+        else:
+            replacement = text[tail:end] + ",\n" + chunk + '\n   ]'
+        text = text[:tail] + replacement + text[end + len('\n   ]'):]
+    if not dry_run:
+        path.write_text(text)
+    return changed
+
+
+def format_effect_object(effect: dict) -> str:
+    dumped = json.dumps(effect, indent=1, ensure_ascii=False)
+    # Objects sit four spaces deep inside a row's ``effects`` array (indent=1 nesting).
+    return "\n".join("    " + line for line in dumped.splitlines())
+
+
 def insert_skills(path: Path, new_skills: list[dict], dry_run: bool) -> int:
     if not new_skills:
         return 0
@@ -379,6 +440,9 @@ def main() -> int:
         for s in add_pas + add_stat:
             print(f"  {s['operateType'] or '?':2} {s['skillId']:5} {s['name']}: {s['effects']}")
         return 0
+    merged_p = merge_effects(PASSIVE_JSON, parsed, NEW_STATS, dry_run=args.dry_run)
+    merged_s = merge_effects(STAT_JSON, parsed, NEW_STATS, dry_run=args.dry_run)
+    print(f"merged funcs into {merged_p} passives, {merged_s} stat-effects")
     n1 = insert_skills(PASSIVE_JSON, add_pas, dry_run=False)
     n2 = insert_skills(STAT_JSON, add_stat, dry_run=False)
     print(f"wrote {n1} passives -> {PASSIVE_JSON}")

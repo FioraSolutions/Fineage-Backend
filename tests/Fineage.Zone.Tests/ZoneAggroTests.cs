@@ -58,7 +58,8 @@ public sealed class ZoneAggroTests
         int x = probe.X, y = probe.Y, z = probe.Z;
         SpawnNpcDefinition Mob(int id, int dx, bool aggressive, string clan) =>
             new(id, 90000 + id, "Mob" + id, x + dx, y, z, 0, true, 500, 80f, 40f, 60, 0, "", "Monster", Level: 5,
-                AttackRange: 40, AttackSpeed: 253, Aggressive: aggressive, AggroRange: 400, ClanHelpRange: 300, Clans: [clan]);
+                AttackRange: 40, AttackSpeed: 253, Aggressive: aggressive, AggroRange: 400, ClanHelpRange: 300,
+                Clans: [clan], Lethalable: true);
 
         var (world, player) = await Enter(Map(
             Mob(9_100_001, 200, aggressive: true, "WOLF"),

@@ -223,8 +223,10 @@ public sealed class NetNpcServiceTests
             SpawnCatalog.DefaultMapId,
             true,
             [
-                new SpawnNpcDefinition(GateObjectId, 30006, "Roxxy", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Gatekeeper", "Teleporter"),
-                new SpawnNpcDefinition(KeeperObjectId, 30005, "Wilford", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Warehouse Keeper", "Warehouse")
+                new SpawnNpcDefinition(GateObjectId, 30006, "Roxxy", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Gatekeeper", "Teleporter",
+                    Lethalable: true),
+                new SpawnNpcDefinition(KeeperObjectId, 30005, "Wilford", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Warehouse Keeper", "Warehouse",
+                    Lethalable: true)
             ]);
         return new WorldBench(
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),

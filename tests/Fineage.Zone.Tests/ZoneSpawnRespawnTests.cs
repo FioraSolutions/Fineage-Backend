@@ -29,7 +29,8 @@ public sealed class ZoneSpawnRespawnTests
             RespawnDelaySeconds: 2,
             RespawnRandomSeconds: 0,
             Title: gremlin.Title ?? "",
-            NpcType: string.IsNullOrEmpty(gremlin.NpcType) ? "Monster" : gremlin.NpcType);
+            NpcType: string.IsNullOrEmpty(gremlin.NpcType) ? "Monster" : gremlin.NpcType,
+                      Lethalable: true);
 
         var catalog = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {

@@ -122,7 +122,8 @@ public sealed class NpcHtmlNameSinglePathTests
     {
         var npc = new SpawnNpcDefinition(
             objectId, npcId, name, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ,
-            0, false, 100, 80f, 40f, 60, 0, "", npcType);
+            0, false, 100, 80f, 40f, 60, 0, "", npcType,
+                      Lethalable: true);
         var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true, [npc]);
         return SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map });
     }

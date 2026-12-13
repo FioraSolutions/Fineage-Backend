@@ -6,6 +6,7 @@ using Fineage.Protocol;
 using Fineage.Zone.Chat;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Interest;
+using Fineage.Zone.Npcs;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.Drops;
 using Fineage.Zone.Bosses;
@@ -219,6 +220,36 @@ sealed partial class ZoneEntity
     {
         get => Combat?.Dex ?? 30;
         set => EnsureCombat().Dex = value;
+    }
+
+    /// <summary>Mobius <c>getSTR()</c>: the template <c>stats str</c> (default 40), read by <c>calcCrit</c> for
+    /// skill crit rate. Split from <see cref="Dex"/> only because a player's STR comes from the class template.</summary>
+    public int Str
+    {
+        get => NpcTemplate?.Str ?? NpcCatalog.DefaultStr;
+        init => EnsureNpcTemplate().Str = value;
+    }
+
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c>: the flag the pawn was materialized with, taken from its
+    /// <c>data/npcs.json</c> template row. There is no fallback: an NPC that carries no value is a materialization bug
+    /// (or a fabricated pawn nobody declared), so it throws naming the entity instead of counting as lethalable.
+    /// Mobius's own opt-outs are data here: doors and siege structures set <c>false</c> where
+    /// <c>Door.java:82</c> calls <c>setLethalable(false)</c>. <see cref="ZoneWorld.Lethalable"/> folds this with the
+    /// raid/grand-boss rule.
+    /// </summary>
+    public bool NpcLethalable
+    {
+        get
+        {
+            if (NpcTemplate?.Lethalable is { } lethalable)
+                return lethalable;
+
+            throw new InvalidOperationException(
+                $"NPC entity {ObjectId} (npc {NpcId}, \"{Name}\") has no lethalable value: it was created without " +
+                $"MaterializeNpc, or its template has no Creature.isLethalable in {Npcs.NpcCatalog.FileName}");
+        }
+        init => EnsureNpcTemplate().Lethalable = value;
     }
     /// <summary>NPC Mobius shield defence / block rate (players read the equipped shield).</summary>
     public int ShieldDef

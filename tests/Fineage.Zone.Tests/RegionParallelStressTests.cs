@@ -327,7 +327,8 @@ public sealed class RegionParallelStressTests
                         NetTestKit.ElfY - 400 + (i / 15) * 210, NetTestKit.ElfZ, 0, true, 300, 1f, 1f, 60, 0, "",
                         "Monster", Level: 1 + i % 7, HpRegen: 2.5 + i % 5, MpRegen: 1.2, MaxMp: 100, AttackRange: 40,
                         AttackSpeed: 253, Aggressive: i % 5 == 1, AggroRange: i % 5 == 1 ? 350 : 0, ClanHelpRange: 0,
-                        Clans: []))
+                        Clans: [],
+                        Lethalable: true))
                     .ToList())
         });
 

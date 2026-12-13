@@ -28,7 +28,7 @@ public sealed class ZoneRegionDeactivationHysteresisTests
 
     static SpawnNpcDefinition Mob(int x = BaseX + 100, int y = BaseY + 100) =>
         new(MobId, 20001, "Gremlin", x, y, Z, 0, true, 80, 80f, 40f, 30, 0,
-            NpcType: "Monster", Level: 1, Aggressive: false);
+            NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
     static NetTestKit Kit(SpawnNpcDefinition mob) =>
         new(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>

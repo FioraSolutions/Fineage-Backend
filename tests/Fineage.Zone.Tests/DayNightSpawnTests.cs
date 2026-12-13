@@ -39,10 +39,12 @@ public sealed class DayNightSpawnTests
                 [
                     new SpawnNpcDefinition(
                         NightMobId, 20001, "Night Gremlin", 100, 200, -3000, 0,
-                        true, 100, 80f, 40f, 60, 0, PeriodOfDay: SpawnPeriodOfDay.Night),
+                        true, 100, 80f, 40f, 60, 0, PeriodOfDay: SpawnPeriodOfDay.Night,
+                        Lethalable: true),
                     new SpawnNpcDefinition(
                         DayMobId, 20001, "Day Gremlin", 120, 200, -3000, 0,
-                        true, 100, 80f, 40f, 60, 0, PeriodOfDay: SpawnPeriodOfDay.Day)
+                        true, 100, 80f, 40f, 60, 0, PeriodOfDay: SpawnPeriodOfDay.Day,
+                        Lethalable: true)
                 ])
         });
 

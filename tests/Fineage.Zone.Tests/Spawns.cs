@@ -26,7 +26,8 @@ internal static class Spawns
         string mapId = "shop_flat")
     {
         var npc = new SpawnNpcDefinition(
-            npcObjectId, npcId, "Lector", x, y, z, 0, false, 100, 80f, 40f, 60, 0, title, npcType);
+            npcObjectId, npcId, "Lector", x, y, z, 0, false, 100, 80f, 40f, 60, 0, title, npcType,
+                      Lethalable: true);
         var map = new SpawnMapDefinition(mapId, true, [npc]);
         return SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [mapId] = map });
     }

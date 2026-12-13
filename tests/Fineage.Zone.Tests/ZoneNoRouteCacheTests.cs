@@ -78,7 +78,8 @@ public sealed class ZoneNoRouteCacheTests
             ["no_route_backoff"] = new("no_route_backoff", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 2, "Gremlin", mx, my, mz, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 

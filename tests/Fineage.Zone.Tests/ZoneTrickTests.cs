@@ -43,10 +43,12 @@ public sealed class ZoneTrickTests
             [
                 new SpawnNpcDefinition(MobId, 90000 + 711, "Gremlin",
                     NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: []),
+                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true),
                 new SpawnNpcDefinition(RaidId, 90000 + 712, "Raid Gremlin",
                     NetTestKit.ElfX + 120, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "RaidBoss",
-                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         }), "trick", geo: GeoEngine.Empty, combatRandom: combatRandom ?? new AlwaysRoll());
         var (bridge, rec) = NetBridgeRecorder.Create();

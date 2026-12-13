@@ -14,18 +14,22 @@ public sealed partial class ZoneWorld
         MaterializeNpc(def, mapId, def.MaxHp, def.MaxMp);
 
     /// <summary>
-    /// One Mobius-style NPC pawn from a resolved spawn row: fixed spawns, siege spawns, summon rows, and bosses
-    /// all land here so combat stats always follow <see cref="SpawnCatalog.FromTemplate"/> / template merge.
+    /// The one builder of a template-derived NPC pawn. Every NPC that is not a player is created here — fixed spawns,
+    /// quest spawns, siege structures, boats, minions, servitors and pets — so no site can hand-fill a subset of the
+    /// template: combat stats, race, collision and <c>Creature.isLethalable</c> always come from the same place.
+    /// <para>
+    /// The builder only constructs the pawn. Everything that belongs to a lifecycle stays with the method that owns it
+    /// there: the spawn slot / quest despawn timer / door table / summon ownership registration, AOI insertion
+    /// (<see cref="RegisterNpcPawn"/>), walking routes, and movement flags (<c>Running</c>, <c>HomeSet</c>).
+    /// </para>
     /// </summary>
-    void MaterializeNpc(SpawnNpcDefinition def, string? mapId, int curHp, int curMp)
+    /// <param name="curHp">HP the pawn starts with; the template / row maximum when omitted.</param>
+    /// <param name="curMp">MP the pawn starts with; the template / row maximum when omitted.</param>
+    ZoneEntity BuildNpcPawn(SpawnNpcDefinition def, int? curHp = null, int? curMp = null)
     {
-        if (_byId.ContainsKey(def.ObjectId))
-            return;
-
         def = MergeSpawnCombatStats(def);
 
-        var tax = MerchantTowns.For(mapId);
-        var entity = new ZoneEntity
+        return new ZoneEntity
         {
             ObjectId = def.ObjectId,
             Kind = ZoneEntityKind.Npc,
@@ -43,9 +47,9 @@ public sealed partial class ZoneWorld
             // take damage and die again. The old corpse instance is removed by DespawnNpc and never reused.
             Dead = false,
             MaxHp = def.MaxHp,
-            CurHp = Math.Clamp(curHp, 1, Math.Max(1, def.MaxHp)),
+            CurHp = Math.Clamp(curHp ?? def.MaxHp, 1, Math.Max(1, def.MaxHp)),
             MaxMp = def.MaxMp,
-            CurMp = Math.Clamp(curMp, 0, Math.Max(0, def.MaxMp)),
+            CurMp = Math.Clamp(curMp ?? def.MaxMp, 0, Math.Max(0, def.MaxMp)),
             Level = def.Level,
             RewardExp = def.Exp,
             RewardSp = def.Sp,
@@ -59,6 +63,8 @@ public sealed partial class ZoneWorld
             BaseCritical = def.Critical,
             RandomDamage = def.RandomDamage,
             Dex = def.Dex,
+            Str = def.Str,
+            NpcLethalable = RequireSpawnLethalable(def),
             ShieldDef = def.ShieldDef,
             ShieldRate = def.ShieldRate,
             MAtk = def.MAtk,
@@ -89,49 +95,106 @@ public sealed partial class ZoneWorld
             AiSuicideSkills = _npcAiSupport.Get(def.NpcId)?.Suicide,
             RunSpeed = def.RunSpeed,
             WalkSpeed = def.WalkSpeed,
-            Running = false,
-            GlobalAggro = -10,
-            HomeSet = true,
-            HomeX = def.X,
-            HomeY = def.Y,
-            HomeZ = def.Z,
-            MerchantCastleId = TaxCastleAt(def.X, def.Y, def.Z) is var zoned && zoned > 0 ? zoned : tax.CastleId,
-            MerchantTown = MerchantTowns.TownName(mapId),
-            MerchantBaseTaxPercent = tax.BaseTaxPercent
+            GlobalAggro = -10
         };
+    }
+
+    /// <summary>
+    /// Puts a built pawn into the world tables and the AOI. Every NPC creation site registers through here, in the
+    /// same order, right after <see cref="BuildNpcPawn"/> and before its own post-build state (summon ownership,
+    /// door table, quest tracking, thinking queue).
+    /// </summary>
+    ZoneEntity RegisterNpcPawn(ZoneEntity entity)
+    {
         _byId.Add(entity.ObjectId, entity);
-        NoteNpcSpawned();
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
+        return entity;
+    }
+
+    /// <summary>
+    /// A door pawn. Doors are the one NPC family with no <c>data/npcs.json</c> row: Mobius builds them from
+    /// <c>DoorTemplate</c>, so the row here is synthesized from the door data and then goes through the same
+    /// <see cref="BuildNpcPawn"/>. <c>Door.java:82</c> <c>setLethalable(false)</c> runs in the constructor, before any AI
+    /// or effect can touch them, so the row says <c>false</c>: a Lethal strike never rolls against a gate and only the
+    /// siege damage path can break it.
+    /// </summary>
+    /// <param name="hp">Gate HP; the siege door upgrade ratio is already applied by the caller.</param>
+    /// <param name="pDef">Physical defence, 0 when the door table carries none.</param>
+    /// <param name="mDef">Magical defence, 0 when the door table carries none.</param>
+    ZoneEntity BuildDoorPawn(int objectId, string name, int x, int y, int z, int hp, double pDef, double mDef,
+        bool attackable, SiegeNpcInfo siege)
+    {
+        var def = new SpawnNpcDefinition(objectId, NpcId: 0, name, x, y, z, Heading: 0, Attackable: attackable,
+            MaxHp: hp, RunSpeed: 0f, WalkSpeed: 0f, RespawnDelaySeconds: 0, RespawnRandomSeconds: 0,
+            Title: "", NpcType: "Door", Level: 1, PDef: pDef, MDef: mDef, Lethalable: false);
+        var entity = BuildNpcPawn(def);
+        entity.SiegeNpc = siege;
+        return RegisterNpcPawn(entity);
+    }
+
+    /// <summary>
+    /// One Mobius-style NPC pawn from a resolved spawn row: fixed spawns, siege spawns, summon rows, and bosses
+    /// all land here so combat stats always follow <see cref="SpawnCatalog.FromTemplate"/> / template merge.
+    /// </summary>
+    void MaterializeNpc(SpawnNpcDefinition def, string? mapId, int curHp, int curMp)
+    {
+        if (_byId.ContainsKey(def.ObjectId))
+            return;
+
+        var tax = MerchantTowns.For(mapId);
+        var entity = BuildNpcPawn(def, curHp, curMp);
+        entity.Running = false;
+        entity.HomeSet = true;
+        entity.HomeX = def.X;
+        entity.HomeY = def.Y;
+        entity.HomeZ = def.Z;
+        entity.MerchantCastleId = TaxCastleAt(def.X, def.Y, def.Z) is var zoned && zoned > 0 ? zoned : tax.CastleId;
+        entity.MerchantTown = MerchantTowns.TownName(mapId);
+        entity.MerchantBaseTaxPercent = tax.BaseTaxPercent;
+        RegisterNpcPawn(entity);
+        NoteNpcSpawned();
         AttachWalkingRoute(entity);
     }
 
     /// <summary>
     /// Hand-built test spawn rows often omit combat stats (PDef=0). Fill from npcs.json when present so melee rolls
     /// fail loud only on genuine missing templates.
+    /// <para>
+    /// <c>Lethalable</c> resolves the same way as the combat stats above: the template value when the npc id has one,
+    /// otherwise the row's own value, and a row that declares neither is refused by name. It is never defaulted to
+    /// lethalable — the only source that says so is <c>data/npcs.json</c>, which the loader requires on every row.
+    /// </para>
     /// </summary>
     SpawnNpcDefinition MergeSpawnCombatStats(SpawnNpcDefinition def)
     {
-        if (!NpcMaterializeCatalog.ById.TryGetValue(def.NpcId, out var template))
-            return def;
-
-        double pAtk = def.PAtk > 0 ? def.PAtk : template.PAtk;
-        double pDef = def.PDef > 0 ? def.PDef : template.PDef;
-        double mAtk = def.MAtk > 0 ? def.MAtk : template.MAtk;
-        double mDef = def.MDef > 0 ? def.MDef : template.MDef;
-        int level = def.Level > 1 ? def.Level : Math.Max(1, template.Level);
-
-        if (pAtk == def.PAtk && pDef == def.PDef && mAtk == def.MAtk && mDef == def.MDef && level == def.Level)
-            return def;
-
-        return def with
+        bool? lethalableFromTemplate = null;
+        if (NpcMaterializeCatalog.ById.TryGetValue(def.NpcId, out var template))
         {
-            PAtk = pAtk,
-            PDef = pDef,
-            MAtk = mAtk,
-            MDef = mDef,
-            Level = level
-        };
+            lethalableFromTemplate = template.Lethalable;
+            def = def with
+            {
+                PAtk = def.PAtk > 0 ? def.PAtk : template.PAtk,
+                PDef = def.PDef > 0 ? def.PDef : template.PDef,
+                MAtk = def.MAtk > 0 ? def.MAtk : template.MAtk,
+                MDef = def.MDef > 0 ? def.MDef : template.MDef,
+                Level = def.Level > 1 ? def.Level : Math.Max(1, template.Level)
+            };
+        }
+
+        return def with { Lethalable = lethalableFromTemplate ?? def.Lethalable };
     }
+
+    /// <summary>
+    /// The spawn row's <c>Creature.isLethalable</c>, which <see cref="MergeSpawnCombatStats"/> has already resolved
+    /// from the template. A row that declares neither is refused here by name rather than materialized as lethalable.
+    /// </summary>
+    static bool RequireSpawnLethalable(SpawnNpcDefinition def) => def.Lethalable ?? throw new
+        Fineage.Game.RequiredData.RequiredDataException(
+            Fineage.Game.RequiredData.RequiredDataKind.Npc,
+            def.NpcId.ToString(),
+            NpcCatalog.FileName,
+            $"NPC {def.NpcId} (\"{def.Name}\", object {def.ObjectId}) has no Creature.isLethalable: the spawn row " +
+            "declares none and the npc has no template row");
 
     int NpcCollisionRadius(SpawnNpcDefinition def)
     {

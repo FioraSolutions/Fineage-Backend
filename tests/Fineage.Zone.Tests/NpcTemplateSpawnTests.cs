@@ -311,7 +311,8 @@ public sealed class NpcTemplateSpawnTests
                   "hp": 2444,
                   "mp": 1346,
                   "runSpeed": 120,
-                  "walkSpeed": 50
+                  "walkSpeed": 50,
+                  "lethalable": true
                 }
               ]
             }

@@ -90,65 +90,45 @@ public static partial class ZoneCombat
         rnd.Next(100) < BlowSuccessRate(blowChance, dexBonus, front, behind, blowRateMod);
 
     /// <summary>
-    /// Mobius <c>calcBlowDamage</c> (FatalBlow) / <c>calcBackstabDamage</c> plus the effect's <c>calcCrit</c>:
-    /// <c>base = 77·(power + pAtk·ss1.458)/pDef</c> (Backstab: <c>77·(power + pAtk)/pDef·ss1.458</c>);
-    /// <c>damage = base · CRITICAL_DAMAGE · criticalModPos · proximity + critDmgAdd·6.1·77/pDef</c>, then
-    /// <c>· weaponTrait · randomWeaponMod</c>, <c>max(damage, 1)</c>, and finally <c>×2</c> when the skill crit
-    /// (<c>baseCritRate·10·STR</c> ‰) lands. The crit-damage multiplier and the flat add are applied to every
-    /// blow, crit or not (Mobius folds them before the crit roll). A perfect shield block returns 1 and can still
-    /// be doubled by the crit roll. <paramref name="critDamageMod"/> already carries the halved positional bonus.
+    /// Positional (non-PvP) blow roll by loose numbers: <see cref="RollBlowDamage(Random, in BlowDamageInput, int, double)"/>
+    /// with a 1× PvP bonus. Kept for the callers that hold raw pAtk/pDef rather than a resolved pair.
     /// </summary>
     public static (int Damage, BlowOutcome Outcome) RollBlowDamage(Random rnd, BlowEffect effect, double pAtk, double pDef,
         double power, bool soulshot, bool front, bool behind, int randomPercent, int baseCritRate, double strBonus,
         double shieldRate = 0, int shieldDef = 0, double critDamageMod = 1d, double weaponTraitBonus = 1d,
         double critDamageAdd = 0)
     {
-        var shield = RollShield(rnd, shieldRate, false);
-        double damage;
-        if (shield == ShieldResult.Perfect)
-        {
-            damage = 1;
-        }
-        else
-        {
-            double def = Math.Max(1d, pDef + (shield == ShieldResult.Block ? shieldDef : 0));
-            double proximity = behind ? 1.2 : front ? 1 : 1.1;
-            double ss = soulshot ? 1.458 : 1;
-            double baseMod = effect == BlowEffect.Backstab
-                ? 77d * (power + pAtk) / def * ss
-                : 77d * (power + pAtk * ss) / def;
-            damage = baseMod * critDamageMod * proximity + critDamageAdd * 6.1 * 77 / def;
-            damage *= weaponTraitBonus;
-            if (randomPercent > 0)
-                damage *= 1 + rnd.Next(-randomPercent, randomPercent + 1) / 100d;
-            damage = Math.Max(damage, 1d);
-        }
-        bool crit = RollSkillCrit(rnd, baseCritRate, strBonus);
-        if (crit)
-            damage *= 2;
-        return (Math.Max(1, (int)damage), crit ? BlowOutcome.Critical : BlowOutcome.Hit);
+        var result = RollBlowDamage(rnd, new BlowDamageInput(
+            effect, pAtk, pDef, power, soulshot, front, behind, randomPercent, critDamageMod, weaponTraitBonus,
+            critDamageAdd, shieldRate, shieldDef), baseCritRate, strBonus);
+        return (result.Damage, result.Critical ? BlowOutcome.Critical : BlowOutcome.Hit);
     }
 
     /// <summary>
-    /// Mobius <c>Lethal</c> effect vs a monster: skipped when skill magicLvl &lt; target level − 6 or the target is not
-    /// lethalable (raid / grand boss); both chances scale by <c>calcAttributeBonus · calcGeneralTraitBonus</c>
-    /// (<paramref name="chanceMultiplier"/>, 1 for every CT0 target Fineage models); roll = Rnd(1e6)/1e4;
-    /// &lt; full → HP 1, &lt; full+half → HP ×0.5. Returns the extra HP to remove after <paramref name="hpAfterDamage"/>.
+    /// Mobius <c>Lethal</c> effect roll: skipped when skill magicLvl &lt; target level − 6, when the target is not
+    /// lethalable (raid / grand boss / NonLethalableNpcs) or when the victim has 1 HP left; both chances scale by
+    /// <c>calcAttributeBonus · calcGeneralTraitBonus</c> (<paramref name="chanceMultiplier"/>, 1 for every CT0 target
+    /// Fineage models); roll = Rnd(1e6)/1e4; &lt; full → full lethal, &lt; full+half → half lethal.
+    /// <para>
+    /// The roll returns the <em>outcome only</em>. What the outcome does to the victim depends on the victim kind
+    /// (player CP/HP, monster/summon HP) and is decided exactly once, in <c>ZoneWorld.ApplyLethalOutcome</c> — Mobius
+    /// <c>Lethal.java:74-106</c>. Nothing here may compute an HP amount: that would be a second copy of the rule.
+    /// </para>
     /// </summary>
-    public static (int ExtraDamage, LethalOutcome Outcome) RollLethal(Random rnd, int fullLethal, int halfLethal,
-        int magicLevel, int targetLevel, int hpAfterDamage, bool lethalable = true, double chanceMultiplier = 1d)
+    public static LethalOutcome RollLethal(Random rnd, int fullLethal, int halfLethal,
+        int magicLevel, int targetLevel, int hpAfterDamage, bool lethalable, double chanceMultiplier = 1d)
     {
         if ((fullLethal <= 0 && halfLethal <= 0) || !lethalable || hpAfterDamage <= 1 || magicLevel < targetLevel - 6)
-            return (0, LethalOutcome.None);
+            return LethalOutcome.None;
         double mult = Math.Max(0d, chanceMultiplier);
         double full = Math.Clamp(fullLethal * mult, 0d, 100d);
         double half = Math.Clamp(full + Math.Clamp(halfLethal * mult, 0d, 100d), 0d, 100d);
         double roll = rnd.Next(1000000) / 10000.0;
         if (roll < full)
-            return (hpAfterDamage - 1, LethalOutcome.Full);
+            return LethalOutcome.Full;
         if (roll < half)
-            return (hpAfterDamage - (int)(hpAfterDamage * 0.5), LethalOutcome.Half);
-        return (0, LethalOutcome.None);
+            return LethalOutcome.Half;
+        return LethalOutcome.None;
     }
 
     /// <summary>Mobius calcMagicDam M.Atk multiplier: blessed spiritshot ×4, spiritshot ×2.</summary>
@@ -163,6 +143,9 @@ public static partial class ZoneCombat
     /// <c>76 * pAtk * proximity / pDef</c>, min 1. Proximity is 1 front, 1.1 side, 1.2 behind.
     /// </summary>
     public const double PhysDamCoefficient = 76d;
+
+    /// <summary>Mobius proximity factor from the behind/front flags: behind 1.2, front 1, side 1.1.</summary>
+    public static double ProximityBonus(bool front, bool behind) => behind ? 1.2 : front ? 1 : 1.1;
 
     public static double ProximityBonus(SkillPosition position) => position switch
     {

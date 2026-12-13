@@ -120,6 +120,14 @@ public sealed partial class ZoneWorld
     /// Mobius instant payloads that the <c>&lt;for&gt;</c> block applies on the same hit as the abnormal:
     /// <c>Bluff</c> (the victim turns its back on the caster) plus <c>TargetCancel</c> / <c>DeleteHateOfMe</c>
     /// (the victim forgets who hit it). Each rolls its own <c>chance</c>; a skill without these rows is a no-op.
+    /// <para>
+    /// A <c>Lethal</c> row is owned by the damage path when the skill has a <c>skill-combat.json</c> damage row: that
+    /// row is what the Mobius effect list holds next to <c>PhysicalAttack</c> / <c>FatalBlow</c> / <c>Backstab</c>, and
+    /// it is rolled once there beside the damage (<see cref="RollSkillDamage"/>, <see cref="RollBlow"/>), then applied
+    /// at the barrier from <see cref="SkillHitRoll.Lethal"/>. So this pass drops the Lethal row exactly when the
+    /// catalog owns the skill's damage, and applies it itself when Lethal is the skill's only payload (Turn Undead
+    /// 1400, Curse Death Link-style effects) — the catalog, not the caller, decides.
+    /// </para>
     /// </summary>
     void RunInstantPayloadEffects(ZoneEntity caster, ZoneEntity target, int skillId, int level = 1, long now = 0)
     {
@@ -128,8 +136,11 @@ public sealed partial class ZoneWorld
         if (now <= 0)
             now = NowUnixMs();
         var template = _game.Skills.Find(skillId);
+        bool damageOwnedLethal = _skillCombat.TryGet(skillId, out _);
         foreach (var effect in EffectsOf(skillId))
         {
+            if (damageOwnedLethal && EffectNameIs(effect, "Lethal"))
+                continue;
             switch (effect.Name)
             {
                 case "Bluff":

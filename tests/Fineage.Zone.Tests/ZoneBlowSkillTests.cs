@@ -47,14 +47,15 @@ public sealed class ZoneBlowSkillTests
     [Fact]
     public void Lethal_full_half_and_magic_level_gate()
     {
-        // roll = Next(1e6)/1e4: 30000 → 3.0 % < full 4 → HP 1
-        Assert.Equal((999, ZoneCombat.LethalOutcome.Full), ZoneCombat.RollLethal(new Seq(30000), 4, 1, 40, 40, 1000));
-        // 45000 → 4.5 % < 5 → half: 1000 → 500
-        Assert.Equal((500, ZoneCombat.LethalOutcome.Half), ZoneCombat.RollLethal(new Seq(45000), 4, 1, 40, 40, 1000));
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(60000), 4, 1, 40, 40, 1000).Outcome);
+        // roll = Next(1e6)/1e4: 30000 → 3.0 % < full 4 → full strike
+        Assert.Equal(ZoneCombat.LethalOutcome.Full, ZoneCombat.RollLethal(new Seq(30000), 4, 1, 40, 40, 1000, lethalable: true));
+        // 45000 → 4.5 % < 4 + 1 → half strike
+        Assert.Equal(ZoneCombat.LethalOutcome.Half, ZoneCombat.RollLethal(new Seq(45000), 4, 1, 40, 40, 1000, lethalable: true));
+        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(60000), 4, 1, 40, 40, 1000, lethalable: true));
         // magicLvl 40 < target 47 − 6 → no lethal
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 47, 1000).Outcome);
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 40, 1000, lethalable: false).Outcome);
+        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 47, 1000, lethalable: true));
+        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 40, 1000, lethalable: false));
+        // The roll never returns an HP amount: the victim-kind write is ApplyLethalOutcome's only job.
     }
 
     static BlowSkillInput Input(BlowEffect effect, bool front, bool behind, int hp = 1000, bool lethalable = true) => new(
@@ -71,23 +72,20 @@ public sealed class ZoneBlowSkillTests
         Assert.False(r.Landed);
         Assert.Equal(0, r.Damage);
         Assert.Equal(ZoneCombat.LethalOutcome.Full, r.Lethal);
-        Assert.Equal(999, r.LethalExtra);
     }
 
     [Fact]
-    public void Lethal_still_rolls_after_a_failed_blow_chance_and_uses_the_hp_left_after_a_landed_blow()
+    public void Lethal_still_rolls_after_a_failed_blow_chance_and_reads_the_hp_left_after_a_landed_blow()
     {
-        // rate 20 · front 1 = 20 → roll 99 fails; then lethal roll 3.0 % < 4 % → HP 1.
+        // rate 20 · front 1 = 20 → roll 99 fails; then lethal roll 3.0 % < 4 % → full strike.
         var failed = ZoneCombat.RollBlowSkill(new Seq(99, 30000), Input(BlowEffect.FatalBlow, front: true, behind: false));
         Assert.False(failed.Landed);
         Assert.Equal(ZoneCombat.LethalOutcome.Full, failed.Lethal);
-        // every roll is 45000: Next(100) = 0 lands the blow, the Lethal roll is 4.5 % (Half); Half keeps hp-after-blow semantics.
+        // every roll is 45000: Next(100) = 0 lands the blow, the Lethal roll is 4.5 % (Half).
         var landed = ZoneCombat.RollBlowSkill(new Seq(45000), Input(BlowEffect.FatalBlow, front: true, behind: false));
         Assert.True(landed.Landed);
         Assert.True(landed.Damage > 0);
         Assert.Equal(ZoneCombat.LethalOutcome.Half, landed.Lethal);
-        int left = 1000 - landed.Damage;
-        Assert.Equal(left - (int)(left * 0.5), landed.LethalExtra);
     }
 
     [Fact]
@@ -95,7 +93,6 @@ public sealed class ZoneBlowSkillTests
     {
         var r = ZoneCombat.RollBlowSkill(new Seq(30000), Input(BlowEffect.Backstab, front: true, behind: false, lethalable: false));
         Assert.Equal(ZoneCombat.LethalOutcome.None, r.Lethal);
-        Assert.Equal(0, r.LethalExtra);
     }
 
     [Fact]

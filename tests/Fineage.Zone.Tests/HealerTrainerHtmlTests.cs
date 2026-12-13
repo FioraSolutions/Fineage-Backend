@@ -35,7 +35,8 @@ public sealed class HealerTrainerHtmlTests
     public async Task Talk_to_a_healer_trainer_opens_the_script_page_and_info_bypass_works()
     {
         var npc = new SpawnNpcDefinition(
-            61000, 30032, "Yohanes", NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ, 0, false, 100, 80f, 40f, 60, 0, "Priest", "Trainer");
+            61000, 30032, "Yohanes", NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ, 0, false, 100, 80f, 40f, 60, 0, "Priest", "Trainer",
+                      Lethalable: true);
         var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true, [npc]);
         var spawns = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map });
         using var kit = new NetTestKit(spawns, SpawnCatalog.DefaultMapId);

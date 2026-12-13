@@ -21,7 +21,8 @@ internal sealed record HateMessage(int NpcObjectId, int AttackerObjectId, long H
 /// region order, so the sequential and parallel executors produce the same world.
 /// </summary>
 internal sealed record SkillDamageMessage(
-    int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs)
+    int AttackerObjectId, int TargetObjectId, int Damage, int SkillId, int Level, long NowUnixMs,
+    Fineage.Zone.Combat.ZoneCombat.LethalOutcome Lethal = Fineage.Zone.Combat.ZoneCombat.LethalOutcome.None)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -96,6 +97,19 @@ public sealed partial class ZoneWorld
                     ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs);
                 else
                     ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs);
+                // Mobius writes a damage skill's Lethal on the victim after notifyDamageReceived, whatever the victim
+                // kind: a player takes CP/HP, a monster or summon HP. The row travelled beside the damage
+                // (`hit.Lethal`), never inside it, so it is applied here — the one place where every kind of victim
+                // is written under the same lock — by the single Lethal rule.
+                ApplyLethalOutcome(target, hit.Lethal);
+                // Mobius runs ONE effect list per skill: a damage skill's <for> payloads (Bluff on Blinding Blow 321,
+                // TargetCancel on Stunning Shot 101 / Shock Blast 361 / Earthquake 347 / Aura Flash 1417, Fear on
+                // Sword Symphony 98) execute on the same hit that dealt the damage. A Lethal row is part of that same
+                // list, but for a skill the damage catalog owns it was already rolled with the damage and arrived as
+                // `hit.Lethal`; RunInstantPayloadEffects drops it for exactly those skills and applies it for a skill
+                // whose only payload is Lethal.
+                if (hit.SkillId > 0 && !target.Dead && target.CurHp > 0)
+                    RunInstantPayloadEffects(hitter, target, hit.SkillId, hit.Level, hit.NowUnixMs);
                 break;
             case AbnormalApplyMessage apply:
                 if (!_byId.TryGetValue(apply.AttackerObjectId, out var caster))

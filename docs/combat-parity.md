@@ -79,11 +79,23 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 - Gaps: no fences; silent move / fake-death / GM no-aggro not modelled; LOS not applied to player attacks/casts yet (Mobius: "Cannot see target"); getNearestZ >1000 lower-layer rule skipped.
 
 ## Slice 13 — blow skills (FatalBlow / Backstab / Lethal)
+- **Citation base.** `Formulas.java:<line>` numbers mean the datapack pin `PINNED_MOBIUS_COMMIT`
+  (`tools/import_npc_templates.py`, `e4b90cdf`), where the file sits at
+  `java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java`: `calcBlowDamage` `:521`, `calcBackstabDamage` `:594`,
+  `calcCrit(attacker, target, skill)` `:1035`, `calcBlowSuccess` `:1740`.
+  The gitignored `ref/mobius-ct0-interlude/` checkout is a **different, older revision** (`model/stats/Formulas.java`) —
+  same method names, `:497` / `:568` / `:1005` / `:1707`, and it is not a pure offset: its `calcBlowDamage` carries a
+  level-gap `penaltyMod` (`NPC_SKILL_DMG_PENALTY`) that the pin dropped, while the pin adds `ClassBalanceConfig`
+  PvP/PvE blow/crit multipliers and gates the random spread on `RANDOMIZE_PHYSICAL_SKILL_DAMAGE` (default `true`).
+  So a citation must name both method and pin line; a `ref/` line number is never a valid citation.
 - `scripts/gen_skill_blows.py` adds Mobius blow data to `skill-combat.json` for player blows 16 Mortal Blow, 30 Backstab (new row), 263 Deadly Blow, 321 Blinding Blow, 344 Lethal Blow, 409 Critical Blow: `blowEffect`, `blowChance`, `fullLethal`/`halfLethal`, per-level `magicLevel`.
 - calcBlowSuccess: Rnd(100) < blowChance · DEX bonus · (front 1 / side 1.5 / behind 2); Backstab also fails from the front. Failed blow = no damage (MP and shot still spent).
 - calcBlowDamage: 77·(power + P.Atk·ss1.458)/P.Def · proximity (behind 1.2 / side 1.1 / front 1); Backstab: 77·(power + P.Atk)/P.Def · ss1.458 · proximity. Shield block/perfect, weapon random spread, skill crit (baseCritRate·10·STR ‰) ×2 + SysMsg 44.
-- Lethal (after damage): skipped if magicLvl < mob level − 6 or raid/grand boss; Rnd(1e6)/1e4 < full → HP 1 (SysMsg 1668), < full+half → HP ×0.5 ("Half-Kill!"). Lethal only rolls when the blow lands (Mobius effect-order nuance not verified).
-- Gaps: CRITICAL_DAMAGE / BLOW_RATE / P_SKILL_EVASION stat mods, DAGGER weapon condition, NPC blow skills (no blowChance data), trait/attribute bonuses, enchant routes, Mortal Blow MP/reuse in the existing catalog row differ from Mobius XML (kept untouched).
+- Lethal (after damage): skipped if magicLvl < mob level − 6, if `Creature.isLethalable` is false (`Formulas.java` `Lethal.java:60-68`) or for a raid/grand boss. `isLethalable` is NPC data, not a C# list: `scripts/gen_npc_lethalable.py` writes `lethalable` explicitly on **every** `data/npcs.json` row — `false` for the spawn ids an AI script clears in `onSpawn` (`NonLethalableNpcs.java:47`), `true` for the Mobius class default (`Creature.java:247`) — and the loader refuses a row without the flag, naming the NPC and `data/npcs.json` (`NpcCatalog.cs`). A spawn id an AI names but the template tree lacks fails the regen naming the id and the script. Rnd(1e6)/1e4 < full → HP 1 (SysMsg 1668), < full+half → HP ×0.5 ("Half-Kill!"). Each instant effect of a skill decides on its own `calcSuccess`, so the Lethal row rolls even when the blow did not land (`BlowSkillResult.Lethal`).
+- #1254 unification: one blow path for any attacker/target pair. `ZoneWorld.ResolveBlow` folds player or NPC stats into `BlowSkillInput` (no pawn-kind branch inside the formula), `ZoneWorldBlow.RollBlow` is the single entry for the player cast path (`RollSkillDamageCore`) and the NPC AI cast path (`RollNpcSkillDamage`). `BlowNumbers` is the one selector of a pawn's stat source: it carries P.Atk/P.Def/STR/DEX/crit/shield/weapon and the pawn's own `CombatStatMods`, so `AttackerStatMods` / `TargetStatMods` (a second `Kind == Player` branch) are gone. Mobius parity added: `PVP_PHYS_SKILL_DMG` / `PVP_PHYS_SKILL_DEF` (calcBlowDamage/calcBackstabDamage `isPvP` block, `Formulas.java:521` / `:594`), target `DEFENCE_CRITICAL_DAMAGE`(`_ADD`) in the damage product, target `DEFENCE_CRITICAL_RATE`(`_ADD`) in `calcCrit` (`Formulas.java:1035`), NPC `stats str` for the skill crit rate, and the Lethal CP/HP write travelling beside the damage (`SkillDamageMessage.Lethal`) so a PvP victim is updated at the barrier, not read from the caster.
+- Dispatch: a skill with a `skill-combat.json` damage row goes to the attack handler even when its `<for>` block carries a derangement payload (`Lethal` on Backstab 30 / Deadly Blow 263 / Lethal Blow 344 / Blinding Blow 321 / Critical Blow 409 / Lethal Shot 343, `TargetCancel` on Stunning Shot 101 / Shock Blast 361 / Earthquake 347 / Aura Flash 1417, `Fear` on Sword Symphony 98). Those payloads run on the same hit, next to the damage (Mobius `Skill.applyEffectScope` builds one effect list per skill). The Lethal row itself is owned by exactly one path per skill, and no caller decides which: `RunInstantPayloadEffects` drops a `Lethal` row when `skill-combat.json` has a damage row for the skill (that row is what `RollSkillDamage` / `RollBlow` already rolled beside the damage) and applies it when Lethal is the skill's only payload (Banish Undead 405, Banish Seraph 450, Turn Undead 1400).
+- Fail-loud: a `kind=blow` catalog row without `blowEffect`, `blowChance` or a positive per-level `power` refuses the load with `RequiredDataException` naming the skill and `skill-combat.json` (`SkillCombatCatalog.Validate`).
+- Gaps: BLOW_RATE / P_SKILL_EVASION stat mods are read but the catalog still ships no source rows for them, attribute (element) bonus, NPC skill enchant routes, Mortal Blow MP/reuse in the existing catalog row differ from Mobius XML (kept untouched).
 
 ## Slice 14 — player LOS on attack / cast; level-gap damage
 - Player melee swing (doAttack) and attack-skill cast (doCast) check the Slice 12 `canSeeTarget` port (geo + closed doors). No LOS → SysMsg 181 "Cannot see target.", attack intention and approach cleared, no swing / no MP or reuse spent. Covers auto-attack ticks and casts fired on arrival.
@@ -189,8 +201,10 @@ onto a different base, so a Wind Walk really changes run, walk and swim speed al
 Evaluation order inside `calcStat(Stat.MOVE_SPEED, base)`:
 
 1. **`FuncMoveSpeed`** (order 1) multiplies the base by `BaseStat.DEX.calcBonus(effector)` — `FuncMoveSpeed.java:34-45`,
-   registered for **players and summons only** (`Formulas.java:206,234`). NPC calculator sets have no `MOVE_SPEED` entry
-   (`Formulas.getStdNPCCalculators`), so NPC bases are never DEX-scaled.
+   registered for **players and summons only** (`Formulas.java:220,248` on the pin). An NPC's calculator set gets a
+   `MOVE_SPEED` entry only inside `if (!NpcConfig.NPC_SPEEDS_WITHOUT_STAT_BONUS)` (`Formulas.java:159-165`), and that flag
+   defaults to `true` (`NpcConfig.java` `config.getBoolean("NpcSpeedsWithoutStatBonus", true)`), so by default NPC bases
+   are never DEX-scaled. Fineage follows the default; enabling the flag would need real NPC MOVE_SPEED funcs first.
 2. XML stat funcs by `order` (`StatFunction.java:24-31`): `SET` 0 → `DIV`/`MUL` 20 → `ADD`/`SUB` 30.
 3. Players only: `+ Config.RUN_SPD_BOOST` (`Config.java:1655`, `Character.ini RunSpeedBoost`, default **0**) then the
    `Config.MAX_RUN_SPEED` cap (`Config.java:1765`, `Character.ini MaxRunSpeed`, default **250**).

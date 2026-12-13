@@ -91,6 +91,14 @@ sealed class ZoneNpcTemplatePayload
     public double BaseEvasion { get; set; }
     public int BaseCritical { get; set; }
     public int RandomDamage { get; set; }
+    /// <summary>Mobius <c>getSTR()</c> (default 40); only the blow crit rate reads it.</summary>
+    public int Str { get; set; } = 40;
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c>: written from the template / spawn row by
+    /// <see cref="ZoneWorld.MaterializeNpc"/>. No initializer — an unset payload is a materialization bug, not a
+    /// lethalable NPC, and <see cref="ZoneEntity.NpcLethalable"/> refuses to answer for one.
+    /// </summary>
+    public bool? Lethalable { get; set; }
     public int ShieldDef { get; set; }
     public int ShieldRate { get; set; }
     public double MAtk { get; set; }

@@ -51,7 +51,7 @@ public sealed class ZoneRandomWalkTests
         int id = 9_200_001;
         var mob = new SpawnNpcDefinition(
             id, 20001, "Gremlin", probe.X + 8000, probe.Y, probe.Z, 0,
-            true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false);
+            true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
         var world = new ZoneWorld(accounts: store, spawnCatalog: Map(mob), activeMapId: "walk", combatRandom: new MobiusWalkRoll(),

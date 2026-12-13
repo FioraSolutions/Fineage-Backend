@@ -27,7 +27,8 @@ public sealed class DeathClearsAggroTests
                 new SpawnNpcDefinition(MobId, 20022, "Misery Skeleton", NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ, 0,
                     true, 230, 80f, 40f, 10, 0, "", "Monster",
                     Level: 1, Exp: MobExp, Sp: MobSp, PAtk: 1, PDef: 1, MAtk: 1, MDef: 1,
-                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 

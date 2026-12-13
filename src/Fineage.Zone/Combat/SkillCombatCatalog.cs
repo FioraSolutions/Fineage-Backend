@@ -90,7 +90,35 @@ public sealed class SkillCombatCatalog
                 UsingKinds = r.TryGetProperty("usingKinds", out var uk) ? uk.EnumerateArray().Select(v => v.GetString() ?? "").ToArray() : [],
                 MagicLevel = r.TryGetProperty("magicLevel", out var ml) ? ml.EnumerateArray().Select(v => v.GetInt32()).ToArray() : []
             };
+            Validate(byId[id]);
         }
         return new SkillCombatCatalog(byId);
+    }
+
+    /// <summary>
+    /// A blow row without the numbers the Mobius FatalBlow / Backstab handler reads is not a blow this server can
+    /// compute: <c>calcBlowSuccess</c> needs <c>blowChance</c>, <c>calcBlowDamage</c> needs the per-level power, and
+    /// the effect kind picks which of the two formulae runs. Refuse the row naming the skill instead of silently
+    /// dealing 1 damage (a zero power) or always missing (a zero chance).
+    /// </summary>
+    static void Validate(SkillCombatData data)
+    {
+        if (data.Kind != SkillDamageKind.Blow)
+            return;
+        if (data.Blow is null)
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                data.SkillId, $"blow skill '{data.Name}' has no blowEffect (fatalBlow / backstab) in {FileName}");
+        if (data.BlowChance <= 0)
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                data.SkillId, $"blow skill '{data.Name}' has blowChance={data.BlowChance} in {FileName}; calcBlowSuccess needs the Mobius value");
+        if (data.Power.Length < Math.Max(1, data.Levels))
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                data.SkillId, $"blow skill '{data.Name}' has {data.Power.Length} power rows for {data.Levels} levels in {FileName}");
+        for (int level = 1; level <= data.Levels; level++)
+        {
+            if (data.PowerAt(level) <= 0)
+                throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                    data.SkillId, $"blow skill '{data.Name}' level {level} has power={data.PowerAt(level)} in {FileName}");
+        }
     }
 }

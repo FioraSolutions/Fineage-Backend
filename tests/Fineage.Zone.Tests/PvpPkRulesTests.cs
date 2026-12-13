@@ -126,7 +126,8 @@ public sealed class PvpPkRulesTests
                 new SpawnNpcDefinition(
                     GuardObjectId, 30041, "Arnold", X + 200, Y, Z,
                     0, false, 3290, 1f, 1f, 60, 0, "Guard", "Guard",
-                    Level: 80, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 300, Clans: []),
+                    Level: 80, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 300, Clans: [],
+                    Lethalable: true),
             ])
         });
         var kit = new NetTestKit(map, "guards");

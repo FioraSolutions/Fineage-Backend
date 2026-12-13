@@ -44,14 +44,14 @@ public sealed class ZoneEffectHandlerTests
             new(MobId, 90000 + 1801, "Gremlin",
                 NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
-                ClanHelpRange: clanHelp, Clans: clans)
+                ClanHelpRange: clanHelp, Clans: clans, Lethalable: true)
         };
         if (twoMobs)
         {
             npcs.Add(new(MateId, 90000 + 1802, "Gremlin Mate",
                 NetTestKit.ElfX + 60, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
-                ClanHelpRange: clanHelp, Clans: clans));
+                ClanHelpRange: clanHelp, Clans: clans, Lethalable: true));
         }
         var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {

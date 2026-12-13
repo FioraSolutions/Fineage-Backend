@@ -16,11 +16,11 @@ public sealed class GuardTownAiTests
 
     static SpawnNpcDefinition Guard(int objectId, int x, int y, int z) =>
         new(objectId, 30040, "Leon", x, y, z, 0, false, 3290, 160f, 50f, 0, 0, "Guard", "Guard",
-            Level: 80, Aggressive: true, AggroRange: 1000);
+            Level: 80, Aggressive: true, AggroRange: 1000, Lethalable: true);
 
     static SpawnNpcDefinition Gremlin(int objectId, int x, int y, int z) =>
         new(objectId, 20001, "Gremlin", x, y, z, 0, true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1,
-            Aggressive: true, AggroRange: 400);
+            Aggressive: true, AggroRange: 400, Lethalable: true);
 
     static void PrimeAggro(ZoneWorld world, params int[] ids)
     {

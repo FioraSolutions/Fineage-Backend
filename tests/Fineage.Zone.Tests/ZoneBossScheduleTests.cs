@@ -68,7 +68,8 @@ public sealed class ZoneBossScheduleTests
                 [SpawnCatalog.DefaultMapId] = new(
                     SpawnCatalog.DefaultMapId,
                     true,
-                    [new SpawnNpcDefinition(50001, 20001, "Gremlin", 1, 2, 3, 0, true, 96, 80, 40, 60, 0)])
+                    [new SpawnNpcDefinition(50001, 20001, "Gremlin", 1, 2, 3, 0, true, 96, 80, 40, 60, 0,
+                         Lethalable: true)])
             }),
             clock: () => clock.Now,
             bosses: schedule,

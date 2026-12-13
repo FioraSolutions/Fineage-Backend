@@ -90,7 +90,8 @@ public sealed class ZoneProactiveAggroTests
             template.Title, template.Type, template.Level,
             AttackRange: template.AttackRange, AttackSpeed: template.AttackSpeed,
             Aggressive: template.Aggressive, AggroRange: template.AggroRange,
-            ClanHelpRange: template.ClanHelpRange, Clans: template.Clans);
+            ClanHelpRange: template.ClanHelpRange, Clans: template.Clans,
+                      Lethalable: true);
         var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["los"] = new("los", true, [mob])
@@ -202,7 +203,7 @@ public sealed class ZoneProactiveAggroTests
                   "hp": 1,
                   "mp": 1,
                   "runSpeed": 1,
-                  "walkSpeed": 1{{range}}
+                  "walkSpeed": 1, "lethalable": true{{range}}
                 }
               ]
             }
@@ -253,7 +254,8 @@ public sealed class ZoneProactiveAggroTests
             template.Title, template.Type, template.Level,
             AttackRange: template.AttackRange, AttackSpeed: template.AttackSpeed,
             Aggressive: template.Aggressive, AggroRange: template.AggroRange,
-            ClanHelpRange: template.ClanHelpRange, Clans: template.Clans);
+            ClanHelpRange: template.ClanHelpRange, Clans: template.Clans,
+                      Lethalable: true);
 
         var catalog = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {

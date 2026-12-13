@@ -28,7 +28,8 @@ public sealed class ZoneRegionWakeBudgetTests
             {
                 npcs[i] = new SpawnNpcDefinition(
                     mobBase + i, 20001, "Gremlin", spawnX + (i % 8) * 80, spawnY + (i / 8) * 80, spawnZ, 0,
-                    true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false);
+                    true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false,
+                              Lethalable: true);
             }
 
             var store = MemoryAccountStore.InMemory();

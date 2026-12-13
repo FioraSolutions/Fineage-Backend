@@ -8,6 +8,7 @@ using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
 using Fineage.Zone.Rewards;
 using Fineage.Zone.Simulation;
+using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
@@ -76,27 +77,12 @@ public sealed partial class ZoneWorld
             if (_byId.ContainsKey(npc.ObjectId))
                 throw new InvalidOperationException($"Quest npc object id {npc.ObjectId} is already used.");
 
-            templates.ById.TryGetValue(npc.NpcId, out var template);
-            var entity = new ZoneEntity
-            {
-                ObjectId = npc.ObjectId,
-                Kind = ZoneEntityKind.Npc,
-                Name = npc.Name,
-                Title = template?.Title ?? "",
-                NpcType = template?.Type ?? "",
-                X = npc.X,
-                Y = npc.Y,
-                Z = npc.Z,
-                Heading = npc.Heading,
-                NpcId = npc.NpcId,
-                Attackable = false,
-                MaxHp = 100,
-                CurHp = 100,
-                RunSpeed = npc.RunSpeed,
-                WalkSpeed = npc.WalkSpeed
-            };
-            _byId.Add(entity.ObjectId, entity);
-            _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
+            // Roxxy and Bitz are datapack NPCs like any other: the smoke-village row only overrides the placement and
+            // the peaceful stance, the template still supplies stats and Creature.isLethalable.
+            var def = SpawnCatalog.FromTemplate(npc.ObjectId, templates.Get(npc.NpcId), npc.X, npc.Y, npc.Z, npc.Heading,
+                name: npc.Name, attackable: false, runSpeed: npc.RunSpeed, walkSpeed: npc.WalkSpeed);
+            var entity = BuildNpcPawn(def);
+            RegisterNpcPawn(entity);
         }
     }
 

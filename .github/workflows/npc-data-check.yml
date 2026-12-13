@@ -41,7 +41,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/mobius" && cd "$RUNNER_TEMP/mobius"
           git init -q
           git remote add origin https://gitlab.com/MobiusDevelopment/L2J_Mobius.git
-          git sparse-checkout set --no-cone /L2J_Mobius_CT_0_Interlude/dist/game/data/stats/npcs/ /L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/
+          git sparse-checkout set --no-cone /L2J_Mobius_CT_0_Interlude/dist/game/data/stats/npcs/ /L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/ /L2J_Mobius_CT_0_Interlude/dist/game/data/scripts/ai/
           git fetch -q --depth 1 --filter=blob:none origin "$pin"
           git checkout -q FETCH_HEAD
           test "$(git rev-parse HEAD)" = "$pin"
@@ -62,3 +62,6 @@ jobs:
         run: |
           python3 tools/regen_npcs.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude"
           git diff --stat --exit-code data/npcs.json
+
+      - name: npcs.json lethalable == AI scripts that call setLethalable(false)
+        run: python3 scripts/gen_npc_lethalable.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude/dist/game/data" --check

@@ -5,6 +5,7 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
@@ -125,68 +126,31 @@ public sealed partial class ZoneWorld
         long interval = row.UpkeepIntervalSec > 0 ? row.UpkeepIntervalSec * 1000L : 0;
         if (row.UpkeepItemId > 0 && interval == 0)
             interval = SummonCatalog.DefaultUpkeepIntervalSec * 1000L;
-        var entity = new ZoneEntity
+        var def = SpawnCatalog.FromTemplate(objectId, template, x, y, z, owner.Heading,
+            name: template.Name, attackable: false);
+        def = def with { Aggressive = false, AggroRange = 0 };
+        var entity = BuildNpcPawn(def);
+        entity.InstanceId = owner.InstanceId;
+        entity.Title = owner.Name;
+        entity.Running = true;
+        entity.HomeSet = false;
+        entity.Summon = new SummonState
         {
-            ObjectId = objectId,
-            Kind = ZoneEntityKind.Npc,
-            InstanceId = owner.InstanceId,
-            Name = template.Name,
-            Title = owner.Name,
-            NpcType = template.Type,
-            X = x,
-            Y = y,
-            Z = z,
-            Heading = owner.Heading,
-            NpcId = template.NpcId,
-            Attackable = false,
-            MaxHp = template.Hp,
-            CurHp = template.Hp,
-            MaxMp = template.Mp,
-            CurMp = template.Mp,
-            Level = template.Level,
-            PAtk = template.PAtk,
-            HpRegen = template.HpRegen,
-            MpRegen = template.MpRegen,
-            PDef = template.PDef,
-            PAtkSpd = template.AttackSpeed,
-            BaseAccuracy = template.Accuracy,
-            BaseEvasion = template.Evasion,
-            BaseCritical = template.Critical,
-            RandomDamage = template.RandomDamage,
-            Dex = template.Dex,
-            ShieldDef = template.ShieldDef,
-            ShieldRate = template.ShieldRate,
-            MAtk = template.MAtk,
-            MDef = template.MDef,
-            AttackRange = template.AttackRange,
-            AttackType = template.AttackType,
-            Rhand = template.Rhand,
-            Lhand = template.Lhand,
-            Aggressive = false,
-            DefenceTraits = template.DefenceTraits,
-            RunSpeed = template.RunSpeed,
-            WalkSpeed = template.WalkSpeed,
-            Running = true,
-            HomeSet = false,
-            Summon = new SummonState
-            {
-                OwnerObjectId = owner.ObjectId,
-                Kind = SummonKindNet.Servitor,
-                SkillId = skill.SkillId,
-                SkillLevel = skillLevel,
-                LifeTotalMs = row.LifeTimeSec * 1000L,
-                LifeRemainingMs = row.LifeTimeSec * 1000L,
-                UpkeepItemId = row.UpkeepItemId,
-                UpkeepCount = row.UpkeepCount,
-                UpkeepIntervalMs = interval,
-                UpkeepRemainingMs = interval,
-                ExpMultiplier = row.ExpMultiplier,
-                Skills = _summonSkills.SkillsOf(template.NpcId),
-                NextLifeTickMs = now + SummonLifeTickMs
-            }
+            OwnerObjectId = owner.ObjectId,
+            Kind = SummonKindNet.Servitor,
+            SkillId = skill.SkillId,
+            SkillLevel = skillLevel,
+            LifeTotalMs = row.LifeTimeSec * 1000L,
+            LifeRemainingMs = row.LifeTimeSec * 1000L,
+            UpkeepItemId = row.UpkeepItemId,
+            UpkeepCount = row.UpkeepCount,
+            UpkeepIntervalMs = interval,
+            UpkeepRemainingMs = interval,
+            ExpMultiplier = row.ExpMultiplier,
+            Skills = _summonSkills.SkillsOf(template.NpcId),
+            NextLifeTickMs = now + SummonLifeTickMs
         };
-        _byId.Add(objectId, entity);
-        _aoi.Enter(objectId, x, y);
+        RegisterNpcPawn(entity);
         _summonIds.Add(objectId);
         owner.SummonObjectId = objectId;
         FanoutNewNpc(entity);

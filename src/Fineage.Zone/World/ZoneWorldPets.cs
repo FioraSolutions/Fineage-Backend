@@ -7,6 +7,7 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
@@ -244,42 +245,22 @@ public sealed partial class ZoneWorld
         int x = owner.X + PetSpawnDx, y = owner.Y + PetSpawnDy, z = owner.Z;
         if (_geo.HasGeo(x, y))
             z = _geo.GetHeight(x, y, z);
-        var entity = new ZoneEntity
+        // Mobius Pet.spawnPet: the pet is its datapack template, renamed to the owner's pet name and levelled to the
+        // collar; the builder supplies the same stats the template row does, then ApplyPetLevel rescales them.
+        var def = SpawnCatalog.FromTemplate(objectId, npc, x, y, z, owner.Heading,
+            name: pet.Name.Length > 0 ? pet.Name : npc.Name, attackable: false);
+        def = def with { Aggressive = false, AggroRange = 0 };
+        var entity = BuildNpcPawn(def);
+        entity.InstanceId = owner.InstanceId;
+        entity.Title = owner.Name;
+        entity.Running = true;
+        entity.HomeSet = false;
+        entity.Summon = new SummonState
         {
-            ObjectId = objectId,
-            Kind = ZoneEntityKind.Npc,
-            InstanceId = owner.InstanceId,
-            Name = pet.Name.Length > 0 ? pet.Name : npc.Name,
-            Title = owner.Name,
-            NpcType = npc.Type,
-            X = x,
-            Y = y,
-            Z = z,
-            Heading = owner.Heading,
-            NpcId = npc.NpcId,
-            Attackable = false,
-            PAtkSpd = npc.AttackSpeed,
-            BaseAccuracy = npc.Accuracy,
-            BaseEvasion = npc.Evasion,
-            BaseCritical = npc.Critical,
-            RandomDamage = npc.RandomDamage,
-            Dex = npc.Dex,
-            ShieldDef = npc.ShieldDef,
-            ShieldRate = npc.ShieldRate,
-            AttackRange = npc.AttackRange,
-            Aggressive = false,
-            DefenceTraits = npc.DefenceTraits,
-            RunSpeed = npc.RunSpeed,
-            WalkSpeed = npc.WalkSpeed,
-            Running = true,
-            HomeSet = false,
-            Summon = new SummonState
-            {
-                OwnerObjectId = owner.ObjectId,
-                Kind = SummonKindNet.Pet,
-                NextLifeTickMs = long.MaxValue,
-                Pet = pet
-            }
+            OwnerObjectId = owner.ObjectId,
+            Kind = SummonKindNet.Pet,
+            NextLifeTickMs = long.MaxValue,
+            Pet = pet
         };
         ApplyPetLevel(entity, pet, npc, level);
         if (stored != null)
@@ -287,8 +268,7 @@ public sealed partial class ZoneWorld
             entity.CurHp = Math.Min(entity.MaxHp, stored.CurHp);
             entity.CurMp = Math.Min(entity.MaxMp, stored.CurMp);
         }
-        _byId.Add(objectId, entity);
-        _aoi.Enter(objectId, x, y);
+        RegisterNpcPawn(entity);
         _summonIds.Add(objectId);
         owner.SummonObjectId = objectId;
         FanoutNewNpc(entity);

@@ -19,7 +19,7 @@ public sealed class ZoneMicroRegionActivationTests
 
     static SpawnNpcDefinition Mob(int id, int x, int y) =>
         new(id, 20001, "Gremlin", x, y, Z, 0, true, 80, 80f, 40f, 30, 0,
-            NpcType: "Monster", Level: 1, Aggressive: false);
+            NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
     static NetTestKit Kit(params SpawnNpcDefinition[] npcs) =>
         new(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>

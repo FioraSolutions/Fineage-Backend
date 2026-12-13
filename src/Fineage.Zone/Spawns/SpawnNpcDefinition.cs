@@ -34,6 +34,8 @@ public sealed record SpawnNpcDefinition(
     int Critical = 0,
     int RandomDamage = 0,
     int Dex = 30,
+    /// <summary>Mobius <c>stats str</c> (default 40); only the blow crit rate reads it.</summary>
+    int Str = 40,
     int ShieldDef = 0,
     int ShieldRate = 0,
     double MAtk = 0,
@@ -58,7 +60,13 @@ public sealed record SpawnNpcDefinition(
     string AttackType = "",
     int Rhand = 0,
     int Lhand = 0,
-    SpawnPeriodOfDay PeriodOfDay = SpawnPeriodOfDay.Any);
+    SpawnPeriodOfDay PeriodOfDay = SpawnPeriodOfDay.Any,
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c> from the npc template row. Defaults to <c>null</c> = "this row does not
+    /// decide", never to lethalable: <see cref="ZoneWorld.MaterializeNpc"/> always overwrites it from
+    /// <c>data/npcs.json</c>, and the template itself refuses to load without the flag.
+    /// </summary>
+    bool? Lethalable = null);
 
 public sealed record SpawnMapDefinition(
     string MapId,
