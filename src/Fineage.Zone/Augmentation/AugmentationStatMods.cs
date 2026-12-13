@@ -5,9 +5,35 @@ namespace Fineage.Zone.Augmentation;
 /// <summary>Fold equipped item augmentation stat rows into gear bases.</summary>
 public static class AugmentationStatMods
 {
+    /// <summary>
+    /// One resolution rule for every augmentation fold (#2201/#1264): an equipped augmented piece whose
+    /// option cannot be resolved from the loaded catalog is missing data and fails loud — never a silent
+    /// zero bonus or a Warn-and-skip. The message names the option, the item and the catalog path.
+    /// </summary>
+    static AugmentOptionDefinition? ResolveOption(AugmentationCatalog catalog, ItemInstance item, int optionId)
+    {
+        if (optionId <= 0)
+            return null;
+        if (!catalog.IsLoaded)
+        {
+            throw new InvalidOperationException(
+                $"Augmentation option {optionId} on item {item.ItemId} cannot be resolved: " +
+                "the augmentation catalog is not loaded (data/augmentation/options.json missing or empty).");
+        }
+
+        if (!catalog.TryGetOption(optionId, out var opt))
+        {
+            throw new InvalidOperationException(
+                $"Augmentation option {optionId} on item {item.ItemId} is missing from " +
+                "data/augmentation/options.json.");
+        }
+
+        return opt;
+    }
+
     public static PlayerGearBases Apply(PlayerGearBases gear, PlayerInventory? inventory, AugmentationCatalog catalog)
     {
-        if (inventory == null || !catalog.IsLoaded)
+        if (inventory == null)
             return gear;
 
         double pAtk = gear.PAtk;
@@ -21,8 +47,8 @@ public static class AugmentationStatMods
         {
             if (!item.IsEquipped || !AugmentationRules.IsAugmented(item))
                 continue;
-            ApplyOption(catalog, item.Option1, ref pAtk, ref mAtk, ref pDef, ref mDef, ref pSpd, ref crit);
-            ApplyOption(catalog, item.Option2, ref pAtk, ref mAtk, ref pDef, ref mDef, ref pSpd, ref crit);
+            ApplyOption(catalog, item, item.Option1, ref pAtk, ref mAtk, ref pDef, ref mDef, ref pSpd, ref crit);
+            ApplyOption(catalog, item, item.Option2, ref pAtk, ref mAtk, ref pDef, ref mDef, ref pSpd, ref crit);
         }
 
         return gear with
@@ -38,6 +64,7 @@ public static class AugmentationStatMods
 
     static void ApplyOption(
         AugmentationCatalog catalog,
+        ItemInstance item,
         int optionId,
         ref double pAtk,
         ref double mAtk,
@@ -46,12 +73,9 @@ public static class AugmentationStatMods
         ref double pSpd,
         ref int crit)
     {
-        if (optionId <= 0 || !catalog.TryGetOption(optionId, out var opt))
-        {
-            if (optionId > 0)
-                ZoneLog.Warn($"Augmentation option {optionId} missing from catalog.");
+        var opt = ResolveOption(catalog, item, optionId);
+        if (opt == null)
             return;
-        }
 
         foreach (var row in opt.Stats)
         {
@@ -76,7 +100,7 @@ public static class AugmentationStatMods
     /// </summary>
     public static (int Hp, int Mp, int Cp) MaxVitalsBonuses(PlayerInventory? inventory, AugmentationCatalog catalog)
     {
-        if (inventory == null || !catalog.IsLoaded)
+        if (inventory == null)
             return (0, 0, 0);
 
         int hp = 0;
@@ -86,23 +110,19 @@ public static class AugmentationStatMods
         {
             if (!item.IsEquipped || !AugmentationRules.IsAugmented(item))
                 continue;
-            (hp, mp, cp) = AddOptionVitals(catalog, item.Option1, hp, mp, cp);
-            (hp, mp, cp) = AddOptionVitals(catalog, item.Option2, hp, mp, cp);
+            (hp, mp, cp) = AddOptionVitals(catalog, item, item.Option1, hp, mp, cp);
+            (hp, mp, cp) = AddOptionVitals(catalog, item, item.Option2, hp, mp, cp);
         }
 
         return (hp, mp, cp);
     }
 
     static (int Hp, int Mp, int Cp) AddOptionVitals(
-        AugmentationCatalog catalog, int optionId, int hp, int mp, int cp)
+        AugmentationCatalog catalog, ItemInstance item, int optionId, int hp, int mp, int cp)
     {
-        if (optionId <= 0)
+        var opt = ResolveOption(catalog, item, optionId);
+        if (opt == null)
             return (hp, mp, cp);
-        if (!catalog.TryGetOption(optionId, out var opt))
-        {
-            ZoneLog.Warn($"Augmentation option {optionId} missing from catalog.");
-            return (hp, mp, cp);
-        }
 
         foreach (var row in opt.Stats)
         {

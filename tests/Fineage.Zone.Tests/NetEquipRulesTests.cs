@@ -1,7 +1,9 @@
 using Fineage.Game;
 using Fineage.Accounts;
+using Fineage.Game.Shops;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.Zone.Augmentation;
 using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
@@ -32,7 +34,7 @@ public sealed class NetEquipRulesTests
     const int Feet = 14;
     const int Neck = 15;
     const int Guide = 16;
-    const int Adena = 17;
+    const int Adena = ShopTrade.AdenaItemId;
     const int Dress = 18;
     const int Rod = 19;
     const int Lure = 20;
@@ -469,6 +471,66 @@ public sealed class NetEquipRulesTests
 
         Assert.Equal(baseMaxHp + 59, player.MaxHp);
         Assert.Equal(baseMaxMp + 18, player.MaxMp);
+
+        // Cancel step (#2201 review): raise current HP/Mp into the augmented headroom, fund the cancel fee
+        // and cancel the augmentation through the real variation-cancel path. Mobius unequips the piece
+        // before clearing the options, so the maxima drop and the currents clamp back down.
+        player.CurHp = player.MaxHp;
+        player.CurMp = player.MaxMp;
+        actor.Inventory.Add(ShopTrade.AdenaItemId, 1_000_000);
+        int fee = AugmentationRules.CancelAdenaFee(ringItem.Template);
+        Assert.True(fee > 0);
+        int ringObjectId = ringItem.ObjectId;
+
+        Assert.Null(await actor.World.TryAugmentRefineCancelAsync(
+            actor.Session, ringObjectId, CancellationToken.None));
+
+        Assert.False(AugmentationRules.IsAugmented(actor.Inventory.Items.Single(i => i.ObjectId == ringObjectId)));
+        Assert.False(actor.Inventory.Items.Single(i => i.ObjectId == ringObjectId).IsEquipped);
+        Assert.Equal(baseMaxHp, player.MaxHp);
+        Assert.Equal(baseMaxMp, player.MaxMp);
+        Assert.Equal(baseMaxHp, player.CurHp);
+        Assert.Equal(baseMaxMp, player.CurMp);
+        Assert.Equal(1_000_000 - fee, actor.Inventory.CountOf(ShopTrade.AdenaItemId));
+    }
+
+    /// <summary>
+    /// #2201 on real data (<see cref="GameData.LoadDefault"/>): a level-40 Human Fighter equips Full Plate
+    /// Armor (356) + Full Plate Helmet (2414). That completes the Full Plate set and grants set skill 3516
+    /// (<c>add stat="maxHp" 269.65</c>). The maximum must rise by 269 while current HP stays put; removing
+    /// the helmet breaks the set and clamps current HP back down.
+    /// </summary>
+    [Fact]
+    public async Task Full_plate_set_on_real_data_raises_max_hp_without_touching_current()
+    {
+        const int FullPlateArmor = 356;
+        const int FullPlateHelmet = 2414;
+        var game = GameData.LoadDefault();
+        var bench = new WorldBench(game);
+        BenchPlayer actor = await bench.EnterAsync(
+            "gear", "Alden", [Bag(FullPlateArmor), Bag(FullPlateHelmet)],
+            classId: HumanClasses.Fighter, level: 40);
+        var player = actor.Player;
+
+        int baseMaxHp = player.MaxHp;
+        int baseCurHp = player.CurHp;
+        Assert.Equal(1007, baseMaxHp);
+
+        Assert.Null(await actor.Use(actor.Slot(FullPlateArmor)));
+        Assert.Null(await actor.Use(actor.Slot(FullPlateHelmet)));
+
+        Assert.Equal(baseMaxHp + 269, player.MaxHp);
+        Assert.Equal(1276, player.MaxHp);
+        Assert.Equal(baseCurHp, player.CurHp);
+
+        // Raise current HP into the set headroom, then break the set: maximum drops and current clamps.
+        player.CurHp = player.MaxHp;
+        var headSlot = actor.Inventory.Items.Single(i => i.ItemId == FullPlateHelmet).EquippedSlot;
+        Assert.NotNull(headSlot);
+        Assert.Null(await actor.Unequip((int)headSlot!.Value));
+
+        Assert.Equal(baseMaxHp, player.MaxHp);
+        Assert.Equal(baseMaxHp, player.CurHp);
     }
 
     static StatusUpdateMsg LastStatusUpdate(NetBridgeRecorder rec) =>
@@ -499,7 +561,8 @@ public sealed class NetEquipRulesTests
             Armor(Pants, "Pants", BodySlot.Legs),
             Armor(Shirt, "Shirt", BodySlot.Chest),
             Armor(Earring, "Earring", BodySlot.BothEars),
-            Armor(Ring, "Ring", BodySlot.BothFingers),
+            // Crystal C so the variation-cancel adenа fee is positive (Mobius CancelAdenaFee by grade).
+            new ItemTemplate(Ring, "Ring", ItemKind.Armor, BodySlot.BothFingers, "icon.test", Crystal: CrystalGrade.C),
             Armor(Under, "Underwear", BodySlot.Underwear),
             Armor(Head, "Helmet", BodySlot.Head),
             Armor(Gloves, "Gloves", BodySlot.Gloves),

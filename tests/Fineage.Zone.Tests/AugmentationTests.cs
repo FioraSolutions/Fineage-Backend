@@ -54,4 +54,56 @@ public sealed class AugmentationTests
         inv.SetAugmentation(saber, 10, 0);
         Assert.False(AugmentationRules.ValidateTarget(saber));
     }
+
+    /// <summary>
+    /// #1264 review: an equipped augmentation with an unloaded catalog is missing data, not a zero bonus.
+    /// The fold must throw naming the catalog path instead of silently returning (0,0,0).
+    /// </summary>
+    [Fact]
+    public void MaxVitalsBonuses_throws_when_catalog_unloaded_but_piece_is_augmented()
+    {
+        var game = GameData.LoadDefault();
+        var inv = new PlayerInventory(game.Items, new ItemObjectIdAllocator(100));
+        var ring = inv.Add(123, 1);
+        inv.SetAugmentation(ring, 3, 0);
+        inv.Equip(ring);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => AugmentationStatMods.MaxVitalsBonuses(inv, AugmentationCatalog.Empty));
+        Assert.Contains("data/augmentation/options.json", ex.Message);
+        Assert.Contains("123", ex.Message);
+    }
+
+    /// <summary>
+    /// #1264 review: an unknown option id on an equipped piece is missing data. Both the maxima fold and
+    /// the older gear-base fold (<see cref="AugmentationStatMods.Apply"/>) must throw with optionId,
+    /// itemId and the catalog path — one behaviour, no Warn-and-skip.
+    /// </summary>
+    [Fact]
+    public void Unknown_augmentation_option_throws_with_ids_in_both_folds()
+    {
+        var game = GameData.LoadDefault();
+        var inv = new PlayerInventory(game.Items, new ItemObjectIdAllocator(100));
+        var ring = inv.Add(123, 1);
+        inv.SetAugmentation(ring, 999_999, 0);
+        inv.Equip(ring);
+
+        var catalog = AugmentationCatalog.LoadDefault();
+        Assert.True(catalog.IsLoaded, "augmentation catalog must load for this test");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => AugmentationStatMods.MaxVitalsBonuses(inv, catalog));
+        Assert.Contains("999999", ex.Message);
+        Assert.Contains("123", ex.Message);
+        Assert.Contains("data/augmentation/options.json", ex.Message);
+
+        var gearEx = Assert.Throws<InvalidOperationException>(() =>
+            AugmentationStatMods.Apply(
+                new PlayerGearBases(1, 1, 1, 1, 1, 1, 1, 1, false, WeaponType.None, CrystalGrade.None, 0, false, 0, 0, 0),
+                inv,
+                catalog));
+        Assert.Contains("999999", gearEx.Message);
+        Assert.Contains("123", gearEx.Message);
+        Assert.Contains("data/augmentation/options.json", gearEx.Message);
+    }
 }
