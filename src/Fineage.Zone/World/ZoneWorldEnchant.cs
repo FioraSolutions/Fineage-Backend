@@ -297,7 +297,7 @@ public sealed partial class ZoneWorld
             Text = $"{player.Name} has successfully enchanted a +{item.EnchantLevel} {item.Template.Name}.",
             Params = []
         });
-        var cast = BuildCast(player, player, EnchantProtocol.FireworkSkillId, 1, 0, 0);
+        var cast = BuildCast(player, player, EnchantProtocol.FireworkSkillId, 1, hitTimeMs: 0, castTimeMs: 0, reuseDelayMs: 0);
         NetBridge?.FanoutMagicSkillUse(watchers, cast);
     }
 }

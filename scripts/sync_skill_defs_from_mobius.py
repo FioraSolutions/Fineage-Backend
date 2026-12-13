@@ -325,6 +325,33 @@ def apply_combat(row: dict, ms: dict) -> list[str]:
     return changed
 
 
+def apply_cool_time(row: dict, ms: dict) -> list[str]:
+    """Write Mobius coolTime into every levelData row as an explicit coolTimeMs.
+
+    Mobius Skill.java:250 reads _coolTime = set.getInt("coolTime", 0): a skill XML without a coolTime element means 0, so
+    the import records that 0 explicitly per level (the server never defaults a missing field; SkillCatalog throws on it).
+    A coolTime that is a #table is read per level, a scalar repeats for every level.
+    """
+    levels = ms["levels"]
+    level_data = row.get("levelData") or []
+    if len(level_data) != levels:
+        raise SystemExit(f"skill {ms['skillId']}: levelData has {len(level_data)} rows for {levels} levels")
+    if ms["hasCoolTime"]:
+        cool = ms["coolTime"]
+        if cool is None or len(cool) < levels:
+            raise SystemExit(f"skill {ms['skillId']}: coolTime in Mobius XML does not resolve to {levels} per-level values")
+        per_level = [int(v) for v in cool[:levels]]
+    else:
+        per_level = [0] * levels
+    changed = []
+    for data, value in zip(level_data, per_level):
+        if data.get("coolTimeMs") != value:
+            data["coolTimeMs"] = value
+            if "coolTimeMs" not in changed:
+                changed.append("coolTimeMs")
+    return changed
+
+
 def apply_definition(row: dict, ms: dict) -> list[str]:
     changed = []
     levels = ms["levels"]
@@ -357,6 +384,8 @@ def apply_definition(row: dict, ms: dict) -> list[str]:
             changed.append("effectRange")
         if er == 0:
             row.pop("effectRange", None)
+
+    changed.extend(apply_cool_time(row, ms))
 
     if ms["hitTime"] is not None:
         hit = int(first_or_scalar(ms["hitTime"]))
@@ -678,6 +707,30 @@ def replace_skill_objects(raw: str, updated: dict[int, dict], indent: int, obj_i
     return raw if raw.endswith("\n") else raw + "\n"
 
 
+def sync_cool_time(mobius_dir: Path) -> int:
+    """Surgically add coolTimeMs to every skill of skills.json (not just a class family)."""
+    mobius = parse_mobius_skills(mobius_dir)
+    raw = SKILLS_JSON.read_text()
+    doc = json.loads(raw)
+    missing = sorted(s["skillId"] for s in doc["skills"] if s["skillId"] not in mobius)
+    if missing:
+        print(f"skills.json ids absent from Mobius XML: {missing[:30]}", file=sys.stderr)
+        return 2
+    updated: dict[int, dict] = {}
+    nonzero = 0
+    levels_total = 0
+    for row in doc["skills"]:
+        ms = mobius[row["skillId"]]
+        if apply_cool_time(row, ms):
+            updated[row["skillId"]] = row
+        levels_total += len(row["levelData"])
+        nonzero += sum(1 for d in row["levelData"] if d["coolTimeMs"] > 0)
+    if updated:
+        SKILLS_JSON.write_text(replace_skill_objects(raw, updated, indent=2, obj_indent=4))
+    print(f"skills={len(doc['skills'])} levels={levels_total} rows_changed={len(updated)} levels_with_cool>0={nonzero}")
+    return 0
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--mobius", type=Path, default=DEFAULT_SKILLS)
@@ -685,7 +738,15 @@ def main() -> int:
     ap.add_argument("--class-ids", type=str, default="")
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--snapshot-only", action="store_true")
+    ap.add_argument(
+        "--cool-time",
+        action="store_true",
+        help="only write levelData[].coolTimeMs (explicit 0 when Mobius has no coolTime) into EVERY skills.json row",
+    )
     args = ap.parse_args()
+
+    if args.cool_time:
+        return sync_cool_time(args.mobius)
 
     classes = {c["classId"]: c for c in json.loads(CLASSES.read_text())["classes"]}
     selected: set[int] = set()

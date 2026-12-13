@@ -162,6 +162,7 @@ public sealed partial class ZoneWorld
             SkillId = PetSummonSkillId,
             SkillLevel = 1,
             HitTimeMs = hitMs,
+            CastTimeMs = hitMs,
             ReuseDelayMs = 0
         };
         StopForCast(player, player, now);
@@ -461,7 +462,7 @@ public sealed partial class ZoneWorld
         }
         RecordPetBagChange(owner, pet, LedgerTxKind.PetFeed, food.ItemId, () => pet.Inventory.TakeOne(food));
         pet.Fed = Math.Min(pet.Template.At(s.Level).MaxMeal, pet.Fed + kind.Feed);
-        var cast = new MagicSkillUseMsg { CasterObjectId = s.ObjectId, TargetObjectId = s.ObjectId, SkillId = 2048, SkillLevel = 1 };
+        var cast = new MagicSkillUseMsg { CasterObjectId = s.ObjectId, TargetObjectId = s.ObjectId, SkillId = 2048, SkillLevel = 1, HitTimeMs = 0, CastTimeMs = 0 };
         if (NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
             NetBridge.FanoutMagicSkillUse(watchers, cast);
         TryBabyPetBuffAfterFeed(owner, s, pet);
@@ -508,7 +509,9 @@ public sealed partial class ZoneWorld
             CasterObjectId = s.ObjectId,
             TargetObjectId = owner.ObjectId,
             SkillId = skillId,
-            SkillLevel = skillLevel
+            SkillLevel = skillLevel,
+            HitTimeMs = 0,
+            CastTimeMs = 0
         };
         if (NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
             NetBridge.FanoutMagicSkillUse(watchers, buff);
@@ -860,13 +863,13 @@ public sealed partial class ZoneWorld
         if (template.CastRange > 0 && !ZoneCombat.InCastRange(player.X, player.Y, target.X, target.Y, template.CastRange))
             return SkillProtocol.Range;
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
-        var cast = BuildCast(player, target, skillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, skillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         ScheduleEffect(player, player, template, level, now, hitMs, (_, _) =>
         {
             if (_byId.ContainsKey(target.ObjectId))
@@ -896,7 +899,7 @@ public sealed partial class ZoneWorld
         };
         if (!ZoneCombat.InCastRange(player.X, player.Y, target.X, target.Y, template.CastRange))
             return SkillProtocol.Range;
-        var cast = BuildCast(player, target, PetResurrectSkillId, 1, PetResurrectHitMs, 0);
+        var cast = BuildCast(player, target, PetResurrectSkillId, 1, PetResurrectHitMs, PetResurrectHitMs, 0);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
         player.CastingUntilMs = now + PetResurrectHitMs;

@@ -61,6 +61,19 @@ public sealed class SkillDefinition
         TryLevelData(level, out var data) && data.ReuseDelayMs is int ms ? Math.Max(0, ms) : ReuseDelayMs;
 
 
+    /// <summary>
+    /// Mobius <c>coolTime</c> at <paramref name="level"/> (the aftercast; with <see cref="HitTimeMs"/> it is <c>skillTime</c>,
+    /// Creature.java:1809). A missing rank or a rank without a value is an error naming the skill, level and file, never 0.
+    /// </summary>
+    public int CoolTimeMsAt(int level)
+    {
+        if (!TryLevelData(level, out var data))
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, SkillId,
+                $"skill {SkillId} '{Name}' has no level {level} (it has {_levels.Length}), so coolTimeMs is unknown in {SkillCatalog.FileName}");
+        return data.CoolTimeMs ?? throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, SkillId,
+            $"skill {SkillId} '{Name}' level {level} has no coolTimeMs in {SkillCatalog.FileName}");
+    }
+
     /// <summary>Mobius <c>abnormalTime</c> in seconds. 0 when the skill does not apply an abnormal.</summary>
     public int AbnormalTimeSeconds { get; }
 

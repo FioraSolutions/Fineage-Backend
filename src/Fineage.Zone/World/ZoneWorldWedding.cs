@@ -274,6 +274,7 @@ public sealed partial class ZoneWorld
             SkillId = SoeSkillId,
             SkillLevel = 1,
             HitTimeMs = castMs,
+            CastTimeMs = castMs,
             ReuseDelayMs = 0
         });
         return null;
@@ -441,6 +442,7 @@ public sealed partial class ZoneWorld
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
+            CastTimeMs = 1,
             ReuseDelayMs = 0
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
@@ -450,6 +452,7 @@ public sealed partial class ZoneWorld
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
+            CastTimeMs = 1,
             ReuseDelayMs = 0
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
@@ -459,6 +462,7 @@ public sealed partial class ZoneWorld
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
             HitTimeMs = 500,
+            CastTimeMs = 500,
             ReuseDelayMs = 0
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
@@ -468,6 +472,7 @@ public sealed partial class ZoneWorld
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
             HitTimeMs = 500,
+            CastTimeMs = 500,
             ReuseDelayMs = 0
         });
     }

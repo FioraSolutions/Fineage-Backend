@@ -180,6 +180,16 @@ public static partial class ZoneCombat
     }
 
     /// <summary>
+    /// The same skillTime = hit + cool for a cast no cast speed scales: a static skill (isMagic 2) and an NPC magic skill (no
+    /// Cspd imported yet), and item skills, which this server casts at their catalogued times.
+    /// </summary>
+    public static SkillCastTimes UnscaledSkillCast(int hitBaseMs, int coolBaseMs)
+    {
+        int hit = Math.Max(0, hitBaseMs);
+        return new SkillCastTimes(hit, hit + Math.Max(0, coolBaseMs));
+    }
+
+    /// <summary>
     /// Interlude reuse scaling: reuse · reuseMul · 333 / (magic ? Cspd : Pspd).
     /// <paramref name="reuseMul"/> is Mobius <c>pReuse</c> / <c>mReuse</c> / <c>dReuse</c> (default 1).
     /// </summary>

@@ -73,7 +73,8 @@ public sealed partial class ZoneWorld
         int reuseMs = Math.Max(0, template.ReuseDelayMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[template.SkillId] = now + reuseMs;
-        FanoutSkill(player, player, BuildCast(player, player, template.SkillId, level, 0, reuseMs), targetStatus: null,
+        FanoutSkill(player, player, BuildCast(player, player, template.SkillId, level, 0,
+                Fineage.Zone.Combat.ZoneCombat.UnscaledSkillCast(0, template.CoolTimeMsAt(level)).CastMs, reuseMs), targetStatus: null,
             casterStatus!);
 
         if (template.SkillId == FishingProtocol.FishingSkillId)
@@ -529,7 +530,7 @@ public sealed partial class ZoneWorld
         SaveInventory(session, player.Inventory);
         player.FishShotCharged = true;
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player),
-            BuildCast(player, player, FishingProtocol.FishShotSkill(shot.ItemId), 1, 0, 0));
+            BuildCast(player, player, FishingProtocol.FishShotSkill(shot.ItemId), 1, hitTimeMs: 0, castTimeMs: 0, reuseDelayMs: 0));
         return null;
     }
 

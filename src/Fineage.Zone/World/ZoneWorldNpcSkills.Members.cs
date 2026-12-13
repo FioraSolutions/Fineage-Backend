@@ -110,7 +110,7 @@ public sealed partial class ZoneWorld
         // The whole cast: physical scales hit+cool together (Creature.java:1812-1815) through the shared formula; magic is not
         // scaled yet (no Cspd import), so its cast is hit + cool as catalogued.
         int castTime = combat.Magic
-            ? hitTime + Math.Max(0, combat.CoolTimeMs)
+            ? ZoneCombat.UnscaledSkillCast(hitTime, combat.CoolTimeMs).CastMs
             : ZoneCombat.SkillCast(combat.HitTimeMs, combat.CoolTimeMs, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc)).CastMs;
         int reuse = combat.ReuseDelayMs;
         if (reuse > 0)
@@ -294,7 +294,7 @@ public sealed partial class ZoneWorld
             NpcRechargeShots(npc, physical: physical, magic: !physical);
     }
 
-    void FanoutNpcMagicSkillUse(ZoneEntity npc, ZoneEntity target, int skillId, int level, int hitTime, int reuse, int? castTime = null)
+    void FanoutNpcMagicSkillUse(ZoneEntity npc, ZoneEntity target, int skillId, int level, int hitTime, int reuse, int castTime)
     {
         var netWatchers = ActorAudience(npc, target);
         if (netWatchers is { Count: > 0 })
@@ -307,7 +307,7 @@ public sealed partial class ZoneWorld
                 SkillLevel = level,
                 HitTimeMs = hitTime,
                 ReuseDelayMs = reuse,
-                CastTimeMs = castTime ?? hitTime
+                CastTimeMs = castTime
             });
         }
     }

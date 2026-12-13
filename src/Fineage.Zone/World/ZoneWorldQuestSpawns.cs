@@ -212,6 +212,7 @@ public sealed partial class ZoneWorld
                 SkillId = skillId,
                 SkillLevel = level,
                 HitTimeMs = hitTime,
+                CastTimeMs = hitTime,
                 ReuseDelayMs = 1
             });
         }

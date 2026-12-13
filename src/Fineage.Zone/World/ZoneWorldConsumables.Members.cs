@@ -96,7 +96,8 @@ public sealed partial class ZoneWorld
         Action onLand)
     {
         int skillId = skill.SkillId;
-        int hitTimeMs = skill.HitTimeMs;
+        var times = ZoneCombat.UnscaledSkillCast(skill.HitTimeMs, skill.CoolTimeMsAt(level));
+        int hitTimeMs = times.HitMs;
         var cast = new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
@@ -104,10 +105,11 @@ public sealed partial class ZoneWorld
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTimeMs,
+            CastTimeMs = times.CastMs,
             ReuseDelayMs = Math.Max(0, reuseDelayMs)
         };
         FanoutSkill(player, player, cast, targetStatus: null, CasterMpStatus(player));
-        player.CastingUntilMs = now + hitTimeMs;
+        player.CastingUntilMs = now + times.CastMs;
 
         var template = new SkillDefinition(
             skillId,
@@ -143,7 +145,8 @@ public sealed partial class ZoneWorld
         var skill = ItemCastSkill(item, effect);
         int skillId = skill.SkillId;
         int level = Math.Max(1, effect.SkillLevel);
-        int hitTimeMs = skill.HitTimeMs;
+        var times = ZoneCombat.UnscaledSkillCast(skill.HitTimeMs, skill.CoolTimeMsAt(level));
+        int hitTimeMs = times.HitMs;
         var dest = ClanHallDestination(player);
         if (dest is not { } loc)
             return ConsumableRules.EscapeNoClanHall;
@@ -155,10 +158,11 @@ public sealed partial class ZoneWorld
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTimeMs,
+            CastTimeMs = times.CastMs,
             ReuseDelayMs = Math.Max(0, reuseDelayMs)
         };
         FanoutSkill(player, player, cast, targetStatus: null, CasterMpStatus(player));
-        player.CastingUntilMs = now + hitTimeMs;
+        player.CastingUntilMs = now + times.CastMs;
 
         var template = new SkillDefinition(
             skillId,
@@ -256,7 +260,9 @@ public sealed partial class ZoneWorld
 
         int skillId = effect.SkillId;
         int level = Math.Max(1, effect.SkillLevel);
-        int hitTimeMs = Math.Max(0, effect.HitTimeMs);
+        var times = ZoneCombat.UnscaledSkillCast(
+            effect.HitTimeMs, CatalogCastSkill(skillId, $"item {item.ItemId} ({effect.Name})").CoolTimeMsAt(level));
+        int hitTimeMs = times.HitMs;
         double power = SkillResurrectRestorePercent(player, effect.Power);
         long restoreExp = 0;
         if (target.ExpBeforeDeath > target.Exp && power > 0d)
@@ -277,10 +283,10 @@ public sealed partial class ZoneWorld
             player.ItemReuseUntilMs[item.ItemId] = now + reuseDelayMs;
         SaveInventory(session, player.Inventory);
 
-        var cast = BuildCast(player, target, skillId, level, hitTimeMs, reuseDelayMs);
+        var cast = BuildCast(player, target, skillId, level, hitTimeMs, times.CastMs, reuseDelayMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
-        player.CastingUntilMs = now + hitTimeMs;
+        player.CastingUntilMs = now + times.CastMs;
 
         // Resurrection.onStart at hit time: reviveRequest on the corpse, which becomes a ConfirmDlg offer.
         string reviverName = player.Name;

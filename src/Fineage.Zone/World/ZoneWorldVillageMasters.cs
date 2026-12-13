@@ -221,7 +221,9 @@ public sealed partial class ZoneWorld
             CasterObjectId = player.ObjectId,
             TargetObjectId = player.ObjectId,
             SkillId = ClassChangeAnimationSkillId,
-            SkillLevel = 1
+            SkillLevel = 1,
+            HitTimeMs = 0,
+            CastTimeMs = 0
         });
 
         // Mobius broadcastUserInfo: peers see the new class.

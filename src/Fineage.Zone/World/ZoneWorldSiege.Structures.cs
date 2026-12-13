@@ -503,14 +503,16 @@ public sealed partial class ZoneWorld
         SkillLevelData levelData, int level, long now, Action<ZoneEntity, long> effect)
     {
         var casterStatus = PaySkillCost(player, template, levelData);
-        int hitMs = Math.Max(0, template.HitTimeMs);
+        var times = ZoneCombat.UnscaledSkillCast(template.HitTimeMs, template.CoolTimeMsAt(level));
+        int hitMs = times.HitMs;
+        int castMs = times.CastMs;
         int reuseMs = Math.Max(0, template.ReuseDelayMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
-        var cast = BuildCast(player, target, skillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, skillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
-        player.CastingUntilMs = now + hitMs;
+        player.CastingUntilMs = now + castMs;
         if (!ReferenceEquals(player, target))
             session.SelectedTargetId = target.ObjectId;
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) => effect(t, at));

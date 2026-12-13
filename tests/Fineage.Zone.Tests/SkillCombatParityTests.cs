@@ -116,4 +116,33 @@ public sealed class SkillCombatParityTests
             }
         }
     }
+
+    /// <summary>
+    /// #1276 round 4: skills.json is the one source of coolTime/hitTime (per rank). skill-combat.json still keeps a first-rank
+    /// scalar for its 387 combat skills because 278 of them are not in skills.json (NPC-only skills); where both files carry a
+    /// skill they must agree, so the two copies cannot drift (a card tracks removing the duplicate).
+    /// </summary>
+    [Fact]
+    public void Skill_combat_hit_and_cool_agree_with_skills_json_where_both_carry_the_skill()
+    {
+        string combatPath = TeleportCatalog.FindFile("skill-combat.json") ?? throw new InvalidOperationException("skill-combat.json");
+        var rows = JsonSerializer.Deserialize<FileDto>(File.ReadAllText(combatPath), JsonOptions)?.Skills
+            ?? throw new InvalidDataException("empty skill-combat.json");
+        var defs = SkillCatalog.Load(TeleportCatalog.FindFile(SkillCatalog.FileName) ?? throw new InvalidOperationException("skills.json"));
+        var mismatches = new List<string>();
+        int both = 0;
+        foreach (var row in rows)
+        {
+            var def = defs.Find(row.SkillId);
+            if (def == null)
+                continue;
+            both++;
+            if (row.HitTimeMs != def.HitTimeMs)
+                mismatches.Add($"{row.SkillId} hit combat={row.HitTimeMs} skills={def.HitTimeMs}");
+            if (row.CoolTimeMs != def.CoolTimeMsAt(1))
+                mismatches.Add($"{row.SkillId} cool combat={row.CoolTimeMs} skills.json rank1={def.CoolTimeMsAt(1)}");
+        }
+        Assert.True(both > 100, "expected the combat and skills.json overlap, got " + both);
+        Assert.True(mismatches.Count == 0, string.Join("; ", mismatches.Take(10)));
+    }
 }

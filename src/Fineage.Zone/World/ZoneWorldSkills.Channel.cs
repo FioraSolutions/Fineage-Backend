@@ -51,16 +51,18 @@ public sealed partial class ZoneWorld
             AbortCast(player, "item-consume", notify: true);
             return null;
         }
-        var (_, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (scaledHitMs, reuseMs, scaledCastMs) = ScaledSkillTimes(player, template, level);
+        // The channel runs for its own duration; the aftercast is the template's scaled cool (cast - hit).
+        int castMs = duration + (scaledCastMs - scaledHitMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
         var anim = player;
-        var cast = BuildCast(player, anim, request.SkillId, level, duration, reuseMs);
+        var cast = BuildCast(player, anim, request.SkillId, level, duration, castMs, reuseMs);
         StopForCast(player, anim, now);
         FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + duration;
+        player.CastingUntilMs = now + castMs;
         player.ChannelUntilMs = now + duration;
         player.ChannelSkillId = request.SkillId;
         player.ChannelSkillLevel = level;

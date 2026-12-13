@@ -39,6 +39,10 @@ public sealed partial class ZoneWorld
         return CastNpcSuicideSkill(npc, player, pick, now);
     }
 
+    /// <summary>skillTime of an NPC support/suicide skill: its hit + the data coolTime of the skills.json template (throws naming skill+level if absent).</summary>
+    int NpcSupportCastTimeMs(NpcAiSupportSkill skill, int hitTime) =>
+        ZoneCombat.UnscaledSkillCast(hitTime, _game.Skills.Require(skill.SkillId).CoolTimeMsAt(skill.Level)).CastMs;
+
     bool CastNpcSuicideSkill(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill, long now)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - skill.MpInitial);
@@ -47,8 +51,9 @@ public sealed partial class ZoneWorld
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;
 
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, hateTarget.X, hateTarget.Y);
-        FanoutNpcMagicSkillUse(npc, hateTarget, skill.SkillId, skill.Level, hitTime, skill.ReuseDelayMs);
-        npc.CastingUntilMs = now + hitTime;
+        int castTime = NpcSupportCastTimeMs(skill, hitTime);
+        FanoutNpcMagicSkillUse(npc, hateTarget, skill.SkillId, skill.Level, hitTime, skill.ReuseDelayMs, castTime);
+        npc.CastingUntilMs = now + castTime;
         npc.NextMobAttackMs = npc.CastingUntilMs;
         int range = skill.AffectRange > 0 ? skill.AffectRange : 150;
         int creditId = hateTarget.ObjectId;
@@ -357,8 +362,9 @@ public sealed partial class ZoneWorld
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;
 
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, target.X, target.Y);
-        FanoutNpcMagicSkillUse(npc, target, skill.SkillId, skill.Level, hitTime, skill.ReuseDelayMs);
-        npc.CastingUntilMs = now + hitTime;
+        int castTime = NpcSupportCastTimeMs(skill, hitTime);
+        FanoutNpcMagicSkillUse(npc, target, skill.SkillId, skill.Level, hitTime, skill.ReuseDelayMs, castTime);
+        npc.CastingUntilMs = now + castTime;
         npc.NextMobAttackMs = npc.CastingUntilMs;
         SetPendingHit(npc, new PendingSkillHit(target.ObjectId, 0, now + hitTime, null, skill.Level)
         {

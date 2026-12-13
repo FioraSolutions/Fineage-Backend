@@ -116,6 +116,9 @@ public sealed class SkillCatalog
                     Math.Max(0, levelRow.HpConsume))
                 {
                     ReuseDelayMs = levelRow.ReuseDelayMs,
+                    CoolTimeMs = levelRow.CoolTimeMs
+                        ?? throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, row.SkillId,
+                            $"{where} skill {row.SkillId} level {level} has no coolTimeMs (import it: scripts/sync_skill_defs_from_mobius.py --cool-time)"),
                     Extractable = (levelRow.Extractable ?? [])
                         .Select(g => new ExtractableGroup(
                             (g.Items ?? [])
@@ -242,6 +245,7 @@ public sealed class SkillCatalog
         public int ItemConsumeCount { get; set; }
         public int HpConsume { get; set; }
         public int? ReuseDelayMs { get; set; }
+        public int? CoolTimeMs { get; set; }
         public List<ExtractableDto>? Extractable { get; set; }
     }
 

@@ -110,6 +110,7 @@ public sealed partial class ZoneWorld
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = 0,
+            CastTimeMs = 0,
             ReuseDelayMs = 0
         };
         // Net clients only see the gesture through the bridge; the abnormal row alone leaves the pawn silent.

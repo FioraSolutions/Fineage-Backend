@@ -349,6 +349,7 @@ public sealed partial class ZoneWorld
             SkillId = pick.SkillId,
             SkillLevel = pick.Level,
             HitTimeMs = 0,
+            CastTimeMs = 0,
             ReuseDelayMs = 0
         });
     }

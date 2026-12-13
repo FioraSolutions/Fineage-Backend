@@ -258,16 +258,11 @@ public sealed class MagicSkillUseMsg
     /// <summary>
     /// The whole cast, Mobius <c>Creature.beginCast</c> <c>skillTime</c> = <c>calcAtkSpd(hitTime + coolTime)</c>
     /// (Creature.java:1809-1815, sent in <c>MagicSkillUse</c> :1943, cast bar <c>SetupGauge</c> :1994, server casting state
-    /// <c>_castInterruptTime</c> :1856). Computed only by <c>ZoneCombat.SkillCast</c>. An emitter whose catalog has no coolTime
-    /// (<c>skills.json</c> carries hitTime only) leaves it unset: no cool means the whole cast is the hit time.
+    /// <c>_castInterruptTime</c> :1856). REQUIRED on every emitter (no default, so no silent fallback): a real skill cast sets it from
+    /// <c>ZoneCombat.SkillCast</c> with the data coolTime (skills.json); a cosmetic direct broadcast sets the literal it sends as its time
+    /// (Mobius sends that literal as the packet's skillTime).
     /// </summary>
-    public int CastTimeMs
-    {
-        get => _castTimeMs ?? HitTimeMs;
-        set => _castTimeMs = value;
-    }
-
-    int? _castTimeMs;
+    public required int CastTimeMs { get; set; }
 
     public int ReuseDelayMs { get; set; }
 }
