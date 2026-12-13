@@ -265,6 +265,7 @@ public sealed partial class ZoneWorld
             RandomDamage = npc.RandomDamage,
             Dex = npc.Dex,
             Str = npc.Str,
+            NpcLethalable = npc.Lethalable,
             ShieldDef = npc.ShieldDef,
             ShieldRate = npc.ShieldRate,
             AttackRange = npc.AttackRange,

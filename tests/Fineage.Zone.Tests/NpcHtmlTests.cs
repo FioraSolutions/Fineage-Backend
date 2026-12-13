@@ -413,7 +413,8 @@ public sealed class NpcHtmlTests
     static SpawnCatalog MerchantAt(int x, int y, int z)
     {
         var npc = new SpawnNpcDefinition(
-            MerchantObjectId, MerchantNpcId, "Lector", x, y, z, 0, false, 100, 80f, 40f, 60, 0, "Trader", "Merchant");
+            MerchantObjectId, MerchantNpcId, "Lector", x, y, z, 0, false, 100, 80f, 40f, 60, 0, "Trader", "Merchant",
+                      Lethalable: true);
         var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true, [npc]);
         return SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map });
     }

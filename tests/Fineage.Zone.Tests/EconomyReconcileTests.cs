@@ -29,7 +29,8 @@ public sealed class EconomyReconcileTests
             var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true,
             [
                 new SpawnNpcDefinition(KeeperObjectId, 30005, "Wilford", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0,
-                    "Warehouse Keeper", "Warehouse")
+                    "Warehouse Keeper", "Warehouse",
+                    Lethalable: true)
             ]);
             return new WorldBench(
                 accounts: Store.Proxy, store: Store.Inner, ledgerJournal: new TxJournal(Durable),

@@ -37,14 +37,14 @@ public sealed class ZoneMysticEffectTests
             new(MobId, 90000 + 1901, "Gremlin",
                 NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
-                ClanHelpRange: 400, Clans: ["ogre_clan"])
+                ClanHelpRange: 400, Clans: ["ogre_clan"], Lethalable: true)
         };
         if (twoMobs)
         {
             npcs.Add(new(MateId, 90000 + 1902, "Gremlin Mate",
                 NetTestKit.ElfX + 60, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
-                ClanHelpRange: 400, Clans: ["ogre_clan"]));
+                ClanHelpRange: 400, Clans: ["ogre_clan"], Lethalable: true));
         }
         var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {

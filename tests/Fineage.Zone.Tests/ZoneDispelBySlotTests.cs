@@ -34,7 +34,8 @@ public sealed class ZoneDispelBySlotTests
             [
                 new SpawnNpcDefinition(MobId, 90000 + 521, "Gremlin",
                     NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         }), "dispel", geo: GeoEngine.Empty);
         var (bridge, rec) = NetBridgeRecorder.Create();

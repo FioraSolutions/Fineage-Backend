@@ -104,7 +104,8 @@ public sealed class NetTeleportFanoutTests
         var map = new SpawnMapDefinition(
             SpawnCatalog.DefaultMapId,
             true,
-            [new SpawnNpcDefinition(GateObjectId, 30006, "Roxxy", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Gatekeeper", "Teleporter")]);
+            [new SpawnNpcDefinition(GateObjectId, 30006, "Roxxy", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Gatekeeper", "Teleporter",
+                 Lethalable: true)]);
         var world = new ZoneWorld(
             aoi: new GridAoi(),
             spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),

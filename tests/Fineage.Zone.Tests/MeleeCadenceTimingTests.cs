@@ -45,7 +45,8 @@ public sealed class MeleeCadenceTimingTests
                 new SpawnNpcDefinition(GremlinObjectId, GremlinNpcId, "Gremlin",
                     NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                     Level: 1, AttackRange: 40, AttackSpeed: GremlinAttackSpeed,
-                    Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 

@@ -22,8 +22,10 @@ public sealed class NetSkillCastConditionTests
         {
             ["cond"] = new("cond", true,
             [
-                new SpawnNpcDefinition(HumanoidMob, 90001, "Gremlin", NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 5),
-                new SpawnNpcDefinition(UndeadMob, 90002, "Undead Slave", NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 19),
+                new SpawnNpcDefinition(HumanoidMob, 90001, "Gremlin", NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 5,
+                    Lethalable: true),
+                new SpawnNpcDefinition(UndeadMob, 90002, "Undead Slave", NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 19,
+                    Lethalable: true),
             ])
         });
 

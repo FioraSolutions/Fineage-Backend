@@ -35,10 +35,12 @@ public sealed class ZonePlayerReachTests
             [
                 new SpawnNpcDefinition(MeleeMobId, 90000 + 801, "Gremlin",
                     NetTestKit.ElfX + 200, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: []),
+                    Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true),
                 new SpawnNpcDefinition(ArcherMobId, 90000 + 802, "Skeleton Archer",
                     NetTestKit.ElfX, NetTestKit.ElfY + 200, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 20, AttackRange: 1100, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 20, AttackRange: 1100, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         }), "reach", geo: GeoEngine.Empty);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);

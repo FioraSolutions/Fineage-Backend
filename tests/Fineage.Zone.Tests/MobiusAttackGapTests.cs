@@ -132,7 +132,8 @@ public sealed class MobiusAttackGapTests
             ["gap"] = new("gap", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 11, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [], Evasion: 0)
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [], Evasion: 0,
+                    Lethalable: true)
             ])
         }), "gap", combatRandom: new Random(1));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 40);

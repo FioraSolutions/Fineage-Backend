@@ -114,7 +114,8 @@ public sealed class FreightWarehouseTests
             [
                 new SpawnNpcDefinition(
                     KeeperObjectId, 30005, "Wilford", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0,
-                    "Warehouse Keeper", "Warehouse")
+                    "Warehouse Keeper", "Warehouse",
+                    Lethalable: true)
             ]);
         return new WorldBench(
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }));

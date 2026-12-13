@@ -375,7 +375,8 @@ public sealed class AgentObservationProjectionTests
 
     static SpawnNpcDefinition Npc(int objectId, int npcId, string name, int x, int y, int z) =>
         new(objectId, npcId, name, x, y, z, 0, true, 400, 1f, 1f, 60, 0, "", "Monster",
-            Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: []);
+            Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+            Lethalable: true);
 
     sealed record SceneMeasurement(string Map, int Visible, int Entities, int TotalVisible, bool HasMore, int Bytes);
 

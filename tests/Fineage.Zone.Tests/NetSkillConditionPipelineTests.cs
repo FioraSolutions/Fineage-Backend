@@ -24,7 +24,8 @@ public sealed class NetSkillConditionPipelineTests
             ["pipe"] = new("pipe", true,
             [
                 new SpawnNpcDefinition(MobObjectId, 90_001, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ,
-                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 1, Aggressive: false)
+                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 1, Aggressive: false,
+                    Lethalable: true)
             ])
         });
 

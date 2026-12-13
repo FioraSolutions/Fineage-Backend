@@ -261,6 +261,7 @@ public sealed partial class ZoneWorld
                     Y = y,
                     Z = master.Z,
                     Attackable = template.Attackable,
+                    NpcLethalable = template.Lethalable,
                     MaxHp = template.Hp,
                     CurHp = template.Hp,
                     MaxMp = template.Mp,

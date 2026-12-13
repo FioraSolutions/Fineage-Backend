@@ -23,7 +23,8 @@ public sealed class NpcRegenTests
                 new SpawnNpcDefinition(MobId, 96000 + 1, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 400,
                     1f, 1f, 60, 0, "", "Monster",
                     Level: level, HpRegen: 2.5, MpRegen: 1.2, MaxMp: 100,
-                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
@@ -194,7 +195,8 @@ public sealed class NpcRegenTests
                 new SpawnNpcDefinition(MobId, 96002, "Raid", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 400,
                     1f, 1f, 60, 0, "", "RaidBoss",
                     Level: 30, HpRegen: 2.5, MpRegen: 1.2, MaxMp: 100,
-                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 }

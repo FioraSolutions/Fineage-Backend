@@ -61,8 +61,12 @@ public sealed record SpawnNpcDefinition(
     int Rhand = 0,
     int Lhand = 0,
     SpawnPeriodOfDay PeriodOfDay = SpawnPeriodOfDay.Any,
-    /// <summary>Mobius <c>isLethalable</c> from the template; false only for an AI script that opts out.</summary>
-    bool Lethalable = true);
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c> from the npc template row. Defaults to <c>null</c> = "this row does not
+    /// decide", never to lethalable: <see cref="ZoneWorld.MaterializeNpc"/> always overwrites it from
+    /// <c>data/npcs.json</c>, and the template itself refuses to load without the flag.
+    /// </summary>
+    bool? Lethalable = null);
 
 public sealed record SpawnMapDefinition(
     string MapId,

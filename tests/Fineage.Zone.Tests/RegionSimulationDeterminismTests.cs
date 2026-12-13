@@ -244,7 +244,8 @@ public sealed class RegionSimulationDeterminismTests
                     new SpawnNpcDefinition(FirstMobId + i, 97000 + i, "Gremlin", NetTestKit.ElfX + 30 + i * MobSpacing,
                         NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 400, 1f, 1f, 60, 0, "", "Monster",
                         Level: 1 + i, HpRegen: 2.5 + i * 0.35, MpRegen: 1.2 + i * 0.15, MaxMp: 100,
-                        AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: []))
+                        AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                        Lethalable: true))
                     .ToList())
         });
 

@@ -99,7 +99,8 @@ public sealed class NpcTalkReplyTests
         });
         var npc = new SpawnNpcDefinition(
             MerchantObjectId, MerchantNpcId, "Lector", Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ + npcDz,
-            0, false, 100, 80f, 40f, 60, 0, "Trader", "Merchant");
+            0, false, 100, 80f, 40f, 60, 0, "Trader", "Merchant",
+                      Lethalable: true);
         var spawns = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [npc])

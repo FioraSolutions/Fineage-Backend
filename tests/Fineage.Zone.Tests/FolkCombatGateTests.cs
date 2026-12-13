@@ -23,11 +23,13 @@ public sealed class FolkCombatGateTests
                 new SpawnNpcDefinition(
                     FolkId, 30370, "Nerupa", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ,
                     0, false, 2444, 1f, 1f, 60, 0, "Nerupa", "Folk",
-                    Level: 70, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: []),
+                    Level: 70, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true),
                 new SpawnNpcDefinition(
                     GuardId, 30041, "Arnold", NetTestKit.ElfX + 60, NetTestKit.ElfY, NetTestKit.ElfZ,
                     0, false, 3290, 1f, 1f, 60, 0, "Guard", "Guard",
-                    Level: 80, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 300, Clans: []),
+                    Level: 80, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 300, Clans: [],
+                    Lethalable: true),
             ])
         });
 

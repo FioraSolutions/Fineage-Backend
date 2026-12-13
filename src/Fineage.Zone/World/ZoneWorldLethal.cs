@@ -33,9 +33,9 @@ public sealed partial class ZoneWorld
     public const int SysMsgLethalSuccess = 1668;
 
     /// <summary>
-    /// Mobius <c>Creature.isLethalable</c> (<c>Creature.java:6424</c>, default true at <c>:247</c>): raid bosses and
-    /// grand bosses (<c>RaidBoss.java:50</c> / <c>GrandBoss.java:46</c>) opt out by type, and an AI script that calls
-    /// <c>setLethalable(false)</c> (<c>NonLethalableNpcs.java:28-37</c>) is transcribed into <c>npcs.json</c> as
+    /// Mobius <c>Creature.isLethalable</c> (<c>Creature.java:6424</c>, class default true at <c>:247</c>): raid bosses
+    /// and grand bosses (<c>RaidBoss.java:50</c> / <c>GrandBoss.java:46</c>) opt out by type, and an AI script that
+    /// calls <c>setLethalable(false)</c> (<c>NonLethalableNpcs.java:47</c>) is transcribed into <c>npcs.json</c> as
     /// <c>lethalable: false</c> and read from the template here. Every player, monster and summon stays lethalable.
     /// </summary>
     internal static bool Lethalable(ZoneEntity target) =>

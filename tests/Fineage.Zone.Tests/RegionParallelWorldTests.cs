@@ -447,7 +447,8 @@ public sealed class RegionParallelWorldTests
 
     static SpawnNpcDefinition AggressiveMob(int objectId, int x, int y) =>
         new(objectId, 98200 + objectId % 100, "Watcher", x, y, NetTestKit.ElfZ, 0, true, 500, 80f, 40f, 60, 0, "", "Monster",
-            Level: 5, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 0, Clans: []);
+            Level: 5, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 0, Clans: [],
+            Lethalable: true);
 
     static string DescribeTogglePlayer(ZoneEntity e) =>
         $"{e.ObjectId} mp={e.CurMp} sit={e.Sitting} fake={e.FakeDeath} ab=[{string.Join(",", e.Abnormals.Select(a => a.Id))}]";

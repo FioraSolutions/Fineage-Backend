@@ -231,13 +231,24 @@ sealed partial class ZoneEntity
     }
 
     /// <summary>
-    /// Mobius <c>Creature.isLethalable</c>: the NPC template flag (default true). A player, monster and summon stays
-    /// lethalable unless its own data says otherwise; <see cref="ZoneWorld.Lethalable"/> folds this with the
+    /// Mobius <c>Creature.isLethalable</c>: the flag the pawn was materialized with, taken from its
+    /// <c>data/npcs.json</c> template row. There is no fallback: an NPC that carries no value is a materialization bug
+    /// (or a fabricated pawn nobody declared), so it throws naming the entity instead of counting as lethalable.
+    /// Mobius's own opt-outs are data here: doors and siege structures set <c>false</c> where
+    /// <c>Door.java:82</c> calls <c>setLethalable(false)</c>. <see cref="ZoneWorld.Lethalable"/> folds this with the
     /// raid/grand-boss rule.
     /// </summary>
     public bool NpcLethalable
     {
-        get => NpcTemplate?.Lethalable ?? true;
+        get
+        {
+            if (NpcTemplate?.Lethalable is { } lethalable)
+                return lethalable;
+
+            throw new InvalidOperationException(
+                $"NPC entity {ObjectId} (npc {NpcId}, \"{Name}\") has no lethalable value: it was created without " +
+                $"MaterializeNpc, or its template has no Creature.isLethalable in {Npcs.NpcCatalog.FileName}");
+        }
         init => EnsureNpcTemplate().Lethalable = value;
     }
     /// <summary>NPC Mobius shield defence / block rate (players read the equipped shield).</summary>

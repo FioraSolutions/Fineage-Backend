@@ -60,7 +60,7 @@ public sealed partial class ZoneWorld
             RandomDamage = def.RandomDamage,
             Dex = def.Dex,
             Str = def.Str,
-            NpcLethalable = def.Lethalable,
+            NpcLethalable = RequireSpawnLethalable(def),
             ShieldDef = def.ShieldDef,
             ShieldRate = def.ShieldRate,
             MAtk = def.MAtk,
@@ -110,30 +110,42 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Hand-built test spawn rows often omit combat stats (PDef=0). Fill from npcs.json when present so melee rolls
     /// fail loud only on genuine missing templates.
+    /// <para>
+    /// <c>Lethalable</c> resolves the same way as the combat stats above: the template value when the npc id has one,
+    /// otherwise the row's own value, and a row that declares neither is refused by name. It is never defaulted to
+    /// lethalable — the only source that says so is <c>data/npcs.json</c>, which the loader requires on every row.
+    /// </para>
     /// </summary>
     SpawnNpcDefinition MergeSpawnCombatStats(SpawnNpcDefinition def)
     {
-        if (!NpcMaterializeCatalog.ById.TryGetValue(def.NpcId, out var template))
-            return def;
-
-        double pAtk = def.PAtk > 0 ? def.PAtk : template.PAtk;
-        double pDef = def.PDef > 0 ? def.PDef : template.PDef;
-        double mAtk = def.MAtk > 0 ? def.MAtk : template.MAtk;
-        double mDef = def.MDef > 0 ? def.MDef : template.MDef;
-        int level = def.Level > 1 ? def.Level : Math.Max(1, template.Level);
-
-        if (pAtk == def.PAtk && pDef == def.PDef && mAtk == def.MAtk && mDef == def.MDef && level == def.Level)
-            return def;
-
-        return def with
+        bool? lethalableFromTemplate = null;
+        if (NpcMaterializeCatalog.ById.TryGetValue(def.NpcId, out var template))
         {
-            PAtk = pAtk,
-            PDef = pDef,
-            MAtk = mAtk,
-            MDef = mDef,
-            Level = level
-        };
+            lethalableFromTemplate = template.Lethalable;
+            def = def with
+            {
+                PAtk = def.PAtk > 0 ? def.PAtk : template.PAtk,
+                PDef = def.PDef > 0 ? def.PDef : template.PDef,
+                MAtk = def.MAtk > 0 ? def.MAtk : template.MAtk,
+                MDef = def.MDef > 0 ? def.MDef : template.MDef,
+                Level = def.Level > 1 ? def.Level : Math.Max(1, template.Level)
+            };
+        }
+
+        return def with { Lethalable = lethalableFromTemplate ?? def.Lethalable };
     }
+
+    /// <summary>
+    /// The spawn row's <c>Creature.isLethalable</c>, which <see cref="MergeSpawnCombatStats"/> has already resolved
+    /// from the template. A row that declares neither is refused here by name rather than materialized as lethalable.
+    /// </summary>
+    static bool RequireSpawnLethalable(SpawnNpcDefinition def) => def.Lethalable ?? throw new
+        Fineage.Game.RequiredData.RequiredDataException(
+            Fineage.Game.RequiredData.RequiredDataKind.Npc,
+            def.NpcId.ToString(),
+            NpcCatalog.FileName,
+            $"NPC {def.NpcId} (\"{def.Name}\", object {def.ObjectId}) has no Creature.isLethalable: the spawn row " +
+            "declares none and the npc has no template row");
 
     int NpcCollisionRadius(SpawnNpcDefinition def)
     {

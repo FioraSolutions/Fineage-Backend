@@ -39,7 +39,8 @@ public sealed class NetObserverParityTests
                 new SpawnNpcDefinition(MobId, 90_002, "Gremlin", x, Y, Z,
                     0, true, 600_000, 1f, 1f, 60, 0, "", "Monster",
                     Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: aggressive, AggroRange: aggressive ? 400 : 0,
-                    ClanHelpRange: 0, Clans: [])
+                    ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 

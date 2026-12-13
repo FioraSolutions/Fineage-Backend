@@ -420,8 +420,10 @@ COMBAT_FIELDS: tuple[str, ...] = (
 )
 
 # Fields a later pipeline pass owns (aiSkills, defenceTraits, lethalable, ...): the template pass must leave whatever
-# the committed file carries untouched, so a template row is compared only on its own fields.
-PIPELINE_OWNED_FIELDS: tuple[str, ...] = ("lethalable",)
+# the committed file carries untouched, so a template row is compared only on its own fields. `lethalable` is the one
+# such field the template pass itself still has to emit for a row the committed file does not have yet: it starts at
+# the Mobius class default (<c>Creature.java:247</c>) and scripts/gen_npc_lethalable.py lowers it for AI-cleared ids.
+PIPELINE_OWNED_DEFAULTS: dict[str, object] = {"lethalable": True}
 
 
 def apply_overrides(templates: list[dict]) -> list[dict]:
@@ -554,13 +556,16 @@ def with_custom_rows(repo: Path, templates: list[dict]) -> list[dict]:
             raise SystemExit(f"custom npc {npc_id} ({why}) missing from committed data/npcs.json")
         by_id[npc_id] = committed[npc_id]
     # Pipeline-owned fields (lethalable, ...) are not in the XML: keep the committed value for every surviving row
-    # instead of silently dropping the flag a later pass wrote. A row the committed file does not have (a new retail
-    # npc) starts without them, which is the Mobius default.
+    # instead of silently dropping the flag a later pass wrote. `lethalable` is written onto every row from here on
+    # (Mobius class default), never left absent — `scripts/gen_npc_lethalable.py` then rewrites it for the AI ids that
+    # clear it, and `NpcCatalog` refuses to load a row without it.
     for npc_id, row in by_id.items():
-        for field in PIPELINE_OWNED_FIELDS:
+        for field, default in PIPELINE_OWNED_DEFAULTS.items():
             old = committed.get(npc_id)
             if old is not None and field in old:
                 row[field] = old[field]
+            elif field not in row:
+                row[field] = default
     return [by_id[npc_id] for npc_id in sorted(by_id)]
 
 
