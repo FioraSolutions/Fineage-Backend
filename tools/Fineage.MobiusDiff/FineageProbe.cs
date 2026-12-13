@@ -527,7 +527,7 @@ internal static class BlowMatrix
         double full = Math.Clamp(skill.FullLethal, 0, 100);
         metrics["lethalFullPct"] = full;
         metrics["lethalHalfThresholdPct"] = Math.Clamp(full + Math.Clamp(skill.HalfLethal, 0, 100), 0, 100);
-        metrics["lethalMagicLevelBlocked"] = ZoneCombat.RollLethal(new Fixed(0), 100, 0, magicLevel, t.Level, 1000) == ZoneCombat.LethalOutcome.None ? 1 : 0;
+        metrics["lethalMagicLevelBlocked"] = ZoneCombat.RollLethal(new Fixed(0), 100, 0, magicLevel, t.Level, 1000, lethalable: true) == ZoneCombat.LethalOutcome.None ? 1 : 0;
         metrics["lethalLethalable"] = ZoneCombat.RollLethal(new Fixed(0), 100, 0, 1000, t.Level, 1000, lethalable: !t.Raid) == ZoneCombat.LethalOutcome.None ? 0 : 1;
         // Frontal Backstab never lands; the sequencing function must still roll the Lethal effect (roll 0 < full -> HP 1).
         var failed = ZoneCombat.RollBlowSkill(new Fixed(0), new BlowSkillInput(

@@ -45,33 +45,15 @@ public sealed partial class ZoneWorld
                     continue;
                 int ratio = castle != null && castle.DoorUpgrades.TryGetValue(door.Id, out int r) ? r : 1;
                 int objectId = AllocateQuestNpcObjectId();
-                var entity = new ZoneEntity
-                {
-                    ObjectId = objectId,
-                    Kind = ZoneEntityKind.Npc,
-                    NpcId = 0,
-                    Name = door.Name,
-                    NpcType = "Door",
-                    X = x,
-                    Y = y,
-                    Z = z,
-                    Level = 1,
-                    Attackable = true,
-                    MaxHp = door.Hp * ratio,
-                    CurHp = door.Hp * ratio,
-                    PDef = door.PDef,
-                    MDef = door.MDef,
-                    SiegeNpc = new SiegeNpcInfo
+                BuildDoorPawn(objectId, door.Name, x, y, z, door.Hp * ratio, door.PDef, door.MDef,
+                    attackable: true, new SiegeNpcInfo
                     {
                         Role = SiegeNpcRole.Door,
                         CastleId = data.Id,
                         DoorId = door.Id,
                         Wall = door.Wall,
                         BaseHp = door.Hp
-                    }
-                };
-                _byId.Add(objectId, entity);
-                _aoi.Enter(objectId, x, y);
+                    });
                 _liveDoors[door.Id] = objectId;
             }
         }
@@ -102,21 +84,8 @@ public sealed partial class ZoneWorld
             if (!ZoneMapFilter.Contains(bounds, x, y))
                 continue;
             int objectId = AllocateQuestNpcObjectId();
-            var entity = new ZoneEntity
-            {
-                ObjectId = objectId,
-                Kind = ZoneEntityKind.Npc,
-                NpcId = 0,
-                Name = geo.Name,
-                NpcType = "Door",
-                X = x,
-                Y = y,
-                Z = z,
-                Level = 1,
-                Attackable = false,
-                MaxHp = 1,
-                CurHp = 1,
-                SiegeNpc = new SiegeNpcInfo
+            BuildDoorPawn(objectId, geo.Name, x, y, z, hp: 1, pDef: 0, mDef: 0,
+                attackable: false, new SiegeNpcInfo
                 {
                     Role = SiegeNpcRole.Door,
                     CastleId = 0,
@@ -124,10 +93,7 @@ public sealed partial class ZoneWorld
                     DoorId = geo.Id,
                     Wall = geo.Wall,
                     BaseHp = 1
-                }
-            };
-            _byId.Add(objectId, entity);
-            _aoi.Enter(objectId, x, y);
+                });
             _liveDoors[geo.Id] = objectId;
         }
     }
@@ -168,23 +134,8 @@ public sealed partial class ZoneWorld
             if (!ZoneMapFilter.Contains(bounds, x, y))
                 continue;
             int objectId = AllocateQuestNpcObjectId();
-            var entity = new ZoneEntity
-            {
-                ObjectId = objectId,
-                Kind = ZoneEntityKind.Npc,
-                NpcId = 0,
-                Name = geo.Name,
-                NpcType = "Door",
-                X = x,
-                Y = y,
-                Z = z,
-                Level = 1,
-                Attackable = true,
-                MaxHp = DefaultAgitDoorHp,
-                CurHp = DefaultAgitDoorHp,
-                PDef = 644,
-                MDef = 518,
-                SiegeNpc = new SiegeNpcInfo
+            BuildDoorPawn(objectId, geo.Name, x, y, z, DefaultAgitDoorHp, pDef: 644, mDef: 518,
+                attackable: true, new SiegeNpcInfo
                 {
                     Role = SiegeNpcRole.Door,
                     CastleId = 0,
@@ -192,10 +143,7 @@ public sealed partial class ZoneWorld
                     DoorId = geo.Id,
                     Wall = geo.Wall,
                     BaseHp = DefaultAgitDoorHp
-                }
-            };
-            _byId.Add(objectId, entity);
-            _aoi.Enter(objectId, x, y);
+                });
             _liveDoors[geo.Id] = objectId;
         }
     }

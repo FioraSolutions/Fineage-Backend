@@ -11,6 +11,9 @@ public sealed partial class ZoneWorld
     readonly Lazy<BoatCatalog> _boatCatalog = new(BoatCatalog.LoadDefault);
     readonly Dictionary<int, BoatRuntime> _boatRuntime = [];
 
+    /// <summary>Mobius <c>BoatManager.getNewBoat</c> sets <c>baseHpMax</c> to 50 000 for every boat.</summary>
+    const int BoatHp = 50_000;
+
     internal BoatCatalog BoatCatalog => _boatCatalog.Value;
 
     void BootstrapBoats()
@@ -22,29 +25,21 @@ public sealed partial class ZoneWorld
             if (_boatRuntime.ContainsKey(def.Id))
                 continue;
             int objectId = AllocateQuestNpcObjectId();
-            var entity = new ZoneEntity
-            {
-                ObjectId = objectId,
-                Kind = ZoneEntityKind.Npc,
-                NpcId = def.BoatNpcId,
-                Name = $"boat_{def.Id}",
-                NpcType = "Boat",
-                Attackable = false,
-                X = def.SpawnX,
-                Y = def.SpawnY,
-                Z = def.SpawnZ,
-                Heading = def.SpawnHeading,
-                MaxHp = 50_000,
-                CurHp = 50_000,
-                RunSpeed = 800,
-                WalkSpeed = 400,
-                Running = true,
-                IsBoat = true,
-                BoatDefinitionId = def.Id,
-                HomeSet = false
-            };
-            _byId.Add(objectId, entity);
-            _aoi.Enter(objectId, entity.X, entity.Y);
+            // Mobius BoatManager.getNewBoat: a boat is not from data/npcs.json either — it is a synthesized
+            // CreatureTemplate. Those are its numbers verbatim (baseHpMax 50 000, pDef/mDef 100, acc/eva/crit 38,
+            // pAtk 0, mp 0, 3e-3 regen); run/walk speeds stay Fineage's vehicle movement speeds. Vehicle does not opt
+            // out of lethalability, so Creature's default `true` is what the row carries here (no template row).
+            var pawn = new SpawnNpcDefinition(objectId, def.BoatNpcId, $"boat_{def.Id}", def.SpawnX, def.SpawnY,
+                def.SpawnZ, def.SpawnHeading, Attackable: false, MaxHp: BoatHp, RunSpeed: 800f, WalkSpeed: 400f,
+                RespawnDelaySeconds: 0, RespawnRandomSeconds: 0, Title: "", NpcType: "Boat",
+                PAtk: 0, PDef: 100, AttackSpeed: 0, Accuracy: 38, Evasion: 38, Critical: 38,
+                MAtk: 0, MDef: 100, HpRegen: 0.003, MpRegen: 0.003, MaxMp: 0, Lethalable: true);
+            var entity = BuildNpcPawn(pawn);
+            entity.Running = true;
+            entity.IsBoat = true;
+            entity.BoatDefinitionId = def.Id;
+            entity.HomeSet = false;
+            RegisterNpcPawn(entity);
             _boatRuntime[def.Id] = new BoatRuntime
             {
                 ObjectId = objectId,

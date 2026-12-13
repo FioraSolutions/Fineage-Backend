@@ -48,12 +48,12 @@ public sealed class ZoneBlowSkillTests
     public void Lethal_full_half_and_magic_level_gate()
     {
         // roll = Next(1e6)/1e4: 30000 → 3.0 % < full 4 → full strike
-        Assert.Equal(ZoneCombat.LethalOutcome.Full, ZoneCombat.RollLethal(new Seq(30000), 4, 1, 40, 40, 1000));
+        Assert.Equal(ZoneCombat.LethalOutcome.Full, ZoneCombat.RollLethal(new Seq(30000), 4, 1, 40, 40, 1000, lethalable: true));
         // 45000 → 4.5 % < 4 + 1 → half strike
-        Assert.Equal(ZoneCombat.LethalOutcome.Half, ZoneCombat.RollLethal(new Seq(45000), 4, 1, 40, 40, 1000));
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(60000), 4, 1, 40, 40, 1000));
+        Assert.Equal(ZoneCombat.LethalOutcome.Half, ZoneCombat.RollLethal(new Seq(45000), 4, 1, 40, 40, 1000, lethalable: true));
+        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(60000), 4, 1, 40, 40, 1000, lethalable: true));
         // magicLvl 40 < target 47 − 6 → no lethal
-        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 47, 1000));
+        Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 47, 1000, lethalable: true));
         Assert.Equal(ZoneCombat.LethalOutcome.None, ZoneCombat.RollLethal(new Seq(0), 4, 1, 40, 40, 1000, lethalable: false));
         // The roll never returns an HP amount: the victim-kind write is ApplyLethalOutcome's only job.
     }

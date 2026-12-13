@@ -116,7 +116,7 @@ public static partial class ZoneCombat
     /// </para>
     /// </summary>
     public static LethalOutcome RollLethal(Random rnd, int fullLethal, int halfLethal,
-        int magicLevel, int targetLevel, int hpAfterDamage, bool lethalable = true, double chanceMultiplier = 1d)
+        int magicLevel, int targetLevel, int hpAfterDamage, bool lethalable, double chanceMultiplier = 1d)
     {
         if ((fullLethal <= 0 && halfLethal <= 0) || !lethalable || hpAfterDamage <= 1 || magicLevel < targetLevel - 6)
             return LethalOutcome.None;

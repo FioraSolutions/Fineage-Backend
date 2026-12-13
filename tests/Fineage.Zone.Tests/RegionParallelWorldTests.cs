@@ -441,7 +441,8 @@ public sealed class RegionParallelWorldTests
                     new SpawnNpcDefinition(FirstMobId + i, 98100 + i, "Gremlin", NetTestKit.ElfX - 1500 + i * 280,
                         NetTestKit.ElfY + (i % 3) * 420, NetTestKit.ElfZ, 0, true, 300, 1f, 1f, 60, 0, "", "Monster",
                         Level: 1 + i % 5, HpRegen: 2.5 + i, MpRegen: 1.2, MaxMp: 100, AttackRange: 40, AttackSpeed: 253,
-                        Aggressive: i % 4 == 1, AggroRange: i % 4 == 1 ? 350 : 0, ClanHelpRange: 0, Clans: []))
+                        Aggressive: i % 4 == 1, AggroRange: i % 4 == 1 ? 350 : 0, ClanHelpRange: 0, Clans: [],
+                        Lethalable: true))
                     .ToList())
         });
 
