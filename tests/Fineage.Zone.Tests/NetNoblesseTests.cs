@@ -117,52 +117,59 @@ public sealed class NetNoblesseTests
     }
 
     [Fact]
-    public async Task RequestNobless_at_village_master_after_Q247_gate_pays_and_grants()
+    public async Task Unshown_RequestNobless_at_village_master_is_dropped_even_after_Q247_gate()
     {
         var bench = Bench();
-        const int certificationSp = 93836;
-        const int certificationAdena = certificationSp * 10;
         var p = await bench.EnterAsync(classId: 2, level: 76,
-            items: [new StoredItem(CaradinesLetter3, 1, -1), new StoredItem(ShopTrade.AdenaItemId, certificationAdena, -1)]);
+            items: [new StoredItem(CaradinesLetter3, 1, -1), new StoredItem(ShopTrade.AdenaItemId, 938360, -1)]);
         var master = bench.World.SpawnFolkForTests(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
         var caradine = bench.World.SpawnFolkForTests(Caradine, p.Player.X + 20, p.Player.Y, p.Player.Z);
 
         await AddPaladinAsync(p, master);
         p.Player.Level = 75;
-        p.Player.Sp = certificationSp + 1;
+        p.Player.Sp = 93837;
         Assert.Null(await p.QuestEvent(caradine.ObjectId, 247, "31740-03"));
         p.Player.Quests.Find(247)!.Set("cond", NoblesseGrant.GateReadyCond.ToString());
 
         int spBefore = p.Player.Sp;
-        int adenaBefore = p.Inventory.CountOf(ShopTrade.AdenaItemId);
+        // Villagemaster pages never show a RequestNobless link (no such link in Mobius CT0 datapack):
+        // the Fineage village-master bypass is unreachable after #1271 validation — dropped, not dispatched.
         Assert.Null(await p.Talk(master.ObjectId));
-        await ClickAsync(p, master, "RequestNobless");
+        Assert.Equal(NpcHtmlProtocol.HtmlAction, await p.BypassAsync(0, $"npc_{master.ObjectId}_RequestNobless"));
+        Assert.False(p.Player.Noble);
+        Assert.Equal(spBefore, p.Player.Sp);
+
+        // The noblesse effect itself is still verified through the direct quest entry — Mobius Q247
+        // Lady of the Lake (31745-05 gives setNoble + tiara + exp/sp), no bypass involved.
+        var lady = bench.World.SpawnFolkForTests(LadyOfTheLake, p.Player.X + 20, p.Player.Y, p.Player.Z);
+        int adenaBefore = p.Inventory.CountOf(ShopTrade.AdenaItemId);
+        Assert.Null(await p.QuestEvent(lady.ObjectId, 247, "31745-05"));
 
         Assert.True(p.Player.Noble);
         Assert.Equal(1, p.Inventory.CountOf(NoblesseTiara));
         Assert.Equal(QuestPhase.Completed, p.Player.Quests.Find(247)!.Phase);
-        Assert.Equal(spBefore - certificationSp, p.Player.Sp);
-        Assert.Equal(adenaBefore - certificationAdena, p.Inventory.CountOf(ShopTrade.AdenaItemId));
 
         var bag = LedgerAccount.Inventory(p.Player.ObjectId);
         var questsAcct = LedgerAccount.Of(SystemAccount.Quests);
         var tx = bench.Ledger.Entries.Select(e => e.Transaction)
             .Last(t => t.Kind == LedgerTxKind.QuestReward && t.Reference == NoblesseGrant.GateQuestId);
         Assert.Equal(p.Player.ObjectId, tx.CausedBy);
-        Assert.Contains(tx.Postings, post => post.Account == bag && post.ItemId == ShopTrade.AdenaItemId && post.Amount == -certificationAdena);
-        Assert.Contains(tx.Postings, post => post.Account == questsAcct && post.ItemId == ShopTrade.AdenaItemId && post.Amount == certificationAdena);
+        Assert.DoesNotContain(tx.Postings, post => post.Account == bag && post.ItemId == ShopTrade.AdenaItemId && post.Amount < 0);
+        Assert.Equal(adenaBefore, p.Inventory.CountOf(ShopTrade.AdenaItemId));
         Assert.Contains(tx.Postings, post => post.Account == bag && post.ItemId == NoblesseTiara && post.Amount == 1);
+        Assert.True(p.Player.Sp >= spBefore); // Q247 31745-05 pays exp/sp instead of charging certification
     }
 
     [Fact]
-    public async Task RequestNobless_refuses_before_Q247_gate()
+    public async Task Unshown_RequestNobless_before_Q247_gate_is_dropped()
     {
         var bench = Bench();
         var p = await bench.EnterAsync(classId: 2, level: 76);
         var master = bench.World.SpawnFolkForTests(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Assert.Null(await p.Talk(master.ObjectId));
-        Assert.Equal(NoblesseProtocol.Gate, await p.BypassAsync(0, $"npc_{master.ObjectId}_RequestNobless"));
-        Assert.Contains("gate quest", LastHtml(bench), StringComparison.OrdinalIgnoreCase);
+        // No villagemaster page shows RequestNobless (absent from Mobius CT0 datapack): dropped by
+        // validateHtmlAction (#1271) before any handler runs — not the old gate refusal.
+        Assert.Equal(NpcHtmlProtocol.HtmlAction, await p.BypassAsync(0, $"npc_{master.ObjectId}_RequestNobless"));
         Assert.False(p.Player.Noble);
     }
 
