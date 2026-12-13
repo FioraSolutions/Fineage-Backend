@@ -106,4 +106,48 @@ public sealed class AugmentationTests
         Assert.Contains("123", gearEx.Message);
         Assert.Contains("data/augmentation/options.json", gearEx.Message);
     }
+
+    /// <summary>
+    /// #1265: the gear-skill fold is the third fold over the same options and must share the one
+    /// fail-loud resolution rule. An equipped skill augmentation with an unloaded catalog is missing
+    /// data, not an empty skill set.
+    /// </summary>
+    [Fact]
+    public void CollectGearSkills_throws_when_catalog_unloaded_but_piece_is_augmented()
+    {
+        var game = GameData.LoadDefault();
+        var inv = new PlayerInventory(game.Items, new ItemObjectIdAllocator(100));
+        var ring = inv.Add(123, 1);
+        inv.SetAugmentation(ring, 14561, 0);
+        inv.Equip(ring);
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => AugmentationStatMods.CollectGearSkills(inv, AugmentationCatalog.Empty, new Dictionary<int, int>()));
+        Assert.Contains("14561", ex.Message);
+        Assert.Contains("123", ex.Message);
+        Assert.Contains("data/augmentation/options.json", ex.Message);
+    }
+
+    /// <summary>
+    /// #1265: an unknown option id on an equipped piece must fail loud in the gear-skill fold too —
+    /// same <c>ResolveOption</c>, same message, no silent skip.
+    /// </summary>
+    [Fact]
+    public void CollectGearSkills_throws_on_unknown_option_id()
+    {
+        var game = GameData.LoadDefault();
+        var inv = new PlayerInventory(game.Items, new ItemObjectIdAllocator(100));
+        var ring = inv.Add(123, 1);
+        inv.SetAugmentation(ring, 999_999, 0);
+        inv.Equip(ring);
+
+        var catalog = AugmentationCatalog.LoadDefault();
+        Assert.True(catalog.IsLoaded, "augmentation catalog must load for this test");
+
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => AugmentationStatMods.CollectGearSkills(inv, catalog, new Dictionary<int, int>()));
+        Assert.Contains("999999", ex.Message);
+        Assert.Contains("123", ex.Message);
+        Assert.Contains("data/augmentation/options.json", ex.Message);
+    }
 }
