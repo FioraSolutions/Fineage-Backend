@@ -830,7 +830,7 @@ public sealed partial class ZoneWorld
         ObserveLedger(move, bag);
         PostOffGround(move, ground);
         move.Post(bag, def.Id, count, PiecesOf(AddGroundStack(pet.Inventory, ground)));
-        RemoveGroundItem(ground);
+        PickUpGroundItem(s, ground);
         move.Commit(LedgerHoldingsOf);
         if (def.Id == WarehouseRules.AdenaItemId)
             SelfLine(session, SysMsgPetPickedUpAdena, $"Your pet picked up {count} adena.", count.ToString());

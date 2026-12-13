@@ -269,7 +269,7 @@ Retail opcode ids below are Mobius `ClientPackets` / `ExClientPackets` / `Server
 | 0x07 | REVIVE | Revive | yes | yes | Revive |  |
 | 0x0b | SPAWN_ITEM | SpawnItem | yes | yes | DropItem |  |
 | 0x0c | DROP_ITEM | DropItem | yes | yes | DropItem |  |
-| 0x0d | GET_ITEM | GetItem | yes | yes | InventoryUpdate | pickup deletes the ground item and updates inventory |
+| 0x0d | GET_ITEM | GetItem | yes | yes | GetItem, InventoryUpdate |  |
 | 0x0e | STATUS_UPDATE | StatusUpdate | yes | yes | StatusUpdate |  |
 | 0x0f | NPC_HTML_MESSAGE | NpcHtmlMessage | yes | yes | NpcHtml |  |
 | 0x10 | SELL_LIST | SellList | yes | yes | SellList |  |

@@ -207,10 +207,11 @@ public sealed partial class ZoneWorld
         }
 
         player.Level = progress.Level;
-        player.MaxHp = template.ModifiedHp(progress.Level);
-        player.MaxMp = template.ModifiedMp(progress.Level);
+        // Shared maxima path, then Mobius level-gain refill (addLevel refills HP/MP/CP).
+        RefreshPlayerMaxima(player, fanout: false);
         player.CurHp = player.MaxHp;
         player.CurMp = player.MaxMp;
+        player.CurCp = player.MaxCp;
         return true;
     }
 

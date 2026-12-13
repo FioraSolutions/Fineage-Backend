@@ -164,6 +164,7 @@ public sealed partial class ZoneWorld
         }
         if (!any || player.Session is not { } session)
             return true;
+        RefreshPlayerMaxima(player, fanout: true);
         SelfUserInfo(player);
         SaveInventory(session, bag);
         return true;

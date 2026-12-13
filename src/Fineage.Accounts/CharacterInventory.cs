@@ -68,6 +68,8 @@ public static class CharacterInventory
                 ItemInstance instance = row.ObjectId > 0
                     ? inventory.AddRestored(row.ObjectId, row.ItemId, row.Count, row.EnchantLevel, row.CustomType1, row.CustomType2, row.Option1, row.Option2)
                     : inventory.Add(row.ItemId, row.Count, row.EnchantLevel);
+                if (row.ObjectId <= 0 && (row.Option1 != 0 || row.Option2 != 0))
+                    inventory.SetAugmentation(instance, row.Option1, row.Option2);
                 if (row.EquippedSlot >= 0 && instance.Template.Equippable)
                     inventory.Equip(instance);
             }

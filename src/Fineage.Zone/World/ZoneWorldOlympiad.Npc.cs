@@ -316,6 +316,7 @@ public sealed partial class ZoneWorld
         }
         SaveInventory(session, inventory);
         RefreshGearSkills(player);
+        RefreshPlayerMaxima(player, fanout: true);
         SelfUserInfo(player);
     }
 }
