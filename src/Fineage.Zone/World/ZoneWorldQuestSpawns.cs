@@ -199,7 +199,10 @@ public sealed partial class ZoneWorld
     {
         if (NetBridge == null)
             return;
-        int hitTime = 6000;
+        // Not a skill cast: Mobius AbstractSagaQuest.cast() (java:1055-1056) sends MagicSkillUse(creature, target, skillId, level, 6000, 1)
+        // with literal hitTime 6000 and reuseDelay 1. That packet has one time field (hitTime), so castTime == hitTime == 6000 and cool is 0
+        // (4339 has no hitTime/coolTime in 04300-04399.xml:565 and is not a skills.json skill). No template read exists in Mobius either.
+        const int hitTime = 6000;
         void Cast(int casterId, int targetId)
         {
             var watchers = NetWatchersOf(player);
@@ -212,7 +215,7 @@ public sealed partial class ZoneWorld
                 SkillId = skillId,
                 SkillLevel = level,
                 HitTimeMs = hitTime,
-                CastTimeMs = hitTime,
+                CastTimeMs = hitTime, // == hitTime + cool 0, see above
                 ReuseDelayMs = 1
             });
         }

@@ -2,6 +2,7 @@ using System.Text.Json;
 using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Npcs;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -120,7 +121,7 @@ public sealed class SkillCombatParityTests
     /// sync_skill_defs_from_mobius.py --cast-times --check against the pinned datapack).
     /// </summary>
     [Fact]
-    public void Every_catalog_skill_takes_hit_and_cool_of_every_rank_from_skills_json_only()
+    public void Combat_and_npc_support_skills_have_a_skills_json_template_answering_hit_and_cool_for_every_rank_and_no_other_catalog_stores_them()
     {
         var defs = SkillCatalog.Load(TeleportCatalog.FindFile(SkillCatalog.FileName) ?? throw new InvalidOperationException("skills.json"));
         var missing = new List<string>();
@@ -144,6 +145,24 @@ public sealed class SkillCombatParityTests
             {
                 Assert.True(def.HitTimeMsAt(level) >= 0);
                 Assert.True(def.CoolTimeMsAt(level) >= 0);
+            }
+        }
+        foreach (var (npcId, row) in NpcAiSupportCatalog.LoadDefault().ById)
+        {
+            foreach (var list in new[] { row.Heal, row.Buff, row.Debuff, row.Immobilize, row.Silence, row.Suicide })
+            {
+                foreach (var skill in list ?? Array.Empty<NpcAiSupportSkill>())
+                {
+                    var def = defs.Find(skill.SkillId);
+                    if (def == null)
+                    {
+                        missing.Add(skill.SkillId + " (npc-ai-support.json, npc " + npcId + ")");
+                        continue;
+                    }
+                    Assert.True(def.HitTimeMsAt(skill.Level) >= 0);
+                    Assert.True(def.CoolTimeMsAt(skill.Level) >= 0);
+                    ranks++;
+                }
             }
         }
         Assert.True(missing.Count == 0, "combat skills without a skills.json template: " + string.Join(", ", missing.Take(20)));
