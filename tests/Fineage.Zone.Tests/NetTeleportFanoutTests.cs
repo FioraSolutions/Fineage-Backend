@@ -8,6 +8,7 @@ using Fineage.Zone.Net;
 using Fineage.Zone.Spawns;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
+using Fineage.Zone.NpcHtml;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -59,7 +60,10 @@ public sealed class NetTeleportFanoutTests
         world.NetBridge = bridge;
 
         int marker = session.ObjectId;
-        Assert.Null(await world.TryBypassAsync(session, GateObjectId, "teleport NORMAL 0", CancellationToken.None));
+        // The gatekeeper's first page links Chat 1, whose list page carries the teleport link (#1271).
+        Assert.Null(await world.TryNpcTalkAsync(session, GateObjectId, CancellationToken.None));
+        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_Chat 1", CancellationToken.None));
+        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_teleport NORMAL 0", CancellationToken.None));
 
         var frames = rec.Of(nameof(IWorldEventPublisher.FanoutTeleportToLocation));
         var only = Assert.Single(frames);
@@ -79,7 +83,9 @@ public sealed class NetTeleportFanoutTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         world.NetBridge = bridge;
 
-        Assert.Null(await world.TryBypassAsync(session, GateObjectId, "teleport NORMAL 0", CancellationToken.None));
+        Assert.Null(await world.TryNpcTalkAsync(session, GateObjectId, CancellationToken.None));
+        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_Chat 1", CancellationToken.None));
+        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_teleport NORMAL 0", CancellationToken.None));
 
         var frames = rec.Of(nameof(IWorldEventPublisher.FanoutKnownlistDiff));
         var diff = Assert.Single(frames);
@@ -112,7 +118,8 @@ public sealed class NetTeleportFanoutTests
             accounts: store,
             teleports: FreeTeleports(destinationX),
             teleportOffset: 0,
-            ledgerJournal: new MemoryLedgerJournal());
+            ledgerJournal: new MemoryLedgerJournal(),
+            html: NpcHtmlCatalog.LoadDefault());
 
         var session = new ZoneSession();
         session.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);

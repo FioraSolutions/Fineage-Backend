@@ -22,12 +22,7 @@ public sealed partial class ZoneWorld
             html = string.Format(ItemHandlerProtocol.BookMissingHtml, itemId);
         }
 
-        NetBridge?.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
-        {
-            NpcObjectId = 0,
-            ItemId = itemId,
-            Html = html
-        });
+        FanoutNetHtml(session, 0, 0, html, itemId);
     }
 
     /// <summary>Mobius <c>Maps.useItem</c>.</summary>

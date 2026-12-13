@@ -77,7 +77,7 @@ public sealed class NpcHtmlTests
 
         var catalog = SampleCatalog();
         Assert.Contains("%objectId%", NpcHtmlPaths.Read(catalog, "Merchant", 30001, 0), StringComparison.Ordinal);
-        Assert.Equal("<html><body>page-one</body></html>", NpcHtmlPaths.Read(catalog, "Merchant", 30001, 1));
+        Assert.Contains("page-one", NpcHtmlPaths.Read(catalog, "Merchant", 30001, 1), StringComparison.Ordinal);
         Assert.Equal(NpcHtmlText.NothingToSay, NpcHtmlPaths.Read(catalog, "Guard", 30040, 0));
         Assert.Equal(0, NpcHtmlPaths.ChatPage("Chat"));
         Assert.Equal(0, NpcHtmlPaths.ChatPage("Chat 0"));
@@ -201,30 +201,44 @@ public sealed class NpcHtmlTests
         Assert.Contains("Talker", page.Html, StringComparison.Ordinal);
         Assert.DoesNotContain("%objectId%", page.Html, StringComparison.Ordinal);
 
-        Assert.Null(await actor.BypassAsync(MerchantObjectId, "Buy 1"));
-        Assert.Contains("I have no such list.", LastHtml(bench), StringComparison.Ordinal);
-
-        // Anonymous bypass (no target NPC) still resolves the id out of the Mobius prefix.
+        // Anonymous bypass (no target NPC) still resolves the id out of the Mobius prefix. Clicked
+        // while the merchant page is shown (after Buy the shop page replaced it, and its links are gone).
         Assert.Null(await actor.BypassAsync(0, $"bypass -h npc_{MerchantObjectId}_goto 15"));
         var gateNotice = Assert.IsType<SystemMessageMsg>(Bench(bench, FanoutSystemMessage).Last()[1]);
         Assert.Equal(NpcServiceProtocol.UnknownTeleport, gateNotice.Id);
         Assert.Contains("not available", LastHtml(bench), StringComparison.Ordinal);
 
+        // The goto notice replaced the merchant page; show it again before clicking Buy.
+        Assert.Null(await actor.Talk(MerchantObjectId));
+
+        Assert.Null(await actor.BypassAsync(MerchantObjectId, "Buy 1"));
+        Assert.Contains("I have no such list.", LastHtml(bench), StringComparison.Ordinal);
+
+        // Buy's page carries no links back to the merchant page: re-talk to show the merchant page again.
+        Assert.Null(await actor.Talk(MerchantObjectId));
+
         Assert.Null(await actor.BypassAsync(MerchantObjectId, "DepositP"));
         Assert.Contains("warehouse keeper", LastHtml(bench), StringComparison.OrdinalIgnoreCase);
+
+        // The warehouse page replaced the merchant page; show it again before the next click.
+        Assert.Null(await actor.Talk(MerchantObjectId));
 
         Assert.Null(await actor.BypassAsync(MerchantObjectId, "SupportMagic"));
         var buffNotice = Assert.IsType<SystemMessageMsg>(Bench(bench, FanoutSystemMessage).Last()[1]);
         Assert.Equal(NpcServiceProtocol.BuffLevelLow, buffNotice.Id);
         Assert.Contains("low level", LastHtml(bench), StringComparison.OrdinalIgnoreCase);
 
+        Assert.Null(await actor.Talk(MerchantObjectId));
+
         Assert.Null(await actor.BypassAsync(MerchantObjectId, "Chat 1"));
         Assert.Contains("page-one", LastHtml(bench), StringComparison.Ordinal);
 
+        // Page one (merchant/30001-1.htm) carries the craft link too; click it from there.
         Assert.Null(await actor.BypassAsync(MerchantObjectId, "Link common/crafting_01.htm"));
         Assert.Contains("craft Lector", LastHtml(bench), StringComparison.Ordinal);
 
-        // A relative link may not escape the html folder.
+        // A relative link may not escape the html folder. The craft page carries the escape link;
+        // the bad_request leaves that page shown, so Quest below is clicked from it as well.
         Assert.Equal("bad_request", await actor.BypassAsync(MerchantObjectId, "Link ../secret.htm"));
 
         Assert.Null(await actor.BypassAsync(MerchantObjectId, "Quest"));
@@ -238,6 +252,7 @@ public sealed class NpcHtmlTests
     {
         var bench = Open();
         BenchPlayer actor = await bench.EnterAsync("talker", "Talker");
+        Assert.Null(await actor.Talk(MerchantObjectId));
 
         Assert.Null(await actor.BypassAsync(MerchantObjectId, "TerritoryStatus"));
         // The merchant stands in tax zone oren_2119_001 (domain 4). TerritoryStatus names that castle.
@@ -261,7 +276,9 @@ public sealed class NpcHtmlTests
         int reach = ZoneCombat.Reach(ZoneCombat.InteractOffset, ZoneCombat.PlayerCollisionRadius, ZoneCombat.DefaultNpcCollision);
         Assert.True(ZoneCombat.Within(npcX, npcY, Spawns.HumanStartX, Spawns.HumanStartY, reach + 1),
             $"the approach must stop at the interaction reach ({reach}), not at the talk gate");
-        Assert.Equal("range", await actor.BypassAsync(MerchantObjectId, "Buy 1"));
+        // No page was ever shown (out of talk range), so the link never validates — Mobius drops it
+        // before the range check, exactly as RequestBypassToServer does (validation first, then range).
+        Assert.Equal(NpcHtmlProtocol.HtmlAction, await actor.BypassAsync(MerchantObjectId, "Buy 1"));
         Assert.Empty(Bench(bench, FanoutHtml));
     }
 
@@ -330,7 +347,14 @@ public sealed class NpcHtmlTests
         Assert.Null(await actor.Talk(MerchantObjectId));
         Assert.Equal(MerchantObjectId, actor.Player.Intent.PendingTalkNpcId);
 
-        // The link is gated by the flat circle, so the same position opens the page the click asked for.
+        // Show the page first by talking from inside the sphere (step under the merchant), then the
+        // pawn drops 200 below: the flat-circle range check still passes for the shown link while
+        // the 3D talk sphere would refuse.
+        actor.MoveTo(Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ + 200);
+        Assert.Null(await actor.Talk(MerchantObjectId));
+        actor.MoveTo(Spawns.HumanStartX + 240, Spawns.HumanStartY, Spawns.HumanStartZ);
+        Assert.False(NpcHtmlProtocol.InRange(actor.Player.X, actor.Player.Y, actor.Player.Z, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ + 200));
+
         Assert.Null(await actor.BypassAsync(MerchantObjectId, "Buy 1"));
         Assert.NotEmpty(Bench(bench, FanoutHtml));
     }
@@ -405,9 +429,9 @@ public sealed class NpcHtmlTests
 
     static NpcHtmlCatalog SampleCatalog() => NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
     {
-        ["merchant/30001.htm"] = "<html><body>%npcname% %playername% %objectId% %npcId%</body></html>",
-        ["merchant/30001-1.htm"] = "<html><body>page-one</body></html>",
-        ["common/crafting_01.htm"] = "<html><body>craft %npcname%</body></html>"
+        ["merchant/30001.htm"] = "<html><body>%npcname% %playername% %objectId% %npcId% <a action=\"bypass -h Buy 1\">buy</a> <a action=\"bypass -h Chat 1\">next</a> <a action=\"bypass -h DepositP\">deposit</a> <a action=\"bypass -h SupportMagic\">buff</a> <a action=\"bypass -h Link common/crafting_01.htm\">craft</a> <a action=\"bypass -h Link ../secret.htm\">escape</a> <a action=\"bypass -h Quest\">quest</a> <a action=\"bypass -h TerritoryStatus\">territory</a> <a action=\"bypass -h npc_%objectId%_goto 15\">goto</a></body></html>",
+        ["merchant/30001-1.htm"] = "<html><body>page-one <a action=\"bypass -h Buy 1\">buy</a> <a action=\"bypass -h Chat 1\">next</a> <a action=\"bypass -h DepositP\">deposit</a> <a action=\"bypass -h SupportMagic\">buff</a> <a action=\"bypass -h Link common/crafting_01.htm\">craft</a> <a action=\"bypass -h Quest\">quest</a></body></html>",
+        ["common/crafting_01.htm"] = "<html><body>craft %npcname% <a action=\"bypass -h Buy 1\">buy</a> <a action=\"bypass -h Chat 1\">next</a> <a action=\"bypass -h DepositP\">deposit</a> <a action=\"bypass -h SupportMagic\">buff</a> <a action=\"bypass -h Link ../secret.htm\">escape</a> <a action=\"bypass -h Quest\">quest</a></body></html>"
     });
 
     static SpawnCatalog MerchantAt(int x, int y, int z)

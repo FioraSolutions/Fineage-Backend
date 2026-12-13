@@ -33,8 +33,9 @@ public sealed class NetShopTests
         var clock = new MutableClock();
         WorldBench bench = Flat(clock, Kit((Adena, 1000), (Sword, 1)));
         BenchPlayer buyer = await bench.EnterAsync("buyer", "Buyer");
+        await ShowMerchantAsync(buyer);
 
-        await buyer.BypassAsync(MerchantObjectId, "Buy 1");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         var list = LastBuyList(bench.Rec);
         Assert.Equal(1, list.ListId);
         Assert.Equal(40, list.Items.Single(item => item.ItemId == Potion).Price);
@@ -54,7 +55,7 @@ public sealed class NetShopTests
         Assert.Equal(ShopProtocol.NotEnoughAdena, LastSystemMessage(bench.Rec).Id);
         Assert.Equal(920, LastBalance(bench.Rec).Adena);
 
-        await buyer.BypassAsync(MerchantObjectId, "Sell");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Sell");
         var sell = LastSellList(bench.Rec);
         var sword = Assert.Single(sell.Items, item => item.ItemId == Sword);
         Assert.Equal(500, sword.Price);
@@ -66,7 +67,7 @@ public sealed class NetShopTests
         Assert.Equal(ShopProtocol.TransactionComplete, LastSystemMessage(bench.Rec).Id);
         Assert.Equal(1420, LastBalance(bench.Rec).Adena);
 
-        await buyer.BypassAsync(MerchantObjectId, "Multisell 2");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Multisell 2");
         var multi = LastMultiSell(bench.Rec);
         Assert.False(multi.InventoryOnly);
         // The client echoes the entry id the list handed it, not the definition's ordinal.
@@ -89,8 +90,9 @@ public sealed class NetShopTests
         var clock = new MutableClock();
         WorldBench bench = Limited(clock);
         BenchPlayer actor = await bench.EnterAsync("limits", "Limits", Bag((Adena, 1000)));
+        await ShowMerchantAsync(actor);
 
-        await actor.BypassAsync(MerchantObjectId, "Buy 7");
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 7");
         var list = LastBuyList(bench.Rec);
         Assert.Equal(1, list.Items.Single(item => item.ItemId == Stone).Count);
         Assert.Equal(1000, LastBalance(bench.Rec).Adena);
@@ -112,7 +114,7 @@ public sealed class NetShopTests
         Assert.Equal(950, LastBalance(bench.Rec).Adena);
 
         clock.Now = clock.Now.AddMinutes(2);
-        await actor.BypassAsync(MerchantObjectId, "Buy 7");
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 7");
         Assert.Equal(1, LastBuyList(bench.Rec).Items.Single(item => item.ItemId == Stone).Count);
     }
 
@@ -122,11 +124,12 @@ public sealed class NetShopTests
         var clock = new MutableClock();
         WorldBench bench = Flat(clock, Kit((Adena, 1000)), mapId: "giran", x: GiranTownX, y: GiranTownY, z: GiranTownZ);
         BenchPlayer actor = await bench.EnterAsync("taxed", "Taxed", x: GiranTownX, y: GiranTownY, z: GiranTownZ);
+        await ShowMerchantAsync(actor);
 
         var castle = bench.World.FindCastle(3);
         Assert.NotNull(castle);
 
-        await actor.BypassAsync(MerchantObjectId, "Buy 1");
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         var untaxedOwner = LastBuyList(bench.Rec);
         Assert.Equal(10, untaxedOwner.BaseTaxPercent);
         Assert.Equal(0, untaxedOwner.CastleTaxPercent);
@@ -134,7 +137,7 @@ public sealed class NetShopTests
 
         castle!.OwnerClanId = 8;
         castle.TaxPercent = 10;
-        await actor.BypassAsync(MerchantObjectId, "Buy 1");
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         var taxed = LastBuyList(bench.Rec);
         Assert.Equal(10, taxed.CastleTaxPercent);
         Assert.Equal(48, taxed.Items.Single(item => item.ItemId == Potion).Price);
@@ -160,8 +163,9 @@ public sealed class NetShopTests
 
         WorldBench bench = Flat(new MutableClock(), Kit(rows.ToArray()));
         BenchPlayer actor = await bench.EnterAsync("full", "Full");
+        await ShowMerchantAsync(actor);
 
-        await actor.BypassAsync(MerchantObjectId, "Buy 1");
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Null(await actor.Buy(MerchantObjectId, 1, (Potion, 1)));
         Assert.Equal(ShopProtocol.InventoryFull, LastSystemMessage(bench.Rec).Id);
         Assert.Equal(1000, LastBalance(bench.Rec).Adena);
@@ -176,13 +180,15 @@ public sealed class NetShopTests
         // No bypass first: the world refuses the buy rather than guessing which list was meant.
         Assert.Equal("bad_request", await actor.Buy(MerchantObjectId, 1, (Potion, 1)));
 
-        await actor.BypassAsync(MerchantObjectId, "Buy 1");
+        await ShowMerchantAsync(actor);
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Equal("bad_request", await actor.Buy(MerchantObjectId, 2, (Potion, 1)));
 
         // Asking a missing NPC, and asking a shop from out of talk range, are both refusals.
         Assert.Equal(QuestProtocol.Npc, await actor.Buy(999_999, 1, (Potion, 1)));
         BenchPlayer far = await bench.EnterAsync("far", "Far", Bag((Adena, 1000)), x: 400_000, y: 400_000);
-        await far.BypassAsync(MerchantObjectId, "Buy 1");
+        Assert.NotNull(await far.Talk(MerchantObjectId)); // out of range: no page shown, no origin
+        await far.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Equal("range", await far.Buy(MerchantObjectId, 1, (Potion, 1)));
 
         // A dead player cannot shop.
@@ -195,11 +201,12 @@ public sealed class NetShopTests
     {
         WorldBench bench = Flat(new MutableClock(), Kit((Adena, 1000), (Sword, 1)));
         BenchPlayer actor = await bench.EnterAsync("seller", "Seller");
+        await ShowMerchantAsync(actor);
 
         int sword = actor.Slot(Sword);
         Assert.Equal("bad_request", await actor.Sell(MerchantObjectId, (sword, 1)));
 
-        await actor.BypassAsync(MerchantObjectId, "Sell");
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Sell");
         Assert.Null(await actor.Sell(MerchantObjectId, (sword, 1)));
         Assert.Contains(LastInventory(bench.Rec).Changes,
             row => row.ObjectId == sword && row.Change == InventoryChange.Remove);
@@ -217,16 +224,38 @@ public sealed class NetShopTests
     /// <summary>Giran Castle Town, inside the town zone whose tax castle is Giran (3).</summary>
     internal const int GiranTownX = 77170, GiranTownY = 147550, GiranTownZ = -3550;
 
+    /// <summary>The merchant page with the shop links a player clicks (datapack merchant/30001.htm family):
+    /// the buy/sell/multisell bypasses validate against it.</summary>
+    internal static Fineage.Zone.NpcHtml.NpcHtmlCatalog MerchantHtml() =>
+        Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        {
+            ["merchant/30001.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Buy 1\">Buy</a> <a action=\"bypass -h npc_%objectId%_Buy 7\">Buy7</a> <a action=\"bypass -h npc_%objectId%_Sell\">Sell</a> <a action=\"bypass -h npc_%objectId%_Multisell 2\">Trade</a> <a action=\"bypass -h npc_%objectId%_Wear 1\">Wear</a></body></html>",
+        });
+
+    /// <summary>
+    /// Shows the merchant page, exactly as a player's talk does, so the shop bypasses that follow
+    /// validate with the merchant as origin (Mobius validateHtmlAction). Tests that click shop links
+    /// call this before the first bypass; Buy/Sell packets themselves are separate opcodes.
+    /// </summary>
+    internal static async Task ShowMerchantAsync(BenchPlayer actor)
+    {
+        Assert.Null(await actor.Talk(MerchantObjectId));
+    }
+
     internal static WorldBench Flat(
         MutableClock clock, GameData game, string mapId = "shop_flat", ulong? seed = null,
         int x = Spawns.HumanStartX, int y = Spawns.HumanStartY, int z = Spawns.HumanStartZ) =>
         new(game, clock: () => clock.Now, spawns: MerchantSpawns(mapId, x, y, z), mapId: mapId,
-            buyLists: BuyLists(), multisells: MultiLists(), simulationSeed: seed);
+            buyLists: BuyLists(), multisells: MultiLists(), simulationSeed: seed,
+            html: MerchantHtml(),
+            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(MerchantHtml()));
 
     static WorldBench Limited(MutableClock clock) =>
         new(GameData.From(Catalog(), new StarterKits([])),
             clock: () => clock.Now, spawns: MerchantSpawns("shop_flat"), mapId: "shop_flat",
-            buyLists: LimitLists(), multisells: MultiLists());
+            buyLists: LimitLists(), multisells: MultiLists(),
+            html: MerchantHtml(),
+            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(MerchantHtml()));
 
     static StoredItem[] Bag(params (int ItemId, int Count)[] rows) =>
         rows.Select(row => new StoredItem(row.ItemId, row.Count, -1)).ToArray();

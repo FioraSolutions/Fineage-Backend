@@ -23,11 +23,12 @@ public sealed class ShopLedgerTests
         var clock = new MutableClock();
         WorldBench bench = Flat(clock, Kit((Adena, 1000), (Sword, 1)));
         BenchPlayer buyer = await bench.EnterAsync("buyer", "Buyer");
+        await ShowMerchantAsync(buyer);
         var bag = LedgerAccount.Inventory(buyer.ObjectId);
         int sword = buyer.Slot(Sword);
         long tick = clock.Now.ToUnixTimeMilliseconds() / ZoneSimulationSettings.StepMilliseconds;
 
-        await buyer.BypassAsync(MerchantObjectId, "Buy 1");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Null(await buyer.Buy(MerchantObjectId, 1, (Potion, 2)));
 
         // Enter posts the create grant for the seeded bag, then the buy is recorded against it.
@@ -43,7 +44,7 @@ public sealed class ShopLedgerTests
             Plain((bag, Potion, 2, ""), (Shop, Potion, -2, ""), (bag, Adena, -80, ""), (Shop, Adena, 80, "")),
             buy.Postings.Select(Plain));
 
-        await buyer.BypassAsync(MerchantObjectId, "Sell");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Sell");
         Assert.Null(await buyer.Sell(MerchantObjectId, (sword, 1)));
         var sell = bench.Ledger.Entries[2].Transaction;
         Assert.Equal(LedgerTxKind.ShopSell, sell.Kind);
@@ -51,7 +52,7 @@ public sealed class ShopLedgerTests
             Plain((bag, Adena, 500, ""), (Shop, Adena, -500, ""), (bag, Sword, -1, $"{sword}"), (Shop, Sword, 1, "")),
             sell.Postings.Select(Plain));
 
-        await buyer.BypassAsync(MerchantObjectId, "Multisell 2");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Multisell 2");
         Assert.Null(await buyer.MultiSell(MerchantObjectId, 2, LastMultiSell(bench.Rec).Entries[0].EntryId, 1));
         int blade = buyer.Slot(Blade);
         var exchange = bench.Ledger.Entries[3].Transaction;
@@ -76,8 +77,9 @@ public sealed class ShopLedgerTests
         var clock = new MutableClock();
         WorldBench bench = Flat(clock, Kit((Adena, 50)));
         BenchPlayer buyer = await bench.EnterAsync("poor", "Poor");
+        await ShowMerchantAsync(buyer);
 
-        await buyer.BypassAsync(MerchantObjectId, "Buy 1");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Null(await buyer.Buy(MerchantObjectId, 1, (Potion, 2)));
 
         Assert.Equal(Fineage.Protocol.ShopProtocol.NotEnoughAdena, LastSystemMessage(bench.Rec).Id);
@@ -90,6 +92,7 @@ public sealed class ShopLedgerTests
         var clock = new MutableClock();
         WorldBench bench = Flat(clock, Kit((Adena, 1000)), mapId: "giran", x: GiranTownX, y: GiranTownY, z: GiranTownZ);
         BenchPlayer actor = await bench.EnterAsync("taxed", "Taxed", x: GiranTownX, y: GiranTownY, z: GiranTownZ);
+        await ShowMerchantAsync(actor);
         var bag = LedgerAccount.Inventory(actor.ObjectId);
         var giran = bench.World.FindCastle(3)!;
         var aden = bench.World.FindCastle(5)!;
@@ -98,7 +101,7 @@ public sealed class ShopLedgerTests
         giran.OwnerClanId = 8;
         giran.TaxPercent = 10;
 
-        await actor.BypassAsync(MerchantObjectId, "Buy 1");
+        await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Null(await actor.Buy(MerchantObjectId, 1, (Potion, 2)));
         Assert.Equal(
             Plain((bag, Potion, 2, ""), (Shop, Potion, -2, ""), (bag, Adena, -96, ""), (Shop, Adena, 88, ""),
@@ -146,11 +149,13 @@ public sealed class ShopLedgerTests
         var buyer = await bench.EnterAsync("buyer", "Buyer");
         int sword = buyer.Slot(Sword);
         var log = bench.World.RecordSimulation();
+        // The merchant page is shown (and its links cached) by a recorded Talk command, so the replay
+        // rebuilds the same HTML-action cache before the bypass clicks.
         ZoneCommand[][] script =
         [
-            [new BypassCommand(MerchantObjectId, "Buy 1"), new BuyCommand(MerchantObjectId, 1, [new(Potion, 2)])],
-            [new BuyCommand(MerchantObjectId, 1, [new(Potion, 1)]), new BypassCommand(MerchantObjectId, "Sell")],
-            [new SellCommand(MerchantObjectId, [new(sword, 1)]), new BypassCommand(MerchantObjectId, "Multisell 2")],
+            [new NpcTalkCommand(MerchantObjectId), new BypassCommand(0, $"npc_{MerchantObjectId}_Buy 1"), new BuyCommand(MerchantObjectId, 1, [new(Potion, 2)])],
+            [new BuyCommand(MerchantObjectId, 1, [new(Potion, 1)]), new BypassCommand(0, $"npc_{MerchantObjectId}_Sell")],
+            [new SellCommand(MerchantObjectId, [new(sword, 1)]), new BypassCommand(0, $"npc_{MerchantObjectId}_Multisell 2")],
             [new MultiSellCommand(MerchantObjectId, 2, 200_000, 1)]
         ];
         foreach (var step in script)

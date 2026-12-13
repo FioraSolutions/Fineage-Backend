@@ -124,6 +124,14 @@ public sealed class EconomyConcurrencyTests
         Assert.Equal(500 - 4 * 20, a.Inventory.CountOf(Adena));
     }
 
+
+    /// <summary>Shows the private warehouse page so its links pass validateHtmlAction.</summary>
+    static async Task ShowWarehouseAsync(Live live, BenchPlayer actor)
+    {
+        Assert.Null(await live.Run(actor, new NpcTalkCommand(KeeperObjectId)));
+        Assert.Null(await live.Run(actor, new BypassCommand(0, $"npc_{KeeperObjectId}_Chat 1")));
+    }
+
     [Fact]
     public async Task Warehouse_deposit_and_withdraw_races_move_each_unit_once()
     {
@@ -137,11 +145,13 @@ public sealed class EconomyConcurrencyTests
 
         await using (var live = new Live(bench))
         {
-            Assert.Null(await live.Run(a, new BypassCommand(KeeperObjectId, "DepositP")));
+            await ShowWarehouseAsync(live, a);
+            Assert.Null(await live.Run(a, new BypassCommand(0, $"npc_{KeeperObjectId}_DepositP")));
             var deposits = await Race(Times(8, () => live.Run(a, new WarehouseDepositCommand(KeeperObjectId, [new WarehouseLine(scrolls, 3)]))));
             deposited = deposits.Count(result => result == null);
 
-            Assert.Null(await live.Run(a, new BypassCommand(KeeperObjectId, "WithdrawP")));
+            await ShowWarehouseAsync(live, a);
+            Assert.Null(await live.Run(a, new BypassCommand(0, $"npc_{KeeperObjectId}_WithdrawP")));
             int stored = a.Player.Warehouse!.Items.Single(stack => stack.ItemId == Scroll).ObjectId;
             var withdrawals = await Race(Times(6, () => live.Run(a, new WarehouseWithdrawCommand(KeeperObjectId, [new WarehouseLine(stored, 4)]))));
             withdrawn = withdrawals.Count(result => result == null);
@@ -274,7 +284,8 @@ public sealed class EconomyConcurrencyTests
         {
             for (int round = 0; round < 10; round++)
             {
-                Assert.Null(await live.Run(a, new BypassCommand(KeeperObjectId, "DepositP")));
+                await ShowWarehouseAsync(live, a);
+                Assert.Null(await live.Run(a, new BypassCommand(0, $"npc_{KeeperObjectId}_DepositP")));
                 int scrolls = a.Slot(Scroll);
                 int adena = a.Slot(Adena);
                 var player = a;

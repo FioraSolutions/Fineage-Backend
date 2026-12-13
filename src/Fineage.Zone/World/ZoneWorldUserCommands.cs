@@ -359,7 +359,7 @@ public sealed partial class ZoneWorld
         }
 
         html.Append("</table></center></body></html>");
-        NetBridge?.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg { Html = html.ToString() });
+        FanoutNetHtml(session, 0, 0, html.ToString(), itemId: 0);
         return null;
     }
 
@@ -380,7 +380,7 @@ public sealed partial class ZoneWorld
         if (!any)
             html.Append("<tr><td width=170>No penalty is imposed.</td><td width=100 align=center></td></tr>");
         html.Append("</table></center></body></html>");
-        NetBridge?.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg { Html = html.ToString() });
+        FanoutNetHtml(session, 0, 0, html.ToString(), itemId: 0);
         return null;
     }
 

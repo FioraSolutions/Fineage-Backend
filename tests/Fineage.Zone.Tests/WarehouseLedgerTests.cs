@@ -44,7 +44,8 @@ public sealed class WarehouseLedgerTests
         var scrolls = actor.Player.Inventory!.Items.Single(item => item.ItemId == Scroll);
         int piece = actor.Player.Inventory.Items.Single(item => item.ItemId == Harvester).ObjectId;
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await OpenWarehouseAsync(actor, 1);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         Assert.Null(await actor.Deposit(KeeperObjectId, (scrolls.ObjectId, 3), (piece, 1)));
 
         int fee = WarehouseRules.DepositFee(2);
@@ -60,7 +61,8 @@ public sealed class WarehouseLedgerTests
             Lines(deposit));
         Assert.Null(bench.World.LedgerForTests.OwnerOf(piece));
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "WithdrawP"));
+        await OpenWarehouseAsync(actor, 1);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawP"));
         var stored = actor.Player.Warehouse!.Items.Single(stack => stack.ItemId == Harvester);
         Assert.Null(await actor.Withdraw(KeeperObjectId, (stored.ObjectId, 1)));
 
@@ -84,14 +86,16 @@ public sealed class WarehouseLedgerTests
         var vault = LedgerAccount.ClanWarehouse(clanId);
         int adena = leader.Player.Inventory!.Items.Single(item => item.ItemId == Adena).ObjectId;
 
-        Assert.Null(await leader.BypassAsync(KeeperObjectId, "DepositC"));
+        await OpenWarehouseAsync(leader, 2);
+        Assert.Null(await leader.BypassAsync(0, $"npc_{KeeperObjectId}_DepositC"));
         Assert.Null(await leader.Deposit(KeeperObjectId, (adena, 1000)));
         int fee = WarehouseRules.DepositFee(1);
         Assert.Equal(
             new[] { Line(bag, Adena, -1000 - fee), Line(Fees, Adena, fee), Line(vault, Adena, 1000) }.Order(),
             Lines(Only(bench, LedgerTxKind.WarehouseDeposit)));
 
-        Assert.Null(await leader.BypassAsync(KeeperObjectId, "WithdrawC"));
+        await OpenWarehouseAsync(leader, 2);
+        Assert.Null(await leader.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawC"));
         int stack = bench.World.ClanWarehouseStacksForTest(clanId).Single();
         Assert.Null(await leader.Withdraw(KeeperObjectId, (stack, 400)));
         Assert.Equal(
@@ -110,7 +114,8 @@ public sealed class WarehouseLedgerTests
             items: [new StoredItem(Adena, 200, -1), new StoredItem(Harvester, 1, -1)],
             x: 0, y: 0, z: 0);
         int piece = actor.Player.Inventory!.Items.Single(item => item.ItemId == Harvester).ObjectId;
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await OpenWarehouseAsync(actor, 1);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         Assert.Null(await actor.Deposit(KeeperObjectId, (piece, 1)));
         var bag = CharacterInventory.Rows(actor.Player.Inventory);
         var storedRows = actor.Player.Warehouse!.Items.Select(item => (item.ObjectId, item.ItemId, item.Count)).ToArray();
@@ -120,7 +125,8 @@ public sealed class WarehouseLedgerTests
             new LedgerTxId(tick, 0), LedgerTxKind.Adjustment, 0, 0, 0,
             [new LedgerPosting(Fees, Harvester, -1), new LedgerPosting(LedgerAccount.Inventory(999_999), Harvester, 1, [collision])])).Ok);
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "WithdrawP"));
+        await OpenWarehouseAsync(actor, 1);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawP"));
         var stored = actor.Player.Warehouse.Items.Single(item => item.ItemId == Harvester);
         Assert.Equal("ledger_refused", await actor.Withdraw(KeeperObjectId, (stored.ObjectId, 1)));
         Assert.Equal(bag, CharacterInventory.Rows(actor.Player.Inventory));
@@ -139,7 +145,24 @@ public sealed class WarehouseLedgerTests
                     "Warehouse Keeper", "Warehouse",
                     Lethalable: true)
             ]);
+        // The real datapack chain (warehouse/30005.htm -> Chat 1/2): the deposit/withdraw links live
+        // on the second page, so tests talk and click through them like a player does.
+        var catalog = Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        {
+            ["warehouse/30005.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Chat 1\">Private</a> <a action=\"bypass -h npc_%objectId%_Chat 2\">Clan</a></body></html>",
+            ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositP\">Deposit</a> <a action=\"bypass -h npc_%objectId%_WithdrawP\">Withdraw</a></body></html>",
+            ["warehouse/30005-2.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositC\">Deposit clan</a> <a action=\"bypass -h npc_%objectId%_WithdrawC\">Withdraw clan</a></body></html>",
+        });
         return new WorldBench(
-            spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }));
+            spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
+            html: catalog,
+            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog));
+    }
+
+    /// <summary>Walks the datapack chain to the private (page 1) or clan (page 2) warehouse page.</summary>
+    static async Task OpenWarehouseAsync(BenchPlayer actor, int page)
+    {
+        Assert.Null(await actor.Talk(KeeperObjectId));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_Chat {page}"));
     }
 }

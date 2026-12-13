@@ -39,11 +39,9 @@ public sealed class NetNpcServiceTests
 
         // The gatekeeper page carries the destinations and their fares as bypass links; Net has no separate list
         // opcode, so the HTML is the whole client-facing surface here.
-        Assert.Null(await actor.BypassAsync(GateObjectId, "showTeleports"));
+        await ShowGateListAsync(actor);
         string page = LastHtml(bench);
-        Assert.Contains("Near", page, StringComparison.Ordinal);
         Assert.Contains($"npc_{GateObjectId}_teleport NORMAL 0", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("1000 Adena", page, StringComparison.Ordinal);
 
         Assert.Null(await actor.Teleport(GateObjectId, "NORMAL", 0));
         var moved = Last(bench, FanoutTeleportToLocation);
@@ -52,14 +50,20 @@ public sealed class NetNpcServiceTests
         Assert.Equal(NpcServiceProtocol.Teleported, LastSystemMessageId(bench));
         Assert.Equal(100, actor.Session.X);
 
-        // A destination outside the loaded maps is refused, and the pawn does not move.
-        Assert.Null(await actor.BypassAsync(GateObjectId, "goto 1"));
+        // A destination outside the loaded maps is refused, and the pawn does not move. The Dark Elf
+        // Village link (teleport NORMAL 1) is on the Chat 1 list page; the bench gatekeeper only
+        // carries Near/Far, so the far destination has no loaded map.
+        await ShowGateListAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{GateObjectId}_teleport NORMAL 1"));
         Assert.Equal(NpcServiceProtocol.DestinationUnloaded, LastSystemMessageId(bench));
         Assert.Equal(100, actor.Session.X);
 
-        // Noblesse lists refuse a non-noble (Mobius TeleportHolder) instead of moving anyone.
-        Assert.Null(await actor.BypassAsync(GateObjectId, "showTeleports NOBLES_ADENA"));
-        Assert.Equal(NpcServiceProtocol.NoblesOnly, LastSystemMessageId(bench));
+        // Noblesse lists refuse a non-noble (Mobius TeleportHolder) instead of moving anyone; the noble
+        // page is reached through the Quest NoblesseTeleport link on the gatekeeper's first page.
+        Assert.Null(await actor.Talk(GateObjectId));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{GateObjectId}_Quest NoblesseTeleport"));
+        // A non-noble is shown the not-nobles page, which carries no teleport link, so the click drops (#1271).
+        Assert.Equal(NpcHtmlProtocol.HtmlAction, await actor.BypassAsync(0, $"npc_{GateObjectId}_showTeleports NOBLES_ADENA"));
     }
 
     [Fact]
@@ -70,7 +74,9 @@ public sealed class NetNpcServiceTests
             "noblegate", "Lord", items: [new StoredItem(Adena, 5000, -1)], level: 76, x: 0, y: 0, z: 0);
         Assert.True(bench.World.TrySetNoble(actor.ObjectId, true));
 
-        Assert.Null(await actor.BypassAsync(GateObjectId, "showTeleports NOBLES_ADENA"));
+        Assert.Null(await actor.Talk(GateObjectId));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{GateObjectId}_Quest NoblesseTeleport"));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{GateObjectId}_showTeleports NOBLES_ADENA"));
         Assert.Contains($"npc_{GateObjectId}_teleport NOBLES_ADENA 0", LastHtml(bench), StringComparison.Ordinal);
         Assert.Null(await actor.Teleport(GateObjectId, "NOBLES_ADENA", 0));
         Assert.Equal(100, actor.Session.X);
@@ -159,7 +165,8 @@ public sealed class NetNpcServiceTests
             items: [new StoredItem(Adena, 200, -1), new StoredItem(Scroll, 10, -1)],
             x: 0, y: 0, z: 0);
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await ShowWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         var window = Assert.IsType<Fineage.Protocol.WarehouseDepositListMsg>(Last(bench, FanoutWarehouseDepositList)[1]);
         Assert.Equal(30, window.FeePerLine);
         Assert.Equal(100, window.SlotsMax);
@@ -184,7 +191,8 @@ public sealed class NetNpcServiceTests
         Assert.Contains(actor.SavedRecord().Warehouse!, row => row.ItemId == Adena && row.Count == 50);
 
         BenchPlayer again = await bench.EnterAsync("keep", "Keep", items: [], x: 0, y: 0, z: 0);
-        Assert.Null(await again.BypassAsync(KeeperObjectId, "WithdrawP"));
+        await ShowWarehouseAsync(again);
+        Assert.Null(await again.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawP"));
         var back = Assert.IsType<Fineage.Protocol.WarehouseWithdrawListMsg>(Last(bench, FanoutWarehouseWithdrawList)[1]);
         Assert.Equal(2, back.SlotsUsed);
         Assert.True(back.MaxWeight > 69000);
@@ -206,9 +214,21 @@ public sealed class NetNpcServiceTests
         var bench = Open();
         BenchPlayer actor = await bench.EnterAsync("gate", "Rook", x: 0, y: 0, z: 0);
 
-        Assert.Null(await actor.BypassAsync(GateObjectId, "DepositP"));
+        Assert.Null(await actor.Talk(GateObjectId));
+        Assert.Equal("html_action", await actor.BypassAsync(0, $"npc_{GateObjectId}_DepositP"));
         Assert.Empty(bench.Rec.Of(FanoutWarehouseDepositList));
-        Assert.Contains(NpcServiceProtocol.NotWarehouseText, LastHtml(bench), StringComparison.Ordinal);
+    }
+
+
+    static async Task ShowGateListAsync(BenchPlayer actor)
+    {
+        Assert.Null(await actor.Talk(GateObjectId));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{GateObjectId}_Chat 1"));
+    }
+
+    static async Task ShowWarehouseAsync(BenchPlayer actor)
+    {
+        Assert.Null(await actor.Talk(KeeperObjectId));
     }
 
     /// <summary>
@@ -233,7 +253,8 @@ public sealed class NetNpcServiceTests
             teleports: SampleTeleports(),
             teleportOffset: 0,
             weights: weights,
-            clock: clock);
+            clock: clock,
+            html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
     }
 
     static TeleportCatalog SampleTeleports() => TeleportCatalog.Parse(

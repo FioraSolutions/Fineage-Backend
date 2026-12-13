@@ -27,7 +27,7 @@ public sealed class NetPetTests
     static (WorldBench Bench, MutableClock Clock) Open()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return (new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty), clock);
+        return (new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault()), clock);
     }
 
     static List<SystemMessageMsg> Lines(WorldBench bench) =>
@@ -88,7 +88,8 @@ public sealed class NetPetTests
         var owner = await OwnerAsync(bench, "Ticket", new StoredItem(7583, 1, -1));
         const int PetManagerNpc = 30828;
         var npc = bench.World.SpawnFolkForTests(PetManagerNpc, X + 80, Y, Z);
-        Assert.Null(await owner.BypassAsync(npc.ObjectId, "Multisell 101"));
+        Assert.Null(await owner.Talk(npc.ObjectId));
+        Assert.Null(await owner.BypassAsync(0, $"npc_{npc.ObjectId}_multisell 101"));
         var multi = (MultiSellListMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMultiSellList)).Last()[1]!;
         int buffalo = multi.Entries.Single(e => e.Ingredients.Any(i => i.ItemId == 7583)).EntryId;
         Assert.Null(await owner.MultiSell(npc.ObjectId, 101, buffalo, 1));

@@ -84,7 +84,7 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:58` |
 | `TrainerSpLearn` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:32` | `NetAcquireSkillTests.cs:22`, `TestHostDefaults.cs:8` |
-| `SubclassRequireQuests` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:52` | `NetSubclassTests.cs:189` |
+| `SubclassRequireQuests` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:52` | `NetSubclassTests.cs:226` |
 
 ## First: hooks that change production behaviour
 
