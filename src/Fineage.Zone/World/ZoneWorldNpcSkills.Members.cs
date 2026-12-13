@@ -107,13 +107,18 @@ public sealed partial class ZoneWorld
         int hitTime = combat.Magic
             ? Math.Max(0, combat.HitTimeMs)
             : ZoneCombat.SkillTimeMs(combat.HitTimeMs, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc));
+        // The whole cast: physical scales hit+cool together (Creature.java:1812-1815) through the shared formula; magic is not
+        // scaled yet (no Cspd import), so its cast is hit + cool as catalogued.
+        int castTime = combat.Magic
+            ? hitTime + Math.Max(0, combat.CoolTimeMs)
+            : ZoneCombat.SkillCast(combat.HitTimeMs, combat.CoolTimeMs, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc)).CastMs;
         int reuse = combat.ReuseDelayMs;
         if (reuse > 0)
             npc.SkillReuseUntilMs[ai.SkillId] = now + reuse;
 
         npc.Heading = ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y);
-        FanoutNpcMagicSkillUse(npc, player, ai.SkillId, level, hitTime, reuse);
-        npc.CastingUntilMs = now + hitTime + Math.Max(0, combat.CoolTimeMs);
+        FanoutNpcMagicSkillUse(npc, player, ai.SkillId, level, hitTime, reuse, castTime);
+        npc.CastingUntilMs = now + castTime;
         SetPendingHit(npc, new PendingSkillHit(player.ObjectId, 0, now + hitTime, combat, level));
         npc.NextMobAttackMs = npc.CastingUntilMs;
         ZoneHotPathLogs.NpcSkillCast(ai.SkillId, level, npc.NpcId, player.ObjectId, hitTime);
@@ -289,7 +294,7 @@ public sealed partial class ZoneWorld
             NpcRechargeShots(npc, physical: physical, magic: !physical);
     }
 
-    void FanoutNpcMagicSkillUse(ZoneEntity npc, ZoneEntity target, int skillId, int level, int hitTime, int reuse)
+    void FanoutNpcMagicSkillUse(ZoneEntity npc, ZoneEntity target, int skillId, int level, int hitTime, int reuse, int? castTime = null)
     {
         var netWatchers = ActorAudience(npc, target);
         if (netWatchers is { Count: > 0 })
@@ -301,7 +306,8 @@ public sealed partial class ZoneWorld
                 SkillId = skillId,
                 SkillLevel = level,
                 HitTimeMs = hitTime,
-                ReuseDelayMs = reuse
+                ReuseDelayMs = reuse,
+                CastTimeMs = castTime ?? hitTime
             });
         }
     }

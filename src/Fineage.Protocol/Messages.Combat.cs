@@ -252,6 +252,22 @@ public sealed class MagicSkillUseMsg
     public int TargetObjectId { get; set; }
     public int SkillId { get; set; }
     public int SkillLevel { get; set; }
+    /// <summary>The hit moment (scaled <c>skill.getHitTime()</c>). Consumers schedule the hit/impact on it; it is NOT the whole cast.</summary>
     public int HitTimeMs { get; set; }
+
+    /// <summary>
+    /// The whole cast, Mobius <c>Creature.beginCast</c> <c>skillTime</c> = <c>calcAtkSpd(hitTime + coolTime)</c>
+    /// (Creature.java:1809-1815, sent in <c>MagicSkillUse</c> :1943, cast bar <c>SetupGauge</c> :1994, server casting state
+    /// <c>_castInterruptTime</c> :1856). Computed only by <c>ZoneCombat.SkillCast</c>. An emitter whose catalog has no coolTime
+    /// (<c>skills.json</c> carries hitTime only) leaves it unset: no cool means the whole cast is the hit time.
+    /// </summary>
+    public int CastTimeMs
+    {
+        get => _castTimeMs ?? HitTimeMs;
+        set => _castTimeMs = value;
+    }
+
+    int? _castTimeMs;
+
     public int ReuseDelayMs { get; set; }
 }

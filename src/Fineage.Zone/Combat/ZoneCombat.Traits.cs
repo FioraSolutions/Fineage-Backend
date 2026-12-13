@@ -159,6 +159,26 @@ public static partial class ZoneCombat
     public static int SkillTimeMs(int baseMs, bool magic, int mAtkSpd, int pAtkSpd) =>
         baseMs <= 0 ? 0 : (int)(magic ? baseMs * 333d / Math.Max(1, mAtkSpd) : baseMs * 300d / Math.Max(1, pAtkSpd));
 
+    /// <summary>The timing of one cast: the hit moment and the whole cast (Mobius <c>skillTime</c>).</summary>
+    public readonly record struct SkillCastTimes(int HitMs, int CastMs)
+    {
+        /// <summary>The aftercast the server keeps the caster casting after the hit.</summary>
+        public int CoolMs => CastMs - HitMs;
+    }
+
+    /// <summary>
+    /// The ONE formula of a cast's timing. Mobius <c>Creature.beginCast</c>: <c>skillTime = hitTime + coolTime</c> (:1809), then
+    /// <c>calcAtkSpd</c> over the SUM (:1812-1815) — the whole cast is scaled together, the hit moment on its own. The same
+    /// <see cref="SkillCastTimes.CastMs"/> is sent as <c>MagicSkillUse.CastTimeMs</c> and ends the server's casting state
+    /// (<c>CastingUntilMs</c>), so the packet and the server never disagree on when the cast is over.
+    /// </summary>
+    public static SkillCastTimes SkillCast(int hitBaseMs, int coolBaseMs, bool magic, int mAtkSpd, int pAtkSpd)
+    {
+        int hit = SkillTimeMs(hitBaseMs, magic, mAtkSpd, pAtkSpd);
+        int cast = SkillTimeMs(Math.Max(0, hitBaseMs) + Math.Max(0, coolBaseMs), magic, mAtkSpd, pAtkSpd);
+        return new SkillCastTimes(hit, Math.Max(hit, cast));
+    }
+
     /// <summary>
     /// Interlude reuse scaling: reuse · reuseMul · 333 / (magic ? Cspd : Pspd).
     /// <paramref name="reuseMul"/> is Mobius <c>pReuse</c> / <c>mReuse</c> / <c>dReuse</c> (default 1).

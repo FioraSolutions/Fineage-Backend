@@ -24,6 +24,45 @@ public sealed class NetSkillTests
 
     static DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
 
+    /// <summary>
+    /// #1276: <c>MagicSkillUse.HitTimeMs</c> stays the hit moment, and the new <c>CastTimeMs</c> carries Mobius' whole
+    /// <c>skillTime</c> = calcAtkSpd(hit + cool) (Creature.java:1809-1815, sent :1943). The server's casting state ends at the same
+    /// value (one formula, <c>ZoneCombat.SkillCast</c>), so the packet and the server never disagree. Power Strike is
+    /// hit 1080 + cool 720 ms in skill-combat.json.
+    /// </summary>
+    [Fact]
+    public async Task Magic_skill_use_carries_the_whole_cast_time_and_the_server_casting_state_ends_with_it()
+    {
+        var bench = new WorldBench(
+            clock: () => Now,
+            spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            mapId: null);
+        var gremlinHome = TalkingIsland.Gremlins[0];
+        BenchPlayer actor = await bench.EnterAsync(
+            "duel", "CastTimer",
+            classId: HumanClasses.Fighter,
+            level: 5,
+            x: gremlinHome.X, y: gremlinHome.Y, z: gremlinHome.Z);
+        Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var caster));
+        int gremlinObjectId = GremlinObjectId(bench.World);
+        caster.Inventory!.Equip(caster.Inventory.Add(SquiresSword));
+        Assert.True(bench.World.TryGetEntityById(gremlinObjectId, out var gremlin));
+        Assert.Null(await bench.World.TryMoveAsync(actor.Session, gremlin.X, gremlin.Y, gremlin.Z, CancellationToken.None));
+        Assert.Null(await bench.World.TrySelectTargetAsync(actor.Session, gremlinObjectId, CancellationToken.None));
+
+        bench.Rec.Calls.Clear();
+        long castStart = Now.ToUnixTimeMilliseconds();
+        Assert.Null(await bench.World.TrySkillUseAsync(actor.Session, PowerStrike, gremlinObjectId, CancellationToken.None));
+
+        var use = Assert.IsType<MagicSkillUseMsg>(
+            bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)).Last()[1]);
+        Assert.True(use.HitTimeMs > 0);
+        Assert.True(use.CastTimeMs > use.HitTimeMs, "the whole cast includes the cool time: cast=" + use.CastTimeMs + " hit=" + use.HitTimeMs);
+        // Mobius scales hit+cool together: cast/hit = (1080+720)/1080, within integer truncation of the two scaled values.
+        Assert.InRange(Math.Abs((long)use.CastTimeMs * 1080 - (long)use.HitTimeMs * 1800), 0, 1800);
+        Assert.Equal(castStart + use.CastTimeMs, caster.CastingUntilMs);
+    }
+
     [Fact]
     public async Task Enter_includes_mobius_auto_get_skills()
     {
