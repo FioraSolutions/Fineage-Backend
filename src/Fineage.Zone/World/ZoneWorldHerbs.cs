@@ -59,7 +59,7 @@ public sealed partial class ZoneWorld
             });
         }
 
-        RemoveGroundItem(ground);
+        PickUpGroundItem(player, ground);
         ZoneLog.Info($"herb object={session.ObjectId} ground={ground.ObjectId} item={ground.GroundItemId} hp={player.CurHp}/{player.MaxHp} mp={player.CurMp}/{player.MaxMp}");
     }
 

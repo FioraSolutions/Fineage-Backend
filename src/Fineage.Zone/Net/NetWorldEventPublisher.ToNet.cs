@@ -217,6 +217,19 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcastCritical(watcherObjectIds, NetOpcode.DropItem, payload);
     }
 
+    void IWorldEventPublisher.FanoutGetItem(IReadOnlyList<int> watcherObjectIds, int pickerObjectId, int itemObjectId, int x, int y, int z)
+    {
+        var payload = NetCodec.EncodeGetItem(new GetItemNetMsg
+        {
+            PickerObjectId = pickerObjectId,
+            ItemObjectId = itemObjectId,
+            X = x,
+            Y = y,
+            Z = z
+        });
+        _presence.TryBroadcastCritical(watcherObjectIds, NetOpcode.GetItem, payload);
+    }
+
     void IWorldEventPublisher.FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId)
     {
         var payload = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg

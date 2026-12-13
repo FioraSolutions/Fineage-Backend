@@ -9,6 +9,24 @@ namespace Fineage.Net.Tests;
 public sealed class PresenceCodecRoundTripTests
 {
     [Fact]
+    public void GetItem_roundtrip()
+    {
+        var back = NetCodec.DecodeGetItem(NetCodec.EncodeGetItem(new GetItemNetMsg
+        {
+            PickerObjectId = 268435456,
+            ItemObjectId = 1073741900,
+            X = -84318,
+            Y = 244579,
+            Z = -3730
+        }));
+        Assert.Equal(268435456, back.PickerObjectId);
+        Assert.Equal(1073741900, back.ItemObjectId);
+        Assert.Equal(-84318, back.X);
+        Assert.Equal(244579, back.Y);
+        Assert.Equal(-3730, back.Z);
+    }
+
+    [Fact]
     public void UserInfo_roundtrip_with_paperdoll()
     {
         var back = NetCodec.DecodeUserInfo(NetCodec.EncodeUserInfo(new UserInfoNetMsg

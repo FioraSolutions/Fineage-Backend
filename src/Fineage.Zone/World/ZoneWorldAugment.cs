@@ -206,6 +206,7 @@ public sealed partial class ZoneWorld
                     Success = AugmentationProtocol.VariationSuccess
                 });
                 RefreshGearSkills(player);
+                RefreshPlayerMaxima(player, fanout: true);
                 SelfUserInfo(player);
                 SaveInventory(session, inventory);
                 return true;
@@ -261,6 +262,7 @@ public sealed partial class ZoneWorld
                     Result = 7
                 });
                 RefreshGearSkills(player);
+                RefreshPlayerMaxima(player, fanout: true);
                 SelfUserInfo(player);
                 SaveInventory(session, inventory);
                 return true;

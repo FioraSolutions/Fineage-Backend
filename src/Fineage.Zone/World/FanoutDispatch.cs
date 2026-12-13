@@ -56,6 +56,9 @@ internal static class FanoutDispatch
             case FanoutKind.DropItem:
                 publisher.FanoutDropItem(watchers, ((Fineage.Protocol.DropItemMsg)args.Payload!));
                 return;
+            case FanoutKind.GetItem:
+                publisher.FanoutGetItem(watchers, args.A, args.B, args.C, args.D, args.E);
+                return;
             case FanoutKind.EntityDespawn:
                 publisher.FanoutEntityDespawn(watchers, args.A);
                 return;

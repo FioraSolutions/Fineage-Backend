@@ -207,10 +207,8 @@ public sealed partial class ZoneWorld
         player.BaseRunSpeed = template.RunSpeed;
         player.BaseWalkSpeed = template.WalkSpeed;
         player.Dex = template.Dex;
-        player.MaxHp = template.ModifiedHp(player.Level);
-        player.MaxMp = template.ModifiedMp(player.Level);
-        player.CurHp = Math.Min(player.CurHp, player.MaxHp);
-        player.CurMp = Math.Min(player.CurMp, player.MaxMp);
+        // Shared maxima path: new class table + equipped bonuses + stat mods, clamping current down.
+        RefreshPlayerMaxima(player, fanout: false);
         RefreshKnownSkills(player); // also folds passive runSpd (Quick Step / Agile Movement) into the live speed
         FanoutNetMoveType(player);
         FanoutMoveType(player);

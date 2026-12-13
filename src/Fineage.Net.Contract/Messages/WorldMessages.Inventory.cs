@@ -34,6 +34,17 @@ namespace Fineage.Net.Contract
 
     /// <summary>AutoSkills / known skill row (Mobius SkillList) for Net enter.</summary>
 
+    /// <summary>Mobius <c>GetItem</c> (writeImpl: playerId, item objectId, item x/y/z).</summary>
+    public sealed class GetItemNetMsg
+    {
+        /// <summary>Object id of the creature that picked the item up (a player or its pet).</summary>
+        public int PickerObjectId { get; set; }
+        public int ItemObjectId { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        public int Z { get; set; }
+    }
+
     public sealed class DropItemNetMsg
     {
         public int DropperObjectId { get; set; }

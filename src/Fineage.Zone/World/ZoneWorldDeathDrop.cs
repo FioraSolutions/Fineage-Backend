@@ -138,6 +138,7 @@ public sealed partial class ZoneWorld
         if (gearChanged)
         {
             RefreshGradePenalty(player);
+            RefreshPlayerMaxima(player, fanout: true);
             RefreshRunSpeedAndFanout(player);
             BroadcastUserInfo(player);
         }

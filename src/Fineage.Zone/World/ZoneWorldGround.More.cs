@@ -56,7 +56,7 @@ public sealed partial class ZoneWorld
             GrantInventoryStack(member, WarehouseRules.AdenaItemId, amount, notifyObtained: true);
         }
 
-        RemoveGroundItem(ground);
+        PickUpGroundItem(picker, ground);
         move.Commit(LedgerHoldingsOf);
     }
 
@@ -70,7 +70,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Move one ground stack into <paramref name="looter"/>'s bag and despawn the world item.</summary>
-    void GrantGroundPickup(ZoneEntity looter, ZoneEntity ground)
+    void GrantGroundPickup(ZoneEntity picker, ZoneEntity looter, ZoneEntity ground)
     {
         if (looter.Inventory == null || looter.Session == null)
             return;
@@ -99,7 +99,7 @@ public sealed partial class ZoneWorld
                 .ToArray()
         };
 
-        RemoveGroundItem(ground);
+        PickUpGroundItem(picker, ground);
         move.Commit(LedgerHoldingsOf);
         SaveInventory(looter.Session, looter.Inventory);
         NotifyObtained(looter.Session, itemId, count);

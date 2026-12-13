@@ -7,6 +7,28 @@ namespace Fineage.Net.Contract
 {
     public static partial class NetCodec
     {
+        public static byte[] EncodeGetItem(GetItemNetMsg m) => Write(w =>
+        {
+            w.WriteInt32(m.PickerObjectId);
+            w.WriteInt32(m.ItemObjectId);
+            w.WriteInt32(m.X);
+            w.WriteInt32(m.Y);
+            w.WriteInt32(m.Z);
+        });
+
+        public static GetItemNetMsg DecodeGetItem(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return new GetItemNetMsg
+            {
+                PickerObjectId = r.ReadInt32(),
+                ItemObjectId = r.ReadInt32(),
+                X = r.ReadInt32(),
+                Y = r.ReadInt32(),
+                Z = r.ReadInt32()
+            };
+        }
+
         public static byte[] EncodeDropItem(DropItemNetMsg m) => Write(w =>
         {
             w.WriteInt32(m.DropperObjectId);

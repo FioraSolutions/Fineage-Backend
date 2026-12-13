@@ -237,14 +237,14 @@ public sealed partial class ZoneWorld
                 return "slots";
             }
 
-            GrantGroundPickup(looter, ground);
+            GrantGroundPickup(player, looter, ground);
             OnMercTicketGroundPickup(looter, ground);
             ZoneLog.Info(
                 $"pickup object={session.ObjectId} looter={looter.ObjectId} ground={groundObjectId} item={ground.GroundItemId} count={ground.GroundCount} party=1");
             return null;
         }
 
-        GrantGroundPickup(player, ground);
+        GrantGroundPickup(player, player, ground);
         OnMercTicketGroundPickup(player, ground);
         ZoneLog.Info($"pickup object={session.ObjectId} ground={groundObjectId} item={ground.GroundItemId} count={ground.GroundCount} party=0");
         return null;

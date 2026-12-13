@@ -9,7 +9,7 @@
     "packets": 474,
     "mapped": 386,
     "unmapped": 88,
-    "uniqueFineageOpcodes": 241,
+    "uniqueFineageOpcodes": 242,
     "counts": {
       "c2s": {
         "packets": 158,
@@ -2338,9 +2338,10 @@
       "serverHandler": "yes",
       "clientHandler": "yes",
       "fineageOpcodes": [
+        "GetItem",
         "InventoryUpdate"
       ],
-      "gap": "pickup deletes the ground item and updates inventory"
+      "gap": ""
     },
     {
       "direction": "s2c",
