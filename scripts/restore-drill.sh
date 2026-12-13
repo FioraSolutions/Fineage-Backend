@@ -176,7 +176,9 @@ FROM generate_series(1, 200) g
 ON CONFLICT (id) DO NOTHING;
 INSERT INTO character_items (object_id, character_id, item_id, count, enchant_level, loc, loc_data)
 SELECT 500000 + g * 10 + i, 10000 + g,
-       CASE i % 4 WHEN 0 THEN 57 WHEN 1 THEN 1835 WHEN 2 THEN 1060 ELSE 187 END,
+       -- All four seeded items must be stackable: counts run 1..10, and a stored non-stackable row with
+       -- count > 1 is unreadable state (StoredStateAudit.BagHoldings). 187 (Atuba Hammer) was a weapon.
+       CASE i % 4 WHEN 0 THEN 57 WHEN 1 THEN 1835 WHEN 2 THEN 1060 ELSE 1468 END,
        1 + i, 0, 'inventory', 0
 FROM generate_series(1, 200) g, generate_series(1, 10) i
 ON CONFLICT (object_id) DO NOTHING;
