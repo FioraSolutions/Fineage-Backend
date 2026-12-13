@@ -20,11 +20,12 @@ public sealed class InventoryCommitTests
         var clock = new MutableClock();
         WorldBench bench = Flat(clock, Kit((Adena, 1000), (Sword, 1)));
         BenchPlayer buyer = await bench.EnterAsync("buyer", "Buyer");
+        await ShowMerchantAsync(buyer);
         Assert.Equal(1, buyer.Inventory.Version);
         Assert.Empty(Updates(bench.Rec));
         AssertPersisted(buyer);
 
-        await buyer.BypassAsync(MerchantObjectId, "Buy 1");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Null(await buyer.Buy(MerchantObjectId, 1, (Potion, 2)));
         var bought = AssertNextUpdate(bench, buyer, expectedCount: 1, expectedVersion: 2);
         Assert.Contains(bought.Changes, row => row.ItemId == Potion && row.Count == 2 && row.Change == InventoryChange.Add);

@@ -60,12 +60,12 @@ public sealed class NewbieGuideBuffTests
         Assert.Contains("SupportMagic.htm", LastHtml(bench), StringComparison.Ordinal);
         Assert.Contains($"npc_{guide.ObjectId}_", LastHtml(bench), StringComparison.Ordinal);
 
-        Assert.Null(await actor.BypassAsync(guide.ObjectId, "Link default/SupportMagic.htm"));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{guide.ObjectId}_Link default/SupportMagic.htm"));
         Assert.Contains("Receive supplemental magic.", LastHtml(bench), StringComparison.Ordinal);
         Assert.Contains($"npc_{guide.ObjectId}_SupportMagic", LastHtml(bench), StringComparison.Ordinal);
 
         bench.Rec.Calls.Clear();
-        Assert.Null(await actor.BypassAsync(guide.ObjectId, $"bypass -h npc_{guide.ObjectId}_SupportMagic"));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{guide.ObjectId}_SupportMagic"));
 
         var casts = bench.Rec.Of(nameof(FanoutMagicSkillUse))
             .Select(args => ((MagicSkillUseMsg)args[1]).SkillId)

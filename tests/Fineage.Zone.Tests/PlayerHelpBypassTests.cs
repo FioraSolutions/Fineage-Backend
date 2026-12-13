@@ -1,3 +1,5 @@
+using Fineage.Accounts;
+using Fineage.Protocol;
 using Fineage.Zone.NpcHtml;
 using Xunit;
 
@@ -16,15 +18,25 @@ public sealed class PlayerHelpBypassTests
     static NpcHtmlCatalog HelpCatalog() =>
         NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
-            ["help/5588.htm"] = "<html><body>Book index</body></html>",
+            ["help/5588.htm"] = "<html><body>Book index <a action=\"bypass -h player_help tutorial/5588-1.htm#5588\">Chapter one</a></body></html>",
             ["help/tutorial/5588-1.htm"] = "<html><body>Chapter one</body></html>",
         });
+
+    /// <summary>Opens the help book (item 5588): the index page is shown through the one HTML exit, so its
+    /// links validate with origin 0 in the NPC_ITEM_HTML scope (Mobius NpcHtmlMessage with itemId).</summary>
+    static async Task<BenchPlayer> OpenBookAsync(WorldBench bench, string account, string name)
+    {
+        var player = await bench.EnterAsync(account, name, items: [new StoredItem(5588, 1, -1)]);
+        int book = player.Player.Inventory!.Items.Single(i => i.ItemId == 5588).ObjectId;
+        Assert.Null(await player.Use(book));
+        return player;
+    }
 
     [Fact]
     public async Task Player_help_without_npc_serves_the_help_page()
     {
         using var bench = new WorldBench(html: HelpCatalog());
-        var player = await bench.EnterAsync("helper", "HelpReader");
+        var player = await OpenBookAsync(bench, "helper", "HelpReader");
 
         string? error = await bench.World.TryBypassAsync(
             player.Session, npcObjectId: 0, "bypass -h player_help tutorial/5588-1.htm#5588", CancellationToken.None);
@@ -40,8 +52,14 @@ public sealed class PlayerHelpBypassTests
     [Fact]
     public async Task Player_help_without_npc_names_the_missing_page()
     {
-        using var bench = new WorldBench(html: HelpCatalog());
-        var player = await bench.EnterAsync("helper2", "LostReader");
+        // The missing page is reached only from a page that links it: a second book index whose chapter
+        // link points at a page the catalog does not have (missing data is named, never invented).
+        var catalog = NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        {
+            ["help/5588.htm"] = "<html><body><a action=\"bypass -h player_help tutorial/9999-9.htm#5588\">gone</a></body></html>",
+        });
+        using var bench = new WorldBench(html: catalog);
+        var player = await OpenBookAsync(bench, "helper2", "LostReader");
 
         string? error = await bench.World.TryBypassAsync(
             player.Session, npcObjectId: 0, "bypass -h player_help tutorial/9999-9.htm#5588", CancellationToken.None);
@@ -56,14 +74,17 @@ public sealed class PlayerHelpBypassTests
     public async Task Npc_bound_bypass_without_npc_is_still_refused()
     {
         using var bench = new WorldBench(html: HelpCatalog());
-        var player = await bench.EnterAsync("helper3", "ChatReader");
+        var player = await OpenBookAsync(bench, "helper3", "ChatReader");
 
         // Chat needs an NPC: with npc 0 the split itself refuses, exactly as before the no-NPC branch existed.
+        // (Chat 1 was also never shown in the book index, so the HTML-action gate refuses it first.)
         string? error = await bench.World.TryBypassAsync(
             player.Session, npcObjectId: 0, "Chat 1", CancellationToken.None);
 
-        Assert.Equal("bad_request", error);
-        Assert.DoesNotContain(bench.Rec.Html(), h => h.Html.Contains("Chapter one", StringComparison.Ordinal));
+        Assert.Equal(NpcHtmlProtocol.HtmlAction, error);
+        // The refusal produced no page: the only HTML out is the book index itself.
+        Assert.DoesNotContain(bench.Rec.Html(), h => h.Html == "<html><body>Chapter one</body></html>");
+        Assert.Equal(5588, bench.Rec.LastHtml()!.ItemId);
     }
 
     /// <summary>
@@ -74,10 +95,14 @@ public sealed class PlayerHelpBypassTests
     [Fact]
     public async Task Registered_npc_bound_handler_is_not_reached_without_npc()
     {
-        var registry = BypassRegistry.CreateDefault(HelpCatalog());
+        var catalog = NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        {
+            ["help/5588.htm"] = "<html><body><a action=\"bypass -h probe_only hello\">probe</a></body></html>",
+        });
+        var registry = BypassRegistry.CreateDefault(catalog);
         registry.Register(new NpcBoundProbeHandler());
-        using var bench = new WorldBench(html: HelpCatalog(), bypasses: registry);
-        var player = await bench.EnterAsync("probe", "ProbeReader");
+        using var bench = new WorldBench(html: catalog, bypasses: registry);
+        var player = await OpenBookAsync(bench, "probe", "ProbeReader");
 
         string? error = await bench.World.TryBypassAsync(
             player.Session, npcObjectId: 0, "probe_only hello", CancellationToken.None);

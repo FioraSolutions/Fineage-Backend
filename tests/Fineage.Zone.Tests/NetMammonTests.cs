@@ -52,7 +52,7 @@ public sealed class NetMammonTests
     {
         var clock = new MutableGameClock(Start);
         var engine = new SevenSignsEngine(clock.UtcNow, options);
-        var bench = new WorldBench(clock: () => clock.UtcNow, sevenSigns: engine);
+        var bench = new WorldBench(html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault(), clock: () => clock.UtcNow, sevenSigns: engine);
         var dawn = await bench.EnterAsync("dawn", "Lord", items: [new StoredItem(57, 1000, -1)], classId: 1);
         var dusk = await bench.EnterAsync("dusk", "Rebel", items: [new StoredItem(57, 1000, -1)], classId: 1);
         var rig = new Rig { Bench = bench, Clock = clock, Engine = engine, Dawn = dawn, Dusk = dusk };
@@ -149,7 +149,7 @@ public sealed class NetMammonTests
         Near(rig.Dawn, smith);
         Assert.Null(await rig.Dawn.Talk(smith.ObjectId));
         Assert.Contains("seven_signs/mammblack_2b.htm", LastHtml(rig.Bench));
-        Assert.Null(await rig.Dawn.BypassAsync(smith.ObjectId, "Link seven_signs/mammblack_2b.htm"));
+        Assert.Null(await rig.Dawn.BypassAsync(0, $"npc_{smith.ObjectId}_Link seven_signs/mammblack_2b.htm"));
         Assert.Contains("exc_multisell 311262506", LastHtml(rig.Bench));
 
         int pages = rig.Bench.Rec.Of("FanoutNpcHtml").Count;
@@ -183,7 +183,9 @@ public sealed class NetMammonTests
         p.Inventory.Add(AA, 400_000); // above the GM grant cap
         Near(p, smith);
 
-        Assert.Null(await p.BypassAsync(smith.ObjectId, "exc_multisell 311262506"));
+        Assert.Null(await p.Talk(smith.ObjectId));
+        Assert.Null(await p.BypassAsync(0, $"npc_{smith.ObjectId}_Link seven_signs/mammblack_2b.htm"));
+        Assert.Null(await p.BypassAsync(0, $"npc_{smith.ObjectId}_exc_multisell 311262506"));
         var list = Assert.IsType<MultiSellListMsg>(rig.Bench.Rec.Of("FanoutMultiSellList").Last()[1]);
         Assert.Equal(311262506, list.ListId);
         Assert.True(list.InventoryOnly);
@@ -202,15 +204,19 @@ public sealed class NetMammonTests
         var npc = rig.Bench.World.SpawnFolkForTests(SevenSignsProtocol.MammonMarketeerId, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Assert.Null(await p.Talk(npc.ObjectId));
         Assert.Contains("seven_signs/blkmrkt_2.htm", LastHtml(rig.Bench));
-        Assert.Null(await p.BypassAsync(npc.ObjectId, "Link seven_signs/blkmrkt_2.htm"));
+        Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_Link seven_signs/blkmrkt_2.htm"));
         Assert.Contains("SevenSigns 7 $amount", LastHtml(rig.Bench));
 
         Assert.Null(await rig.Bench.World.TryGrantItemAsync(p.Session, AA, 500, CancellationToken.None));
-        Assert.Null(await p.BypassAsync(npc.ObjectId, "SevenSigns 7 abc"));
+        Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_SevenSigns 7 abc"));
         Assert.Contains("invalid value", LastHtml(rig.Bench));
-        Assert.Null(await p.BypassAsync(npc.ObjectId, "SevenSigns 7 501"));
+        Assert.Null(await p.Talk(npc.ObjectId));
+        Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_Link seven_signs/blkmrkt_2.htm"));
+        Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_SevenSigns 7 501"));
         Assert.Contains("don't have enough", LastHtml(rig.Bench));
-        Assert.Null(await p.BypassAsync(npc.ObjectId, "SevenSigns 7 200"));
+        Assert.Null(await p.Talk(npc.ObjectId));
+        Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_Link seven_signs/blkmrkt_2.htm"));
+        Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_SevenSigns 7 200"));
         Assert.Contains("Successful Exchange", LastHtml(rig.Bench));
         Assert.Equal(300, p.Inventory.CountOf(AA));
         Assert.Equal(1200, p.Inventory.CountOf(57));

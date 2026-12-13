@@ -24,6 +24,13 @@ public static class NpcHtmlProtocol
     /// <summary>Mobius setIntentionInteract while casting: ActionFailed, the talk is not queued for after the cast.</summary>
     public const string Busy = "npc_busy";
 
+    /// <summary>
+    /// Bypass dropped before dispatch: the command was never shown in the HTML last sent to the player
+    /// (Mobius <c>Player.validateHtmlAction</c> returns -1, RequestBypassToServer drops it silently).
+    /// Logged on the zone; the client sees the refusal like any other bypass refusal.
+    /// </summary>
+    public const string HtmlAction = "html_action";
+
     public static bool InRange(int x1, int y1, int z1, int x2, int y2, int z2, int range = InteractionDistance)
     {
         long dx = x1 - (long)x2;

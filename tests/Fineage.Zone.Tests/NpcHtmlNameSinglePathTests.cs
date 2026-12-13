@@ -29,7 +29,8 @@ public sealed class NpcHtmlNameSinglePathTests
     {
         var catalog = NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
-            ["seven_signs/rift/NoParty.htm"] = "<html><body>%npc_name%:<br>You must be in a party.</body></html>"
+            ["seven_signs/rift/NoParty.htm"] = "<html><body>%npc_name%:<br>You must be in a party.</body></html>",
+            ["default/31493.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_EnterRift 1\">Enter</a></body></html>"
         });
         var bench = new WorldBench(
             spawns: NpcAt(94000, 31493, "Rift Post Hero", "Folk"),
@@ -37,8 +38,10 @@ public sealed class NpcHtmlNameSinglePathTests
             bypasses: BypassRegistry.CreateDefault(catalog));
         BenchPlayer actor = await bench.EnterAsync("riffer", "Talker");
 
-        // Mobius Rift handler: EnterRift without a party answers NoParty.htm.
-        Assert.Null(await actor.BypassAsync(94000, "EnterRift 1"));
+        // Mobius Rift handler: EnterRift without a party answers NoParty.htm. The link is on the
+        // manager's first page, so talk before clicking it (#1271).
+        Assert.Null(await actor.Talk(94000));
+        Assert.Null(await actor.BypassAsync(0, "npc_94000_EnterRift 1"));
 
         string html = LastHtml(bench);
         Assert.DoesNotContain("%npc_name%", html, StringComparison.Ordinal);

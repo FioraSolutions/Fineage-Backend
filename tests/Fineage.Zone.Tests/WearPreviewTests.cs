@@ -5,6 +5,7 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
+using static Fineage.Zone.Tests.NetShopTests;
 
 namespace Fineage.Zone.Tests;
 
@@ -23,8 +24,9 @@ public sealed class WearPreviewTests
         var clock = new MutableClock();
         WorldBench bench = NetShopTests.Flat(clock, Kit((Adena, 1000)));
         BenchPlayer actor = await bench.EnterAsync("wear", "Wearer");
+        await ShowMerchantAsync(actor);
 
-        Assert.Null(await actor.BypassAsync(MerchantObjectId, "Wear 1"));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Wear 1"));
         var list = LastPreviewList(bench.Rec);
         Assert.Equal(1, list.ListId);
         Assert.Equal(MerchantObjectId, list.NpcObjectId);
@@ -40,8 +42,9 @@ public sealed class WearPreviewTests
         var clock = new MutableClock();
         WorldBench bench = NetShopTests.Flat(clock, Kit((Adena, 1000)));
         BenchPlayer actor = await bench.EnterAsync("try", "TryOn");
+        await ShowMerchantAsync(actor);
 
-        Assert.Null(await actor.BypassAsync(MerchantObjectId, "Wear 1"));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Wear 1"));
         Assert.Null(await actor.Preview(MerchantObjectId, 1, Blade));
 
         var info = LastPreviewInfo(bench.Rec);
@@ -56,8 +59,9 @@ public sealed class WearPreviewTests
         var clock = new MutableClock();
         WorldBench bench = NetShopTests.Flat(clock, Kit((Adena, 1000)));
         BenchPlayer actor = await bench.EnterAsync("unk", "Unknown");
+        await ShowMerchantAsync(actor);
 
-        Assert.Null(await actor.BypassAsync(MerchantObjectId, "Wear 1"));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Wear 1"));
         bench.Rec.Calls.Clear();
         Assert.Null(await actor.Preview(MerchantObjectId, 1, 999_001));
         Assert.Empty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutShopPreviewInfo)));
@@ -71,8 +75,9 @@ public sealed class WearPreviewTests
         var clock = new MutableClock();
         WorldBench bench = NetShopTests.Flat(clock, Kit((Adena, 1000)));
         BenchPlayer actor = await bench.EnterAsync("clash", "Clash");
+        await ShowMerchantAsync(actor);
 
-        Assert.Null(await actor.BypassAsync(MerchantObjectId, "Wear 1"));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{MerchantObjectId}_Wear 1"));
         // Two RightHand picks on one try-on — Mobius YOU_CAN_NOT_TRY_THOSE_ITEMS_ON_AT_THE_SAME_TIME.
         Assert.Null(await actor.Preview(MerchantObjectId, 1, Blade, Blade));
         Assert.Equal(ShopProtocol.WearSlotConflict, LastSystemMessage(bench.Rec).Id);

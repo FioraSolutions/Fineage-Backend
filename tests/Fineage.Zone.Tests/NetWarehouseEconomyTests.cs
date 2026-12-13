@@ -18,6 +18,14 @@ public sealed class NetWarehouseEconomyTests
     const int Adena = 57;
     const int Scroll = 736;
 
+
+    /// <summary>Walks the datapack chain to the private warehouse page.</summary>
+    static async Task OpenWarehouseAsync(BenchPlayer actor)
+    {
+        Assert.Null(await actor.Talk(KeeperObjectId));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_Chat 1"));
+    }
+
     [Fact]
     public async Task Deposit_count_above_owned_stack_is_refused_and_leaves_bag_untouched()
     {
@@ -27,7 +35,8 @@ public sealed class NetWarehouseEconomyTests
             items: [new StoredItem(Adena, 200, -1), new StoredItem(Scroll, 5, -1)],
             x: 0, y: 0, z: 0);
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await OpenWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         var window = Assert.IsType<Fineage.Protocol.WarehouseDepositListMsg>(Last(bench, FanoutWarehouseDepositList)[1]);
         var scrolls = Assert.Single(window.Items, item => item.ItemId == Scroll);
 
@@ -47,7 +56,8 @@ public sealed class NetWarehouseEconomyTests
             items: [new StoredItem(Adena, 200, -1), new StoredItem(Scroll, 10, -1)],
             x: 0, y: 0, z: 0);
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await OpenWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         var window = Assert.IsType<Fineage.Protocol.WarehouseDepositListMsg>(Last(bench, FanoutWarehouseDepositList)[1]);
         var scrolls = Assert.Single(window.Items, item => item.ItemId == Scroll);
 
@@ -68,7 +78,8 @@ public sealed class NetWarehouseEconomyTests
             items: [new StoredItem(Adena, 200, -1), new StoredItem(Scroll, 10, -1)],
             x: 0, y: 0, z: 0);
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await OpenWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         var window = Assert.IsType<Fineage.Protocol.WarehouseDepositListMsg>(Last(bench, FanoutWarehouseDepositList)[1]);
         var scrolls = Assert.Single(window.Items, item => item.ItemId == Scroll);
         int scrollObjectId = scrolls.ObjectId;
@@ -95,12 +106,14 @@ public sealed class NetWarehouseEconomyTests
             items: [new StoredItem(Adena, 200, -1), new StoredItem(Scroll, 10, -1)],
             x: 0, y: 0, z: 0);
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await OpenWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         var deposit = Assert.IsType<Fineage.Protocol.WarehouseDepositListMsg>(Last(bench, FanoutWarehouseDepositList)[1]);
         var scrolls = Assert.Single(deposit.Items, item => item.ItemId == Scroll);
         Assert.Null(await actor.Deposit(KeeperObjectId, (scrolls.ObjectId, 10)));
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "WithdrawP"));
+        await OpenWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawP"));
         var withdraw = Assert.IsType<Fineage.Protocol.WarehouseWithdrawListMsg>(Last(bench, FanoutWarehouseWithdrawList)[1]);
         var stored = Assert.Single(withdraw.Items, item => item.ItemId == Scroll);
 
@@ -120,12 +133,14 @@ public sealed class NetWarehouseEconomyTests
             items: [new StoredItem(Adena, 200, -1), new StoredItem(Scroll, 4, -1)],
             x: 0, y: 0, z: 0);
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "DepositP"));
+        await OpenWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         var deposit = Assert.IsType<Fineage.Protocol.WarehouseDepositListMsg>(Last(bench, FanoutWarehouseDepositList)[1]);
         var scrolls = Assert.Single(deposit.Items, item => item.ItemId == Scroll);
         Assert.Null(await actor.Deposit(KeeperObjectId, (scrolls.ObjectId, 4)));
 
-        Assert.Null(await actor.BypassAsync(KeeperObjectId, "WithdrawP"));
+        await OpenWarehouseAsync(actor);
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawP"));
         var withdraw = Assert.IsType<Fineage.Protocol.WarehouseWithdrawListMsg>(Last(bench, FanoutWarehouseWithdrawList)[1]);
         var stored = Assert.Single(withdraw.Items, item => item.ItemId == Scroll);
         int warehouseObjectId = stored.ObjectId;
@@ -152,8 +167,17 @@ public sealed class NetWarehouseEconomyTests
                     KeeperObjectId, 30005, "Wilford", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0,
                     "Warehouse Keeper", "Warehouse")
             ]);
+        // Datapack chain (warehouse/30005.htm -> Chat 1/2): shown links validate, clicks use npc_ form.
+        var catalog = Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        {
+            ["warehouse/30005.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Chat 1\">Private</a> <a action=\"bypass -h npc_%objectId%_Chat 2\">Clan</a></body></html>",
+            ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositP\">Deposit</a> <a action=\"bypass -h npc_%objectId%_WithdrawP\">Withdraw</a></body></html>",
+            ["warehouse/30005-2.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositC\">Deposit clan</a> <a action=\"bypass -h npc_%objectId%_WithdrawC\">Withdraw clan</a></body></html>",
+        });
         return new WorldBench(
-            spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }));
+            spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
+            html: catalog,
+            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog));
     }
 
     static object?[] Last(WorldBench bench, string method) =>

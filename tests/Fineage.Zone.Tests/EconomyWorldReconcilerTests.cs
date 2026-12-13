@@ -34,8 +34,9 @@ public sealed class EconomyWorldReconcilerTests
         WorldBench bench = Flat(new MutableClock(), Kit((Adena, 1_000)));
         BenchPlayer buyer = await bench.EnterAsync("recbuy", "RecBuy");
         AdoptBag(bench, buyer);
+        await ShowMerchantAsync(buyer);
 
-        await buyer.BypassAsync(MerchantObjectId, "Buy 1");
+        await buyer.BypassAsync(0, $"npc_{MerchantObjectId}_Buy 1");
         Assert.Null(await buyer.Buy(MerchantObjectId, 1, (Potion, 2)));
 
         Assert.True(buyer.Inventory.CountOf(Potion) == 2,

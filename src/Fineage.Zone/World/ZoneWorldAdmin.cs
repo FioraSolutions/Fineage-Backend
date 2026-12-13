@@ -198,16 +198,7 @@ public sealed partial class ZoneWorld
         string rendered = NpcHtmlText.Apply(html, tokens);
         foreach (string problem in NpcHtmlText.Validate(rendered, tokens))
             ZoneLog.Error(problem);
-        if (NetBridge != null && session.ObjectId > 0)
-        {
-            NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
-            {
-                NpcObjectId = 0,
-                NpcId = 0,
-                Html = rendered,
-                ItemId = 0
-            });
-        }
+        FanoutNetHtml(session, 0, 0, rendered, itemId: 0);
     }
 
     /// <summary>Fulfill an open admin buylist purchase (free rows + paid rows via ShopTrade).</summary>
