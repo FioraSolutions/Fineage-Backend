@@ -104,10 +104,12 @@ public sealed partial class ZoneWorld
                 ApplyLethalOutcome(target, hit.Lethal);
                 // Mobius runs ONE effect list per skill: a damage skill's <for> payloads (Bluff on Blinding Blow 321,
                 // TargetCancel on Stunning Shot 101 / Shock Blast 361 / Earthquake 347 / Aura Flash 1417, Fear on
-                // Sword Symphony 98) execute on the same hit that dealt the damage. The Lethal row is excluded: a
-                // damage skill rolls it inside its damage formula and the outcome arrived with `hit.Lethal`.
+                // Sword Symphony 98) execute on the same hit that dealt the damage. A Lethal row is part of that same
+                // list, but for a skill the damage catalog owns it was already rolled with the damage and arrived as
+                // `hit.Lethal`; RunInstantPayloadEffects drops it for exactly those skills and applies it for a skill
+                // whose only payload is Lethal.
                 if (hit.SkillId > 0 && !target.Dead && target.CurHp > 0)
-                    RunInstantPayloadEffects(hitter, target, hit.SkillId, hit.Level, hit.NowUnixMs, skipLethal: true);
+                    RunInstantPayloadEffects(hitter, target, hit.SkillId, hit.Level, hit.NowUnixMs);
                 break;
             case AbnormalApplyMessage apply:
                 if (!_byId.TryGetValue(apply.AttackerObjectId, out var caster))

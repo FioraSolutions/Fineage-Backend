@@ -263,11 +263,10 @@ public sealed partial class ZoneWorld
         }
         var (front, behind) = (ZoneCombat.IsInFrontOf(npc.X, npc.Y, target.X, target.Y, target.Heading),
             ZoneCombat.IsBehind(npc.X, npc.Y, target.X, target.Y, target.Heading));
-        var targetMods = TargetStatMods(target);
         bool crit = ZoneCombat.RollSkillCrit(Rng(_combatRandom, npc), combat.BaseCritRate,
             StatBonus(PlayerClasses.StatBonuses, StatSlot.Str, npc.Str),
-            targetMods.Apply(CombatStat.DefCritRate, 1d),
-            targetMods.Apply(CombatStat.DefCritRateAdd, 0d));
+            defence.Mods.Apply(CombatStat.DefCritRate, 1d),
+            defence.Mods.Apply(CombatStat.DefCritRateAdd, 0d));
         int physical = ZoneCombat.PhysicalSkillDamage(
             StatMods(npc).Apply(CombatStat.PAtk, npc.PAtk), defence.PDef, power, ss, crit,
             StatMods(npc).Apply(CombatStat.CritDmg, 1d), proximity: ZoneCombat.ProximityBonus(front, behind));

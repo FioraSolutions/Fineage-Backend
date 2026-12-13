@@ -226,8 +226,7 @@ public static partial class ZoneCombat
         pSkillEvasionPercent > 0 && rnd.Next(100) < pSkillEvasionPercent;
 
     /// <summary>
-    /// Mobius <c>Formulas.calcCrit(attacker, target, skill)</c> (<c>Formulas.java:1035-1047</c> upstream, <c>:1005-1017</c>
-    /// in the local CT0 snapshot): the skill crit rate is
+    /// Mobius <c>Formulas.calcCrit(attacker, target, skill)</c> (<c>Formulas.java:1035</c>): the skill crit rate is
     /// <c>baseCritRate · 10 · STR bonus</c>, then the target's <c>DEFENCE_CRITICAL_RATE</c> multiplier and
     /// <c>DEFENCE_CRITICAL_RATE_ADD</c> flat value are folded in, and the roll is <c>&gt; Rnd(1000)</c> in ‰.
     /// </summary>

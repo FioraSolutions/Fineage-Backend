@@ -28,7 +28,13 @@ public sealed partial class ZoneWorld
     readonly record struct BlowNumbers(
         double PAtk, double PDef, double DexBonus, double StrBonus, double BlowRateMod, double CritDamageMod,
         double CritDamageAdd, int RandomPercent, WeaponType Weapon, double ShieldRate, int ShieldDef,
-        int ShieldDefAngle);
+        int ShieldDefAngle,
+        /// <summary>
+        /// The pawn's own <see cref="CombatStatMods"/> layer (player abnormals+passives+gear flow, NPC abnormals), so the
+        /// blow path can read a stat the numbers above do not already fold (PvP skill damage, crit-rate/evasion) without
+        /// asking again which stat source the pawn uses.
+        /// </summary>
+        CombatStatMods Mods);
 
     BlowNumbers NumbersOf(ZoneEntity pawn)
     {
@@ -38,7 +44,7 @@ public sealed partial class ZoneWorld
             var attrs = EffectiveAttributes(pawn);
             return new BlowNumbers(ps.PAtkPrecise, ps.PDefPrecise, attrs.DexBonus, attrs.StrBonus, ps.BlowRate,
                 ps.CritDmg, ps.CritDmgAdd, ps.RandomDamage, ps.Weapon, ps.ShieldRate, ps.ShieldDef,
-                ps.ShieldDefAngle);
+                ps.ShieldDefAngle, PlayerStatMods(pawn));
         }
         var mods = StatMods(pawn);
         return new BlowNumbers(
@@ -53,7 +59,8 @@ public sealed partial class ZoneWorld
             AttackTypeWeapon(pawn.AttackType),
             NpcShieldRate(pawn),
             pawn.ShieldDef,
-            0);
+            0,
+            mods);
     }
 
     /// <summary>
@@ -72,21 +79,19 @@ public sealed partial class ZoneWorld
         int magicLevel = combat.MagicLevelAt(level);
         if (magicLevel <= 0)
             magicLevel = attacker.Level;
-        var attackerMods = AttackerStatMods(attacker);
-        var targetMods = TargetStatMods(target);
         return new BlowSkillInput(
             blow, combat.BlowChance, a.DexBonus, a.BlowRateMod, a.Front, a.Behind,
             t.PSkillEvasion, a.PAtk, t.PDef, combat.PowerAt(level), soulshot, a.RandomPercent,
             combat.BaseCritRate, a.StrBonus, t.ShieldRate, t.ShieldDef, a.CritDamageMod,
             ZoneCombat.AttackTraitBonus(a.Weapon, target.DefenceTraits, a.AttackTraits), a.CritDamageAdd,
             combat.FullLethal, combat.HalfLethal, magicLevel, target.Level, target.CurHp,
-            Lethalable(target), pvp ? attackerMods.Apply(CombatStat.PvpPhysSkillDmg, 1d) : 1d)
+            Lethalable(target), pvp ? a.Mods.Apply(CombatStat.PvpPhysSkillDmg, 1d) : 1d)
         {
-            PvpDefenceMod = pvp ? targetMods.Apply(CombatStat.PvpPhysSkillDef, 1d) : 1d,
-            DefenceCritDamageMod = targetMods.Apply(CombatStat.DefCritDamage, 1d),
-            DefenceCritDamageAdd = targetMods.Apply(CombatStat.DefCritDamageAdd, 0d),
-            DefenceCritRateMod = targetMods.Apply(CombatStat.DefCritRate, 1d),
-            DefenceCritRateAdd = targetMods.Apply(CombatStat.DefCritRateAdd, 0d)
+            PvpDefenceMod = pvp ? t.Mods.Apply(CombatStat.PvpPhysSkillDef, 1d) : 1d,
+            DefenceCritDamageMod = t.Mods.Apply(CombatStat.DefCritDamage, 1d),
+            DefenceCritDamageAdd = t.Mods.Apply(CombatStat.DefCritDamageAdd, 0d),
+            DefenceCritRateMod = t.Mods.Apply(CombatStat.DefCritRate, 1d),
+            DefenceCritRateAdd = t.Mods.Apply(CombatStat.DefCritRateAdd, 0d)
         };
     }
 
@@ -130,7 +135,7 @@ public sealed partial class ZoneWorld
     readonly record struct AttackerBlowNumbers(
         double PAtk, double DexBonus, double StrBonus, double BlowRateMod, double CritDamageMod,
         double CritDamageAdd, int RandomPercent, WeaponType Weapon,
-        IReadOnlyDictionary<string, double>? AttackTraits, bool Front, bool Behind);
+        IReadOnlyDictionary<string, double>? AttackTraits, bool Front, bool Behind, CombatStatMods Mods);
 
     /// <summary>Attacker side of a blow from <see cref="NumbersOf"/>, plus the positional crit-damage fold.</summary>
     AttackerBlowNumbers AttackerBlowStats(ZoneEntity attacker, ZoneEntity target)
@@ -145,7 +150,8 @@ public sealed partial class ZoneWorld
             : n.CritDamageMod * ZoneCombat.BlowPositionalCritDamage(positional.Apply(CombatStat.CritDmgPos, 1d));
         return new AttackerBlowNumbers(n.PAtk, n.DexBonus, n.StrBonus, n.BlowRateMod, critDamageMod,
             n.CritDamageAdd, n.RandomPercent, n.Weapon,
-            AttackTraitCatalog.FromAbnormals(attacker.Abnormals.Select(a => (a.Id, a.SkillLevel))), front, behind);
+            AttackTraitCatalog.FromAbnormals(attacker.Abnormals.Select(a => (a.Id, a.SkillLevel))), front, behind,
+            n.Mods);
     }
 
     /// <summary>Mobius <c>isPlayable</c>: a player or a summon (any kind of servitor / pet).</summary>
@@ -157,22 +163,16 @@ public sealed partial class ZoneWorld
         TargetBlowStats(target, attacker);
 
     internal readonly record struct TargetBlowNumbers(
-        double PDef, double PSkillEvasion, double ShieldRate, int ShieldDef);
+        double PDef, double PSkillEvasion, double ShieldRate, int ShieldDef, CombatStatMods Mods);
 
     /// <summary>Target side of a blow from <see cref="NumbersOf"/>, plus the shield arc against this attacker.</summary>
     internal TargetBlowNumbers TargetBlowStats(ZoneEntity target, ZoneEntity attacker)
     {
         var n = NumbersOf(target);
-        double pSkillEvasion = TargetStatMods(target).Apply(CombatStat.PSkillEvasion, 0d);
+        double pSkillEvasion = n.Mods.Apply(CombatStat.PSkillEvasion, 0d);
         return new TargetBlowNumbers(n.PDef, pSkillEvasion,
-            ShieldRateInArc(target, attacker, n.ShieldRate, n.ShieldDefAngle), n.ShieldDef);
+            ShieldRateInArc(target, attacker, n.ShieldRate, n.ShieldDefAngle), n.ShieldDef, n.Mods);
     }
-
-    CombatStatMods AttackerStatMods(ZoneEntity attacker) =>
-        attacker.Kind == ZoneEntityKind.Player ? PlayerStatMods(attacker) : StatMods(attacker);
-
-    CombatStatMods TargetStatMods(ZoneEntity target) =>
-        target.Kind == ZoneEntityKind.Player ? PlayerStatMods(target) : StatMods(target);
 
     /// <summary>
     /// Mobius <c>AttackType</c> → the <c>WeaponType</c> keys <c>defenceTraits</c> use, so an NPC's sword gets the same

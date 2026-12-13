@@ -1,4 +1,3 @@
-using System.Collections.Frozen;
 using Fineage.Zone.Combat;
 
 namespace Fineage.Zone.World;
@@ -34,27 +33,14 @@ public sealed partial class ZoneWorld
     public const int SysMsgLethalSuccess = 1668;
 
     /// <summary>
-    /// Mobius <c>NonLethalableNpcs</c> (<c>dist/game/data/scripts/ai/others/NonLethalableNpcs.java:28-37</c>):
-    /// spawns whose AI clears <c>lethalable</c>.
-    /// </summary>
-    static readonly FrozenSet<int> NonLethalableNpcIds = new[]
-    {
-        35062, // Headquarters
-        35410, // Gustav
-        35375, // Nurka
-        35629, // Lidia
-        35630, // Alfred
-        35631 // Giselle
-    }.ToFrozenSet();
-
-    /// <summary>
-    /// Mobius <c>Creature.isLethalable</c> (<c>Creature.java:6424</c>, default true at <c>:247</c>): raid bosses,
-    /// grand bosses (<c>RaidBoss.java:50</c> / <c>GrandBoss.java:46</c>) and the <c>NonLethalableNpcs</c> list opt
-    /// out; every player, monster and summon stays lethalable.
+    /// Mobius <c>Creature.isLethalable</c> (<c>Creature.java:6424</c>, default true at <c>:247</c>): raid bosses and
+    /// grand bosses (<c>RaidBoss.java:50</c> / <c>GrandBoss.java:46</c>) opt out by type, and an AI script that calls
+    /// <c>setLethalable(false)</c> (<c>NonLethalableNpcs.java:28-37</c>) is transcribed into <c>npcs.json</c> as
+    /// <c>lethalable: false</c> and read from the template here. Every player, monster and summon stays lethalable.
     /// </summary>
     internal static bool Lethalable(ZoneEntity target) =>
         target.Kind != ZoneEntityKind.Npc ||
-        (target.NpcType is not ("RaidBoss" or "GrandBoss") && !NonLethalableNpcIds.Contains(target.NpcId));
+        (target.NpcType is not ("RaidBoss" or "GrandBoss") && target.NpcLethalable);
 
     /// <summary>
     /// The caster's Lethal messages: <c>YOUR_LETHAL_STRIKE_WAS_SUCCESSFUL</c> on a full lethal and

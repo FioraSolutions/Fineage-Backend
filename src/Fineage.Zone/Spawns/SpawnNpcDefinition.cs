@@ -60,7 +60,9 @@ public sealed record SpawnNpcDefinition(
     string AttackType = "",
     int Rhand = 0,
     int Lhand = 0,
-    SpawnPeriodOfDay PeriodOfDay = SpawnPeriodOfDay.Any);
+    SpawnPeriodOfDay PeriodOfDay = SpawnPeriodOfDay.Any,
+    /// <summary>Mobius <c>isLethalable</c> from the template; false only for an AI script that opts out.</summary>
+    bool Lethalable = true);
 
 public sealed record SpawnMapDefinition(
     string MapId,

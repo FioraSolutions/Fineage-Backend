@@ -120,23 +120,26 @@ public sealed partial class ZoneWorld
     /// Mobius instant payloads that the <c>&lt;for&gt;</c> block applies on the same hit as the abnormal:
     /// <c>Bluff</c> (the victim turns its back on the caster) plus <c>TargetCancel</c> / <c>DeleteHateOfMe</c>
     /// (the victim forgets who hit it). Each rolls its own <c>chance</c>; a skill without these rows is a no-op.
+    /// <para>
+    /// A <c>Lethal</c> row is owned by the damage path when the skill has a <c>skill-combat.json</c> damage row: that
+    /// row is what the Mobius effect list holds next to <c>PhysicalAttack</c> / <c>FatalBlow</c> / <c>Backstab</c>, and
+    /// it is rolled once there beside the damage (<see cref="RollSkillDamage"/>, <see cref="RollBlow"/>), then applied
+    /// at the barrier from <see cref="SkillHitRoll.Lethal"/>. So this pass drops the Lethal row exactly when the
+    /// catalog owns the skill's damage, and applies it itself when Lethal is the skill's only payload (Turn Undead
+    /// 1400, Curse Death Link-style effects) — the catalog, not the caller, decides.
+    /// </para>
     /// </summary>
-    /// <param name="skipLethal">
-    /// A damage skill (Stunning Shot 101, Shock 5083, Lethal Shot 343, the blows) rolls its <c>Lethal</c> row inside
-    /// its own damage formula (<see cref="RollSkillDamage"/>, <see cref="RollBlow"/>) and applies the outcome at the
-    /// barrier, so the payload pass that follows the damage must not roll the same Lethal a second time.
-    /// </param>
-    void RunInstantPayloadEffects(ZoneEntity caster, ZoneEntity target, int skillId, int level = 1, long now = 0,
-        bool skipLethal = false)
+    void RunInstantPayloadEffects(ZoneEntity caster, ZoneEntity target, int skillId, int level = 1, long now = 0)
     {
         if (caster == null || target == null || skillId <= 0)
             return;
         if (now <= 0)
             now = NowUnixMs();
         var template = _game.Skills.Find(skillId);
+        bool damageOwnedLethal = _skillCombat.TryGet(skillId, out _);
         foreach (var effect in EffectsOf(skillId))
         {
-            if (skipLethal && EffectNameIs(effect, "Lethal"))
+            if (damageOwnedLethal && EffectNameIs(effect, "Lethal"))
                 continue;
             switch (effect.Name)
             {

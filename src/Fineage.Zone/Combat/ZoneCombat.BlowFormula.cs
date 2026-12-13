@@ -3,10 +3,9 @@ namespace Fineage.Zone.Combat;
 public static partial class ZoneCombat
 {
     /// <summary>
-    /// Mobius <c>Formulas.calcBlowDamage</c> (FatalBlow, <c>Formulas.java:521-592</c> upstream; <c>497-566</c> in the
-    /// local CT0 snapshot) and <c>calcBackstabDamage</c> (<c>:594-651</c> upstream; <c>:568-638</c> locally) as one
-    /// expression, because the two differ only in where the
-    /// soulshot boost sits. Shield handling is Mobius <c>calcShldUse</c>: a perfect block deals 1, a block adds
+    /// Mobius <c>Formulas.calcBlowDamage</c> (FatalBlow, <c>Formulas.java:521</c>) and <c>calcBackstabDamage</c>
+    /// (<c>Formulas.java:594</c>) as one expression, because the two differ only in where the soulshot boost sits.
+    /// Shield handling is Mobius <c>calcShldUse</c>: a perfect block deals 1, a block adds
     /// <c>shldDef</c> to the defence. <c>PVP_PHYS_SKILL_DEF</c> is applied to the defence after that add, exactly as
     /// the Java does inside its <c>isPvP</c> branch.
     /// <code>

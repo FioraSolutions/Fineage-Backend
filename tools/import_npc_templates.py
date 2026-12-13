@@ -419,6 +419,10 @@ COMBAT_FIELDS: tuple[str, ...] = (
     "mpRegen",
 )
 
+# Fields a later pipeline pass owns (aiSkills, defenceTraits, lethalable, ...): the template pass must leave whatever
+# the committed file carries untouched, so a template row is compared only on its own fields.
+PIPELINE_OWNED_FIELDS: tuple[str, ...] = ("lethalable",)
+
 
 def apply_overrides(templates: list[dict]) -> list[dict]:
     """Apply NPC_OVERRIDES (documented in docs/npc-data-overrides.md) on top of the CT 0 rows."""
@@ -549,6 +553,14 @@ def with_custom_rows(repo: Path, templates: list[dict]) -> list[dict]:
         if npc_id not in committed:
             raise SystemExit(f"custom npc {npc_id} ({why}) missing from committed data/npcs.json")
         by_id[npc_id] = committed[npc_id]
+    # Pipeline-owned fields (lethalable, ...) are not in the XML: keep the committed value for every surviving row
+    # instead of silently dropping the flag a later pass wrote. A row the committed file does not have (a new retail
+    # npc) starts without them, which is the Mobius default.
+    for npc_id, row in by_id.items():
+        for field in PIPELINE_OWNED_FIELDS:
+            old = committed.get(npc_id)
+            if old is not None and field in old:
+                row[field] = old[field]
     return [by_id[npc_id] for npc_id in sorted(by_id)]
 
 

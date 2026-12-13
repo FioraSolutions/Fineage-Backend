@@ -12,9 +12,8 @@ namespace Fineage.Zone.Tests;
 
 /// <summary>
 /// #1254 blow parity on real data. Mobius runs one blow path for every attacker/target pair
-/// (<c>Formulas.calcBlowSuccess</c> <c>Formulas.java:1740-1756</c> upstream, <c>:1707-1723</c> in the local CT0
-/// snapshot; <c>calcBlowDamage</c> <c>:521-592</c> / <c>:497-566</c>; <c>calcBackstabDamage</c> <c>:594-651</c> /
-/// <c>:568-638</c>; <c>calcCrit(attacker, target, skill)</c> <c>:1035-1047</c> / <c>:1005-1017</c>; the effect handlers
+/// (<c>Formulas.calcBlowSuccess</c> <c>Formulas.java:1740</c>; <c>calcBlowDamage</c> <c>:521</c>;
+/// <c>calcBackstabDamage</c> <c>:594</c>; <c>calcCrit(attacker, target, skill)</c> <c>:1035</c>; the effect handlers
 /// <c>FatalBlow</c> / <c>Backstab</c> under <c>dist/game/data/scripts/handlers/effecthandlers/</c> only pick the formula).
 ///
 /// Nothing here reaches into the world: the player casts through <see cref="ZoneWorld.TrySkillUseAsync"/>, the
@@ -41,6 +40,12 @@ public sealed class ZoneBlowSkillParityTests
     const int SummonKatTheCat = 1111;
     /// <summary>D-grade crystal (1458), the summon cost.</summary>
     const int CrystalD = 1458;
+    /// <summary>Banish Undead (405): <c>RunAway</c> + <c>Lethal</c> fullLethal 25, no damage row in skill-combat.json.</summary>
+    const int BanishUndead = 405;
+    /// <summary>Soul Ore (1785), Banish Undead's <c>itemConsumeId</c>.</summary>
+    const int SoulOre = 1785;
+    /// <summary>Marsh Zombie, <c>data/npcs.json</c>: level 13, race UNDEAD, type Monster.</summary>
+    const int MarshZombie = 20015;
 
     /// <summary>
     /// Draws the Mobius rolls in the order the blow path asks for them, so a test states which chance checks pass.
@@ -87,6 +92,13 @@ public sealed class ZoneBlowSkillParityTests
         var row = SpawnCatalog.FromTemplate(objectId, template, x, y, z, heading: 0);
         // The datapack row is not aggressive at its home spot; this instance is, so it engages on its own timer.
         return row with { Aggressive = true, AggroRange = 1_000 };
+    }
+
+    /// <summary>A Marsh Zombie (undead Monster) materialised from the datapack row at the given spot.</summary>
+    static SpawnNpcDefinition UndeadAt(int objectId, int x, int y, int z)
+    {
+        var template = NpcCatalog.LoadDefault().Get(MarshZombie);
+        return SpawnCatalog.FromTemplate(objectId, template, x, y, z, heading: 0);
     }
 
     /// <summary>
@@ -333,6 +345,95 @@ public sealed class ZoneBlowSkillParityTests
         // HP only moved by the damage row, which is far below the bar: no Lethal HP write happened.
         Assert.True(t.CurHp > 1, $"half lethal must leave HP alone, got hp={t.CurHp}/{t.MaxHp}");
         Assert.True(t.CurHp < t.MaxHp, "the skill's damage row must still have landed");
+    }
+
+    /// <summary>
+    /// A damage skill's <c>&lt;for&gt;</c> block runs on the same hit that dealt its damage, so Lethal Shot's payload
+    /// pass follows the damage — but the skill's Lethal row is <em>one</em> effect, not two, and it must roll once.
+    /// The damage path rolls it (<see cref="ZoneWorld.RollSkillDamage"/>) and the barrier applies that outcome; the
+    /// payload pass that follows skips the same row because <c>skill-combat.json</c> owns the skill's damage.
+    /// <para>
+    /// The scripted rolls make a second roll visible: the skill draws <c>Next(1_000_000)</c> once for its own Lethal
+    /// (0 ‰ → full). If the payload pass rolled it again the queue would be empty, the fallback draw would be 0 as
+    /// well, and the victim would be on 1 HP — so the test makes the first roll <em>miss</em> (half-lethal band only)
+    /// and leaves a full-lethal value queued for any second draw: a victim left with HP above 1 is the proof that the
+    /// payload pass did not roll again.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public async Task A_damage_skills_lethal_payload_does_not_roll_the_row_a_second_time()
+    {
+        var rolls = Rolls();
+        var kit = new NetTestKit(geo: GeoEngine.Empty, combatRandom: rolls);
+        var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter);
+        var (victimSession, t) = await kit.EnterAsync(classId: HumanClasses.Fighter);
+        t.PvpFlagged = true;
+        t.MaxHp = t.CurHp = 100_000;
+        t.MaxCp = t.CurCp = 50_000;
+        a.KnownSkills[LethalShot] = 1;
+        a.CurMp = a.MaxMp = 5_000;
+        var bag = a.Inventory!;
+        bag.Equip(bag.Add(ShortBow));
+        a.X = -30; a.Y = 0; a.Z = 0;
+        t.X = 0; t.Y = 0; t.Z = 0;
+        attackerSession.X = -30; attackerSession.Y = 0; attackerSession.Z = 0;
+        victimSession.X = 0; victimSession.Y = 0; victimSession.Z = 0;
+        kit.World.MoveAoiNow(a.ObjectId, -30, 0);
+        kit.World.MoveAoiNow(t.ObjectId, 0, 0);
+
+        // Lethal Shot is fullLethal 6 / halfLethal 2: 7.0 % is the half band. A second roll of the same row would
+        // take the next queued value (0 ‰ → full) and put HP on 1.
+        rolls.Reset();
+        rolls.Under1000.Enqueue(999);   // calcCrit: no crit
+        rolls.Under100.Enqueue(100);    // calcPhysicalSkillEvasion: no dodge
+        rolls.UnderMillion.Enqueue(70_000); // the skill's own Lethal: half, CP only
+        rolls.UnderMillion.Enqueue(0);      // a second roll of the same row would be a full lethal
+
+        Assert.Null(await kit.World.TrySkillUseAsync(attackerSession, LethalShot, t.ObjectId, CancellationToken.None));
+        await TickUntilAsync(kit, 4_000);
+
+        Assert.Equal(1, t.CurCp);
+        Assert.True(t.CurHp > 1,
+            $"the Lethal row of a damage skill rolled once (half), not twice: a second roll would be full and leave " +
+            $"HP at 1, got hp={t.CurHp}/{t.MaxHp}");
+        // The full-lethal value is still queued: nothing drew it, i.e. the payload pass did not roll the same row again.
+        Assert.Single(rolls.UnderMillion);
+    }
+
+    /// <summary>
+    /// A skill whose only Lethal is an instant payload — Banish Undead (405), no <c>skill-combat.json</c> damage row —
+    /// goes down the hostile-utility handler and reaches the same rule through <see cref="ZoneWorld.ApplyLethalEffect"/>.
+    /// This is the other half of the rule the payload pass applies: a Lethal row the damage catalog does
+    /// <em>not</em> own is still rolled and written here, so removing the caller-level flag must not lose it. Cast
+    /// through the client command on a real undead Monster row.
+    /// </summary>
+    [Fact]
+    public async Task Lethal_only_payload_of_a_non_damage_skill_still_writes_the_victim()
+    {
+        var rolls = Rolls();
+        var undead = UndeadAt(9_000_200, NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ);
+        var kit = new NetTestKit(Map("lethalmap", undead), "lethalmap", geo: GeoEngine.Empty, combatRandom: rolls);
+        var (session, caster) = await kit.EnterAsync(classId: HumanClasses.Fighter, level: 70);
+        Assert.True(kit.World.TryGetEntityById(9_000_200, out var mob));
+        Assert.Equal(MarshZombie, mob.NpcId);
+        Assert.Equal("UNDEAD", mob.CreatureRace);
+        mob.MaxHp = mob.CurHp = 5_000;
+        caster.KnownSkills[BanishUndead] = 1;
+        caster.CurMp = caster.MaxMp = 5_000;
+        caster.Inventory!.Add(SoulOre, 20);
+        caster.X = mob.X - 30; caster.Y = mob.Y; caster.Z = mob.Z;
+
+        var catalog = SkillCombatCatalog.LoadDefault();
+        Assert.False(catalog.TryGet(BanishUndead, out _), "405 has no damage row: its Lethal is a pure payload");
+
+        rolls.Reset();
+        rolls.UnderMillion.Enqueue(0);   // Lethal: 0.00 % < fullLethal 25 % → full
+        Assert.Null(await kit.World.TrySkillUseAsync(session, BanishUndead, mob.ObjectId, CancellationToken.None));
+        await TickUntilAsync(kit, 2_000);          // hitTime 2000
+
+        Assert.Equal(1, mob.CurHp);
+        Assert.False(mob.Dead, "a full lethal leaves the monster on 1 HP, it does not kill it");
+        Assert.Equal(0, mob.CurCp);
     }
 
     /// <summary>

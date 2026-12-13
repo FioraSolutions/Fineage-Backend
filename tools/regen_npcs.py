@@ -11,6 +11,7 @@ tools/import_npc_templates.py):
   4. scripts/gen_npc_shots.py           SoulShot / SpiritShot stock + chance
   5. scripts/gen_npc_ai_skills.py       AI attack skills, min/max skill chance
   6. scripts/gen_npc_weapon_traits.py   defenceTraits from skillList passives
+  7. scripts/gen_npc_lethalable.py      setLethalable(false) AI scripts -> lethalable:false
 
 Each pass reads the same pinned tree. Usage:
 
@@ -46,6 +47,7 @@ def main() -> None:
     run("scripts/gen_npc_shots.py", str(npcs))
     run("scripts/gen_npc_ai_skills.py", str(data))
     run("scripts/gen_npc_weapon_traits.py", str(data))
+    run("scripts/gen_npc_lethalable.py", str(data))
 
 
 if __name__ == "__main__":

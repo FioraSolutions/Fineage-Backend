@@ -93,6 +93,8 @@ sealed class ZoneNpcTemplatePayload
     public int RandomDamage { get; set; }
     /// <summary>Mobius <c>getSTR()</c> (default 40); only the blow crit rate reads it.</summary>
     public int Str { get; set; } = 40;
+    /// <summary>Mobius <c>isLethalable</c> (default true): false only when the NPC's AI script clears it.</summary>
+    public bool Lethalable { get; set; } = true;
     public int ShieldDef { get; set; }
     public int ShieldRate { get; set; }
     public double MAtk { get; set; }

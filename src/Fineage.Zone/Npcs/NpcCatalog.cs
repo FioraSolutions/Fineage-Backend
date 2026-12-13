@@ -81,7 +81,13 @@ public sealed record NpcTemplate(
     /// <summary>Mobius <c>stats int</c> (default 21). Folded into <see cref="MAtk"/>.</summary>
     int Int = 21,
     /// <summary>Mobius <c>stats men</c> (default 10). Folded into <see cref="MDef"/>.</summary>
-    int Men = 10);
+    int Men = 10,
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c> (<c>Creature.java:6424</c>, default true at <c>:247</c>). An AI script that
+    /// clears it (<c>NonLethalableNpcs.java:28-37</c>) is transcribed into <c>data/npcs.json</c> as
+    /// <c>lethalable: false</c>; a raid / grand boss opts out through <see cref="Type"/> instead.
+    /// </summary>
+    bool Lethalable = true);
 
 /// <summary>One active Mobius NPC AI attack skill (id + level from skillList).</summary>
 public readonly record struct NpcAiSkill(int SkillId, int Level);
@@ -298,7 +304,8 @@ public sealed class NpcCatalog
                 Math.Max(0, row.Lhand),
                 (row.Race ?? "").Trim().ToUpperInvariant(),
                 row.Int is > 0 ? row.Int.Value : DefaultInt,
-                row.Men is > 0 ? row.Men.Value : DefaultMen));
+                row.Men is > 0 ? row.Men.Value : DefaultMen,
+                row.Lethalable ?? true));
         }
 
         static IReadOnlyList<NpcAiSkill>? ParseAiSkills(List<AiSkillDto>? rows)
@@ -399,6 +406,11 @@ public sealed class NpcCatalog
         public int Rhand { get; set; }
         public int Lhand { get; set; }
         public string? Race { get; set; }
+        /// <summary>
+        /// Mobius <c>isLethalable</c> when an AI script clears it. Omitted = lethalable (Mobius default true);
+        /// a value other than <c>false</c> only exists for readability in the transcription.
+        /// </summary>
+        public bool? Lethalable { get; set; }
     }
 
     sealed class AiSkillDto

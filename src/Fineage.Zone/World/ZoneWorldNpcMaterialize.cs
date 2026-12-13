@@ -60,6 +60,7 @@ public sealed partial class ZoneWorld
             RandomDamage = def.RandomDamage,
             Dex = def.Dex,
             Str = def.Str,
+            NpcLethalable = def.Lethalable,
             ShieldDef = def.ShieldDef,
             ShieldRate = def.ShieldRate,
             MAtk = def.MAtk,

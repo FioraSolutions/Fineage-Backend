@@ -210,7 +210,8 @@ public sealed class SpawnCatalog
         template.AttackType,
         template.Rhand,
         template.Lhand,
-        periodOfDay);
+        periodOfDay,
+        template.Lethalable);
 
     public static SpawnCatalog LoadDefault()
     {

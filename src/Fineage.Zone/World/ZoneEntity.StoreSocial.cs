@@ -229,6 +229,17 @@ sealed partial class ZoneEntity
         get => NpcTemplate?.Str ?? NpcCatalog.DefaultStr;
         init => EnsureNpcTemplate().Str = value;
     }
+
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c>: the NPC template flag (default true). A player, monster and summon stays
+    /// lethalable unless its own data says otherwise; <see cref="ZoneWorld.Lethalable"/> folds this with the
+    /// raid/grand-boss rule.
+    /// </summary>
+    public bool NpcLethalable
+    {
+        get => NpcTemplate?.Lethalable ?? true;
+        init => EnsureNpcTemplate().Lethalable = value;
+    }
     /// <summary>NPC Mobius shield defence / block rate (players read the equipped shield).</summary>
     public int ShieldDef
     {
