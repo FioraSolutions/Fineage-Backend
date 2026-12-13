@@ -79,6 +79,15 @@ Feature-level status lives in [`mobius-parity-matrix.md`](mobius-parity-matrix.m
 - Gaps: no fences; silent move / fake-death / GM no-aggro not modelled; LOS not applied to player attacks/casts yet (Mobius: "Cannot see target"); getNearestZ >1000 lower-layer rule skipped.
 
 ## Slice 13 — blow skills (FatalBlow / Backstab / Lethal)
+- **Citation base.** `Formulas.java:<line>` numbers mean the datapack pin `PINNED_MOBIUS_COMMIT`
+  (`tools/import_npc_templates.py`, `e4b90cdf`), where the file sits at
+  `java/org/l2jmobius/gameserver/mechanics/stats/Formulas.java`: `calcBlowDamage` `:521`, `calcBackstabDamage` `:594`,
+  `calcCrit(attacker, target, skill)` `:1035`, `calcBlowSuccess` `:1740`.
+  The gitignored `ref/mobius-ct0-interlude/` checkout is a **different, older revision** (`model/stats/Formulas.java`) —
+  same method names, `:497` / `:568` / `:1005` / `:1707`, and it is not a pure offset: its `calcBlowDamage` carries a
+  level-gap `penaltyMod` (`NPC_SKILL_DMG_PENALTY`) that the pin dropped, while the pin adds `ClassBalanceConfig`
+  PvP/PvE blow/crit multipliers and gates the random spread on `RANDOMIZE_PHYSICAL_SKILL_DAMAGE` (default `true`).
+  So a citation must name both method and pin line; a `ref/` line number is never a valid citation.
 - `scripts/gen_skill_blows.py` adds Mobius blow data to `skill-combat.json` for player blows 16 Mortal Blow, 30 Backstab (new row), 263 Deadly Blow, 321 Blinding Blow, 344 Lethal Blow, 409 Critical Blow: `blowEffect`, `blowChance`, `fullLethal`/`halfLethal`, per-level `magicLevel`.
 - calcBlowSuccess: Rnd(100) < blowChance · DEX bonus · (front 1 / side 1.5 / behind 2); Backstab also fails from the front. Failed blow = no damage (MP and shot still spent).
 - calcBlowDamage: 77·(power + P.Atk·ss1.458)/P.Def · proximity (behind 1.2 / side 1.1 / front 1); Backstab: 77·(power + P.Atk)/P.Def · ss1.458 · proximity. Shield block/perfect, weapon random spread, skill crit (baseCritRate·10·STR ‰) ×2 + SysMsg 44.
@@ -192,8 +201,10 @@ onto a different base, so a Wind Walk really changes run, walk and swim speed al
 Evaluation order inside `calcStat(Stat.MOVE_SPEED, base)`:
 
 1. **`FuncMoveSpeed`** (order 1) multiplies the base by `BaseStat.DEX.calcBonus(effector)` — `FuncMoveSpeed.java:34-45`,
-   registered for **players and summons only** (`Formulas.java:206,234`). NPC calculator sets have no `MOVE_SPEED` entry
-   (`Formulas.getStdNPCCalculators`), so NPC bases are never DEX-scaled.
+   registered for **players and summons only** (`Formulas.java:220,248` on the pin). An NPC's calculator set gets a
+   `MOVE_SPEED` entry only inside `if (!NpcConfig.NPC_SPEEDS_WITHOUT_STAT_BONUS)` (`Formulas.java:159-165`), and that flag
+   defaults to `true` (`NpcConfig.java` `config.getBoolean("NpcSpeedsWithoutStatBonus", true)`), so by default NPC bases
+   are never DEX-scaled. Fineage follows the default; enabling the flag would need real NPC MOVE_SPEED funcs first.
 2. XML stat funcs by `order` (`StatFunction.java:24-31`): `SET` 0 → `DIV`/`MUL` 20 → `ADD`/`SUB` 30.
 3. Players only: `+ Config.RUN_SPD_BOOST` (`Config.java:1655`, `Character.ini RunSpeedBoost`, default **0**) then the
    `Config.MAX_RUN_SPEED` cap (`Config.java:1765`, `Character.ini MaxRunSpeed`, default **250**).
