@@ -743,7 +743,8 @@ def referenced_skill_ids() -> set[int]:
         elif isinstance(node, list):
             for value in node:
                 walk(value)
-    for name in ("herbs.json", "newbie-buffs.json"):
+    # pets.json: baby-pet skills (Mobius BabyPet.castSkill -> useMagic, a real cast)
+    for name in ("herbs.json", "newbie-buffs.json", "pets.json"):
         walk(json.loads((ROOT / "data" / name).read_text()))
     return ids
 
@@ -780,7 +781,20 @@ def new_definition_row(ms: dict) -> dict:
            "operateType": "", "targetType": "", "castRange": 0, "reuseDelayMs": 0,
            "levelData": [{"level": i + 1} for i in range(ms["levels"])]}
     apply_definition(row, ms)
+    apply_abnormal_levels(row, ms)
     return row
+
+
+def apply_abnormal_levels(row: dict, ms: dict) -> None:
+    """levelData[].abnormalLevel of a newly added skill from its Mobius <abnormalLevel> (scalar or per-rank table)."""
+    raw = ms.get("abnormalLevel")
+    if raw is None:
+        return
+    vals = raw if isinstance(raw, list) else [raw] * ms["levels"]
+    if len(vals) < ms["levels"]:
+        raise SystemExit(f"skill {ms['skillId']}: abnormalLevel does not resolve to {ms['levels']} per-level values ({raw!r})")
+    for lv in row["levelData"]:
+        lv["abnormalLevel"] = int(vals[lv["level"] - 1])
 
 
 def sync_cast_times(mobius_dir: Path, check: bool) -> int:

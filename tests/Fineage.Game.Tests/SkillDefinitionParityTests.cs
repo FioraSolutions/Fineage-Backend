@@ -20,7 +20,6 @@ public sealed class SkillDefinitionParityTests
         public string TargetType { get; set; } = "";
         public int? CastRange { get; set; }
         public int? EffectRange { get; set; }
-        public int? HitTimeMs { get; set; }
         public JsonElement ReuseDelayMs { get; set; }
         public int MagicType { get; set; }
         public bool IsDebuff { get; set; }
@@ -73,8 +72,8 @@ public sealed class SkillDefinitionParityTests
                 Cmp(mismatches, row.SkillId, "castRange", skill.CastRange, cast);
             if (row.EffectRange is int effect)
                 Cmp(mismatches, row.SkillId, "effectRange", skill.EffectRange, effect);
-            if (row.HitTimeMs is int hit)
-                Cmp(mismatches, row.SkillId, "hitTimeMs", skill.HitTimeMsAt(1), hit);
+            // hitTimeMs/coolTimeMs: compared over ALL ranks against Mobius by
+            // scripts/sync_skill_defs_from_mobius.py --cast-times --check (CI npc-data-check), not by a frozen copy here.
 
             if (row.ReuseDelayMs.ValueKind == JsonValueKind.Number)
                 Cmp(mismatches, row.SkillId, "reuseDelayMs", skill.ReuseDelayMs, row.ReuseDelayMs.GetInt32());

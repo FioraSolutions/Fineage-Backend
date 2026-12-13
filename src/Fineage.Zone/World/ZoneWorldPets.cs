@@ -506,14 +506,17 @@ public sealed partial class ZoneWorld
         owner.CurHp = Math.Min(owner.MaxHp, owner.CurHp + amount);
         FanoutVitals(owner, PlayerVitalsStatus(owner));
         SyncNeedRegen(owner);
+        // Mobius BabyPet.castSkill -> useMagic: a real cast, so the packet carries the template's hit + cool of this rank.
+        var healTemplate = _game.Skills.Require(skillId);
+        var healTimes = ZoneCombat.UnscaledSkillCast(healTemplate.HitTimeMsAt(skillLevel), healTemplate.CoolTimeMsAt(skillLevel));
         var buff = new MagicSkillUseMsg
         {
             CasterObjectId = s.ObjectId,
             TargetObjectId = owner.ObjectId,
             SkillId = skillId,
             SkillLevel = skillLevel,
-            HitTimeMs = 0,
-            CastTimeMs = 0
+            HitTimeMs = healTimes.HitMs,
+            CastTimeMs = healTimes.CastMs
         };
         if (NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
             NetBridge.FanoutMagicSkillUse(watchers, buff);

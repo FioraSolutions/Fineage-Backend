@@ -71,14 +71,14 @@ public sealed class SkillCatalogTests
 
     /// <summary>
     /// Retail self-skills are all 1 s (`skillgrp_Classic.hit_time=1.0`, Mobius `hitTime=1000`).
-    /// Escape Shackle (453) used to carry 4000 ms, which made the hero hold the escape pose and
-    /// shout the release line seconds after the animation ended.
+    /// Escape Shackle (453) is the exception: Mobius e4b90cdf 00400-00499.xml:2394 has hitTime 4000,
+    /// and skills.json takes hit time only from Mobius (scripts/sync_skill_defs_from_mobius.py --cast-times).
     /// </summary>
     [Theory]
     [InlineData(4, 1000)]    // Dash
     [InlineData(111, 1000)]  // Ultimate Evasion
     [InlineData(356, 2000)]  // Focus Chance
-    [InlineData(453, 1000)]  // Escape Shackle
+    [InlineData(453, 4000)]  // Escape Shackle (Mobius 00400-00499.xml:2394)
     public void Self_skill_hit_time_matches_retail(int skillId, int hitTimeMs)
     {
         var data = GameData.LoadDefault();

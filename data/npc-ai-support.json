@@ -2,6 +2,62 @@
  "reference": "Mobius AISkillScope HEAL/BUFF/DEBUFF/IMMOBILIZE/COT/SUICIDE from skillList",
  "npcs": [
   {
+   "npcId": 12311,
+   "buff": [
+    {
+     "id": 4711,
+     "level": 1,
+     "reuseDelayMs": 1200000,
+     "mp": 46,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "ULTIMATE_BUFF"
+    }
+   ]
+  },
+  {
+   "npcId": 12312,
+   "heal": [
+    {
+     "id": 4713,
+     "level": 1,
+     "reuseDelayMs": 12000,
+     "mp": 5,
+     "mpInitial": 0,
+     "amount": 33
+    }
+   ]
+  },
+  {
+   "npcId": 12526,
+   "buff": [
+    {
+     "id": 4711,
+     "level": 1,
+     "reuseDelayMs": 1200000,
+     "mp": 46,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "ULTIMATE_BUFF"
+    }
+   ]
+  },
+  {
+   "npcId": 12527,
+   "heal": [
+    {
+     "id": 4713,
+     "level": 1,
+     "reuseDelayMs": 12000,
+     "mp": 5,
+     "mpInitial": 0,
+     "amount": 33
+    }
+   ]
+  },
+  {
    "npcId": 12564,
    "suicide": [
     {

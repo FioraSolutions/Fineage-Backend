@@ -29,13 +29,16 @@ public sealed class SkillCoolTimeDataTests
         foreach (var skill in doc.RootElement.GetProperty("skills").EnumerateArray())
         {
             int id = skill.GetProperty("skillId").GetInt32();
+            Assert.False(skill.TryGetProperty("hitTimeMs", out _), "skill " + id + " has a top-level hitTimeMs (per rank only)");
             int n = 0;
             foreach (var level in skill.GetProperty("levelData").EnumerateArray())
             {
                 n++;
                 levels++;
                 if (!level.TryGetProperty("coolTimeMs", out var cool) || cool.ValueKind != JsonValueKind.Number || cool.GetInt32() < 0)
-                    missing.Add(id + " level " + n);
+                    missing.Add(id + " level " + n + " coolTimeMs");
+                if (!level.TryGetProperty("hitTimeMs", out var hit) || hit.ValueKind != JsonValueKind.Number || hit.GetInt32() < 0)
+                    missing.Add(id + " level " + n + " hitTimeMs");
             }
         }
         Assert.True(levels > 7000, "skills.json should carry thousands of levels, got " + levels);
@@ -73,7 +76,7 @@ public sealed class SkillCoolTimeDataTests
     [Fact]
     public void A_level_without_coolTimeMs_is_an_error_naming_skill_level_and_file()
     {
-        const string json = "{\"skills\":[{\"skillId\":9999,\"name\":\"X\",\"levels\":1,\"hitTimeMs\":100,\"levelData\":[{\"level\":1}]}]}";
+        const string json = "{\"skills\":[{\"skillId\":9999,\"name\":\"X\",\"levels\":1,\"levelData\":[{\"level\":1,\"hitTimeMs\":100}]}]}";
         var ex = Assert.ThrowsAny<Exception>(() => SkillCatalog.Parse(json, "skills.json"));
         Assert.Contains("9999", ex.Message);
         Assert.Contains("level 1", ex.Message);
