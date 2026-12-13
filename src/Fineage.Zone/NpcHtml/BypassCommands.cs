@@ -49,6 +49,54 @@ public static class BypassCommands
         return true;
     }
 
+    /// <summary>
+    /// Commands Mobius runs with no NPC origin at all (#1238): <c>Player.validateHtmlAction</c> returns 0 for HTML
+    /// that was never bound to an NPC (the help book is shown with npc 0), and <c>RequestBypassToServer</c> then
+    /// calls the handler with a null target. The token must match without case ("player_help" in every help book);
+    /// anything else keeps going through the NPC-bound <see cref="TrySplit"/> and is refused without an id.
+    /// </summary>
+    static readonly string[] NpcLessTokens = ["player_help"];
+
+    /// <summary>
+    /// Splits a bypass that needs no NPC. Applies the same length/control/prefix rules as <see cref="TrySplit"/>,
+    /// then accepts only a command whose first token is a known no-NPC command. An <c>npc_&lt;id&gt;_</c> prefix is
+    /// never a no-NPC command — that form names its NPC inside the command and stays on the NPC-bound path.
+    /// </summary>
+    public static bool TrySplitNpcLess(string? raw, out string command)
+    {
+        command = "";
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+
+        var text = raw.Trim();
+        if (text.Length > MaxLength || HasControl(text))
+            return false;
+
+        if (text.StartsWith("bypass -h ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass -h ".Length..].TrimStart();
+        else if (text.StartsWith("bypass ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass ".Length..].TrimStart();
+
+        if (text.Length == 0 || text.StartsWith("npc_", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        string token = Token(text);
+        foreach (string known in NpcLessTokens)
+        {
+            // A no-NPC command names its page/argument: the bare token alone (Mobius PlayerHelp length guard)
+            // never parses, and a traversal in the argument is refused here, in the shared parse path.
+            if (string.Equals(token, known, StringComparison.OrdinalIgnoreCase) &&
+                text.Length > token.Length &&
+                !text.Contains("..", StringComparison.Ordinal))
+            {
+                command = text;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public static string Token(string command)
     {
         command = command.Trim();

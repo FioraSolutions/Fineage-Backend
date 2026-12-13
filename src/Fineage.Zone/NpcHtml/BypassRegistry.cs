@@ -90,6 +90,7 @@ public sealed class BypassRegistry
         registry.Register(new DoormanBypassHandler());
         registry.Register(new ClanHallManagerBypassHandler());
         registry.Register(new AugmentBypassHandler());
+        registry.Register(new PlayerHelpBypassHandler(pages));
         return registry;
     }
 
