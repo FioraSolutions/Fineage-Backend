@@ -44,7 +44,8 @@ public sealed class NetSkillConditionPipelineTests
         kit.World.NetBridge = bridge;
 
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, StormCubic, player.ObjectId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, StormCubic, player.ObjectId, CancellationToken.None));
         Assert.Equal(mp, player.CurMp);
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             m => ((SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgNotEnoughItems);

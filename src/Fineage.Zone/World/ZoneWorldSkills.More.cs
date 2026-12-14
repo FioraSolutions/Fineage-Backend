@@ -242,11 +242,11 @@ public sealed partial class ZoneWorld
                     : $"{liveTemplate.Name} cannot be used due to unsuitable terms.");
             else
                 SelfLine(session, SysMsgUnsuitableTerms, $"{liveTemplate.Name} cannot be used due to unsuitable terms.");
-            return null;
+            return SkillProtocol.UnsuitableTerms;
         }
 
         if (ConsumeItemBlocked(session, player, liveLevelData))
-            return null;
+            return SkillProtocol.UnsuitableTerms;
 
         // Mobius activateSkill: <selfEffects> FocusEnergy rides on a combat skill (Sonic Rage 345, Raging Force
         // 346). Those cast as attacks and charge the caster at hit time (ApplyFocusEnergyAfterCombatHit); only a

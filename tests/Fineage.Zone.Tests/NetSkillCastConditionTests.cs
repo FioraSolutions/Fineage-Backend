@@ -40,7 +40,8 @@ public sealed class NetSkillCastConditionTests
         kit.World.NetBridge = bridge;
         Assert.Null(await kit.World.TrySelectTargetAsync(session, HumanoidMob, CancellationToken.None));
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, HolyStrike, HumanoidMob, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, HolyStrike, HumanoidMob, CancellationToken.None));
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
 , m => ((SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgUnsuitableTerms);
         Assert.Equal(mp, player.CurMp);

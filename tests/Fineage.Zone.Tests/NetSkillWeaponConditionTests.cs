@@ -49,7 +49,8 @@ public sealed class NetSkillWeaponConditionTests
         var bag = player.Inventory!;
         if (bag.GetEquipped(PaperdollSlot.RHand) is { } w && w.Template.WeaponType == WeaponType.Dagger)
             bag.Equip(bag.Add(1)); // Short Sword
-        Assert.Null(await kit.World.TrySkillUseAsync(session, MortalBlow, MobId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, MortalBlow, MobId, CancellationToken.None));
         Assert.True(Unsuitable(rec));
         Assert.Null(player.PendingHit);
         Assert.False(player.SkillReuseUntilMs.ContainsKey(MortalBlow));
@@ -81,7 +82,8 @@ public sealed class NetSkillWeaponConditionTests
 
         // Mobius <cond><using kind="DAGGER,DUALDAGGER"/> on the buff itself → SysMsg 113, no MP spent.
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, FocusChance, 0, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, FocusChance, 0, CancellationToken.None));
         Assert.True(Unsuitable(rec));
         Assert.Equal(mp, player.CurMp);
         Assert.False(player.SkillReuseUntilMs.ContainsKey(FocusChance));
