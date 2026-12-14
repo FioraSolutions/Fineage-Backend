@@ -18,13 +18,6 @@ public sealed partial class GeoEngine
     // Mobius Cell NSWE bits.
     public const byte East = 1, West = 2, South = 4, North = 8, All = 15;
 
-    /// <summary>
-    /// Fineage A* single-step ΔZ ban (<see cref="CanStep"/> only). Mobius <c>MoveCheck</c> has no climb gate
-    /// (GeoEngine.java:431/:487 check NSWE only; ΔZ merely weights A*, CellNodeBuffer.java:260-265) — that divergence
-    /// is tracked separately, see <see cref="MoveCheck"/>.
-    /// </summary>
-    public const int MaxClimb = 48;
-
     readonly Dictionary<int, Region> _regions = [];
 
     public static readonly GeoEngine Empty = new();

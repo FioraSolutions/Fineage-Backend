@@ -57,13 +57,6 @@ public sealed partial class GeoEngine
         return (tx, ty, nearestToZ);
     }
 
-    /// <summary>Direction check used by <see cref="CanStep"/> for its diagonal steps (A* legality, not MoveCheck).</summary>
-    bool Passable(int gx, int gy, int z, byte dir)
-    {
-        CellAt(gx, gy, z, out _, out byte n);
-        return (n & dir) != 0;
-    }
-
     /// <summary>Mobius <c>LinePointIterator</c>: axis-major grid line, one axis per step, no diagonals.</summary>
     struct LinePointIterator
     {
