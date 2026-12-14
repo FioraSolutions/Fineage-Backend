@@ -160,7 +160,9 @@ public sealed partial class ZoneWorld
         var cast = new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
             TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = PetSummonSkillId,
             SkillLevel = 1,
             HitTimeMs = hitMs,
@@ -464,7 +466,7 @@ public sealed partial class ZoneWorld
         }
         RecordPetBagChange(owner, pet, LedgerTxKind.PetFeed, food.ItemId, () => pet.Inventory.TakeOne(food));
         pet.Fed = Math.Min(pet.Template.At(s.Level).MaxMeal, pet.Fed + kind.Feed);
-        var cast = new MagicSkillUseMsg { CasterObjectId = s.ObjectId, TargetObjectId = s.ObjectId, SkillId = 2048, SkillLevel = 1, HitTimeMs = 0, CastTimeMs = 0 };
+        var cast = new MagicSkillUseMsg { CasterObjectId = s.ObjectId, CasterPos = s.ToWorldPoint(), TargetObjectId = s.ObjectId, TargetPos = s.ToWorldPoint(), SkillId = 2048, SkillLevel = 1, HitTimeMs = 0, CastTimeMs = 0 };
         if (NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
             NetBridge.FanoutMagicSkillUse(watchers, cast);
         TryBabyPetBuffAfterFeed(owner, s, pet);
@@ -512,7 +514,9 @@ public sealed partial class ZoneWorld
         var buff = new MagicSkillUseMsg
         {
             CasterObjectId = s.ObjectId,
+            CasterPos = s.ToWorldPoint(),
             TargetObjectId = owner.ObjectId,
+            TargetPos = owner.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = skillLevel,
             HitTimeMs = healTimes.HitMs,

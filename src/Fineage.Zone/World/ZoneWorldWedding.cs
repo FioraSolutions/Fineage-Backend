@@ -270,7 +270,9 @@ public sealed partial class ZoneWorld
         NetBridge?.FanoutMagicSkillUse(WatchersOf(activeChar), new MagicSkillUseMsg
         {
             CasterObjectId = activeChar.ObjectId,
+            CasterPos = activeChar.ToWorldPoint(),
             TargetObjectId = activeChar.ObjectId,
+            TargetPos = activeChar.ToWorldPoint(),
             SkillId = SoeSkillId,
             SkillLevel = 1,
             HitTimeMs = castMs,
@@ -442,7 +444,9 @@ public sealed partial class ZoneWorld
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
             TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
@@ -452,7 +456,9 @@ public sealed partial class ZoneWorld
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
         {
             CasterObjectId = partner.ObjectId,
+            CasterPos = partner.ToWorldPoint(),
             TargetObjectId = partner.ObjectId,
+            TargetPos = partner.ToWorldPoint(),
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
@@ -462,7 +468,9 @@ public sealed partial class ZoneWorld
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
             TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
             HitTimeMs = fireworkTimes.HitMs,
@@ -472,7 +480,9 @@ public sealed partial class ZoneWorld
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
         {
             CasterObjectId = partner.ObjectId,
+            CasterPos = partner.ToWorldPoint(),
             TargetObjectId = partner.ObjectId,
+            TargetPos = partner.ToWorldPoint(),
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
             HitTimeMs = fireworkTimes.HitMs,

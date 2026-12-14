@@ -263,6 +263,12 @@ namespace Fineage.Net.Contract
             w.WriteInt32(m.HitTimeMs);
             w.WriteInt32(m.ReuseDelayMs);
             w.WriteInt32(m.CastTimeMs);
+            w.WriteInt32(m.CasterX);
+            w.WriteInt32(m.CasterY);
+            w.WriteInt32(m.CasterZ);
+            w.WriteInt32(m.TargetX);
+            w.WriteInt32(m.TargetY);
+            w.WriteInt32(m.TargetZ);
         });
 
         public static MagicSkillUseNetMsg DecodeMagicSkillUse(ReadOnlySpan<byte> p)
@@ -276,7 +282,13 @@ namespace Fineage.Net.Contract
                 SkillLevel = r.ReadInt32(),
                 HitTimeMs = r.ReadInt32(),
                 ReuseDelayMs = r.ReadInt32(),
-                CastTimeMs = r.ReadInt32()
+                CastTimeMs = r.ReadInt32(),
+                CasterX = r.ReadInt32(),
+                CasterY = r.ReadInt32(),
+                CasterZ = r.ReadInt32(),
+                TargetX = r.ReadInt32(),
+                TargetY = r.ReadInt32(),
+                TargetZ = r.ReadInt32()
             };
         }
 

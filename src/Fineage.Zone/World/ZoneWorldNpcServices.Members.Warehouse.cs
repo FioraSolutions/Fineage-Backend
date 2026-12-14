@@ -109,7 +109,9 @@ public sealed partial class ZoneWorld
         var cast = new MagicSkillUseMsg
         {
             CasterObjectId = npc.ObjectId,
+            CasterPos = npc.ToWorldPoint(),
             TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = times.HitMs,
