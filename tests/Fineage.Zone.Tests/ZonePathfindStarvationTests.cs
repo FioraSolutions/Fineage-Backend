@@ -60,7 +60,7 @@ public sealed class ZonePathfindStarvationTests
 
     static ZoneWorld P1Flood()
     {
-        var world = new ZoneWorld(geo: Flat());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Flat());
         for (int i = 0; i < P1Count; i++)
         {
             var fighter = Npc(world, 100 + i, 100 + (i * 32), 100);
@@ -147,7 +147,7 @@ public sealed class ZonePathfindStarvationTests
     [Fact]
     public void P2_and_P3_are_served_when_P1_does_not_exhaust_the_budget()
     {
-        var world = new ZoneWorld(geo: Flat());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Flat());
 
         var p2 = Npc(world, 201, 400, 400);
         var p3 = Npc(world, 301, 500, 500);

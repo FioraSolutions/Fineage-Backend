@@ -47,8 +47,12 @@ public class NetEnterWorldProjectorTests
         Assert.Equal(1, ch.Race);
         Assert.Equal(25, ch.ClassId);
 
-        var world = new ZoneWorld(game: game, accounts: store,
-        ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        game: game,
+        accounts: store,
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         session.Bind(ch.Id, ch.Account, ch.Name, ch.ClassId);
 

@@ -25,7 +25,7 @@ public sealed class NetSpeedSyncTests
     static async Task<(WorldBench Bench, MutableClock Clock, BenchPlayer Subject, BenchPlayer Watcher)> OpenAsync()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(clock: () => clock.Now);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now);
         var subject = await bench.EnterAsync("subject", "Subject", clearRecorder: false);
         var watcher = await bench.EnterAsync("eyes", "Eyes", x: 46145, clearRecorder: false);
         subject.Player.MaxMp = subject.Player.CurMp = 100_000; // starter MP cannot pay for these casts

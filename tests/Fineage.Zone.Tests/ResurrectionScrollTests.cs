@@ -44,7 +44,7 @@ public sealed class ResurrectionScrollTests
     static async Task<(NetTestKit Kit, ZoneSession ReviverSession, ZoneEntity Reviver, ZoneSession DeadSession,
         ZoneEntity Dead)> DeadPairAsync()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (reviverSession, reviver) = await kit.EnterAsync(classId: 10, level: 40,
             x: mob.X, y: mob.Y, z: mob.Z);
@@ -136,7 +136,7 @@ public sealed class ResurrectionScrollTests
     [Fact]
     public async Task A_scroll_on_a_live_target_is_refused_and_not_consumed()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (reviverSession, reviver) = await kit.EnterAsync(classId: 10, level: 40,
             x: mob.X, y: mob.Y, z: mob.Z);

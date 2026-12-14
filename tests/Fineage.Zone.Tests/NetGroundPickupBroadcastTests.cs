@@ -17,7 +17,7 @@ public sealed class NetGroundPickupBroadcastTests
     [Fact]
     public async Task Pickup_tells_the_picker_and_observers_who_took_the_item_before_the_despawn()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         player.Inventory!.Add(Adena, 1000);
         player.Inventory.DiscardChanges();

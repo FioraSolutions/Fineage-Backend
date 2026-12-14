@@ -26,7 +26,7 @@ public sealed class NetCastMoveTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "castmove");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "castmove");
         var (session, player) = await kit.EnterAsync(classId: 25, race: 1); // Elven Mystic
         player.KnownSkills[WindStrike] = 1;
         player.CurMp = player.MaxMp = 500;

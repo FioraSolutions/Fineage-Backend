@@ -38,7 +38,7 @@ public sealed class NpcShotChargeParityTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)> OpenAsync(Random rolls)
     {
-        var kit = new NetTestKit(Map(), "npc-shots", combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "npc-shots", combatRandom: rolls);
         var (_, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(MobObjectId, out var mob));
         player.MaxHp = 50_000;

@@ -27,7 +27,7 @@ public sealed class HallFunctionTests
     [Fact]
     public async Task Activate_hp_regen_function_with_warehouse_adena()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         var leader = await bench.EnterAsync("fnlord", "FnLord");
         var clan = bench.Store.InsertClan(new ClanRecord(
             0, "FnClan", 4, leader.Ticket.CharacterId, 0, 0, 0,
@@ -53,7 +53,7 @@ public sealed class HallFunctionTests
     [Fact]
     public async Task Privilege_denial_without_manage_functions()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         var leader = await bench.EnterAsync("fnlead", "FnLead");
         var member = await bench.EnterAsync("fnmem", "FnMem");
         var clan = bench.Store.InsertClan(new ClanRecord(
@@ -81,7 +81,7 @@ public sealed class HallFunctionTests
     [Fact]
     public async Task Function_lease_expires_when_warehouse_empty()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         var leader = await bench.EnterAsync("ticklord", "TickLord");
         var clan = bench.Store.InsertClan(new ClanRecord(
             0, "TickClan", 4, leader.Ticket.CharacterId, 0, 0, 0,
@@ -115,7 +115,7 @@ public sealed class HallFunctionTests
                 [ManagerNpcId],
                 [new MultiSellEntry(1, [new MultiSellPart(57, 50)], [new MultiSellPart(1060, 1)])])
         ]);
-        var bench = new WorldBench(mapId: "gludin", multisells: multisells);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin", multisells: multisells);
         var leader = await bench.EnterAsync("itemlord", "ItemLord");
         var clan = bench.Store.InsertClan(new ClanRecord(
             0, "ItemClan", 4, leader.Ticket.CharacterId, 0, 0, 0,

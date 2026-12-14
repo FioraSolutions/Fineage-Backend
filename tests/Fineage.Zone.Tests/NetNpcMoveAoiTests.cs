@@ -24,7 +24,7 @@ public sealed class NetNpcMoveAoiTests
     [Fact]
     public async Task Moving_npc_leaves_and_reenters_net_view()
     {
-        var kit = new NetTestKit(aoi: new Fineage.Zone.Interest.GridAoi());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new Fineage.Zone.Interest.GridAoi());
         var (_, player) = await kit.EnterAsync();
         int npcId = 50001;
         Assert.True(kit.World.TryGetEntityById(npcId, out var npc));

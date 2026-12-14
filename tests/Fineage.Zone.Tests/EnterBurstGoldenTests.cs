@@ -11,7 +11,7 @@ public sealed class EnterBurstGoldenTests
     [Fact]
     public async Task Entrant_peer_receives_the_same_presence_followups_as_the_later_move_diff()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (peerSession, peer) = await kit.EnterAsync();
         var (session, entrant) = await kit.EnterAsync();
         entrant.Sitting = true;
@@ -41,7 +41,7 @@ public sealed class EnterBurstGoldenTests
     [Fact]
     public async Task Enter_burst_signatures_are_stable_for_seeded_world()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var mob1 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ);
         var mob2 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 55, NetTestKit.ElfY, NetTestKit.ElfZ);
         _ = mob1;

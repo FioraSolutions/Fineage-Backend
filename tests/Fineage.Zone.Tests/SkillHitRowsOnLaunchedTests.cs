@@ -19,6 +19,7 @@ public sealed class SkillHitRowsOnLaunchedTests
     const int SquiresSword = 2369;
 
     static WorldBench Bench() => new(
+        LoadTestCombatSettings.Disabled,
         clock: () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
         spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
         mapId: null,

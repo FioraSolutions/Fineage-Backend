@@ -21,7 +21,7 @@ public sealed class EnterDeadBodyTests
     /// </summary>
     static async Task<(NetTestKit Kit, NetTestKit.Character Who)> CharacterWhoLoggedOutDead()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var who = kit.Create();
         var (session, entity) = await kit.EnterAsync(who);
         Assert.Null(await kit.World.TryAdminKillPlayerAsync(session, CancellationToken.None));
@@ -75,7 +75,7 @@ public sealed class EnterDeadBodyTests
     [Fact]
     public async Task Entering_alive_sends_no_die_frame()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, alive) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(alive.ObjectId, 1);
 

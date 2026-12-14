@@ -11,7 +11,7 @@ public sealed class RaidCurseTests
         var raid = RaidBoss(level: 30);
         var player = Player(level: 39);
 
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(bench.World.TryApplyRaidCurseForTest(raid, player, magicSkill: false));
 
         Assert.Contains(player.Abnormals, a => a.Id == 4515);
@@ -24,7 +24,7 @@ public sealed class RaidCurseTests
         var raid = RaidBoss(level: 30);
         var player = Player(level: 45);
 
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(bench.World.TryApplyRaidCurseForTest(raid, player, magicSkill: true));
 
         Assert.Contains(player.Abnormals, a => a.Id == 4215);
@@ -38,7 +38,7 @@ public sealed class RaidCurseTests
         var raid = RaidBoss(level: 30);
         var player = Player(level: 38);
 
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.False(bench.World.TryApplyRaidCurseForTest(raid, player, magicSkill: false));
         Assert.Empty(player.Abnormals);
     }
@@ -54,7 +54,7 @@ public sealed class RaidCurseTests
             Level = 20
         };
         var player = Player(level: 40);
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.False(bench.World.TryApplyRaidCurseForTest(mob, player, magicSkill: false));
     }
 

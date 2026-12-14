@@ -38,10 +38,14 @@ public sealed class EconomyReconcileTests
                 ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositP\">Deposit</a> <a action=\"bypass -h npc_%objectId%_WithdrawP\">Withdraw</a></body></html>",
             });
             return new WorldBench(
-                accounts: Store.Proxy, store: Store.Inner, ledgerJournal: new TxJournal(Durable),
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                accounts: Store.Proxy,
+                store: Store.Inner,
+                ledgerJournal: new TxJournal(Durable),
                 spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
                 html: catalog,
-                bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog));
+                bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog)
+);
         }
     }
 

@@ -33,8 +33,7 @@ public sealed class NetSkillTests
     [Fact]
     public async Task Magic_skill_use_carries_the_whole_cast_time_and_the_server_casting_state_ends_with_it()
     {
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         var gremlinHome = TalkingIsland.Gremlins[0];
@@ -74,8 +73,7 @@ public sealed class NetSkillTests
     {
         const int Bleed = 96;
         const int Dagger = 10;
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         var gremlinHome = TalkingIsland.Gremlins[0];
@@ -108,7 +106,7 @@ public sealed class NetSkillTests
     [Fact]
     public async Task Enter_includes_mobius_auto_get_skills()
     {
-        var bench = new WorldBench(clock: () => Now);
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now);
         BenchPlayer actor = await bench.EnterAsync("skill", "Caster");
 
         // The Net enter burst ships the same book the projector builds from the live entity.
@@ -134,8 +132,7 @@ public sealed class NetSkillTests
     {
         // A fixed clock keeps the cast / hit timers deterministic.
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         // Enter where the gremlins stand: the training hall is far from the default town spawn, and a click-to-move
@@ -208,8 +205,7 @@ public sealed class NetSkillTests
     public async Task SkillUse_wind_strike_damages_gremlin_for_human_mystic()
     {
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         var gremlinHome = TalkingIsland.Gremlins[0];
@@ -256,8 +252,7 @@ public sealed class NetSkillTests
     public async Task SkillUse_aura_flare_damages_gremlin_despite_debuff_flag()
     {
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         var gremlinHome = TalkingIsland.Gremlins[0];
@@ -289,8 +284,7 @@ public sealed class NetSkillTests
     public async Task SkillUse_fire_vortex_damages_gremlin_despite_debuff_flag()
     {
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null,
             // calcEffectSuccess clamps Fire Vortex to 90%, so Random.Shared sometimes resists the abnormal.

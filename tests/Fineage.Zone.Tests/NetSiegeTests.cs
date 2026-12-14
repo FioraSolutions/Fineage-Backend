@@ -124,5 +124,5 @@ public sealed class NetSiegeTests
         return leader;
     }
 
-    static WorldBench Open() => new(siege: SiegeSettings.Mobius);
+    static WorldBench Open() => new(LoadTestCombatSettings.Disabled, siege: SiegeSettings.Mobius);
 }

@@ -28,7 +28,7 @@ public sealed class PcCafeTests
     static (WorldBench Kit, string Dir) BenchWithPcCafe()
     {
         string dir = Path.Combine(Path.GetTempPath(), "fineage-pc-cafe-" + Guid.NewGuid().ToString("N"));
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         kit.World.UsePcCafe(new PcCafePointsManager(new StoredPcCafeStore(kit.World.WorldState)), TestCatalog());
         return (kit, dir);
     }

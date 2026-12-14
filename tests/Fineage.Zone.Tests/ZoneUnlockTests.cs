@@ -49,7 +49,9 @@ public sealed class ZoneUnlockTests
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(Random? combatRandom = null, Random? dropRandom = null)
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["unlock"] = new("unlock", true,
             [
@@ -57,8 +59,12 @@ public sealed class ZoneUnlockTests
                 Box(MimicId, MimicNpc, 40, 21, "Mimic Chest", exp: 630),
                 Monster(MobId, 60)
             ])
-        }), "unlock", geo: GeoEngine.Empty, combatRandom: combatRandom ?? new AlwaysRoll(),
-            dropRandom: dropRandom ?? new AlwaysRoll());
+        }),
+        "unlock",
+        geo: GeoEngine.Empty,
+        combatRandom: combatRandom ?? new AlwaysRoll(),
+        dropRandom: dropRandom ?? new AlwaysRoll()
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

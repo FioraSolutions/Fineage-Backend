@@ -31,7 +31,7 @@ public sealed class RaidBossRegionalSpawnTests
         var startup = schedule.StartupOrders().Select(o => o.NpcId).ToHashSet();
         Assert.Equal(WorldScheduledCount, startup.Count);
 
-        var world = new ZoneWorld(includeEnabledMaps: true, bosses: schedule);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, includeEnabledMaps: true, bosses: schedule);
         var spawnable = catalog.Bosses.Where(policy.ShouldSpawn).Select(b => b.ObjectId).ToHashSet();
         foreach (int objectId in spawnable)
             Assert.Contains(objectId, world.NpcObjectIds);
@@ -41,7 +41,7 @@ public sealed class RaidBossRegionalSpawnTests
     [Fact]
     public void Regional_samples_spawn_at_imported_locations()
     {
-        var world = new ZoneWorld(includeEnabledMaps: true);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, includeEnabledMaps: true);
         AssertBoss(world, 25_001, -54_416, 146_480, -2_887);
         AssertBoss(world, 29_019, 185_708, 114_298, -8_221);
         AssertBoss(world, 25_054, 113_432, 16_403, 3_960);

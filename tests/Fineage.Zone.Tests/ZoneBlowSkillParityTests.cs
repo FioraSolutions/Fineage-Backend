@@ -111,8 +111,13 @@ public sealed class ZoneBlowSkillParityTests
     public async Task Npc_mortal_blow_on_a_player_rolls_calcBlowSuccess_and_calcBlowDamage()
     {
         var rolls = Rolls();
-        var kit = new NetTestKit(Map("blowmap", AntPatrolAt(9_000_100, 20_000, 20_000, -3400)), "blowmap",
-            geo: GeoEngine.Empty, combatRandom: rolls);
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Map("blowmap", AntPatrolAt(9_000_100, 20_000, 20_000, -3400)),
+            "blowmap",
+            geo: GeoEngine.Empty,
+            combatRandom: rolls
+);
         Assert.True(kit.World.TryGetEntityById(9_000_100, out var mob));
         Assert.Equal(AntPatrol, mob.NpcId);
         Assert.Equal(NpcMortalBlow, mob.AiSkills?.Single().SkillId);
@@ -192,7 +197,7 @@ public sealed class ZoneBlowSkillParityTests
     public async Task Player_backstab_on_a_player_lands_in_pvp_and_applies_pvp_and_lethal()
     {
         var rolls = Rolls();
-        var kit = new NetTestKit(geo: GeoEngine.Empty, combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, combatRandom: rolls);
         var rec = kit.Record();
         var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter);
         var (victimSession, t) = await kit.EnterAsync(classId: HumanClasses.Fighter);
@@ -265,7 +270,7 @@ public sealed class ZoneBlowSkillParityTests
     public async Task Lethal_shot_on_a_player_writes_cp_and_hp_instead_of_adding_hp_damage()
     {
         var rolls = Rolls();
-        var kit = new NetTestKit(geo: GeoEngine.Empty, combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, combatRandom: rolls);
         var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter);
         var (victimSession, t) = await kit.EnterAsync(classId: HumanClasses.Fighter);
         t.PvpFlagged = true;
@@ -312,7 +317,7 @@ public sealed class ZoneBlowSkillParityTests
     public async Task Half_lethal_on_a_player_drains_cp_and_leaves_hp()
     {
         var rolls = Rolls();
-        var kit = new NetTestKit(geo: GeoEngine.Empty, combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, combatRandom: rolls);
         var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter);
         var (victimSession, t) = await kit.EnterAsync(classId: HumanClasses.Fighter);
         t.PvpFlagged = true;
@@ -364,7 +369,7 @@ public sealed class ZoneBlowSkillParityTests
     public async Task A_damage_skills_lethal_payload_does_not_roll_the_row_a_second_time()
     {
         var rolls = Rolls();
-        var kit = new NetTestKit(geo: GeoEngine.Empty, combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, combatRandom: rolls);
         var (attackerSession, a) = await kit.EnterAsync(classId: HumanClasses.Fighter);
         var (victimSession, t) = await kit.EnterAsync(classId: HumanClasses.Fighter);
         t.PvpFlagged = true;
@@ -412,7 +417,7 @@ public sealed class ZoneBlowSkillParityTests
     {
         var rolls = Rolls();
         var undead = UndeadAt(9_000_200, NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ);
-        var kit = new NetTestKit(Map("lethalmap", undead), "lethalmap", geo: GeoEngine.Empty, combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map("lethalmap", undead), "lethalmap", geo: GeoEngine.Empty, combatRandom: rolls);
         var (session, caster) = await kit.EnterAsync(classId: HumanClasses.Fighter, level: 70);
         Assert.True(kit.World.TryGetEntityById(9_000_200, out var mob));
         Assert.Equal(MarshZombie, mob.NpcId);
@@ -445,7 +450,7 @@ public sealed class ZoneBlowSkillParityTests
     public async Task Full_lethal_on_a_summon_writes_hp_and_no_cp()
     {
         var rolls = Rolls();
-        var kit = new NetTestKit(geo: GeoEngine.Empty, combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, combatRandom: rolls);
         var (ownerSession, owner) = await kit.EnterAsync(classId: 25, race: 0, level: 40);
         owner.KnownSkills[SummonKatTheCat] = 1;
         owner.Inventory!.Add(CrystalD, 10);

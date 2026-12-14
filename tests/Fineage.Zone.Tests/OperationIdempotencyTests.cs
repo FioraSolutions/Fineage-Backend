@@ -37,6 +37,7 @@ public sealed class OperationIdempotencyTests
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         var journal = new MemoryLedgerJournal();
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             new RangeAoi(2_000),
             accounts: store,
             clock: () => clock.Now,
@@ -52,7 +53,8 @@ public sealed class OperationIdempotencyTests
             html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
             {
                 ["merchant/30001.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Buy 1\">Buy</a></body></html>",
-            }));
+            })
+);
 
         await using var host = await NetZoneHost.StartAsync(world, store, clock: () => clock.Now);
         var login = new LoginService(

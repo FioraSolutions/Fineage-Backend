@@ -83,7 +83,7 @@ public sealed class HealthEndpointTests
     [Fact]
     public async Task Simulation_health_follows_the_loop()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var world = bench.World;
         Assert.False(world.SimulationStarted);
         Assert.False(world.SimulationHealth(TimeSpan.FromSeconds(5)).Ok);

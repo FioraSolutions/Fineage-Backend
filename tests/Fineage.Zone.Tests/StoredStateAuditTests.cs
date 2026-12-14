@@ -20,7 +20,7 @@ public sealed class StoredStateAuditTests
     [Fact]
     public async Task Saved_item_with_a_removed_template_refuses_enter_with_names_and_keeps_the_row()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(bench.Store.TryAddAccount("ghost", "hash", "salt", 1, null) == AddAccountStatus.Created);
         Assert.Equal(CreateCharacterStatus.Ok, bench.Store.TryAddCharacter("ghost", "Ghost", 0, 0, 0, out var created,
             [new StoredItem(Adena, 10, -1, ObjectId: 0), new StoredItem(RemovedId, 1, -1, ObjectId: 0)]));
@@ -40,7 +40,7 @@ public sealed class StoredStateAuditTests
     [Fact]
     public async Task Saved_skill_effect_recipe_and_henna_with_removed_ids_are_all_named()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(bench.World.FlushDirtyInventoriesForTests());
@@ -70,7 +70,7 @@ public sealed class StoredStateAuditTests
     {
         var durable = new List<LedgerEntry>();
         var store = new DurableStore();
-        var first = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 50, CancellationToken.None));
         Assert.True(first.World.FlushDirtyInventoriesForTests());
@@ -78,7 +78,7 @@ public sealed class StoredStateAuditTests
         Assert.NotEmpty(durable);
 
         // Crash: the first world is abandoned, no leave, no shutdown flush.
-        var second = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var report = second.World.AuditStoredState();
         Assert.Empty(report.Errors);
         Assert.DoesNotContain(report.Issues, issue => issue.Owner.Contains($"character {player.ObjectId} ", StringComparison.Ordinal)
@@ -91,7 +91,7 @@ public sealed class StoredStateAuditTests
     {
         var durable = new List<LedgerEntry>();
         var store = new DurableStore();
-        var first = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 5, CancellationToken.None));
         Assert.True(first.World.FlushDirtyInventoriesForTests());
@@ -106,7 +106,7 @@ public sealed class StoredStateAuditTests
         Assert.Equal(committed, durable.Count);
         Assert.Equal(105, store.Inner.FindByCharacterId(player.ObjectId)!.Items!.Where(row => row.ItemId == Adena).Sum(row => row.Count));
 
-        var second = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         store.FailCommits = false;
         var report = second.World.AuditStoredState();
         Assert.Empty(report.Errors);
@@ -118,7 +118,7 @@ public sealed class StoredStateAuditTests
     {
         var durable = new List<LedgerEntry>();
         var store = new DurableStore();
-        var first = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 1, CancellationToken.None));
         Assert.True(first.World.FlushDirtyInventoriesForTests());
@@ -127,7 +127,7 @@ public sealed class StoredStateAuditTests
             .Select(row => row.ItemId == Adena ? row with { Count = row.Count + 1_000 } : row).ToList();
         Assert.True(store.Inner.TryReplaceItems(player.Ticket.Account, player.ObjectId, rows));
 
-        var second = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var report = second.World.AuditStoredState();
         var divergence = Assert.Single(report.Errors);
         Assert.Equal(StoredStateIssue.LedgerDivergence, divergence.Code);
@@ -151,7 +151,7 @@ public sealed class StoredStateAuditTests
     {
         var durable = new List<LedgerEntry>();
         var store = new DurableStore();
-        var first = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 1, CancellationToken.None));
         Assert.True(first.World.FlushDirtyInventoriesForTests());
@@ -166,7 +166,7 @@ public sealed class StoredStateAuditTests
         var tampered = first.World.ReconcileEconomyAndLog(phase, _ => "log");
         Assert.Contains(tampered.Violations, v => v.Code == EconomyReconcileViolation.StoreDivergence);
 
-        var second = new WorldBench(accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         second.World.AuditStoredStateAtStartup(_ => "log");
 
         string text = Fineage.Protocol.Telemetry.MetricsText.Prometheus(metrics.Snapshot(), 0, 0, Fineage.Protocol.Telemetry.MetricsRole.Zone);
@@ -197,7 +197,7 @@ public sealed class StoredStateAuditTests
     [Fact]
     public void Pre_ledger_bag_is_a_notice_not_an_error()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(bench.Store.TryAddAccount("old", "hash", "salt", 1, null) == AddAccountStatus.Created);
         Assert.Equal(CreateCharacterStatus.Ok, bench.Store.TryAddCharacter("old", "Old", 0, 0, 0, out _, [new StoredItem(Adena, 9, -1)]));
         var report = bench.World.AuditStoredState();

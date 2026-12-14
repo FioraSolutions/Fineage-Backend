@@ -16,7 +16,7 @@ public sealed class LoadTestCombatProfileTests
     const int ArenaX = -71100, ArenaY = 258400, ArenaZ = -3148;
 
     /// <summary>The arena map is disabled in the datapack (hosted worlds never spawn it); tests enable their copy.</summary>
-    static NetTestKit Arena(LoadTestCombatSettings? loadTestCombat = null)
+    static NetTestKit Arena(LoadTestCombatSettings loadTestCombat)
     {
         var arena = Fineage.Zone.Spawns.SpawnCatalog.LoadDefault().Maps["loadtest_aoe_arena"];
         Assert.False(arena.Enabled);
@@ -24,13 +24,13 @@ public sealed class LoadTestCombatProfileTests
         {
             [arena.MapId] = new(arena.MapId, true, arena.Npcs)
         });
-        return new NetTestKit(catalog, arena.MapId, loadTestCombat: loadTestCombat);
+        return new NetTestKit(loadTestCombat: loadTestCombat, catalog, arena.MapId);
     }
 
     [Fact]
     public async Task Profile_makes_a_warlord_that_casts_whirlwind_and_thunder_storm()
     {
-        var kit = Arena();
+        var kit = Arena(LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
         kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
 
@@ -56,7 +56,7 @@ public sealed class LoadTestCombatProfileTests
     [Fact]
     public async Task Profile_reapplied_on_relog_keeps_one_spear()
     {
-        var kit = Arena();
+        var kit = Arena(LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
         kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
         kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
@@ -69,7 +69,7 @@ public sealed class LoadTestCombatProfileTests
     {
         // One world per gate shape, configured explicitly: the closed world refuses, the open world whose
         // prefix matches this account teleports — no process-global env vars for parallel worlds to inherit.
-        var closed = Arena();
+        var closed = Arena(LoadTestCombatSettings.Disabled);
         var (closedSession, _) = await closed.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
         Assert.Equal("unknown_opcode", closed.World.RunStepForTest(() => closed.World.TryLoadTestTeleport(closedSession, ArenaX + 300, ArenaY, ArenaZ)));
 

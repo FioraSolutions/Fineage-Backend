@@ -249,12 +249,14 @@ public sealed class NetNpcServiceTests
                     Lethalable: true)
             ]);
         return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
             teleports: SampleTeleports(),
             teleportOffset: 0,
             weights: weights,
             clock: clock,
-            html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+            html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault()
+);
     }
 
     static TeleportCatalog SampleTeleports() => TeleportCatalog.Parse(

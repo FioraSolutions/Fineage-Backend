@@ -24,13 +24,15 @@ public sealed class ZoneHuntingMovementPerfTests(ITestOutputHelper output)
         var observer = new HuntingSubsystemTimingObserver();
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock.Now,
             aoi: new GridAoi(GridAoi.DefaultCellSize),
             includeEnabledMaps: true,
             simulationObserver: observer,
             simulationSeed: 77,
             allowAmbientBoats: false,
-            combatRandom: new Random(77));
+            combatRandom: new Random(77)
+);
         await bench.EnterAsync(x: HuntingX, y: HuntingY, z: HuntingZ, clearRecorder: true);
         bench.World.RunNpcThinkTick(clock.Now.ToUnixTimeMilliseconds());
         var driver = new ManualSimulationDriver(bench.World, clock);

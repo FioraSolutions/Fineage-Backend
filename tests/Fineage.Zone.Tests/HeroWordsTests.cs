@@ -18,7 +18,7 @@ public sealed class HeroWordsTests
     {
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var kit = new WorldBench(clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         BenchPlayer h = await kit.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
 
         var snap = store.Load();
@@ -35,7 +35,7 @@ public sealed class HeroWordsTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        kit = new WorldBench(clock: () => Evening, olympiad: board);
+        kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board);
         h = await kit.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
         h.Player.Hero = true;
 
@@ -61,7 +61,7 @@ public sealed class HeroWordsTests
     [Fact]
     public async Task Non_hero_is_rejected_and_character_id_is_logged()
     {
-        var kit = new WorldBench(clock: () => Evening);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening);
         BenchPlayer p = await kit.EnterAsync("mortal", "Mortal", classId: Duelist, level: 78);
         Assert.False(p.Player.Hero);
 
@@ -74,7 +74,7 @@ public sealed class HeroWordsTests
     {
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var kit = new WorldBench(clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         BenchPlayer h = await kit.EnterAsync("hero2", "HeroTwo", classId: Duelist, level: 78);
         var snap = store.Load();
         snap.Heroes =
@@ -89,7 +89,7 @@ public sealed class HeroWordsTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        kit = new WorldBench(clock: () => Evening, olympiad: board);
+        kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board);
         h = await kit.EnterAsync("hero2", "HeroTwo", classId: Duelist, level: 78);
         h.Player.Hero = true;
 

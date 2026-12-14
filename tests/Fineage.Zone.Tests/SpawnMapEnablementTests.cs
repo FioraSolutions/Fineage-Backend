@@ -81,11 +81,13 @@ public sealed class SpawnMapEnablementTests
 
         var clock = new SteppedSpawnClock(DateTimeOffset.FromUnixTimeMilliseconds(dayMs));
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawnCatalog: catalog,
             includeEnabledMaps: true,
             clock: () => clock.Now,
             gameTime: gameTime,
-            spawnRandom: new Random(1));
+            spawnRandom: new Random(1)
+);
 
         Assert.Contains(dayRow.ObjectId, world.NpcObjectIds);
         Assert.DoesNotContain(nightRow.ObjectId, world.NpcObjectIds);

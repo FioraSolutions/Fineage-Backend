@@ -14,7 +14,7 @@ public sealed class NetPartyStatusTests
 {
     static (NetTestKit Kit, NetBridgeRecorder Rec) World()
     {
-        var kit = new NetTestKit(aoi: new Fineage.Zone.Interest.RangeAoi(2000));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new Fineage.Zone.Interest.RangeAoi(2000));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

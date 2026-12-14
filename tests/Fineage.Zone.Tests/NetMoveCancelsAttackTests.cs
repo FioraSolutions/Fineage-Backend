@@ -33,7 +33,7 @@ public sealed class NetMoveCancelsAttackTests
     [Fact]
     public async Task Move_next_to_the_target_still_cancels_auto_attack()
     {
-        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "move-cancel");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -82,7 +82,7 @@ public sealed class NetMoveCancelsAttackTests
     [Fact]
     public async Task Deferred_move_leaves_the_knownlist_diff_empty()
     {
-        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "move-cancel");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
@@ -100,7 +100,7 @@ public sealed class NetMoveCancelsAttackTests
     [Fact]
     public async Task Newer_attack_click_replaces_a_move_saved_during_the_swing()
     {
-        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "move-cancel");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var (bridge, _) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -118,7 +118,7 @@ public sealed class NetMoveCancelsAttackTests
     [Fact]
     public async Task Started_swing_lands_after_the_attacker_walks_out_of_reach()
     {
-        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "move-cancel");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (bridge, rec) = NetBridgeRecorder.Create();
@@ -147,7 +147,7 @@ public sealed class NetMoveCancelsAttackTests
     [Fact]
     public async Task Move_then_attack_spam_cannot_beat_the_swing_time()
     {
-        var kit = new NetTestKit(Adjacent(), "move-cancel");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "move-cancel");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

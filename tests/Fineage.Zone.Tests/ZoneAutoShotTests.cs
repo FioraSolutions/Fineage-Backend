@@ -21,8 +21,11 @@ public sealed class ZoneAutoShotTests
         Assert.True(login.Register("shots", "pass1234").Ok);
         var created = login.CreateHuman("shots", "Shooter", HumanClasses.Fighter);
         var ticket = login.Play("shots", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var world = new ZoneWorld(accounts: store,
-        ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -117,7 +120,7 @@ public sealed class ZoneAutoShotTests
     public async Task Melee_soulshot_recharges_at_hit_time_not_at_swing_start()
     {
         // Force a hit: discharge is only on a landed swing (Creature.java:1218-1226).
-        var kit = new NetTestKit(Adjacent(), "ss-timing", combatRandom: new Always(0));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "ss-timing", combatRandom: new Always(0));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
@@ -169,7 +172,7 @@ public sealed class ZoneAutoShotTests
     {
         // Mobius Creature.doAttack 1218-1226: !hitted keeps setChargedShot; the packet was already built
         // with isChargedShot (1122), so a miss row still carries HITFLAG_USESS. onHitTimer recharge is a no-op.
-        var kit = new NetTestKit(Adjacent(), "ss-timing", combatRandom: new Always(999));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "ss-timing", combatRandom: new Always(999));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
@@ -203,7 +206,7 @@ public sealed class ZoneAutoShotTests
     public async Task Bow_miss_keeps_the_soulshot_and_still_spends_the_arrow()
     {
         // Bows share doAttack (Creature.java:1129-1137, 1344-1345); reduceArrowCount (1292) runs before the miss check.
-        var kit = new NetTestKit(Adjacent(), "ss-timing", combatRandom: new Always(999));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "ss-timing", combatRandom: new Always(999));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         bag.Equip(bag.Add(13)); // Short Bow

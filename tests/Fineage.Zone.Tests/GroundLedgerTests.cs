@@ -33,7 +33,7 @@ public sealed class GroundLedgerTests
     [Fact]
     public async Task A_dropped_piece_keeps_its_id_and_enchant_through_the_ground()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         var piece = player.Inventory!.Add(Harvester, 1);
         player.Inventory.SetEnchantLevel(piece, 3);
@@ -60,7 +60,7 @@ public sealed class GroundLedgerTests
     [Fact]
     public async Task Party_adena_is_shared_and_the_remainder_is_destroyed()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, picker) = await kit.EnterAsync();
         var (_, second) = await kit.EnterAsync();
         var (_, third) = await kit.EnterAsync();
@@ -92,7 +92,7 @@ public sealed class GroundLedgerTests
     [Fact]
     public async Task Monster_loot_comes_from_the_drop_source_and_expires_into_the_destroyed_sink()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         kit.World.DropDeathLootForTest(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
 
@@ -125,7 +125,7 @@ public sealed class GroundLedgerTests
     [Fact]
     public async Task Destroying_from_the_bag_and_using_a_herb_end_in_the_destroyed_sink()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         var bag = LedgerAccount.Inventory(player.ObjectId);
         var arrows = player.Inventory!.Add(WoodenArrow, 10);

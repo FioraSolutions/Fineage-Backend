@@ -62,8 +62,13 @@ public sealed class NetEnchantRulesTests
                 game = GameData.From(new ItemCatalog(templates), data.StarterKits);
             }
 
-            World = new ZoneWorld(game: game, accounts: Store, enchantRandom: new UnitSamples(rolls),
-            ledgerJournal: new MemoryLedgerJournal());
+            World = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            game: game,
+            accounts: Store,
+            enchantRandom: new UnitSamples(rolls),
+            ledgerJournal: new MemoryLedgerJournal()
+);
             var (bridge, rec) = NetBridgeRecorder.Create();
             World.NetBridge = bridge;
             Rec = rec;

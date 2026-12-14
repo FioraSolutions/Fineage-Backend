@@ -337,9 +337,11 @@ public sealed class NpcHtmlTests
 
         var catalog = SampleCatalog();
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: MerchantAt(Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ + 200),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
         BenchPlayer actor = await bench.EnterAsync("browser", "Browser",
             x: Spawns.HumanStartX + 240, y: Spawns.HumanStartY, z: Spawns.HumanStartZ);
 
@@ -362,7 +364,7 @@ public sealed class NpcHtmlTests
     [Fact]
     public async Task Attackable_npc_does_not_open_html()
     {
-        var bench = new WorldBench(spawns: SpawnCatalog.LoadDefault());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, spawns: SpawnCatalog.LoadDefault());
         var gremlin = TalkingIsland.Gremlins[0];
         BenchPlayer actor = await bench.EnterAsync(
             "hunter", "Hunter", x: gremlin.X, y: gremlin.Y, z: gremlin.Z);
@@ -384,9 +386,11 @@ public sealed class NpcHtmlTests
         var catalog = SampleCatalog();
         // Merchant 80 units east of the human start, so the two headings are opposite and neither is the spawn 0.
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: MerchantAt(Spawns.HumanStartX + 80, Spawns.HumanStartY, Spawns.HumanStartZ),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
         BenchPlayer actor = await bench.EnterAsync("talker", "Talker");
         Assert.True(bench.World.TryGetEntityForTest(MerchantObjectId, out var npc));
         actor.Player.Heading = 40_000;
@@ -413,9 +417,11 @@ public sealed class NpcHtmlTests
     {
         var catalog = SampleCatalog();
         return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: MerchantAt(Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
     }
 
     static List<object?[]> Bench(WorldBench bench, string method) => bench.Rec.Of(method);

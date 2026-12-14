@@ -27,7 +27,7 @@ public sealed class AgentObservationProjectionTests
     [Fact]
     public async Task Snapshot_visible_ids_match_the_player_knownlist()
     {
-        var bench = new WorldBench(aoi: new RangeAoi(2_000), spawns: Cluster("observe", 5), mapId: "observe");
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, aoi: new RangeAoi(2_000), spawns: Cluster("observe", 5), mapId: "observe");
         var player = await bench.EnterAsync();
         var snapshot = await bench.World.PublishObservationAsync(player.Session, CancellationToken.None);
         Assert.NotNull(snapshot);
@@ -48,7 +48,7 @@ public sealed class AgentObservationProjectionTests
                 Npc(FarNpcId, 97_002, "FarNpc", NetTestKit.ElfX + 20_000, NetTestKit.ElfY, NetTestKit.ElfZ)
             ])
         });
-        var bench = new WorldBench(aoi: new RangeAoi(400), spawns: catalog, mapId: "observe");
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, aoi: new RangeAoi(400), spawns: catalog, mapId: "observe");
         Assert.True(bench.World.TryGetEntityById(HiddenNpcId, out var hidden));
         hidden.Invisible = true;
 
@@ -71,7 +71,7 @@ public sealed class AgentObservationProjectionTests
     public async Task Observe_pages_when_the_knownlist_exceeds_the_entity_cap()
     {
         const int count = 150;
-        var bench = new WorldBench(aoi: new RangeAoi(4_000), spawns: Cluster("observe", count), mapId: "observe");
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, aoi: new RangeAoi(4_000), spawns: Cluster("observe", count), mapId: "observe");
         var player = await bench.EnterAsync();
         var (identity, character, adapter) = BindAgent(bench, player, AgentScope.WorldRead);
 
@@ -113,7 +113,7 @@ public sealed class AgentObservationProjectionTests
     [Fact]
     public async Task World_read_scope_is_enforced_on_the_real_zone_path()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         var (identity, character, adapter) = BindAgent(bench, player, AgentScope.QuestRead);
         AgentObservationResult denied = await adapter.ObserveFreshAsync(identity, character, bench.World, player.Session);
@@ -131,7 +131,7 @@ public sealed class AgentObservationProjectionTests
     [Fact]
     public async Task Published_snapshot_is_dropped_when_the_character_leaves()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         Assert.NotNull(await bench.World.PublishObservationAsync(player.Session, CancellationToken.None));
         Assert.True(bench.World.TryGetPublishedObservation(player.Session.ObjectId, out _));
@@ -160,8 +160,7 @@ public sealed class AgentObservationProjectionTests
     public async Task Observing_published_snapshots_does_not_lock_the_tick()
     {
         var recorder = new TickRecorder();
-        var bench = new WorldBench(
-            aoi: new RangeAoi(1_000),
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, aoi: new RangeAoi(1_000),
             // A live simulation derives its step interval from this clock; the frozen default makes the
             // loop wait far longer than the step between ticks, so the windows below cannot fill.
             clock: () => DateTimeOffset.UtcNow,
@@ -222,8 +221,7 @@ public sealed class AgentObservationProjectionTests
     public async Task Debug_observe_tick_p99_with_many_agents()
     {
         var recorder = new TickRecorder();
-        var bench = new WorldBench(
-            aoi: new RangeAoi(2_000),
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, aoi: new RangeAoi(2_000),
             spawns: Cluster("observe", 80),
             mapId: "observe",
             // A live simulation derives its step interval from this clock; the frozen default makes the
@@ -310,7 +308,7 @@ public sealed class AgentObservationProjectionTests
 
     static async Task<SceneMeasurement> MeasureSceneAsync(string map, int npcCount)
     {
-        var bench = new WorldBench(aoi: new RangeAoi(4_000), spawns: Cluster(map, npcCount), mapId: map);
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, aoi: new RangeAoi(4_000), spawns: Cluster(map, npcCount), mapId: map);
         var player = await bench.EnterAsync();
         var snapshot = await bench.World.PublishObservationAsync(player.Session, CancellationToken.None);
         Assert.NotNull(snapshot);

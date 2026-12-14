@@ -12,7 +12,7 @@ public sealed class DeferredEffectTests
     [Fact]
     public async Task Heal_raises_hp_only_when_the_cast_completes()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s, p) = await kit.EnterAsync(classId: 25);
         p.KnownSkills[1011] = 1;
         p.CurMp = 80;
@@ -27,7 +27,7 @@ public sealed class DeferredEffectTests
     [Fact]
     public async Task Magic_buff_is_lost_when_a_hit_breaks_the_cast()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s, p) = await kit.EnterAsync(classId: 25);
         p.KnownSkills[1040] = 1; // Shield, isMagic 1
         p.CurHp = p.MaxHp = 100_000;
@@ -52,7 +52,7 @@ public sealed class DeferredEffectTests
     [Fact]
     public async Task Debuff_on_a_target_that_escaped_is_aborted_and_spoil_ignores_hits()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (s, p) = await kit.EnterAsync(classId: 25, x: mob.X + 100, y: mob.Y, z: mob.Z);
         p.KnownSkills[1164] = 1; // Curse: Weakness

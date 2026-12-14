@@ -18,7 +18,7 @@ public sealed class ZoneConsistencyRegressionTests
     [Fact]
     public async Task Same_session_reenter_flushes_deferred_inventory_and_matches_store()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 10, -1)]);
         Assert.Null(await player.World.TryGiveItemAsync(player.Session, Adena, 90, CancellationToken.None));
         Assert.Equal(100, player.Inventory.CountOf(Adena));
@@ -38,7 +38,7 @@ public sealed class ZoneConsistencyRegressionTests
     public async Task Ledger_flush_failure_blocks_deferred_inventory_replace()
     {
         var journal = new FlakyLedgerJournal(failuresBeforeSuccess: 0);
-        var bench = new WorldBench(ledgerJournal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 5, -1)]);
         Assert.True(bench.World.DrainEconomyPersistForTests());
         journal.ArmFailures(1);
@@ -70,7 +70,7 @@ public sealed class ZoneConsistencyRegressionTests
     [Fact]
     public async Task Party_adena_pickup_commit_failure_keeps_ground_item()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, picker) = await kit.EnterAsync();
         var (_, second) = await kit.EnterAsync();
         kit.World.JoinPartyForTest(picker, second);
@@ -92,7 +92,7 @@ public sealed class ZoneConsistencyRegressionTests
     [Fact]
     public async Task Same_tick_knownlist_add_then_despawn_sends_no_entity_spawn()
     {
-        var kit = new NetTestKit(aoi: new GridAoi());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new GridAoi());
         var (_, player) = await kit.EnterAsync();
         int mobId = kit.World.SpawnMonsterForTests(20001, player.X + 80, player.Y, player.Z).ObjectId;
 
@@ -110,7 +110,7 @@ public sealed class ZoneConsistencyRegressionTests
     [Fact]
     public async Task Aoi_refresh_mid_run_emits_move_state()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, mover) = await kit.EnterAsync();
         var (_, watcher) = await kit.EnterAsync();
         mover.MoveDestX = mover.X + 800;

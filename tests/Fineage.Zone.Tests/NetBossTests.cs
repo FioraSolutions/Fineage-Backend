@@ -29,7 +29,7 @@ public sealed class NetBossTests
             BossCatalog.From([Boss(enabled: true)]),
             new MemoryBossStore(),
             clock.ToUnixTimeMilliseconds());
-        var bench = new WorldBench(clock: () => clock, bosses: schedule, bossRandom: new MinRandom());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock, bosses: schedule, bossRandom: new MinRandom());
         return (bench, bench.Rec);
     }
 

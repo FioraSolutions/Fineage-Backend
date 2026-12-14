@@ -32,7 +32,7 @@ public sealed class GatekeeperTeleportCoverageTests
     public async Task Every_gatekeeper_page_and_every_destination_lands_or_refuses_with_a_reason()
     {
         var teleports = TeleportCatalog.LoadDefault();
-        var bench = new WorldBench(includeEnabledMaps: true, teleportOffset: 0);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, includeEnabledMaps: true, teleportOffset: 0);
         var gatekeepers = new List<ZoneEntity>();
         var pageOwners = new List<ZoneEntity>();
         var seen = new HashSet<int>();

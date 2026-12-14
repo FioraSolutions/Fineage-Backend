@@ -43,11 +43,13 @@ public sealed class ZoneRegionWakeBudgetTests
                 ["wake"] = new("wake", true, npcs)
             });
             var world = new ZoneWorld(
+                loadTestCombat: LoadTestCombatSettings.Disabled,
                 new GridAoi(GridAoi.DefaultCellSize),
                 accounts: store,
                 spawnCatalog: map,
                 activeMapId: "wake",
-                ledgerJournal: new MemoryLedgerJournal());
+                ledgerJournal: new MemoryLedgerJournal()
+);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

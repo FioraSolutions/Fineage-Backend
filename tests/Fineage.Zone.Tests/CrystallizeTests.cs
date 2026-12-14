@@ -31,7 +31,7 @@ public sealed class CrystallizeTests
     [Fact]
     public async Task Crystallize_destroys_the_item_and_grants_crystals_on_the_ledger()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         var template = kit.Game.Items.Templates.First(t =>
             t.Crystal == CrystalGrade.D && t.CrystalCount > 0 && !t.Stackable && EnchantRules.IsCrystallizable(t));
@@ -53,7 +53,7 @@ public sealed class CrystallizeTests
     [Fact]
     public async Task Missing_skill_does_not_destroy_the_item()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         var template = kit.Game.Items.Templates.First(t => t.Crystal == CrystalGrade.D && EnchantRules.IsCrystallizable(t));
         var piece = me.Inventory.Add(template.Id, 1);
@@ -66,7 +66,7 @@ public sealed class CrystallizeTests
     [Fact]
     public async Task Non_crystallizable_item_is_logged_and_kept()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         var template = kit.Game.Items.Templates.First(t => t.Crystal == CrystalGrade.None && !EnchantRules.IsCrystallizable(t));
         var piece = me.Inventory.Add(template.Id, 1);
@@ -80,7 +80,7 @@ public sealed class CrystallizeTests
     [Fact]
     public async Task Grade_above_the_skill_is_refused()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         var template = kit.Game.Items.Templates.First(t => t.Crystal == CrystalGrade.C && EnchantRules.IsCrystallizable(t));
         var piece = me.Inventory.Add(template.Id, 1);

@@ -31,7 +31,7 @@ public sealed class NetMeleeApproachTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "approach");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "approach");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0); // Human Fighter: melee
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         Assert.Contains(MobId, player.Knownlist);

@@ -38,7 +38,7 @@ public sealed class AgitDecoInfoZoneTests
     [Fact]
     public async Task AgitDecoInfo_fans_out_when_entering_hall_zone()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         var leader = await bench.EnterAsync("decolord", "DecoLord");
         var clan = bench.Store.InsertClan(new ClanRecord(
             0, "DecoClan", 4, leader.Ticket.CharacterId, 0, 0, 0,
@@ -69,7 +69,7 @@ public sealed class AgitDecoInfoZoneTests
     [Fact]
     public async Task Function_activation_rebroadcasts_AgitDecoInfo_in_hall()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         var leader = await bench.EnterAsync("deco2", "DecoTwo");
         var member = await bench.EnterAsync("deco2mem", "DecoMem");
         var clan = bench.Store.InsertClan(new ClanRecord(

@@ -51,7 +51,7 @@ public sealed class NetFishingTests
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         var rnd = new ScriptRandom(fallback);
-        var bench = new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty, fishingRandom: rnd);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty, fishingRandom: rnd);
         // The water starts 50 units east of the fisher; its surface is just below the shore.
         bench.World.Water = new WaterZones([(X + 50, X + 2000, Y - 2000, Y + 2000, Z - 500, Z - 20)]);
         var d = FishingData.Default;

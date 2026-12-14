@@ -20,7 +20,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Unknown_command_is_rejected_and_does_not_move()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         int x = me.Player.X;
 
@@ -31,7 +31,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Unstuck_uses_the_town_teleport_cast()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         me.MoveTo(me.Player.X + 100, me.Player.Y + 100, me.Player.Z);
         int originX = me.Player.X;
@@ -63,7 +63,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Unstuck_while_dead_does_not_teleport()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         me.Player.Dead = true;
         int x = me.Player.X;
@@ -76,7 +76,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Loc_sends_the_region_message_with_coordinates()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         int locId = MapRegionCatalog.LoadDefault().At(me.Player.X, me.Player.Y)!.LocId;
 
@@ -91,7 +91,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Time_sends_the_in_game_clock()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Null(await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.Time, CancellationToken.None));
@@ -103,7 +103,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Mount_and_dismount_without_a_pet_are_refused()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Equal(UserCommandProtocol.Refused, await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.Mount, CancellationToken.None));
@@ -114,7 +114,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Party_info_without_a_party_sends_the_header()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Null(await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.PartyInfo, CancellationToken.None));
@@ -125,7 +125,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Clan_war_list_without_a_clan_is_refused()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Equal(UserCommandProtocol.Refused, await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.ClanWarList, CancellationToken.None));
@@ -136,7 +136,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Olympiad_stat_refuses_a_non_noble()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Equal(UserCommandProtocol.Refused, await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.OlympiadStat, CancellationToken.None));
@@ -147,7 +147,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Olympiad_stat_refuses_when_the_games_are_disabled()
     {
-        var kit = new WorldBench(olympiadSettings: new OlympiadSettings { Enabled = false });
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, olympiadSettings: new OlympiadSettings { Enabled = false });
         var me = await kit.EnterAsync();
         Assert.True(kit.World.Olympiad.GrantNoblesse(me.ObjectId));
 
@@ -159,7 +159,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Siege_status_refuses_a_player_who_is_not_a_noble_clan_leader()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Equal(UserCommandProtocol.Refused, await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.SiegeStatus, CancellationToken.None));
@@ -170,7 +170,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Channel_leave_without_a_party_tells_the_leader_rule()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Equal(UserCommandProtocol.Refused, await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.ChannelLeave, CancellationToken.None));
@@ -181,7 +181,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Channel_delete_and_info_without_a_channel_are_refused()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Equal(UserCommandProtocol.Refused, await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.ChannelDelete, CancellationToken.None));
@@ -192,7 +192,7 @@ public sealed class UserCommandTests
     [Fact]
     public async Task Clan_penalty_with_no_expiry_sends_the_empty_page()
     {
-        var kit = new WorldBench();
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
 
         Assert.Null(await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.ClanPenalty, CancellationToken.None));

@@ -44,7 +44,7 @@ public sealed class HallEscapeTests
     [Fact]
     public async Task Clan_hall_escape_scroll_teleports_to_owner_spawn()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (session, player) = await kit.EnterAsync(classId: 18);
         OwnHall(kit, session, HallId);
@@ -70,7 +70,7 @@ public sealed class HallEscapeTests
     [Fact]
     public async Task Blessed_clan_hall_escape_is_near_instant()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (session, player) = await kit.EnterAsync(classId: 18);
         OwnHall(kit, session, HallId);
@@ -89,7 +89,7 @@ public sealed class HallEscapeTests
     [Fact]
     public async Task Clan_hall_escape_without_hideout_is_rejected()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         int scroll = Grant(kit, player, ScrollClanHall);
         Assert.Equal(ConsumableRules.EscapeNoClanHall,
@@ -100,7 +100,7 @@ public sealed class HallEscapeTests
     [Fact]
     public async Task Death_offers_clan_hall_restart_and_revives_there()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (session, player) = await kit.EnterAsync(classId: 18);
         OwnHall(kit, session, HallId);
@@ -119,7 +119,7 @@ public sealed class HallEscapeTests
     [Fact]
     public async Task Revive_to_clan_hall_without_hideout_fails()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         Assert.Null(await kit.World.TryAdminKillPlayerAsync(session, CancellationToken.None));
         Assert.Equal(DeathProtocol.NoClanHall,

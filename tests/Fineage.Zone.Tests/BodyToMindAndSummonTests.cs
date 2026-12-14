@@ -25,12 +25,14 @@ public sealed class BodyToMindAndSummonTests
     static (NetTestKit Kit, NetBridgeRecorder Recorder) KitWithRecorder()
     {
         var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 ["summons"] = new("summons", true, [])
             }),
             "summons",
-            geo: GeoEngine.Empty);
+            geo: GeoEngine.Empty
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

@@ -45,11 +45,13 @@ public sealed class NewbieGuideBuffTests
         var village = SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId);
         var guide = Assert.Single(village.Npcs, row => row.NpcId == GuideNpcId);
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 [SpawnCatalog.TalkingIslandVillageMapId] = village
             }),
-            mapId: SpawnCatalog.TalkingIslandVillageMapId);
+            mapId: SpawnCatalog.TalkingIslandVillageMapId
+);
         BenchPlayer actor = await bench.EnterAsync(
             "guide", "Rookie",
             classId: HumanClasses.Fighter,

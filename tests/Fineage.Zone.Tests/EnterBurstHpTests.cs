@@ -47,12 +47,13 @@ public sealed class EnterBurstHpTests
 
         LoginService Lobby => new(Store, _tokens);
 
-        public static async Task<Rig> StartAsync(LoadTestCombatSettings? loadTestCombat = null)
+        public static async Task<Rig> StartAsync(LoadTestCombatSettings loadTestCombat)
         {
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
             var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
             var world = new ZoneWorld(
+                loadTestCombat,
                 new RangeAoi(NetMoveVisibilityRig.Range),
                 accounts: store,
                 spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -61,10 +62,7 @@ public sealed class EnterBurstHpTests
                 }),
                 geo: GeoEngine.Empty,
                 ledgerJournal: new MemoryLedgerJournal(),
-                allowAmbientBoats: false,
-                // One explicit instance per world; a test that needs the profile passes it here instead of
-                // flipping process-global env vars other parallel worlds would then observe.
-                loadTestCombat: loadTestCombat ?? LoadTestCombatSettings.Disabled);
+                allowAmbientBoats: false);
             var host = await NetZoneHost.StartAsync(world, store, tokens);
             return new Rig(store, host, tokens);
         }
@@ -135,7 +133,7 @@ public sealed class EnterBurstHpTests
     [Fact]
     public async Task A_new_character_bursts_with_full_hp_and_not_zero()
     {
-        await using var rig = await Rig.StartAsync();
+        await using var rig = await Rig.StartAsync(LoadTestCombatSettings.Disabled);
         var ticket = rig.CreateHuman("newchar", "Newchar");
         await using var session = await rig.EnterAsync(ticket);
 
@@ -158,7 +156,7 @@ public sealed class EnterBurstHpTests
     [Fact]
     public async Task A_wounded_relogin_bursts_the_stored_bar_not_zero()
     {
-        await using var rig = await Rig.StartAsync();
+        await using var rig = await Rig.StartAsync(LoadTestCombatSettings.Disabled);
         var ticket = rig.CreateHuman("wounded", "Wounded");
 
         int maxHp;

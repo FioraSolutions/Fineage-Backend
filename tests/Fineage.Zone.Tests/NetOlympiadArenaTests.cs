@@ -34,7 +34,7 @@ public sealed class NetOlympiadArenaTests
     // The full datapack catalog: the manager and monument pages link every command the tests click, so each
     // click below is one the client could actually make (#1271).
     static WorldBench Bench(Func<DateTimeOffset>? clock = null) =>
-        new WorldBench(clock: clock ?? (() => Evening), html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+        new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: clock ?? (() => Evening), html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
 
     static async Task ClickAsync(BenchPlayer p, ZoneEntity npc, string verb) =>
         Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_{verb}"));
@@ -128,7 +128,7 @@ public sealed class NetOlympiadArenaTests
     static async Task<(WorldBench Bench, BenchPlayer One, BenchPlayer Two, OlympiadMatchMsg Match, Func<DateTimeOffset, Task> At)> Fight()
     {
         var clock = Evening;
-        var bench = new WorldBench(clock: () => clock, olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 });
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock, olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 });
         var one = await bench.EnterAsync("arena1", "One", classId: Duelist, level: 78);
         var two = await bench.EnterAsync("arena2", "Two", classId: Duelist, level: 78);
         bench.World.TrySetNoble(one.ObjectId, true);
@@ -280,8 +280,12 @@ public sealed class NetOlympiadArenaTests
             NextWeeklyUnixMs = EveningMs + 86_400_000L,
             LastPeriod = [Row(500, "Champ", Duelist, 70, 20, 15), Row(501, "Runner", Duelist, 30, 9, 4)]
         });
-        var bench = new WorldBench(clock: () => Evening, olympiad: new OlympiadBoard(Evening, new OlympiadSettings(), store),
-            html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            clock: () => Evening,
+            olympiad: new OlympiadBoard(Evening, new OlympiadSettings(), store),
+            html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault()
+);
         var p = await bench.EnterAsync("mgr", "Mgr", classId: Duelist, level: 78);
         var manager = bench.World.SpawnFolkForTests(31688, p.Player.X + 20, p.Player.Y, p.Player.Z);
 
@@ -349,14 +353,14 @@ public sealed class NetOlympiadArenaTests
     {
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var heroBench = new WorldBench(clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+        var heroBench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         var h = await heroBench.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
         // Seed the board so this character is the unclaimed hero of the finished period.
         var snap = store.Load();
         snap.Heroes = [new OlympiadHeroRow { CharacterId = h.ObjectId, ClassId = Duelist, Name = "Hero" }];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        heroBench = new WorldBench(clock: () => Evening, olympiad: board);
+        heroBench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board);
         h = await heroBench.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
         var monument = heroBench.World.SpawnFolkForTests(31690, h.Player.X + 20, h.Player.Y, h.Player.Z);
         heroBench.World.TrySetNoble(h.ObjectId, true);
@@ -428,7 +432,7 @@ public sealed class NetOlympiadArenaTests
         var when = Evening;
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var bench = new WorldBench(clock: () => when, olympiad: board);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => when, olympiad: board);
         var incumbent = await bench.EnterAsync("oldhero", "OldHero", classId: Duelist, level: 78);
         var snap = store.Load();
         snap.Cycle = 5;
@@ -451,7 +455,7 @@ public sealed class NetOlympiadArenaTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        bench = new WorldBench(clock: () => when, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+        bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => when, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         incumbent = await bench.EnterAsync("oldhero", "OldHero", classId: Duelist, level: 78);
         Assert.True(incumbent.Player.Hero);
 
@@ -498,7 +502,7 @@ public sealed class NetOlympiadArenaTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(when, new OlympiadSettings(), store);
-        bench = new WorldBench(clock: () => when, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+        bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => when, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         incumbent = await bench.EnterAsync("oldhero", "OldHero");
         monument = bench.World.SpawnFolkForTests(31690, incumbent.Player.X + 20, incumbent.Player.Y, incumbent.Player.Z);
         Assert.Null(await incumbent.Talk(monument.ObjectId));

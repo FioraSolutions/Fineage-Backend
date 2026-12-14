@@ -73,7 +73,11 @@ public sealed class AreaSkillScalingPerfTests(ITestOutputHelper output)
     static NetTestKit Build(int farNpcs, out ZoneEntity player)
     {
         var kit = new NetTestKit(
-            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", aoi: new GridAoi(cellSize: 1_000));
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            "elven_starting",
+            aoi: new GridAoi(cellSize: 1_000)
+);
         (_, player) = kit.EnterAsync(classId: 25, x: 0, y: 0, z: 0).GetAwaiter().GetResult();
 
         // Three targets inside the caster's AOI, at 5/10/15 units.

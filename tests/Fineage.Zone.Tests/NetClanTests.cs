@@ -21,7 +21,7 @@ public sealed class NetClanTests
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) World()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
@@ -207,7 +207,7 @@ public sealed class NetClanTests
     public async Task Invite_requires_a_visible_target_and_a_leader()
     {
         // A range AOI keeps the far target out of the leader's knownlist: out of sight reads as clan_target.
-        var kit = new NetTestKit(aoi: new Fineage.Zone.Interest.RangeAoi(50));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new Fineage.Zone.Interest.RangeAoi(50));
         var (bridge, _) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var leader = LevelTen(kit);
@@ -308,7 +308,7 @@ public sealed class NetClanTests
             session, new ClanInviteRequestMsg { TargetObjectId = memberEntity.ObjectId }, kit.Now, default));
 
         // The kick side of the same rule: the expelled member leaves a recruit penalty on the clan.
-        var kicked = new NetTestKit();
+        var kicked = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (kickedBridge, _) = NetBridgeRecorder.Create();
         kicked.World.NetBridge = kickedBridge;
         var kLeader = LevelTen(kicked);
@@ -408,7 +408,7 @@ public sealed class NetClanTests
     [Fact]
     public async Task Level_0_clan_rejects_an_eleventh_member()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
@@ -441,14 +441,14 @@ public sealed class NetClanTests
     [Fact]
     public async Task Membership_survives_a_new_zone_world()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var leader = LevelTen(kit);
         var (session, leaderEntity) = await kit.EnterAsync(leader);
         await Clan(kit, session, leaderEntity);
         int clanId = LeaderClan(kit, leader.CharacterId);
 
         // A second world over the same store reads the clan rows back at boot.
-        var restarted = new NetTestKit(store: kit.Store);
+        var restarted = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
         var (again, entity) = await restarted.EnterAsync(leader);
         Assert.Equal(clanId, entity.ClanId);
         Assert.True(restarted.World.TryBuildNetClanSnapshot(again, out var status, out var roster));

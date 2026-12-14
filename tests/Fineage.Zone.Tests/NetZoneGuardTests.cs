@@ -80,8 +80,11 @@ public sealed class NetZoneGuardTests
         {
             var cts = new CancellationTokenSource();
             var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-            var world = new ZoneWorld(accounts: MemoryAccountStore.InMemory(),
-            ledgerJournal: new MemoryLedgerJournal());
+            var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            accounts: MemoryAccountStore.InMemory(),
+            ledgerJournal: new MemoryLedgerJournal()
+);
             var zone = new NetZoneServer(
                 tokens,
                 world,

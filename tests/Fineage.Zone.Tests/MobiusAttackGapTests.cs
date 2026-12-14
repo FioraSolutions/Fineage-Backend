@@ -79,7 +79,7 @@ public sealed class MobiusAttackGapTests
     [Fact]
     public async Task Siege_allies_cannot_hit_each_other_and_the_field_is_pvp_only_while_the_siege_runs()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var leader = kit.Create(classId: 0, race: 0, level: 40, x: GludioX, y: GludioY, z: 0);
         var ally = kit.Create(classId: 0, race: 0, level: 40, x: GludioX + 40, y: GludioY, z: 0);
         var clan = kit.Store.InsertClan(
@@ -127,7 +127,9 @@ public sealed class MobiusAttackGapTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)> MobAsync()
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["gap"] = new("gap", true,
             [
@@ -135,7 +137,10 @@ public sealed class MobiusAttackGapTests
                     Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [], Evasion: 0,
                     Lethalable: true)
             ])
-        }), "gap", combatRandom: new Random(1));
+        }),
+        "gap",
+        combatRandom: new Random(1)
+);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 40);
         Assert.True(kit.World.TryGetLivePlayer(session, out _));
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));

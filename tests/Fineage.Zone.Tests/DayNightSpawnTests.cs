@@ -50,11 +50,13 @@ public sealed class DayNightSpawnTests
 
         var clock = new SteppedClock(ManualSimulationDriver.FixedStartUtc.AddMilliseconds(dayMs - refMs));
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawnCatalog: catalog,
             clock: () => clock.Now,
             gameTime: gameTime,
             spawnRandom: new Random(1),
-            allowAmbientBoats: false);
+            allowAmbientBoats: false
+);
 
         Assert.Contains(DayMobId, world.NpcObjectIds);
         Assert.DoesNotContain(NightMobId, world.NpcObjectIds);

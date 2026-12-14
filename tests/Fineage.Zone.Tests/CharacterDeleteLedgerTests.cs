@@ -24,7 +24,7 @@ public sealed class CharacterDeleteLedgerTests
     [Fact]
     public async Task Hard_delete_then_restart_leaves_no_ledger_orphan()
     {
-        var first = new WorldBench();
+        var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         await first.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(first.World.FlushDirtyInventoriesForTests());
@@ -42,7 +42,7 @@ public sealed class CharacterDeleteLedgerTests
         Assert.Single(first.Store.ListCharacterDeletedEvents());
 
         // Restart: a new world over the same store and the same durable journal.
-        var second = new WorldBench(store: first.Store, ledgerJournal: first.Ledger);
+        var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: first.Store, ledgerJournal: first.Ledger);
         var report = second.World.AuditStoredState();
         Assert.DoesNotContain(report.Errors, issue => issue.Owner.Contains($"character {id} ", StringComparison.Ordinal));
         Assert.Empty(report.Errors);
@@ -65,7 +65,7 @@ public sealed class CharacterDeleteLedgerTests
     [Fact]
     public async Task Hard_delete_closes_the_stored_warehouse_and_freight_too()
     {
-        var first = new WorldBench();
+        var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 5, -1)]);
         string account = player.Ticket.Account;
         int id = player.ObjectId;
@@ -77,7 +77,7 @@ public sealed class CharacterDeleteLedgerTests
 
         Assert.True(first.Store.TryHardDelete(account, id));
 
-        var second = new WorldBench(store: first.Store, ledgerJournal: first.Ledger);
+        var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: first.Store, ledgerJournal: first.Ledger);
         Assert.Empty(second.World.AuditStoredState().Errors);
         foreach (var accountOf in new[]
                  {
@@ -91,7 +91,7 @@ public sealed class CharacterDeleteLedgerTests
     [Fact]
     public async Task A_running_world_closes_the_deleted_owners_ledger_without_a_restart()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 25, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(bench.World.FlushDirtyInventoriesForTests());
@@ -119,7 +119,7 @@ public sealed class CharacterDeleteLedgerTests
     [Fact]
     public async Task A_drain_that_died_before_the_mark_replays_without_closing_anything_twice()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 40, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(bench.World.FlushDirtyInventoriesForTests());
@@ -139,7 +139,7 @@ public sealed class CharacterDeleteLedgerTests
         int movesBefore = bench.Ledger.Entries.Count(entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted);
 
         // A restart drains the same queued event: it marks it and writes no second closing move.
-        var second = new WorldBench(store: bench.Store, ledgerJournal: bench.Ledger);
+        var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store, ledgerJournal: bench.Ledger);
         Assert.Empty(second.Store.ListCharacterDeletedEvents());
         Assert.Equal(destroyedAfterCommit, second.World.LedgerForTests
             .HoldingsOf(LedgerAccount.Of(SystemAccount.Destroyed)).CountOf(Adena));
@@ -156,7 +156,7 @@ public sealed class CharacterDeleteLedgerTests
     [Fact]
     public async Task Deleting_a_character_that_is_in_the_world_is_refused()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 7, -1)]);
         string account = player.Ticket.Account;
         int id = player.ObjectId;
@@ -177,7 +177,7 @@ public sealed class CharacterDeleteLedgerTests
     [Fact]
     public async Task A_character_held_by_a_crashed_zone_can_be_deleted_after_the_restart()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 3, -1)]);
         string account = player.Ticket.Account;
         int id = player.ObjectId;
@@ -187,7 +187,7 @@ public sealed class CharacterDeleteLedgerTests
         Assert.False(bench.Store.TryHardDelete(account, id));
 
         // Restart: a new world with the same zone id holds nobody, so it drops that id's leftovers at once.
-        var restarted = new WorldBench(store: bench.Store, clock: bench.Now);
+        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store, clock: bench.Now);
         restarted.World.SessionOwner = bench.World.SessionOwner;
         restarted.World.ReleaseCrashedSessionLeasesForTests();
 
@@ -207,7 +207,7 @@ public sealed class CharacterDeleteLedgerTests
         int id = created!.Id;
 
         Assert.True(store.TryClaimCharacterSession("lease", id, "zone-2"));
-        var bench = new WorldBench(store: store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store);
         bench.World.SessionOwner = "zone-1";
         bench.World.ReleaseCrashedSessionLeasesForTests();
         Assert.True(store.IsCharacterInSession(id));
@@ -262,7 +262,7 @@ public sealed class CharacterDeleteLedgerTests
     {
         var journal = new FailingOnceJournal();
         var store = new ClosedStore();
-        var bench = new WorldBench(accounts: store.Proxy, store: store.Inner, journal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, journal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 30, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(bench.World.FlushDirtyInventoriesForTests());
@@ -300,7 +300,7 @@ public sealed class CharacterDeleteLedgerTests
     {
         var journal = new FailingOnceJournal();
         var store = new ClosedStore();
-        var bench = new WorldBench(accounts: store.Proxy, store: store.Inner, journal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, journal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 30, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(bench.World.FlushDirtyInventoriesForTests());

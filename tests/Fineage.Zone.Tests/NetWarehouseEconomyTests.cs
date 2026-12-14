@@ -176,9 +176,11 @@ public sealed class NetWarehouseEconomyTests
             ["warehouse/30005-2.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositC\">Deposit clan</a> <a action=\"bypass -h npc_%objectId%_WithdrawC\">Withdraw clan</a></body></html>",
         });
         return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
             html: catalog,
-            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog));
+            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog)
+);
     }
 
     static object?[] Last(WorldBench bench, string method) =>

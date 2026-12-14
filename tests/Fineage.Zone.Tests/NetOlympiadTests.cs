@@ -61,8 +61,10 @@ public sealed class NetOlympiadTests
         var clock = Evening;
         // ClassedMin 2 and a 5 s wait keep the whole countdown → fight walk inside the test's own clock.
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock,
-            olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 });
+            olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 }
+);
         BenchPlayer one = await bench.EnterAsync("oly1", "One", classId: HumanClasses.Fighter);
         BenchPlayer two = await bench.EnterAsync("oly2", "Two", classId: HumanClasses.Fighter);
         Assert.True(bench.World.GrantNoblesse(one.Ticket.CharacterId));
@@ -251,5 +253,5 @@ public sealed class NetOlympiadTests
         Assert.IsType<SystemMessageMsg>(bench.Rec.Of("FanoutSystemMessage").Last()[1]);
 
     /// <summary>18:30 on a competition day, so the sheet opens rather than waiting for the start hour.</summary>
-    static WorldBench Open() => new(clock: () => Evening);
+    static WorldBench Open() => new(LoadTestCombatSettings.Disabled, clock: () => Evening);
 }

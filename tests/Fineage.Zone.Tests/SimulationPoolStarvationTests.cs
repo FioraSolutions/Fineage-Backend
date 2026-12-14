@@ -76,7 +76,7 @@ public sealed class SimulationPoolStarvationTests
         // Live clock: the frozen WorldBench default derives the step interval from a constant, so the
         // loop waits a full step window between ticks and the measured window collects about half the
         // steps a live clock does, which sits exactly on the threshold below.
-        var world = new WorldBench(clock: () => DateTimeOffset.UtcNow).World;
+        var world = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => DateTimeOffset.UtcNow).World;
         using var stop = new CancellationTokenSource();
         world.StartSimulation(stop.Token);
         WaitUntilTicking(world);

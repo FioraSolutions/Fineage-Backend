@@ -26,7 +26,7 @@ public sealed class GmTeleportChatTests
     [Fact]
     public async Task Non_admin_gets_rejection_and_no_teleport()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer me = await kit.EnterAsync(name: "NotGm");
         int beforeX = me.Player.X;
 
@@ -40,7 +40,7 @@ public sealed class GmTeleportChatTests
     [Fact]
     public async Task Loc_replies_with_coordinates_and_never_broadcasts_chat()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         me.MoveTo(123, 456, -789);
         me.Player.Heading = 77;
@@ -55,7 +55,7 @@ public sealed class GmTeleportChatTests
     [Fact]
     public async Task Teleport_moves_gm_and_fans_TeleportToLocation()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         int tx = gm.Player.X + 500;
         int ty = gm.Player.Y;
@@ -78,7 +78,7 @@ public sealed class GmTeleportChatTests
     [Fact]
     public async Task Goto_and_recall_relocate_both_players()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer mate = await kit.EnterAsync(name: "Player2");
         mate.MoveTo(gm.Player.X + 800, gm.Player.Y + 100, gm.Player.Z);
@@ -99,7 +99,7 @@ public sealed class GmTeleportChatTests
         var town = GmTeleportCatalog.LoadDefault().Find("gludio");
         Assert.NotNull(town);
 
-        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
 
         Assert.Null(await kit.World.TrySayAsync(gm.Session, "//town gludio", ChatProtocol.All, kit.Now(), CancellationToken.None));
@@ -111,7 +111,7 @@ public sealed class GmTeleportChatTests
     [Fact]
     public async Task Unknown_town_and_offline_player_return_messages()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
 
         Assert.Null(await kit.World.TrySayAsync(gm.Session, "//town nowhere", ChatProtocol.All, kit.Now(), CancellationToken.None));

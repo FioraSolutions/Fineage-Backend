@@ -22,7 +22,7 @@ public sealed class RequestExpiryTests
     static (NetTestKit Kit, NetBridgeRecorder Rec) World()
     {
         // Empty geo keeps the retail peace tables out of the fixture, the same way NetDuelTests opens its bench.
-        var kit = new NetTestKit(geo: Fineage.Zone.Geo.GeoEngine.Empty);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Fineage.Zone.Geo.GeoEngine.Empty);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

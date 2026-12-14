@@ -77,7 +77,7 @@ public sealed class NetChatTests
     [Fact]
     public async Task All_reaches_the_local_knownlist_inside_1250_and_nothing_past_it()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
@@ -104,7 +104,7 @@ public sealed class NetChatTests
     [Fact]
     public async Task Shout_reaches_the_speakers_map_region_outside_local_interest()
     {
-        var kit = new NetTestKit(aoi: new RangeAoi(300));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new RangeAoi(300));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
@@ -127,7 +127,7 @@ public sealed class NetChatTests
     [Fact]
     public async Task Channels_without_a_player_handler_are_refused_without_a_broadcast()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
@@ -157,7 +157,7 @@ public sealed class NetChatTests
     [Fact]
     public async Task Flood_throttle_answers_with_a_system_line_then_allows_the_next_one()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (speaker, _) = await kit.EnterAsync(x: 0, y: 0);
@@ -179,7 +179,7 @@ public sealed class NetChatTests
     [Fact]
     public async Task Rejected_text_does_not_broadcast_or_start_the_flood_window()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (speaker, _) = await kit.EnterAsync(x: 0, y: 0);

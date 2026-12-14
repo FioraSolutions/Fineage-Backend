@@ -128,13 +128,13 @@ public sealed class CastleManorLedgerTests
     static (WorldBench, MutableClock) Open()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return (new WorldBench(siege: Fineage.Zone.Siege.SiegeSettings.Mobius, clock: () => clock.Now), clock);
+        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, siege: Fineage.Zone.Siege.SiegeSettings.Mobius, clock: () => clock.Now), clock);
     }
 
     static (WorldBench, MutableClock) OpenManor()
     {
         var clock = new MutableClock { Now = new DateTimeOffset(2027, 1, 15, 21, 0, 0, TimeSpan.Zero) };
-        return (new WorldBench(clock: () => clock.Now, siege: Fineage.Zone.Siege.SiegeSettings.Mobius, manor: ManorSettings.Mobius), clock);
+        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, siege: Fineage.Zone.Siege.SiegeSettings.Mobius, manor: ManorSettings.Mobius), clock);
     }
 
     static async Task<BenchPlayer> LeaderAsync(WorldBench bench, string account, string clanName, StoredItem[]? items = null)

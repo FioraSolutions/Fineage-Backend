@@ -21,7 +21,7 @@ public sealed class NetGrantItemTests
     [Fact]
     public async Task Grant_adds_adena_and_persists_on_leave()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("grant", "Merchant");
 
         Assert.Null(await bench.World.TryGrantItemAsync(actor.Session, Adena, 25,
@@ -44,7 +44,7 @@ public sealed class NetGrantItemTests
     [Fact]
     public async Task Grant_before_enter_is_refused()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var session = new ZoneSession();
 
         Assert.Equal("world", await bench.World.TryGrantItemAsync(session, Adena, 1,
@@ -59,7 +59,7 @@ public sealed class NetGrantItemTests
     [InlineData(999_999, 1)]
     public async Task Grant_rejects_bad_item_or_count(int itemId, int count)
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("grant", "Merchant");
 
         Assert.Equal("bad_request", await bench.World.TryGrantItemAsync(actor.Session, itemId, count,

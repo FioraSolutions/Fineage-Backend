@@ -46,11 +46,18 @@ public sealed class ZoneMysticEffectTests
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
                 ClanHelpRange: 400, Clans: ["ogre_clan"], Lethalable: true));
         }
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["mystic"] = new("mystic", true, npcs)
-        }), "mystic", geo: GeoEngine.Empty, combatRandom: new AlwaysRoll(),
-            simulationSeed: 55, regionExecutor: SequentialRegionExecutor.Instance);
+        }),
+        "mystic",
+        geo: GeoEngine.Empty,
+        combatRandom: new AlwaysRoll(),
+        simulationSeed: 55,
+        regionExecutor: SequentialRegionExecutor.Instance
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

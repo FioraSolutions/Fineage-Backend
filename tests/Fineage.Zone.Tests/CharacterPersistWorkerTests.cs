@@ -134,7 +134,7 @@ public sealed class CharacterPersistWorkerTests
     public async Task Items_stay_on_the_caller_and_the_client_hears_success_only_after_commit()
     {
         var journal = new FailingFlushJournal();
-        var bench = new WorldBench(ledgerJournal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(57, 50, -1)]);
         var other = await bench.EnterAsync();
         bench.World.StartCharacterSnapshotsForTests();
@@ -157,7 +157,7 @@ public sealed class CharacterPersistWorkerTests
     [Fact]
     public async Task Command_stage_records_each_phase()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         using var collector = new MetricsCollector();
         var reply = bench.World.ExecuteAsync(player.Session, new CancelTargetCommand(), CancellationToken.None);

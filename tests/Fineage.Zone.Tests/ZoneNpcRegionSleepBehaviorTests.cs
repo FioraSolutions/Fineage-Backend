@@ -28,12 +28,14 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             ["sleep"] = new("sleep", true, npcs)
         });
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             new GridAoi(GridAoi.DefaultCellSize),
             accounts: store,
             spawnCatalog: map,
             activeMapId: "sleep",
             geo: GeoEngine.Empty,
-            ledgerJournal: new MemoryLedgerJournal());
+            ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

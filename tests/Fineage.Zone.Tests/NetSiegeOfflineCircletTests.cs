@@ -41,12 +41,14 @@ public sealed class NetSiegeOfflineCircletTests
 
         var ledger = new MemoryLedgerJournal();
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             new RangeAoi(1_000),
             TestCatalogs.Game,
             accounts: store,
             clock: () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
             siege: SiegeSettings.Mobius,
-            ledgerJournal: ledger);
+            ledgerJournal: ledger
+);
         Assert.True(world.ReloadClansForTests());
         world.RemoveCircletsForTest(clan!.Id, Gludio);
 

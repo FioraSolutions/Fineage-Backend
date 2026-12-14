@@ -39,7 +39,7 @@ public sealed class NetPlayerLosTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync(bool wall)
     {
-        var kit = new NetTestKit(Map(), "los", Geo(wall));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "los", Geo(wall));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.Contains(MobId, player.Knownlist);
         var (bridge, rec) = NetBridgeRecorder.Create();

@@ -14,7 +14,7 @@ public sealed class NewbieTravelTokenTests
     [Fact]
     public async Task Talk_serves_the_guide_page_or_cant_travel_at_twenty()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, elf) = await kit.EnterAsync(classId: 18);
         elf.Level = 10;
@@ -31,7 +31,7 @@ public sealed class NewbieTravelTokenTests
     public async Task Trip_takes_one_token_and_needs_one()
     {
         // Default spawns put elven-village NPCs in the world so the destination counts as loaded.
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_village");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_village");
         var rec = kit.Record();
         var (session, elf) = await kit.EnterAsync(classId: 18);
         elf.Level = 10;

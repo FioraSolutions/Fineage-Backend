@@ -38,7 +38,7 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_heal_restores_self_vitals_and_audits()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         gm.Player.CurHp = Math.Max(1, gm.Player.MaxHp / 4);
         gm.Player.CurMp = Math.Max(1, gm.Player.MaxMp / 4);
@@ -55,7 +55,7 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_kill_kills_online_player_by_name()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "VictimOne");
 
@@ -68,7 +68,7 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_res_revives_dead_player()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "DeadOne");
         kit.World.ApplyPlayerDeathForTest(victim.Player, killerObjectId: 0);
@@ -83,7 +83,7 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_announce_fans_out_to_online_players()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         await kit.EnterAsync(name: "HearMe");
 
@@ -99,7 +99,7 @@ public sealed class AdminVerbTailTests : IDisposable
     [Fact]
     public async Task Admin_online_reports_count()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: OpenManager());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         await kit.EnterAsync(name: "Other");
 
@@ -113,7 +113,7 @@ public sealed class AdminVerbTailTests : IDisposable
     [Fact]
     public async Task Admin_invul_blocks_HitPlayerForTest_damage()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: OpenManager());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         Assert.Null(await gm.BypassAsync(0, "admin_invul"));
         Assert.True(gm.Player.Invulnerable);
@@ -131,7 +131,7 @@ public sealed class AdminVerbTailTests : IDisposable
     [Fact]
     public async Task Admin_hide_on_sets_invisible()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: OpenManager());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         Assert.Null(await gm.BypassAsync(0, "admin_hide on"));
         Assert.True(gm.Player.Invisible);
@@ -143,7 +143,7 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_petition_view_accept_reject_flow()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         kit.World.PetitionRequireOnlineGm = false;
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer player = await kit.EnterAsync(name: "Petitioner");

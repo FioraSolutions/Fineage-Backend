@@ -34,7 +34,7 @@ public sealed class NetCombatDamageChatTests
     [Fact]
     public async Task Melee_hit_sends_the_attacker_only_damage_line()
     {
-        var kit = new NetTestKit(Adjacent(), "damage-chat");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "damage-chat");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0); // Human Fighter: melee
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
 

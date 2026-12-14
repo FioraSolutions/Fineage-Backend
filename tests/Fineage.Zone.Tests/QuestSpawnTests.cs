@@ -9,7 +9,7 @@ public sealed class QuestSpawnTests
     [Fact]
     public async Task Replay_spawns_appear_near_anchor_and_hate_the_player()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, elf) = await kit.EnterAsync(classId: 25);
         elf.X = 10_000;
         elf.Y = 20_000;
@@ -31,7 +31,7 @@ public sealed class QuestSpawnTests
     [Fact]
     public async Task Quest_folk_spawns_are_peaceful()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, knight) = await kit.EnterAsync(classId: 4);
         knight.X = 10_000;
         knight.Y = 20_000;

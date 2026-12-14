@@ -99,7 +99,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Self, List<int> Ids)> BuildWorldAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, self) = await kit.EnterAsync();
         self.Sitting = true;
         var (otherSession, other) = await kit.EnterAsync(x: NetTestKit.ElfX + 80);

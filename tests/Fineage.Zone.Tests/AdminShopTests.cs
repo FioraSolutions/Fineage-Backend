@@ -67,7 +67,7 @@ public sealed class AdminShopTests
             ["admin/gmstore/gear/jewels.htm"] = "<html><body>Jewels</body></html>"
         });
 
-        var kit = new WorldBench(adminPolicy: KukAdmin, buyLists: buyLists, html: html);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, buyLists: buyLists, html: html);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
 
         Assert.Null(await me.BypassAsync(0, "admin_gmshop"));
@@ -88,7 +88,7 @@ public sealed class AdminShopTests
     {
         // Live catalog: GM Shop "Currency" is buylist 9916 (Adena, Ancient Adena, Festival Adena,
         // Gold Bar, Apiga, Golden Apiga) with price 0 on every row.
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
 
         foreach (int itemId in new[] { 57, 5575, 6673, 3470, 9142, 9143 })
@@ -112,10 +112,14 @@ public sealed class AdminShopTests
     [Fact]
     public async Task Non_admin_name_is_forbidden()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        var kit = new WorldBench(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        adminPolicy: KukAdmin,
+        html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
             ["admin/gmshops.htm"] = "<html><body>GM</body></html>"
-        }));
+        })
+);
         BenchPlayer me = await kit.EnterAsync(name: "NotAdmin");
         Assert.Equal("forbidden", await me.BypassAsync(0, "admin_gmshop"));
     }
@@ -123,10 +127,14 @@ public sealed class AdminShopTests
     [Fact]
     public async Task Setlevel_and_setclass_update_player()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        var kit = new WorldBench(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        adminPolicy: KukAdmin,
+        html: NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
             ["admin/setclass/human_fighter.htm"] = "<html><body>Classes</body></html>"
-        }));
+        })
+);
         BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 1, classId: HumanClasses.Fighter);
         int skillsAtEnter = me.Player.KnownSkills.Count;
 
@@ -158,7 +166,7 @@ public sealed class AdminShopTests
     public async Task Arcana_SA_and_Draconic_set_are_buyable()
     {
         // Live catalogs: S weapons 9998 (Arcana Acumen) + S sets 9956 (Draconic Leather).
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.True(kit.Game.Items.TryGet(6608, out _));
         Assert.True(kit.Game.Items.TryGet(6379, out _));
@@ -175,7 +183,7 @@ public sealed class AdminShopTests
     [Fact]
     public async Task Shots_buylist_and_mbuff_work_for_KuK()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.True(kit.Game.Items.TryGet(1835, out _));
         Assert.True(kit.Game.Items.TryGet(1465, out _)); // B-grade was missing from items.json
@@ -207,7 +215,7 @@ public sealed class AdminShopTests
         Assert.Contains(268, ZoneBuffs.FighterSelfBuffs);
         Assert.Contains(1062, ZoneBuffs.FighterSelfBuffs);
 
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.Null(await me.BypassAsync(0, "admin_fbuff"));
 
@@ -229,7 +237,7 @@ public sealed class AdminShopTests
     [Fact]
     public async Task Mana_potion_thief_key_and_cursed_bone_are_on_the_gm_shop()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.True(kit.Game.Items.TryGet(728, out _), "Mana Potion 728 missing from items.json");
         Assert.True(kit.Game.Items.TryGet(1661, out _), "Thief Key 1661 missing from items.json");
@@ -260,7 +268,7 @@ public sealed class AdminShopTests
     [Fact]
     public async Task Gm_shop_arrows_buy_any_quantity_and_stack_into_the_existing_row()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         foreach (int id in new[] { 17, 1341, 1342, 1343, 1344, 1345, 8192 })
         {
@@ -298,7 +306,7 @@ public sealed class AdminShopTests
     [Fact]
     public async Task Bought_mana_potion_restores_mp()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.Null(await me.BypassAsync(0, "admin_buy 9928"));
         int before = me.Inventory.CountOf(728);
@@ -316,7 +324,7 @@ public sealed class AdminShopTests
     public async Task Admin_spawn_places_the_npc_in_front_of_the_gm()
     {
         const int ChestId = 18268; // Treasure Chest lv 30
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         me.Player.Heading = 0;
         int x0 = me.Player.X;
@@ -347,7 +355,7 @@ public sealed class AdminShopTests
     public async Task Admin_spawn_monster_alias_spawns_the_requested_count()
     {
         const int ChestId = 18268;
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         me.Player.Heading = 0;
         Assert.Null(await me.BypassAsync(0, "admin_spawn_monster 18268 3"));
@@ -357,7 +365,7 @@ public sealed class AdminShopTests
     [Fact]
     public async Task Admin_spawn_refuses_an_unknown_npc_and_a_non_admin()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK");
         Assert.Equal("bad_request", await me.BypassAsync(0, "admin_spawn 99999999"));
         Assert.Equal("bad_request", await me.BypassAsync(0, "admin_spawn"));

@@ -325,7 +325,7 @@ public sealed class NetSiegeBattleTests
     static (WorldBench, MutableClock) Open()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return (new WorldBench(siege: SiegeSettings.Mobius, clock: () => clock.Now), clock);
+        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, siege: SiegeSettings.Mobius, clock: () => clock.Now), clock);
     }
 
     static List<SystemMessageMsg> Lines(WorldBench bench) =>

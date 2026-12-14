@@ -30,7 +30,7 @@ public sealed class PeaceZoneTests
     [Fact]
     public async Task Two_players_inside_a_peace_zone_cannot_swing()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (session, player) = await kit.EnterAsync(classId: 0);
         var (other, victim) = await kit.EnterAsync(classId: 0);
         victim.PvpFlagged = true;

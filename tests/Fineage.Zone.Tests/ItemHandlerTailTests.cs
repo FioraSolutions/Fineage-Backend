@@ -73,7 +73,7 @@ public sealed class ItemHandlerTailTests
     [Fact]
     public async Task Calculator_opens_ui_without_consuming()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 0);
         int oid = Grant(kit, p, Calculator);
@@ -89,7 +89,7 @@ public sealed class ItemHandlerTailTests
     [Fact]
     public async Task Map_opens_minimap_with_seven_signs_period()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 0);
         int oid = Grant(kit, p, WorldMap);
@@ -106,7 +106,7 @@ public sealed class ItemHandlerTailTests
     [Fact]
     public async Task Xmas_seal_opens_ui()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 0);
         int oid = Grant(kit, p, XMasSeal);
@@ -122,7 +122,7 @@ public sealed class ItemHandlerTailTests
     [Fact]
     public async Task Book_sends_help_html()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 0);
         var held = p.Inventory!.Items.FirstOrDefault(item => item.ItemId == GuideBook);
@@ -140,7 +140,7 @@ public sealed class ItemHandlerTailTests
     [Fact]
     public async Task Dice_broadcasts_roll_and_system_line()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 0);
         int oid = Grant(kit, p, Dice);
@@ -163,7 +163,7 @@ public sealed class ItemHandlerTailTests
     [Fact]
     public async Task Dice_flood_protector_refuses_second_roll()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 0);
         int oid = Grant(kit, p, Dice);

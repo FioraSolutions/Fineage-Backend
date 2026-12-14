@@ -29,7 +29,9 @@ public sealed class ZoneBluffTests
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) Kit()
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["bluff"] = new("bluff", true,
             [
@@ -42,7 +44,11 @@ public sealed class ZoneBluffTests
                     Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
                     Lethalable: true)
             ])
-        }), "bluff", geo: GeoEngine.Empty, combatRandom: new AlwaysRoll());
+        }),
+        "bluff",
+        geo: GeoEngine.Empty,
+        combatRandom: new AlwaysRoll()
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
