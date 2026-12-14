@@ -53,7 +53,7 @@ public sealed class NetSkillRefusalMoveResyncTests
     static async Task<Fixture> SetupAsync()
     {
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
-        var kit = new NetTestKit(Map(), "resync", new GeoEngine(), clock: () => clock.Now);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "resync", new GeoEngine(), clock: () => clock.Now);
         var driver = new ManualSimulationDriver(kit.World, clock);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 80);
         player.KnownSkills[MortalBlow] = 1;
