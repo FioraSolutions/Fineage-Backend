@@ -195,6 +195,7 @@ public sealed partial class ZoneWorld
     public GeoEngine GeoData => _geo;
 
     public ZoneWorld(
+        LoadTestCombatSettings loadTestCombat,
         IAoi? aoi = null,
         GameData? game = null,
         ItemObjectIdAllocator? itemIds = null,
@@ -269,8 +270,7 @@ public sealed partial class ZoneWorld
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
         Fineage.Zone.Time.IZoneTime? time = null,
-        ZoneAdminPolicy? adminPolicy = null,
-        LoadTestCombatSettings? loadTestCombat = null)
+        ZoneAdminPolicy? adminPolicy = null)
     {
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole
         // world alive when a caller drops it without disposing (the full Zone test suite creates hundreds).
@@ -315,7 +315,7 @@ public sealed partial class ZoneWorld
         _eventDropCatalog = eventDropCatalog ?? EventDropCatalog.LoadDefault();
         _seasonalEvents = seasonalEvents ?? Fineage.Zone.SeasonalEvents.SeasonalEventHost.LoadDefault();
         _rates = rates ?? ZoneRates.FromEnvironment();
-        _loadTestCombat = loadTestCombat ?? LoadTestCombatSettings.FromEnvironment();
+        _loadTestCombat = loadTestCombat ?? throw new ArgumentNullException(nameof(loadTestCombat));
         _dropRates = dropRates ?? _rates.AsDropRates();
         _activeMapId = string.IsNullOrWhiteSpace(activeMapId) ? SpawnCatalog.DefaultMapId : activeMapId.Trim();
         _enchantRates = enchantRates ?? EnchantRates.Default;

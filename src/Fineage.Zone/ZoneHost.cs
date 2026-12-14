@@ -38,12 +38,14 @@ sealed class ZoneHost : IAsyncDisposable
         var cts = new CancellationTokenSource();
         // Loopback selftest only: Cedric 5-gremlin hall. Program.cs always hosts the full enabled datapack.
         var created = world ?? new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.FromEnvironment(),
             aoi: new SingleCellAoi(),
             accounts: accounts,
             includeEnabledMaps: false,
             activeMapId: SpawnCatalog.SmokeMapId,
             geo: Geo.GeoEngine.Empty,
-            ledgerJournal: new MemoryLedgerJournal());
+            ledgerJournal: new MemoryLedgerJournal()
+);
         created.StartSimulation(cts.Token);
         var server = new NetTcpServer();
         var netZone = new NetZoneServer(tokens, created, accounts);
