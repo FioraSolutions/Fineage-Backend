@@ -68,7 +68,7 @@ public sealed class CombatPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!LoadTestCombatSettings.AllowsTeleport(zoneSession.Account))
+        if (!_world.LoadTestCombat.AllowsTeleport(zoneSession.Account))
         {
             await _reject(conn, "unknown_opcode", NetOpcodeTable.DescribeUnknown(envelope.Opcode), ct).ConfigureAwait(false);
             return;

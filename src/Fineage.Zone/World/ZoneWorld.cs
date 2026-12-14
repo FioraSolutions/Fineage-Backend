@@ -141,6 +141,7 @@ public sealed partial class ZoneWorld
     readonly Fineage.Zone.SeasonalEvents.SeasonalEventHost _seasonalEvents;
     readonly ZoneRates _rates;
     readonly DropRates _dropRates;
+    readonly LoadTestCombatSettings _loadTestCombat;
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
     readonly CharacterPersistWorker _snapshots;
@@ -268,7 +269,8 @@ public sealed partial class ZoneWorld
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
         Fineage.Zone.Time.IZoneTime? time = null,
-        ZoneAdminPolicy? adminPolicy = null)
+        ZoneAdminPolicy? adminPolicy = null,
+        LoadTestCombatSettings? loadTestCombat = null)
     {
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole
         // world alive when a caller drops it without disposing (the full Zone test suite creates hundreds).
@@ -313,6 +315,7 @@ public sealed partial class ZoneWorld
         _eventDropCatalog = eventDropCatalog ?? EventDropCatalog.LoadDefault();
         _seasonalEvents = seasonalEvents ?? Fineage.Zone.SeasonalEvents.SeasonalEventHost.LoadDefault();
         _rates = rates ?? ZoneRates.FromEnvironment();
+        _loadTestCombat = loadTestCombat ?? LoadTestCombatSettings.FromEnvironment();
         _dropRates = dropRates ?? _rates.AsDropRates();
         _activeMapId = string.IsNullOrWhiteSpace(activeMapId) ? SpawnCatalog.DefaultMapId : activeMapId.Trim();
         _enchantRates = enchantRates ?? EnchantRates.Default;

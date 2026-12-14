@@ -47,7 +47,7 @@ public sealed class EnterBurstHpTests
 
         LoginService Lobby => new(Store, _tokens);
 
-        public static async Task<Rig> StartAsync()
+        public static async Task<Rig> StartAsync(LoadTestCombatSettings? loadTestCombat = null)
         {
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
@@ -61,7 +61,10 @@ public sealed class EnterBurstHpTests
                 }),
                 geo: GeoEngine.Empty,
                 ledgerJournal: new MemoryLedgerJournal(),
-                allowAmbientBoats: false);
+                allowAmbientBoats: false,
+                // One explicit instance per world; a test that needs the profile passes it here instead of
+                // flipping process-global env vars other parallel worlds would then observe.
+                loadTestCombat: loadTestCombat ?? LoadTestCombatSettings.Disabled);
             var host = await NetZoneHost.StartAsync(world, store, tokens);
             return new Rig(store, host, tokens);
         }
@@ -185,34 +188,27 @@ public sealed class EnterBurstHpTests
     [Fact]
     public async Task A_load_test_bot_bursts_the_derived_combat_profile()
     {
-        Environment.SetEnvironmentVariable(LoadTestCombatSettings.EnvVar, "1");
-        Environment.SetEnvironmentVariable(LoadTestCombatSettings.AccountPrefixVar, "loadbot");
-        try
-        {
-            await using var rig = await Rig.StartAsync();
-            var ticket = rig.CreateHuman("loadbot1", "Loadbot1");
-            await using var session = await rig.EnterAsync(ticket);
+        // The gate is this world's own configuration, passed in explicitly: no env vars, so a parallel world
+        // in the same process can neither see nor lose this bot's profile.
+        var loadTestCombat = new LoadTestCombatSettings(enabled: true, teleportEnabled: false, accountPrefix: "loadbot");
+        await using var rig = await Rig.StartAsync(loadTestCombat);
+        var ticket = rig.CreateHuman("loadbot1", "Loadbot1");
+        await using var session = await rig.EnterAsync(ticket);
 
-            var spawn = SpawnOf(session);
-            Assert.Equal(LoadTestCombatSettings.WarlordClassId, spawn.ClassId);
-            Assert.Equal(LoadTestCombatSettings.CombatLevel, spawn.Level);
-            Assert.Equal(spawn.MaxHp, spawn.CurHp);
+        var spawn = SpawnOf(session);
+        Assert.Equal(LoadTestCombatSettings.WarlordClassId, spawn.ClassId);
+        Assert.Equal(LoadTestCombatSettings.CombatLevel, spawn.Level);
+        Assert.Equal(spawn.MaxHp, spawn.CurHp);
 
-            var stats = StatsOf(session);
-            Assert.Equal(LoadTestCombatSettings.CombatLevel, stats.Level);
-            Assert.Equal(spawn.CurHp, stats.Hp);
+        var stats = StatsOf(session);
+        Assert.Equal(LoadTestCombatSettings.CombatLevel, stats.Level);
+        Assert.Equal(spawn.CurHp, stats.Hp);
 
-            var skills = session.EnterFrames
-                .Where(f => f.Opcode == NetOpcode.SkillList)
-                .Select(f => NetCodec.DecodeSkillList(f.Payload))
-                .Single(m => m.Skills.Length > 0);
-            foreach (int skillId in LoadTestCombatSettings.RequiredSkillIds)
-                Assert.Contains(skills.Skills, s => s.SkillId == skillId);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(LoadTestCombatSettings.EnvVar, null);
-            Environment.SetEnvironmentVariable(LoadTestCombatSettings.AccountPrefixVar, null);
-        }
+        var skills = session.EnterFrames
+            .Where(f => f.Opcode == NetOpcode.SkillList)
+            .Select(f => NetCodec.DecodeSkillList(f.Payload))
+            .Single(m => m.Skills.Length > 0);
+        foreach (int skillId in LoadTestCombatSettings.RequiredSkillIds)
+            Assert.Contains(skills.Skills, s => s.SkillId == skillId);
     }
 }
