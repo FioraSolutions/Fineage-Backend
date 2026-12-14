@@ -31,7 +31,7 @@ sealed partial class SessionLifecyclePacketHandler
         Func<DateTimeOffset> clock,
         Func<ZoneEntity, int> playerSpawnPAtkSpd,
         Func<NetConnection, string, string, CancellationToken, Task> reject,
-        Func<ZoneEntity, int>? playerSpawnMAtkSpd = null)
+        Func<ZoneEntity, int> playerSpawnMAtkSpd)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -39,7 +39,7 @@ sealed partial class SessionLifecyclePacketHandler
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
         _clock = clock ?? throw new ArgumentNullException(nameof(clock));
         _playerSpawnPAtkSpd = playerSpawnPAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnPAtkSpd));
-        _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? (_ => 0);
+        _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnMAtkSpd));
         _reject = reject ?? throw new ArgumentNullException(nameof(reject));
     }
 

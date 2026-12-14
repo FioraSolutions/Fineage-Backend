@@ -33,7 +33,7 @@ public sealed class EnterSpawnDeterminismTests
         var mob2 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 55, NetTestKit.ElfY, NetTestKit.ElfZ);
         var (session, self) = await kit.EnterAsync();
 
-        var fanout = new NetKnownlistFanout(kit.World, new EntityIdMap(), new NetPresenceHub(), _ => 300);
+        var fanout = new NetKnownlistFanout(kit.World, new EntityIdMap(), new NetPresenceHub(), _ => 300, _ => 0);
         var selfId = EntityId.FromObjectId(self.ObjectId);
 
         var before = new HashSet<int> { self.ObjectId };

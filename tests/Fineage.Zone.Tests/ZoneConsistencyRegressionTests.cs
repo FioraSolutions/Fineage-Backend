@@ -98,7 +98,7 @@ public sealed class ZoneConsistencyRegressionTests
 
         var hub = new NetPresenceHub();
         var ids = new EntityIdMap();
-        var publisher = new NetWorldEventPublisher(kit.World, ids, hub, _ => 300);
+        var publisher = new NetWorldEventPublisher(kit.World, ids, hub, _ => 300, _ => 0);
         var drain = ((IWorldEventPublisher)publisher).PrepareKnownlistDiff(player.ObjectId, [mobId], []);
         kit.World.DespawnNpcForTests(mobId);
         drain();

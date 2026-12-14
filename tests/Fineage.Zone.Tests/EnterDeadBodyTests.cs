@@ -107,5 +107,6 @@ public sealed class EnterDeadBodyTests
         new NetPresenceHub(),
         () => kit.Now,
         _ => 0,
-        (_, _, _, _) => Task.CompletedTask);
+        (_, _, _, _) => Task.CompletedTask,
+        _ => 0);
 }

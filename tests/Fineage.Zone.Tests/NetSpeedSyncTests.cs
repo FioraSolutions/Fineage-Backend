@@ -48,7 +48,7 @@ public sealed class NetSpeedSyncTests
         {
             Assert.True(clock.Now.ToUnixTimeMilliseconds() < deadline, $"cast of {skillId} never landed");
             clock.Now = clock.Now.AddMilliseconds(50);
-            bench.World.StepSimulationRawForTests(); // full scheduler step: cast-complete + abnormals + stat-broadcast
+            bench.World.StepSimulation(); // full scheduler step: cast-complete + abnormals + stat-broadcast
             bench.World.WaitForFanoutIdle();
         }
 
@@ -57,7 +57,7 @@ public sealed class NetSpeedSyncTests
         for (int i = 0; i < 16; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(50);
-            bench.World.StepSimulationRawForTests();
+            bench.World.StepSimulation();
         }
 
         bench.World.WaitForFanoutIdle();
@@ -160,14 +160,14 @@ public sealed class NetSpeedSyncTests
         {
             Assert.True(clock.Now.ToUnixTimeMilliseconds() < deadline, "cast of Arcane Agility never landed");
             clock.Now = clock.Now.AddMilliseconds(50);
-            bench.World.StepSimulationRawForTests();
+            bench.World.StepSimulation();
             bench.World.WaitForFanoutIdle();
         }
 
         for (int i = 0; i < 16; i++) // let the slow stat-broadcast stage drain this step's marks
         {
             clock.Now = clock.Now.AddMilliseconds(50);
-            bench.World.StepSimulationRawForTests();
+            bench.World.StepSimulation();
         }
 
         bench.World.WaitForFanoutIdle();
@@ -183,7 +183,7 @@ public sealed class NetSpeedSyncTests
         for (int i = 0; i < 16; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(50);
-            bench.World.StepSimulationRawForTests();
+            bench.World.StepSimulation();
         }
 
         bench.World.WaitForFanoutIdle();

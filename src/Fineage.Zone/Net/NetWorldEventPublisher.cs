@@ -26,13 +26,13 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         EntityIdMap ids,
         NetPresenceHub presence,
         Func<ZoneEntity, int> playerSpawnPAtkSpd,
-        Func<ZoneEntity, int>? playerSpawnMAtkSpd = null)
+        Func<ZoneEntity, int> playerSpawnMAtkSpd)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
         _playerSpawnPAtkSpd = playerSpawnPAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnPAtkSpd));
-        _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? (_ => 0);
+        _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnMAtkSpd));
         ReliableAudienceAdmission = new FanoutReliableAdmission(presence.CaptureAudience);
     }
 
