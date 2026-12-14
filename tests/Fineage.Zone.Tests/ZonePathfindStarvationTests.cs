@@ -107,21 +107,26 @@ public sealed class ZonePathfindStarvationTests
     {
         var world = P1Flood();
 
-        var p2 = Npc(world, 200, 200, 400);
+        // Two P2 routes ahead of P3: at the Mobius search tariff (~490 expansions per cross-region route, #1284 —
+        // the old true-A* tariff this test was calibrated against charged more), the 600-node reserve is spent by
+        // the first P2 route plus part of the second, so P3 receives no node at all this step.
+        var p2a = Npc(world, 200, 200, 400);
+        var p2b = Npc(world, 201, 200, 400);
         var p3 = Npc(world, 300, 300, 400);
-        world.EnqueueNpcPathfindForTest(p2, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindForTest(p2a, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindForTest(p2b, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
         world.EnqueueNpcPathfindForTest(p3, ZoneWorld.PathPriority.P3, 8_000, 8_000, 0);
 
         world.RunStepForTest();
 
-        // Measured residual risk, stated rather than hidden: 600 nodes is about one cross-region search on flat ground,
-        // so the reserve serves the P2 route and leaves the P3 route queued. Priority is still strict below the cap, and
-        // the next step serves P3 first because P2's sequence is older only inside its own band. If a soak shows P3 age
-        // climbing under a sustained P1 load, that is the number to raise or the place to add aging — not a unit test.
-        var lower = world.PathfindQueueForTest()
-            .Where(static r => r.Priority != ZoneWorld.PathPriority.P1)
-            .ToList();
-        Assert.Single(lower, static r => r.Priority == ZoneWorld.PathPriority.P3 && !r.Served);
+        // Measured residual risk, stated rather than hidden: the reserve is finite (about one route's worth), so
+        // under a sustained P1 flood plus a P2 queue, P3 can still receive nothing in a step. Priority is strict
+        // below the cap, and the next step serves P3 first because P2's sequence is older only inside its own band.
+        // If a soak shows P3 age climbing under sustained load, that is the number to raise or the place to add
+        // aging — not a unit test.
+        var queue = world.PathfindQueueForTest();
+        Assert.Contains(queue, static r => r.Priority == ZoneWorld.PathPriority.P2 && r.Served);
+        Assert.Single(queue, static r => r.Priority == ZoneWorld.PathPriority.P3 && !r.Served);
     }
 
     [Fact]
