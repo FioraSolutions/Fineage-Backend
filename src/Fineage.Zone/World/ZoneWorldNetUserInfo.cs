@@ -125,18 +125,8 @@ public sealed partial class ZoneWorld
         return pAtkSpd;
     }
 
-    /// <summary>
-    /// Mobius <c>Creature.broadcastModifiedStats</c> (<c>Creature.java:3780-3830</c>): a recalculated attack speed is
-    /// announced to the watchers, not only to the owner. The Fineage wire carries it in the remote spawn row, so the
-    /// announcement is a CharInfo, sent only when the value peers hold actually differs (a PDef buff sends nothing).
-    /// </summary>
-    void SyncPeerAttackSpeed(ZoneEntity player)
-    {
-        if (player.Kind != ZoneEntityKind.Player || NetBridge == null)
-            return;
-        if (PlayerStats(player).PAtkSpd != player.PeerPAtkSpd)
-            FanoutCharInfoPeers(player);
-    }
+    // The peer speed announcement lives in ZoneWorldStatBroadcast (BroadcastModifiedStats, #1230): the single
+    // stat-change path. FanoutAbnormal / PublishGear only mark dirty there.
 
     /// <summary>
     /// Mobius <c>Player.broadcastCharInfo</c> (<c>Player.java:4194</c>): the public spawn row (<c>CharInfo</c>: paperdoll,

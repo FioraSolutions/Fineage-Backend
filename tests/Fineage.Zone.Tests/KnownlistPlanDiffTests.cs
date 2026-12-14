@@ -22,7 +22,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
     {
         var (kit, session, self, ids) = await BuildWorldAsync();
         var map = new EntityIdMap();
-        var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300);
+        var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
         var selfId = EntityId.FromObjectId(self.ObjectId);
         var random = new Random(867);
 
@@ -67,7 +67,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         var (kit, session, self, ids) = await BuildWorldAsync();
         var live = ids.Where(id => kit.World.TryGetEntityById(id, out _)).ToList();
         var map = new EntityIdMap();
-        var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300);
+        var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
         var selfId = EntityId.FromObjectId(self.ObjectId);
         var same = new HashSet<int>(live);
         var before = new HashSet<int>(live.Take(live.Count * 3 / 4));

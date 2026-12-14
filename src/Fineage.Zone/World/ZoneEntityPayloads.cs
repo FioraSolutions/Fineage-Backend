@@ -277,6 +277,8 @@ sealed class ZonePlayerSkillsPayload
     public bool HasStatAbnormal { get; set; }
     /// <summary>The PAtkSpd the last remote spawn frame (CharInfo) carried for this player; see <c>PeerVisiblePAtkSpd</c>.</summary>
     public int PeerPAtkSpd { get; set; }
+    /// <summary>The MAtkSpd the last remote spawn frame carried for this player; see <c>PeerVisibleMAtkSpd</c>.</summary>
+    public int PeerMAtkSpd { get; set; }
     public List<ZoneAbnormalEntry> Abnormals { get; } = [];
     public Dictionary<int, int> KnownSkills { get; } = [];
     /// <summary>

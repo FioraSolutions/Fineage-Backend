@@ -22,7 +22,8 @@ public sealed class EnterBurstGoldenTests
             new NetPresenceHub(),
             () => kit.Now,
             _ => 0,
-            (_, _, _, _) => Task.CompletedTask);
+            (_, _, _, _) => Task.CompletedTask,
+            _ => 0);
 
         var frames = EnterEncoder.EncodeAndDispatch(handler.CommitEnterForTest(
             session, EntityId.FromObjectId(entrant.ObjectId, 1), entrant));
@@ -55,7 +56,8 @@ public sealed class EnterBurstGoldenTests
             new NetPresenceHub(),
             () => kit.Now,
             _ => 0,
-            (_, _, _, _) => Task.CompletedTask);
+            (_, _, _, _) => Task.CompletedTask,
+            _ => 0);
 
         var snapshot = handler.CommitEnterForTest(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);

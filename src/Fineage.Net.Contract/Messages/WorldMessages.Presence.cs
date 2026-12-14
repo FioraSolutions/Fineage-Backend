@@ -102,6 +102,13 @@ namespace Fineage.Net.Contract
         public int Rhand { get; set; }
         /// <summary>Mobius NpcInfo lhand item id (0 = none). Optional tail after <see cref="Rhand"/>.</summary>
         public int Lhand { get; set; }
+        /// <summary>
+        /// Physical-side twin of <see cref="PAtkSpd"/>: magic attack speed (Mobius CharInfo <c>getMAtkSpd</c>,
+        /// UserInfo.java:168; #1230). Mandatory wire field after <see cref="Lhand"/> — every EntitySpawn frame
+        /// carries it (0 for NPCs). Player only: drives client cast anim timing. Live changes arrive as
+        /// StatusUpdate CAST_SPD (0x18), not by rebuilding this spawn row.
+        /// </summary>
+        public int MAtkSpd { get; set; }
     }
 
     public sealed class PlayerStatsMsg

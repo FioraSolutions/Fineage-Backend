@@ -61,7 +61,8 @@ sealed partial class SessionLifecyclePacketHandler
         using var _ = EnterMetrics.MeasureSelfProjection();
         long nowMs = _clock().ToUnixTimeMilliseconds();
         int pAtkSpd = _playerSpawnPAtkSpd(entity);
-        var packets = NetEnterWorldProjector.FromEntityCore(entity, self, nowMs, pAtkSpd);
+        int mAtkSpd = _playerSpawnMAtkSpd(entity);
+        var packets = NetEnterWorldProjector.FromEntityCore(entity, self, nowMs, pAtkSpd, mAtkSpd);
         var selfSlots = new List<EnterSelfSlot>
         {
             new(NetOpcode.EntitySpawn, packets.Spawn),
@@ -102,7 +103,7 @@ sealed partial class SessionLifecyclePacketHandler
         zoneSession.PendingEnterProjection = new EnterProjection
         {
             Slots = selfSlots,
-            Remote = NetEnterWorldProjector.BuildRemoteSpawn(entity, self, pAtkSpd),
+            Remote = NetEnterWorldProjector.BuildRemoteSpawn(entity, self, pAtkSpd, mAtkSpd),
             SkillCount = entity.KnownSkills.Count,
             Hero = entity.Hero,
             Noble = entity.Noble,
@@ -237,7 +238,7 @@ sealed partial class SessionLifecyclePacketHandler
                 continue;
             }
 
-            var remote = NetEnterWorldProjector.BuildPresenceSpawn(other, otherId, _playerSpawnPAtkSpd(other));
+            var remote = NetEnterWorldProjector.BuildPresenceSpawn(other, otherId, _playerSpawnPAtkSpd(other), _playerSpawnMAtkSpd(other));
             rows.Add(new KnownPresenceSlot
             {
                 SourceObjectId = other.ObjectId,
