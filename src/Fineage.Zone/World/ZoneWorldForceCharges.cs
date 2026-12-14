@@ -18,7 +18,7 @@ public sealed partial class ZoneWorld
         out int cap)
     {
         cap = 0;
-        if (!ForceChargeRules.TryFindFocusEnergy(rows, out var row))
+        if (!TryResolveFocusEnergyRow(rows, out var row))
             return false;
         if (ForceChargeRules.TryResolveCap(row, skillId, skillLevel, out cap))
             return true;
@@ -123,6 +123,14 @@ public sealed partial class ZoneWorld
     static bool HasFocusEnergy(SkillEffectCatalog.Effect[] rows) =>
         ForceChargeRules.TryFindFocusEnergy(rows, out _);
 
+    // Mobius <selfEffects> (SELF scope) is applied to the caster; a <for> FocusEnergy on a SELF-target skill
+    // charges the caster as the effected. When a skill carries a SELF FocusEnergy row that row wins, so a combat
+    // skill never charges from a GENERAL row and the SELF-target skills keep their <for> row.
+    static bool TryResolveFocusEnergyRow(SkillEffectCatalog.Effect[] rows,
+        out SkillEffectCatalog.Effect effect) =>
+        ForceChargeRules.TryFindSelfFocusEnergy(rows, out effect)
+        || ForceChargeRules.TryFindFocusEnergy(rows, out effect);
+
     string? TrySkillUseFocusEnergy(
         ZoneSession session,
         ZoneEntity player,
@@ -169,8 +177,16 @@ public sealed partial class ZoneWorld
     {
         if (player.Kind != ZoneEntityKind.Player)
             return;
-        if (!_skillEffects.TryGet(skillId, out var rows) || !HasFocusEnergy(rows))
+        if (!_skillEffects.TryGet(skillId, out var rows) || !TryResolveFocusEnergyRow(rows, out _))
             return;
         ApplyFocusEnergy(player.Session, player, skillId, level);
     }
+
+    /// <summary>
+    /// Mobius grants the charge when <c>FocusEnergy.onStart</c> runs on the caster in <c>activateSkill</c>,
+    /// after the target effects and regardless of the damage roll. The pure self-cast path is only for
+    /// SELF-target skills; a combat skill carrying a SELF FocusEnergy row charges through the hit path instead.
+    /// </summary>
+    static bool IsSelfTargetSkill(SkillDefinition template) =>
+        template.TargetType.Equals("SELF", StringComparison.OrdinalIgnoreCase);
 }

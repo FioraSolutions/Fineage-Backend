@@ -248,7 +248,12 @@ public sealed partial class ZoneWorld
         if (ConsumeItemBlocked(session, player, liveLevelData))
             return null;
 
-        if (_skillEffects.TryGet(request.SkillId, out var focusFx) && HasFocusEnergy(focusFx))
+        // Mobius activateSkill: <selfEffects> FocusEnergy rides on a combat skill (Sonic Rage 345, Raging Force
+        // 346). Those cast as attacks and charge the caster at hit time (ApplyFocusEnergyAfterCombatHit); only a
+        // pure self-target FocusEnergy skill (Sonic Focus 8) takes the self-cast path. Routing every FocusEnergy
+        // skill here refused 345/346 outright ("unsuitable terms", no damage, no charge).
+        if (_skillEffects.TryGet(request.SkillId, out var focusFx) && HasFocusEnergy(focusFx)
+            && IsSelfTargetSkill(liveTemplate) && !_skillCombat.TryGet(request.SkillId, out _))
             return TrySkillUseFocusEnergy(session, player, request, liveTemplate, liveLevelData, level, now);
 
         // Mobius operateType T: the second press switches the toggle off, otherwise it applies its own abnormal.

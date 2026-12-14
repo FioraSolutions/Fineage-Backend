@@ -102,8 +102,15 @@ public sealed partial class ZoneWorld
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         // Mobius onMagicHitTimer: the buff lands at hitTime (interruptible for magic/static skills).
+        // A buff carrying a GENERAL FocusEnergy (Recover Force 5127, AURA) charges the caster when the
+        // abnormal lands — Mobius FocusEnergy.onStart runs on the effected, which for that skill is the caster.
         ScheduleEffect(player, target, template, level, now, hitMs,
-            (t, at) => ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player));
+            (t, at) =>
+            {
+                ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player);
+                if (ReferenceEquals(t, player))
+                    ApplyFocusEnergyAfterCombatHit(player, request.SkillId, level);
+            });
         return null;
     }
 

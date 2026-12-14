@@ -19,6 +19,17 @@ public sealed class SkillEffectCatalog
     public readonly record struct Effect(string Name, string Slot, int Rate, int Max, double Power = 0, int Ticks = 0)
     {
         /// <summary>
+        /// Mobius <c>EffectScope</c> of the datapack block the row came from (<c>GENERAL</c> for <c>&lt;for&gt;</c>,
+        /// <c>SELF</c> for <c>&lt;selfEffects&gt;</c>, CHANNELING, START, END). Empty on rows built without a datapack
+        /// block. A combat skill can carry combat rows in GENERAL and a caster row in SELF (Sonic Rage 345);
+        /// routing must not flatten the scopes into one list.
+        /// </summary>
+        public string Scope { get; init; } = "";
+
+        /// <summary>True when Mobius applies this row to the caster, not the victim (<c>EffectScope.SELF</c>).</summary>
+        public bool IsSelfScope => Scope.Equals("SELF", StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>
         /// Mobius <c>&lt;param dispel="SLOT,count;SLOT,count"/&gt;</c> per skill level (tables like 1012's
         /// <c>#dispelAbnormals</c> are level lists, so one row carries them all). Empty when the effect has none.
         /// </summary>
@@ -177,6 +188,7 @@ public sealed class SkillEffectCatalog
                 if (name.Length == 0)
                     continue;
                 string slot = e.TryGetProperty("slot", out var s) ? s.GetString() ?? "" : "";
+                string scope = e.TryGetProperty("scope", out var sc) ? sc.GetString() ?? "" : "";
                 int rate = ReadInt(e, "rate", 100);
                 int max = ReadInt(e, "max", 1);
                 int ticks = ReadInt(e, "ticks", 0);
@@ -195,6 +207,7 @@ public sealed class SkillEffectCatalog
                 }
                 list.Add(new Effect(name, slot, rate, max, power, ticks)
                 {
+                    Scope = scope,
                     Extra = extra,
                     Dispel = ReadDispel(e),
                     Powers = powers
