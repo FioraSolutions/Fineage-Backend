@@ -76,8 +76,10 @@ public sealed class RestorationAndSignetTests
         var (kit, s, p) = Enter();
         int mp = p.CurMp;
 
-        Assert.Null(kit.World.TrySkillUseAsync(s, SummonTreasureKey, 0, CancellationToken.None)
-            .GetAwaiter().GetResult());
+        // Mobius checkCondition refuse (no thief keys): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            kit.World.TrySkillUseAsync(s, SummonTreasureKey, 0, CancellationToken.None)
+                .GetAwaiter().GetResult());
 
         Assert.Equal(mp, p.CurMp);
         Assert.Null(p.PendingHit);
@@ -106,8 +108,10 @@ public sealed class RestorationAndSignetTests
         Assert.True(filled >= limit - 5, $"only {filled}/{limit} slots filled");
         int mp = p.CurMp;
 
-        Assert.Null(kit.World.TrySkillUseAsync(s, SummonTreasureKey, 0, CancellationToken.None)
-            .GetAwaiter().GetResult());
+        // Mobius checkCondition refuse (bag nearly full): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            kit.World.TrySkillUseAsync(s, SummonTreasureKey, 0, CancellationToken.None)
+                .GetAwaiter().GetResult());
 
         Assert.Equal(mp, p.CurMp);
         Assert.Equal(2, p.Inventory.CountOf(ThiefKey));

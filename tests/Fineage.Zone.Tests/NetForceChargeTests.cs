@@ -83,7 +83,8 @@ public sealed class NetForceChargeTests
     {
         var (kit, session, player, rec) = await GladiatorSetupAsync();
         Assert.Equal(0, player.ForceCharges);
-        Assert.Null(await kit.World.TrySkillUseAsync(session, SonicBlaster, MobId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, SonicBlaster, MobId, CancellationToken.None));
         Assert.True(Unsuitable(rec));
     }
 
@@ -112,11 +113,34 @@ public sealed class NetForceChargeTests
         int mp = player.CurMp;
         rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
 
-        Assert.Null(await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
+        // Mobius checkDoCastConditions: the refusal is SystemMessage + ActionFailed only, so it must
+        // carry a code (not null) — the handler sends it as Reject, the ActionFailed equivalent.
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
         Assert.Equal(7, player.ForceCharges);
         Assert.Equal(mp, player.CurMp);
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             m => ((SystemMessageMsg)m[1]!).Id == ForceChargeRules.SysMsgForceMaxCapacity);
+    }
+
+    [Fact]
+    public async Task Sonic_focus_at_max_while_running_leaves_run_untouched_and_sends_no_move_state()
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.ForceCharges = 7;
+        Assert.Null(await kit.World.TryMoveAsync(session, player.X + 5000, player.Y, player.Z, CancellationToken.None));
+        Assert.True(player.MoveActive);
+        lock (rec.Calls)
+            rec.Calls.Clear();
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
+
+        // Mobius refusal = SystemMessage + ActionFailed only: the run is never stopped and no
+        // MoveState is re-sent. The leg (dest = X + 5000) survives the refusal untouched.
+        Assert.True(player.MoveActive);
+        Assert.Equal(player.X + 5000, player.MoveDestX);
+        Assert.Empty(MoveVisibilityMailbox.MovesFor(rec, player.ObjectId, player.ObjectId));
     }
 
     [Fact]

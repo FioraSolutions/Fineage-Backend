@@ -43,7 +43,8 @@ public sealed class NetSkillCompoundConditionTests
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobObjectId, CancellationToken.None));
 
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, CrushOfDoom, MobObjectId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, CrushOfDoom, MobObjectId, CancellationToken.None));
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
 , m => ((SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgUnsuitableTerms);
         Assert.Equal(mp, player.CurMp);

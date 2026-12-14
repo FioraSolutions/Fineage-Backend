@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Protocol;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
@@ -158,7 +159,9 @@ public sealed class ZoneUnlockTests
         var (kit, rec, session, player, box, _, _) = await EnterAsync(keys: 0);
         int mp = player.CurMp;
 
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Unlock, BoxId, CancellationToken.None));
+        // Mobius checkCondition refuse: no thief key → unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, Unlock, BoxId, CancellationToken.None));
 
         Assert.Equal(mp, player.CurMp);
         Assert.Null(player.PendingHit);

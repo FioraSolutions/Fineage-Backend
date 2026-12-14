@@ -19,6 +19,10 @@ public sealed partial class ZoneWorld
             return Task.FromResult<string?>("world");
 
         // Skill use may spoil/sweep/consume → SaveInventory after the change (B8).
+        // Mobius checkUseMagicConditions / checkDoCastConditions refuse with SystemMessage +
+        // ActionFailed ONLY: no packet touches movement, the run just continues on both sides.
+        // The coded error below is the ActionFailed equivalent (CombatPacketHandler sends it as
+        // Reject); there is deliberately no MoveState resend here — retail never re-sends it.
         return Task.FromResult(WithDeferredInventoryPersist(
             () => TrySkillUse(session, new SkillUseIntent(skillId, targetObjectId, ctrlPressed))));
     }

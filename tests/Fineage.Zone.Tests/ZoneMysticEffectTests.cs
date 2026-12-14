@@ -1,3 +1,4 @@
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Simulation;
@@ -90,7 +91,9 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[AuraSymphony] = 1;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
+        // Mobius checkCondition refuse (no element seeds): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
         Assert.False(player.SkillReuseUntilMs.ContainsKey(AuraSymphony));
         Assert.Equal(0, player.CastingUntilMs);
     }
@@ -149,7 +152,9 @@ public sealed class ZoneMysticEffectTests
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[Volcano] = 1;
         player.Inventory!.Add(MagicSymbol, 1);
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Volcano, MobId, CancellationToken.None));
+        // Mobius checkCondition refuse (spell force < 3): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, Volcano, MobId, CancellationToken.None));
         Assert.Equal(0, player.ChannelUntilMs);
         Assert.Equal(1, player.Inventory.CountOf(MagicSymbol));
     }
