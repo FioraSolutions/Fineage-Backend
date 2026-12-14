@@ -83,7 +83,7 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 | `EconomyReplyCarryBudget` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:20` | `EconomyReplyCarryTests.cs:55` |
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:58` |
-| `TrainerSpLearn` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:32` | `NetAcquireSkillTests.cs:22`, `TestHostDefaults.cs:8` |
+| `TrainerSpLearn` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:36` | `NetAcquireSkillTests.cs:22`, `TestHostDefaults.cs:8` |
 | `SubclassRequireQuests` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:52` | `NetSubclassTests.cs:226` |
 
 ## First: hooks that change production behaviour
@@ -393,7 +393,7 @@ only tests start is a hook chain, not production.
 | `ApplyOpenChestForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.OpenChest.cs:226` | 1: `ZoneUnlockTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `SignetAffectRangeForTests` | `src/Fineage.Zone/World/ZoneWorldSkills.RestorationAndSignet.cs:295` | 1: `RestorationAndSignetTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ElementSeedCountForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.Seeds.cs:151` | 1: `ZoneMysticEffectTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `TrainerServiceForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:81` | 3: `NetAcquireSkillTests.cs`, `TrainerFoundationTests.cs`, `ChainProbe.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
+| `TrainerServiceForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:85` | 3: `NetAcquireSkillTests.cs`, `TrainerFoundationTests.cs`, `ChainProbe.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `DespawnNpcForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:166` | 6: `AdminShopTests.cs`, `EntityWatcherIndexTests.cs`, `NetPetTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `PendingSpawnRespawnsForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:181` | 1: `TimeModelTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `DecayForTest` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:212` | 1: `SpoilSweepSkillTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
