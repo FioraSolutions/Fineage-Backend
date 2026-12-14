@@ -128,8 +128,7 @@ namespace Fineage.Net.Contract
                 msg.Rhand = r.ReadInt32();
                 msg.Lhand = r.ReadInt32();
             }
-            if (r.Remaining >= 4)
-                msg.MAtkSpd = r.ReadInt32();
+            msg.MAtkSpd = r.ReadInt32(); // #1230 mandatory tail — every EntitySpawn frame carries it; no legacy zero-fill
             return msg;
         }
 
