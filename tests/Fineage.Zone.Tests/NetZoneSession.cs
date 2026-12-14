@@ -116,6 +116,9 @@ internal sealed class NetZoneHost : IAsyncDisposable
         var serve = Task.Run(
             () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 8, inboxCapacity: 64),
             cts.Token);
+        // Production starts the persist workers from StartSimulation; the stand starts them here too, so economy
+        // batches ride the worker queue and held replies answer from completions, exactly as on the live loop.
+        world.StartEconomyPersistForTests();
         // The world's clock is driven by the test, so no simulation loop drains handler commands: pump them.
         _ = world.PumpCommandsAsync(cts.Token);
 
