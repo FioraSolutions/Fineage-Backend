@@ -133,6 +133,32 @@ public sealed class NetForceChargeTests
         Assert.Equal(1, status.Charges);
     }
 
+    // Mobius 345/346: <for> PhysicalAttack on the victim + <selfEffects> FocusEnergy (charge=7) on the caster.
+    // The self-cast intercept used to swallow these skills whole ("unsuitable terms", no damage, no charge).
+    const int SonicRage = 345;
+    const int RagingForce = 346;
+    const int SpikedGloves = 253; // fist — 346 requires DUALFIST (FIST in ConditionUsingItemType)
+
+    [Theory]
+    [InlineData(SonicRage, 2523)]   // DUAL
+    [InlineData(RagingForce, SpikedGloves)]
+    public async Task Sonic_rage_family_damages_target_and_charges_caster(int skillId, int weaponItemId)
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.Inventory!.Equip(player.Inventory!.Add(weaponItemId));
+        player.KnownSkills[skillId] = 1;
+        Assert.True(kit.World.TryGetEntityForTest(MobId, out var mob));
+        int mobHpBefore = mob!.CurHp;
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        ResolveCast(kit, player);
+
+        Assert.False(Unsuitable(rec), "combat FocusEnergy skill must not be refused as unsuitable terms");
+        Assert.True(mob.CurHp < mobHpBefore, $"mob hp {mobHpBefore} -> {mob.CurHp}");
+        Assert.Equal(1, player.ForceCharges);
+    }
+
     [Fact]
     public async Task Force_charges_decay_after_ten_minutes_idle()
     {
