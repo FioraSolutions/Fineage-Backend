@@ -67,24 +67,23 @@ public sealed class NetUserInfoTests
     const int ClanSpawnTail = 2 + 6 * 4 + 4 + 2 + 1 + 4 + 2 + 1 + 8; // clan tail, weapon glow, noble/hero, summon kind + owner, empty cubics, team, rhand/lhand
 
     [Fact]
-    public void EntitySpawn_paperdoll_is_optional_trailing_field()
+    public void EntitySpawn_paperdoll_round_trips_and_a_frame_cut_before_it_is_rejected()
     {
         var spawn = new EntitySpawnMsg { EntityValue = 5, EntityGeneration = 1, Kind = EntityKindNet.Player, Name = "P", Paperdoll = [0, 1101, 177] };
         byte[] wire = NetCodec.EncodeEntitySpawn(spawn);
         Assert.Equal(new[] { 0, 1101, 177 }, NetCodec.DecodeEntitySpawn(wire).Paperdoll);
 
-        // Older peers stop after the Attackable byte: decode must still work with an empty paperdoll.
-        // Tail: u16 length + 3 ints + Dead + Level + MaxHp + PAtkSpd + Karma + PvpFlag + CurHp
-        // + clan tail (title u16 + 6 ints).
-        int tailBytes = 2 + 3 * 4 + 1 + 4 + 4 + 4 + 4 + 1 + 4 + ClanSpawnTail;
-        var old = NetCodec.DecodeEntitySpawn(wire.AsSpan(0, wire.Length - tailBytes));
-        Assert.Empty(old.Paperdoll);
-        Assert.Equal("P", old.Name);
-        Assert.Equal(0, old.Level); // trailing additions stay optional for old frames
+        // The hand/speed tail after the paperdoll is mandatory (#1291): a frame that stops before the
+        // paperdoll cannot be told apart from one whose rhand bytes are the missing field, so it is
+        // rejected with the packet name instead of being decoded with every later field shifted.
+        // Bytes after the paperdoll: Dead + Level + MaxHp + PAtkSpd + Karma + PvpFlag + CurHp + clan tail.
+        int tailBytes = 1 + 4 + 4 + 4 + 4 + 1 + 4 + ClanSpawnTail;
+        var ex = Assert.Throws<InvalidOperationException>(() => NetCodec.DecodeEntitySpawn(wire.AsSpan(0, wire.Length - tailBytes)));
+        Assert.Contains("EntitySpawn", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void EntitySpawn_cur_hp_round_trips_and_defaults_full_when_absent()
+    public void EntitySpawn_cur_hp_round_trips_and_a_frame_cut_before_it_is_rejected()
     {
         var spawn = new EntitySpawnMsg
         {
@@ -100,11 +99,12 @@ public sealed class NetUserInfoTests
         Assert.Equal(400, decoded.MaxHp);
         Assert.Equal(120, decoded.CurHp);
 
-        // Strip CurHp + clan tail: old frame still decodes, CurHp falls back to MaxHp.
+        // Same rule for CurHp: it is inside the mandatory tail block, so a frame that stops before it is
+        // rejected rather than decoded with a shifted hand/speed tail (#1291).
         byte[] wire = NetCodec.EncodeEntitySpawn(spawn);
-        var withoutCur = NetCodec.DecodeEntitySpawn(wire.AsSpan(0, wire.Length - 4 - ClanSpawnTail));
-        Assert.Equal(400, withoutCur.MaxHp);
-        Assert.Equal(400, withoutCur.CurHp);
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => NetCodec.DecodeEntitySpawn(wire.AsSpan(0, wire.Length - 4 - ClanSpawnTail)));
+        Assert.Contains("EntitySpawn", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

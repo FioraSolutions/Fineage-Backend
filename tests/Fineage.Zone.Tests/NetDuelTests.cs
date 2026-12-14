@@ -295,9 +295,12 @@ public sealed class NetDuelTests
         var spawn = NetCodec.DecodeEntitySpawn(NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { Name = "P", Cubics = [1], Team = 1 }));
         Assert.Equal((byte)1, spawn.Team);
         Assert.Equal(new[] { 1 }, spawn.Cubics);
-        // An old peer without the team byte still decodes.
+        // The team byte sits inside the mandatory hand/speed tail block (#1291): a frame that stops before
+        // it is rejected instead of being decoded with the tail shifted.
         var bytes = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { Name = "P", Team = 2 });
-        Assert.Equal((byte)0, NetCodec.DecodeEntitySpawn(bytes.AsSpan(0, bytes.Length - 1 - 8)).Team);
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => NetCodec.DecodeEntitySpawn(bytes.AsSpan(0, bytes.Length - 1 - 8)));
+        Assert.Contains("EntitySpawn", ex.Message, StringComparison.Ordinal);
 
         var ui = NetCodec.DecodeUserInfo(NetCodec.EncodeUserInfo(new UserInfoNetMsg { Team = 2 }));
         Assert.Equal((byte)2, ui.Team);

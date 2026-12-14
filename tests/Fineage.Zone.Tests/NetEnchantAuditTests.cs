@@ -126,12 +126,14 @@ public sealed class NetEnchantAuditTests
     }
 
     [Fact]
-    public void Weapon_glow_rides_an_optional_spawn_tail()
+    public void Weapon_glow_rides_the_spawn_tail_inside_the_mandatory_block()
     {
         var full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { Name = "A", Kind = EntityKindNet.Player, WeaponEnchant = 16 });
         Assert.Equal(16, NetCodec.DecodeEntitySpawn(full).WeaponEnchant);
-        // An old server stops after PledgeClass (glow int, noble/hero bytes, summon tail, cubic list gone): no glow.
-        Assert.Equal(0, NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 4 - 2 - 5 - 2 - 1 - 8)).WeaponEnchant);
+        // A frame that stops before the hand/speed tail is rejected, not decoded with a shifted glow (#1291).
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 4 - 2 - 5 - 2 - 1 - 8)));
+        Assert.Contains("EntitySpawn", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

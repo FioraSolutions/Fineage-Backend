@@ -96,16 +96,19 @@ namespace Fineage.Net.Contract
         /// <summary>Players only: duel team circle (Mobius setTeam: 0 none, 1 blue, 2 red). Optional tail after <see cref="Cubics"/>.</summary>
         public byte Team { get; set; }
         /// <summary>
-        /// Mobius NpcInfo rhand item id (0 = none / omitted on old peers). Optional tail after <see cref="Team"/>.
-        /// Players already carry the paperdoll; this is for NPCs.
+        /// Mobius NpcInfo rhand item id (0 = none). Mandatory wire field after <see cref="Team"/> — every
+        /// EntitySpawn frame carries it (0 for NPCs with nothing in that hand). Players already carry the
+        /// paperdoll; this is for NPCs.
         /// </summary>
         public int Rhand { get; set; }
-        /// <summary>Mobius NpcInfo lhand item id (0 = none). Optional tail after <see cref="Rhand"/>.</summary>
+        /// <summary>Mobius NpcInfo lhand item id (0 = none). Mandatory wire field after <see cref="Rhand"/>.</summary>
         public int Lhand { get; set; }
         /// <summary>
         /// Physical-side twin of <see cref="PAtkSpd"/>: magic attack speed (Mobius CharInfo <c>getMAtkSpd</c>,
-        /// UserInfo.java:168; #1230). Mandatory wire field after <see cref="Lhand"/> — every EntitySpawn frame
-        /// carries it (0 for NPCs). Player only: drives client cast anim timing. Live changes arrive as
+        /// UserInfo.java:168; #1230). Mandatory wire field, the last of the hand/speed block after
+        /// <see cref="Lhand"/> (#1291): every EntitySpawn frame carries <see cref="Rhand"/>, <see cref="Lhand"/>
+        /// and this value, so a frame that stops short of them is rejected by the decoder rather than
+        /// zero-filled. 0 for NPCs. Player only: drives client cast anim timing. Live changes arrive as
         /// StatusUpdate CAST_SPD (0x18), not by rebuilding this spawn row.
         /// </summary>
         public int MAtkSpd { get; set; }
