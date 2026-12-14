@@ -19,6 +19,20 @@ public sealed partial class ZoneWorld : IDisposable
     }
 
     /// <summary>
+    /// Starts every persist worker the world owns: character snapshots, economy persist and logout persist.
+    /// <see cref="StartSimulation"/> calls this before its loop; a host that pumps commands without the loop
+    /// (the test stand) calls the same method, so economy batches ride the worker queue and held replies answer
+    /// from completions exactly as on the live loop. Each worker's <c>Start</c> is a no-op when already running,
+    /// so this is idempotent <see cref="StopPersistWorkers"/>' mirror.
+    /// </summary>
+    internal void StartPersistWorkers()
+    {
+        _snapshots.Start();
+        _economyPersist?.Start();
+        _logoutPersist.Start();
+    }
+
+    /// <summary>
     /// Stops every thread the world owns: the logout, character-snapshot and economy persist workers (each flushes what it
     /// still holds first) and the fan-out dispatcher. The simulation loop does the persist half in its own shutdown and
     /// the dispatcher half is <see cref="ShutdownGracefully"/>; a world that was never run through a loop (a tool, a test
