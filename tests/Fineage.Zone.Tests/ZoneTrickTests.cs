@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
@@ -126,7 +127,9 @@ public sealed class ZoneTrickTests
         var bag = player.Inventory!;
         bag.Equip(bag.Add(1)); // Short Sword
 
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Trick, MobId, CancellationToken.None));
+        // Mobius checkCondition refuse (wrong weapon): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, Trick, MobId, CancellationToken.None));
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             m => ((Fineage.Protocol.SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgUnsuitableTerms);
         Assert.False(player.SkillReuseUntilMs.ContainsKey(Trick));
