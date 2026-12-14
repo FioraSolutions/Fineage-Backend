@@ -203,15 +203,17 @@ public sealed partial class ZoneWorld
         // with literal hitTime 6000 and reuseDelay 1. That packet has one time field (hitTime), so castTime == hitTime == 6000 and cool is 0
         // (4339 has no hitTime/coolTime in 04300-04399.xml:565 and is not a skills.json skill). No template read exists in Mobius either.
         const int hitTime = 6000;
-        void Cast(int casterId, int targetId)
+        void Cast(ZoneEntity caster, ZoneEntity target)
         {
             var watchers = NetWatchersOf(player);
             if (watchers.Count == 0)
                 return;
             NetBridge.FanoutMagicSkillUse(watchers, new Fineage.Protocol.MagicSkillUseMsg
             {
-                CasterObjectId = casterId,
-                TargetObjectId = targetId,
+                CasterObjectId = caster.ObjectId,
+                CasterPos = caster.ToWorldPoint(),
+                TargetObjectId = target.ObjectId,
+                TargetPos = target.ToWorldPoint(),
                 SkillId = skillId,
                 SkillLevel = level,
                 HitTimeMs = hitTime,
@@ -219,9 +221,9 @@ public sealed partial class ZoneWorld
                 ReuseDelayMs = 1
             });
         }
-        Cast(player.ObjectId, player.ObjectId);
+        Cast(player, player);
         if (helper != null)
-            Cast(helper.ObjectId, helper.ObjectId);
+            Cast(helper, helper);
     }
 
     bool ApplyOwnedAttack(ZoneEntity attacker, ZoneEntity npc)

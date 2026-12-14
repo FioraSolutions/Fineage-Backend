@@ -100,8 +100,8 @@ public sealed partial class ZoneWorld
         int hitTimeMs = times.HitMs;
         var cast = new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId,
-            TargetObjectId = player.ObjectId,
+            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTimeMs,
@@ -152,8 +152,8 @@ public sealed partial class ZoneWorld
 
         var cast = new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId,
-            TargetObjectId = player.ObjectId,
+            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTimeMs,

@@ -258,6 +258,27 @@ public sealed class NetObserverParityTests
     }
 
     [Fact]
+    public async Task MagicSkillUse_carries_the_caster_and_target_world_positions_to_every_watcher()
+    {
+        // Mobius MagicSkillUse.writeImpl: _creature.getX/Y/Z (MagicSkillUse.java:73-75) then _target.getX/Y/Z (:86-88). The client snaps a
+        // non-local caster to the caster position, so a missing one would drop the pawn at the world origin.
+        var (rig, a, west, _) = await CastSceneAsync();
+        await using var _ = rig;
+
+        var fa = await CastAsync(a, WindStrike, MobId);
+        var fw = await west.DrainAsync();
+        var mob = rig.EntityOf(MobId);
+
+        foreach (var frames in new[] { fa, fw })
+        {
+            var cast = NetCodec.DecodeMagicSkillUse(Assert.Single(Payloads(frames, NetOpcode.MagicSkillUse, CastBy(a.ObjectId))));
+            Assert.Equal((a.Entity.X, a.Entity.Y, a.Entity.Z), (cast.CasterX, cast.CasterY, cast.CasterZ));
+            Assert.Equal((mob.X, mob.Y, mob.Z), (cast.TargetX, cast.TargetY, cast.TargetZ));
+        }
+        Assert.NotEqual((0, 0, 0), (a.Entity.X, a.Entity.Y, a.Entity.Z));
+    }
+
+    [Fact]
     public async Task An_aborted_cast_is_cancelled_on_every_screen_that_saw_it_start()
     {
         var (rig, a, west, east) = await CastSceneAsync();

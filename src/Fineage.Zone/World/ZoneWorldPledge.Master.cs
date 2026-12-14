@@ -192,8 +192,8 @@ public sealed partial class ZoneWorld
         ClanLine(OnlineIds(clan), 274, "Your clan's skill level has increased.");
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId,
-            TargetObjectId = player.ObjectId,
+            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
             SkillId = PledgeProtocol.LevelUpSkillId,
             SkillLevel = 1,
             HitTimeMs = 0,

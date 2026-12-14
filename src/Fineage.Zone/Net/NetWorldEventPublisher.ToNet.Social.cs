@@ -119,7 +119,13 @@ sealed partial class NetWorldEventPublisher
             SkillLevel = cast.SkillLevel,
             HitTimeMs = cast.HitTimeMs,
             ReuseDelayMs = cast.ReuseDelayMs,
-            CastTimeMs = cast.CastTimeMs
+            CastTimeMs = cast.CastTimeMs,
+            CasterX = cast.CasterPos.X,
+            CasterY = cast.CasterPos.Y,
+            CasterZ = cast.CasterPos.Z,
+            TargetX = cast.TargetPos.X,
+            TargetY = cast.TargetPos.Y,
+            TargetZ = cast.TargetPos.Z
         });
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillUse, payload);
     }

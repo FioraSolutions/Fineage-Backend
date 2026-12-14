@@ -265,4 +265,14 @@ public sealed class MagicSkillUseMsg
     public required int CastTimeMs { get; set; }
 
     public int ReuseDelayMs { get; set; }
+
+    /// <summary>
+    /// The caster's position when the cast is emitted: Mobius <c>MagicSkillUse.writeImpl</c> writes <c>_creature.getX/Y/Z</c>
+    /// (MagicSkillUse.java:73-75). REQUIRED on every emitter: the client snaps a non-local caster to it (Skill.Enter), so a
+    /// missing position would put the pawn at the world origin.
+    /// </summary>
+    public required WorldPoint CasterPos { get; set; }
+
+    /// <summary>The target's position when the cast is emitted: Mobius <c>_target.getX/Y/Z</c> (MagicSkillUse.java:86-88). The target is the caster itself for a self cast.</summary>
+    public required WorldPoint TargetPos { get; set; }
 }

@@ -269,8 +269,8 @@ public sealed partial class ZoneWorld
         activeChar.Intent.WeddingTeleportAtUnixMs = now + castMs;
         NetBridge?.FanoutMagicSkillUse(WatchersOf(activeChar), new MagicSkillUseMsg
         {
-            CasterObjectId = activeChar.ObjectId,
-            TargetObjectId = activeChar.ObjectId,
+            CasterObjectId = activeChar.ObjectId, CasterPos = activeChar.ToWorldPoint(),
+            TargetObjectId = activeChar.ObjectId, TargetPos = activeChar.ToWorldPoint(),
             SkillId = SoeSkillId,
             SkillLevel = 1,
             HitTimeMs = castMs,
@@ -441,8 +441,8 @@ public sealed partial class ZoneWorld
         var fireworkTimes = Fineage.Zone.Combat.ZoneCombat.UnscaledSkillCast(firework.HitTimeMsAt(1), firework.CoolTimeMsAt(1));
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId,
-            TargetObjectId = player.ObjectId,
+            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
@@ -451,8 +451,8 @@ public sealed partial class ZoneWorld
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
         {
-            CasterObjectId = partner.ObjectId,
-            TargetObjectId = partner.ObjectId,
+            CasterObjectId = partner.ObjectId, CasterPos = partner.ToWorldPoint(),
+            TargetObjectId = partner.ObjectId, TargetPos = partner.ToWorldPoint(),
             SkillId = _weddingSettings.WeddingMarchSkillId,
             SkillLevel = 1,
             HitTimeMs = 1,
@@ -461,8 +461,8 @@ public sealed partial class ZoneWorld
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId,
-            TargetObjectId = player.ObjectId,
+            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
             HitTimeMs = fireworkTimes.HitMs,
@@ -471,8 +471,8 @@ public sealed partial class ZoneWorld
         });
         NetBridge?.FanoutMagicSkillUse(WatchersOf(partner), new MagicSkillUseMsg
         {
-            CasterObjectId = partner.ObjectId,
-            TargetObjectId = partner.ObjectId,
+            CasterObjectId = partner.ObjectId, CasterPos = partner.ToWorldPoint(),
+            TargetObjectId = partner.ObjectId, TargetPos = partner.ToWorldPoint(),
             SkillId = _weddingSettings.LargeFireworkSkillId,
             SkillLevel = 1,
             HitTimeMs = fireworkTimes.HitMs,

@@ -108,8 +108,8 @@ public sealed partial class ZoneWorld
         var times = ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         var cast = new MagicSkillUseMsg
         {
-            CasterObjectId = npc.ObjectId,
-            TargetObjectId = player.ObjectId,
+            CasterObjectId = npc.ObjectId, CasterPos = npc.ToWorldPoint(),
+            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = times.HitMs,

@@ -378,7 +378,9 @@ public sealed partial class ZoneWorld
         int reuseDelayMs) => new()
         {
             CasterObjectId = caster.ObjectId,
+            CasterPos = caster.ToWorldPoint(),
             TargetObjectId = target.ObjectId,
+            TargetPos = target.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTimeMs,
