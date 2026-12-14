@@ -104,47 +104,8 @@ sealed partial class SessionLifecyclePacketHandler
         {
             Slots = selfSlots,
             Remote = NetEnterWorldProjector.BuildRemoteSpawn(entity, self, pAtkSpd, mAtkSpd),
-            SkillCount = entity.KnownSkills.Count,
-            Hero = entity.Hero,
-            Noble = entity.Noble,
-            ClanId = entity.ClanId,
-            ClanCrestId = entity.ClanCrestId,
-            PledgeClass = entity.PledgeClass,
-            PartnerId = entity.PartnerId,
-            Married = entity.Married,
-            DangerArea = dangerArea,
-            RunSpeed = entity.RunSpeed,
-            X = entity.X,
-            Y = entity.Y,
-            Z = entity.Z,
-            ClassId = entity.ClassId,
-            Level = entity.Level,
-            Exp = entity.Exp,
-            Sp = entity.Sp,
-            CurHp = entity.CurHp,
-            MaxHp = entity.MaxHp,
-            CurMp = entity.CurMp,
-            MaxMp = entity.MaxMp,
-            CurCp = entity.CurCp,
-            MaxCp = entity.MaxCp,
-            Dead = entity.Dead,
-            WeaponEnchant = Math.Min(127, entity.Inventory?.GetEquipped(Fineage.Game.PaperdollSlot.RHand)?.EnchantLevel ?? 0),
-            PaperdollHash = PaperdollHashOf(entity)
+            Body = BodyFingerprint.Of(entity, dangerArea)
         };
-    }
-
-    /// <summary>Hash of the paperdoll item ids the spawn frame carries; admission equips change it.</summary>
-    static int PaperdollHashOf(ZoneEntity entity)
-    {
-        if (entity.Inventory == null)
-            return 0;
-        unchecked
-        {
-            int hash = 17;
-            foreach (int itemId in InventoryMessages.ItemIds(entity.Inventory))
-                hash = hash * 31 + itemId;
-            return hash;
-        }
     }
 
     /// <summary>
@@ -175,33 +136,7 @@ sealed partial class SessionLifecyclePacketHandler
         using var _ = EnterMetrics.MeasurePlan();
         var projected = zoneSession.PendingEnterProjection;
         bool danger = _world.InDangerArea(entity);
-        bool matches = projected != null
-            && projected.SkillCount == entity.KnownSkills.Count
-            && projected.Hero == entity.Hero
-            && projected.Noble == entity.Noble
-            && projected.ClanId == entity.ClanId
-            && projected.ClanCrestId == entity.ClanCrestId
-            && projected.PledgeClass == entity.PledgeClass
-            && projected.PartnerId == entity.PartnerId
-            && projected.Married == entity.Married
-            && projected.DangerArea == danger
-            && projected.RunSpeed == entity.RunSpeed
-            && projected.X == entity.X
-            && projected.Y == entity.Y
-            && projected.Z == entity.Z
-            && projected.ClassId == entity.ClassId
-            && projected.Level == entity.Level
-            && projected.Exp == entity.Exp
-            && projected.Sp == entity.Sp
-            && projected.CurHp == entity.CurHp
-            && projected.MaxHp == entity.MaxHp
-            && projected.CurMp == entity.CurMp
-            && projected.MaxMp == entity.MaxMp
-            && projected.CurCp == entity.CurCp
-            && projected.MaxCp == entity.MaxCp
-            && projected.Dead == entity.Dead
-            && projected.WeaponEnchant == Math.Min(127, entity.Inventory?.GetEquipped(Fineage.Game.PaperdollSlot.RHand)?.EnchantLevel ?? 0)
-            && projected.PaperdollHash == PaperdollHashOf(entity);
+        bool matches = projected != null && projected.Body == BodyFingerprint.Of(entity, danger);
         if (!matches)
             ProjectSelf(zoneSession, self, entity, danger);
         projected = zoneSession.PendingEnterProjection
