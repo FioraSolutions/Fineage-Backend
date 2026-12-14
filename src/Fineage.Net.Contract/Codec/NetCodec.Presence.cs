@@ -50,6 +50,7 @@ namespace Fineage.Net.Contract
             w.WriteByte(m.Team);
             w.WriteInt32(m.Rhand);
             w.WriteInt32(m.Lhand);
+            w.WriteInt32(m.MAtkSpd);
         });
 
         public static EntitySpawnMsg DecodeEntitySpawn(ReadOnlySpan<byte> p)
@@ -127,6 +128,8 @@ namespace Fineage.Net.Contract
                 msg.Rhand = r.ReadInt32();
                 msg.Lhand = r.ReadInt32();
             }
+            if (r.Remaining >= 4)
+                msg.MAtkSpd = r.ReadInt32();
             return msg;
         }
 

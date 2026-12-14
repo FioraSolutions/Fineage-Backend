@@ -103,17 +103,20 @@ public sealed partial class NetZoneServer
         _userCommands = new UserCommandPacketHandler(_world, RejectAsync);
         _chat = new ChatPacketHandler(_world, RejectAsync);
         _worldEvents = new WorldEventPacketHandler(_world, _adminCommands, RejectAsync);
-        _knownlist = new NetKnownlistFanout(_world, _ids, _presence, PlayerSpawnPAtkSpd);
+        _knownlist = new NetKnownlistFanout(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _movement = new MovementPacketHandler(_world, RejectAsync, _knownlist);
         _characterActions = new CharacterActionPacketHandler(_world, RejectAsync);
         _session = new SessionLifecyclePacketHandler(
-            _handoff, _world, _ids, _presence, _clock, PlayerSpawnPAtkSpd, RejectAsync);
-        _events = new NetWorldEventPublisher(_world, _ids, _presence, PlayerSpawnPAtkSpd);
+            _handoff, _world, _ids, _presence, _clock, PlayerSpawnPAtkSpd, RejectAsync, PlayerSpawnMAtkSpd);
+        _events = new NetWorldEventPublisher(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
     }
 
     int PlayerSpawnPAtkSpd(ZoneEntity entity) =>
         entity.Kind == ZoneEntityKind.Player ? _world.PeerVisiblePAtkSpd(entity) : 0;
+
+    int PlayerSpawnMAtkSpd(ZoneEntity entity) =>
+        entity.Kind == ZoneEntityKind.Player ? _world.PeerVisibleMAtkSpd(entity) : 0;
 
     /// <summary>Tests and selftest: wraps <paramref name="tokens"/> in a consuming in-memory store.</summary>
     public NetZoneServer(

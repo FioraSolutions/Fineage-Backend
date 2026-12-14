@@ -23,17 +23,20 @@ sealed class NetKnownlistFanout
     readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
     readonly Func<ZoneEntity, int> _playerSpawnPAtkSpd;
+    readonly Func<ZoneEntity, int> _playerSpawnMAtkSpd;
 
     public NetKnownlistFanout(
         ZoneWorld world,
         EntityIdMap ids,
         NetPresenceHub presence,
-        Func<ZoneEntity, int> playerSpawnPAtkSpd)
+        Func<ZoneEntity, int> playerSpawnPAtkSpd,
+        Func<ZoneEntity, int>? playerSpawnMAtkSpd = null)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
         _playerSpawnPAtkSpd = playerSpawnPAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnPAtkSpd));
+        _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? (_ => 0);
     }
 
     /// <summary>
@@ -244,14 +247,14 @@ sealed class NetKnownlistFanout
         }
 
         var spawn = NetCodec.EncodeEntitySpawn(
-            NetEnterWorldProjector.BuildPresenceSpawn(newlySeen, otherId, _playerSpawnPAtkSpd(newlySeen)));
+            NetEnterWorldProjector.BuildPresenceSpawn(newlySeen, otherId, _playerSpawnPAtkSpd(newlySeen), _playerSpawnMAtkSpd(newlySeen)));
         Add(dest, ref count, NetFrame.ToSelf(NetOpcode.EntitySpawn, spawn));
         count = AppendFollowUps(dest, count, peerObjectId: 0, newlySeen, otherId);
         if (newlySeen.Kind == ZoneEntityKind.Player &&
             _world.TryGetLivePlayer(zoneSession, out var selfEntity))
         {
             var toPeer = NetCodec.EncodeEntitySpawn(
-                NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, _playerSpawnPAtkSpd(selfEntity)));
+                NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, _playerSpawnPAtkSpd(selfEntity), _playerSpawnMAtkSpd(selfEntity)));
             Add(dest, ref count, new NetFrame(id, NetOpcode.EntitySpawn, toPeer));
             count = AppendFollowUps(dest, count, id, selfEntity, self);
         }

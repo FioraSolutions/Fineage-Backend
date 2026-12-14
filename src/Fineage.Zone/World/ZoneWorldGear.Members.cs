@@ -33,6 +33,7 @@ public sealed partial class ZoneWorld
         }
         // Mobius broadcastUserInfo: peers get a fresh CharInfo (Net EntitySpawn with paperdoll) after gear changes.
         FanoutCharInfoPeers(player);
+        MarkStatsDirty(player); // #1230: gear can also move PAtkSpd/MAtkSpd — same single broadcast path
 
         return true;
     }

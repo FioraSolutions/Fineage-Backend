@@ -131,6 +131,7 @@ public sealed partial class ZoneWorld
     internal Task RunAbnormalTickAsync(CancellationToken ct)
     {
         RunStep(now => _simulationTicks.RunNow(_abnormalsStage, now));
+        FlushStatBroadcasts(); // #1230: same world-tick drain the live stat-broadcast stage runs
         _fanoutDispatcher.WaitUntilIdle();
         return Task.CompletedTask;
     }
@@ -169,7 +170,7 @@ public sealed partial class ZoneWorld
         if ((statful || target.HasStatAbnormal) && target.Kind == ZoneEntityKind.Player && target.Session != null)
         {
             SelfUserInfo(target);
-            SyncPeerAttackSpeed(target);
+            MarkStatsDirty(target); // #1230: the single stat-change path (BroadcastModifiedStats)
         }
         target.HasStatAbnormal = statful;
         var netWatchers = NetWatchersOf(target);

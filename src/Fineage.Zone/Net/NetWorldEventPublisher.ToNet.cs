@@ -100,7 +100,7 @@ sealed partial class NetWorldEventPublisher
             entity.Kind != ZoneEntityKind.Player)
             return frames.Send;
         var id = _ids.AllocateOrGet(objectId);
-        var payload = NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(entity, id, _playerSpawnPAtkSpd(entity)));
+        var payload = NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(entity, id, _playerSpawnPAtkSpd(entity), _playerSpawnMAtkSpd(entity)));
         // A re-sent CharInfo rebuilds the remote pawn; keep it sitting / running instead of snapping to idle.
         var followUps = NetEnterWorldProjector.BuildPresenceFollowUps(entity, id, _world);
         foreach (int watcher in watcherObjectIds)
