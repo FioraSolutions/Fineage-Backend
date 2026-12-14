@@ -41,8 +41,10 @@ public sealed partial class ZoneWorld
             return;
         NetBridge?.FanoutMagicSkillUse(netWatchers, new MagicSkillUseMsg
         {
-            CasterObjectId = npc.ObjectId, CasterPos = npc.ToWorldPoint(),
-            TargetObjectId = npc.ObjectId, TargetPos = npc.ToWorldPoint(),
+            CasterObjectId = npc.ObjectId,
+            CasterPos = npc.ToWorldPoint(),
+            TargetObjectId = npc.ObjectId,
+            TargetPos = npc.ToWorldPoint(),
             SkillId = skill,
             SkillLevel = 1,
             HitTimeMs = 0,
@@ -150,8 +152,10 @@ public sealed partial class ZoneWorld
         int skill = table[Math.Clamp((int)t.ShotGrade, 0, table.Length - 1)];
         var cast = new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
-            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
+            CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = skill,
             SkillLevel = 1,
             HitTimeMs = 0,
@@ -160,8 +164,10 @@ public sealed partial class ZoneWorld
         var netWatchers = NetWatchersOf(player);
         NetBridge?.FanoutMagicSkillUse(netWatchers, new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
-            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
+            CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = skill,
             SkillLevel = 1,
             HitTimeMs = 0,

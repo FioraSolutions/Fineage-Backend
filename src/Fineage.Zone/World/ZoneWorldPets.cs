@@ -159,8 +159,10 @@ public sealed partial class ZoneWorld
         int hitMs = summonTimes.HitMs;
         var cast = new MagicSkillUseMsg
         {
-            CasterObjectId = player.ObjectId, CasterPos = player.ToWorldPoint(),
-            TargetObjectId = player.ObjectId, TargetPos = player.ToWorldPoint(),
+            CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
+            TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = PetSummonSkillId,
             SkillLevel = 1,
             HitTimeMs = hitMs,
@@ -511,8 +513,10 @@ public sealed partial class ZoneWorld
         var healTimes = ZoneCombat.UnscaledSkillCast(healTemplate.HitTimeMsAt(skillLevel), healTemplate.CoolTimeMsAt(skillLevel));
         var buff = new MagicSkillUseMsg
         {
-            CasterObjectId = s.ObjectId, CasterPos = s.ToWorldPoint(),
-            TargetObjectId = owner.ObjectId, TargetPos = owner.ToWorldPoint(),
+            CasterObjectId = s.ObjectId,
+            CasterPos = s.ToWorldPoint(),
+            TargetObjectId = owner.ObjectId,
+            TargetPos = owner.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = skillLevel,
             HitTimeMs = healTimes.HitMs,

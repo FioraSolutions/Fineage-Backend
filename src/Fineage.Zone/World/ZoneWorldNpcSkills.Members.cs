@@ -297,8 +297,10 @@ public sealed partial class ZoneWorld
         {
             NetBridge?.FanoutMagicSkillUse(netWatchers, new MagicSkillUseMsg
             {
-                CasterObjectId = npc.ObjectId, CasterPos = npc.ToWorldPoint(),
-                TargetObjectId = target.ObjectId, TargetPos = target.ToWorldPoint(),
+                CasterObjectId = npc.ObjectId,
+                CasterPos = npc.ToWorldPoint(),
+                TargetObjectId = target.ObjectId,
+                TargetPos = target.ToWorldPoint(),
                 SkillId = skillId,
                 SkillLevel = level,
                 HitTimeMs = hitTime,

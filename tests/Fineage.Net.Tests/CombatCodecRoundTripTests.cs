@@ -108,8 +108,12 @@ public sealed class CombatCodecRoundTripTests
             HitTimeMs = 1200,
             ReuseDelayMs = 4000,
             CastTimeMs = 1800,
-            CasterX = 11, CasterY = -22, CasterZ = 33,
-            TargetX = -44, TargetY = 55, TargetZ = -66
+            CasterX = 11,
+            CasterY = -22,
+            CasterZ = 33,
+            TargetX = -44,
+            TargetY = 55,
+            TargetZ = -66
         }));
         Assert.Equal((11, -22, 33), (skill.CasterX, skill.CasterY, skill.CasterZ));
         Assert.Equal((-44, 55, -66), (skill.TargetX, skill.TargetY, skill.TargetZ));
