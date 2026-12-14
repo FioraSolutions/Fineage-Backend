@@ -143,20 +143,20 @@ public sealed partial class ZoneWorld
         if (!template.TargetType.Equals("SELF", StringComparison.OrdinalIgnoreCase))
         {
             SelfLine(session, SysMsgUnsuitableTerms, $"{template.Name} cannot be used due to unsuitable terms.");
-            return null;
+            return SkillProtocol.UnsuitableTerms;
         }
 
         if (!_skillEffects.TryGet(request.SkillId, out var rows)
             || !TryResolveFocusEnergyCap(request.SkillId, level, rows, out int cap))
         {
             SelfLine(session, SysMsgUnsuitableTerms, $"{template.Name} cannot be used due to unsuitable terms.");
-            return null;
+            return SkillProtocol.UnsuitableTerms;
         }
 
         if (player.ForceCharges >= cap)
         {
             SelfLine(session, ForceChargeRules.SysMsgForceMaxCapacity, "Your force has reached maximum capacity.");
-            return null;
+            return SkillProtocol.UnsuitableTerms;
         }
 
         var casterStatus = PaySkillCost(player, template, levelData);

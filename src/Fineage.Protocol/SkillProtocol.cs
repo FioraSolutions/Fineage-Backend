@@ -39,4 +39,12 @@ public static class SkillProtocol
 
     /// <summary>A datapack effect name is missing or uncataloged. The cast is refused.</summary>
     public const string EffectMissing = "skill_effect";
+
+    /// <summary>
+    /// Mobius <c>Skill.checkCondition</c> / <c>Creature.checkDoCastConditions</c> refuses with
+    /// SystemMessage 113 ("cannot be used due to unsuitable terms") + ActionFailed. One code for every
+    /// such refusal (cast conditions, consume items, fake death, force already at cap) so the client can
+    /// tell a refused cast from a started one: the hero was never stopped, so its run must go on.
+    /// </summary>
+    public const string UnsuitableTerms = "skill_unsuitable_terms";
 }
