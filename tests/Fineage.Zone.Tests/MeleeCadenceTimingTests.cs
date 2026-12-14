@@ -58,7 +58,7 @@ public sealed class MeleeCadenceTimingTests
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)>
         RigAsync(int seed)
     {
-        var kit = new NetTestKit(AdjacentMap(), "melee-cadence", combatRandom: new Random(seed));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, AdjacentMap(), "melee-cadence", combatRandom: new Random(seed));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(GremlinObjectId, out var mob),
             $"spawn map 'melee-cadence' has no object {GremlinObjectId}");

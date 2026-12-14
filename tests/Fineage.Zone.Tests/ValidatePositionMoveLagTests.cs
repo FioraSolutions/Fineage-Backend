@@ -13,7 +13,7 @@ public sealed class ValidatePositionMoveLagTests
 {
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> EnterMovingAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var (bridge, _) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge; // without a bridge TryMove snaps instantly (no timed MoveActive)

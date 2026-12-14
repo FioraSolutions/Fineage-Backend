@@ -32,7 +32,7 @@ public sealed class NetSkillCastConditionTests
     [Fact]
     public async Task Holy_strike_refuses_non_undead_target()
     {
-        var kit = new NetTestKit(Map(), "cond", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "cond", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 10, race: 1);
         player.KnownSkills[HolyStrike] = 1;
         player.CurMp = player.MaxMp = 500;

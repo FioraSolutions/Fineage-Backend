@@ -29,10 +29,12 @@ public sealed class ZoneDeathDropTests
             }
             """);
         var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             "elven_starting",
             deathDrop: rules,
-            deathRandom: new AlwaysLow());
+            deathRandom: new AlwaysLow()
+);
         var mob = kit.World.AttackableForTest()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         // Keep Level/Exp in sync — death exp loss re-derives Level from Exp, and drops need level > 4.
@@ -68,8 +70,13 @@ public sealed class ZoneDeathDropTests
               "karmaPkLimit": 6, "nonDroppableItemIds": [57]
             }
             """);
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting",
-            deathDrop: rules, deathRandom: new AlwaysLow());
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            "elven_starting",
+            deathDrop: rules,
+            deathRandom: new AlwaysLow()
+);
         var mob = kit.World.AttackableForTest()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.Level = 4;

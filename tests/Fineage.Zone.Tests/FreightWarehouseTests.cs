@@ -135,8 +135,10 @@ public sealed class FreightWarehouseTests
             ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_package_deposit\">Package deposit</a> <a action=\"bypass -h npc_%objectId%_package_withdraw\">Package withdraw</a></body></html>",
         });
         return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
             html: catalog,
-            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog));
+            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog)
+);
     }
 }

@@ -21,7 +21,7 @@ public sealed class ZoneClanSkillStatsTests
         var bag = new PlayerInventory(GameData.LoadDefault().Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 1, Inventory = bag };
         bag.Equip(bag.Add(219));
-        var world = new ZoneWorld();
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
         int before = world.PlayerStats(player).PAtk;
 
         // Clan Might 376 L3 = pAtk ×1.06 (L1 ×1.03 truncates away on small bases).
@@ -32,7 +32,7 @@ public sealed class ZoneClanSkillStatsTests
     [Fact]
     public async Task Clan_skill_book_copies_onto_member_on_join_and_clears_on_leave()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var leaderTicket = kit.Create(level: ClanCreateLevel);
         var memberTicket = kit.Create(level: ClanCreateLevel);
         var (leaderSession, leaderEntity) = await kit.EnterAsync(leaderTicket);
@@ -59,7 +59,7 @@ public sealed class ZoneClanSkillStatsTests
     [Fact]
     public async Task Clan_skill_book_survives_zone_restart_and_enter()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var leaderTicket = kit.Create(level: ClanCreateLevel);
         var (session, entity) = await kit.EnterAsync(leaderTicket);
         Assert.Null(await kit.World.TryClanCreateAsync(
@@ -67,7 +67,7 @@ public sealed class ZoneClanSkillStatsTests
         Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 6));
         Assert.True(kit.World.TrySetClanSkillForTest(entity.ClanId, ClanMight, 2));
 
-        var restarted = new NetTestKit(store: kit.Store);
+        var restarted = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
         var (_, again) = await restarted.EnterAsync(leaderTicket);
         Assert.Equal(2, again.ClanSkills[ClanMight]);
     }
@@ -92,7 +92,7 @@ public sealed class ZoneClanSkillStatsTests
         var bag = new PlayerInventory(GameData.LoadDefault().Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 40, Inventory = bag };
         bag.Equip(bag.Add(23));
-        var world = new ZoneWorld();
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
         world.RefreshKnownSkillsForTest(player);
         player.KnownSkills[142] = 1;
         int low = world.PlayerStats(player).PDef;

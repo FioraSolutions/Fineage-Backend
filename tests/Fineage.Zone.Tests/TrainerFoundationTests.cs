@@ -51,7 +51,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Free_grant_mode_keeps_npc_skills_and_refuses_paid_learn()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.False(kit.World.TrainerSpLearn);
         var (session, elf) = await kit.EnterAsync();
         int before = elf.KnownSkills.Count;
@@ -66,7 +66,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Sp_mode_learns_next_level_spends_sp_and_persists()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         kit.World.TrainerSpLearn = true;
         var (session, elf) = await kit.EnterAsync();
         elf.Level = 20;
@@ -84,7 +84,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Sp_mode_refuses_without_sp()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         kit.World.TrainerSpLearn = true;
         var (session, elf) = await kit.EnterAsync();
         elf.Level = 20;
@@ -99,7 +99,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Sp_mode_enter_does_not_auto_grant_npc_tree_skills()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         kit.World.TrainerSpLearn = true;
         var (_, elf) = await kit.EnterAsync(level: 20);
         // Wind Strike 1 is autoGet; higher Wind Strike rows are learnedByNpc and must stay for the trainer.

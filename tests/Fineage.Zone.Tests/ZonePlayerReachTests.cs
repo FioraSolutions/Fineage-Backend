@@ -29,7 +29,9 @@ public sealed class ZonePlayerReachTests
     [Fact]
     public async Task Player_cannot_swing_from_beyond_own_reach_at_an_archer_or_approaching_mob()
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["reach"] = new("reach", true,
             [
@@ -42,7 +44,10 @@ public sealed class ZonePlayerReachTests
                     Level: 20, AttackRange: 1100, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
                     Lethalable: true)
             ])
-        }), "reach", geo: GeoEngine.Empty);
+        }),
+        "reach",
+        geo: GeoEngine.Empty
+);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(MeleeMobId, out var melee));
         Assert.True(kit.World.TryGetEntityById(ArcherMobId, out var archer));

@@ -53,10 +53,16 @@ public sealed class ZoneEffectHandlerTests
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
                 ClanHelpRange: clanHelp, Clans: clans, Lethalable: true));
         }
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["effects"] = new("effects", true, npcs)
-        }), "effects", geo: GeoEngine.Empty, combatRandom: new AlwaysRoll());
+        }),
+        "effects",
+        geo: GeoEngine.Empty,
+        combatRandom: new AlwaysRoll()
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

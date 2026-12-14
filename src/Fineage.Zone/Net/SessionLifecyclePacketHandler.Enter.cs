@@ -104,19 +104,7 @@ sealed partial class SessionLifecyclePacketHandler
         {
             Slots = selfSlots,
             Remote = NetEnterWorldProjector.BuildRemoteSpawn(entity, self, pAtkSpd, mAtkSpd),
-            SkillCount = entity.KnownSkills.Count,
-            Hero = entity.Hero,
-            Noble = entity.Noble,
-            ClanId = entity.ClanId,
-            ClanCrestId = entity.ClanCrestId,
-            PledgeClass = entity.PledgeClass,
-            PartnerId = entity.PartnerId,
-            Married = entity.Married,
-            DangerArea = dangerArea,
-            RunSpeed = entity.RunSpeed,
-            X = entity.X,
-            Y = entity.Y,
-            Z = entity.Z
+            Body = BodyFingerprint.Of(entity, dangerArea)
         };
     }
 
@@ -148,20 +136,7 @@ sealed partial class SessionLifecyclePacketHandler
         using var _ = EnterMetrics.MeasurePlan();
         var projected = zoneSession.PendingEnterProjection;
         bool danger = _world.InDangerArea(entity);
-        bool matches = projected != null
-            && projected.SkillCount == entity.KnownSkills.Count
-            && projected.Hero == entity.Hero
-            && projected.Noble == entity.Noble
-            && projected.ClanId == entity.ClanId
-            && projected.ClanCrestId == entity.ClanCrestId
-            && projected.PledgeClass == entity.PledgeClass
-            && projected.PartnerId == entity.PartnerId
-            && projected.Married == entity.Married
-            && projected.DangerArea == danger
-            && projected.RunSpeed == entity.RunSpeed
-            && projected.X == entity.X
-            && projected.Y == entity.Y
-            && projected.Z == entity.Z;
+        bool matches = projected != null && projected.Body == BodyFingerprint.Of(entity, danger);
         if (!matches)
             ProjectSelf(zoneSession, self, entity, danger);
         projected = zoneSession.PendingEnterProjection

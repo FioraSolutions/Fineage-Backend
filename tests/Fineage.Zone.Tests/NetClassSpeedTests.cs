@@ -20,7 +20,7 @@ public sealed class NetClassSpeedTests
     public async Task Enter_world_user_info_uses_the_class_move_speed_with_dex_bonus(
         int classId, float run, float walk)
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: classId, race: 0);
 
         Assert.True(kit.World.TryBuildNetUserInfo(session, out var user));

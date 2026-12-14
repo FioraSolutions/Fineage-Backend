@@ -39,10 +39,16 @@ public sealed class NpcSkillCastTimeTests
             MaxSkillChance = 100
         };
         var row = SpawnCatalog.FromTemplate(MobObjectId, template, 20_000, 20_000, -3400, heading: 0);
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["npccast"] = new("npccast", true, [row])
-        }), "npccast", geo: GeoEngine.Empty, combatRandom: new AlwaysRoll());
+        }),
+        "npccast",
+        geo: GeoEngine.Empty,
+        combatRandom: new AlwaysRoll()
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         Assert.True(kit.World.TryGetEntityById(MobObjectId, out var mob));

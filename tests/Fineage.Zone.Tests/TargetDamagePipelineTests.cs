@@ -60,7 +60,7 @@ public sealed class TargetDamageWorldTests
 {
     static async Task<(NetTestKit Kit, ZoneEntity Attacker, ZoneEntity Target, ZoneSession TargetSession)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, attacker) = await kit.EnterAsync(classId: 0, level: 40, x: NetTestKit.ElfX - 100);
         var (session, target) = await kit.EnterAsync(classId: 25, level: 40);
         target.MaxHp = 1_000;
@@ -222,7 +222,7 @@ public sealed class TargetDamageWorldTests
         // near an attackable, and MovePlayerCoordsForTests does not rebuild the knownlist.
         // SkillCastConditionsMet then fails silently (returns null) and never arms PendingHit.
         // Mirror CastInterruptTests: elven_starting, enter already next to the mob.
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (_, attacker) = await kit.EnterAsync(classId: 0, level: 40, x: mob.X + 200, y: mob.Y, z: mob.Z);
         var (session, target) = await kit.EnterAsync(classId: 25, level: 40, x: mob.X + 100, y: mob.Y, z: mob.Z);

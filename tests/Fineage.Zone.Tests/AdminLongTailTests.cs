@@ -38,10 +38,14 @@ public sealed class AdminLongTailTests : IDisposable
     [Fact]
     public async Task Unknown_admin_bypass_rejects_without_gm_shop_html()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        var kit = new WorldBench(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        adminPolicy: KukAdmin,
+        html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
             ["admin/gmshops.htm"] = "<html><body>GM SHOP FALLBACK</body></html>"
-        }));
+        })
+);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
 
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_not_wired_yet"));
@@ -54,7 +58,7 @@ public sealed class AdminLongTailTests : IDisposable
     public async Task Admin_kick_disconnects_target_and_writes_audit()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "KickedOne");
 
@@ -72,7 +76,7 @@ public sealed class AdminLongTailTests : IDisposable
     public async Task Gm_chat_kick_disconnects_target()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "VictimKick");
 
@@ -88,7 +92,7 @@ public sealed class AdminLongTailTests : IDisposable
     [Fact]
     public async Task Admin_kick_offline_name_is_bad_request()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_kick NobodyHere"));
     }

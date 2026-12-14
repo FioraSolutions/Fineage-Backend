@@ -220,7 +220,7 @@ public sealed class SiegeFriendTruthTableTests
     static async Task<SiegeBench> RunningAsync(int attackers, int defenders = 0)
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(siege: SiegeSettings.Mobius, clock: () => clock.Now);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, siege: SiegeSettings.Mobius, clock: () => clock.Now);
         var siege = bench.World.Sieges.Find(Gludio)!;
         siege.SiegeUnixMs = clock.Now.AddDays(2).ToUnixTimeMilliseconds();
         siege.RegistrationClosed = false;

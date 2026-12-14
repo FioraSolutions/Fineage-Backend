@@ -166,10 +166,10 @@ public sealed class ZoneCommandIngressTests
         const ulong seed = 31;
         var region = GridRegionPartition.MapTiles.RegionOf(0, BenchX, BenchY);
 
-        var seeded = await EnchantLevelsAsync(new WorldBench(simulationSeed: seed));
+        var seeded = await EnchantLevelsAsync(new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: seed));
         var predicted = await EnchantLevelsAsync(
-            new WorldBench(enchantRandom: new SeededRegionRandom(seed, RandomPurpose.Enchant).For(region)));
-        var otherSeed = await EnchantLevelsAsync(new WorldBench(simulationSeed: seed + 1));
+            new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, enchantRandom: new SeededRegionRandom(seed, RandomPurpose.Enchant).For(region)));
+        var otherSeed = await EnchantLevelsAsync(new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: seed + 1));
 
         Assert.Equal(predicted, seeded);
         Assert.Contains(0, seeded);
@@ -200,7 +200,7 @@ public sealed class ZoneCommandIngressTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Peer, NetBridgeRecorder Recorder)> SetupAsync()
     {
-        var kit = new NetTestKit(simulationSeed: 1);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: 1);
         var (session, _) = await kit.EnterAsync();
         var (_, peer) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
         var (bridge, recorder) = NetBridgeRecorder.Create();

@@ -31,7 +31,7 @@ public sealed class NetSkillEnchantTests
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec, EnvScope Env)> SetupAsync()
     {
         var env = EnvScope.Set(ClientHeavyFeatures.SkillEnchantVariable, "1");
-        var kit = new NetTestKit(combatRandom: new Random(0));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, combatRandom: new Random(0));
         var (session, player) = await kit.EnterAsync(classId: 88, level: 76);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

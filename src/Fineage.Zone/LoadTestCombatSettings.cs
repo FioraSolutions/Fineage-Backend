@@ -1,10 +1,13 @@
 namespace Fineage.Zone;
 
 /// <summary>
-/// When enabled, load-test accounts entering the world receive a Warlord combat profile (pole, AoE skills)
-/// so perf scenarios exercise real melee/skill/death/drop fan-out (#951).
+/// Per-world load-test combat configuration: when enabled, load-test accounts entering the world receive a
+/// Warlord combat profile (pole, AoE skills) so perf scenarios exercise real melee/skill/death/drop fan-out
+/// (#951). One instance per world, built once by the host (<see cref="FromEnvironment"/> in production, an
+/// explicit instance in tests) — never read from the process environment on the hot path, so parallel test
+/// worlds cannot flip each other's gate.
 /// </summary>
-public static class LoadTestCombatSettings
+public sealed class LoadTestCombatSettings
 {
     public const string EnvVar = "FINEAGE_ZONE_LOADTEST_COMBAT";
     public const string AccountPrefixVar = "FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX";
@@ -23,7 +26,9 @@ public static class LoadTestCombatSettings
     /// paths instead of the pipeline. Matches what a real character of this level carries, not a blank purse.
     /// </summary>
     public const int StartingAdena = 10_000_000;
-    public static bool Enabled => ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(EnvVar));
+
+    /// <summary>No load-test profile and no load-test teleport: the production default.</summary>
+    public static readonly LoadTestCombatSettings Disabled = new(enabled: false, teleportEnabled: false, accountPrefix: null);
 
     /// <summary>
     /// <c>FINEAGE_ZONE_LOADTEST_TELEPORT=1</c> lets load-test accounts (and only those) send
@@ -32,17 +37,32 @@ public static class LoadTestCombatSettings
     /// </summary>
     public const string TeleportEnvVar = "FINEAGE_ZONE_LOADTEST_TELEPORT";
 
-    public static bool TeleportEnabled => ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(TeleportEnvVar));
-
-    public static bool AppliesToAccount(string? account) => Enabled && IsLoadTestAccount(account);
-
-    public static bool AllowsTeleport(string? account) => TeleportEnabled && IsLoadTestAccount(account);
-
-    static bool IsLoadTestAccount(string? account)
+    public LoadTestCombatSettings(bool enabled, bool teleportEnabled, string? accountPrefix)
     {
-        if (string.IsNullOrWhiteSpace(account))
-            return false;
-        string? prefix = Environment.GetEnvironmentVariable(AccountPrefixVar)?.Trim();
-        return prefix is { Length: > 0 } && account.StartsWith(prefix, StringComparison.Ordinal);
+        Enabled = enabled;
+        TeleportEnabled = teleportEnabled;
+        AccountPrefix = string.IsNullOrWhiteSpace(accountPrefix) ? null : accountPrefix.Trim();
     }
+
+    public bool Enabled { get; }
+
+    public bool TeleportEnabled { get; }
+
+    /// <summary>Account-name prefix that marks a load-test bot (<c>loadbot*</c> in the soak matrix); null matches nobody.</summary>
+    public string? AccountPrefix { get; }
+
+    public bool AppliesToAccount(string? account) => Enabled && IsLoadTestAccount(account);
+
+    public bool AllowsTeleport(string? account) => TeleportEnabled && IsLoadTestAccount(account);
+
+    bool IsLoadTestAccount(string? account) =>
+        !string.IsNullOrWhiteSpace(account)
+        && AccountPrefix is { Length: > 0 } prefix
+        && account.StartsWith(prefix, StringComparison.Ordinal);
+
+    /// <summary>Production host wiring: the one place the env vars are read, at world construction.</summary>
+    public static LoadTestCombatSettings FromEnvironment() => new(
+        ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(EnvVar)),
+        ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(TeleportEnvVar)),
+        Environment.GetEnvironmentVariable(AccountPrefixVar));
 }

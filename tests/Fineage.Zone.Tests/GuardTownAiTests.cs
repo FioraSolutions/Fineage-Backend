@@ -45,8 +45,13 @@ public sealed class GuardTownAiTests
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
             var ticket = login.Play("gpk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(accounts: store, spawnCatalog: catalog, activeMapId: "gpk",
-                ledgerJournal: new MemoryLedgerJournal());
+            var world = new ZoneWorld(
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                accounts: store,
+                spawnCatalog: catalog,
+                activeMapId: "gpk",
+                ledgerJournal: new MemoryLedgerJournal()
+);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -85,8 +90,13 @@ public sealed class GuardTownAiTests
             async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
             {
                 var ticket = login.Play("gmob", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-                var world = new ZoneWorld(accounts: store, spawnCatalog: catalog, activeMapId: "gmob",
-                    ledgerJournal: new MemoryLedgerJournal());
+                var world = new ZoneWorld(
+                    loadTestCombat: LoadTestCombatSettings.Disabled,
+                    accounts: store,
+                    spawnCatalog: catalog,
+                    activeMapId: "gmob",
+                    ledgerJournal: new MemoryLedgerJournal()
+);
                 var session = new ZoneSession();
                 session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
                 Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -123,8 +133,13 @@ public sealed class GuardTownAiTests
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
             var ticket = login.Play("ghelp", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(accounts: store, spawnCatalog: catalog, activeMapId: "ghelp",
-                ledgerJournal: new MemoryLedgerJournal());
+            var world = new ZoneWorld(
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                accounts: store,
+                spawnCatalog: catalog,
+                activeMapId: "ghelp",
+                ledgerJournal: new MemoryLedgerJournal()
+);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

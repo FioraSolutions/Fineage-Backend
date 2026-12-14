@@ -23,7 +23,7 @@ public sealed class NetSevenSignsTests
     {
         var clock = new MutableGameClock(Recruiting);
         var engine = new SevenSignsEngine(clock.UtcNow);
-        var bench = new WorldBench(clock: () => clock.UtcNow, sevenSigns: engine);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.UtcNow, sevenSigns: engine);
         // Class 1 is the first fighter profession; the base archetype (0) has no class level and is refused.
         BenchPlayer player = await bench.EnterAsync("ssq", "Priest", classId: 1);
 
@@ -86,7 +86,7 @@ public sealed class NetSevenSignsTests
     {
         var clock = new MutableGameClock(Recruiting);
         var engine = new SevenSignsEngine(clock.UtcNow);
-        var bench = new WorldBench(clock: () => clock.UtcNow, sevenSigns: engine);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.UtcNow, sevenSigns: engine);
         // Class 1 is the first fighter profession; the base archetype (0) has no class level and is refused.
         BenchPlayer player = await bench.EnterAsync("ssq", "Priest", classId: 1);
 

@@ -15,7 +15,7 @@ public sealed class PlayerLanguageTests
         Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("alice", "h", "s", 1, null));
         Assert.True(store.TrySetLanguage("alice", "ru"));
 
-        var world = new ZoneWorld(accounts: store, ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store, ledgerJournal: new MemoryLedgerJournal());
         var session = new ZoneSession();
         session.Bind(1, "alice", "Aria", 0);
 

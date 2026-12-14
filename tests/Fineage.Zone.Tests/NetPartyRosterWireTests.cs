@@ -29,7 +29,7 @@ public sealed class NetPartyRosterWireTests
         hub.Register(Leader, leaderPeer.Connection, EntityId.FromObjectId(Leader));
         hub.Register(Member, memberPeer.Connection, EntityId.FromObjectId(Member));
 
-        var publisher = new NetWorldEventPublisher(new NetTestKit().World, new EntityIdMap(), hub, _ => 300, _ => 0);
+        var publisher = new NetWorldEventPublisher(new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled).World, new EntityIdMap(), hub, _ => 300, _ => 0);
         ((IWorldEventPublisher)publisher).FanoutPartyMemberList(
             [Leader, Member],
             new PartyMemberListMsg
@@ -67,7 +67,7 @@ public sealed class NetPartyRosterWireTests
         hub.Register(Leader, leaderPeer.Connection, EntityId.FromObjectId(Leader));
         hub.Register(Member, memberPeer.Connection, EntityId.FromObjectId(Member));
 
-        var publisher = new NetWorldEventPublisher(new NetTestKit().World, new EntityIdMap(), hub, _ => 300, _ => 0);
+        var publisher = new NetWorldEventPublisher(new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled).World, new EntityIdMap(), hub, _ => 300, _ => 0);
         ((IWorldEventPublisher)publisher).FanoutPartyMemberList(
             [Leader, Member],
             new PartyMemberListMsg { LeaderObjectId = 0, PartyId = 0, Members = [] });

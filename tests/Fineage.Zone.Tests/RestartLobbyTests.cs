@@ -23,7 +23,7 @@ public sealed class RestartLobbyTests
     [Fact]
     public void Empty_roster_is_logged_for_the_account()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var session = new ZoneSession();
         session.NoteForLog("lobby-empty");
 

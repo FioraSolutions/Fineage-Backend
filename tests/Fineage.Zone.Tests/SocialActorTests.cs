@@ -189,7 +189,7 @@ public sealed class SocialActorTests
     [Fact]
     public async Task A_friend_leaving_the_world_shows_offline_to_its_online_friends()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var a = kit.Create();
@@ -219,7 +219,7 @@ public sealed class SocialActorTests
     [Fact]
     public async Task Whispers_and_name_lookups_follow_the_roster_of_players_in_the_world()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (speaker, _) = await kit.EnterAsync();
@@ -253,7 +253,7 @@ public sealed class SocialActorTests
     /// <summary>Two members two map tiles apart; each one's buff expires in its own region body.</summary>
     static async Task<List<string>> ExpireAcrossRegionsAsync(IRegionExecutor executor)
     {
-        var kit = new NetTestKit(regions: GridRegionPartition.MapTiles, regionExecutor: executor, simulationSeed: 9);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, regions: GridRegionPartition.MapTiles, regionExecutor: executor, simulationSeed: 9);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (leader, leaderEntity) = await kit.EnterAsync();

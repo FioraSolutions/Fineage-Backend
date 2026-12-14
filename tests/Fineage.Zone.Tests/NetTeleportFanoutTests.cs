@@ -23,7 +23,7 @@ public sealed class NetTeleportFanoutTests
     [Fact]
     public async Task Revive_to_village_fans_one_teleport_to_the_nearest_town()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -113,13 +113,15 @@ public sealed class NetTeleportFanoutTests
             [new SpawnNpcDefinition(GateObjectId, 30006, "Roxxy", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Gatekeeper", "Teleporter",
                  Lethalable: true)]);
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             aoi: new GridAoi(),
             spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
             accounts: store,
             teleports: FreeTeleports(destinationX),
             teleportOffset: 0,
             ledgerJournal: new MemoryLedgerJournal(),
-            html: NpcHtmlCatalog.LoadDefault());
+            html: NpcHtmlCatalog.LoadDefault()
+);
 
         var session = new ZoneSession();
         session.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);

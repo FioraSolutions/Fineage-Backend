@@ -282,10 +282,10 @@ public sealed partial class ZoneWorld
         LoadMacros(entity, stored);
         RefreshGradePenalty(entity);
         EnsureFreightLoaded(entity, stored);
-        // Perf bots derive their class/level/bar here, in the load phase: applying it at the insert would overwrite the
-        // bar the off-tick burst already projected, the same ordering bug the HP restore had.
-        if (LoadTestCombatProfileNeeded(entity))
-            TryApplyLoadTestCombatProfile(entity);
+        // The load-test combat profile is NOT applied here: this body is built off the simulation thread, and the
+        // profile's inventory writes funnel through SaveInventory, whose weight refresh reads the live directory —
+        // only the step may. It runs at the insert (TryInsertEnteringPlayer), and CommitEnter rebuilds the self
+        // frames whenever admission changed the body they were projected from.
         return entity;
     }
 
@@ -443,6 +443,11 @@ public sealed partial class ZoneWorld
         // Login-created characters already have the kit in the store; this still posts
         // the create grant if the journal has never seen the account.
         ApplyStarterKitLedger(entity);
+        // Load-test bots derive their class/level/inventory here, on the simulation thread: the profile's
+        // SaveInventory funnel reads the live directory, which only this thread may touch. The off-tick self
+        // projection predates it, so CommitEnter's fingerprint misses and the burst is rebuilt from this body.
+        if (LoadTestCombatProfileNeeded(entity))
+            TryApplyLoadTestCombatProfile(entity);
         // The enter ItemList is version 1. The client treats 0 as "no version" and would not track later updates.
         entity.Inventory?.EstablishCursor();
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);

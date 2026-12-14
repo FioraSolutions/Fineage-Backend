@@ -17,7 +17,7 @@ public sealed class ZoneEffectPersistTests
     [Fact]
     public async Task Mbuff_abnormals_restore_remaining_time_on_relog()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "buffs", name: "KuK");
         Assert.Null(await me.BypassAsync(0, "admin_mbuff"));
         Assert.Contains(me.Player.Abnormals, a => a.Id == ZoneBuffs.SampleWindWalk);
@@ -35,7 +35,7 @@ public sealed class ZoneEffectPersistTests
     [Fact]
     public async Task Relog_restores_hp_mp_cp_including_zero_hp()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "vitals", name: "HeroV");
         Assert.True(me.Player.MaxHp > 1);
         Assert.True(me.Player.MaxMp > 1);
@@ -67,7 +67,7 @@ public sealed class ZoneEffectPersistTests
     public async Task Buff_remaining_time_does_not_tick_offline_but_reuse_systime_does()
     {
         long nowMs = 1_800_000_000_000;
-        var kit = new WorldBench(adminPolicy: KukAdmin, clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Volatile.Read(ref nowMs)));
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Volatile.Read(ref nowMs)));
         BenchPlayer me = await kit.EnterAsync(account: "time", name: "HeroT");
         long now = kit.Now().ToUnixTimeMilliseconds();
         Assert.True(ZoneAbnormals.Apply(me.Player.Abnormals, ZoneBuffs.SampleWindWalk, value: 2, durationSeconds: 1000, nowUnixMs: now, skillLevel: 2, slot: "SPEED_UP"));
@@ -91,7 +91,7 @@ public sealed class ZoneEffectPersistTests
     [Fact]
     public async Task Toggles_dances_and_herbs_are_not_restored()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "skip", name: "HeroS");
         long now = kit.Now().ToUnixTimeMilliseconds();
         Assert.True(ZoneAbnormals.Apply(me.Player.Abnormals, 226, value: 1, durationSeconds: 3600, nowUnixMs: now, skillLevel: 1)); // Relax toggle

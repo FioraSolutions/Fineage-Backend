@@ -38,7 +38,7 @@ public sealed class OneHandSwordGremlinFightTests
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)>
         RigAsync(int dx, int seed)
     {
-        var kit = new NetTestKit(Map(dx), "sword-gremlin", combatRandom: new Random(seed));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(dx), "sword-gremlin", combatRandom: new Random(seed));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         bag.Equip(bag.Add(ShortSword));

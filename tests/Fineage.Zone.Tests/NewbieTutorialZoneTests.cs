@@ -67,7 +67,7 @@ public sealed class NewbieTutorialZoneTests
     [Fact]
     public async Task Enter_world_timer_and_tutorial_links_drive_the_tutorial_window()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("tut", "Tutee", quests: [Tutorial()]);
 
         bench.World.NetEnterWorldTutorial(actor.Session);
@@ -111,7 +111,7 @@ public sealed class NewbieTutorialZoneTests
     {
         // Mobius PlayerStatus.setCurrentHp (PlayerStatus.java:315-327) tests the 30% threshold inside setCurrentHp, so
         // every writer fires it: the regen tick (PlayerStatus.java:399) and a direct HP write as much as damage.
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("lowhp", "Lowhp", level: 5, quests: [Tutorial()]);
         var p = actor.Player;
         Assert.True(p.MaxHp > 0);
@@ -137,7 +137,7 @@ public sealed class NewbieTutorialZoneTests
         // so at Player.load's setCurrentHp (Player.java:6674) the getQuestState("Q00255_Tutorial") guard inside
         // PlayerStatus.java:320 is null and CE45 never runs on login. The login tutorial event is UC
         // (EnterWorld.java:725-732). The bar itself is still restored from the row, before EnterWorld builds UserInfo.
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer first = await bench.EnterAsync("relogin", "Relogin", level: 5, quests: [Tutorial()]);
         await bench.World.LeaveAsync(first.Session, CancellationToken.None);
         int storedHp = Math.Max(1, first.Player.MaxHp / 4);
@@ -162,7 +162,7 @@ public sealed class NewbieTutorialZoneTests
     {
         // The hook is dropped with the entity on leave; a write on the detached body after logout must not run the
         // tutorial engine (and must not throw for a world the session no longer belongs to).
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("hooked", "Hooked", level: 5, quests: [Tutorial()]);
         var body = actor.Player;
         Assert.NotNull(body.HpChanged);
@@ -184,7 +184,7 @@ public sealed class NewbieTutorialZoneTests
         // refuses world reads off the step, and the CE45 path reads region ownership for the quest actor's roll, so a
         // write from a handler or flush thread must not run the script there: it defers the test to the next step.
         // Before the deferral the write threw "reading region owners off the simulation thread" (#1212 regression).
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("deferred", "Deferred", level: 5, quests: [Tutorial()]);
         var p = actor.Player;
         var tutorial = p.Quests.Find(TutorialScript.QuestId)!;
@@ -212,7 +212,7 @@ public sealed class NewbieTutorialZoneTests
         // the player who reached Ex -2, and its re-arm (Q00255_Tutorial.java:237-238) must not touch another player's
         // pending QT. Observed from outside: each player's own QT still delivers that player's next tutorial page.
         long now = 1_800_000_000_000;
-        var bench = new WorldBench(clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Interlocked.Read(ref now)));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Interlocked.Read(ref now)));
         BenchPlayer first = await bench.EnterAsync("tutA", "TuteeA", quests: [Tutorial()]);
         BenchPlayer second = await bench.EnterAsync("tutB", "TuteeB", quests: [Tutorial()]);
 
@@ -245,7 +245,7 @@ public sealed class NewbieTutorialZoneTests
     [Fact]
     public async Task Gremlin_drops_the_blue_gem_on_the_ground_and_its_pickup_reaches_the_tutorial()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("gem", "Gemmer", quests: [
             Tutorial(("Ex", "2")),
             new QuestSaveRow(TutorialScript.T0QuestId, (int)QuestPhase.Started, [new QuestSaveVar("step", "1")])
@@ -296,11 +296,13 @@ public sealed class NewbieTutorialZoneTests
     {
         var village = SpawnCatalog.LoadDefault().GetMap(SpawnCatalog.TalkingIslandVillageMapId);
         return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 [SpawnCatalog.TalkingIslandVillageMapId] = village
             }),
-            mapId: SpawnCatalog.TalkingIslandVillageMapId);
+            mapId: SpawnCatalog.TalkingIslandVillageMapId
+);
     }
 
     static string LastHtml(WorldBench bench) =>

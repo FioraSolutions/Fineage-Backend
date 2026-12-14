@@ -34,7 +34,7 @@ public sealed class NetJewelryEquipSkillTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld(game: game);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, game: game);
         int accWithout = world.PlayerStats(player).Accuracy;
         double critWithout = world.PlayerStats(player).CritDmg;
 
@@ -69,7 +69,7 @@ public sealed class NetJewelryEquipSkillTests
     [Fact]
     public async Task Equipping_ring_of_queen_ant_fans_out_SkillList_with_passive()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync(
             "qaring",
             "Alden",

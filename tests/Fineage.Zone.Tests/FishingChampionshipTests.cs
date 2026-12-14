@@ -59,7 +59,7 @@ public sealed class FishingChampionshipTests
         var board = Board(0, new MemoryFishingChampionshipStore());
         board.RecordCatch("Champ", 0, new SeqRandom(88, 0));
         board.Tick(board.PeriodEndUnixMs);
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         bench.World.UseFishingChampionship(board);
         var p = await bench.EnterAsync("fish1", "Champ");
         Assert.Null(bench.World.FishingChampionshipForTest(p.Session, claim: true));
@@ -74,7 +74,7 @@ public sealed class FishingChampionshipTests
         var board = Board(0, new MemoryFishingChampionshipStore());
         board.RecordCatch("Angler", 0, new SeqRandom(77, 0));
         board.Tick(board.PeriodEndUnixMs);
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         bench.World.UseFishingChampionship(board);
         Assert.Equal(NpcServiceIntent.FishingChampionship,
             bench.World.Bypasses.Find("FishingChampionship")!.Handle(new BypassCall

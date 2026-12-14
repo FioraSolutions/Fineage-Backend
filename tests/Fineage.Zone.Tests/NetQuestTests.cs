@@ -23,7 +23,7 @@ public sealed class NetQuestTests
     [Fact]
     public async Task Smoke_quest_talks_reward_and_persist()
     {
-        var bench = new WorldBench(clock: FixedClock);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: FixedClock);
         BenchPlayer actor = await bench.EnterAsync("quester", "Quester");
 
         var roxxy = TalkingIsland.Villagers[RoxxyIndex];
@@ -115,7 +115,7 @@ public sealed class NetQuestTests
     public async Task Quest_jingles_play_for_the_quester_only_never_for_a_bystander()
     {
         // Mobius QuestState.playSound → player.sendPacket(PlaySound): private, type 0, not bound to an object.
-        var bench = new WorldBench(clock: FixedClock);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: FixedClock);
         BenchPlayer actor = await bench.EnterAsync("jingle", "Jingle");
         BenchPlayer bystander = await bench.EnterAsync("bystander", "Bystander");
         var roxxy = TalkingIsland.Villagers[RoxxyIndex];
@@ -143,7 +143,7 @@ public sealed class NetQuestTests
     [Fact]
     public async Task Abort_removes_a_started_quest_so_it_can_be_accepted_again()
     {
-        var bench = new WorldBench(clock: FixedClock);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: FixedClock);
         BenchPlayer actor = await bench.EnterAsync("aborter", "Aborter");
         var roxxy = TalkingIsland.Villagers[RoxxyIndex];
 
@@ -167,7 +167,7 @@ public sealed class NetQuestTests
     [Fact]
     public async Task A_talk_needs_an_npc_in_range_and_a_readable_request()
     {
-        var bench = new WorldBench(clock: FixedClock);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: FixedClock);
         BenchPlayer actor = await bench.EnterAsync("range", "Ranger");
         var roxxy = TalkingIsland.Villagers[RoxxyIndex];
 

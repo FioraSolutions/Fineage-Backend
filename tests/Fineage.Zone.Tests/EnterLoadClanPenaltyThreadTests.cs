@@ -14,7 +14,7 @@ public sealed class EnterLoadClanPenaltyThreadTests
     [Fact]
     public async Task Relog_in_a_driven_world_remembers_the_stored_clan_penalties_on_the_simulation_thread()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
         long join = DateTimeOffset.UtcNow.AddHours(1).ToUnixTimeMilliseconds();

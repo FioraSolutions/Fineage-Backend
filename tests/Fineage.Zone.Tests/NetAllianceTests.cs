@@ -16,7 +16,7 @@ public sealed class NetAllianceTests
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) World()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
@@ -212,7 +212,7 @@ public sealed class NetAllianceTests
         Assert.Null(kit.World.CreateAllyForTest(a.Leader, "Wolves"));
         Assert.Null(await JoinAsync(kit, a, b));
 
-        var again = new NetTestKit(store: kit.Store);
+        var again = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
         Assert.Equal((a.Id, "Wolves"), (again.World.AllyOfForTest(b.Id).AllyId, again.World.AllyOfForTest(b.Id).Name));
     }
 }

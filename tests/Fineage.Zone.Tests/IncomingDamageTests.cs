@@ -155,7 +155,7 @@ public sealed class IncomingDamageWorldTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Attacker, ZoneEntity Target)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, attacker) = await kit.EnterAsync(classId: 0, level: 40, x: NetTestKit.ElfX - 100);
         var (_, target) = await kit.EnterAsync(classId: 25, level: 40);
         target.MaxHp = 1_000;
@@ -221,7 +221,7 @@ public sealed class IncomingDamageWorldTests
     [Fact]
     public async Task Transfer_to_a_party_caster_spends_the_casters_cp_first()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (leaderSession, caster) = await kit.EnterAsync(classId: 0, level: 40, x: NetTestKit.ElfX);
         var (memberSession, target) = await kit.EnterAsync(classId: 25, level: 40, x: NetTestKit.ElfX + 50);
         var (_, attacker) = await kit.EnterAsync(classId: 0, level: 40, x: NetTestKit.ElfX - 100);
@@ -248,7 +248,7 @@ public sealed class IncomingDamageWorldTests
     [Fact]
     public async Task Transfer_to_a_party_caster_short_on_cp_mutates_the_share()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (leaderSession, caster) = await kit.EnterAsync(classId: 0, level: 40, x: NetTestKit.ElfX);
         var (memberSession, target) = await kit.EnterAsync(classId: 25, level: 40, x: NetTestKit.ElfX + 50);
         var (_, attacker) = await kit.EnterAsync(classId: 0, level: 40, x: NetTestKit.ElfX - 100);

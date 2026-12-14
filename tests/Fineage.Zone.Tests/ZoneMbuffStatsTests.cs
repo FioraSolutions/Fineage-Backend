@@ -19,7 +19,7 @@ public sealed class ZoneMbuffStatsTests
         var game = GameData.LoadDefault();
         var bag = new PlayerInventory(game.Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 10, Level = 40, Inventory = bag };
-        var world = new ZoneWorld(game: game);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, game: game);
 
         int before = world.PlayerStats(player).MAtkSpd;
         long now = 1_000_000;

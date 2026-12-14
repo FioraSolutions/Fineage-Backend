@@ -42,9 +42,16 @@ public sealed class RegionParallelStressTests
     public async Task Driven_world_under_parallel_executor_survives_concurrent_handler_traffic()
     {
         var observer = new RecordingObserver();
-        var kit = new NetTestKit(Map(), "stress", regions: Fine, simulationObserver: observer,
-            simulationSeed: 97, regionExecutor: new ParallelRegionExecutor(4),
-            clock: () => DateTimeOffset.UtcNow);
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Map(),
+            "stress",
+            regions: Fine,
+            simulationObserver: observer,
+            simulationSeed: 97,
+            regionExecutor: new ParallelRegionExecutor(4),
+            clock: () => DateTimeOffset.UtcNow
+);
         var (bridge, recorder) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
@@ -192,8 +199,16 @@ public sealed class RegionParallelStressTests
         var release = new ManualResetEventSlim(false);
         var blocker = new BlockingStage(release);
         var observer = new RecordingObserver();
-        var kit = new NetTestKit(Map(), "stress", regions: Fine, simulationObserver: observer,
-            simulationSeed: 98, regionExecutor: new ParallelRegionExecutor(4), clock: () => DateTimeOffset.UtcNow);
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Map(),
+            "stress",
+            regions: Fine,
+            simulationObserver: observer,
+            simulationSeed: 98,
+            regionExecutor: new ParallelRegionExecutor(4),
+            clock: () => DateTimeOffset.UtcNow
+);
         kit.World.DriveForTest();
         // A due region stage whose first region body never returns: the step it joins can never finish.
         kit.World.SimulationTicks.AddRegionStage(blocker);
@@ -237,8 +252,15 @@ public sealed class RegionParallelStressTests
     static async Task<EqualityRun> RunEqualityAsync(IRegionExecutor executor)
     {
         var observer = new RecordingObserver();
-        var kit = new NetTestKit(Map(), "stress", regions: Fine, simulationObserver: observer,
-            simulationSeed: 96, regionExecutor: executor);
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Map(),
+            "stress",
+            regions: Fine,
+            simulationObserver: observer,
+            simulationSeed: 96,
+            regionExecutor: executor
+);
         var players = new List<(ZoneSession Session, ZoneEntity Entity)>();
         for (int i = 0; i < 24; i++)
         {

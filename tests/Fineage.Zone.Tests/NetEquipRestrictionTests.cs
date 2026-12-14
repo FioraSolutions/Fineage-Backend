@@ -37,7 +37,7 @@ public sealed class NetEquipRestrictionTests
     [Fact]
     public async Task Race_and_sex_conditions_reject_without_changing_paperdoll()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer human = await bench.EnterAsync("racea", "Alden", [Bag(HumanSword), Bag(FemaleOnly), Bag(MaleOnly)]);
 
         Assert.Null(await human.Use(human.Slot(HumanSword)));
@@ -69,7 +69,7 @@ public sealed class NetEquipRestrictionTests
     [Fact]
     public async Task Hero_clan_castle_and_class_conditions_reject_without_equipping()
     {
-        var bench = new WorldBench(WithClassLock());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, WithClassLock());
         BenchPlayer actor = await bench.EnterAsync("hero", "Alden",
             [Bag(6611), Bag(7850), Bag(7860), Bag(6834), Bag(6841), Bag(Locked)]);
 
@@ -126,7 +126,7 @@ public sealed class NetEquipRestrictionTests
     [Fact]
     public async Task Pvp_level_pk_clan_hall_and_exact_expertise_reject_without_equipping()
     {
-        var bench = new WorldBench(RuleCatalog());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, RuleCatalog());
         BenchPlayer actor = await bench.EnterAsync("flags", "Alden",
             [Bag(PvpOnly), Bag(PeaceOnly), Bag(ExactGrade), Bag(MinLevel), Bag(MaxPk), Bag(Hall)], level: 30);
 
@@ -161,7 +161,7 @@ public sealed class NetEquipRestrictionTests
     public async Task Higher_grade_equips_and_UserInfo_carries_the_expertise_penalty(
         int level, int weapon, int armor, int skill)
     {
-        var bench = new WorldBench(GradeCatalog());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, GradeCatalog());
         StoredItem[] items = level == 1
             ? [Bag(DSword), Bag(CArmor), Bag(SSword)]
             : [Bag(DSword), Bag(SSword)];
@@ -196,7 +196,7 @@ public sealed class NetEquipRestrictionTests
     [Fact]
     public async Task Arrows_do_not_add_a_penalty_and_the_config_can_turn_the_penalty_off()
     {
-        var bench = new WorldBench(GradeCatalog());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, GradeCatalog());
         BenchPlayer actor = await bench.EnterAsync("arrow", "Alden", [Bag(Bow), Stack(SArrow, 20)]);
         Assert.Null(await actor.Use(actor.Slot(Bow)));
         Assert.Null(await actor.Use(actor.Slot(SArrow)));
@@ -207,7 +207,7 @@ public sealed class NetEquipRestrictionTests
         Assert.DoesNotContain(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutEtcStatusUpdate)),
             args => args[1] is Fineage.Protocol.EtcStatusUpdateMsg { GradePenalty: true });
 
-        var quiet = new WorldBench(GradeCatalog(), expertisePenalty: false);
+        var quiet = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, GradeCatalog(), expertisePenalty: false);
         BenchPlayer open = await quiet.EnterAsync("open", "Bram", [Bag(SSword)]);
         Assert.Null(await open.Use(open.Slot(SSword)));
         (_, user) = LastGear(quiet.Rec);
@@ -219,7 +219,7 @@ public sealed class NetEquipRestrictionTests
     [Fact]
     public async Task Enter_world_reports_the_penalty_for_gear_already_worn()
     {
-        var bench = new WorldBench(GradeCatalog());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, GradeCatalog());
         BenchPlayer actor = await bench.EnterAsync("worn", "Alden", [new StoredItem(SSword, 1, 7)]);
 
         var worn = EnterSheet(bench, actor);

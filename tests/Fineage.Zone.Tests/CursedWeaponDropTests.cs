@@ -28,10 +28,12 @@ public sealed class CursedWeaponDropTests
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock.Now,
             geo: GeoEngine.Empty,
             dropRandom: new AlwaysRoll(),
-            combatRandom: new AlwaysRoll());
+            combatRandom: new AlwaysRoll()
+);
         var kit = await bench.EnterAsync(level: 76);
         var mob = bench.World.SpawnMonsterForTests(Gremlin, kit.Player.X + 40, kit.Player.Y, kit.Player.Z);
         mob.MaxHp = mob.CurHp = 1;
@@ -77,7 +79,7 @@ public sealed class CursedWeaponDropTests
     [Fact]
     public async Task Cursed_drop_skips_excluded_npc_types()
     {
-        var bench = new WorldBench(geo: GeoEngine.Empty, dropRandom: new AlwaysRoll());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, geo: GeoEngine.Empty, dropRandom: new AlwaysRoll());
         var kit = await bench.EnterAsync(level: 76);
         bench.Rec.Calls.Clear();
 

@@ -245,13 +245,13 @@ public sealed class NetShopTests
     internal static WorldBench Flat(
         MutableClock clock, GameData game, string mapId = "shop_flat", ulong? seed = null,
         int x = Spawns.HumanStartX, int y = Spawns.HumanStartY, int z = Spawns.HumanStartZ) =>
-        new(game, clock: () => clock.Now, spawns: MerchantSpawns(mapId, x, y, z), mapId: mapId,
+        new(LoadTestCombatSettings.Disabled, game, clock: () => clock.Now, spawns: MerchantSpawns(mapId, x, y, z), mapId: mapId,
             buyLists: BuyLists(), multisells: MultiLists(), simulationSeed: seed,
             html: MerchantHtml(),
             bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(MerchantHtml()));
 
     static WorldBench Limited(MutableClock clock) =>
-        new(GameData.From(Catalog(), new StarterKits([])),
+        new(LoadTestCombatSettings.Disabled, GameData.From(Catalog(), new StarterKits([])),
             clock: () => clock.Now, spawns: MerchantSpawns("shop_flat"), mapId: "shop_flat",
             buyLists: LimitLists(), multisells: MultiLists(),
             html: MerchantHtml(),

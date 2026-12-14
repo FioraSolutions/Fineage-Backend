@@ -62,7 +62,7 @@ public sealed class ZoneApproachPathTests
         // Same layout as GeoEngineTests.Blocked_move_finds_path_around_wall_end.
         int px = 8, py = 40, pz = 96;
         int mx = 400, my = 40, mz = 96;
-        var kit = new NetTestKit(Map(px, py, pz, mx, my, mz), "approach_path", geo: geo);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(px, py, pz, mx, my, mz), "approach_path", geo: geo);
         var who = kit.Create(classId: 0, race: 0, x: px, y: py, z: pz);
         var (session, player) = await kit.EnterAsync(who);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));

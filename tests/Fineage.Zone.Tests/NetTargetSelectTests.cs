@@ -36,7 +36,7 @@ public sealed class NetTargetSelectTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "targets");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "targets");
         var (session, player) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -248,7 +248,7 @@ public sealed class NetTargetSelectTests
     [Fact]
     public async Task An_aborted_cast_does_not_charge_the_skill_hp_cost()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "targets");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "targets");
         var (session, player) = await kit.EnterAsync(classId: 25, race: 0, level: 70);
         var (bridge, _) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

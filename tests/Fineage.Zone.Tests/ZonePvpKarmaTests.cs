@@ -20,7 +20,7 @@ public sealed class ZonePvpKarmaTests
         const int x = 49000;
         const int y = 50000;
         const int z = -3000;
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, x: x, y: y, z: z);
         var (_, victim) = await kit.EnterAsync(classId: 10, race: 0, x: x + 40, y: y, z: z);
         int hp = victim.CurHp;
@@ -41,7 +41,7 @@ public sealed class ZonePvpKarmaTests
     [Fact]
     public async Task Damaging_white_player_flags_attacker()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, attacker) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: attacker.X + 20, y: attacker.Y, z: attacker.Z);
 
@@ -55,7 +55,7 @@ public sealed class ZonePvpKarmaTests
     [Fact]
     public async Task Killing_white_player_adds_karma_and_pk()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, killer) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: killer.X + 20, y: killer.Y, z: killer.Z);
 
@@ -73,7 +73,7 @@ public sealed class ZonePvpKarmaTests
     [Fact]
     public async Task Killing_flagged_player_adds_pvp_kill()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, killer) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: killer.X + 20, y: killer.Y, z: killer.Z);
         victim.PvpFlagged = true;
@@ -87,12 +87,12 @@ public sealed class ZonePvpKarmaTests
     [Fact]
     public async Task Karma_persists_across_reenter()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var who = kit.Create(classId: 54, race: 4);
         var (session, player) = await kit.EnterAsync(who);
         Assert.True(kit.Store.TrySaveKarmaPk(session.Account, player.ObjectId, 1500, 2, 3));
 
-        var kit2 = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", store: kit.Store);
+        var kit2 = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", store: kit.Store);
         var (_, again) = await kit2.EnterAsync(who);
         Assert.Equal(1500, again.Karma);
         Assert.Equal(2, again.PkKills);

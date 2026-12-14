@@ -309,6 +309,7 @@ public sealed class NetDungeonTests
     }
 
     static WorldBench World(MutableGameClock clock, DungeonCatalog catalog) => new(
+        LoadTestCombatSettings.Disabled,
         clock: () => clock.UtcNow,
         sevenSigns: new SevenSignsEngine(clock.UtcNow),
         dungeons: catalog,

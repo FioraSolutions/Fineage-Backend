@@ -27,7 +27,9 @@ public sealed class ZonePositionalCritAndMirageTests
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(Random? combatRandom = null)
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["pos"] = new("pos", true,
             [
@@ -36,7 +38,11 @@ public sealed class ZonePositionalCritAndMirageTests
                     Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [], Evasion: 0,
                     Lethalable: true)
             ])
-        }), "pos", geo: GeoEngine.Empty, combatRandom: combatRandom);
+        }),
+        "pos",
+        geo: GeoEngine.Empty,
+        combatRandom: combatRandom
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

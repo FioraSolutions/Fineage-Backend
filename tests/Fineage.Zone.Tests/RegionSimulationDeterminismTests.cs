@@ -93,7 +93,7 @@ public sealed class RegionSimulationDeterminismTests
     public void Combat_stages_run_every_step_and_the_3s_stages_once_per_15_steps_in_legacy_order()
     {
         var observer = new StageObserver();
-        var kit = new NetTestKit(Map(), "determinism", regions: GridRegionPartition.MapTiles, simulationObserver: observer);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "determinism", regions: GridRegionPartition.MapTiles, simulationObserver: observer);
         Assert.Equal(ZoneCombat.AutoAttackTickMs, kit.World.SimulationTicks.StepMilliseconds);
         Assert.Equal(ZoneRegen.DefaultTickMs / ZoneCombat.AutoAttackTickMs, ZoneSimulationSettings.SlowPeriodTicks);
         Assert.Equal([.. LegacyCombatOrder, .. LegacySimulationOrder, Handoff], kit.World.SimulationTicks.StageNames);
@@ -116,7 +116,7 @@ public sealed class RegionSimulationDeterminismTests
     public void Combat_hook_runs_the_combat_cadence_without_advancing_the_clock()
     {
         var observer = new StageObserver();
-        var kit = new NetTestKit(Map(), "determinism", regions: GridRegionPartition.MapTiles, simulationObserver: observer);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "determinism", regions: GridRegionPartition.MapTiles, simulationObserver: observer);
 
         long before = kit.World.SimulationTicks.Tick;
 
@@ -199,8 +199,15 @@ public sealed class RegionSimulationDeterminismTests
     static async Task<(NetTestKit Kit, NetBridgeRecorder Recorder, int[] Tracked, ZoneSession West)> SetupAsync(
         IRegionPartition partition, ISimulationObserver observer)
     {
-        var kit = new NetTestKit(Map(), "determinism", regions: partition, simulationObserver: observer,
-            combatRandom: new Random(7), spawnRandom: new Random(1));
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Map(),
+            "determinism",
+            regions: partition,
+            simulationObserver: observer,
+            combatRandom: new Random(7),
+            spawnRandom: new Random(1)
+);
         var (westSession, west) = await kit.EnterAsync();
         var (_, east) = await kit.EnterAsync(x: NetTestKit.ElfX + 21_000);
         var (bridge, recorder) = NetBridgeRecorder.Create();

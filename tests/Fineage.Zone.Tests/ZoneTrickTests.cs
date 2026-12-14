@@ -38,7 +38,9 @@ public sealed class ZoneTrickTests
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(Random? combatRandom = null)
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["trick"] = new("trick", true,
             [
@@ -51,7 +53,11 @@ public sealed class ZoneTrickTests
                     Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
                     Lethalable: true)
             ])
-        }), "trick", geo: GeoEngine.Empty, combatRandom: combatRandom ?? new AlwaysRoll());
+        }),
+        "trick",
+        geo: GeoEngine.Empty,
+        combatRandom: combatRandom ?? new AlwaysRoll()
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);

@@ -17,7 +17,7 @@ public sealed class ChangePetNameTests
     static (WorldBench Bench, MutableClock Clock) Open()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return (new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty), clock);
+        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty), clock);
     }
 
     static List<SystemMessageMsg> Lines(WorldBench bench) =>

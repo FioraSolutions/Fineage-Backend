@@ -17,7 +17,7 @@ public sealed class EconomyReplyCarryTests
     [Fact]
     public async Task A_reply_held_by_another_commit_waits_and_answers_after_its_own_commit()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         bench.World.StartEconomyPersistForTests();
         try
@@ -49,7 +49,7 @@ public sealed class EconomyReplyCarryTests
     [Fact]
     public async Task A_reply_that_never_gets_a_commit_is_refused_after_the_budget()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         bench.World.StartEconomyPersistForTests();
         bench.World.EconomyReplyCarryBudget = TimeSpan.FromMilliseconds(200);
@@ -79,7 +79,7 @@ public sealed class EconomyReplyCarryTests
     [Fact]
     public async Task A_command_with_nothing_to_commit_still_answers_in_its_own_step()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         var other = await bench.EnterAsync();
         bench.World.StartEconomyPersistForTests();

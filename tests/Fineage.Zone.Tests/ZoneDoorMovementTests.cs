@@ -31,7 +31,7 @@ public sealed class ZoneDoorMovementTests
     [Fact]
     public async Task Closed_door_on_the_line_queues_a_route_instead_of_stopping_at_the_clip()
     {
-        var bench = new WorldBench(geo: FlatElfGround());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, geo: FlatElfGround());
         bench.World.Doors = DoorAt(NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ);
         var p = await bench.EnterAsync(classId: 0, race: 0, x: NetTestKit.ElfX, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
 
@@ -51,7 +51,7 @@ public sealed class ZoneDoorMovementTests
     [Fact]
     public async Task Open_door_on_the_line_keeps_the_direct_move()
     {
-        var bench = new WorldBench(geo: FlatElfGround());
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, geo: FlatElfGround());
         bench.World.Doors = DoorAt(NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ, open: true);
         var p = await bench.EnterAsync(classId: 0, race: 0, x: NetTestKit.ElfX, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
 

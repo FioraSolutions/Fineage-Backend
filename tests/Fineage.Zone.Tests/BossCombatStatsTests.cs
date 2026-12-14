@@ -41,13 +41,15 @@ public sealed class BossCombatStatsTests
             new MemoryBossStore(),
             1_800_000_000_000);
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 ["empty"] = new("empty", true, [])
             }),
             mapId: "empty",
             bosses: schedule,
-            combatRandom: new UnitSamples(0.01, 0.99, 0.5, 0.5, 0.5, 0.5));
+            combatRandom: new UnitSamples(0.01, 0.99, 0.5, 0.5, 0.5, 0.5)
+);
         var world = bench.World;
 
         Assert.True(world.TryGetEntityById(ObjectId, out var boss));

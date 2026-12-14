@@ -43,7 +43,7 @@ public sealed class NpcPawnLethalableTests
     [Fact]
     public async Task Lethal_rolls_on_a_quest_spawn_materialized_from_its_template()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, elf) = await kit.EnterAsync(classId: 25);
         elf.X = 10_000;
         elf.Y = 20_000;
@@ -68,7 +68,7 @@ public sealed class NpcPawnLethalableTests
     [Fact]
     public async Task Lethal_never_rolls_on_a_door_and_the_gate_is_not_lethalable()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         bench.World.LoadCastleDoorsForTests(HallDoorTable());
         var door = bench.World.CastleDoorForTests(HallDoorId);
         Assert.NotNull(door);
@@ -95,7 +95,7 @@ public sealed class NpcPawnLethalableTests
     [Fact]
     public async Task A_template_opt_out_survives_the_materialization_path()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, elf) = await kit.EnterAsync(classId: 25);
         elf.X = 10_000;
         elf.Y = 20_000;

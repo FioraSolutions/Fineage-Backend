@@ -22,7 +22,7 @@ public sealed class AdminSetLevelSkillPruneTests
     [Fact]
     public async Task Setlevel_drops_skills_that_belong_to_another_profession()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 70, classId: SpellsingerClass);
 
         // A row of a mystic profession the character does not have; both an active and a passive of that family.
@@ -48,7 +48,7 @@ public sealed class AdminSetLevelSkillPruneTests
     [Fact]
     public async Task Setclass_drops_the_previous_profession_book()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 40, classId: SpellsingerClass);
         me.Player.LearnedSkills[BodyToMind] = 1;
         kit.World.RefreshKnownSkillsForTest(me.Player);

@@ -33,7 +33,7 @@ public sealed class NetForceChargeTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> GladiatorSetupAsync()
     {
-        var kit = new NetTestKit(Map(), "force", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "force", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 2, race: 0, level: 80);
         player.KnownSkills[SonicBlaster] = 37;
         player.KnownSkills[SonicFocus] = 7;

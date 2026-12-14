@@ -29,7 +29,7 @@ public sealed class NetSkillWeaponConditionTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "cond", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "cond", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         player.KnownSkills[MortalBlow] = 1;
         player.CurMp = player.MaxMp = 500;

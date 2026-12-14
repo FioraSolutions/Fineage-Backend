@@ -53,7 +53,7 @@ public sealed class WeddingTests
     [Fact]
     public async Task Engage_decline_leaves_no_couple()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var a = kit.Create(sex: 0);
         var b = kit.Create(sex: 1);
         var (sa, pa) = await kit.EnterAsync(a);
@@ -71,7 +71,7 @@ public sealed class WeddingTests
     [Fact]
     public void Engage_accept_creates_couple_and_persists()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, _, pa, _, pb) = EngagedPair(kit);
         Assert.Equal(pb.ObjectId, pa.PartnerId);
         Assert.Equal(pa.ObjectId, pb.PartnerId);
@@ -83,7 +83,7 @@ public sealed class WeddingTests
     [Fact]
     public void Marriage_requires_formal_wear_and_adena()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
         var settings = kit.World.WeddingSettingsForTests;
@@ -101,7 +101,7 @@ public sealed class WeddingTests
     [Fact]
     public async Task Divorce_married_transfers_adena_percent()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
         var settings = kit.World.WeddingSettingsForTests;
@@ -126,7 +126,7 @@ public sealed class WeddingTests
     [Fact]
     public async Task Go_to_love_blocked_in_combat()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
         var settings = kit.World.WeddingSettingsForTests;
@@ -145,7 +145,7 @@ public sealed class WeddingTests
     [Fact]
     public async Task Go_to_love_blocked_in_festival_arena()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
         var settings = kit.World.WeddingSettingsForTests;

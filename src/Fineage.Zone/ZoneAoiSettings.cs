@@ -42,6 +42,7 @@ public static class ZoneAoiSettings
     }
 
     public static ZoneWorld CreateWorld(
+        LoadTestCombatSettings loadTestCombat,
         IAoi? aoi = null,
         IAccountStore? accounts = null,
         SevenSignsEngine? sevenSigns = null,
@@ -58,6 +59,7 @@ public static class ZoneAoiSettings
         if (aoi != null)
         {
             return new ZoneWorld(
+                loadTestCombat,
                 aoi,
                 accounts: accounts,
                 sevenSigns: sevenSigns,
@@ -76,6 +78,7 @@ public static class ZoneAoiSettings
         if (cell > 0)
         {
             return new ZoneWorld(
+                loadTestCombat,
                 new GridAoi(cell),
                 accounts: accounts,
                 sevenSigns: sevenSigns,
@@ -92,8 +95,8 @@ public static class ZoneAoiSettings
 
         int range = InterestRange;
         return range <= 0
-            ? new ZoneWorld(accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy)
-            : new ZoneWorld(new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
+            ? new ZoneWorld(loadTestCombat, accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy)
+            : new ZoneWorld(loadTestCombat, new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
     }
 
     static int ReadInt(string name, int fallback, int min, int max)

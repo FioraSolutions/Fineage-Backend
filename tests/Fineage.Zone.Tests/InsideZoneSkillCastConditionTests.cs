@@ -50,7 +50,7 @@ public sealed class InsideZoneSkillCastConditionTests
     [Fact]
     public async Task Cast_condition_passes_inside_its_allow_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 25, x: InsideX, y: InsideY, z: InsideZ);
 
         bool met = kit.World.SkillCastConditionsMet(session, player, target: null, ArrowTemplate(), DisruptingArrow, out int? refusal);
@@ -62,7 +62,7 @@ public sealed class InsideZoneSkillCastConditionTests
     [Fact]
     public async Task Cast_condition_refuses_outside_the_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 25, x: OutsideX, y: OutsideY, z: OutsideZ);
 
         bool met = kit.World.SkillCastConditionsMet(session, player, target: null, ArrowTemplate(), DisruptingArrow, out int? refusal);

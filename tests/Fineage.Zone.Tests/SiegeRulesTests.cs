@@ -216,8 +216,13 @@ public class SiegeRulesTests
             new CharacterClanState("leader", leader.Id, 0, 0, 0));
         Assert.NotNull(clan);
 
-        var world = new ZoneWorld(accounts: store, clock: () => Now, siege: SiegeSettings.Mobius,
-        ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        clock: () => Now,
+        siege: SiegeSettings.Mobius,
+        ledgerJournal: new MemoryLedgerJournal()
+);
         Assert.Null(world.Sieges.Register(
             new SiegeRequester(leader.Id),
             new SiegeClanInfo { Id = clan!.Id, Level = 4, LeaderId = leader.Id },
@@ -234,10 +239,12 @@ public class SiegeRulesTests
 
         // Postgres restores the same graph from store_snapshot on boot.
         var reloaded = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             accounts: MemoryAccountStore.FromSnapshot(store.ExportSnapshot()),
             clock: () => Now,
             siege: SiegeSettings.Mobius,
-            ledgerJournal: new MemoryLedgerJournal());
+            ledgerJournal: new MemoryLedgerJournal()
+);
         Assert.Equal(clan.Id, reloaded.Sieges.Find(1)!.OwnerClanId);
         Assert.Equal(clan.Id, reloaded.Sieges.CastleOwnedBy(clan.Id));
     }

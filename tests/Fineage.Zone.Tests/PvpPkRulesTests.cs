@@ -21,7 +21,7 @@ public sealed class PvpPkRulesTests
     static async Task<(NetTestKit Kit, ZoneEntity Killer, ZoneEntity Victim)> PairAsync(
         int x = X, int y = Y, int z = Z, int victimLevel = 20, DeathDropRules? drops = null, Random? rnd = null)
     {
-        var kit = new NetTestKit(SpawnCatalog.LoadDefault(), "elven_starting", deathDrop: drops, deathRandom: rnd);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting", deathDrop: drops, deathRandom: rnd);
         var (_, killer) = await kit.EnterAsync(classId: 0, race: 0, x: x, y: y, z: z);
         var (_, victim) = await kit.EnterAsync(classId: 0, race: 0, x: x + 30, y: y, z: z);
         victim.Level = victimLevel;
@@ -130,7 +130,7 @@ public sealed class PvpPkRulesTests
                     Lethalable: true),
             ])
         });
-        var kit = new NetTestKit(map, "guards");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, map, "guards");
         var (_, white) = await kit.EnterAsync(classId: 0, race: 0, x: X, y: Y, z: Z);
         Assert.True(kit.World.TryGetEntityById(GuardObjectId, out var guard));
 
@@ -153,7 +153,7 @@ public sealed class PvpPkRulesTests
     [Fact]
     public async Task Gatekeeper_turns_away_karma_players()
     {
-        var kit = new NetTestKit(SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting");
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);

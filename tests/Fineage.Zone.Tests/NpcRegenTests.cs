@@ -30,7 +30,7 @@ public sealed class NpcRegenTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "regen");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "regen");
         var (_, me) = await kit.EnterAsync();
         // The starter mystic wears robes that add Max MP; start full so only the mob's own regen can fan out.
         me.CurHp = me.MaxHp;
@@ -161,7 +161,7 @@ public sealed class NpcRegenTests
     [Fact]
     public async Task Raid_boss_ignores_the_leash_unless_raids_are_enabled()
     {
-        var kit = new NetTestKit(RaidMap(), "regen");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, RaidMap(), "regen");
         await kit.EnterAsync();
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         kit.World.SetAggroTarget(mob, 1);

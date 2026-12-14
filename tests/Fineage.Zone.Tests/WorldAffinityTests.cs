@@ -14,7 +14,7 @@ public sealed class WorldAffinityTests
     [Fact]
     public async Task A_driven_world_refuses_touches_off_the_simulation_thread_and_serves_requests_on_it()
     {
-        var kit = new NetTestKit(simulationSeed: 1);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: 1);
         var (session, entity) = await kit.EnterAsync();
         int id = entity.ObjectId;
 
@@ -44,7 +44,7 @@ public sealed class WorldAffinityTests
     [Fact]
     public async Task A_command_applied_around_a_projection_is_logged_once_and_seen_before_and_after()
     {
-        var kit = new NetTestKit(simulationSeed: 1);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: 1);
         var (session, _) = await kit.EnterAsync();
         var (_, peer) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
 

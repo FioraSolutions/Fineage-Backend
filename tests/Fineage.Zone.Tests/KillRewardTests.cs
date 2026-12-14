@@ -37,7 +37,7 @@ public sealed class KillRewardTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, NetBridgeRecorder Rec)> SetupAsync(int level = 1)
     {
-        var kit = new NetTestKit(Map(level), "reward");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(level), "reward");
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -63,7 +63,7 @@ public sealed class KillRewardTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, NetBridgeRecorder Rec)> IdempotenceSetupAsync()
     {
-        var kit = new NetTestKit(IdempotenceMap(), "idempotence", dropRandom: new Random(MobiusDropTestSeed.DefaultSeed));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, IdempotenceMap(), "idempotence", dropRandom: new Random(MobiusDropTestSeed.DefaultSeed));
         Assert.True(kit.World.TryGetEntityById(IdempotenceMobId, out var mob));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

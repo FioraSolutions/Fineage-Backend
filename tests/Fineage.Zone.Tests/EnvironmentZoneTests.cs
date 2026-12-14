@@ -62,7 +62,7 @@ public sealed class EnvironmentZoneTests
     [Fact]
     public async Task Elf_inside_mother_tree_gets_flat_regen_bonus()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, elf) = await kit.EnterAsync(classId: 25, race: 1, x: 45365, y: 49596, z: -3010);
         Assert.Equal((2, 1), kit.World.MotherTreeRegenBonusForTest(elf));
         var (_, human) = await kit.EnterAsync(classId: 0, race: 0, x: 45365, y: 49596, z: -3010);

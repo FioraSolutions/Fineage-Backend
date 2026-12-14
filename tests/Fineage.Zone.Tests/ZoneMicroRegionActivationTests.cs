@@ -22,7 +22,7 @@ public sealed class ZoneMicroRegionActivationTests
             NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
     static NetTestKit Kit(params SpawnNpcDefinition[] npcs) =>
-        new(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        new(LoadTestCombatSettings.Disabled, SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["micro"] = new("micro", true, npcs)
         }), "micro", geo: GeoEngine.Empty, aoi: new GridAoi(512));

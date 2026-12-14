@@ -51,9 +51,11 @@ public sealed class HtmlActionValidationTests
             ["merchant/30001-1.htm"] = "<html><body>page-one</body></html>",
         });
         return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: MerchantAt(Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
     }
 
     static List<object?[]> Bench(WorldBench bench, string method) => bench.Rec.Of(method);

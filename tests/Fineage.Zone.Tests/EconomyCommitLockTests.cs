@@ -15,7 +15,7 @@ public sealed class EconomyCommitLockTests
     public async Task Logout_sql_does_not_hold_the_lock_the_step_flush_needs()
     {
         var gate = new BlockingAccountStore();
-        var bench = new WorldBench(accounts: gate.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
         bench.World.StartEconomyPersistForTests();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));

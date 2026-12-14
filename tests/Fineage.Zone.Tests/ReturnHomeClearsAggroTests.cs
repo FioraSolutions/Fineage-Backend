@@ -37,7 +37,7 @@ public sealed class ReturnHomeClearsAggroTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, ZoneEntity Player)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "return-aggro", combatRandom: new Random(9824));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "return-aggro", combatRandom: new Random(9824));
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (_, player) = await kit.EnterAsync();
         return (kit, mob, player);

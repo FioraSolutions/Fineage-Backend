@@ -32,7 +32,7 @@ public sealed class NetPvpTests
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneSession Other, ZoneEntity OtherPlayer,
         NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "pvp");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "pvp");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var (other, otherPlayer) = await kit.EnterAsync(classId: 0, race: 0);
         var (bridge, rec) = NetBridgeRecorder.Create();

@@ -9,7 +9,7 @@ public sealed class CastInterruptTests
 {
     static async Task<(NetTestKit Kit, ZoneSession S, World.ZoneEntity P, World.ZoneEntity Mob)> CastWindStrikeAsync()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (s, p) = await kit.EnterAsync(classId: 25, x: mob.X + 100, y: mob.Y, z: mob.Z);
         p.KnownSkills[1177] = 1;
@@ -63,7 +63,7 @@ public sealed class CastInterruptTests
     public async Task Target_gone_at_launch_emits_MagicSkillCanceled_to_watchers()
     {
         var (bridge, rec) = NetBridgeRecorder.Create();
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         kit.World.NetBridge = bridge;
         var mob = kit.World.AttackableForTest()!;
         var (s, p) = await kit.EnterAsync(classId: 25, x: mob.X + 100, y: mob.Y, z: mob.Z);

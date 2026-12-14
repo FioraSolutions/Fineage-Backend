@@ -13,7 +13,7 @@ public sealed class NetBoatVehicleWireTests
     [Fact]
     public async Task Boat_spawn_and_departure_fanout_vehicle_packets()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var boat = Assert.Single(kit.World.BoatsForTests(), b =>

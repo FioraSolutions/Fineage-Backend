@@ -16,7 +16,7 @@ public sealed class LoadTestCombatProfileTests
     const int ArenaX = -71100, ArenaY = 258400, ArenaZ = -3148;
 
     /// <summary>The arena map is disabled in the datapack (hosted worlds never spawn it); tests enable their copy.</summary>
-    static NetTestKit Arena()
+    static NetTestKit Arena(LoadTestCombatSettings loadTestCombat)
     {
         var arena = Fineage.Zone.Spawns.SpawnCatalog.LoadDefault().Maps["loadtest_aoe_arena"];
         Assert.False(arena.Enabled);
@@ -24,13 +24,13 @@ public sealed class LoadTestCombatProfileTests
         {
             [arena.MapId] = new(arena.MapId, true, arena.Npcs)
         });
-        return new NetTestKit(catalog, arena.MapId);
+        return new NetTestKit(loadTestCombat: loadTestCombat, catalog, arena.MapId);
     }
 
     [Fact]
     public async Task Profile_makes_a_warlord_that_casts_whirlwind_and_thunder_storm()
     {
-        var kit = Arena();
+        var kit = Arena(LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
         kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
 
@@ -56,7 +56,7 @@ public sealed class LoadTestCombatProfileTests
     [Fact]
     public async Task Profile_reapplied_on_relog_keeps_one_spear()
     {
-        var kit = Arena();
+        var kit = Arena(LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
         kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
         kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
@@ -67,25 +67,20 @@ public sealed class LoadTestCombatProfileTests
     [Fact]
     public async Task Teleport_is_unknown_opcode_unless_enabled_for_a_load_test_account()
     {
-        var kit = Arena();
-        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
-        Assert.Equal("unknown_opcode", kit.World.RunStepForTest(() => kit.World.TryLoadTestTeleport(session, ArenaX + 300, ArenaY, ArenaZ)));
+        // One world per gate shape, configured explicitly: the closed world refuses, the open world whose
+        // prefix matches this account teleports — no process-global env vars for parallel worlds to inherit.
+        var closed = Arena(LoadTestCombatSettings.Disabled);
+        var (closedSession, _) = await closed.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
+        Assert.Equal("unknown_opcode", closed.World.RunStepForTest(() => closed.World.TryLoadTestTeleport(closedSession, ArenaX + 300, ArenaY, ArenaZ)));
 
-        Environment.SetEnvironmentVariable(LoadTestCombatSettings.TeleportEnvVar, "1");
-        Environment.SetEnvironmentVariable(LoadTestCombatSettings.AccountPrefixVar, "nobody-");
-        try
-        {
-            Assert.Equal("unknown_opcode", kit.World.RunStepForTest(() => kit.World.TryLoadTestTeleport(session, ArenaX + 300, ArenaY, ArenaZ)));
+        var open = Arena(loadTestCombat: new LoadTestCombatSettings(enabled: false, teleportEnabled: true, accountPrefix: "nobody-"));
+        var (openSession, _) = await open.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
+        Assert.Equal("unknown_opcode", open.World.RunStepForTest(() => open.World.TryLoadTestTeleport(openSession, ArenaX + 300, ArenaY, ArenaZ)));
 
-            Environment.SetEnvironmentVariable(LoadTestCombatSettings.AccountPrefixVar, "net");
-            Assert.Null(kit.World.RunStepForTest(() => kit.World.TryLoadTestTeleport(session, ArenaX + 300, ArenaY, ArenaZ)));
-            Assert.Equal(ArenaX + 300, player.X);
-            Assert.Equal(ArenaY, player.Y);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(LoadTestCombatSettings.TeleportEnvVar, null);
-            Environment.SetEnvironmentVariable(LoadTestCombatSettings.AccountPrefixVar, null);
-        }
+        var matching = Arena(loadTestCombat: new LoadTestCombatSettings(enabled: false, teleportEnabled: true, accountPrefix: "net"));
+        var (session, player) = await matching.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
+        Assert.Null(matching.World.RunStepForTest(() => matching.World.TryLoadTestTeleport(session, ArenaX + 300, ArenaY, ArenaZ)));
+        Assert.Equal(ArenaX + 300, player.X);
+        Assert.Equal(ArenaY, player.Y);
     }
 }

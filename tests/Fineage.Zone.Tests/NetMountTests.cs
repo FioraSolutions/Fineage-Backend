@@ -18,7 +18,7 @@ public sealed class NetMountTests
 
     static async Task<(WorldBench Bench, BenchPlayer Owner)> RiderAsync()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var owner = await bench.EnterAsync(
             "mount",
             "Mount",

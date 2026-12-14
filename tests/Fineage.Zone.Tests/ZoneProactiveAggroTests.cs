@@ -96,7 +96,7 @@ public sealed class ZoneProactiveAggroTests
         {
             ["los"] = new("los", true, [mob])
         });
-        var kit = new NetTestKit(map, "los", geo);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, map, "los", geo);
         var (_, _) = await kit.EnterAsync();
         foreach (int id in new[] { KabooCaptainObjectId })
         {
@@ -235,8 +235,14 @@ public sealed class ZoneProactiveAggroTests
         async Task<ZoneEntity> ProbePositionAsync()
         {
             var ticket = login.Play("kaboo", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(accounts: store, spawnCatalog: EmptyMap(), activeMapId: "kaboo",
-                ledgerJournal: new MemoryLedgerJournal(), geo: geo);
+            var world = new ZoneWorld(
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                accounts: store,
+                spawnCatalog: EmptyMap(),
+                activeMapId: "kaboo",
+                ledgerJournal: new MemoryLedgerJournal(),
+                geo: geo
+);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -263,8 +269,14 @@ public sealed class ZoneProactiveAggroTests
         });
 
         var play = login.Play("kaboo", "pass1234", created.Value.Name, HumanClasses.Fighter);
-        var fight = new ZoneWorld(accounts: store, spawnCatalog: catalog, activeMapId: "kaboo",
-            ledgerJournal: new MemoryLedgerJournal(), geo: geo);
+        var fight = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            accounts: store,
+            spawnCatalog: catalog,
+            activeMapId: "kaboo",
+            ledgerJournal: new MemoryLedgerJournal(),
+            geo: geo
+);
         var fightSession = new ZoneSession();
         fightSession.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId);
         Assert.True(await fight.TryEnterAsync(fightSession, CancellationToken.None));

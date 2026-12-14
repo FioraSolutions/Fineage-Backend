@@ -51,13 +51,15 @@ public sealed class WorldStateDurabilityTests
             var festival = new SevenSignsFestivalRuntime(SevenSignsFestivalCatalog.LoadDefault());
             long nowUnixMs = Now.ToUnixTimeMilliseconds();
             var bench = new WorldBench(
+                loadTestCombat: LoadTestCombatSettings.Disabled,
                 store: store,
                 bosses: BossSchedule.Open(state, Now),
                 sevenSigns: SevenSignsEngine.Open(state, Now, festival),
                 festivalRuntime: festival,
                 olympiad: OlympiadBoard.Open(state, Now),
                 punishments: PunishmentManager.Open(state, directory),
-                raidBossPoints: RaidBossPointsManager.Open(state));
+                raidBossPoints: RaidBossPointsManager.Open(state)
+);
             bench.World.UseWorldState(state);
             bench.World.UseLottery(LotteryBoard.Open(state, nowUnixMs));
             bench.World.UseFishingChampionship(FishingChampionshipBoard.Open(state, nowUnixMs));
@@ -296,7 +298,7 @@ public sealed class WorldStateDurabilityTests
     static Lottery OpenLottery(DurableStore store, List<LedgerEntry> durable)
     {
         var clock = new MutableClock { Now = Selling };
-        var bench = new WorldBench(clock: () => clock.Now, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var state = WorldStateStore.Open(store.Proxy);
         bench.World.UseWorldState(state);
         var board = LotteryBoard.Open(state, Selling.ToUnixTimeMilliseconds());

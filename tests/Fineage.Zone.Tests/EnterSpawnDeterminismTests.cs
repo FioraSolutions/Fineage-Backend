@@ -11,7 +11,7 @@ public sealed class EnterSpawnDeterminismTests
     [Fact]
     public async Task AppendPeerSpawns_produces_identical_records_on_repeat()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, entity) = await kit.EnterAsync();
         var known = kit.World.SnapshotKnownEntities(session);
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
@@ -28,7 +28,7 @@ public sealed class EnterSpawnDeterminismTests
     [Fact]
     public async Task Knownlist_plan_diff_order_does_not_depend_on_hashset_insertion_order()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var mob1 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ);
         var mob2 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 55, NetTestKit.ElfY, NetTestKit.ElfZ);
         var (session, self) = await kit.EnterAsync();

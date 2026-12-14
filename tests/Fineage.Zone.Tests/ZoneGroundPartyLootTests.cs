@@ -13,7 +13,7 @@ public sealed class ZoneGroundPartyLootTests
     [Fact]
     public async Task By_turn_pickup_gives_item_to_next_party_member()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s1, leader) = await kit.EnterAsync(classId: 54, race: 4);
         var (s2, mate) = await kit.EnterAsync(classId: 54, race: 4, x: leader.X + 20, y: leader.Y, z: leader.Z);
         // Leader first → ByTurn cursor 0→1 → mate
@@ -37,7 +37,7 @@ public sealed class ZoneGroundPartyLootTests
     [Fact]
     public async Task Adena_pickup_splits_among_in_range_party()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s1, leader) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, mate) = await kit.EnterAsync(classId: 54, race: 4, x: leader.X + 20, y: leader.Y, z: leader.Z);
         kit.World.JoinPartyForTest(PartyDistributionType.FindersKeepers, leader, mate);
@@ -57,7 +57,7 @@ public sealed class ZoneGroundPartyLootTests
     [Fact]
     public async Task Finders_keepers_pickup_stays_with_picker()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s1, leader) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, mate) = await kit.EnterAsync(classId: 54, race: 4, x: leader.X + 20, y: leader.Y, z: leader.Z);
         kit.World.JoinPartyForTest(PartyDistributionType.FindersKeepers, leader, mate);

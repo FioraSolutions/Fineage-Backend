@@ -31,9 +31,7 @@ public sealed partial class ZoneWorld
         if (_simulation != null)
             return;
         _affinity.Drive();
-        _snapshots.Start();
-        _economyPersist?.Start();
-        _logoutPersist.Start();
+        StartPersistWorkers();
         // #1110: the loop and its watchdog each own a thread. On the thread pool a reconnect storm that parked the
         // pool's threads in synchronous logout writes left the loop's next wake-up queued behind them, and the tick
         // stopped for the 30 s those writes waited; the watchdog, also on the pool, could not even report it.

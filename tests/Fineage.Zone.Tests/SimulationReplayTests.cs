@@ -159,7 +159,7 @@ public sealed class SimulationReplayTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, NetBridgeRecorder Recorder, int[] Tracked)> SetupAsync(ulong seed)
     {
-        var kit = new NetTestKit(Map(), "replay", regions: GridRegionPartition.MapTiles, simulationSeed: seed);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "replay", regions: GridRegionPartition.MapTiles, simulationSeed: seed);
         var (session, player) = await kit.EnterAsync();
         var (_, peer) = await kit.EnterAsync(x: NetTestKit.ElfX + 300);
         var (bridge, recorder) = NetBridgeRecorder.Create();

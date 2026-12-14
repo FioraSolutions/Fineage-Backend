@@ -30,7 +30,7 @@ public sealed class NetSkillCompoundConditionTests
     [Fact]
     public async Task Crush_of_doom_and_gate_requires_two_handed_sword_or_blunt()
     {
-        var kit = new NetTestKit(Map(), "cd", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "cd", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 3, race: 0, level: 60);
         player.KnownSkills[CrushOfDoom] = 1;
         player.CurMp = player.MaxMp = 2000;

@@ -22,7 +22,7 @@ public sealed class ElvenMerchantExtrasTests
     [Fact]
     public async Task Territory_status_for_unowned_oren_shows_no_lord()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, _) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -39,7 +39,7 @@ public sealed class QuestItemLockTests
     [Fact]
     public async Task Quest_item_cannot_be_dropped_on_the_ground()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, elf) = await kit.EnterAsync();
         var club = elf.Inventory!.AddPieces(1335, 1)[0];
         var error = await kit.World.TryDropItemAsync(session, club.ObjectId, 1, 0, 0, 0, CancellationToken.None);

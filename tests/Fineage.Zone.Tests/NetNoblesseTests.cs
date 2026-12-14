@@ -24,7 +24,7 @@ public sealed class NetNoblesseTests
 
     // The full datapack catalog: Hannavalt's first page links "Subclass 0", and the add list links each
     // "Subclass 4 <id>", so the clicks below are ones the client could actually make (#1271).
-    static WorldBench Bench() => new WorldBench(html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+    static WorldBench Bench() => new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
 
     static async Task ClickAsync(BenchPlayer p, ZoneEntity npc, string verb) =>
         Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_{verb}"));

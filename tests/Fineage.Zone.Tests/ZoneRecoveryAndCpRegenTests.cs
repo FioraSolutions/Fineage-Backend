@@ -49,7 +49,7 @@ public sealed class ZoneCpRegenTickTests
 {
     static async Task<(NetTestKit Kit, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (_, player) = await kit.EnterAsync(classId: 0, level: 40);
@@ -116,7 +116,7 @@ public sealed class ZoneRecoveryHandlerTests
     [Fact]
     public async Task Braveheart_restores_1000_cp_at_hit_time_and_starts_reuse_without_waiting()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (session, player) = await kit.EnterAsync(classId: 0, level: 78);
@@ -151,7 +151,7 @@ public sealed class ZoneRecoveryHandlerTests
     [Fact]
     public async Task Braveheart_does_not_raise_cp_past_the_maximum()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 0, level: 78);
         player.KnownSkills[Braveheart] = 1;
         player.MaxCp = 200;

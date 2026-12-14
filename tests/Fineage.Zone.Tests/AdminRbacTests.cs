@@ -91,7 +91,7 @@ public sealed class AdminRbacTests : IDisposable
     [Fact]
     public async Task Every_registered_bypass_command_is_refused_for_a_player_through_common_dispatch()
     {
-        var kit = new WorldBench(adminPolicy: ZoneAdminPolicy.FromGrants([]), punishments: OpenManager());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: ZoneAdminPolicy.FromGrants([]), punishments: OpenManager());
         BenchPlayer player = await kit.EnterAsync(name: "NotAdmin");
 
         foreach (AdminCommandSpec spec in AdminCommandCatalog.AllBypassCommands)
@@ -111,7 +111,7 @@ public sealed class AdminRbacTests : IDisposable
     [Fact]
     public async Task Every_registered_bypass_command_reaches_its_handler_for_admin()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, includeEnabledMaps: true);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
 
         foreach (AdminCommandSpec spec in AdminCommandCatalog.AllBypassCommands)
@@ -176,7 +176,7 @@ public sealed class AdminRbacTests : IDisposable
     [Fact]
     public async Task Development_legacy_name_policy_reaches_tail_verbs_through_common_dispatch()
     {
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: OpenManager());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, "admin_online"));
@@ -191,8 +191,10 @@ public sealed class AdminRbacTests : IDisposable
     public async Task Helper_may_read_online_and_petitions_but_not_mutate_state()
     {
         var kit = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             adminPolicy: ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["HelperOne"] = "helper" }),
-            punishments: OpenManager());
+            punishments: OpenManager()
+);
         BenchPlayer helper = await kit.EnterAsync(name: "HelperOne");
 
         Assert.Null(await helper.BypassAsync(0, "admin_online"));
@@ -206,13 +208,17 @@ public sealed class AdminRbacTests : IDisposable
     [Fact]
     public async Task Helper_and_gm_cannot_reach_a_higher_role_command()
     {
-        var kit = new WorldBench(adminPolicy: ZoneAdminPolicy.FromGrants(
+        var kit = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            adminPolicy: ZoneAdminPolicy.FromGrants(
             [],
             new Dictionary<string, string>
             {
                 ["HelperOne"] = "helper",
                 ["GmOne"] = "gm"
-            }), includeEnabledMaps: true);
+            }),
+            includeEnabledMaps: true
+);
         BenchPlayer helper = await kit.EnterAsync(name: "HelperOne");
         BenchPlayer gm = await kit.EnterAsync(name: "GmOne");
 
@@ -225,7 +231,7 @@ public sealed class AdminRbacTests : IDisposable
     public async Task Bypass_audit_is_versioned_and_records_who_what_target_before_after_source()
     {
         var manager = OpenManager();
-        var kit = new WorldBench(adminPolicy: KukAdmin, punishments: manager);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, "admin_setlevel 5"));

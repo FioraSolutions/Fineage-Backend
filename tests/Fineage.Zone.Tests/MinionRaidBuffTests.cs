@@ -19,7 +19,7 @@ public sealed class MinionRaidBuffTests
     [Fact]
     public async Task Minion_follow_buff_roll_casts_on_leader_when_self_already_buffed()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, player) = await kit.EnterAsync(classId: 25, x: NetTestKit.ElfX, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
         var mobs = kit.World.AttackablesForTest(2);
         var leader = mobs[0];

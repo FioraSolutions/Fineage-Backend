@@ -118,7 +118,7 @@ public sealed class MercTicketTests
     {
         const int Gludio = 1;
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(clock: () => clock.Now, siege: SiegeSettings.Mobius);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, siege: SiegeSettings.Mobius);
         var attacker = await bench.EnterAsync("tower", "Tower", level: 40, clearRecorder: false);
         int characterId = attacker.Ticket.CharacterId;
         var clan = bench.Store.InsertClan(
@@ -185,7 +185,7 @@ public sealed class MercTicketTests
         clock ??= new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         var engine = new SevenSignsEngine(clock.Now);
         engine.ForcePeriodForTests(SevenSignsPeriod.SealValidation);
-        return new WorldBench(clock: () => clock.Now, sevenSigns: engine, siege: SiegeSettings.Mobius);
+        return new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, sevenSigns: engine, siege: SiegeSettings.Mobius);
     }
 
     static async Task<BenchPlayer> OwnedLordAsync(WorldBench bench, int castleId)

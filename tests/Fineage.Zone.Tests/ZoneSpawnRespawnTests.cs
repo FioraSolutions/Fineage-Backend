@@ -39,9 +39,11 @@ public sealed class ZoneSpawnRespawnTests
 
         var clock = new SteppedClock(DateTimeOffset.UtcNow);
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawnCatalog: catalog,
             clock: () => clock.Now,
-            spawnRandom: new Random(0));
+            spawnRandom: new Random(0)
+);
 
         var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
         var ticket = login.Play("spawn", "secret1", "Hero", HumanClasses.Fighter).Value!;

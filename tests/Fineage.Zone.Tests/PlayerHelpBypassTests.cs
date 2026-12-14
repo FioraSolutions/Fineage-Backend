@@ -35,7 +35,7 @@ public sealed class PlayerHelpBypassTests
     [Fact]
     public async Task Player_help_without_npc_serves_the_help_page()
     {
-        using var bench = new WorldBench(html: HelpCatalog());
+        using var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: HelpCatalog());
         var player = await OpenBookAsync(bench, "helper", "HelpReader");
 
         string? error = await bench.World.TryBypassAsync(
@@ -58,7 +58,7 @@ public sealed class PlayerHelpBypassTests
         {
             ["help/5588.htm"] = "<html><body><a action=\"bypass -h player_help tutorial/9999-9.htm#5588\">gone</a></body></html>",
         });
-        using var bench = new WorldBench(html: catalog);
+        using var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: catalog);
         var player = await OpenBookAsync(bench, "helper2", "LostReader");
 
         string? error = await bench.World.TryBypassAsync(
@@ -73,7 +73,7 @@ public sealed class PlayerHelpBypassTests
     [Fact]
     public async Task Npc_bound_bypass_without_npc_is_still_refused()
     {
-        using var bench = new WorldBench(html: HelpCatalog());
+        using var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: HelpCatalog());
         var player = await OpenBookAsync(bench, "helper3", "ChatReader");
 
         // Chat needs an NPC: with npc 0 the split itself refuses, exactly as before the no-NPC branch existed.
@@ -101,7 +101,7 @@ public sealed class PlayerHelpBypassTests
         });
         var registry = BypassRegistry.CreateDefault(catalog);
         registry.Register(new NpcBoundProbeHandler());
-        using var bench = new WorldBench(html: catalog, bypasses: registry);
+        using var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: catalog, bypasses: registry);
         var player = await OpenBookAsync(bench, "probe", "ProbeReader");
 
         string? error = await bench.World.TryBypassAsync(

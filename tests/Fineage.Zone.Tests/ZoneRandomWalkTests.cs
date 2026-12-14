@@ -35,8 +35,14 @@ public sealed class ZoneRandomWalkTests
         async Task<(ZoneWorld World, ZoneEntity Player)> Enter(SpawnCatalog spawns)
         {
             var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(accounts: store, spawnCatalog: spawns, activeMapId: "walk", combatRandom: new MobiusWalkRoll(),
-            ledgerJournal: new MemoryLedgerJournal());
+            var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            accounts: store,
+            spawnCatalog: spawns,
+            activeMapId: "walk",
+            combatRandom: new MobiusWalkRoll(),
+            ledgerJournal: new MemoryLedgerJournal()
+);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -54,8 +60,15 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
-        var world = new ZoneWorld(accounts: store, spawnCatalog: Map(mob), activeMapId: "walk", combatRandom: new MobiusWalkRoll(),
-            clock: () => clock.Now, ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            accounts: store,
+            spawnCatalog: Map(mob),
+            activeMapId: "walk",
+            combatRandom: new MobiusWalkRoll(),
+            clock: () => clock.Now,
+            ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
@@ -94,11 +107,17 @@ public sealed class ZoneRandomWalkTests
         var created = login.CreateHuman("far", "Farmer", HumanClasses.Fighter);
         Assert.True(created.Ok);
         var ticket = login.Play("far", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probe = new ZoneWorld(accounts: store, spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var probe = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["far"] = new("far", true, [])
-        }), activeMapId: "far", aoi: new Fineage.Zone.Interest.GridAoi(),
-        ledgerJournal: new MemoryLedgerJournal());
+        }),
+        activeMapId: "far",
+        aoi: new Fineage.Zone.Interest.GridAoi(),
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
@@ -109,12 +128,19 @@ public sealed class ZoneRandomWalkTests
             id, 20001, "Gremlin", player.X + 50_000, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
-        var world = new ZoneWorld(accounts: store, spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["far"] = new("far", true, [mob])
-        }), activeMapId: "far", aoi: new Fineage.Zone.Interest.GridAoi(), combatRandom: new MobiusWalkRoll(),
+        }),
+        activeMapId: "far",
+        aoi: new Fineage.Zone.Interest.GridAoi(),
+        combatRandom: new MobiusWalkRoll(),
         clock: () => clock.Now,
-        ledgerJournal: new MemoryLedgerJournal());
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session2 = new ZoneSession();
         session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
@@ -138,11 +164,16 @@ public sealed class ZoneRandomWalkTests
         var created = login.CreateHuman("min", "Miner", HumanClasses.Fighter);
         Assert.True(created.Ok);
         var ticket = login.Play("min", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probe = new ZoneWorld(accounts: store, spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var probe = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["min"] = new("min", true, [])
-        }), activeMapId: "min",
-        ledgerJournal: new MemoryLedgerJournal());
+        }),
+        activeMapId: "min",
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
@@ -152,11 +183,17 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var minion = new SpawnNpcDefinition(9_200_021, 20001, "Minion", player.X + 120, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
-        var world = new ZoneWorld(accounts: store, spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["min"] = new("min", true, [leader, minion])
-        }), activeMapId: "min",
-        geo: GeoEngine.Empty, ledgerJournal: new MemoryLedgerJournal());
+        }),
+        activeMapId: "min",
+        geo: GeoEngine.Empty,
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session2 = new ZoneSession();
         session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
@@ -183,11 +220,16 @@ public sealed class ZoneRandomWalkTests
         var created = login.CreateHuman("tout", "Timer", HumanClasses.Fighter);
         Assert.True(created.Ok);
         var ticket = login.Play("tout", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probe = new ZoneWorld(accounts: store, spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var probe = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["tout"] = new("tout", true, [])
-        }), activeMapId: "tout",
-        ledgerJournal: new MemoryLedgerJournal());
+        }),
+        activeMapId: "tout",
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
@@ -196,11 +238,16 @@ public sealed class ZoneRandomWalkTests
         int id = 9_200_030;
         var mob = new SpawnNpcDefinition(id, 20001, "Gremlin", player.X + 80, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
-        var world = new ZoneWorld(accounts: store, spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        accounts: store,
+        spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["tout"] = new("tout", true, [mob])
-        }), activeMapId: "tout",
-        ledgerJournal: new MemoryLedgerJournal());
+        }),
+        activeMapId: "tout",
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var session2 = new ZoneSession();
         session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));

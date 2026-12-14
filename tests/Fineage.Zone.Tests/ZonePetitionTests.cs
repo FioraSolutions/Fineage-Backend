@@ -14,7 +14,7 @@ public sealed class ZonePetitionTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter(
         MemoryAccountStore store, int characterId, string account, string name)
     {
-        var world = new ZoneWorld(accounts: store, ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store, ledgerJournal: new MemoryLedgerJournal());
         world.PetitionRequireOnlineGm = false;
         var session = new ZoneSession();
         session.Bind(characterId, account, name, HumanClasses.Fighter);

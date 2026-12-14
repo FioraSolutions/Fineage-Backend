@@ -20,6 +20,7 @@ namespace Fineage.Zone.Tests;
 internal sealed class WorldBench : IDisposable
 {
     public WorldBench(
+        LoadTestCombatSettings loadTestCombat,
         GameData? game = null,
         Func<DateTimeOffset>? clock = null,
         Fineage.Zone.Geo.GeoEngine? geo = null,
@@ -78,6 +79,7 @@ internal sealed class WorldBench : IDisposable
                 ? SequentialRegionExecutor.Instance
                 : ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));
         World = new ZoneWorld(
+            loadTestCombat: loadTestCombat,
             aoi ?? new RangeAoi(1_000),
             Game,
             accounts: accounts ?? Store,
@@ -121,7 +123,8 @@ internal sealed class WorldBench : IDisposable
             ledgerJournal: Journal,
             punishments: punishments,
             raidBossPoints: raidBossPoints,
-            adminPolicy: adminPolicy);
+            adminPolicy: adminPolicy
+);
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersistForTests();

@@ -33,9 +33,11 @@ public sealed class NpcHtmlNameSinglePathTests
             ["default/31493.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_EnterRift 1\">Enter</a></body></html>"
         });
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: NpcAt(94000, 31493, "Rift Post Hero", "Folk"),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
         BenchPlayer actor = await bench.EnterAsync("riffer", "Talker");
 
         // Mobius Rift handler: EnterRift without a party answers NoParty.htm. The link is on the
@@ -60,9 +62,11 @@ public sealed class NpcHtmlNameSinglePathTests
             ["seven_signs/festival/dawn_guide.htm"] = "<html><body>%npcname% / %npc_name% %festivalMins%</body></html>"
         });
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: NpcAt(GuideObjectId, GuideNpcId, "Festival Guide", "FestivalGuide"),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
         BenchPlayer actor = await bench.EnterAsync("festive", "Talker");
 
         Assert.Null(await actor.Talk(GuideObjectId));

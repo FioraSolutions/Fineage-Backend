@@ -37,7 +37,7 @@ public sealed class OwnSummonAttackTests
     static async Task<(WorldBench Bench, BenchPlayer Owner, ZoneEntity Kat)> OpenAsync()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty);
         var owner = await bench.EnterAsync("tamer", "Tamer", [new StoredItem(57, 1000, -1)], x: X, y: Y, z: Z);
         owner.Player.KnownSkills[SummonKat] = 1;
         var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;

@@ -14,7 +14,7 @@ public sealed class NetPledgeTests
 {
     static (NetTestKit Kit, NetBridgeRecorder Rec) World()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
@@ -291,14 +291,14 @@ public sealed class NetPledgeTests
     [Fact]
     public async Task Hall_and_crest_and_details_survive_a_zone_restart()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var clan = await ClanAsync(kit, "Keep", members: 1, level: 3);
         Assert.Null(await Cmd(kit, clan.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.SetCrest, Blob = [1, 2, 3] }));
         Assert.Null(await Cmd(kit, clan.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.SetMemberPowerGrade, Name = clan.Members[0].E.Name, IntArg1 = 4 }));
         int crestId = clan.LeaderEntity.ClanCrestId;
 
-        var again = new NetTestKit(store: kit.Store);
+        var again = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
         Assert.Equal(new byte[] { 1, 2, 3 }, again.World.CrestBytesForTest(crestId));
         var details = again.World.ClanDetailsForTest(clan.ClanId)!;
         Assert.Equal(4, details.Members[clan.Members[0].E.ObjectId].PowerGrade);
@@ -328,12 +328,12 @@ public sealed class NetPledgeTests
     [Fact]
     public async Task Leader_delegation_applies_at_the_next_start()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var clan = await ClanAsync(kit, "Heir", members: 1, level: 3);
         var heir = clan.Members[0].E;
         Assert.True(kit.World.RequestDelegationForTest(clan.ClanId, heir.ObjectId));
 
-        var again = new NetTestKit(store: kit.Store);
+        var again = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
         Assert.Equal(heir.ObjectId, again.World.ClanSummaryForTest(clan.ClanId)!.Value.LeaderId);
         Assert.Equal(0, again.World.ClanDetailsForTest(clan.ClanId)!.NewLeaderId);
     }

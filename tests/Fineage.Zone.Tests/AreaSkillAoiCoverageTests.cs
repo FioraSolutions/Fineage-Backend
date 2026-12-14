@@ -22,7 +22,11 @@ public sealed class AreaSkillAoiCoverageTests
     {
         // Cells are 1000 wide: the caster sits in cell 0, the near target in cell 1, across x = 1000.
         var kit = new NetTestKit(
-            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", aoi: new GridAoi(cellSize: 1_000));
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            "elven_starting",
+            aoi: new GridAoi(cellSize: 1_000)
+);
         var (_, player) = await kit.EnterAsync(classId: 25, x: 960, y: 0, z: 0);
 
         // dx = 80 < 150, in the neighbouring AOI cell.
@@ -41,7 +45,11 @@ public sealed class AreaSkillAoiCoverageTests
     {
         // One cell for the whole zone: every entity is "visible", so only the instance check can reject.
         var kit = new NetTestKit(
-            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", aoi: new SingleCellAoi());
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            "elven_starting",
+            aoi: new SingleCellAoi()
+);
         var (_, player) = await kit.EnterAsync(classId: 25, x: 0, y: 0, z: 0);
 
         var sameInstance = Npc(kit, objectId: 900_011, x: 30, y: 0, z: 0);
@@ -58,7 +66,11 @@ public sealed class AreaSkillAoiCoverageTests
     public async Task Aura_candidates_keep_ascending_object_id_order()
     {
         var kit = new NetTestKit(
-            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", aoi: new SingleCellAoi());
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            "elven_starting",
+            aoi: new SingleCellAoi()
+);
         var (_, player) = await kit.EnterAsync(classId: 25, x: 0, y: 0, z: 0);
 
         // Inserted out of order on purpose: Mobius iterates the region's objects by id.

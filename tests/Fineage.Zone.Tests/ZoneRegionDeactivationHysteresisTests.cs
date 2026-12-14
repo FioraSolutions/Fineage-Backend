@@ -31,7 +31,7 @@ public sealed class ZoneRegionDeactivationHysteresisTests
             NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
     static NetTestKit Kit(SpawnNpcDefinition mob) =>
-        new(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        new(LoadTestCombatSettings.Disabled, SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["hysteresis"] = new("hysteresis", true, [mob])
         }), "hysteresis", geo: GeoEngine.Empty, aoi: new GridAoi(512));

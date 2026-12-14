@@ -36,7 +36,7 @@ public sealed class NetSkillConditionPipelineTests
     [Fact]
     public async Task Item_consume_checked_before_cast_and_spent_at_cast_start()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 10, race: 1, level: 40);
         player.KnownSkills[StormCubic] = 1;
         player.CurMp = player.MaxMp = 500;
@@ -63,7 +63,7 @@ public sealed class NetSkillConditionPipelineTests
     [Fact]
     public async Task Sonic_blaster_spends_charges_at_cast_start_not_on_refusal()
     {
-        var kit = new NetTestKit(ForceMap(), "pipe", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, ForceMap(), "pipe", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 2, race: 0, level: 80);
         player.KnownSkills[SonicBlaster] = 37;
         player.KnownSkills[SonicFocus] = 7;

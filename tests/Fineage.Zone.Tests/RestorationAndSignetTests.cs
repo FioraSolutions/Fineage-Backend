@@ -29,7 +29,7 @@ public sealed class RestorationAndSignetTests
 
     static (NetTestKit Kit, ZoneSession S, ZoneEntity P) Enter(NetTestKit? kit = null)
     {
-        kit ??= new NetTestKit();
+        kit ??= new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, _) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (s, p) = kit.EnterAsync(classId: 93).GetAwaiter().GetResult();

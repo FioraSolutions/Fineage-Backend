@@ -110,7 +110,7 @@ public sealed class NetUserInfoTests
     [Fact]
     public async Task Elf_mage_enter_sheet_has_live_combat_stats_and_dressed_paperdoll()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, elf) = await kit.EnterAsync(classId: 25, race: 1);
         Assert.True(kit.World.TryBuildNetUserInfo(session, out var info));
 
@@ -153,7 +153,7 @@ public sealed class NetUserInfoTests
     [Fact]
     public async Task Unequip_sends_net_userinfo_with_lower_pdef_and_charinfo_to_peer()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, elf) = await kit.EnterAsync();
         var (_, peer) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
         Assert.Contains(peer.ObjectId, elf.Knownlist);

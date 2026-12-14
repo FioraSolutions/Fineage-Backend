@@ -36,7 +36,7 @@ public sealed class NetSagaTests
     [Fact]
     public async Task Master_changes_the_gladiator_into_a_duelist()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76, items: [new StoredItem(Ticket, 1, -1)]);
         var master = bench.World.SpawnFolkForTests(Master, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 19);
@@ -53,7 +53,7 @@ public sealed class NetSagaTests
     [Fact]
     public async Task Spirit_raises_one_owned_foe_that_leaves_after_five_minutes()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76);
         // Mobius addSpawn(_mob[0], _npcSpawnLocations[0]) puts the foe at its fixed saga spot, far from the master:
         // {164650, -74121, -2871}. autoChat is npc.broadcastPacket, so only a player who can see the foe hears it.
@@ -88,7 +88,7 @@ public sealed class NetSagaTests
     [Fact]
     public async Task Only_the_owner_alone_gets_the_foe_proof()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76);
         var other = await bench.EnterAsync(classId: Gladiator, level: 76, clearRecorder: false);
         var spirit = bench.World.SpawnFolkForTests(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
@@ -110,7 +110,7 @@ public sealed class NetSagaTests
     [Fact]
     public async Task Archon_of_halisha_leaves_when_a_stranger_hits_it()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76, items: [new StoredItem(Marks, 700, -1)]);
         var other = await bench.EnterAsync(classId: Gladiator, level: 76, clearRecorder: false);
         Seed(p, 15);
@@ -130,7 +130,7 @@ public sealed class NetSagaTests
     [Fact]
     public async Task Buff_on_solo_guard_archon_from_a_stranger_makes_it_leave()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76, items: [new StoredItem(Marks, 700, -1)]);
         var other = await bench.EnterAsync(classId: Gladiator, level: 76, clearRecorder: false);
         Seed(p, 15);
@@ -144,7 +144,7 @@ public sealed class NetSagaTests
     [Fact]
     public async Task Plain_quest_spawns_leave_after_ten_quiet_minutes()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(level: 40);
         bench.World.QuestSpawnNearForTest(p.Player, 30001, p.Player.X, p.Player.Y, p.Player.Z, [27088]);
         var mob = bench.World.FindNpcTemplateForTest(27088)!;

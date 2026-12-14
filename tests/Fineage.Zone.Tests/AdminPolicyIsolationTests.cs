@@ -42,8 +42,8 @@ public sealed class AdminPolicyIsolationTests
     [Fact]
     public async Task Two_worlds_keep_their_own_admin_gate_at_the_bypass_boundary()
     {
-        var aliceWorld = new WorldBench(adminPolicy: GateWith("Alice"));
-        var bobWorld = new WorldBench(adminPolicy: GateWith("Bob"));
+        var aliceWorld = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: GateWith("Alice"));
+        var bobWorld = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: GateWith("Bob"));
         try
         {
             BenchPlayer alice = await aliceWorld.EnterAsync(name: "Alice");
@@ -71,7 +71,7 @@ public sealed class AdminPolicyIsolationTests
         // Same default the zone host takes when Program.cs does not pass a gate: load from
         // env + data/admin-characters.json. Whatever that file grants in this checkout, the world
         // must expose that instance (no process static to diverge from).
-        using var world = new ZoneWorld();
+        using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.NotNull(world.AdminPolicy);
         Assert.Equal(world.AdminPolicy.Enabled, world.AdminEnabled);
         Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.DescribePolicy()));

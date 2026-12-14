@@ -10,7 +10,7 @@ public sealed class ZoneSimulationTickBudgetTests
     [Fact]
     public void Idle_full_world_step_keeps_thinking_registry_empty()
     {
-        var bench = new WorldBench(includeEnabledMaps: true, simulationSeed: 42, allowAmbientBoats: false);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, includeEnabledMaps: true, simulationSeed: 42, allowAmbientBoats: false);
         Assert.Equal(0, bench.World.ActiveSetCounts.Thinking);
 
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };

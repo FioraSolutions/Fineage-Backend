@@ -34,7 +34,7 @@ public sealed class DeathClearsAggroTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "death-aggro", combatRandom: new Random(9891));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "death-aggro", combatRandom: new Random(9891));
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

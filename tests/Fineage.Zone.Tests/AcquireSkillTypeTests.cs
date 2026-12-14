@@ -11,7 +11,7 @@ public sealed class AcquireSkillTypeTests
     [InlineData(5)]
     public async Task Unknown_acquire_skill_type_is_refused(int skillType)
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, _) = await kit.EnterAsync();
         Assert.Equal("bad_request", await kit.World.TryAcquireSkillAsync(session, 1013, 1, skillType, informing: false, default));
         Assert.Equal("bad_request", await kit.World.TryAcquireSkillAsync(session, 1013, 1, skillType, informing: true, default));

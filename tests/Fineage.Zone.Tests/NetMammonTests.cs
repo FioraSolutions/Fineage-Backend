@@ -52,7 +52,7 @@ public sealed class NetMammonTests
     {
         var clock = new MutableGameClock(Start);
         var engine = new SevenSignsEngine(clock.UtcNow, options);
-        var bench = new WorldBench(html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault(), clock: () => clock.UtcNow, sevenSigns: engine);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault(), clock: () => clock.UtcNow, sevenSigns: engine);
         var dawn = await bench.EnterAsync("dawn", "Lord", items: [new StoredItem(57, 1000, -1)], classId: 1);
         var dusk = await bench.EnterAsync("dusk", "Rebel", items: [new StoredItem(57, 1000, -1)], classId: 1);
         var rig = new Rig { Bench = bench, Clock = clock, Engine = engine, Dawn = dawn, Dusk = dusk };

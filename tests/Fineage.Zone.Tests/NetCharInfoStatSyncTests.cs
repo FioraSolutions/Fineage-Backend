@@ -19,7 +19,7 @@ public sealed class NetCharInfoStatSyncTests
     static async Task<(WorldBench Bench, MutableClock Clock, BenchPlayer Attacker, BenchPlayer Watcher)> OpenAsync()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(clock: () => clock.Now);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now);
         var attacker = await bench.EnterAsync("attacker", "Attacker", clearRecorder: false);
         var watcher = await bench.EnterAsync("eyes", "Eyes", x: 46145, clearRecorder: false);
         // The watcher was handed the attacker's spawn row at its current PAtkSpd, exactly as the net layer does.

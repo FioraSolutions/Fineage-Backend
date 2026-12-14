@@ -11,7 +11,7 @@ public sealed class ShutdownSavesTests
     public async Task Shutdown_path_saves_online_players_and_drains_journal()
     {
         var journal = new BufferingLedgerJournal();
-        var bench = new WorldBench(ledgerJournal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var first = await bench.EnterAsync(items: [new StoredItem(57, 50, -1)]);
         var second = await bench.EnterAsync(items: [new StoredItem(57, 25, -1)]);
         Assert.Equal(2, bench.World.OnlinePlayerCount);

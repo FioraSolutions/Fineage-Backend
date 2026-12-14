@@ -17,11 +17,13 @@ public sealed class ZoneSimulationTickBudgetPerfTests(ITestOutputHelper output)
         var observer = new SubsystemTimingObserver();
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock.Now,
             includeEnabledMaps: true,
             simulationObserver: observer,
             simulationSeed: 42,
-            allowAmbientBoats: false);
+            allowAmbientBoats: false
+);
         var driver = new ManualSimulationDriver(bench.World, clock);
 
         GC.Collect();

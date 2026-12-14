@@ -93,7 +93,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void A_completed_search_that_finds_nothing_is_remembered_and_not_repeated()
     {
-        var world = new ZoneWorld(geo: Split());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Split());
         var npc = Walker(world, 700, WestX, 40);
 
         world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
@@ -109,7 +109,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void A_repeat_request_for_the_same_unreachable_pair_spends_no_node_budget()
     {
-        var world = new ZoneWorld(geo: Split());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Split());
         var npc = Walker(world, 701, WestX, 40);
 
         world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
@@ -132,7 +132,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void A_pair_with_a_route_is_never_cached_as_unreachable()
     {
-        var world = new ZoneWorld(geo: Open());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Open());
         var npc = Walker(world, 702, WestX, 40);
 
         world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
@@ -146,7 +146,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void An_unfinished_search_is_never_cached()
     {
-        var world = new ZoneWorld(geo: Split());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Split());
         var npc = Walker(world, 703, WestX, 40);
 
         // Queued but not stepped: the search has not concluded anything yet.
@@ -162,7 +162,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void A_cached_no_route_answer_survives_its_ttl_then_is_searched_again()
     {
-        var world = new ZoneWorld(geo: Split());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Split());
         var npc = Walker(world, 704, WestX, 40);
 
         world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
@@ -185,7 +185,7 @@ public sealed class ZoneNoRouteCacheTests
     public void A_geometry_change_invalidates_the_cached_answer()
     {
         var geo = Split();
-        var world = new ZoneWorld(geo: geo);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: geo);
         var npc = Walker(world, 705, WestX, 40);
 
         world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
@@ -220,7 +220,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void Approach_retry_is_due_again_after_the_wait_but_not_before()
     {
-        var world = new ZoneWorld(geo: Split());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Split());
         var player = Actor(world, 707, WestX, 40, ZoneEntityKind.Player);
         var target = Walker(world, 708, EastX, 40);
 
@@ -238,7 +238,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void A_moved_target_clears_the_approach_backoff()
     {
-        var world = new ZoneWorld(geo: Split());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Split());
         var player = Walker(world, 709, WestX, 40);
         var target = Walker(world, 710, EastX, 40);
 
@@ -273,7 +273,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void Every_approach_path_waits_out_the_backoff_not_only_the_auto_attack_tick()
     {
-        var world = new ZoneWorld(geo: Split());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Split());
         var player = Actor(world, 711, WestX, 40, ZoneEntityKind.Player);
         var target = Walker(world, 712, EastX, 40);
 
@@ -303,7 +303,7 @@ public sealed class ZoneNoRouteCacheTests
         int px = WestX, py = 40, pz = 96;
         int mx = 2000, my = 40, mz = 96;
         var geo = Split();
-        var kit = new NetTestKit(Map(px, py, pz, mx, my, mz), "no_route_backoff", geo: geo);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(px, py, pz, mx, my, mz), "no_route_backoff", geo: geo);
         var who = kit.Create(classId: 0, race: 0, x: px, y: py, z: pz);
         var (session, player) = await kit.EnterAsync(who);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
@@ -330,7 +330,7 @@ public sealed class ZoneNoRouteCacheTests
     [Fact]
     public void Ordinary_chase_and_return_are_not_held_back_by_the_backoff()
     {
-        var world = new ZoneWorld(geo: Open());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, geo: Open());
         var player = Actor(world, 713, WestX, 40, ZoneEntityKind.Player);
 
         // Chase: the pawn already ran into a failed approach on this target, but the target moved — that is a new
@@ -362,7 +362,7 @@ public sealed class ZoneNoRouteCacheTests
         // failure window — otherwise a reachable target is hidden behind a stale negative answer.
         int px = WestX, py = 40, pz = 96;
         var geo = Split();
-        var kit = new NetTestKit(Map(px, py, pz, EastX, 40, 96), "no_route_backoff", geo: geo);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(px, py, pz, EastX, 40, 96), "no_route_backoff", geo: geo);
         var who = kit.Create(classId: 0, race: 0, x: px, y: py, z: pz);
         var (session, player) = await kit.EnterAsync(who);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));

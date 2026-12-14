@@ -47,7 +47,7 @@ public sealed class CarryLimitTests
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync(
         ItemWeights? weights = null, int classId = 25, int race = 1)
     {
-        var kit = new NetTestKit(weights: weights);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, weights: weights);
         var (session, player) = await kit.EnterAsync(classId: classId, race: race);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -110,7 +110,7 @@ public sealed class CarryLimitTests
     static async Task<(NetTestKit Kit, ZoneSession A, ZoneEntity Left, ZoneSession B, ZoneEntity Right, NetBridgeRecorder Rec)>
         OpenTradeAsync(ItemWeights? weights = null)
     {
-        var kit = new NetTestKit(weights: weights);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, weights: weights);
         var (leftSession, left) = await kit.EnterAsync();
         var (rightSession, right) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();

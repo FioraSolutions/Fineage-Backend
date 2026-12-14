@@ -141,6 +141,7 @@ public sealed partial class ZoneWorld
     readonly Fineage.Zone.SeasonalEvents.SeasonalEventHost _seasonalEvents;
     readonly ZoneRates _rates;
     readonly DropRates _dropRates;
+    readonly LoadTestCombatSettings _loadTestCombat;
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
     readonly CharacterPersistWorker _snapshots;
@@ -194,6 +195,7 @@ public sealed partial class ZoneWorld
     public GeoEngine GeoData => _geo;
 
     public ZoneWorld(
+        LoadTestCombatSettings loadTestCombat,
         IAoi? aoi = null,
         GameData? game = null,
         ItemObjectIdAllocator? itemIds = null,
@@ -313,6 +315,7 @@ public sealed partial class ZoneWorld
         _eventDropCatalog = eventDropCatalog ?? EventDropCatalog.LoadDefault();
         _seasonalEvents = seasonalEvents ?? Fineage.Zone.SeasonalEvents.SeasonalEventHost.LoadDefault();
         _rates = rates ?? ZoneRates.FromEnvironment();
+        _loadTestCombat = loadTestCombat ?? throw new ArgumentNullException(nameof(loadTestCombat));
         _dropRates = dropRates ?? _rates.AsDropRates();
         _activeMapId = string.IsNullOrWhiteSpace(activeMapId) ? SpawnCatalog.DefaultMapId : activeMapId.Trim();
         _enchantRates = enchantRates ?? EnchantRates.Default;

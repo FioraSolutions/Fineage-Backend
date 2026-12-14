@@ -20,7 +20,7 @@ public sealed class KnownlistReconcileBenchTests(ITestOutputHelper output)
     public async Task Refresh_allocates_no_per_call_set_when_the_reconcile_scratch_already_holds_the_before_list()
     {
         const int x0 = 46045, y0 = 41251, z0 = -3440;
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var self = await bench.EnterAsync(x: x0, y: y0, z: z0);
         for (int i = 0; i < Peers; i++)
             await bench.EnterAsync(x: x0 + 20 + (i % 10) * 20, y: y0 + (i / 10) * 20, z: z0);
