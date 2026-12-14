@@ -20,18 +20,25 @@ public sealed class ZoneNoRouteCacheTests
     /// <summary>
     /// One region split end to end by a wall the walker cannot pass: every block in column 2 is solid on its east and
     /// west faces, so the halves have no route between them and MoveCheck clips any straight line at the wall.
+    /// The same wall continues in the region to the north (20,17): Mobius treats cells without geo as fully open
+    /// (<c>NullRegion.checkNearestNswe</c> returns true), so without it the Mobius search would simply walk around
+    /// the region edge (#1284) and this split would prove nothing.
     /// </summary>
     static GeoEngine Split()
     {
         var region = GeoEngine.Region.Flat1(96);
+        var north = GeoEngine.Region.Flat1(96);
         for (int by = 0; by < 256; by++)
         {
             region.SetComplexBlock(2, by, static (_, _) =>
+                (96, (byte)(GeoEngine.All & ~GeoEngine.East & ~GeoEngine.West)));
+            north.SetComplexBlock(2, by, static (_, _) =>
                 (96, (byte)(GeoEngine.All & ~GeoEngine.East & ~GeoEngine.West)));
         }
 
         var geo = new GeoEngine();
         geo.SetRegion(20, 18, region);
+        geo.SetRegion(20, 17, north);
         return geo;
     }
 

@@ -1,15 +1,18 @@
 namespace Fineage.Zone.Geo;
 
 /// <summary>
-/// One A* route search over geo cells that stops between node expansions and resumes on a later tick.
-/// Mobius (<c>CellNodeBuffer.findPath</c>) finishes a search inside <c>moveToLocation</c>; Fineage moves the same
-/// search off the movement stages, so a single tick must not pay for a whole search. The budget is counted in expanded
-/// nodes, not wall time, so the outcome and the tick cost stay reproducible run to run.
-/// Cell rules are the ones <see cref="GeoEngine.MoveCheck"/> uses, so a route found here is walkable by the mover.
-///
-/// Line-of-sight smoothing after the search is resumable too (<see cref="TrySmooth"/>): it accepts the farthest cell
-/// reachable by one straight <see cref="GeoEngine.MoveCheck"/> and costs one probe walk per attempt. Keeping it resumable
-/// means a tight per-step budget never has to trade route quality for a time slice.
+/// One route search over geo cells, resumable between ticks. The search itself is a 1:1 port of Mobius
+/// <c>CellNodeBuffer.findPath</c> (CellNodeBuffer.java:64-334) + <c>getNeighbors</c> (:129-190) + <c>addNode</c>
+/// (:246-311) + <c>getCost</c> (:317-334): the open set is a chain sorted by Mobius cost
+/// (<c>sqrt(dx²+dy²+dz²/256) + weight</c>), nodes are never relaxed once created (<c>cost &gt;= 0</c> skips,
+/// CellNode.java:29), and the search stops when the current node sits on the target cell within 64 Z
+/// (:73-77) or after 3500 iterations (:66). Fineage deviations are only the resumable tick budget
+/// (Mobius finishes inside <c>moveToLocation</c>) and the door check (Mobius has none inside the search;
+/// Fineage <see cref="DoorTable"/> clips legs, so a closed-door step is refused exactly once here).
+/// <para>
+/// Node Z/NSWE come from Mobius <c>NodeLoc.set</c> (NodeLoc.java:36-45): nearest layer to the hinted Z,
+/// NSWE of that layer. The hint is the parent node's Z for neighbours, the snapped origin/target Z for the
+/// ends — chained exactly like the buffer threads <c>_current.Z</c> through <c>getNode(x,y,z)</c>.
 /// </summary>
 public sealed class GeoPathSearch
 {
@@ -18,26 +21,37 @@ public sealed class GeoPathSearch
         /// <summary>The budget ran out with nodes still open; call <see cref="Step"/> again.</summary>
         Running,
         Found,
-        /// <summary>No route: the open set emptied.</summary>
+        /// <summary>No route: the open chain emptied (Mobius <c>_current.getNext() == null</c>).</summary>
         NoRoute,
         /// <summary>The node cap was reached; treated as "no route", like Mobius running out of iterations.</summary>
         Exhausted,
     }
 
-    static readonly (int Dx, int Dy)[] Dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)];
+    // Mobius Config.java:2544-2549 defaults (single source; see GeoEngine.Path*Weights).
+    const float LowWeight = GeoEngine.PathLowWeight;
+    const float MediumWeight = GeoEngine.PathMediumWeight;
+    const float HighWeight = GeoEngine.PathHighWeight;
+    const float DiagonalWeight = GeoEngine.PathDiagonalWeight;
+
+    sealed class Node
+    {
+        public int X, Y, Z;
+        public byte Nswe;
+        public float Cost = -1000f; // CellNode.java:29: -1000 = unused slot marker
+        public Node? Parent;
+        public Node? Next;
+    }
 
     readonly GeoEngine _geo;
     readonly DoorTable? _doors;
     readonly int _ox, _oy, _oz, _tx, _ty, _tz;
-    readonly int _sgx, _sgy, _tgx, _tgy;
-    readonly int _minX, _maxX, _minY, _maxY;
+    readonly int _sgx, _sgy, _tgx, _tgy, _gtz;
+    readonly int _mapSize, _baseX, _baseY;
     readonly int _maxNodes;
 
-    readonly PriorityQueue<(int X, int Y), int> _open = new();
-    readonly Dictionary<(int X, int Y), int> _g = [];
-    readonly Dictionary<(int X, int Y), (int X, int Y)> _parent = [];
-    readonly Dictionary<(int X, int Y), int> _zAt = [];
-    readonly HashSet<(int X, int Y)> _closed = [];
+    readonly Dictionary<(int X, int Y), Node> _nodes = [];
+    Node? _current;
+    Node? _found;
 
     List<(int X, int Y)>? _cells;
     int _smoothIndex;
@@ -60,22 +74,30 @@ public sealed class GeoPathSearch
         _sgy = GeoEngine.GeoY(oy);
         _tgx = GeoEngine.GeoX(tx);
         _tgy = GeoEngine.GeoY(ty);
-        _minX = Math.Min(_sgx, _tgx) - GeoEngine.PathMargin;
-        _maxX = Math.Max(_sgx, _tgx) + GeoEngine.PathMargin;
-        _minY = Math.Min(_sgy, _tgy) - GeoEngine.PathMargin;
-        _maxY = Math.Max(_sgy, _tgy) + GeoEngine.PathMargin;
+        _gtz = geo.GetHeight(tx, ty, tz);
 
-        // Door-aware only where a closed door can matter: no closed door in the search box keeps the hot CanStep
-        // path free of the door index.
+        // Mobius CellPathFinding.java:103: buffer request 64 + 2*max(|dx|,|dy|); alloc (:200-230) picks the
+        // smallest configured buffer that fits (Config.java:2543 PathFindBuffers 100;128;192;256;320;384;500).
+        // The buffer is midpoint-centred (CellNodeBuffer.java:68-69) and nodes outside it do not exist
+        // (getNode :200-230) — that clipping is part of the route semantics, so it is ported exactly.
+        int wanted = 64 + 2 * Math.Max(Math.Abs(_sgx - _tgx), Math.Abs(_sgy - _tgy));
+        _mapSize = GeoEngine.PathBufferSize(wanted);
+        _baseX = _sgx + ((_tgx - _sgx - _mapSize) / 2);
+        _baseY = _sgy + ((_tgy - _sgy - _mapSize) / 2);
+
+        // Door-aware only where a closed door can matter: no closed door in the search box keeps the hot
+        // neighbour expansion free of the door index.
+        int minX = Math.Min(_sgx, _tgx) - GeoEngine.PathMargin, maxX = Math.Max(_sgx, _tgx) + GeoEngine.PathMargin;
+        int minY = Math.Min(_sgy, _tgy) - GeoEngine.PathMargin, maxY = Math.Max(_sgy, _tgy) + GeoEngine.PathMargin;
         _doors = doors != null &&
-                 doors.AnyClosedIn(_minX * GeoEngine.CellSize, _minY * GeoEngine.CellSize,
-                     _maxX * GeoEngine.CellSize, _maxY * GeoEngine.CellSize)
+                 doors.AnyClosedIn(minX * GeoEngine.CellSize, minY * GeoEngine.CellSize,
+                     maxX * GeoEngine.CellSize, maxY * GeoEngine.CellSize)
             ? doors
             : null;
 
-        _g[(_sgx, _sgy)] = 0;
-        _zAt[(_sgx, _sgy)] = oz;
-        _open.Enqueue((_sgx, _sgy), Heur(_sgx, _sgy, _tgx, _tgy));
+        int gz = geo.GetHeight(ox, oy, oz);
+        _current = GetNode(_sgx, _sgy, gz)!;
+        _current.Cost = GetCost(_sgx, _sgy, gz, HighWeight); // CellNodeBuffer.java:72: start priced High
     }
 
     public Status Current => _status;
@@ -86,16 +108,22 @@ public sealed class GeoPathSearch
     /// <summary>Straight-leg cells the smoothing has walked so far, across all steps.</summary>
     public int SmoothingCellsWalked { get; private set; }
 
-    /// <summary>Advance the search by at most <paramref name="maxExpansions"/> closed nodes.</summary>
+    /// <summary>Advance the search by at most <paramref name="maxExpansions"/> expanded nodes (Mobius iterations).</summary>
     public Status Step(int maxExpansions)
     {
         if (_status != Status.Running || maxExpansions <= 0)
             return _status;
 
         int spent = 0;
-        while (_open.Count > 0)
+        while (true)
         {
-            if (_closed.Count >= _maxNodes)
+            if (_current == null)
+            {
+                _status = Status.NoRoute;
+                return _status;
+            }
+
+            if (Expansions >= _maxNodes)
             {
                 _status = Status.Exhausted;
                 return _status;
@@ -104,40 +132,44 @@ public sealed class GeoPathSearch
             if (spent >= maxExpansions)
                 return _status;
 
-            var cur = _open.Dequeue();
-            if (!_closed.Add(cur))
-                continue;
-            spent++;
-            Expansions++;
-
-            if (cur.X == _tgx && cur.Y == _tgy)
+            // CellNodeBuffer.java:73-77: found when on the target cell (Z within 64) — checked before expanding.
+            if (_current.X == _tgx && _current.Y == _tgy && Math.Abs(_current.Z - _gtz) < 64)
             {
+                _found = _current;
                 _status = Status.Found;
                 return _status;
             }
 
-            int cg = _g[cur], cz = _zAt[cur];
-            foreach (var (dx, dy) in Dirs)
-            {
-                int nx = cur.X + dx, ny = cur.Y + dy;
-                if (nx < _minX || nx > _maxX || ny < _minY || ny > _maxY)
-                    continue;
-                var n = (nx, ny);
-                if (_closed.Contains(n) || !_geo.CanStep(cur.X, cur.Y, cz, nx, ny, out int nz, _doors))
-                    continue;
-                int ng = cg + (dx != 0 && dy != 0 ? 14 : 10);
-                if (_g.TryGetValue(n, out int old) && old <= ng)
-                    continue;
-                _g[n] = ng;
-                _zAt[n] = nz;
-                _parent[n] = cur;
-                _open.Enqueue(n, ng + Heur(nx, ny, _tgx, _tgy));
-            }
-        }
+            GetNeighbors();
+            spent++;
+            Expansions++;
 
-        _status = Status.NoRoute;
-        return _status;
+            if (_current.Next == null)
+            {
+                _status = Status.NoRoute; // CellNodeBuffer.java:80-83
+                return _status;
+            }
+
+            _current = _current.Next;
+        }
     }
+
+    /// <summary>Raw search cells (start..target inclusive, world coords) before LOS smoothing; null unless found.</summary>
+    internal List<(int X, int Y, int Z)>? RawCells()
+    {
+        if (_status != Status.Found || _found == null)
+            return null;
+        _cells ??= ReconstructCells();
+        var result = new List<(int X, int Y, int Z)>(_cells.Count);
+        // Raw cells are cell centres with the node Z — exactly Mobius NodeLoc.getX/getY/getZ
+        // (NodeLoc.java:78-94). The exact origin/target points are BuildPath smoothing legs, not raw cells.
+        foreach (var c in _cells)
+            result.Add((GeoEngine.WorldX(c.X), GeoEngine.WorldY(c.Y), _zAt[c]));
+
+        return result;
+    }
+
+    readonly Dictionary<(int X, int Y), int> _zAt = [];
 
     /// <summary>
     /// Appends the found route's straight walkable legs to <paramref name="appendTo"/>, staying inside
@@ -230,11 +262,11 @@ public sealed class GeoPathSearch
     List<(int X, int Y)> ReconstructCells()
     {
         var cells = new List<(int X, int Y)>();
-        var start = (_sgx, _sgy);
-        for (var c = (_tgx, _tgy); ; c = _parent[c])
+        for (Node? n = _found; n != null; n = n.Parent)
         {
-            cells.Add(c);
-            if (c == start)
+            cells.Add((n.X, n.Y));
+            _zAt[(n.X, n.Y)] = n.Z;
+            if (n.Parent == null)
                 break;
         }
 
@@ -252,9 +284,112 @@ public sealed class GeoPathSearch
 
     (int, int) Pt((int X, int Y) c, bool last) => last ? (_tx, _ty) : (GeoEngine.WorldX(c.X), GeoEngine.WorldY(c.Y));
 
-    static int Heur(int x, int y, int tx, int ty)
+    // ---------- Mobius CellNodeBuffer port ----------
+
+    Node? GetNode(int x, int y, int z)
     {
-        int dx = Math.Abs(tx - x), dy = Math.Abs(ty - y);
-        return 10 * Math.Max(dx, dy) + 4 * Math.Min(dx, dy);
+        // CellNodeBuffer.java:200-230: outside the buffer window there is no node.
+        int aX = x - _baseX, aY = y - _baseY;
+        if (aX < 0 || aX >= _mapSize || aY < 0 || aY >= _mapSize)
+            return null;
+        if (_nodes.TryGetValue((x, y), out var node))
+            return node;
+        node = new Node
+        {
+            X = x,
+            Y = y,
+            Z = _geo.GetHeight(GeoEngine.WorldX(x), GeoEngine.WorldY(y), z),
+            Nswe = _geo.CellNsweAt(x, y, z),
+        };
+        _nodes[(x, y)] = node;
+        return node;
+    }
+
+    static bool CanGo(Node n, byte dir) => (n.Nswe & dir) == dir;
+
+    void GetNeighbors()
+    {
+        var cur = _current!;
+        if (cur.Nswe == 0)
+            return; // canGoNone (NodeLoc.java:70-73)
+
+        Node? nE = null, nS = null, nW = null, nN = null;
+        if (CanGo(cur, GeoEngine.East)) nE = AddNode(cur.X + 1, cur.Y, cur.Z, false);
+        if (CanGo(cur, GeoEngine.South)) nS = AddNode(cur.X, cur.Y + 1, cur.Z, false);
+        if (CanGo(cur, GeoEngine.West)) nW = AddNode(cur.X - 1, cur.Y, cur.Z, false);
+        if (CanGo(cur, GeoEngine.North)) nN = AddNode(cur.X, cur.Y - 1, cur.Z, false);
+
+        // Mobius diagonal rule (CellNodeBuffer.java:155-185), ADVANCED_DIAGONAL_STRATEGY=true
+        // (Config.java:2548): both orthogonal neighbours exist and cross-open. NOT the shared
+        // AntiCornerCut (that is MoveCheck/LOS :97) — Mobius A* differs here, see GeoPathParityTests.
+        if (nE != null && nS != null && CanGo(nE, GeoEngine.South) && CanGo(nS, GeoEngine.East))
+            AddNode(cur.X + 1, cur.Y + 1, cur.Z, true);
+        if (nS != null && nW != null && CanGo(nW, GeoEngine.South) && CanGo(nS, GeoEngine.West))
+            AddNode(cur.X - 1, cur.Y + 1, cur.Z, true);
+        if (nN != null && nE != null && CanGo(nE, GeoEngine.North) && CanGo(nN, GeoEngine.East))
+            AddNode(cur.X + 1, cur.Y - 1, cur.Z, true);
+        if (nN != null && nW != null && CanGo(nW, GeoEngine.North) && CanGo(nN, GeoEngine.West))
+            AddNode(cur.X - 1, cur.Y - 1, cur.Z, true);
+    }
+
+    Node? AddNode(int x, int y, int z, bool diagonal)
+    {
+        var nn = GetNode(x, y, z);
+        if (nn == null)
+            return null;
+        if (nn.Cost >= 0)
+            return nn; // CellNodeBuffer.java:254-257: created nodes are never relaxed
+
+        var cur = _current!;
+        if (_doors != null && _doors.Blocks(GeoEngine.WorldX(cur.X), GeoEngine.WorldY(cur.Y), cur.Z,
+                GeoEngine.WorldX(x), GeoEngine.WorldY(y), nn.Z))
+            return null;
+
+        int geoZ = nn.Z;
+        int stepZ = Math.Abs(geoZ - cur.Z);
+        float w = diagonal ? DiagonalWeight : LowWeight;
+        if (nn.Nswe != GeoEngine.All || stepZ > 16)
+            w = HighWeight;
+        else if (IsHighWeight(x + 1, y, geoZ) || IsHighWeight(x - 1, y, geoZ)
+                 || IsHighWeight(x, y + 1, geoZ) || IsHighWeight(x, y - 1, geoZ))
+            w = MediumWeight;
+
+        nn.Parent = cur;
+        nn.Cost = GetCost(x, y, geoZ, w);
+
+        // CellNodeBuffer.java:289-308: insert into the open chain after _current, first node costlier than nn.
+        var node = cur;
+        int count = 0;
+        while (node.Next != null && count < _maxNodes * 4)
+        {
+            count++;
+            if (node.Next.Cost > nn.Cost)
+            {
+                nn.Next = node.Next;
+                break;
+            }
+
+            node = node.Next;
+        }
+
+        node.Next = nn;
+        return nn;
+    }
+
+    bool IsHighWeight(int x, int y, int z)
+    {
+        // CellNodeBuffer.java:310-314
+        var n = GetNode(x, y, z);
+        return n == null || n.Nswe != GeoEngine.All || Math.Abs(n.Z - z) > 16;
+    }
+
+    float GetCost(int x, int y, int z, float weight)
+    {
+        // CellNodeBuffer.java:317-334
+        int dX = x - _tgx, dY = y - _tgy, dZ = z - _gtz;
+        double r = Math.Sqrt(dX * dX + dY * dY + dZ * dZ / 256.0);
+        if (r > weight)
+            r += weight;
+        return (float)r;
     }
 }
