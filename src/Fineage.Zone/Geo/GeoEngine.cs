@@ -18,7 +18,11 @@ public sealed partial class GeoEngine
     // Mobius Cell NSWE bits.
     public const byte East = 1, West = 2, South = 4, North = 8, All = 15;
 
-    /// <summary>Max upward step between neighbouring cells a walker may take (Mobius uses ~ cell height checks).</summary>
+    /// <summary>
+    /// Fineage A* single-step ΔZ ban (<see cref="CanStep"/> only). Mobius <c>MoveCheck</c> has no climb gate
+    /// (GeoEngine.java:431/:487 check NSWE only; ΔZ merely weights A*, CellNodeBuffer.java:260-265) — that divergence
+    /// is tracked separately, see <see cref="MoveCheck"/>.
+    /// </summary>
     public const int MaxClimb = 48;
 
     readonly Dictionary<int, Region> _regions = [];
@@ -218,7 +222,7 @@ public sealed partial class GeoEngine
         return h;
     }
 
-    bool CellAt(int gx, int gy, int z, out int h, out byte nswe)
+    internal bool CellAt(int gx, int gy, int z, out int h, out byte nswe)
     {
         var r = RegionAtGeo(gx, gy, out int lx, out int ly);
         if (r == null)

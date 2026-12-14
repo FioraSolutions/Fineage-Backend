@@ -3,13 +3,16 @@ namespace Fineage.Zone.Geo;
 public sealed partial class GeoEngine
 {
     /// <summary>
-    /// Mobius <c>getValidLocation</c>/<c>canMoveToTarget</c>: walk the geo cells from origin toward dest; stop at the last
-    /// cell before a wall (missing NSWE direction) or a climb above <see cref="MaxClimb"/>. Returns the reachable point with
-    /// ground Z. Cells without geo are passed through (Z kept). <paramref name="blocked"/> is true when truncated.
+    /// Mobius <c>getValidLocation</c> (GeoEngine.java:431) / <c>canMoveToTarget</c> (:487): walk the geo line with the
+    /// axis-major <c>LinePointIterator</c> (one axis per step); each step chains <c>getNearestZ(cur, prevZ)</c> and
+    /// refuses the step when the OUTGOING cell fails <c>checkNearestNsweAntiCornerCut(prev, computeNswe(prev, cur))</c>
+    /// (the shared <see cref="AntiCornerCut"/>). There is no climb gate: Mobius checks NSWE only (ΔZ merely weights
+    /// A*, CellNodeBuffer.java:260). The final gate refuses the whole move at the origin when the chained Z misses
+    /// <c>nearestToZ</c>. Cells without geo are open (NullRegion: NSWE always passes, Z passes through).
     /// <para>
-    /// A closed door on the segment is checked first, exactly as Mobius <c>getValidLocation</c> calls
-    /// <c>checkIfDoorsBetween</c> before walking cells: the move is refused at the origin so the caller can path around
-    /// it. <see cref="DoorTable"/> is optional so pure-geo callers keep the previous behavior.
+    /// Closed doors are checked first, exactly as Mobius calls <c>checkIfDoorsBetween</c> (:441/:497) before walking
+    /// cells, with Mobius's snapped Z values. Fineage has no fence data, so Mobius's <c>checkIfFenceBetween</c>
+    /// (:447/:503) has no counterpart here. <paramref name="blocked"/> is true when the destination was not reached.
     /// </para>
     /// </summary>
     public (int X, int Y, int Z) MoveCheck(int ox, int oy, int oz, int tx, int ty, int tz, out bool blocked, DoorTable? doors = null)
@@ -17,68 +20,109 @@ public sealed partial class GeoEngine
         blocked = false;
         int gx = GeoX(ox), gy = GeoY(oy);
         int gtx = GeoX(tx), gty = GeoY(ty);
-        bool hasCur = CellAt(gx, gy, oz, out int curZ, out byte curNswe);
-        if (!hasCur)
-            curZ = oz;
-        if (doors != null && doors.Blocks(ox, oy, oz, tx, ty, tz))
+        int nearestFromZ = NearestZ(gx, gy, oz);
+        int nearestToZ = NearestZ(gtx, gty, tz);
+
+        if (doors != null && doors.Blocks(ox, oy, nearestFromZ, tx, ty, nearestToZ))
         {
             blocked = true;
-            return (ox, oy, curZ);
+            return (ox, oy, nearestFromZ);
         }
 
-        if (gx == gtx && gy == gty)
-            return (tx, ty, hasCur ? curZ : tz);
-
-        int dx = Math.Abs(gtx - gx), dy = Math.Abs(gty - gy);
-        int sx = gtx > gx ? 1 : -1, sy = gty > gy ? 1 : -1;
-        int err = dx - dy;
-        int lastX = ox, lastY = oy;
-        while (gx != gtx || gy != gty)
+        var it = new LinePointIterator(gx, gy, gtx, gty);
+        it.Next(); // first point is guaranteed to be available
+        int prevX = it.X, prevY = it.Y, prevZ = nearestFromZ;
+        while (it.Next())
         {
-            int e2 = err * 2;
-            int nx = gx, ny = gy;
-            if (e2 > -dy) { err -= dy; nx += sx; }
-            if (e2 < dx) { err += dx; ny += sy; }
-
-            bool hasNext = CellAt(nx, ny, curZ, out int nextZ, out byte nextNswe);
-            if (hasCur && hasNext)
+            int curX = it.X, curY = it.Y;
+            int curZ = NearestZ(curX, curY, prevZ);
+            if (HasGeoPos(prevX, prevY) && !AntiCornerCut(prevX, prevY, prevZ, ComputeNswe(prevX, prevY, curX, curY)))
             {
-                byte need = 0;
-                if (nx != gx) need |= sx > 0 ? East : West;
-                if (ny != gy) need |= sy > 0 ? South : North;
-                bool ok = (curNswe & need) == need && nextZ - curZ <= MaxClimb;
-                if (ok && nx != gx && ny != gy)
-                {
-                    // Diagonal: both orthogonal neighbours must be passable too (no corner-cutting through walls).
-                    ok = CellAt(nx, gy, curZ, out _, out _) && CellAt(gx, ny, curZ, out _, out _)
-                         && Passable(nx, gy, curZ, sy > 0 ? South : North) && Passable(gx, ny, curZ, sx > 0 ? East : West);
-                }
-
-                if (!ok)
-                {
-                    blocked = true;
-                    return (lastX, lastY, curZ);
-                }
+                // Can't move: stay on the previous cell.
+                blocked = true;
+                return (WorldX(prevX), WorldY(prevY), prevZ);
             }
 
-            gx = nx;
-            gy = ny;
-            hasCur = hasNext;
-            curNswe = nextNswe;
-            if (hasNext)
-                curZ = nextZ;
-            lastX = WorldX(gx);
-            lastY = WorldY(gy);
+            prevX = curX;
+            prevY = curY;
+            prevZ = curZ;
         }
 
-        return (tx, ty, hasCur ? curZ : tz);
+        if (HasGeoPos(prevX, prevY) && prevZ != nearestToZ)
+        {
+            blocked = true;
+            return (ox, oy, nearestFromZ);
+        }
+
+        return (tx, ty, nearestToZ);
     }
 
+    /// <summary>Direction check used by <see cref="CanStep"/> for its diagonal steps (A* legality, not MoveCheck).</summary>
     bool Passable(int gx, int gy, int z, byte dir)
     {
         CellAt(gx, gy, z, out _, out byte n);
         return (n & dir) != 0;
     }
 
-    /// <summary>One 2048×2048-cell region. Flat blocks share one height; complex = 64 cells; multilayer = per-cell layers.</summary>
+    /// <summary>Mobius <c>LinePointIterator</c>: axis-major grid line, one axis per step, no diagonals.</summary>
+    struct LinePointIterator
+    {
+        int _x, _y;
+        readonly int _tx, _ty, _dx, _dy, _sx, _sy;
+        int _error;
+        bool _started;
+
+        public LinePointIterator(int sx, int sy, int tx, int ty)
+        {
+            _x = sx;
+            _y = sy;
+            _tx = tx;
+            _ty = ty;
+            _dx = Math.Abs(tx - sx);
+            _dy = Math.Abs(ty - sy);
+            _sx = sx < tx ? 1 : -1;
+            _sy = sy < ty ? 1 : -1;
+            _error = _dx >= _dy ? _dx / 2 : _dy / 2;
+            _started = false;
+        }
+
+        public readonly int X => _x;
+        public readonly int Y => _y;
+
+        public bool Next()
+        {
+            if (!_started)
+            {
+                _started = true;
+                return true;
+            }
+
+            if (_dx >= _dy)
+            {
+                if (_x == _tx)
+                    return false;
+                _x += _sx;
+                _error += _dy;
+                if (_error >= _dx)
+                {
+                    _y += _sy;
+                    _error -= _dx;
+                }
+
+                return true;
+            }
+
+            if (_y == _ty)
+                return false;
+            _y += _sy;
+            _error += _dx;
+            if (_error >= _dy)
+            {
+                _x += _sx;
+                _error -= _dy;
+            }
+
+            return true;
+        }
+    }
 }
