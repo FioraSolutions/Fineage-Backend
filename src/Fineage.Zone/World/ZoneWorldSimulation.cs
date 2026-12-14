@@ -204,6 +204,12 @@ public sealed partial class ZoneWorld
         var taken = TakeAppliedWithCarried();
         bool committed = TryCommitDirtyEconomy(
             discardWithoutPublish: null, heldReplies: taken, out bool repliesHeld, out var own, out var onOtherCommit);
+        // An inline commit (a world with no persist worker: tests, tools) already enqueued its completion, so a
+        // second drain answers this step's held replies now instead of stranding them until a later step that a
+        // pump host with no fresh command never runs. With the worker running the batch stays queued and its
+        // replies still answer from the completion at the next step boundary, exactly as before.
+        if (repliesHeld && _economyPersist is { IsRunning: false })
+            _economyPersist.DrainCompletions(this);
         var applied = own ?? taken;
         HashSet<int>? uncommitted = committed ? null : UncommittedEconomicCharacters();
 

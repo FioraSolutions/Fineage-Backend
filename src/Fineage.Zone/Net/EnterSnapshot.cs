@@ -33,7 +33,9 @@ readonly record struct EnterSelfSlot(ushort Opcode, object? Message, byte[]? Pay
 
 /// <summary>
 /// Self frames built off the simulation thread, plus the body fields they were built from.
-/// CommitEnter rebuilds them only when world admission changed one of those fields.
+/// CommitEnter rebuilds them whenever world admission changed one of those fields — the fingerprint covers
+/// every body field the burst frames read (spawn, stats, user info, item list, skill list), so an insert-time
+/// derivation (the load-test combat profile) can never ship the pre-admission body.
 /// </summary>
 sealed class EnterProjection
 {
@@ -52,6 +54,21 @@ sealed class EnterProjection
     public required int X { get; init; }
     public required int Y { get; init; }
     public required int Z { get; init; }
+    // Body fields the spawn/stats/item frames are built from; admission may derive them (class, level, vitals,
+    // inventory contents, weapon enchant). Any drift rebuilds the burst in CommitEnter.
+    public required int ClassId { get; init; }
+    public required int Level { get; init; }
+    public required long Exp { get; init; }
+    public required long Sp { get; init; }
+    public required int CurHp { get; init; }
+    public required int MaxHp { get; init; }
+    public required int CurMp { get; init; }
+    public required int MaxMp { get; init; }
+    public required int CurCp { get; init; }
+    public required int MaxCp { get; init; }
+    public required bool Dead { get; init; }
+    public required int WeaponEnchant { get; init; }
+    public required int PaperdollHash { get; init; }
 }
 
 /// <summary>One entity on the joiner's knownlist at commit time.</summary>

@@ -116,8 +116,35 @@ sealed partial class SessionLifecyclePacketHandler
             RunSpeed = entity.RunSpeed,
             X = entity.X,
             Y = entity.Y,
-            Z = entity.Z
+            Z = entity.Z,
+            ClassId = entity.ClassId,
+            Level = entity.Level,
+            Exp = entity.Exp,
+            Sp = entity.Sp,
+            CurHp = entity.CurHp,
+            MaxHp = entity.MaxHp,
+            CurMp = entity.CurMp,
+            MaxMp = entity.MaxMp,
+            CurCp = entity.CurCp,
+            MaxCp = entity.MaxCp,
+            Dead = entity.Dead,
+            WeaponEnchant = Math.Min(127, entity.Inventory?.GetEquipped(Fineage.Game.PaperdollSlot.RHand)?.EnchantLevel ?? 0),
+            PaperdollHash = PaperdollHashOf(entity)
         };
+    }
+
+    /// <summary>Hash of the paperdoll item ids the spawn frame carries; admission equips change it.</summary>
+    static int PaperdollHashOf(ZoneEntity entity)
+    {
+        if (entity.Inventory == null)
+            return 0;
+        unchecked
+        {
+            int hash = 17;
+            foreach (int itemId in InventoryMessages.ItemIds(entity.Inventory))
+                hash = hash * 31 + itemId;
+            return hash;
+        }
     }
 
     /// <summary>
@@ -161,7 +188,20 @@ sealed partial class SessionLifecyclePacketHandler
             && projected.RunSpeed == entity.RunSpeed
             && projected.X == entity.X
             && projected.Y == entity.Y
-            && projected.Z == entity.Z;
+            && projected.Z == entity.Z
+            && projected.ClassId == entity.ClassId
+            && projected.Level == entity.Level
+            && projected.Exp == entity.Exp
+            && projected.Sp == entity.Sp
+            && projected.CurHp == entity.CurHp
+            && projected.MaxHp == entity.MaxHp
+            && projected.CurMp == entity.CurMp
+            && projected.MaxMp == entity.MaxMp
+            && projected.CurCp == entity.CurCp
+            && projected.MaxCp == entity.MaxCp
+            && projected.Dead == entity.Dead
+            && projected.WeaponEnchant == Math.Min(127, entity.Inventory?.GetEquipped(Fineage.Game.PaperdollSlot.RHand)?.EnchantLevel ?? 0)
+            && projected.PaperdollHash == PaperdollHashOf(entity);
         if (!matches)
             ProjectSelf(zoneSession, self, entity, danger);
         projected = zoneSession.PendingEnterProjection
