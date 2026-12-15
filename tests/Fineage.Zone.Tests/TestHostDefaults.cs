@@ -3,15 +3,19 @@ using System.Runtime.CompilerServices;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Unit/integration tests keep the pre-parity free-grant trainer mode so enter bursts still carry NPC tree
-/// skills (Wind Strike, etc.). Production / local Zone default is Mobius SP learn (#1049); tests that need
-/// that mode set <c>World.TrainerSpLearn = true</c> explicitly.
+/// The stand boots production defaults and nothing else: <c>FINEAGE_TRAINER_SP_LEARN</c> is left unset, so
+/// <see cref="Fineage.Zone.World.ZoneWorld"/> resolves the same Mobius SP-learn mode a real Zone boots with (#1049).
+/// A test that needs the pre-parity free-grant mode passes <c>trainerSpLearn: false</c> to
+/// <see cref="WorldBench"/>/<see cref="NetTestKit"/> — the same explicit seam production config uses — instead of
+/// writing the world's state or the process environment.
 /// </summary>
 internal static class TestHostDefaults
 {
     [ModuleInitializer]
-    internal static void UseFreeTrainerGrantsUnlessTestOverrides()
+    internal static void BootProductionTrainerMode()
     {
-        Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", "0");
+        // Cleared rather than set: a developer shell or CI runner that exported the variable must not leak a
+        // non-production trainer mode into the suite. Unset resolves to the production default (SP learn ON).
+        Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", null);
     }
 }

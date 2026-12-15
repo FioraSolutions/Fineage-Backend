@@ -129,7 +129,8 @@ internal sealed class NetTestKit : IDisposable
         bool allowAmbientBoats = true,
         ZoneGameTime? gameTime = null,
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
-        ZoneAdminPolicy? adminPolicy = null)
+        ZoneAdminPolicy? adminPolicy = null,
+        bool? trainerSpLearn = null)
     {
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
@@ -162,7 +163,8 @@ internal sealed class NetTestKit : IDisposable
             allowAmbientBoats: allowAmbientBoats,
             gameTime: gameTime,
             skillEffects: skillEffects,
-            adminPolicy: adminPolicy
+            adminPolicy: adminPolicy,
+            trainerSpLearn: trainerSpLearn
 );
         World.StartEconomyPersistForTests();
         DisposeTestOwnersAttribute.Own(this);

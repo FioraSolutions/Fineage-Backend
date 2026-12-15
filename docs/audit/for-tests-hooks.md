@@ -20,7 +20,7 @@ one PR per seam, not one PR per hook.
 | referenced by at least one test or tool | 228 |
 | referenced by nothing (dead) | 1 |
 | reachable from production code (`dangerous`) | 17 |
-| test seams **without** `ForTest` in the name (below) | 14 |
+| test seams **without** `ForTest` in the name (below) | 13 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
@@ -83,7 +83,6 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 | `EconomyReplyCarryBudget` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:20` | `EconomyReplyCarryTests.cs:55` |
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:58` |
-| `TrainerSpLearn` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:36` | `NetAcquireSkillTests.cs:22`, `NetStatBroadcastSourceTests.cs:50` |
 | `SubclassRequireQuests` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:52` | `NetSubclassTests.cs:226` |
 
 ## First: hooks that change production behaviour
@@ -393,7 +392,7 @@ only tests start is a hook chain, not production.
 | `ApplyOpenChestForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.OpenChest.cs:226` | 1: `ZoneUnlockTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `SignetAffectRangeForTests` | `src/Fineage.Zone/World/ZoneWorldSkills.RestorationAndSignet.cs:295` | 1: `RestorationAndSignetTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ElementSeedCountForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.Seeds.cs:151` | 1: `ZoneMysticEffectTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `TrainerServiceForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:88` | 3: `NetAcquireSkillTests.cs`, `TrainerFoundationTests.cs`, `ChainProbe.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
+| `TrainerServiceForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:98` | 3: `NetAcquireSkillTests.cs`, `TrainerFoundationTests.cs`, `ChainProbe.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `DespawnNpcForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:166` | 6: `AdminShopTests.cs`, `EntityWatcherIndexTests.cs`, `NetPetTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `PendingSpawnRespawnsForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:181` | 1: `TimeModelTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `DecayForTest` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:212` | 1: `SpoilSweepSkillTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
@@ -419,7 +418,7 @@ varied group for last, split per domain.
 |---|---|---|---|---|
 | 0 | delete dead hooks | 1 | none — delete | no behaviour to preserve; shrinks the baseline first |
 | 1 | production behaviour under a test name | 17 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
-| 1b | name the unnamed seams | 14 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
+| 1b | name the unnamed seams | 13 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 | 2 | persistence and durability | 23 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port replacing the static `AtomicJsonFile` callbacks | one worker covers the whole group, and the static callbacks are a cross-world global |
 | 3 | clock and tick | 32 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |
 | 4 | network observation | 15 | assert on recorded `NetBridge` packets | the fake already records packets; the hooks read world indexes instead |

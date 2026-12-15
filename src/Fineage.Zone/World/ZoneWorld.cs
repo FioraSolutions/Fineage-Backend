@@ -203,6 +203,7 @@ public sealed partial class ZoneWorld
         Random? dropRandom = null,
         IAccountStore? accounts = null,
         bool? expertisePenalty = null,
+        bool? trainerSpLearn = null,
         SpawnCatalog? spawnCatalog = null,
         DropCatalog? dropCatalog = null,
         EventDropCatalog? eventDropCatalog = null,
@@ -310,6 +311,9 @@ public sealed partial class ZoneWorld
         _snapshots = new CharacterPersistWorker(_accounts);
         _persist = new ZoneCharacterPersist(_accounts, _snapshots);
         _expertisePenalty = expertisePenalty ?? ZoneGearSettings.ExpertisePenalty;
+        // Boot-time config, resolved once (env default, explicit override for hosts/tests). Not a settable property:
+        // a process-wide env var mutated mid-run must not retune trainer mode under an already-spawning world.
+        TrainerSpLearn = trainerSpLearn ?? ResolveTrainerSpLearnFromEnv();
         _spawnCatalog = spawnCatalog ?? SpawnCatalog.LoadDefault();
         _dropCatalog = dropCatalog ?? DropCatalog.LoadDefault();
         _eventDropCatalog = eventDropCatalog ?? EventDropCatalog.LoadDefault();

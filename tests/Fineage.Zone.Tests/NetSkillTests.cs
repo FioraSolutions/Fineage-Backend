@@ -45,6 +45,9 @@ public sealed class NetSkillTests
         Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var caster));
         int gremlinObjectId = GremlinObjectId(bench.World);
         caster.Inventory!.Equip(caster.Inventory.Add(SquiresSword));
+        // Fixture, not the subject: Power Strike is an NPC-tree row (autoGet=false), so production trainer mode
+        // leaves it unbought at level 5. This test is about the cast-time packet, so the skill is given directly.
+        caster.KnownSkills[PowerStrike] = 1;
         Assert.True(bench.World.TryGetEntityById(gremlinObjectId, out var gremlin));
         Assert.Null(await bench.World.TryMoveAsync(actor.Session, gremlin.X, gremlin.Y, gremlin.Z, CancellationToken.None));
         Assert.Null(await bench.World.TrySelectTargetAsync(actor.Session, gremlinObjectId, CancellationToken.None));
@@ -151,6 +154,8 @@ public sealed class NetSkillTests
         // Mobius Power Strike: 76·(P.Atk + power)·proximity/P.Def. With the kit weapon it one-shots a 96 HP gremlin at L5,
         // so cast with the weakest sword (Squire's Sword, P.Atk 6) — Power Strike needs SWORD/BLUNT.
         caster.Inventory!.Equip(caster.Inventory.Add(SquiresSword));
+        // Fixture, not the subject: Power Strike is an NPC-tree row, so production trainer mode leaves it unbought.
+        caster.KnownSkills[PowerStrike] = 1;
         Assert.True(bench.World.TryGetEntityById(gremlinObjectId, out var gremlin));
         Assert.Null(await bench.World.TryMoveAsync(actor.Session, gremlin.X, gremlin.Y, gremlin.Z,
             CancellationToken.None));

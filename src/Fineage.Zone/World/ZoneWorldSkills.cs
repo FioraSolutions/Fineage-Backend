@@ -30,15 +30,25 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Trainer mode (Interlude / Mobius parity). <c>true</c> (default): only <c>autoGet</c> rows are free; NPC tree
     /// rows must be bought with SP at a trainer. <c>false</c>: NPC-learned tree skills are granted free at level
-    /// (pre-trainer Fineage behaviour). Env <c>FINEAGE_TRAINER_SP_LEARN</c>: unset/`1`/`true` → on; `0`/`false` → off.
+    /// (pre-trainer Fineage behaviour). Resolved once at construction from the <c>trainerSpLearn</c> argument, which
+    /// defaults to <see cref="ResolveTrainerSpLearnFromEnv"/> (<c>FINEAGE_TRAINER_SP_LEARN</c>: unset/`1`/`true` → on;
+    /// `0`/`false` → off). Read-only afterwards: a world's trainer mode cannot change under a live session, and a
+    /// caller that needs the other mode passes it in (same seam as <c>expertisePenalty</c>).
     /// Learned skills are persisted either way (<c>character_skills</c>).
     /// </summary>
-    public bool TrainerSpLearn { get; set; } = ResolveTrainerSpLearnFromEnv();
+    public bool TrainerSpLearn { get; }
 
     /// <summary>Effective boot value from <c>FINEAGE_TRAINER_SP_LEARN</c> (default on).</summary>
-    public static bool ResolveTrainerSpLearnFromEnv()
+    public static bool ResolveTrainerSpLearnFromEnv() =>
+        ParseTrainerSpLearn(Environment.GetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN"));
+
+    /// <summary>
+    /// Pure parse of the boot value: unset → on (production default), <c>0</c>/<c>false</c>/<c>off</c> → off,
+    /// <c>1</c>/<c>true</c>/<c>on</c> → on, anything else is a config error. Split from the env read so a test
+    /// asserts the contract without mutating the process environment every parallel world is about to read.
+    /// </summary>
+    public static bool ParseTrainerSpLearn(string? raw)
     {
-        string? raw = Environment.GetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN");
         if (string.IsNullOrWhiteSpace(raw))
             return true;
         if (raw is "0" or "false" or "False" or "FALSE" or "off" or "OFF")

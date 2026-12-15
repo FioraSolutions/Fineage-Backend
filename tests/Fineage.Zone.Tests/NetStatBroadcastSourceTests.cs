@@ -44,10 +44,10 @@ public sealed class NetStatBroadcastSourceTests
         int classId, int level)
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now);
-        // Mobius SP-learn mode (production default): NPC tree rows are bought, not granted at level, so the
-        // trainer purchase is the real entry that changes the passive fold here.
-        bench.World.TrainerSpLearn = true;
+        // Production trainer mode through the same constructor seam production config uses (#1049): NPC tree rows
+        // are bought with SP, not granted at level, so the trainer purchase is the real entry that moves the fold.
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, trainerSpLearn: true);
         var subject = await bench.EnterAsync("subject", "Subject", classId: classId, level: level, clearRecorder: false);
         var watcher = await bench.EnterAsync("eyes", "Eyes", x: 46145, clearRecorder: false);
         SeedPeerSpeeds(bench, subject);
