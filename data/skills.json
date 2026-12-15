@@ -119167,7 +119167,6 @@
           "level": 1,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 1,
           "magicLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 0
@@ -119176,7 +119175,6 @@
           "level": 2,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 2,
           "magicLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 0
@@ -119185,7 +119183,6 @@
           "level": 3,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 3,
           "magicLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 0
@@ -119194,14 +119191,12 @@
           "level": 4,
           "mpConsume": 0,
           "power": 0,
-          "abnormalLevel": 4,
           "magicLevel": 1,
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
       ],
       "isDebuff": false,
-      "abnormalType": "SPEED_UP",
       "effectPoint": [
         1
       ],
