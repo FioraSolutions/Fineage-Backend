@@ -46,8 +46,29 @@ public static class AdminCommandCatalog
     static readonly AdminCommandSpec[] BypassCommands =
     [
         new("admin_gmshop", AdminRole.Gm, AdminCommandSurface.Bypass, "open the GM shop"),
-        new("admin_admin", AdminRole.Gm, AdminCommandSurface.Bypass, "open the GM shop alias"),
-        new("admin_admin7", AdminRole.Gm, AdminCommandSurface.Bypass, "open the GM shop alias"),
+        // Mobius AdminAdmin (AdminAdmin.java:43-64,70-73): //admin panel slots 1..7 -> *_menu.htm pages.
+        // Mobius AdminCommands.xml:8-15 gives admin_admin* accessLevel 30 (GM class).
+        new("admin_admin", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin panel (main menu)"),
+        new("admin_admin1", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin main menu"),
+        new("admin_admin2", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin game menu"),
+        new("admin_admin3", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin effects menu"),
+        new("admin_admin4", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin server menu"),
+        new("admin_admin5", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin mods menu"),
+        new("admin_admin6", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin char menu"),
+        new("admin_admin7", AdminRole.Gm, AdminCommandSurface.Bypass, "open the admin GM menu"),
+        // Mobius AdminSuperHaste (AdminSuperHaste.java:33-38) + AdminGmSpeed (AdminGmSpeed.java:37-39).
+        // Mobius AdminCommands.xml:185-189 gives admin_superhaste/admin_speed/admin_gmspeed accessLevel 30.
+        new("admin_superhaste", AdminRole.Gm, AdminCommandSurface.Bypass, "apply or remove Super Haste (skill 7029)", AdminCommandFamily.Combat),
+        new("admin_speed", AdminRole.Gm, AdminCommandSurface.Bypass, "apply or remove Super Haste alias", AdminCommandFamily.Combat),
+        new("admin_superhaste_menu", AdminRole.Gm, AdminCommandSurface.Bypass, "open the GM menu (superhaste page)"),
+        new("admin_speed_menu", AdminRole.Gm, AdminCommandSurface.Bypass, "open the GM menu (speed page)"),
+        new("admin_gmspeed", AdminRole.Gm, AdminCommandSurface.Bypass, "set GM speed via Super Haste levels 0..4", AdminCommandFamily.Combat),
+        // Mobius AdminTeleport click-teleport + walk (AdminTeleport.java:82-96,120-132).
+        // Mobius AdminCommands.xml:489,500-501: admin_walk accessLevel 100, admin_teleto/admin_instant_move 30.
+        new("admin_teleto", AdminRole.Gm, AdminCommandSurface.Bypass, "arm click-to-teleport mode", AdminCommandFamily.Teleport),
+        new("admin_instant_move", AdminRole.Gm, AdminCommandSurface.Bypass, "arm click-to-teleport mode", AdminCommandFamily.Teleport),
+        // admin_walk is Master-only in Mobius (accessLevel 100, AccessLevels.xml:11); Fineage's top role is Admin.
+        new("admin_walk", AdminRole.Admin, AdminCommandSurface.Bypass, "walk to coordinates", AdminCommandFamily.Teleport),
         new("admin_html", AdminRole.Helper, AdminCommandSurface.Bypass, "open an admin HTML page"),
         new("admin_buy", AdminRole.Admin, AdminCommandSurface.Bypass, "open a free admin buy list"),
         new("admin_create_item", AdminRole.Admin, AdminCommandSurface.Bypass, "create an item"),
@@ -137,6 +158,8 @@ public static class AdminCommandCatalog
 
     static readonly AdminCommandSpec[] ChatCommands =
     [
+        // Mobius SendBypassBuildCmd.java:54: typed //admin arrives as bypass "admin_admin".
+        new("admin", AdminRole.Gm, AdminCommandSurface.Chat, "open the admin panel"),
         new("teleport", AdminRole.Gm, AdminCommandSurface.Chat, "teleport self to coordinates"),
         new("tele", AdminRole.Gm, AdminCommandSurface.Chat, "teleport alias"),
         new("goto", AdminRole.Gm, AdminCommandSurface.Chat, "teleport self to a player"),

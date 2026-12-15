@@ -34,6 +34,8 @@ public sealed partial class ZoneWorld
             ? baseSpeed * EffectiveAttributes(entity).DexBonus
             : baseSpeed;
         speed = mods.Apply(CombatStat.RunSpd, speed);
+        // Mobius CreatureStat.getRunSpeed folds the //gmspeed multiplier after the stat funcs.
+        speed *= entity.GmSpeedMultiplier;
         if (player)
         {
             speed += runSpeedBoost;

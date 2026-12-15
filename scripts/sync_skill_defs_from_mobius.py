@@ -719,6 +719,7 @@ ITEM_SKILLS_JSON = ROOT / "data/item-skills.json"
 ZONE_CODE_CAST_IDS = {
     2046: "ZoneWorldPets.PetSummonSkillId (collar summon, Mobius 02000-02099.xml Wolves' Necklace)",
     2025: "WeddingSettings.LargeFireworkSkillId (Mobius custom/events/Wedding/Wedding.java:146-150 doCast(LARGE_FIREWORK))",
+    7029: "GM Super Haste (Mobius AdminSuperHaste.java:40 SUPER_HASTE_ID, 07000-07099.xml:240)",
 }
 
 

@@ -229,6 +229,12 @@ sealed class ZoneEntityCombatPayload
 /// <summary>Shared move / swim / path fields composed off <see cref="ZoneEntity"/> (#353).</summary>
 sealed class ZoneEntityMovePayload
 {
+    /// <summary>
+    /// Mobius <c>CreatureStat.getGmSpeedMultiplier()</c> — the <c>//gmspeed</c> AdminGmSpeed multiplier
+    /// (1 = off, the Mobius default). Folded in <c>FoldSpeed</c> after the stat funcs, before the GM cap.
+    /// </summary>
+    public double GmSpeedMultiplier { get; set; } = 1d;
+
     public float BaseRunSpeed { get; set; }
     public float? LiveRunSpeed { get; set; }
     public float BaseWalkSpeed { get; set; }

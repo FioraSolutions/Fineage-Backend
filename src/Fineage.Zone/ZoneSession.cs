@@ -34,6 +34,13 @@ public sealed class ZoneSession
     /// <summary>Lottery numbers picked on the ticket seller's button page (Mobius <c>Player.getLoto</c>), 0 = empty.</summary>
     public int[] LotoPicks { get; } = new int[5];
 
+    /// <summary>
+    /// GM click-teleport mode (Mobius <c>Player.getTeleMode()</c>, Player.java: <c>setTeleMode</c>):
+    /// 0 = off, 1 = teleport to the clicked point, 2 = demonic (sealed) variant. Armed by
+    /// <c>admin_teleto</c> / <c>admin_instant_move</c>; consumed by the next ground-click move.
+    /// </summary>
+    public int TeleMode { get; set; }
+
     /// <summary>Mobius <c>Player.getRaceTicket(0)</c>: selected lane 1–8, 0 unset.</summary>
     public int RaceTicketLane { get; set; }
 
@@ -109,6 +116,7 @@ public sealed class ZoneSession
         InWorld = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;
+        TeleMode = 0;
         HtmlActions.ClearAll();
     }
 
@@ -123,6 +131,7 @@ public sealed class ZoneSession
         InWorld = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;
+        TeleMode = 0;
         RaceTicketLane = 0;
         RaceTicketPriceIndex = 0;
         HtmlActions.ClearAll();
