@@ -18,7 +18,7 @@ public sealed class HeroWordsTests
     {
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var kit = new WorldBench(clock: () => Evening, olympiad: board);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         BenchPlayer h = await kit.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
 
         var snap = store.Load();
@@ -35,7 +35,7 @@ public sealed class HeroWordsTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        kit = new WorldBench(clock: () => Evening, olympiad: board);
+        kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board);
         h = await kit.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
         h.Player.Hero = true;
 
@@ -46,8 +46,11 @@ public sealed class HeroWordsTests
         var again = new OlympiadBoard(Evening, new OlympiadSettings(), store);
         Assert.Equal("For the glory of Aden", again.HeroMessage(h.ObjectId));
 
-        var manager = kit.World.SpawnFolkForTests(31688, h.Player.X + 20, h.Player.Y, h.Player.Z);
-        Assert.Null(await h.BypassAsync(manager.ObjectId, "Olympiad 4"));
+        var monument = kit.World.SpawnFolkForTests(31690, h.Player.X + 20, h.Player.Y, h.Player.Z);
+        // The hero list link ("Olympiad 4") lives on the monument menu, so talk there first (#1271).
+        kit.World.TrySetNoble(h.ObjectId, true);
+        Assert.Null(await h.Talk(monument.ObjectId));
+        Assert.Null(await h.BypassAsync(0, $"npc_{monument.ObjectId}_Olympiad 4"));
         string html = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutNpcHtml))
             .Select(a => Assert.IsType<NpcHtmlMsg>(a[1]).Html)
             .Last();
@@ -58,7 +61,7 @@ public sealed class HeroWordsTests
     [Fact]
     public async Task Non_hero_is_rejected_and_character_id_is_logged()
     {
-        var kit = new WorldBench(clock: () => Evening);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening);
         BenchPlayer p = await kit.EnterAsync("mortal", "Mortal", classId: Duelist, level: 78);
         Assert.False(p.Player.Hero);
 
@@ -71,7 +74,7 @@ public sealed class HeroWordsTests
     {
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var kit = new WorldBench(clock: () => Evening, olympiad: board);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         BenchPlayer h = await kit.EnterAsync("hero2", "HeroTwo", classId: Duelist, level: 78);
         var snap = store.Load();
         snap.Heroes =
@@ -86,7 +89,7 @@ public sealed class HeroWordsTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        kit = new WorldBench(clock: () => Evening, olympiad: board);
+        kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board);
         h = await kit.EnterAsync("hero2", "HeroTwo", classId: Duelist, level: 78);
         h.Player.Hero = true;
 

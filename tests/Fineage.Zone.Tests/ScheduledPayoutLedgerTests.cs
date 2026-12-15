@@ -30,7 +30,7 @@ public sealed class ScheduledPayoutLedgerTests
     public async Task Lottery_ticket_purchase_is_journaled_against_the_lottery_pool()
     {
         var clock = new MutableClock { Now = LotteryStart };
-        var bench = new WorldBench(clock: () => clock.Now);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now);
         var board = new LotteryBoard(LotteryStart.ToUnixTimeMilliseconds(), store: new MemoryLotteryStore());
         bench.World.UseLottery(board);
         var player = await bench.EnterAsync("lotto", "Gambler", [new StoredItem(Adena, 10_000, -1)]);
@@ -54,7 +54,7 @@ public sealed class ScheduledPayoutLedgerTests
     {
         var clock = new MutableGameClock(Recruiting);
         var engine = new SevenSignsEngine(clock.UtcNow);
-        var bench = new WorldBench(clock: () => clock.UtcNow, sevenSigns: engine);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.UtcNow, sevenSigns: engine);
         var player = await bench.EnterAsync("ssq", "Priest", classId: 1);
         clock.UtcNow = engine.NextChange;
         Assert.True(await bench.World.AdvanceSevenSignsAsync(CancellationToken.None));
@@ -83,7 +83,7 @@ public sealed class ScheduledPayoutLedgerTests
     {
         var clock = new MutableGameClock(Recruiting);
         var engine = new SevenSignsEngine(clock.UtcNow);
-        var bench = new WorldBench(clock: () => clock.UtcNow, sevenSigns: engine);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.UtcNow, sevenSigns: engine);
         var player = await bench.EnterAsync("ssqex", "Trader", classId: 1);
         Assert.Null(await bench.World.TryGrantItemAsync(player.Session, SevenSignsProtocol.BlueSealStoneId, 3, CancellationToken.None));
         int reward = SevenSignsEngine.StoneAncientAdena(3, 0, 0);

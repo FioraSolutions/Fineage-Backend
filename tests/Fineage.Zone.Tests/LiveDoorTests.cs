@@ -36,7 +36,7 @@ public sealed class LiveDoorTests
     [Fact]
     public void Clan_hall_door_entity_tracks_open_state_on_net_and_geo()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         bench.World.LoadCastleDoorsForTests(HallDoorTable());
         var door = bench.World.CastleDoorForTests(HallDoorId);
         Assert.NotNull(door);
@@ -54,7 +54,7 @@ public sealed class LiveDoorTests
     [Fact]
     public async Task Clan_hall_doorman_opens_every_hall_gate_for_the_owner()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         bench.World.LoadCastleDoorsForTests(HallDoorTable());
         var leader = await bench.EnterAsync("doorlord", "DoorLord");
         var clan = bench.Store.InsertClan(new ClanRecord(
@@ -87,7 +87,7 @@ public sealed class LiveDoorTests
     [Fact]
     public void Door_auto_closes_after_datapack_close_time()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         bench.World.LoadCastleDoorsForTests(HallDoorTable(closeTime: true));
         Assert.True(bench.World.TrySetDoorOpen(HallDoorId, open: true));
         bench.World.TickDoorAutoCloseForTests(bench.Now().ToUnixTimeMilliseconds() + 2500);
@@ -116,7 +116,7 @@ public sealed class LiveDoorTests
     [Fact]
     public void Cyclic_door_toggles_on_open_and_close_time()
     {
-        var bench = new WorldBench(mapId: "gludin");
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         bench.World.LoadCastleDoorsForTests(CyclicDoorTable());
         Assert.False(bench.World.GeoDoorOpenForTests(CyclicDoorId));
         long now = bench.Now().ToUnixTimeMilliseconds();

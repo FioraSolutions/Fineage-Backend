@@ -53,16 +53,16 @@ public sealed partial class ZoneWorld
             return null;
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
-        var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         // Mobius onMagicFinalizer: a cleanse is a positive support skill → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         session.SelectedTargetId = targetId;
 
         // Mobius DispelBySlot.onStart at hitTime: slot-by-slot removal, then one abnormal refresh.

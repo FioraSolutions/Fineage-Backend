@@ -12,7 +12,7 @@ public sealed class EconomyPersistWorkerTests
     public async Task Commit_runs_on_persist_worker_not_simulation_thread()
     {
         var gate = new BlockingAccountStore();
-        var bench = new WorldBench(accounts: gate.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
         bench.World.StartEconomyPersistForTests();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
@@ -44,7 +44,7 @@ public sealed class EconomyPersistWorkerTests
     public async Task Off_step_logout_commit_does_not_hold_the_world_turn_while_its_batch_is_in_flight()
     {
         var gate = new BlockingAccountStore();
-        var bench = new WorldBench(accounts: gate.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
         bench.World.StartEconomyPersistForTests();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
@@ -74,7 +74,7 @@ public sealed class EconomyPersistWorkerTests
     public async Task Step_answers_its_own_replies_while_an_unrelated_logout_batch_is_in_flight()
     {
         var gate = new BlockingAccountStore { Armed = false };
-        var bench = new WorldBench(accounts: gate.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
         bench.World.StartEconomyPersistForTests();
         var player = await bench.EnterAsync();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
@@ -100,7 +100,7 @@ public sealed class EconomyPersistWorkerTests
     [Fact]
     public void Blocking_wait_on_simulation_thread_throws()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         bench.World.StartEconomyPersistForTests();
         bench.World.DriveForTest();
         bench.World.RunStepForTest(() =>

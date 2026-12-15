@@ -8,7 +8,7 @@ public sealed class MoveCommandPositionTests
     [Fact]
     public async Task Move_command_records_authoritative_session_position_after_apply()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, _) = await kit.EnterAsync();
 
         using var cts = new CancellationTokenSource();

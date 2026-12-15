@@ -29,7 +29,8 @@ public sealed class ZoneSpawnRespawnTests
             RespawnDelaySeconds: 2,
             RespawnRandomSeconds: 0,
             Title: gremlin.Title ?? "",
-            NpcType: string.IsNullOrEmpty(gremlin.NpcType) ? "Monster" : gremlin.NpcType);
+            NpcType: string.IsNullOrEmpty(gremlin.NpcType) ? "Monster" : gremlin.NpcType,
+                      Lethalable: true);
 
         var catalog = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
@@ -38,9 +39,13 @@ public sealed class ZoneSpawnRespawnTests
 
         var clock = new SteppedClock(DateTimeOffset.UtcNow);
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             spawnCatalog: catalog,
             clock: () => clock.Now,
-            spawnRandom: new Random(0));
+            spawnRandom: new Random(0)
+);
 
         var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
         var ticket = login.Play("spawn", "secret1", "Hero", HumanClasses.Fighter).Value!;

@@ -22,14 +22,15 @@ public sealed class NetSkillCompoundConditionTests
             ["cd"] = new("cd", true,
             [
                 new SpawnNpcDefinition(MobObjectId, 90_001, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ,
-                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 1, Aggressive: false)
+                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 1, Aggressive: false,
+                    Lethalable: true)
             ])
         });
 
     [Fact]
     public async Task Crush_of_doom_and_gate_requires_two_handed_sword_or_blunt()
     {
-        var kit = new NetTestKit(Map(), "cd", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "cd", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 3, race: 0, level: 60);
         player.KnownSkills[CrushOfDoom] = 1;
         player.CurMp = player.MaxMp = 2000;
@@ -42,7 +43,8 @@ public sealed class NetSkillCompoundConditionTests
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobObjectId, CancellationToken.None));
 
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, CrushOfDoom, MobObjectId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, CrushOfDoom, MobObjectId, CancellationToken.None));
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
 , m => ((SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgUnsuitableTerms);
         Assert.Equal(mp, player.CurMp);

@@ -35,7 +35,7 @@ public sealed class NetLotteryTests
     static Rig Open(ILotteryStore? store = null, LotterySettings? settings = null)
     {
         var clock = new MutableClock { Now = Start };
-        var bench = new WorldBench(clock: () => clock.Now);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now);
         var board = new LotteryBoard(Start.ToUnixTimeMilliseconds(), settings, store ?? new MemoryLotteryStore());
         bench.World.UseLottery(board);
         return new Rig { Bench = bench, Clock = clock, Board = board };

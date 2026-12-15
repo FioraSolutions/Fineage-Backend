@@ -22,13 +22,14 @@ public sealed class NetSkillWeaponConditionTests
             ["cond"] = new("cond", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 1, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "cond", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "cond", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         player.KnownSkills[MortalBlow] = 1;
         player.CurMp = player.MaxMp = 500;
@@ -48,7 +49,8 @@ public sealed class NetSkillWeaponConditionTests
         var bag = player.Inventory!;
         if (bag.GetEquipped(PaperdollSlot.RHand) is { } w && w.Template.WeaponType == WeaponType.Dagger)
             bag.Equip(bag.Add(1)); // Short Sword
-        Assert.Null(await kit.World.TrySkillUseAsync(session, MortalBlow, MobId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, MortalBlow, MobId, CancellationToken.None));
         Assert.True(Unsuitable(rec));
         Assert.Null(player.PendingHit);
         Assert.False(player.SkillReuseUntilMs.ContainsKey(MortalBlow));
@@ -80,7 +82,8 @@ public sealed class NetSkillWeaponConditionTests
 
         // Mobius <cond><using kind="DAGGER,DUALDAGGER"/> on the buff itself → SysMsg 113, no MP spent.
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, FocusChance, 0, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, FocusChance, 0, CancellationToken.None));
         Assert.True(Unsuitable(rec));
         Assert.Equal(mp, player.CurMp);
         Assert.False(player.SkillReuseUntilMs.ContainsKey(FocusChance));

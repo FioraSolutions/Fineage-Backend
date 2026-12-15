@@ -8,7 +8,7 @@ public sealed class EntityWatcherIndexTests
     static async Task<(WorldBench Bench, BenchPlayer A, BenchPlayer B, BenchPlayer Far)> NearbyPairAsync()
     {
         const int x0 = 46045, y0 = 41251, z0 = -3440;
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var a = await bench.EnterAsync(x: x0, y: y0, z: z0);
         var b = await bench.EnterAsync(x: x0 + 40, y: y0, z: z0);
         var far = await bench.EnterAsync(x: x0 + 5000, y: y0, z: z0);

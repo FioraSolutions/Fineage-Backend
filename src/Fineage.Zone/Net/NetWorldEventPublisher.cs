@@ -15,6 +15,7 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
     readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
     readonly Func<ZoneEntity, int> _playerSpawnPAtkSpd;
+    readonly Func<ZoneEntity, int> _playerSpawnMAtkSpd;
     internal FanoutReliableAdmission ReliableAudienceAdmission { get; }
 
     /// <summary>EntitySpawn frames emitted at the last knownlist diff drain (Fineage.Zone.Tests).</summary>
@@ -24,12 +25,14 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         ZoneWorld world,
         EntityIdMap ids,
         NetPresenceHub presence,
-        Func<ZoneEntity, int> playerSpawnPAtkSpd)
+        Func<ZoneEntity, int> playerSpawnPAtkSpd,
+        Func<ZoneEntity, int> playerSpawnMAtkSpd)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
         _playerSpawnPAtkSpd = playerSpawnPAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnPAtkSpd));
+        _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnMAtkSpd));
         ReliableAudienceAdmission = new FanoutReliableAdmission(presence.CaptureAudience);
     }
 
@@ -140,14 +143,14 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
 
                 KnownlistSpawnCountAtDrain++;
                 frames.Critical(selfObjectId, NetOpcode.EntitySpawn,
-                    NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildPresenceSpawn(seen, otherId, _playerSpawnPAtkSpd(seen))));
+                    NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildPresenceSpawn(seen, otherId, _playerSpawnPAtkSpd(seen), _playerSpawnMAtkSpd(seen))));
                 foreach (var (opcode, payload) in NetEnterWorldProjector.BuildPresenceFollowUps(seen, otherId, _world))
                     frames.Critical(selfObjectId, opcode, payload);
                 if (_world.SpawnRelationFrame(seen, selfEntity) is { } seenRelation)
                     frames.Critical(selfObjectId, NetOpcode.RelationChanged, seenRelation);
                 if (seen.Kind == ZoneEntityKind.Player && seen.Session is { InWorld: true })
                 {
-                    selfSpawn ??= NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, _playerSpawnPAtkSpd(selfEntity)));
+                    selfSpawn ??= NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, _playerSpawnPAtkSpd(selfEntity), _playerSpawnMAtkSpd(selfEntity)));
                     frames.Critical(id, NetOpcode.EntitySpawn, selfSpawn);
                     selfFollowUps ??= NetEnterWorldProjector.BuildPresenceFollowUps(selfEntity, self, _world);
                     foreach (var (opcode, payload) in selfFollowUps)

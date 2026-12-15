@@ -345,10 +345,13 @@ public sealed partial class ZoneWorld
         NetBridge.FanoutMagicSkillUse(watchers, new MagicSkillUseMsg
         {
             CasterObjectId = owner.ObjectId,
+            CasterPos = owner.ToWorldPoint(),
             TargetObjectId = target.ObjectId,
+            TargetPos = target.ToWorldPoint(),
             SkillId = pick.SkillId,
             SkillLevel = pick.Level,
             HitTimeMs = 0,
+            CastTimeMs = 0,
             ReuseDelayMs = 0
         });
     }
@@ -495,7 +498,7 @@ public sealed partial class ZoneWorld
         var levels = action.Levels.Select(l => new SkillLevelData(l.Level, mpConsume: 0, power: (int)l.Power,
             abnormalLevel: l.AbnormalLevel > 0 ? l.AbnormalLevel : 1, magicLevel: Math.Max(1, l.MagicLevel))).ToArray();
         def = new SkillDefinition(action.SkillId, action.Name, passive: false, operateType: "A2", targetType: "ONE",
-            castRange: CubicRange, hitTimeMs: 0, reuseDelayMs: 0, abnormalTimeSeconds: action.AbnormalTimeSec,
+            castRange: CubicRange, reuseDelayMs: 0, abnormalTimeSeconds: action.AbnormalTimeSec,
             isDebuff: true, levels: levels)
         {
             AbnormalType = action.AbnormalType,

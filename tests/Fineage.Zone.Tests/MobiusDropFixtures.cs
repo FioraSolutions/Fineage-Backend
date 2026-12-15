@@ -11,11 +11,17 @@ static class MobiusDropFixtures
     public static ZoneWorld WorldForDropTests(IAoi? aoi = null, IAccountStore? accounts = null) =>
         aoi == null
             ? new ZoneWorld(
+                LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
                 spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 dropRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 accounts: accounts)
             : new ZoneWorld(
-                aoi,
+                LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
+                aoi: aoi,
                 spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 dropRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 accounts: accounts,

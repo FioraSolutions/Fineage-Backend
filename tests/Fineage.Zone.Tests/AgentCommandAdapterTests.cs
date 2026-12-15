@@ -26,7 +26,7 @@ public sealed class AgentCommandAdapterTests
     [Fact]
     public async Task Directory_tracks_the_live_session_and_rejects_a_forged_copy()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         Assert.True(bench.World.TryGetLiveSession(player.Session.ObjectId, out ZoneSession? live));
         Assert.Same(player.Session, live);
@@ -45,7 +45,7 @@ public sealed class AgentCommandAdapterTests
     [Fact]
     public async Task The_same_invalid_move_is_refused_for_a_player_and_an_agent()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         var far = new MoveCommand(0, 0, 0);
         var playerTask = bench.World.ExecuteAsync(player.Session, far, CancellationToken.None);
@@ -66,7 +66,7 @@ public sealed class AgentCommandAdapterTests
     [Fact]
     public async Task The_same_invalid_attack_is_refused_for_a_player_and_an_agent()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         var playerTask = bench.World.ExecuteAsync(player.Session, new AttackCommand(9_999_999, Forced: false), CancellationToken.None);
         bench.World.RunStepForTest();
@@ -86,7 +86,7 @@ public sealed class AgentCommandAdapterTests
     [Fact]
     public async Task An_agent_cannot_bypass_item_ownership_validation()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         var (identity, character, adapter) = BindAgent(player, AgentScope.InventoryMutate);
         var request = ActionRequest(identity, character, "use_item", """{"objectId":888888}""");
@@ -105,7 +105,7 @@ public sealed class AgentCommandAdapterTests
     [Fact]
     public async Task Write_scopes_are_checked_before_ingress()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         var log = bench.World.RecordSimulation();
         int before = log.Entries.Count;
@@ -132,7 +132,7 @@ public sealed class AgentCommandAdapterTests
     [Fact]
     public async Task Economy_destroy_through_the_gate_uses_the_durable_ledger_path()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         int slot = player.Slot(Adena);
         var (identity, character, adapter) = BindAgent(player, AgentScope.InventoryMutate);
@@ -152,7 +152,7 @@ public sealed class AgentCommandAdapterTests
     [Fact]
     public async Task Ai_and_player_commands_share_ingress_fairness_and_the_same_apply_path()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         var agents = new List<BenchPlayer>();
         for (int i = 0; i < 4; i++)
@@ -177,9 +177,11 @@ public sealed class AgentCommandAdapterTests
         // derived from a constant, so the loop waits ceiling-long between ticks and the run collects
         // fewer ticks than the wall time allows (see AgentCommandAdapterTests for the same trap).
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             aoi: new Fineage.Zone.Interest.RangeAoi(1_000),
             clock: () => DateTimeOffset.UtcNow,
-            simulationObserver: recorder);
+            simulationObserver: recorder
+);
         const int n = 8;
         var players = new List<BenchPlayer>();
         var agents = new List<(VerifiedAgentIdentity Identity, CharacterId Character, AgentCommandAdapter Adapter, BenchPlayer Player)>();

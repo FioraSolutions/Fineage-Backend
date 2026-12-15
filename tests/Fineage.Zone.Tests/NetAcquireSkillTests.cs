@@ -16,10 +16,9 @@ public sealed class NetAcquireSkillTests
 {
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Elf, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        // Mobius trainer mode (production default): only autoGet rows are free, NPC rows must be bought with SP.
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, trainerSpLearn: true);
         var (session, elf) = await kit.EnterAsync();
-        // Mobius trainer mode: only autoGet rows are free, NPC rows must be bought with SP.
-        kit.World.TrainerSpLearn = true;
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, session, elf, rec);

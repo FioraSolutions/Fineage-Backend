@@ -26,6 +26,14 @@ public sealed record NpcTemplate(
     int Mp,
     float RunSpeed,
     float WalkSpeed,
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c> (<c>Creature.java:6424</c>, class default true at <c>:247</c>). Every
+    /// <c>data/npcs.json</c> row carries it: <c>false</c> for a spawn id an AI script clears
+    /// (<c>NonLethalableNpcs.java:47</c>), <c>true</c> otherwise. Required and placed with the other required fields so
+    /// the one caller (the loader) cannot omit it; there is no <c>= true</c> default to read as lethalable. A raid /
+    /// grand boss opts out through <see cref="Type"/> instead.
+    /// </summary>
+    bool Lethalable,
     long Exp = 0,
     int Sp = 0,
     double PAtk = 0,
@@ -37,6 +45,8 @@ public sealed record NpcTemplate(
     int Critical = 0,
     int RandomDamage = 0,
     int Dex = 30,
+    /// <summary>Mobius <c>stats str</c> (default 40). Folded into <see cref="PAtk"/>.</summary>
+    int Str = 40,
     int ShieldDef = 0,
     int ShieldRate = 0,
     double MAtk = 0,
@@ -243,6 +253,10 @@ public sealed class NpcCatalog
                 throw new InvalidDataException(
                     $"{path} npc {row.NpcId} is aggressive but has no aggroRange " +
                     "(emit the resolved Mobius value, including 0)");
+            if (row.Lethalable is null)
+                throw new InvalidDataException(
+                    $"{path} npc {row.NpcId} has no lethalable flag " +
+                    "(scripts/gen_npc_lethalable.py writes the Mobius Creature.isLethalable value on every row)");
 
             var fold = FoldRow(row, bonuses);
             byId.Add(row.NpcId, new NpcTemplate(
@@ -259,6 +273,7 @@ public sealed class NpcCatalog
                 fold.Mp,
                 row.RunSpeed,
                 row.WalkSpeed,
+                row.Lethalable.Value,
                 Math.Max(0, row.Exp),
                 Math.Max(0, row.Sp),
                 fold.PAtk,
@@ -270,6 +285,7 @@ public sealed class NpcCatalog
                 Math.Max(0, row.Critical),
                 Math.Max(0, row.RandomDamage),
                 row.Dex > 0 ? row.Dex : 30,
+                row.Str is > 0 ? row.Str.Value : DefaultStr,
                 Math.Max(0, row.ShieldDef),
                 Math.Max(0, row.ShieldRate),
                 fold.MAtk,
@@ -396,6 +412,12 @@ public sealed class NpcCatalog
         public int Rhand { get; set; }
         public int Lhand { get; set; }
         public string? Race { get; set; }
+        /// <summary>
+        /// Mobius <c>Creature.isLethalable</c>. Required on every row: <c>false</c> only for a spawn id an AI script
+        /// clears (<c>NonLethalableNpcs.java:47</c>), <c>true</c> for the Mobius class default. The loader refuses a row
+        /// without it, so a missing transcription cannot silently read as lethalable.
+        /// </summary>
+        public bool? Lethalable { get; set; }
     }
 
     sealed class AiSkillDto

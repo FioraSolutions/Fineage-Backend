@@ -24,7 +24,8 @@ public sealed class NetSkillConditionPipelineTests
             ["pipe"] = new("pipe", true,
             [
                 new SpawnNpcDefinition(MobObjectId, 90_001, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ,
-                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 1, Aggressive: false)
+                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 1, Aggressive: false,
+                    Lethalable: true)
             ])
         });
 
@@ -35,7 +36,7 @@ public sealed class NetSkillConditionPipelineTests
     [Fact]
     public async Task Item_consume_checked_before_cast_and_spent_at_cast_start()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 10, race: 1, level: 40);
         player.KnownSkills[StormCubic] = 1;
         player.CurMp = player.MaxMp = 500;
@@ -43,7 +44,8 @@ public sealed class NetSkillConditionPipelineTests
         kit.World.NetBridge = bridge;
 
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, StormCubic, player.ObjectId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, StormCubic, player.ObjectId, CancellationToken.None));
         Assert.Equal(mp, player.CurMp);
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             m => ((SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgNotEnoughItems);
@@ -61,7 +63,7 @@ public sealed class NetSkillConditionPipelineTests
     [Fact]
     public async Task Sonic_blaster_spends_charges_at_cast_start_not_on_refusal()
     {
-        var kit = new NetTestKit(ForceMap(), "pipe", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, ForceMap(), "pipe", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 2, race: 0, level: 80);
         player.KnownSkills[SonicBlaster] = 37;
         player.KnownSkills[SonicFocus] = 7;

@@ -28,7 +28,8 @@ public sealed class ZoneRegionWakeBudgetTests
             {
                 npcs[i] = new SpawnNpcDefinition(
                     mobBase + i, 20001, "Gremlin", spawnX + (i % 8) * 80, spawnY + (i / 8) * 80, spawnZ, 0,
-                    true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false);
+                    true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false,
+                              Lethalable: true);
             }
 
             var store = MemoryAccountStore.InMemory();
@@ -42,11 +43,15 @@ public sealed class ZoneRegionWakeBudgetTests
                 ["wake"] = new("wake", true, npcs)
             });
             var world = new ZoneWorld(
-                new GridAoi(GridAoi.DefaultCellSize),
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
+                aoi: new GridAoi(GridAoi.DefaultCellSize),
                 accounts: store,
                 spawnCatalog: map,
                 activeMapId: "wake",
-                ledgerJournal: new MemoryLedgerJournal());
+                ledgerJournal: new MemoryLedgerJournal()
+);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

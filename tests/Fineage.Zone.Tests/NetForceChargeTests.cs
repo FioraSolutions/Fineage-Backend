@@ -26,14 +26,20 @@ public sealed class NetForceChargeTests
             [
                 new SpawnNpcDefinition(MobId, 90_001, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ,
                     0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> GladiatorSetupAsync()
     {
-        var kit = new NetTestKit(Map(), "force", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "force", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 2, race: 0, level: 80);
+        // Fixture, not the subject: production trainer mode leaves NPC-tree rows unbought at enter, so a bare
+        // level-80 Gladiator knows almost nothing. Seed the book a fully trained one has (every row its tree
+        // reaches at this level), and leave the subject — BuildSkills must not drop a passive — untouched.
+        foreach (var row in kit.Game.SkillTrees.FindClass(2)!.Skills.Where(e => e.GetLevel <= player.Level))
+            player.KnownSkills[row.SkillId] = row.Level;
         player.KnownSkills[SonicBlaster] = 37;
         player.KnownSkills[SonicFocus] = 7;
         player.CurMp = player.MaxMp = 2000;
@@ -82,7 +88,8 @@ public sealed class NetForceChargeTests
     {
         var (kit, session, player, rec) = await GladiatorSetupAsync();
         Assert.Equal(0, player.ForceCharges);
-        Assert.Null(await kit.World.TrySkillUseAsync(session, SonicBlaster, MobId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, SonicBlaster, MobId, CancellationToken.None));
         Assert.True(Unsuitable(rec));
     }
 
@@ -111,11 +118,34 @@ public sealed class NetForceChargeTests
         int mp = player.CurMp;
         rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
 
-        Assert.Null(await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
+        // Mobius checkDoCastConditions: the refusal is SystemMessage + ActionFailed only, so it must
+        // carry a code (not null) — the handler sends it as Reject, the ActionFailed equivalent.
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
         Assert.Equal(7, player.ForceCharges);
         Assert.Equal(mp, player.CurMp);
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             m => ((SystemMessageMsg)m[1]!).Id == ForceChargeRules.SysMsgForceMaxCapacity);
+    }
+
+    [Fact]
+    public async Task Sonic_focus_at_max_while_running_leaves_run_untouched_and_sends_no_move_state()
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.ForceCharges = 7;
+        Assert.Null(await kit.World.TryMoveAsync(session, player.X + 5000, player.Y, player.Z, CancellationToken.None));
+        Assert.True(player.MoveActive);
+        lock (rec.Calls)
+            rec.Calls.Clear();
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
+
+        // Mobius refusal = SystemMessage + ActionFailed only: the run is never stopped and no
+        // MoveState is re-sent. The leg (dest = X + 5000) survives the refusal untouched.
+        Assert.True(player.MoveActive);
+        Assert.Equal(player.X + 5000, player.MoveDestX);
+        Assert.Empty(MoveVisibilityMailbox.MovesFor(rec, player.ObjectId, player.ObjectId));
     }
 
     [Fact]
@@ -130,6 +160,32 @@ public sealed class NetForceChargeTests
             .Select(m => (EtcStatusUpdateMsg)m[1]!)
             .Last();
         Assert.Equal(1, status.Charges);
+    }
+
+    // Mobius 345/346: <for> PhysicalAttack on the victim + <selfEffects> FocusEnergy (charge=7) on the caster.
+    // The self-cast intercept used to swallow these skills whole ("unsuitable terms", no damage, no charge).
+    const int SonicRage = 345;
+    const int RagingForce = 346;
+    const int SpikedGloves = 253; // fist — 346 requires DUALFIST (FIST in ConditionUsingItemType)
+
+    [Theory]
+    [InlineData(SonicRage, 2523)]   // DUAL
+    [InlineData(RagingForce, SpikedGloves)]
+    public async Task Sonic_rage_family_damages_target_and_charges_caster(int skillId, int weaponItemId)
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.Inventory!.Equip(player.Inventory!.Add(weaponItemId));
+        player.KnownSkills[skillId] = 1;
+        Assert.True(kit.World.TryGetEntityForTest(MobId, out var mob));
+        int mobHpBefore = mob!.CurHp;
+        rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        ResolveCast(kit, player);
+
+        Assert.False(Unsuitable(rec), "combat FocusEnergy skill must not be refused as unsuitable terms");
+        Assert.True(mob.CurHp < mobHpBefore, $"mob hp {mobHpBefore} -> {mob.CurHp}");
+        Assert.Equal(1, player.ForceCharges);
     }
 
     [Fact]

@@ -91,6 +91,14 @@ sealed class ZoneNpcTemplatePayload
     public double BaseEvasion { get; set; }
     public int BaseCritical { get; set; }
     public int RandomDamage { get; set; }
+    /// <summary>Mobius <c>getSTR()</c> (default 40); only the blow crit rate reads it.</summary>
+    public int Str { get; set; } = 40;
+    /// <summary>
+    /// Mobius <c>Creature.isLethalable</c>: written from the template / spawn row by
+    /// <see cref="ZoneWorld.MaterializeNpc"/>. No initializer — an unset payload is a materialization bug, not a
+    /// lethalable NPC, and <see cref="ZoneEntity.NpcLethalable"/> refuses to answer for one.
+    /// </summary>
+    public bool? Lethalable { get; set; }
     public int ShieldDef { get; set; }
     public int ShieldRate { get; set; }
     public double MAtk { get; set; }
@@ -221,6 +229,12 @@ sealed class ZoneEntityCombatPayload
 /// <summary>Shared move / swim / path fields composed off <see cref="ZoneEntity"/> (#353).</summary>
 sealed class ZoneEntityMovePayload
 {
+    /// <summary>
+    /// Mobius <c>CreatureStat.getGmSpeedMultiplier()</c> — the <c>//gmspeed</c> AdminGmSpeed multiplier
+    /// (1 = off, the Mobius default). Folded in <c>FoldSpeed</c> after the stat funcs, before the GM cap.
+    /// </summary>
+    public double GmSpeedMultiplier { get; set; } = 1d;
+
     public float BaseRunSpeed { get; set; }
     public float? LiveRunSpeed { get; set; }
     public float BaseWalkSpeed { get; set; }
@@ -269,6 +283,8 @@ sealed class ZonePlayerSkillsPayload
     public bool HasStatAbnormal { get; set; }
     /// <summary>The PAtkSpd the last remote spawn frame (CharInfo) carried for this player; see <c>PeerVisiblePAtkSpd</c>.</summary>
     public int PeerPAtkSpd { get; set; }
+    /// <summary>The MAtkSpd the last remote spawn frame carried for this player; see <c>PeerVisibleMAtkSpd</c>.</summary>
+    public int PeerMAtkSpd { get; set; }
     public List<ZoneAbnormalEntry> Abnormals { get; } = [];
     public Dictionary<int, int> KnownSkills { get; } = [];
     /// <summary>

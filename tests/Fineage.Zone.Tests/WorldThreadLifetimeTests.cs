@@ -40,7 +40,7 @@ public sealed class WorldThreadLifetimeTests
     {
         int economyBefore = Live("fineage-economy");
         int dispatchersBefore = Live("fanout-dispatch");
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.Equal(economyBefore + 1, Live("fineage-economy"));
 
         bench.Dispose();
@@ -68,7 +68,7 @@ public sealed class WorldThreadLifetimeTests
     public void A_world_nobody_has_fanned_out_through_owns_no_dispatcher_thread()
     {
         int before = Live("fanout-dispatch");
-        using var world = new Fineage.Zone.World.ZoneWorld();
+        using var world = new Fineage.Zone.World.ZoneWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         Assert.Equal(before, Live("fanout-dispatch"));
     }
 }

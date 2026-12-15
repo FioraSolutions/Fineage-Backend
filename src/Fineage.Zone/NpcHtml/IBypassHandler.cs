@@ -12,6 +12,13 @@ public interface IBypassHandler
 {
     IReadOnlyList<string> Commands { get; }
 
+    /// <summary>
+    /// Whether this handler needs an NPC origin (Mobius <c>IBypassHandler.useBypass(command, player, target)</c>
+    /// with a null target is only legal for handlers that never read it). The one declaration of "this command
+    /// runs without an NPC" — the no-NPC dispatch branch asks the registered handler, never a second list.
+    /// </summary>
+    bool RequiresNpc => true;
+
     BypassReply Handle(BypassCall call);
 }
 
@@ -46,6 +53,12 @@ public sealed class BypassReply
     public int? MultiSellListId { get; init; }
     public bool MultiSellInventoryOnly { get; init; }
 
+    /// <summary>
+    /// The item id the page is stamped with (Mobius <c>NpcHtmlMessage(0, itemId)</c> for help pages).
+    /// 0 for an ordinary NPC page.
+    /// </summary>
+    public int ItemId { get; init; }
+
     /// <summary>World-applied service. See <see cref="Fineage.Protocol.NpcServiceIntent"/>.</summary>
     public string? Service { get; init; }
 
@@ -56,6 +69,8 @@ public sealed class BypassReply
     public int ServiceId { get; init; } = -1;
 
     public static BypassReply Page(string html) => new() { Html = html };
+
+    public static BypassReply Page(string html, int itemId) => new() { Html = html, ItemId = itemId };
 
     public static BypassReply ServiceCall(string service, string arg = "", int id = -1) => new()
     {

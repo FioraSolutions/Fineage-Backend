@@ -49,6 +49,41 @@ public static class BypassCommands
         return true;
     }
 
+    /// <summary>
+    /// Normalizes a bypass candidate for the no-NPC dispatch branch (#1238). Pure parsing — the same
+    /// length/control/prefix rules as <see cref="TrySplit"/>, plus the properties a no-NPC command itself must
+    /// have: an <c>npc_&lt;id&gt;_</c> form names its NPC inside the command and stays on the NPC-bound path, the
+    /// bare token with no argument never parses (Mobius PlayerHelp length guard), and a <c>..</c> traversal in
+    /// the argument is refused here, in the shared parse path. Whether the command may run without an NPC is
+    /// the registered handler's declaration (<see cref="IBypassHandler.RequiresNpc"/>), asked through
+    /// <see cref="BypassRegistry.FindNpcLess"/> — this parser knows no command names.
+    /// </summary>
+    public static bool TrySplitNpcLess(string? raw, out string command)
+    {
+        command = "";
+        if (string.IsNullOrWhiteSpace(raw))
+            return false;
+
+        var text = raw.Trim();
+        if (text.Length > MaxLength || HasControl(text))
+            return false;
+
+        if (text.StartsWith("bypass -h ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass -h ".Length..].TrimStart();
+        else if (text.StartsWith("bypass ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass ".Length..].TrimStart();
+
+        if (text.Length == 0 || text.StartsWith("npc_", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (text.IndexOf(' ') < 0)
+            return false;
+        if (text.Contains("..", StringComparison.Ordinal))
+            return false;
+
+        command = text;
+        return true;
+    }
+
     public static string Token(string command)
     {
         command = command.Trim();

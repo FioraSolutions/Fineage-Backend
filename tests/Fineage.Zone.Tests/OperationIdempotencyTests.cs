@@ -37,7 +37,10 @@ public sealed class OperationIdempotencyTests
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         var journal = new MemoryLedgerJournal();
         var world = new ZoneWorld(
-            new RangeAoi(2_000),
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            aoi: new RangeAoi(2_000),
             accounts: store,
             clock: () => clock.Now,
             spawnCatalog: Spawns.Merchant(MerchantObjectId, MerchantNpcId),
@@ -48,7 +51,12 @@ public sealed class OperationIdempotencyTests
             ]),
             geo: GeoEngine.Empty,
             ledgerJournal: journal,
-            allowAmbientBoats: false);
+            allowAmbientBoats: false,
+            html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+            {
+                ["merchant/30001.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Buy 1\">Buy</a></body></html>",
+            })
+);
 
         await using var host = await NetZoneHost.StartAsync(world, store, clock: () => clock.Now);
         var login = new LoginService(
@@ -78,12 +86,19 @@ public sealed class OperationIdempotencyTests
         });
         Assert.True(world.RunStepForTest(() => player.Inventory!.CountOf(57) >= 1));
 
+        // Show the merchant page first: its Buy link is what validateHtmlAction checks (#1271).
+        await session.SendAsync(
+            NetOpcode.NpcTalk,
+            NetCodec.EncodeNpcTalk(new NpcTalkNetMsg { NpcObjectId = MerchantObjectId }),
+            ct);
+        await session.DrainAsync(ct, quietMs: 200);
+
         await session.SendAsync(
             NetOpcode.BypassRequest,
             NetCodec.EncodeBypassRequest(new BypassRequestNetMsg
             {
                 NpcObjectId = MerchantObjectId,
-                Command = "Buy 1"
+                Command = $"npc_{MerchantObjectId}_Buy 1"
             }),
             ct);
         await session.DrainAsync(ct, quietMs: 200);

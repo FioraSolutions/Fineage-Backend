@@ -225,7 +225,7 @@ public sealed class GlobalActorTests
         ulong seed)
     {
         var schedule = new BossSchedule(BossCatalog.From([Boss()]), new MemoryBossStore(), 1_800_000_000_000);
-        var kit = new NetTestKit(Map(), "actors", regions: GridRegionPartition.MapTiles, simulationSeed: seed, bosses: schedule);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "actors", regions: GridRegionPartition.MapTiles, simulationSeed: seed, bosses: schedule);
         var (session, _) = await kit.EnterAsync(level: 45);
         Assert.True(kit.World.TryGetEntityById(BossObjectId, out var boss));
         Assert.True(boss.PDef > 0, "raid boss pawn needs template PDef from the shared materialize path");

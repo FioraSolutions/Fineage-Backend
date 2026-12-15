@@ -26,14 +26,15 @@ public sealed class NetCombatDamageChatTests
             [
                 new SpawnNpcDefinition(MobId, 90_001, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ,
                     0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     [Fact]
     public async Task Melee_hit_sends_the_attacker_only_damage_line()
     {
-        var kit = new NetTestKit(Adjacent(), "damage-chat");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Adjacent(), "damage-chat");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0); // Human Fighter: melee
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
 

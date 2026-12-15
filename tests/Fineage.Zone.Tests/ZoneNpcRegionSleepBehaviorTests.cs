@@ -28,12 +28,16 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             ["sleep"] = new("sleep", true, npcs)
         });
         var world = new ZoneWorld(
-            new GridAoi(GridAoi.DefaultCellSize),
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            aoi: new GridAoi(GridAoi.DefaultCellSize),
             accounts: store,
             spawnCatalog: map,
             activeMapId: "sleep",
             geo: GeoEngine.Empty,
-            ledgerJournal: new MemoryLedgerJournal());
+            ledgerJournal: new MemoryLedgerJournal()
+);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -55,7 +59,8 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int spawnX = 80_000, spawnY = 40_000, spawnZ = -3000;
         var mobDef = new SpawnNpcDefinition(
             mobId, 20001, "Gremlin", spawnX, spawnY, spawnZ, 0,
-            true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 5, Aggressive: true, AggroRange: 450);
+            true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 5, Aggressive: true, AggroRange: 450,
+                         Lethalable: true);
 
         var (world, _, session) = await EnterAsync(10_000, 10_000, spawnZ, mobDef);
         Assert.True(world.TryGetEntityById(mobId, out var sleeping));
@@ -86,7 +91,8 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int y0 = 50_000, z = -3000;
         var mobDef = new SpawnNpcDefinition(
             mobId, 20001, "Gremlin", 60_000, y0, z, 0,
-            true, 80, 120f, 40f, 30, 0, NpcType: "Monster", Level: 5, Aggressive: true, AggroRange: 450);
+            true, 80, 120f, 40f, 30, 0, NpcType: "Monster", Level: 5, Aggressive: true, AggroRange: 450,
+                         Lethalable: true);
 
         var (world, player, _) = await EnterAsync(60_200, y0, z, mobDef);
         Assert.True(world.TryGetEntityById(mobId, out var mob));
@@ -116,7 +122,8 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int homeX = 70_000, homeY = 60_000, z = -3000;
         var mobDef = new SpawnNpcDefinition(
             mobId, 20001, "Gremlin", homeX, homeY, z, 0,
-            true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
+            true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1,
+                         Lethalable: true);
 
         var (world, _, _) = await EnterAsync(homeX + 100, homeY, z, mobDef);
         Assert.True(world.TryGetEntityById(mobId, out var mob));

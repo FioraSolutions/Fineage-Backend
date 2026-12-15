@@ -16,7 +16,7 @@ public sealed class ItemObjectIdAllocatorBootTests
     public void World_without_accounts_fails_when_the_journal_already_owns_instances()
     {
         var journal = SeedJournalWithInstance(OwnedInstance);
-        var error = Assert.Throws<InvalidOperationException>(() => new ZoneWorld(ledgerJournal: journal));
+        var error = Assert.Throws<InvalidOperationException>(() => new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, ledgerJournal: journal));
         Assert.Contains("IAccountStore.NextItemObjectId", error.Message, StringComparison.Ordinal);
     }
 
@@ -33,10 +33,14 @@ public sealed class ItemObjectIdAllocatorBootTests
         SeedJournalWithInstance(journal, keeper, OwnedInstance);
 
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             ledgerJournal: journal,
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
-            dropRandom: new Random(MobiusDropTestSeed.DefaultSeed));
+            dropRandom: new Random(MobiusDropTestSeed.DefaultSeed)
+);
         Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
         Assert.Equal(OwnedInstance, world.LedgerForTests.MaxInstanceId);
         Assert.Equal(LedgerAccount.Inventory(keeper), world.LedgerForTests.OwnerOf(OwnedInstance));
@@ -84,8 +88,14 @@ public sealed class ItemObjectIdAllocatorBootTests
         SeedJournalWithInstance(journaled, keeper.Id, OwnedInstance);
         journaled.Flush();
 
-        var first = new ZoneWorld(accounts: store, ledgerJournal: journaled,
-            spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed));
+        var first = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: store,
+            ledgerJournal: journaled,
+            spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed)
+);
         Assert.Equal(OwnedInstance, first.LedgerForTests.MaxInstanceId);
 
         var bag = LedgerAccount.Inventory(keeper.Id);
@@ -101,8 +111,14 @@ public sealed class ItemObjectIdAllocatorBootTests
         Assert.Contains(durable, entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted);
 
         // Restart: the new world replays the durable rows, which now include the closure.
-        var second = new ZoneWorld(accounts: store, ledgerJournal: journaled,
-            spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed));
+        var second = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: store,
+            ledgerJournal: journaled,
+            spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed)
+);
         Assert.Equal(OwnedInstance, second.LedgerForTests.MaxInstanceId);
         Assert.True(OwnedInstance < second.NextItemObjectIdForTests);
     }

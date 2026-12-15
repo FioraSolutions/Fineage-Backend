@@ -43,6 +43,17 @@ public sealed class BypassRegistry
         }
     }
 
+    /// <summary>
+    /// The handler for a no-NPC bypass, or null when the command's handler needs an NPC origin. The decision is
+    /// the handler's own <see cref="IBypassHandler.RequiresNpc"/> declaration — one source of truth, so a handler
+    /// registered without the property can never be reached with npc 0 (#1238 round 2).
+    /// </summary>
+    public IBypassHandler? FindNpcLess(string command)
+    {
+        var handler = Find(command);
+        return handler is { RequiresNpc: false } ? handler : null;
+    }
+
     public IReadOnlyList<string> Commands
     {
         get
@@ -90,6 +101,7 @@ public sealed class BypassRegistry
         registry.Register(new DoormanBypassHandler());
         registry.Register(new ClanHallManagerBypassHandler());
         registry.Register(new AugmentBypassHandler());
+        registry.Register(new PlayerHelpBypassHandler(pages));
         return registry;
     }
 

@@ -20,9 +20,9 @@ static class NetEnterWorldProjector
         ItemListNetMsg Items,
         SkillListMsg Skills);
 
-    public static EnterPackets FromEntity(ZoneEntity entity, EntityId self, long nowUnixMs, int playerPAtkSpd = 0)
+    public static EnterPackets FromEntity(ZoneEntity entity, EntityId self, long nowUnixMs, int playerPAtkSpd = 0, int playerMAtkSpd = 0)
     {
-        var core = FromEntityCore(entity, self, nowUnixMs, playerPAtkSpd);
+        var core = FromEntityCore(entity, self, nowUnixMs, playerPAtkSpd, playerMAtkSpd);
         if (entity.Inventory == null)
             throw new InvalidOperationException($"Player {entity.ObjectId} has no inventory.");
         return core with
@@ -33,7 +33,7 @@ static class NetEnterWorldProjector
     }
 
     /// <summary>Spawn, stats, and skills only — item list is built off the simulation thread during enter encode.</summary>
-    public static EnterPackets FromEntityCore(ZoneEntity entity, EntityId self, long nowUnixMs, int playerPAtkSpd = 0)
+    public static EnterPackets FromEntityCore(ZoneEntity entity, EntityId self, long nowUnixMs, int playerPAtkSpd = 0, int playerMAtkSpd = 0)
     {
         ArgumentNullException.ThrowIfNull(entity);
         if (entity.Kind != ZoneEntityKind.Player)
@@ -43,15 +43,15 @@ static class NetEnterWorldProjector
 
         int maxCp = ResolveMaxCp(entity);
         return new EnterPackets(
-            BuildSpawn(entity, self, isSelf: true, playerPAtkSpd),
+            BuildSpawn(entity, self, isSelf: true, playerPAtkSpd, playerMAtkSpd),
             BuildStats(entity, self, maxCp),
             new ItemListNetMsg { Items = [] },
             new SkillListMsg { Skills = [] });
     }
 
     /// <summary>Remote peer appearance (Mobius CharInfo) for Net knownlist.</summary>
-    public static EntitySpawnMsg BuildRemoteSpawn(ZoneEntity entity, EntityId id, int playerPAtkSpd = 0) =>
-        BuildSpawn(entity, id, isSelf: false, playerPAtkSpd);
+    public static EntitySpawnMsg BuildRemoteSpawn(ZoneEntity entity, EntityId id, int playerPAtkSpd = 0, int playerMAtkSpd = 0) =>
+        BuildSpawn(entity, id, isSelf: false, playerPAtkSpd, playerMAtkSpd);
 
     /// <summary>
     /// Door status, an in-progress move, sitting, and the live abnormal list. Callers stage them in a pooled buffer of
@@ -183,12 +183,12 @@ static class NetEnterWorldProjector
     }
 
     /// <summary>Player or NPC presence packet for Net knownlist (Mobius CharInfo / NpcInfo).</summary>
-    public static EntitySpawnMsg BuildPresenceSpawn(ZoneEntity entity, EntityId id, int playerPAtkSpd = 0)
+    public static EntitySpawnMsg BuildPresenceSpawn(ZoneEntity entity, EntityId id, int playerPAtkSpd = 0, int playerMAtkSpd = 0)
     {
         ArgumentNullException.ThrowIfNull(entity);
         return entity.Kind switch
         {
-            ZoneEntityKind.Player => BuildSpawn(entity, id, isSelf: false, playerPAtkSpd),
+            ZoneEntityKind.Player => BuildSpawn(entity, id, isSelf: false, playerPAtkSpd, playerMAtkSpd),
             ZoneEntityKind.Npc => BuildNpcSpawn(entity, id),
             _ => throw new ArgumentException($"Net presence spawn unsupported for {entity.Kind}.", nameof(entity))
         };
@@ -258,7 +258,7 @@ static class NetEnterWorldProjector
     public static EntitySpawnMsg BuildNpcSpawn(ZoneEntity entity, EntityId id) =>
         BuildNpcSpawn(CaptureNpcPresence(entity, id));
 
-    static EntitySpawnMsg BuildSpawn(ZoneEntity entity, EntityId id, bool isSelf, int pAtkSpd = 0) =>
+    static EntitySpawnMsg BuildSpawn(ZoneEntity entity, EntityId id, bool isSelf, int pAtkSpd = 0, int mAtkSpd = 0) =>
         new()
         {
             EntityValue = id.Value,
@@ -282,6 +282,7 @@ static class NetEnterWorldProjector
             Level = entity.Level,
             MaxHp = entity.MaxHp,
             PAtkSpd = pAtkSpd,
+            MAtkSpd = mAtkSpd,
             Karma = entity.Karma,
             PvpFlag = ZoneWorld.PvpFlagWire(entity),
             CurHp = entity.CurHp,

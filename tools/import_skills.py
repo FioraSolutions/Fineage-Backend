@@ -157,7 +157,7 @@ def parse_skill(node: ET.Element) -> dict | None:
         "operateType": operate,
         "targetType": target,
         "castRange": cast_range,
-        "hitTimeMs": hit_ms,
+        # hit/cool time: skills.json levelData only (#1276, sync_skill_defs_from_mobius.py --cast-times).
         "reuseDelayMs": reuse_ms,
         "levelData": level_rows,
     }

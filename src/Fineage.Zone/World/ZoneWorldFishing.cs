@@ -73,8 +73,10 @@ public sealed partial class ZoneWorld
         int reuseMs = Math.Max(0, template.ReuseDelayMs);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[template.SkillId] = now + reuseMs;
-        FanoutSkill(player, player, BuildCast(player, player, template.SkillId, level, 0, reuseMs), targetStatus: null,
-            casterStatus!);
+        // Mobius 01300-01399.xml (1312/1313/1314) has no hitTime/coolTime, so skills.json carries 0/0 — but it is read, not assumed.
+        var times = Fineage.Zone.Combat.ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
+        FanoutSkill(player, player, BuildCast(player, player, template.SkillId, level, times.HitMs, times.CastMs, reuseMs),
+            targetStatus: null, casterStatus!);
 
         if (template.SkillId == FishingProtocol.FishingSkillId)
             CastLine(session, player, now);
@@ -529,7 +531,7 @@ public sealed partial class ZoneWorld
         SaveInventory(session, player.Inventory);
         player.FishShotCharged = true;
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player),
-            BuildCast(player, player, FishingProtocol.FishShotSkill(shot.ItemId), 1, 0, 0));
+            BuildCast(player, player, FishingProtocol.FishShotSkill(shot.ItemId), 1, hitTimeMs: 0, castTimeMs: 0, reuseDelayMs: 0));
         return null;
     }
 

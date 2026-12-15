@@ -1,3 +1,4 @@
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Simulation;
@@ -37,20 +38,27 @@ public sealed class ZoneMysticEffectTests
             new(MobId, 90000 + 1901, "Gremlin",
                 NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
-                ClanHelpRange: 400, Clans: ["ogre_clan"])
+                ClanHelpRange: 400, Clans: ["ogre_clan"], Lethalable: true)
         };
         if (twoMobs)
         {
             npcs.Add(new(MateId, 90000 + 1902, "Gremlin Mate",
                 NetTestKit.ElfX + 60, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
-                ClanHelpRange: 400, Clans: ["ogre_clan"]));
+                ClanHelpRange: 400, Clans: ["ogre_clan"], Lethalable: true));
         }
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["mystic"] = new("mystic", true, npcs)
-        }), "mystic", geo: GeoEngine.Empty, combatRandom: new AlwaysRoll(),
-            simulationSeed: 55, regionExecutor: SequentialRegionExecutor.Instance);
+        }),
+        "mystic",
+        geo: GeoEngine.Empty,
+        combatRandom: new AlwaysRoll(),
+        simulationSeed: 55,
+        regionExecutor: SequentialRegionExecutor.Instance
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
@@ -83,7 +91,9 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[AuraSymphony] = 1;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
+        // Mobius checkCondition refuse (no element seeds): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
         Assert.False(player.SkillReuseUntilMs.ContainsKey(AuraSymphony));
         Assert.Equal(0, player.CastingUntilMs);
     }
@@ -142,7 +152,9 @@ public sealed class ZoneMysticEffectTests
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[Volcano] = 1;
         player.Inventory!.Add(MagicSymbol, 1);
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Volcano, MobId, CancellationToken.None));
+        // Mobius checkCondition refuse (spell force < 3): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, Volcano, MobId, CancellationToken.None));
         Assert.Equal(0, player.ChannelUntilMs);
         Assert.Equal(1, player.Inventory.CountOf(MagicSymbol));
     }

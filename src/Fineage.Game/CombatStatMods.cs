@@ -25,6 +25,13 @@ public enum CombatStat
     CritDmgPos,    // critDmgPos (Focus Power 357 / Focus Death 355: multiplier on crit damage, by attack side)
     BlowRate,      // blowRate
     PSkillEvasion, // pSkillEvas
+    PvpPhysDmg,    // pvpPhysDmg (Mobius PVP_PHYSICAL_DMG)
+    PvpPhysSkillDmg, // pvpPhysSkillsDmg (Mobius PVP_PHYS_SKILL_DMG)
+    PvpPhysSkillDef, // pvpPhysSkillsDef (Mobius PVP_PHYS_SKILL_DEF)
+    DefCritDamage,   // defCritDamage (Heavy Armor Mastery: multiplier on incoming critical damage)
+    DefCritRate,     // defCritRate (Light Armor Mastery / Eye of Pa'agrio: incoming crit rate multiplier)
+    DefCritRateAdd,  // defCritRateAdd (flat reduction of the incoming crit rate)
+    DefCritDamageAdd, // defCritDamageAdd (flat, value not a multiplier: adds that much critical damage)
     MaxHp,         // maxHp
     MaxMp,         // maxMp
     MaxCp,         // maxCp

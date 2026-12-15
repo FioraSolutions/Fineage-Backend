@@ -6,6 +6,7 @@ using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
 using Fineage.Zone.Rewards;
+using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
@@ -50,73 +51,17 @@ public sealed partial class ZoneWorld
         if (_geo.HasGeo(x, y))
             z = _geo.GetHeight(x, y, z);
         bool hostile = template.Attackable;
-        var entity = new ZoneEntity
-        {
-            ObjectId = objectId,
-            Kind = ZoneEntityKind.Npc,
-            InstanceId = instanceId,
-            Name = template.Name,
-            Title = template.Title,
-            NpcType = template.Type,
-            X = x,
-            Y = y,
-            Z = z,
-            Heading = heading,
-            NpcId = template.NpcId,
-            Attackable = hostile,
-            MaxHp = template.Hp,
-            CurHp = template.Hp,
-            MaxMp = template.Mp,
-            CurMp = template.Mp,
-            Level = template.Level,
-            RewardExp = template.Exp,
-            RewardSp = template.Sp,
-            PAtk = template.PAtk,
-            HpRegen = template.HpRegen,
-            MpRegen = template.MpRegen,
-            PDef = template.PDef,
-            PAtkSpd = template.AttackSpeed,
-            BaseAccuracy = template.Accuracy,
-            BaseEvasion = template.Evasion,
-            BaseCritical = template.Critical,
-            RandomDamage = template.RandomDamage,
-            Dex = template.Dex,
-            ShieldDef = template.ShieldDef,
-            ShieldRate = template.ShieldRate,
-            MAtk = template.MAtk,
-            MDef = template.MDef,
-            AttackRange = template.AttackRange,
-            AttackType = template.AttackType,
-            Rhand = template.Rhand,
-            Lhand = template.Lhand,
-            Aggressive = hostile,
-            AggroRange = Math.Max(template.AggroRange, 1000),
-            ClanHelpRange = template.ClanHelpRange,
-            Clans = template.Clans,
-            IgnoreNpcIds = template.IgnoreNpcIds,
-            NpcSoulShotLeft = template.SoulShot,
-            NpcSoulShotChance = template.SoulShotChance,
-            NpcSpiritShotLeft = template.SpiritShot,
-            NpcSpiritShotChance = template.SpiritShotChance,
-            DefenceTraits = template.DefenceTraits,
-            AiSkills = FilterAttackSkills(template.AiSkills, _npcAiSupport.Get(template.NpcId)?.Suicide),
-            MinSkillChance = template.MinSkillChance,
-            MaxSkillChance = template.MaxSkillChance,
-            AiHealSkills = _npcAiSupport.Get(template.NpcId)?.Heal,
-            AiBuffSkills = _npcAiSupport.Get(template.NpcId)?.Buff,
-            AiDebuffSkills = _npcAiSupport.Get(template.NpcId)?.Debuff,
-            AiImmobilizeSkills = _npcAiSupport.Get(template.NpcId)?.Immobilize,
-            AiSilenceSkills = _npcAiSupport.Get(template.NpcId)?.Silence,
-            AiSuicideSkills = _npcAiSupport.Get(template.NpcId)?.Suicide,
-            RunSpeed = template.RunSpeed,
-            WalkSpeed = template.WalkSpeed,
-            HomeSet = true,
-            HomeX = x,
-            HomeY = y,
-            HomeZ = z
-        };
-        _byId.Add(objectId, entity);
-        _aoi.Enter(objectId, x, y);
+        // Mobius addSpawn: the raised NPC is the datapack template plus the quest's own aggression, so it goes through
+        // the same builder as every other pawn instead of a hand-copied subset of the stats.
+        var def = SpawnCatalog.FromTemplate(objectId, template, x, y, z, heading);
+        def = def with { Aggressive = hostile, AggroRange = Math.Max(template.AggroRange, 1000) };
+        var entity = BuildNpcPawn(def);
+        entity.InstanceId = instanceId;
+        entity.HomeSet = true;
+        entity.HomeX = x;
+        entity.HomeY = y;
+        entity.HomeZ = z;
+        RegisterNpcPawn(entity);
         if (hostile)
             AddHate(entity, player, hate: 100);
         TrackQuestSpawn(entity, player, summon);
@@ -142,21 +87,9 @@ public sealed partial class ZoneWorld
         using (_affinity.Step())
         {
             int anchorId = AllocateQuestNpcObjectId();
-            var anchor = new ZoneEntity
-            {
-                ObjectId = anchorId,
-                Kind = ZoneEntityKind.Npc,
-                NpcId = anchorNpcId,
-                Name = "QuestAnchor",
-                X = x,
-                Y = y,
-                Z = z,
-                Attackable = false,
-                MaxHp = 100,
-                CurHp = 100
-            };
-            _byId.Add(anchorId, anchor);
-            _aoi.Enter(anchorId, x, y);
+            var anchor = BuildNpcPawn(SpawnCatalog.FromTemplate(anchorId, NpcCatalog.LoadDefault().Get(anchorNpcId),
+                x, y, z, 0, name: "QuestAnchor", attackable: false));
+            RegisterNpcPawn(anchor);
             ApplyQuestSpawns(player, anchor, spawnNpcIds);
             return anchorId;
         }

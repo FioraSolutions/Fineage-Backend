@@ -30,13 +30,14 @@ public sealed class ReturnHomeClearsAggroTests
                 new SpawnNpcDefinition(MobId, 20022, "Misery Skeleton", HomeX + 55, HomeY, Z, 0,
                     true, MobHp, 140f, 60f, 10, 0, "", "Monster",
                     Level: 14, Exp: 424, Sp: 16, PAtk: 27.246, PDef: 71.082, MAtk: 18.606, MDef: 47.327,
-                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, ZoneEntity Player)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "return-aggro", combatRandom: new Random(9824));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "return-aggro", combatRandom: new Random(9824));
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (_, player) = await kit.EnterAsync();
         return (kit, mob, player);

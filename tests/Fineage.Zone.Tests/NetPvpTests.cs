@@ -24,14 +24,15 @@ public sealed class NetPvpTests
             ["pvp"] = new("pvp", true,
             [
                 new SpawnNpcDefinition(MobId, 90001, "Gremlin", x + 250, y, z, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneSession Other, ZoneEntity OtherPlayer,
         NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "pvp");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "pvp");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var (other, otherPlayer) = await kit.EnterAsync(classId: 0, race: 0);
         var (bridge, rec) = NetBridgeRecorder.Create();

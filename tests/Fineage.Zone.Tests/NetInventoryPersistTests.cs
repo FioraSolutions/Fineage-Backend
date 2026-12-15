@@ -23,7 +23,7 @@ public sealed class NetInventoryPersistTests
     [Fact]
     public async Task Enter_loads_the_saved_bag_and_leave_writes_it_back()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync("alice", "Aria", [new StoredItem(Adena, 40, -1)]);
 
         var only = Assert.Single(EnterItems(bench, actor));
@@ -42,7 +42,7 @@ public sealed class NetInventoryPersistTests
     [Fact]
     public async Task Legacy_character_is_granted_the_kit_once()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(bench.Store.TryAddAccount("alice", "hash", "salt", 1, null) == AddAccountStatus.Created);
         var status = bench.Store.TryAddCharacter("alice", "OldOne", HumanClasses.Fighter, 0, 0, out var created);
         Assert.Equal(CreateCharacterStatus.Ok, status);

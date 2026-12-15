@@ -111,13 +111,13 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Range;
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, 1);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, 1);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
-        var cast = BuildCast(player, target, skillId, 1, hitMs, reuseMs);
+        var cast = BuildCast(player, target, skillId, 1, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         ScheduleEffect(player, target, template, 1, now, hitMs, effect, allowDeadTarget);
         ZoneLog.Info($"[manor] cast skill={skillId} item={itemId} caster={player.ObjectId} target={target.ObjectId}");
         return null;

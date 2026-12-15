@@ -7,6 +7,7 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
@@ -74,7 +75,6 @@ public sealed partial class ZoneWorld
     /// <summary>Blessed Scroll of Resurrection for Pets and its skill (Mobius 2179, hitTime 15000, power 100).</summary>
     public const int PetResurrectScrollId = 6387;
     public const int PetResurrectSkillId = 2179;
-    public const int PetResurrectHitMs = 15_000;
 
     readonly PetCatalog _pets = PetCatalog.LoadDefault();
     /// <summary>Pets kept here when the world runs without an account store (tests, dev).</summary>
@@ -153,21 +153,27 @@ public sealed partial class ZoneWorld
         if (_summonTemplates?.ById.ContainsKey(template.NpcId) == false)
             return null;
 
-        int hitMs = template.SummonCastMs;
+        // The summon item's own cast time (summon-items data, Mobius SummonItems) is the hit; the whole cast adds skill 2046's
+        // data coolTime through the shared formula, so the packet and CastingUntilMs never fall back to "cast = hit".
+        var summonTimes = ZoneCombat.UnscaledSkillCast(template.SummonCastMs, _game.Skills.Require(PetSummonSkillId).CoolTimeMsAt(1));
+        int hitMs = summonTimes.HitMs;
         var cast = new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
             TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = PetSummonSkillId,
             SkillLevel = 1,
             HitTimeMs = hitMs,
+            CastTimeMs = summonTimes.CastMs,
             ReuseDelayMs = 0
         };
         StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, CasterMpStatus(player));
-        player.CastingUntilMs = now + hitMs;
+        player.CastingUntilMs = now + summonTimes.CastMs;
         var skill = new SkillDefinition(PetSummonSkillId, "Summon Pet", passive: false, operateType: "A1", targetType: "SELF",
-            castRange: 0, hitTimeMs: hitMs, reuseDelayMs: 0, abnormalTimeSeconds: 0, isDebuff: false,
+            castRange: 0, reuseDelayMs: 0, abnormalTimeSeconds: 0, isDebuff: false,
             levels: [new SkillLevelData(1, mpConsume: 0, power: 0)])
         {
             MagicType = 2
@@ -244,42 +250,22 @@ public sealed partial class ZoneWorld
         int x = owner.X + PetSpawnDx, y = owner.Y + PetSpawnDy, z = owner.Z;
         if (_geo.HasGeo(x, y))
             z = _geo.GetHeight(x, y, z);
-        var entity = new ZoneEntity
+        // Mobius Pet.spawnPet: the pet is its datapack template, renamed to the owner's pet name and levelled to the
+        // collar; the builder supplies the same stats the template row does, then ApplyPetLevel rescales them.
+        var def = SpawnCatalog.FromTemplate(objectId, npc, x, y, z, owner.Heading,
+            name: pet.Name.Length > 0 ? pet.Name : npc.Name, attackable: false);
+        def = def with { Aggressive = false, AggroRange = 0 };
+        var entity = BuildNpcPawn(def);
+        entity.InstanceId = owner.InstanceId;
+        entity.Title = owner.Name;
+        entity.Running = true;
+        entity.HomeSet = false;
+        entity.Summon = new SummonState
         {
-            ObjectId = objectId,
-            Kind = ZoneEntityKind.Npc,
-            InstanceId = owner.InstanceId,
-            Name = pet.Name.Length > 0 ? pet.Name : npc.Name,
-            Title = owner.Name,
-            NpcType = npc.Type,
-            X = x,
-            Y = y,
-            Z = z,
-            Heading = owner.Heading,
-            NpcId = npc.NpcId,
-            Attackable = false,
-            PAtkSpd = npc.AttackSpeed,
-            BaseAccuracy = npc.Accuracy,
-            BaseEvasion = npc.Evasion,
-            BaseCritical = npc.Critical,
-            RandomDamage = npc.RandomDamage,
-            Dex = npc.Dex,
-            ShieldDef = npc.ShieldDef,
-            ShieldRate = npc.ShieldRate,
-            AttackRange = npc.AttackRange,
-            Aggressive = false,
-            DefenceTraits = npc.DefenceTraits,
-            RunSpeed = npc.RunSpeed,
-            WalkSpeed = npc.WalkSpeed,
-            Running = true,
-            HomeSet = false,
-            Summon = new SummonState
-            {
-                OwnerObjectId = owner.ObjectId,
-                Kind = SummonKindNet.Pet,
-                NextLifeTickMs = long.MaxValue,
-                Pet = pet
-            }
+            OwnerObjectId = owner.ObjectId,
+            Kind = SummonKindNet.Pet,
+            NextLifeTickMs = long.MaxValue,
+            Pet = pet
         };
         ApplyPetLevel(entity, pet, npc, level);
         if (stored != null)
@@ -287,8 +273,7 @@ public sealed partial class ZoneWorld
             entity.CurHp = Math.Min(entity.MaxHp, stored.CurHp);
             entity.CurMp = Math.Min(entity.MaxMp, stored.CurMp);
         }
-        _byId.Add(objectId, entity);
-        _aoi.Enter(objectId, x, y);
+        RegisterNpcPawn(entity);
         _summonIds.Add(objectId);
         owner.SummonObjectId = objectId;
         FanoutNewNpc(entity);
@@ -481,7 +466,7 @@ public sealed partial class ZoneWorld
         }
         RecordPetBagChange(owner, pet, LedgerTxKind.PetFeed, food.ItemId, () => pet.Inventory.TakeOne(food));
         pet.Fed = Math.Min(pet.Template.At(s.Level).MaxMeal, pet.Fed + kind.Feed);
-        var cast = new MagicSkillUseMsg { CasterObjectId = s.ObjectId, TargetObjectId = s.ObjectId, SkillId = 2048, SkillLevel = 1 };
+        var cast = new MagicSkillUseMsg { CasterObjectId = s.ObjectId, CasterPos = s.ToWorldPoint(), TargetObjectId = s.ObjectId, TargetPos = s.ToWorldPoint(), SkillId = 2048, SkillLevel = 1, HitTimeMs = 0, CastTimeMs = 0 };
         if (NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
             NetBridge.FanoutMagicSkillUse(watchers, cast);
         TryBabyPetBuffAfterFeed(owner, s, pet);
@@ -523,12 +508,19 @@ public sealed partial class ZoneWorld
         owner.CurHp = Math.Min(owner.MaxHp, owner.CurHp + amount);
         FanoutVitals(owner, PlayerVitalsStatus(owner));
         SyncNeedRegen(owner);
+        // Mobius BabyPet.castSkill -> useMagic: a real cast, so the packet carries the template's hit + cool of this rank.
+        var healTemplate = _game.Skills.Require(skillId);
+        var healTimes = ZoneCombat.UnscaledSkillCast(healTemplate.HitTimeMsAt(skillLevel), healTemplate.CoolTimeMsAt(skillLevel));
         var buff = new MagicSkillUseMsg
         {
             CasterObjectId = s.ObjectId,
+            CasterPos = s.ToWorldPoint(),
             TargetObjectId = owner.ObjectId,
+            TargetPos = owner.ToWorldPoint(),
             SkillId = skillId,
-            SkillLevel = skillLevel
+            SkillLevel = skillLevel,
+            HitTimeMs = healTimes.HitMs,
+            CastTimeMs = healTimes.CastMs
         };
         if (NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
             NetBridge.FanoutMagicSkillUse(watchers, buff);
@@ -880,13 +872,13 @@ public sealed partial class ZoneWorld
         if (template.CastRange > 0 && !ZoneCombat.InCastRange(player.X, player.Y, target.X, target.Y, template.CastRange))
             return SkillProtocol.Range;
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
-        var cast = BuildCast(player, target, skillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, skillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         ScheduleEffect(player, player, template, level, now, hitMs, (_, _) =>
         {
             if (_byId.ContainsKey(target.ObjectId))
@@ -908,20 +900,17 @@ public sealed partial class ZoneWorld
             SelfLine(session, SysMsgUnsuitableTerms, $"{name} cannot be used due to unsuitable terms.", name);
             return null;
         }
-        var template = new SkillDefinition(PetResurrectSkillId, "Blessed Scroll of Resurrection: Pet", passive: false,
-            operateType: "A1", targetType: "PC_BODY", castRange: 400, hitTimeMs: PetResurrectHitMs, reuseDelayMs: 0,
-            abnormalTimeSeconds: 0, isDebuff: false, levels: [new SkillLevelData(1, mpConsume: 0, power: 100)])
-        {
-            MagicType = 2
-        };
+        // Skill 2179 is a real static cast: hit + cool of the skills.json template (Mobius skills 02100-02199.xml), one formula.
+        var template = _game.Skills.Require(PetResurrectSkillId);
+        var times = ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(1), template.CoolTimeMsAt(1));
         if (!ZoneCombat.InCastRange(player.X, player.Y, target.X, target.Y, template.CastRange))
             return SkillProtocol.Range;
-        var cast = BuildCast(player, target, PetResurrectSkillId, 1, PetResurrectHitMs, 0);
+        var cast = BuildCast(player, target, PetResurrectSkillId, 1, times.HitMs, times.CastMs, 0);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
-        player.CastingUntilMs = now + PetResurrectHitMs;
+        player.CastingUntilMs = now + times.CastMs;
         int scrollObjectId = scroll.ObjectId;
-        ScheduleEffect(player, player, template, 1, now, PetResurrectHitMs, (_, _) =>
+        ScheduleEffect(player, player, template, 1, now, times.HitMs, (_, _) =>
         {
             if (!_byId.ContainsKey(target.ObjectId) || !target.Dead || player.Inventory?.Find(scrollObjectId) is not { } item)
                 return;

@@ -33,7 +33,7 @@ public sealed class ZoneSDualEquipTests
             CurMp = 2000,
         };
         player.KnownSkills[DualWeaponMastery] = 37;
-        var world = new ZoneWorld(game: game);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: game);
         world.PlaceForTests(player);
         world.RefreshGearSkills(player);
         world.RefreshPlayerMaxima(player, fanout: false);
@@ -83,7 +83,7 @@ public sealed class ZoneSDualEquipTests
     [Fact]
     public async Task Equipping_s_dual_fans_out_UserInfo_with_higher_pAtk()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer actor = await bench.EnterAsync(
             "dualist",
             "Duel",

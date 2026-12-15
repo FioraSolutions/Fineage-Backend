@@ -36,13 +36,14 @@ public sealed class MissAggroAndBowHitTimingTests
             [
                 new SpawnNpcDefinition(MobObjectId, GremlinNpcId, "Gremlin",
                     NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)> OpenAsync(Random rolls, bool bow)
     {
-        var kit = new NetTestKit(Map(), "miss-aggro", combatRandom: rolls);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "miss-aggro", combatRandom: rolls);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(MobObjectId, out var mob));
         player.MaxHp = 50_000;

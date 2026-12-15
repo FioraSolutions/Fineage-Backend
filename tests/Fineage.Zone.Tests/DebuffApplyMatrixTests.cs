@@ -18,7 +18,7 @@ public sealed class DebuffApplyMatrixTests
     [Fact]
     public async Task Slow_reduces_npc_run_speed()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var npc = kit.World.AttackableForTest()!;
         await kit.EnterAsync(classId: 25, x: npc.X, y: npc.Y, z: npc.Z);
         float before = npc.RunSpeed;
@@ -34,7 +34,7 @@ public sealed class DebuffApplyMatrixTests
     [Fact]
     public async Task Fear_stun_sleep_root_write_abnormal_slots()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var npc = kit.World.AttackableForTest()!;
         await kit.EnterAsync(classId: 25, x: npc.X, y: npc.Y, z: npc.Z);
 
@@ -54,7 +54,7 @@ public sealed class DebuffApplyMatrixTests
     [Fact]
     public async Task Stun_aborts_the_swing_and_the_cast_sleep_leaves_the_cast_root_leaves_the_swing()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (session, player) = await kit.EnterAsync(classId: 25, x: 0, y: 0, z: 0);
         long future = kit.Now.ToUnixTimeMilliseconds() + 5_000;
 
@@ -78,7 +78,7 @@ public sealed class DebuffApplyMatrixTests
     [Fact]
     public async Task Fear_runs_a_player_away_and_drops_a_magic_cast()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (session, player) = await kit.EnterAsync(classId: 25, x: 0, y: 0, z: 0);
         var caster = new ZoneEntity { X = -100, Y = 0, Z = 0 };
         player.Intent.AutoAttackTargetId = 9;
@@ -102,7 +102,7 @@ public sealed class DebuffApplyMatrixTests
     [Fact]
     public async Task Fear_runs_a_mob_away_from_the_caster_not_its_hate_target()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         await kit.EnterAsync(classId: 25, x: 0, y: 0, z: 0);
         var npc = kit.World.AttackableForTest()!;
         int x = npc.X, y = npc.Y;
@@ -120,7 +120,7 @@ public sealed class DebuffApplyMatrixTests
     [Fact]
     public async Task Spoil_appears_in_abnormal_snapshot_for_target_window()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var npc = kit.World.AttackableForTest()!;
         await kit.EnterAsync(classId: 25, x: npc.X, y: npc.Y, z: npc.Z);
 
@@ -138,7 +138,7 @@ public sealed class DebuffApplyMatrixTests
         var effects = Fineage.Zone.Combat.SkillEffectCatalog.LoadDefault();
         Assert.True(effects.TryDispelByCategory(1056, out _));
         Assert.True(effects.HasMagicalAttackMp(1398));
-        var cancel = new NetTestKit().Game.Skills.Find(1056);
+        var cancel = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled).Game.Skills.Find(1056);
         Assert.NotNull(cancel);
         Assert.False(cancel!.IsDebuffSkill);
         Assert.Equal(120_000, cancel.ReuseDelayMs);

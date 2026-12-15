@@ -14,7 +14,7 @@ public sealed class ClientSetTimeWireTests
     [Fact]
     public async Task Enter_burst_includes_client_set_time_with_clock_speed_six()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
         var handler = new SessionLifecyclePacketHandler(
@@ -24,7 +24,8 @@ public sealed class ClientSetTimeWireTests
             new NetPresenceHub(),
             () => kit.Now,
             _ => 0,
-            (_, _, _, _) => Task.CompletedTask);
+            (_, _, _, _) => Task.CompletedTask,
+            _ => 0);
 
         var snapshot = handler.CommitEnterForTest(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);
@@ -40,7 +41,7 @@ public sealed class ClientSetTimeWireTests
     {
         var refMs = 1_800_000_000_000L;
         var (bridge, rec) = NetBridgeRecorder.Create();
-        var kit = new NetTestKit(gameTime: new ZoneGameTime(refMs));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, gameTime: new ZoneGameTime(refMs));
         kit.World.NetBridge = bridge;
         _ = await kit.EnterAsync();
         rec.Calls.Clear();

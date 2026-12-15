@@ -22,7 +22,7 @@ public sealed class CursedWeaponsTests
     [Fact]
     public async Task Activate_sets_karma_skill_and_fanout()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var kit = await bench.EnterAsync();
         Assert.Null(await kit.World.TryGiveItemAsync(kit.Session, OlympiadProtocol.Zariche, 1, default));
         kit.World.RunStepForTest(() => kit.World.ActivateCursedWeaponForTest(kit.Player, OlympiadProtocol.Zariche));
@@ -36,7 +36,7 @@ public sealed class CursedWeaponsTests
     [Fact]
     public async Task Wields_blade_refuses_low_level_attacks()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var kit = await bench.EnterAsync(level: 25);
         Assert.Null(await kit.World.TryGiveItemAsync(kit.Session, OlympiadProtocol.Zariche, 1, default));
         kit.World.RunStepForTest(() => kit.World.ActivateCursedWeaponForTest(kit.Player, OlympiadProtocol.Zariche));

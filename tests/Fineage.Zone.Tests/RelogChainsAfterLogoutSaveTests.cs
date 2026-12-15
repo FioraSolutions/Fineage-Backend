@@ -19,7 +19,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
     public async Task Relog_waits_for_the_previous_sessions_logout_save_and_loads_what_it_wrote()
     {
         var gate = new GatedEconomyStore();
-        var bench = new WorldBench(accounts: gate.Store, store: gate.Inner);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         bench.World.StartEconomyPersistForTests();
         try
@@ -52,7 +52,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
     public async Task Relog_is_refused_explicitly_when_the_logout_save_outlives_the_budget()
     {
         var gate = new GatedEconomyStore();
-        var bench = new WorldBench(accounts: gate.Store, store: gate.Inner);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         bench.World.StartEconomyPersistForTests();
         bench.World.EnterChainBudget = TimeSpan.FromMilliseconds(300);

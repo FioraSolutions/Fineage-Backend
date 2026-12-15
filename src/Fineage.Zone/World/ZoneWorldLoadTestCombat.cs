@@ -12,7 +12,7 @@ public sealed partial class ZoneWorld
     {
         if (player.Kind != ZoneEntityKind.Player || player.Session == null)
             return;
-        if (!LoadTestCombatSettings.AppliesToAccount(player.Session.Account))
+        if (!_loadTestCombat.AppliesToAccount(player.Session.Account))
             return;
         ApplyLoadTestCombatProfile(player);
     }
@@ -86,7 +86,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     internal string? TryLoadTestTeleport(ZoneSession session, int x, int y, int z)
     {
-        if (!LoadTestCombatSettings.AllowsTeleport(session.Account))
+        if (!_loadTestCombat.AllowsTeleport(session.Account))
             return "unknown_opcode";
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var player))
             return "world";
@@ -99,7 +99,10 @@ public sealed partial class ZoneWorld
     }
 
     internal bool LoadTestCombatProfileNeeded(ZoneEntity player) =>
-        LoadTestCombatSettings.AppliesToAccount(player.Session?.Account);
+        _loadTestCombat.AppliesToAccount(player.Session?.Account);
+
+    /// <summary>The world's load-test gate, for the packet handler that refuses the teleport opcode before ingress.</summary>
+    internal LoadTestCombatSettings LoadTestCombat => _loadTestCombat;
 
     void GrantLoadTestRotationSkills(ZoneEntity player)
     {

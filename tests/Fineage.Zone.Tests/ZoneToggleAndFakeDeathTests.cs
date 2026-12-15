@@ -20,7 +20,7 @@ public sealed class ZoneToggleAndFakeDeathTests
     static async Task<(NetTestKit Kit, NetBridgeRecorder Rec, ZoneSession Session, ZoneEntity Player)> EnterWithBridgeAsync(
         int level = 40)
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (session, player) = await kit.EnterAsync(classId: 7, level: level); // Treasure Hunter

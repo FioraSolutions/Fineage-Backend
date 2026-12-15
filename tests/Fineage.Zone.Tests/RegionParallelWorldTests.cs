@@ -42,7 +42,7 @@ public sealed class RegionParallelWorldTests
         const int RingOfQueenAnt = 6660;
         const int RingSkill = 3562;
         DateTimeOffset now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(clock: () => now, regionExecutor: new ParallelRegionExecutor(4), simulationSeed: 91);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => now, regionExecutor: new ParallelRegionExecutor(4), simulationSeed: 91);
         var near = await bench.EnterAsync("near", "Near", [new StoredItem(RingOfQueenAnt, 1, -1)], level: 80);
         Assert.Null(await near.Use(near.Slot(RingOfQueenAnt)));
         var far = await bench.EnterAsync("far", "Far", level: 80, x: NetTestKit.ElfX + 2 * GridRegionPartition.MapTileSize);
@@ -127,7 +127,7 @@ public sealed class RegionParallelWorldTests
             ])
         });
         var observer = new RecordingObserver();
-        var kit = new NetTestKit(map, "border", regions: GridRegionPartition.MapTiles, simulationObserver: observer);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, map, "border", regions: GridRegionPartition.MapTiles, simulationObserver: observer);
         var (_, across) = await kit.EnterAsync(x: TileEdgeX + 400);
         var (_, neighbour) = await kit.EnterAsync(x: TileEdgeX + 900, y: NetTestKit.ElfY + 2200);
         kit.World.NetBridge = NetBridgeRecorder.Create().Item1;
@@ -195,7 +195,7 @@ public sealed class RegionParallelWorldTests
         try
         {
             Environment.SetEnvironmentVariable("FINEAGE_ZONE_REGION_WORKERS", "4");
-            var kit = new NetTestKit(simulationSeed: 1);
+            var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: 1);
             Assert.IsType<ParallelRegionExecutor>(kit.World.SimulationTicks.Executor);
         }
         finally
@@ -244,10 +244,10 @@ public sealed class RegionParallelWorldTests
     public void A_parallel_executor_refuses_an_injected_random_shared_by_every_region()
     {
         var error = Assert.Throws<InvalidOperationException>(() =>
-            new NetTestKit(combatRandom: new Random(1), regionExecutor: new ParallelRegionExecutor(2)));
+            new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, combatRandom: new Random(1), regionExecutor: new ParallelRegionExecutor(2)));
         Assert.Contains("injected random generators (Combat)", error.Message);
 
-        _ = new NetTestKit(combatRandom: new Random(1), regionExecutor: SequentialRegionExecutor.Instance);
+        _ = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, combatRandom: new Random(1), regionExecutor: SequentialRegionExecutor.Instance);
     }
 
     sealed record Run(List<string> State, List<string> Fanout, List<StageFailure> Failures, Dictionary<string, int> MaxRegions);
@@ -255,8 +255,13 @@ public sealed class RegionParallelWorldTests
     static async Task<Run> RunToggleAndFakeDeathAsync(IRegionExecutor executor)
     {
         var observer = new RecordingObserver();
-        var kit = new NetTestKit(regions: GridRegionPartition.MapTiles, regionExecutor: executor, simulationObserver: observer,
-            simulationSeed: 93);
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            regions: GridRegionPartition.MapTiles,
+            regionExecutor: executor,
+            simulationObserver: observer,
+            simulationSeed: 93
+);
         var (bridge, recorder) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (relaxSession, relaxPlayer) = await kit.EnterAsync(classId: 7, level: 40);
@@ -291,8 +296,14 @@ public sealed class RegionParallelWorldTests
     {
         var observer = new RecordingObserver();
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty, regionExecutor: executor,
-            simulationObserver: observer, simulationSeed: 94);
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            clock: () => clock.Now,
+            geo: GeoEngine.Empty,
+            regionExecutor: executor,
+            simulationObserver: observer,
+            simulationSeed: 94
+);
         const int duelX = 46045, duelY = 41251, duelZ = -3440;
         var a = await bench.EnterAsync("parallelduela", "Alpha", [new StoredItem(57, 1000, -1)], level: 60, x: duelX,
             y: duelY, z: duelZ, clearRecorder: false);
@@ -337,8 +348,14 @@ public sealed class RegionParallelWorldTests
     {
         var observer = new RecordingObserver();
         var clock = OlympiadEvening;
-        var bench = new WorldBench(clock: () => clock, olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 },
-            regionExecutor: executor, simulationObserver: observer, simulationSeed: 95);
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            clock: () => clock,
+            olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 },
+            regionExecutor: executor,
+            simulationObserver: observer,
+            simulationSeed: 95
+);
         var one = await bench.EnterAsync("paralleloly1", "One", classId: Duelist, level: 78, clearRecorder: false);
         var two = await bench.EnterAsync("paralleloly2", "Two", classId: Duelist, level: 78, clearRecorder: false);
         bench.World.TrySetNoble(one.ObjectId, true);
@@ -397,8 +414,15 @@ public sealed class RegionParallelWorldTests
         SetupAsync(IRegionExecutor executor, ulong seed)
     {
         var observer = new RecordingObserver();
-        var kit = new NetTestKit(Map(), "parallel", regions: Fine, simulationObserver: observer, simulationSeed: seed,
-            regionExecutor: executor);
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Map(),
+            "parallel",
+            regions: Fine,
+            simulationObserver: observer,
+            simulationSeed: seed,
+            regionExecutor: executor
+);
         var (session, first) = await kit.EnterAsync();
         var (_, second) = await kit.EnterAsync(x: NetTestKit.ElfX + 700);
         var (_, third) = await kit.EnterAsync(x: NetTestKit.ElfX - 1300, y: NetTestKit.ElfY + 500);
@@ -441,13 +465,15 @@ public sealed class RegionParallelWorldTests
                     new SpawnNpcDefinition(FirstMobId + i, 98100 + i, "Gremlin", NetTestKit.ElfX - 1500 + i * 280,
                         NetTestKit.ElfY + (i % 3) * 420, NetTestKit.ElfZ, 0, true, 300, 1f, 1f, 60, 0, "", "Monster",
                         Level: 1 + i % 5, HpRegen: 2.5 + i, MpRegen: 1.2, MaxMp: 100, AttackRange: 40, AttackSpeed: 253,
-                        Aggressive: i % 4 == 1, AggroRange: i % 4 == 1 ? 350 : 0, ClanHelpRange: 0, Clans: []))
+                        Aggressive: i % 4 == 1, AggroRange: i % 4 == 1 ? 350 : 0, ClanHelpRange: 0, Clans: [],
+                        Lethalable: true))
                     .ToList())
         });
 
     static SpawnNpcDefinition AggressiveMob(int objectId, int x, int y) =>
         new(objectId, 98200 + objectId % 100, "Watcher", x, y, NetTestKit.ElfZ, 0, true, 500, 80f, 40f, 60, 0, "", "Monster",
-            Level: 5, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 0, Clans: []);
+            Level: 5, AttackRange: 40, AttackSpeed: 253, Aggressive: true, AggroRange: 1000, ClanHelpRange: 0, Clans: [],
+            Lethalable: true);
 
     static string DescribeTogglePlayer(ZoneEntity e) =>
         $"{e.ObjectId} mp={e.CurMp} sit={e.Sitting} fake={e.FakeDeath} ab=[{string.Join(",", e.Abnormals.Select(a => a.Id))}]";

@@ -27,6 +27,14 @@ public sealed class FreightWarehouseTests
     static string Line(LedgerAccount account, int itemId, long amount, params int[] pieces) =>
         $"{account} {itemId} {amount} [{string.Join(",", pieces)}]";
 
+
+    /// <summary>Walks the warehouse page chain to the page carrying the freight links.</summary>
+    static async Task OpenFreightAsync(BenchPlayer actor)
+    {
+        Assert.Null(await actor.Talk(KeeperObjectId));
+        Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_Chat 1"));
+    }
+
     [Fact]
     public async Task Package_send_to_alt_and_freight_withdraw_posts_ledgers()
     {
@@ -40,7 +48,8 @@ public sealed class FreightWarehouseTests
             [new StoredItem(Adena, 100, -1)], hasPosition: true, x: 0, y: 0, z: 0));
         int receiverId = created!.Id;
 
-        Assert.Null(await sender.BypassAsync(KeeperObjectId, "package_deposit"));
+        await OpenFreightAsync(sender);
+        Assert.Null(await sender.BypassAsync(0, $"npc_{KeeperObjectId}_package_deposit"));
         var scrolls = sender.Player.Inventory!.Items.Single(item => item.ItemId == Scroll);
         Assert.Null(await sender.World.TryPackageSendAsync(
             sender.Session,
@@ -65,7 +74,8 @@ public sealed class FreightWarehouseTests
         Assert.Equal(2, stored.Single(item => item.ItemId == Scroll).Count);
 
         var receiver = await bench.EnterAsync("acct", "Receiver", x: 0, y: 0, z: 0);
-        Assert.Null(await receiver.BypassAsync(KeeperObjectId, "package_withdraw"));
+        await OpenFreightAsync(receiver);
+        Assert.Null(await receiver.BypassAsync(0, $"npc_{KeeperObjectId}_package_withdraw"));
         var stack = receiver.Player.Freight!.Items.Single(s => s.ItemId == Scroll);
         Assert.Null(await receiver.Withdraw(KeeperObjectId, (stack.ObjectId, 2)));
 
@@ -85,7 +95,8 @@ public sealed class FreightWarehouseTests
         Assert.Equal(CreateCharacterStatus.Ok, bench.Store.TryAddCharacter(
             "acct", "Receiver", HumanClasses.Fighter, 0, 0, out var created,
             [new StoredItem(Adena, 100, -1)], hasPosition: true, x: 0, y: 0, z: 0));
-        Assert.Null(await sender.BypassAsync(KeeperObjectId, "package_deposit"));
+        await OpenFreightAsync(sender);
+        Assert.Null(await sender.BypassAsync(0, $"npc_{KeeperObjectId}_package_deposit"));
         Assert.Null(await sender.World.TryPackageSendAsync(
             sender.Session, created!.Id,
             [new WarehouseLine(sender.Player.Inventory!.Items.Single(item => item.ItemId == Harvester).ObjectId, 1)], default));
@@ -98,7 +109,8 @@ public sealed class FreightWarehouseTests
             new LedgerTxId(tick, 0), LedgerTxKind.Adjustment, 0, 0, 0,
             [new LedgerPosting(Fees, Harvester, -1), new LedgerPosting(LedgerAccount.Inventory(999_999), Harvester, 1, [collision])])).Ok);
 
-        Assert.Null(await receiver.BypassAsync(KeeperObjectId, "package_withdraw"));
+        await OpenFreightAsync(receiver);
+        Assert.Null(await receiver.BypassAsync(0, $"npc_{KeeperObjectId}_package_withdraw"));
         var stack = receiver.Player.Freight.Items.Single(item => item.ItemId == Harvester);
         Assert.Equal("ledger_refused", await receiver.Withdraw(KeeperObjectId, (stack.ObjectId, 1)));
         Assert.Equal(bag, CharacterInventory.Rows(receiver.Player.Inventory));
@@ -114,9 +126,19 @@ public sealed class FreightWarehouseTests
             [
                 new SpawnNpcDefinition(
                     KeeperObjectId, 30005, "Wilford", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0,
-                    "Warehouse Keeper", "Warehouse")
+                    "Warehouse Keeper", "Warehouse",
+                    Lethalable: true)
             ]);
+        var catalog = Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        {
+            ["warehouse/30005.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Chat 1\">Private</a></body></html>",
+            ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_package_deposit\">Package deposit</a> <a action=\"bypass -h npc_%objectId%_package_withdraw\">Package withdraw</a></body></html>",
+        });
         return new WorldBench(
-            spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }));
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
+            html: catalog,
+            bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog)
+);
     }
 }

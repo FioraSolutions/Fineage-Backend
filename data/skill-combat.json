@@ -124,8 +124,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1733,
-   "coolTimeMs": 167,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -216,8 +214,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -347,8 +343,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1733,
-   "coolTimeMs": 167,
    "reuseDelayMs": 11000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -526,8 +520,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -686,8 +678,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 13000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -855,8 +845,6 @@
     0,
     0
    ],
-   "hitTimeMs": 720,
-   "coolTimeMs": 280,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -1000,8 +988,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 11000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -1158,8 +1144,6 @@
     0,
     0
    ],
-   "hitTimeMs": 783,
-   "coolTimeMs": 217,
    "reuseDelayMs": 10000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -1340,8 +1324,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 1000,
    "reuseDelayMs": 25000,
    "castRange": 900,
    "baseCritRate": 20,
@@ -1498,8 +1480,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3200,
-   "coolTimeMs": 800,
    "reuseDelayMs": 25000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -1629,8 +1609,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1600,
-   "coolTimeMs": 296,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -1792,8 +1770,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 11000,
    "castRange": 40,
    "baseCritRate": 20,
@@ -1945,8 +1921,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -2121,8 +2095,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1067,
-   "coolTimeMs": 733,
    "reuseDelayMs": 17000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -2296,8 +2268,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 20000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -2438,8 +2408,6 @@
     7,
     7
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 4000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -2637,8 +2605,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -2786,8 +2752,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3200,
-   "coolTimeMs": 800,
    "reuseDelayMs": 25000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -2997,8 +2961,6 @@
     11,
     11
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -3081,8 +3043,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1360,
-   "coolTimeMs": 440,
    "reuseDelayMs": 120000,
    "castRange": 40,
    "baseCritRate": 25,
@@ -3121,8 +3081,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1833,
-   "coolTimeMs": 167,
    "reuseDelayMs": 60000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -3166,8 +3124,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -3238,8 +3194,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -3401,8 +3355,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 1000,
    "reuseDelayMs": 10000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -3541,8 +3493,6 @@
     14,
     14
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -3632,8 +3582,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1604,
-   "coolTimeMs": 296,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -3786,8 +3734,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -3999,8 +3945,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 11000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -4123,8 +4067,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 17000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -4211,8 +4153,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -4366,8 +4306,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -4497,8 +4435,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1667,
-   "coolTimeMs": 133,
    "reuseDelayMs": 20000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -4667,8 +4603,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 11000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -4751,8 +4685,6 @@
     20,
     21
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -4889,8 +4821,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -5065,8 +4995,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1360,
-   "coolTimeMs": 440,
    "reuseDelayMs": 13000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -5250,8 +5178,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1360,
-   "coolTimeMs": 440,
    "reuseDelayMs": 17000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -5372,8 +5298,6 @@
     17,
     19
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -5457,8 +5381,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 1000,
    "reuseDelayMs": 20000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -5549,8 +5471,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1620,
-   "coolTimeMs": 1080,
    "reuseDelayMs": 26000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -5635,8 +5555,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 90000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -5680,8 +5598,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 5000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -5719,8 +5635,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 900,
    "baseCritRate": 10,
@@ -5753,8 +5667,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 10,
@@ -5789,8 +5701,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 1000,
    "castRange": 600,
    "baseCritRate": 10,
@@ -5821,8 +5731,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 1000,
    "castRange": 600,
    "baseCritRate": 10,
@@ -5853,8 +5761,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": -1,
    "baseCritRate": 15,
@@ -5884,8 +5790,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 100,
    "reuseDelayMs": 10000,
    "castRange": 40,
    "baseCritRate": 20,
@@ -5916,8 +5820,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 900,
    "baseCritRate": 15,
@@ -5948,8 +5850,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 500,
    "baseCritRate": 20,
@@ -5980,8 +5880,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 20,
@@ -6013,8 +5911,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 300000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -6072,8 +5968,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1300,
-   "coolTimeMs": 200,
    "reuseDelayMs": 11000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -6141,8 +6035,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1300,
-   "coolTimeMs": 200,
    "reuseDelayMs": 11000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -6210,8 +6102,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 300000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -6271,8 +6161,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 300000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -6338,8 +6226,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1300,
-   "coolTimeMs": 720,
    "reuseDelayMs": 90000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -6437,8 +6323,6 @@
     14,
     14
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 4000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -6506,8 +6390,6 @@
     6,
     6
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 4000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -6558,8 +6440,6 @@
     14,
     16
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -6604,8 +6484,6 @@
     8,
     8
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 12000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -6671,8 +6549,6 @@
     9,
     10
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -6751,8 +6627,6 @@
     14,
     14
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -6854,8 +6728,6 @@
     14,
     14
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -6955,8 +6827,6 @@
     20,
     21
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -7019,8 +6889,6 @@
     6,
     6
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 2500,
    "castRange": 150,
    "baseCritRate": 0,
@@ -7115,8 +6983,6 @@
     21,
     21
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -7183,8 +7049,6 @@
     6,
     6
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 750,
    "baseCritRate": 0,
@@ -7258,8 +7122,6 @@
     20,
     21
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -7310,8 +7172,6 @@
     3,
     3
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -7361,8 +7221,6 @@
     6,
     6
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 750,
    "baseCritRate": 0,
@@ -7400,8 +7258,6 @@
     7,
     8
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -7443,8 +7299,6 @@
     4,
     4
    ],
-   "hitTimeMs": 3100,
-   "coolTimeMs": 200,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -7495,8 +7349,6 @@
     6,
     6
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 750,
    "baseCritRate": 0,
@@ -7609,8 +7461,6 @@
     14,
     14
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -7743,8 +7593,6 @@
     14,
     14
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 2500,
    "castRange": 150,
    "baseCritRate": 0,
@@ -7877,8 +7725,6 @@
     25,
     25
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 12000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8011,8 +7857,6 @@
     14,
     14
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8118,8 +7962,6 @@
     14,
     14
    ],
-   "hitTimeMs": 3100,
-   "coolTimeMs": 200,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8210,8 +8052,6 @@
     14,
     15
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8333,8 +8173,6 @@
     14,
     14
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8425,8 +8263,6 @@
     34,
     35
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8470,8 +8306,6 @@
     7,
     8
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 750,
    "baseCritRate": 0,
@@ -8537,8 +8371,6 @@
     17,
     17
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8582,8 +8414,6 @@
     7,
     8
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 750,
    "baseCritRate": 0,
@@ -8649,8 +8479,6 @@
     17,
     17
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8697,8 +8525,6 @@
     3,
     3
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -8765,8 +8591,6 @@
     7,
     7
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -8804,8 +8628,6 @@
    "mpInitialConsume": [
     50
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3600000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8834,8 +8656,6 @@
    "mpInitialConsume": [
     50
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3600000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8865,8 +8685,6 @@
    "mpInitialConsume": [
     50
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3600000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8896,8 +8714,6 @@
    "mpInitialConsume": [
     50
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3600000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8927,8 +8743,6 @@
    "mpInitialConsume": [
     50
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3600000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -8968,8 +8782,6 @@
    "mpInitialConsume": [
     50
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3600000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9009,8 +8821,6 @@
    "mpInitialConsume": [
     50
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 3600000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9074,8 +8884,6 @@
     20,
     21
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -9132,8 +8940,6 @@
     14,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -9166,8 +8972,6 @@
    "mpInitialConsume": [
     21
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9192,8 +8996,6 @@
    "mpInitialConsume": [
     21
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9218,8 +9020,6 @@
    "mpInitialConsume": [
     21
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9244,8 +9044,6 @@
    "mpInitialConsume": [
     21
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9270,8 +9068,6 @@
    "mpInitialConsume": [
     21
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9308,8 +9104,6 @@
     13,
     14
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 25000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -9337,8 +9131,6 @@
    "mpInitialConsume": [
     36
    ],
-   "hitTimeMs": 15000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 1800000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9368,8 +9160,6 @@
    "mpInitialConsume": [
     36
    ],
-   "hitTimeMs": 15000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 1800000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9399,8 +9189,6 @@
    "mpInitialConsume": [
     36
    ],
-   "hitTimeMs": 15000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 1800000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9430,8 +9218,6 @@
    "mpInitialConsume": [
     36
    ],
-   "hitTimeMs": 15000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 1800000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9461,8 +9247,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9505,8 +9289,6 @@
     0,
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -9559,8 +9341,6 @@
     13,
     14
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9621,8 +9401,6 @@
     13,
     14
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9683,8 +9461,6 @@
     13,
     14
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9745,8 +9521,6 @@
     13,
     14
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9807,8 +9581,6 @@
     13,
     14
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9869,8 +9641,6 @@
     13,
     14
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9931,8 +9701,6 @@
     13,
     14
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -9993,8 +9761,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10055,8 +9821,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10117,8 +9881,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10179,8 +9941,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10241,8 +10001,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10303,8 +10061,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10365,8 +10121,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10427,8 +10181,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10488,8 +10240,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10549,8 +10299,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10610,8 +10358,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10671,8 +10417,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10732,8 +10476,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10793,8 +10535,6 @@
     13,
     14
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10827,8 +10567,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10852,8 +10590,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 60000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -10911,8 +10647,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -10948,8 +10682,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1300,
-   "coolTimeMs": 500,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -10973,8 +10705,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2200,
-   "coolTimeMs": 500,
    "reuseDelayMs": 0,
    "castRange": 500,
    "baseCritRate": 0,
@@ -10999,8 +10729,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -11058,8 +10786,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -11128,8 +10854,6 @@
     23,
     23
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -11197,8 +10921,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3100,
-   "coolTimeMs": 200,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -11267,8 +10989,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 17000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -11307,8 +11027,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -11334,8 +11052,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -11360,8 +11076,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -11407,8 +11121,6 @@
     0,
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -11439,8 +11151,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3600,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 50,
    "baseCritRate": 0,
@@ -11498,8 +11208,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -11568,8 +11276,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -11640,8 +11346,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -11710,8 +11414,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -11780,8 +11482,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -11849,8 +11549,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -11919,8 +11617,6 @@
     16,
     16
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 150,
    "baseCritRate": 0,
@@ -11989,8 +11685,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -12026,8 +11720,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 5000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -12052,8 +11744,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -12111,8 +11801,6 @@
     15,
     16
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -12181,8 +11869,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -12251,8 +11937,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -12320,8 +12004,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -12357,8 +12039,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 2000,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -12382,8 +12062,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 3000,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -12410,8 +12088,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2300,
-   "coolTimeMs": 2700,
    "reuseDelayMs": 0,
    "castRange": 500,
    "baseCritRate": 0,
@@ -12437,8 +12113,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2300,
-   "coolTimeMs": 1800,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -12463,8 +12137,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2200,
-   "coolTimeMs": 800,
    "reuseDelayMs": 0,
    "castRange": 50,
    "baseCritRate": 0,
@@ -12489,8 +12161,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2200,
-   "coolTimeMs": 800,
    "reuseDelayMs": 0,
    "castRange": 50,
    "baseCritRate": 0,
@@ -12515,8 +12185,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 1100,
    "baseCritRate": 0,
@@ -12574,8 +12242,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 17000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -12650,8 +12316,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 17000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -12687,8 +12351,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 1000,
    "reuseDelayMs": 0,
    "castRange": 100,
    "baseCritRate": 0,
@@ -12713,8 +12375,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2300,
-   "coolTimeMs": 1700,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -12738,8 +12398,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 2500,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -12763,8 +12421,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 4000,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -12789,8 +12445,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -12814,8 +12468,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -12873,8 +12525,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -12943,8 +12593,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -13013,8 +12661,6 @@
     0,
     0
    ],
-   "hitTimeMs": 6000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -13082,8 +12728,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 500,
    "baseCritRate": 0,
@@ -13152,8 +12796,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1100,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 500,
    "baseCritRate": 0,
@@ -13216,8 +12858,6 @@
     0,
     0
    ],
-   "hitTimeMs": 500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -13487,8 +13127,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -13625,8 +13263,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -13695,8 +13331,6 @@
     8,
     8
    ],
-   "hitTimeMs": 3100,
-   "coolTimeMs": 200,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -13765,8 +13399,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -13835,8 +13467,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -13905,8 +13535,6 @@
     8,
     8
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -13975,8 +13603,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -14045,8 +13671,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -14115,8 +13739,6 @@
     2,
     2
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 150,
    "baseCritRate": 0,
@@ -14185,8 +13807,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -14255,8 +13875,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -14325,8 +13943,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -14397,8 +14013,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -14466,8 +14080,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -14535,8 +14147,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3300,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 700,
    "baseCritRate": 0,
@@ -14605,8 +14215,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -14675,8 +14283,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -14745,8 +14351,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -14817,8 +14421,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 750,
    "baseCritRate": 0,
@@ -14887,8 +14489,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 150,
    "baseCritRate": 0,
@@ -14957,8 +14557,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 750,
    "baseCritRate": 0,
@@ -15027,8 +14625,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2300,
-   "coolTimeMs": 200,
    "reuseDelayMs": 0,
    "castRange": 750,
    "baseCritRate": 0,
@@ -15097,8 +14693,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -15167,8 +14761,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -15204,8 +14796,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2100,
-   "coolTimeMs": 900,
    "reuseDelayMs": 0,
    "castRange": 50,
    "baseCritRate": 0,
@@ -15230,8 +14820,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 1500,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -15288,8 +14876,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 17000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -15358,8 +14944,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 17000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -15395,8 +14979,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 10000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10500,
    "castRange": 2500,
    "baseCritRate": 0,
@@ -15454,8 +15036,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -15524,8 +15104,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -15594,8 +15172,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -15631,8 +15207,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 75000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -15657,8 +15231,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 75000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -15716,8 +15288,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -15786,8 +15356,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -15856,8 +15424,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 200,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -15926,8 +15492,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -15996,8 +15560,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -16066,8 +15628,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -16136,8 +15696,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -16206,8 +15764,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -16276,8 +15832,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -16346,8 +15900,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 500,
    "baseCritRate": 0,
@@ -16416,8 +15968,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -16453,8 +16003,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3600,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -16512,8 +16060,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 700,
    "baseCritRate": 0,
@@ -16582,8 +16128,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -16652,8 +16196,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -16722,8 +16264,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -16792,8 +16332,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 17000,
    "castRange": 700,
    "baseCritRate": 0,
@@ -16862,8 +16400,6 @@
     23,
     24
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -16899,8 +16435,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3300,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 700,
    "baseCritRate": 0,
@@ -16958,8 +16492,6 @@
     23,
     24
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -17028,8 +16560,6 @@
     0,
     0
    ],
-   "hitTimeMs": 3200,
-   "coolTimeMs": 800,
    "reuseDelayMs": 25000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -17098,8 +16628,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -17168,8 +16696,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -17238,8 +16764,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -17275,8 +16799,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -17333,8 +16855,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 150,
    "baseCritRate": 0,
@@ -17403,8 +16923,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 150,
    "baseCritRate": 0,
@@ -17473,8 +16991,6 @@
     20,
     20
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -17543,8 +17059,6 @@
     20,
     20
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -17613,8 +17127,6 @@
     20,
     20
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -17683,8 +17195,6 @@
     0,
     0
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -17753,8 +17263,6 @@
     0,
     0
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 500,
    "baseCritRate": 0,
@@ -17823,8 +17331,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -17893,8 +17399,6 @@
     29,
     29
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 900,
    "baseCritRate": 0,
@@ -17963,8 +17467,6 @@
     29,
     29
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -18033,8 +17535,6 @@
     29,
     29
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -18103,8 +17603,6 @@
     0,
     0
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -18172,8 +17670,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 30000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -18242,8 +17738,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 15000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -18312,8 +17806,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -18382,8 +17874,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -18454,8 +17944,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -18524,8 +18012,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -18593,8 +18079,6 @@
     31,
     31
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -18663,8 +18147,6 @@
     31,
     31
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -18733,8 +18215,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -18803,8 +18283,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -18840,8 +18318,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -18899,8 +18375,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -18969,8 +18443,6 @@
     0,
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -19038,8 +18510,6 @@
     15,
     16
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -19108,8 +18578,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19178,8 +18646,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19215,8 +18681,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 1500,
    "reuseDelayMs": 0,
    "castRange": 50,
    "baseCritRate": 10,
@@ -19241,8 +18705,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 1500,
    "reuseDelayMs": 0,
    "castRange": 50,
    "baseCritRate": 10,
@@ -19267,8 +18729,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 2000,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -19293,8 +18753,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 2000,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -19319,8 +18777,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 1000,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 10,
@@ -19344,8 +18800,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -19369,8 +18823,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 3000,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 10,
@@ -19394,8 +18846,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 8000,
-   "coolTimeMs": 2000,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -19446,8 +18896,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19508,8 +18956,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 40,
    "baseCritRate": 10,
@@ -19578,8 +19024,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1100,
-   "coolTimeMs": 400,
    "reuseDelayMs": 12000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19648,8 +19092,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 500,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -19718,8 +19160,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19788,8 +19228,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19858,8 +19296,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19928,8 +19364,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -19998,8 +19432,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20068,8 +19500,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20138,8 +19568,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20208,8 +19636,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20278,8 +19704,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20348,8 +19772,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20418,8 +19840,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20490,8 +19910,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20562,8 +19980,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20634,8 +20050,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20706,8 +20120,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -20778,8 +20190,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -20847,8 +20257,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -20916,8 +20324,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -20985,8 +20391,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -21054,8 +20458,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -21123,8 +20525,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21193,8 +20593,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21263,8 +20661,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21333,8 +20729,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21403,8 +20797,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21473,8 +20865,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21543,8 +20933,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21613,8 +21001,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21683,8 +21069,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21753,8 +21137,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21823,8 +21205,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21895,8 +21275,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -21967,8 +21345,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -22039,8 +21415,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -22111,8 +21485,6 @@
     0,
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -22183,8 +21555,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22253,8 +21623,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22323,8 +21691,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22393,8 +21759,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22463,8 +21827,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22533,8 +21895,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22603,8 +21963,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22673,8 +22031,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22743,8 +22099,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22813,8 +22167,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22883,8 +22235,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -22953,8 +22303,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23023,8 +22371,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23093,8 +22439,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23163,8 +22507,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23233,8 +22575,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23303,8 +22643,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23373,8 +22711,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23443,8 +22779,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23513,8 +22847,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23583,8 +22915,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23653,8 +22983,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23723,8 +23051,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23793,8 +23119,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23863,8 +23187,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 900,
    "baseCritRate": 0,
@@ -23900,8 +23222,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 830,
-   "coolTimeMs": 660,
    "reuseDelayMs": 5000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -23926,8 +23246,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 5000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -23952,8 +23270,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 1000,
    "baseCritRate": 0,
@@ -23978,8 +23294,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 5000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 5000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -24004,8 +23318,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 5800,
-   "coolTimeMs": 0,
    "reuseDelayMs": 80000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -24029,8 +23341,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 150,
    "baseCritRate": 0,
@@ -24055,8 +23365,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -24081,8 +23389,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -24112,8 +23418,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1300,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": 150,
    "baseCritRate": 0,
@@ -24155,8 +23459,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 1500,
    "castRange": 550,
    "baseCritRate": 0,
@@ -24193,8 +23495,6 @@
     0,
     0
    ],
-   "hitTimeMs": 7000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -24252,8 +23552,6 @@
     0,
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -24321,8 +23619,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1900,
-   "coolTimeMs": 0,
    "reuseDelayMs": 7000,
    "castRange": 1200,
    "baseCritRate": 0,
@@ -24391,8 +23687,6 @@
     0,
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -24461,8 +23755,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 1500,
    "baseCritRate": 0,
@@ -24531,8 +23823,6 @@
     8,
     8
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -24600,8 +23890,6 @@
     8,
     8
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1500,
    "baseCritRate": 0,
@@ -24670,8 +23958,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1500,
    "baseCritRate": 0,
@@ -24740,8 +24026,6 @@
     8,
     8
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1500,
    "baseCritRate": 0,
@@ -24810,8 +24094,6 @@
     0,
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1500,
    "baseCritRate": 0,
@@ -24880,8 +24162,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 1500,
    "baseCritRate": 0,
@@ -24926,8 +24206,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -24966,8 +24244,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 800,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25003,8 +24279,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 800,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25041,8 +24315,6 @@
     0,
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 15000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25072,8 +24344,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 8000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -25098,8 +24368,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 100,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25123,8 +24391,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25149,8 +24415,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 3000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": 600,
    "baseCritRate": 0,
@@ -25175,8 +24439,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 100,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25200,8 +24462,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 10000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10500,
    "castRange": 1600,
    "baseCritRate": 0,
@@ -25240,8 +24500,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 10000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 10500,
    "castRange": 2000,
    "baseCritRate": 0,
@@ -25280,8 +24538,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25305,8 +24561,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 17000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25331,8 +24585,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1000,
-   "coolTimeMs": 800,
    "reuseDelayMs": 6000,
    "castRange": 600,
    "baseCritRate": 0,
@@ -25357,8 +24609,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25382,8 +24632,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25407,8 +24655,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25432,8 +24678,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 0,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25457,8 +24701,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 8000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25483,8 +24725,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1070,
-   "coolTimeMs": 733,
    "reuseDelayMs": 17000,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25508,8 +24748,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 8000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25534,8 +24772,6 @@
    "mpInitialConsume": [
     64
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 8000,
    "castRange": 500,
    "baseCritRate": 0,
@@ -25560,8 +24796,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 1080,
-   "coolTimeMs": 720,
    "reuseDelayMs": 8000,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25586,8 +24820,6 @@
    "mpInitialConsume": [
     64
    ],
-   "hitTimeMs": 1500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 20000,
    "castRange": 400,
    "baseCritRate": 0,
@@ -25612,8 +24844,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2500,
-   "coolTimeMs": 0,
    "reuseDelayMs": 2500,
    "castRange": 40,
    "baseCritRate": 0,
@@ -25640,8 +24870,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 2000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 0,
    "castRange": -1,
    "baseCritRate": 0,
@@ -25665,8 +24893,6 @@
    "mpInitialConsume": [
     0
    ],
-   "hitTimeMs": 4000,
-   "coolTimeMs": 0,
    "reuseDelayMs": 6000,
    "castRange": 900,
    "baseCritRate": 0,

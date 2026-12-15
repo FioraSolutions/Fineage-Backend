@@ -1,6 +1,7 @@
 using Fineage.Protocol;
 using Fineage.Protocol.Telemetry;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Geo;
 
 namespace Fineage.Zone.World;
 
@@ -91,8 +92,12 @@ public sealed partial class ZoneWorld
             $"to={player.MoveDestX},{player.MoveDestY} path={player.MovePath.Count} dist={(int)dist}");
 
         // A MoveCheck that clipped the whole straight line back onto the origin is the shape of an unreachable target:
-        // the pawn stands still and asks again on the next tick unless the backoff holds it.
-        if (player.MoveDestX == originX && player.MoveDestY == originY)
+        // the pawn stands still and asks again on the next tick unless the backoff holds it. Mobius
+        // getValidLocation returns getWorldX(prevX) on a block — the centre of the origin cell, not the origin
+        // point — so "clipped to origin" means the destination stayed inside the origin geo cell, not exact XY.
+        bool clippedToOrigin = GeoEngine.GeoX(player.MoveDestX) == GeoEngine.GeoX(originX)
+                               && GeoEngine.GeoY(player.MoveDestY) == GeoEngine.GeoY(originY);
+        if (clippedToOrigin)
             FineageTelemetry.ApproachClippedToOrigin.Add(1);
 
         float speed = MoveSpeedOf(player);
@@ -100,11 +105,12 @@ public sealed partial class ZoneWorld
         bool served = false;
         if (session != null)
         {
-            // Whether this attempt actually got the pawn moving. A MoveCheck that clipped the destination back onto the
-            // origin leaves no move and no queued leg. A queued search is deliberately NOT counted as progress: it is a
-            // temporary state, and when it resolves without a route the pawn is still standing exactly where it was —
-            // counting it here reset the attempt counter every tick and the backoff never engaged.
-            bool progressed = player.MoveActive || player.MovePath.Count > 0;
+            // Whether this attempt actually got the pawn moving. A MoveCheck that clipped the destination back onto
+            // the origin cell (see above) leaves no real progress: a sub-cell snap to the cell centre is not closing
+            // on the target, and counting it reset the attempt counter every tick so the backoff never engaged.
+            // A queued search is likewise NOT counted as progress: it is a temporary state, and when it resolves
+            // without a route the pawn is still standing exactly where it was.
+            bool progressed = (player.MoveActive && !clippedToOrigin) || player.MovePath.Count > 0;
             served = progressed;
             if (progressed)
             {

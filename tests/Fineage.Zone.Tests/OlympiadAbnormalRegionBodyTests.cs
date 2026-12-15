@@ -21,10 +21,12 @@ public sealed class OlympiadAbnormalRegionBodyTests
         IRegionExecutor executor = parallel ? new ParallelRegionExecutor(4) : SequentialRegionExecutor.Instance;
         var clock = Evening;
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock,
             olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5, EnchantLimit = 6 },
             regionExecutor: executor,
-            simulationObserver: observer);
+            simulationObserver: observer
+);
         var one = await bench.EnterAsync("arena1", "One", classId: Duelist, level: 78);
         var two = await bench.EnterAsync("arena2", "Two", classId: Duelist, level: 78);
         bench.World.TrySetNoble(one.ObjectId, true);

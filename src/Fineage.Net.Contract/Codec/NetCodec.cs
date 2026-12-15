@@ -189,14 +189,21 @@ namespace Fineage.Net.Contract
             }
         }
 
+        /// <summary>
+        /// Bounds-checked reader over one payload. A read past the end is always a hard failure:
+        /// the exception names the packet and the byte offset it stopped at, so a short frame is
+        /// diagnosed from the log instead of silently yielding a zero for the missing field.
+        /// </summary>
         ref struct Reader
         {
             ReadOnlySpan<byte> _span;
+            string _packet;
             int _i;
 
-            public Reader(ReadOnlySpan<byte> span)
+            public Reader(ReadOnlySpan<byte> span, string packet = "net")
             {
                 _span = span;
+                _packet = packet;
                 _i = 0;
             }
 
@@ -205,14 +212,14 @@ namespace Fineage.Net.Contract
             public byte ReadByte()
             {
                 if (_i >= _span.Length)
-                    throw new InvalidOperationException("truncated");
+                    throw Truncated(1);
                 return _span[_i++];
             }
 
             public ushort ReadUInt16()
             {
                 if (_i + 2 > _span.Length)
-                    throw new InvalidOperationException("truncated");
+                    throw Truncated(2);
                 ushort v = BinaryPrimitives.ReadUInt16LittleEndian(_span.Slice(_i));
                 _i += 2;
                 return v;
@@ -221,7 +228,7 @@ namespace Fineage.Net.Contract
             public int ReadInt32()
             {
                 if (_i + 4 > _span.Length)
-                    throw new InvalidOperationException("truncated");
+                    throw Truncated(4);
                 int v = BinaryPrimitives.ReadInt32LittleEndian(_span.Slice(_i));
                 _i += 4;
                 return v;
@@ -230,7 +237,7 @@ namespace Fineage.Net.Contract
             public uint ReadUInt32()
             {
                 if (_i + 4 > _span.Length)
-                    throw new InvalidOperationException("truncated");
+                    throw Truncated(4);
                 uint v = BinaryPrimitives.ReadUInt32LittleEndian(_span.Slice(_i));
                 _i += 4;
                 return v;
@@ -239,7 +246,7 @@ namespace Fineage.Net.Contract
             public long ReadInt64()
             {
                 if (_i + 8 > _span.Length)
-                    throw new InvalidOperationException("truncated");
+                    throw Truncated(8);
                 long v = BinaryPrimitives.ReadInt64LittleEndian(_span.Slice(_i));
                 _i += 8;
                 return v;
@@ -248,7 +255,7 @@ namespace Fineage.Net.Contract
             public ulong ReadUInt64()
             {
                 if (_i + 8 > _span.Length)
-                    throw new InvalidOperationException("truncated");
+                    throw Truncated(8);
                 ulong v = BinaryPrimitives.ReadUInt64LittleEndian(_span.Slice(_i));
                 _i += 8;
                 return v;
@@ -264,11 +271,14 @@ namespace Fineage.Net.Contract
             {
                 ushort len = ReadUInt16();
                 if (_i + len > _span.Length)
-                    throw new InvalidOperationException("truncated");
+                    throw Truncated(len);
                 string s = Utf8.GetString(_span.Slice(_i, len));
                 _i += len;
                 return s;
             }
+
+            InvalidOperationException Truncated(int need) =>
+                new($"{_packet}: truncated frame at offset {_i} (need {need} byte(s), have {Remaining})");
 
             public int[] ReadInt32Array()
             {

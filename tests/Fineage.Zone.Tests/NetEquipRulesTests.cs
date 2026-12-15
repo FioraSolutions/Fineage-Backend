@@ -40,7 +40,7 @@ public sealed class NetEquipRulesTests
     const int Lure = 20;
     const int VitalCharm = 21;
 
-    static WorldBench Open() => new(GearData());
+    static WorldBench Open() => new(LoadTestCombatSettings.Disabled, GearData());
 
     [Fact]
     public async Task UseItem_equips_then_toggles_off_and_persists_before_leave()
@@ -506,7 +506,7 @@ public sealed class NetEquipRulesTests
         const int FullPlateArmor = 356;
         const int FullPlateHelmet = 2414;
         var game = GameData.LoadDefault();
-        var bench = new WorldBench(game);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, game);
         BenchPlayer actor = await bench.EnterAsync(
             "gear", "Alden", [Bag(FullPlateArmor), Bag(FullPlateHelmet)],
             classId: HumanClasses.Fighter, level: 40);

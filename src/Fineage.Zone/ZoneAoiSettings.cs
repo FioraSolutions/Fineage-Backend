@@ -42,6 +42,9 @@ public static class ZoneAoiSettings
     }
 
     public static ZoneWorld CreateWorld(
+        LoadTestCombatSettings loadTestCombat,
+        bool expertisePenalty,
+        bool trainerSpLearn,
         IAoi? aoi = null,
         IAccountStore? accounts = null,
         SevenSignsEngine? sevenSigns = null,
@@ -58,7 +61,10 @@ public static class ZoneAoiSettings
         if (aoi != null)
         {
             return new ZoneWorld(
-                aoi,
+                loadTestCombat,
+                expertisePenalty: expertisePenalty,
+                trainerSpLearn: trainerSpLearn,
+                aoi: aoi,
                 accounts: accounts,
                 sevenSigns: sevenSigns,
                 festivalRuntime: festivalRuntime,
@@ -76,7 +82,10 @@ public static class ZoneAoiSettings
         if (cell > 0)
         {
             return new ZoneWorld(
-                new GridAoi(cell),
+                loadTestCombat,
+                expertisePenalty: expertisePenalty,
+                trainerSpLearn: trainerSpLearn,
+                aoi: new GridAoi(cell),
                 accounts: accounts,
                 sevenSigns: sevenSigns,
                 festivalRuntime: festivalRuntime,
@@ -92,8 +101,8 @@ public static class ZoneAoiSettings
 
         int range = InterestRange;
         return range <= 0
-            ? new ZoneWorld(accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy)
-            : new ZoneWorld(new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
+            ? new ZoneWorld(loadTestCombat, expertisePenalty: expertisePenalty, trainerSpLearn: trainerSpLearn, accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy)
+            : new ZoneWorld(loadTestCombat, expertisePenalty: expertisePenalty, trainerSpLearn: trainerSpLearn, aoi: new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
     }
 
     static int ReadInt(string name, int fallback, int min, int max)

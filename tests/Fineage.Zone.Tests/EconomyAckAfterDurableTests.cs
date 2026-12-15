@@ -19,7 +19,7 @@ public sealed class EconomyAckAfterDurableTests
     public async Task A_change_taken_by_another_logout_commit_is_acked_only_after_that_commit_is_durable()
     {
         var gate = new GatedEconomyStore();
-        var bench = new WorldBench(accounts: gate.Store, store: gate.Inner);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         var leaver = await bench.EnterAsync();
         bench.World.StartEconomyPersistForTests();
@@ -65,7 +65,7 @@ public sealed class EconomyAckAfterDurableTests
     public async Task A_change_whose_logout_batch_fails_is_committed_again_before_the_ack()
     {
         var gate = new GatedEconomyStore();
-        var bench = new WorldBench(accounts: gate.Store, store: gate.Inner);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         var leaver = await bench.EnterAsync();
         bench.World.StartEconomyPersistForTests();

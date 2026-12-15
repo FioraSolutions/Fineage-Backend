@@ -31,6 +31,14 @@ public sealed class NetOlympiadArenaTests
     static string LastHtml(WorldBench bench) =>
         Assert.IsType<NpcHtmlMsg>(bench.Rec.Of("FanoutNpcHtml").Last()[1]).Html;
 
+    // The full datapack catalog: the manager and monument pages link every command the tests click, so each
+    // click below is one the client could actually make (#1271).
+    static WorldBench Bench(Func<DateTimeOffset>? clock = null) =>
+        new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: clock ?? (() => Evening), html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
+
+    static async Task ClickAsync(BenchPlayer p, ZoneEntity npc, string verb) =>
+        Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_{verb}"));
+
     static SystemMessageMsg LastSystem(WorldBench bench) =>
         Assert.IsType<SystemMessageMsg>(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Last()[1]);
 
@@ -120,7 +128,7 @@ public sealed class NetOlympiadArenaTests
     static async Task<(WorldBench Bench, BenchPlayer One, BenchPlayer Two, OlympiadMatchMsg Match, Func<DateTimeOffset, Task> At)> Fight()
     {
         var clock = Evening;
-        var bench = new WorldBench(clock: () => clock, olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 });
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock, olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5 });
         var one = await bench.EnterAsync("arena1", "One", classId: Duelist, level: 78);
         var two = await bench.EnterAsync("arena2", "Two", classId: Duelist, level: 78);
         bench.World.TrySetNoble(one.ObjectId, true);
@@ -235,9 +243,12 @@ public sealed class NetOlympiadArenaTests
         var (x, y, z) = (watcher.Player.X, watcher.Player.Y, watcher.Player.Z);
         await at(Evening.AddSeconds(66)); // fighters ported
 
-        Assert.Null(await watcher.BypassAsync(manager.ObjectId, "Olympiad 1"));
+        // The observe list lives on the noble's manager menu, so the watcher talks as a noble first.
+        bench.World.TrySetNoble(watcher.ObjectId, true);
+        Assert.Null(await watcher.Talk(manager.ObjectId));
+        await ClickAsync(watcher, manager, "Olympiad 1");
         Assert.Contains("Olympiad 3_", LastHtml(bench));
-        Assert.Null(await watcher.BypassAsync(manager.ObjectId, $"Olympiad 3_{match.StadiumId}"));
+        await ClickAsync(watcher, manager, $"Olympiad 3_{match.StadiumId}");
         Assert.True(bench.World.OlympiadObserving(watcher.ObjectId));
         Assert.Equal(one.Player.InstanceId, watcher.Player.InstanceId);
         Assert.True(bench.World.OlympiadTargetRefusedForTest(one.Player, watcher.Player));
@@ -269,47 +280,70 @@ public sealed class NetOlympiadArenaTests
             NextWeeklyUnixMs = EveningMs + 86_400_000L,
             LastPeriod = [Row(500, "Champ", Duelist, 70, 20, 15), Row(501, "Runner", Duelist, 30, 9, 4)]
         });
-        var bench = new WorldBench(clock: () => Evening, olympiad: new OlympiadBoard(Evening, new OlympiadSettings(), store));
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            clock: () => Evening,
+            olympiad: new OlympiadBoard(Evening, new OlympiadSettings(), store),
+            html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault()
+);
         var p = await bench.EnterAsync("mgr", "Mgr", classId: Duelist, level: 78);
         var manager = bench.World.SpawnFolkForTests(31688, p.Player.X + 20, p.Player.Y, p.Player.Z);
 
         Assert.Null(await p.Talk(manager.ObjectId));
         Assert.Contains("You are not a Noblesse", LastHtml(bench));
-        Assert.Null(await p.BypassAsync(manager.ObjectId, "OlympiadNoble 5"));
-        Assert.Contains("Only a Noblesse who has completed the 3rd class", LastHtml(bench));
+        // A non-noble is shown no registration link, so the click is dropped before the handler sees it (#1271).
+        Assert.Equal(NpcHtmlProtocol.HtmlAction, await p.BypassAsync(0, $"npc_{manager.ObjectId}_OlympiadNoble 5"));
 
         bench.World.TrySetNoble(p.ObjectId, true);
         Assert.Null(await p.Talk(manager.ObjectId));
         Assert.Contains("OlympiadDesc 1a", LastHtml(bench));
-        Assert.Null(await p.BypassAsync(manager.ObjectId, "OlympiadNoble 5"));
+        await ClickAsync(p, manager, "OlympiadDesc 2a");
+        await ClickAsync(p, manager, "OlympiadDesc 2c");
+        await ClickAsync(p, manager, "OlympiadNoble 5");
         Assert.Equal(OlympiadProtocol.QueueClassed, bench.World.Olympiad.View(p.ObjectId, EveningMs).Queue);
-        Assert.Null(await p.BypassAsync(manager.ObjectId, "OlympiadNoble 2"));
+        await ClickAsync(p, manager, "OlympiadDesc 0");
+        await ClickAsync(p, manager, "OlympiadDesc 2a");
+        await ClickAsync(p, manager, "OlympiadNoble 2");
         Assert.Contains(">1<", LastHtml(bench));
-        Assert.Null(await p.BypassAsync(manager.ObjectId, "OlympiadNoble 3"));
+        await ClickAsync(p, manager, "OlympiadDesc 2a");
+        await ClickAsync(p, manager, "OlympiadNoble 3");
         Assert.Contains("There are 18 Grand Olympiad points", LastHtml(bench));
-        Assert.Null(await p.BypassAsync(manager.ObjectId, "OlympiadNoble 6"));
+        await ClickAsync(p, manager, "OlympiadDesc 2a");
+        await ClickAsync(p, manager, "OlympiadDesc 0");
+        await ClickAsync(p, manager, "OlympiadDesc 4a");
+        await ClickAsync(p, manager, "OlympiadNoble 6");
         Assert.DoesNotContain("OlympiadNoble 10", LastHtml(bench));
 
-        Assert.Null(await p.BypassAsync(manager.ObjectId, $"Olympiad 2_{Duelist}"));
+        await ClickAsync(p, manager, "OlympiadDesc 4a");
+        await ClickAsync(p, manager, "OlympiadDesc 0");
+        await ClickAsync(p, manager, "OlympiadDesc 3a");
+        await ClickAsync(p, manager, $"Olympiad 2_{Duelist}");
         string ranking = LastHtml(bench);
         Assert.Contains(">Champ<", ranking);
         Assert.True(ranking.IndexOf("Champ", StringComparison.Ordinal) < ranking.IndexOf("Runner", StringComparison.Ordinal));
         Assert.DoesNotContain("%rank3%", ranking);
 
-        Assert.Null(await p.BypassAsync(manager.ObjectId, "OlympiadDesc 2a"));
+        Assert.Null(await p.Talk(manager.ObjectId));
+        await ClickAsync(p, manager, "OlympiadDesc 2a");
         Assert.Contains("OlympiadNoble 3", LastHtml(bench));
     }
 
     [Fact]
     public async Task Subclass_characters_get_the_subclass_page()
     {
-        var bench = new WorldBench(clock: () => Evening);
+        var bench = Bench();
         var p = await bench.EnterAsync("mgrsub", "Sub", classId: Duelist, level: 78);
         var master = bench.World.SpawnFolkForTests(30109, p.Player.X + 30, p.Player.Y, p.Player.Z);
         var manager = bench.World.SpawnFolkForTests(31688, p.Player.X + 20, p.Player.Y, p.Player.Z);
         bench.World.TrySetNoble(p.ObjectId, true);
-        Assert.Null(await p.BypassAsync(master.ObjectId, "Subclass 4 5"));
-        Assert.Null(await p.BypassAsync(manager.ObjectId, "OlympiadNoble 5"));
+        Assert.Null(await p.Talk(master.ObjectId));
+        await ClickAsync(p, master, "Subclass 0");
+        await ClickAsync(p, master, "Subclass 1");
+        await ClickAsync(p, master, "Subclass 4 5");
+        Assert.Null(await p.Talk(manager.ObjectId));
+        await ClickAsync(p, manager, "OlympiadDesc 2a");
+        await ClickAsync(p, manager, "OlympiadDesc 2c");
+        await ClickAsync(p, manager, "OlympiadNoble 5");
         Assert.Contains("sub-class", LastHtml(bench));
         Assert.Equal(OlympiadProtocol.QueueNone, bench.World.Olympiad.View(p.ObjectId, EveningMs).Queue);
     }
@@ -319,14 +353,14 @@ public sealed class NetOlympiadArenaTests
     {
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var heroBench = new WorldBench(clock: () => Evening, olympiad: board);
+        var heroBench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         var h = await heroBench.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
         // Seed the board so this character is the unclaimed hero of the finished period.
         var snap = store.Load();
         snap.Heroes = [new OlympiadHeroRow { CharacterId = h.ObjectId, ClassId = Duelist, Name = "Hero" }];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        heroBench = new WorldBench(clock: () => Evening, olympiad: board);
+        heroBench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Evening, olympiad: board);
         h = await heroBench.EnterAsync("hero", "Hero", classId: Duelist, level: 78);
         var monument = heroBench.World.SpawnFolkForTests(31690, h.Player.X + 20, h.Player.Y, h.Player.Z);
         heroBench.World.TrySetNoble(h.ObjectId, true);
@@ -335,6 +369,7 @@ public sealed class NetOlympiadArenaTests
         Assert.Contains("HeroClaim", LastHtml(heroBench));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroWeapon"));
         Assert.Contains("You must become a Hero first", LastHtml(heroBench));
+        Assert.Null(await h.Talk(monument.ObjectId));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroClaim"));
         Assert.Contains("HeroReceive", LastHtml(heroBench));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroReceive"));
@@ -345,6 +380,7 @@ public sealed class NetOlympiadArenaTests
         // Hero aura for everyone else: the CharInfo (remote EntitySpawn) carries the flag.
         Assert.True(Fineage.Zone.Net.NetEnterWorldProjector.BuildRemoteSpawn(h.Player, EntityId.FromObjectId(h.ObjectId)).Hero);
 
+        Assert.Null(await h.Talk(monument.ObjectId));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroWeapon"));
         Assert.Contains("MonumentOfHeroes 6611", LastHtml(heroBench));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes 6619"));
@@ -357,18 +393,23 @@ public sealed class NetOlympiadArenaTests
             && e.Transaction.Postings.Any(p => p.Account == olympiad && p.ItemId == 6619 && p.Amount < 0));
 
         heroBench.Rec.Calls.Clear();
-        Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes 6611"));
+        Assert.Null(await h.Talk(monument.ObjectId));
+        Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroWeapon"));
+        Assert.Equal(NpcHtmlProtocol.HtmlAction, await h.BypassAsync(0, $"npc_{monument.ObjectId}_Script MonumentOfHeroes 6611"));
         Assert.Equal(0, h.Inventory.CountOf(6611));
         Assert.Equal(OlympiadProtocol.HeroWeaponAlready, LastSystem(heroBench).Id);
         Assert.Contains("cannot have another", LastSystem(heroBench).Text, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(heroBench.Ledger.Entries, e => e.Transaction.Reference == 6611);
 
         heroBench.Rec.Calls.Clear();
+        Assert.Null(await h.Talk(monument.ObjectId));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroWeapon"));
         Assert.Contains("cannot have another", LastHtml(heroBench), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(OlympiadProtocol.HeroWeaponAlready, LastSystem(heroBench).Id);
 
+        Assert.Null(await h.Talk(monument.ObjectId));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroCirclet"));
+        Assert.Null(await h.Talk(monument.ObjectId));
         Assert.Null(await h.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroCirclet"));
         Assert.Equal(1, h.Inventory.CountOf(OlympiadProtocol.HeroCirclet));
         Assert.Contains(heroBench.Ledger.Entries, e =>
@@ -391,7 +432,7 @@ public sealed class NetOlympiadArenaTests
         var when = Evening;
         var store = new MemoryOlympiadStore();
         var board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        var bench = new WorldBench(clock: () => when, olympiad: board);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => when, olympiad: board);
         var incumbent = await bench.EnterAsync("oldhero", "OldHero", classId: Duelist, level: 78);
         var snap = store.Load();
         snap.Cycle = 5;
@@ -414,14 +455,17 @@ public sealed class NetOlympiadArenaTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(Evening, new OlympiadSettings(), store);
-        bench = new WorldBench(clock: () => when, olympiad: board);
+        bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => when, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         incumbent = await bench.EnterAsync("oldhero", "OldHero", classId: Duelist, level: 78);
         Assert.True(incumbent.Player.Hero);
 
         var monument = bench.World.SpawnFolkForTests(31690, incumbent.Player.X + 20, incumbent.Player.Y, incumbent.Player.Z);
         bench.World.TrySetNoble(incumbent.ObjectId, true);
+        Assert.Null(await incumbent.Talk(monument.ObjectId));
+        Assert.Null(await incumbent.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroWeapon"));
         Assert.Null(await incumbent.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes 6619"));
         Assert.Equal(1, incumbent.Inventory.CountOf(6619));
+        Assert.Null(await incumbent.Talk(monument.ObjectId));
         Assert.Null(await incumbent.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroCirclet"));
         Assert.Equal(1, incumbent.Inventory.CountOf(OlympiadProtocol.HeroCirclet));
         var bow = incumbent.Inventory.Items.Single(i => i.ItemId == 6619);
@@ -458,13 +502,16 @@ public sealed class NetOlympiadArenaTests
         ];
         store.Save(snap);
         board = new OlympiadBoard(when, new OlympiadSettings(), store);
-        bench = new WorldBench(clock: () => when, olympiad: board);
+        bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => when, olympiad: board, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         incumbent = await bench.EnterAsync("oldhero", "OldHero");
         monument = bench.World.SpawnFolkForTests(31690, incumbent.Player.X + 20, incumbent.Player.Y, incumbent.Player.Z);
+        Assert.Null(await incumbent.Talk(monument.ObjectId));
+        Assert.Null(await incumbent.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroClaim"));
         Assert.Null(await incumbent.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroReceive"));
         Assert.True(incumbent.Player.Hero);
 
         bench.Rec.Calls.Clear();
+        Assert.Null(await incumbent.Talk(monument.ObjectId));
         Assert.Null(await incumbent.BypassAsync(monument.ObjectId, "Script MonumentOfHeroes HeroWeapon"));
         Assert.Contains("MonumentOfHeroes 6611", LastHtml(bench));
     }

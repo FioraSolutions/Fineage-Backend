@@ -12,7 +12,7 @@ public sealed class JournalDurabilityTests
     public async Task Shutdown_flush_drains_buffered_journal_entries()
     {
         var journal = new RecordingLedgerJournal();
-        var bench = new WorldBench(ledgerJournal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         _ = await bench.EnterAsync(items: [new StoredItem(57, 50, -1)]);
         journal.StagePendingForTest();
         bench.World.FlushLedgerOnShutdown();
@@ -24,7 +24,7 @@ public sealed class JournalDurabilityTests
     public async Task Failed_flush_increments_metric_then_succeeds()
     {
         var journal = new FlakyLedgerJournal(failuresBeforeSuccess: 0);
-        var bench = new WorldBench(ledgerJournal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         using var metrics = new MetricsCollector();
         var player = await bench.EnterAsync(items: [new StoredItem(57, 10, -1)]);
         Assert.True(bench.World.DrainEconomyPersistForTests());

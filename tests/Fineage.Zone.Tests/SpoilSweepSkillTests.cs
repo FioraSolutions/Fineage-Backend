@@ -8,7 +8,7 @@ public sealed class SpoilSweepSkillTests
 {
     static async Task<(NetTestKit Kit, ZoneSession S, World.ZoneEntity P, World.ZoneEntity Mob)> SetupAsync(NetTestKit? kit = null)
     {
-        kit ??= new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        kit ??= new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         Assert.NotNull(mob);
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
@@ -58,7 +58,8 @@ public sealed class SpoilSweepSkillTests
         mob.SweepItems.Clear();
         mob.SweepItems.Add(new Fineage.Zone.Drops.DropStack(1864, 2));
 
-        Assert.Null(await Cast(kit, other, 42, mob.ObjectId)); // 683 no priority rights
+        // 683 no priority rights: Mobius ConditionPlayerCanSweep is a checkCondition, refused coded.
+        Assert.Equal(SkillProtocol.UnsuitableTerms, await Cast(kit, other, 42, mob.ObjectId));
         Assert.Equal(0, stranger.Inventory!.CountOf(1864));
 
         kit.World.JoinPartyForTest(p, stranger);
@@ -75,7 +76,8 @@ public sealed class SpoilSweepSkillTests
         kit.World.KillForTest(mob2, p);
         mob2.SweepItems.Add(new Fineage.Zone.Drops.DropStack(1864, 1));
         kit.Now = kit.Now.AddMilliseconds(15500);
-        Assert.Null(await Cast(kit, s, 42, mob2.ObjectId)); // 1247 corpse too old
+        // 1247 corpse too old: same ConditionPlayerCanSweep checkCondition, refused coded.
+        Assert.Equal(SkillProtocol.UnsuitableTerms, await Cast(kit, s, 42, mob2.ObjectId));
         Assert.Equal(0, p.Inventory!.CountOf(1864));
         kit.Now = kit.Now.AddMilliseconds(1600);
         kit.World.DecayForTest();
@@ -109,7 +111,7 @@ public sealed class SpoilSweepSkillTests
     [Fact]
     public async Task Spoil_festival_302_spoils_attackables_in_area()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mobs = kit.World.AttackablesForTest(2);
         Assert.Equal(2, mobs.Count);
         var (a, b) = (mobs[0], mobs[1]);

@@ -15,7 +15,7 @@ public sealed class NetQuestKillTests
     [Fact]
     public async Task Spore_fungus_kill_drops_spore_sacs_for_collect_spores()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -41,7 +41,7 @@ public sealed class NetQuestPartyKillTests
     [Fact]
     public async Task Party_member_with_the_quest_gets_the_fang_when_killer_has_none()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X + 500; mate.Y = killer.Y;
@@ -57,7 +57,7 @@ public sealed class NetQuestPartyKillTests
     [Fact]
     public async Task Out_of_range_or_not_in_party_gets_nothing()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (_, far) = await kit.EnterAsync();
         var (_, stranger) = await kit.EnterAsync();
@@ -74,7 +74,7 @@ public sealed class NetQuestPartyKillTests
     [Fact]
     public async Task Varool_fang_skips_members_who_already_hold_one()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X; mate.Y = killer.Y;
@@ -100,7 +100,7 @@ public sealed class NetQuestAttackTests
     [Fact]
     public async Task Hitting_baium_with_the_pipette_knife_gives_the_red_knife()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, hero) = await kit.EnterAsync();
         hero.Quests.Add(234, QuestPhase.Started).Replace(QuestPhase.Started, new Dictionary<string, string> { ["cond"] = "7" });
         var knife = hero.Inventory!.Add(4665);
@@ -124,7 +124,7 @@ public sealed class NetKetraVarkaTests
     [Fact]
     public async Task Shadith_head_goes_to_every_party_member_on_the_quest()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X + 300; mate.Y = killer.Y;
@@ -141,7 +141,7 @@ public sealed class NetKetraVarkaTests
     [Fact]
     public async Task Killing_a_ketra_orc_while_allied_lowers_the_mark_for_the_party()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X; mate.Y = killer.Y;
@@ -170,7 +170,7 @@ public sealed class NetSoulCrystalTests
     [Fact]
     public async Task Absorbed_at_half_hp_levels_the_crystal()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, hero) = await kit.EnterAsync();
         kit.World.SoulCrystalRandom = new SharedRegionRandom(new ZeroRandom());
         Start350(hero);
@@ -186,7 +186,7 @@ public sealed class NetSoulCrystalTests
     [Fact]
     public async Task No_absorb_or_too_early_absorb_does_nothing()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, hero) = await kit.EnterAsync();
         kit.World.SoulCrystalRandom = new SharedRegionRandom(new ZeroRandom());
         Start350(hero);
@@ -201,7 +201,7 @@ public sealed class NetSoulCrystalTests
     [Fact]
     public async Task Without_the_quest_or_with_two_crystals_nothing_happens()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, hero) = await kit.EnterAsync();
         kit.World.SoulCrystalRandom = new SharedRegionRandom(new ZeroRandom());
         hero.Inventory!.Add(4629);
@@ -222,7 +222,7 @@ public sealed class NetSoulCrystalTests
     [Fact]
     public async Task Baium_levels_every_party_member_at_ten()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X + 200; mate.Y = killer.Y; mate.Z = killer.Z;

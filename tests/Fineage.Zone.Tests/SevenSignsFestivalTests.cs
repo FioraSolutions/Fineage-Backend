@@ -35,7 +35,7 @@ public sealed class SevenSignsFestivalTests
         Assert.True(engine.TryAdvance(Start.AddMinutes(15), notices));
         Assert.Equal(SevenSignsPeriod.Competition, engine.Period);
 
-        var bench = new WorldBench(adminPolicy: KukAdmin, clock: () => clock.UtcNow, sevenSigns: engine, festivalRuntime: festival);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, clock: () => clock.UtcNow, sevenSigns: engine, festivalRuntime: festival);
         var leader = await bench.EnterAsync(name: "KuK");
         var mate = await bench.EnterAsync(name: "Mate");
 

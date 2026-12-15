@@ -18,7 +18,7 @@ public sealed class EconomyFaultInjectionTests
     public async Task Commit_failure_restores_dirty_and_preserves_store()
     {
         var journal = new FlakyLedgerJournal(failuresBeforeSuccess: 0);
-        var bench = new WorldBench(ledgerJournal: journal);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 5, -1)]);
         Assert.True(bench.World.DrainEconomyPersistForTests());
         journal.ArmFailures(1);
@@ -47,7 +47,7 @@ public sealed class EconomyFaultInjectionTests
     [Fact]
     public async Task After_successful_commit_world_reconciler_is_clean()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 50, CancellationToken.None));
         Assert.True(bench.World.FlushDirtyInventoriesForTests());
@@ -59,7 +59,7 @@ public sealed class EconomyFaultInjectionTests
     public async Task In_flight_batch_blocks_second_enqueue_with_reservation_conflict()
     {
         var gate = new BlockingAccountStore();
-        var bench = new WorldBench(accounts: gate.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("busy", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok,
             gate.Store.TryAddCharacter("busy", "Busy", 0, 0, 0, out var created, [new StoredItem(Adena, 1, -1)]));
@@ -79,7 +79,7 @@ public sealed class EconomyFaultInjectionTests
     public async Task Postgres_failure_restores_dirty_without_partial_store_write()
     {
         var store = new FailingAccountStore();
-        var bench = new WorldBench(accounts: store.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Store);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 7, -1)]);
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 3, CancellationToken.None));
         Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));

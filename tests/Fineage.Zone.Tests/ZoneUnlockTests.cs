@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Protocol;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
@@ -39,16 +40,19 @@ public sealed class ZoneUnlockTests
     static SpawnNpcDefinition Box(int objectId, int npcId, int dx, int level, string name, long exp = 0) =>
         new(objectId, npcId, name,
             NetTestKit.ElfX + dx, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 1_000, 1f, 80f, 0, 0, "", "Chest",
-            Level: level, Exp: exp, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0);
+            Level: level, Exp: exp, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
+            Lethalable: true);
 
     static SpawnNpcDefinition Monster(int objectId, int dx) =>
         new(objectId, 90000 + 729, "Gremlin",
             NetTestKit.ElfX + dx, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-            Level: 21, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0);
+            Level: 21, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true);
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(Random? combatRandom = null, Random? dropRandom = null)
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["unlock"] = new("unlock", true,
             [
@@ -56,8 +60,12 @@ public sealed class ZoneUnlockTests
                 Box(MimicId, MimicNpc, 40, 21, "Mimic Chest", exp: 630),
                 Monster(MobId, 60)
             ])
-        }), "unlock", geo: GeoEngine.Empty, combatRandom: combatRandom ?? new AlwaysRoll(),
-            dropRandom: dropRandom ?? new AlwaysRoll());
+        }),
+        "unlock",
+        geo: GeoEngine.Empty,
+        combatRandom: combatRandom ?? new AlwaysRoll(),
+        dropRandom: dropRandom ?? new AlwaysRoll()
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
@@ -93,7 +101,7 @@ public sealed class ZoneUnlockTests
         Assert.NotNull(skill);
         Assert.Equal("UNLOCKABLE", skill!.TargetType);
         Assert.Equal(40, skill.CastRange);
-        Assert.Equal(2500, skill.HitTimeMs);
+        Assert.Equal(2500, skill.HitTimeMsAt(1));
         Assert.True(skill.TryLevelData(1, out var lv1));
         Assert.Equal(ThiefKey, lv1.ItemConsumeId);
         Assert.Equal(2, lv1.ItemConsumeCount);
@@ -151,7 +159,9 @@ public sealed class ZoneUnlockTests
         var (kit, rec, session, player, box, _, _) = await EnterAsync(keys: 0);
         int mp = player.CurMp;
 
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Unlock, BoxId, CancellationToken.None));
+        // Mobius checkCondition refuse: no thief key → unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, Unlock, BoxId, CancellationToken.None));
 
         Assert.Equal(mp, player.CurMp);
         Assert.Null(player.PendingHit);

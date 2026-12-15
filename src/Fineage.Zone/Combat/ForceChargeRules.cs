@@ -27,6 +27,31 @@ public static class ForceChargeRules
         return false;
     }
 
+    /// <summary>
+    /// Mobius applies <c>EffectScope.SELF</c> rows to the caster after the target rows
+    /// (<c>Skill.activateSkill</c>). Sonic Rage (345) / Raging Force (346) carry their
+    /// <c>FocusEnergy</c> in <c>&lt;selfEffects&gt;</c> next to a <c>PhysicalAttack</c> on the victim: the
+    /// charge belongs to the caster while the damage belongs to the target. Rows without a scope keep the
+    /// pre-scope behaviour (the only FocusEnergy skills are the SELF-target ones).
+    /// </summary>
+    public static bool TryFindSelfFocusEnergy(SkillEffectCatalog.Effect[] rows, out SkillEffectCatalog.Effect effect)
+    {
+        foreach (var row in rows)
+        {
+            if (row.IsSelfScope && row.Name.Equals("FocusEnergy", StringComparison.OrdinalIgnoreCase))
+            {
+                effect = row;
+                return true;
+            }
+        }
+
+        effect = default;
+        return false;
+    }
+
+    /// <summary>True when the skill's FocusEnergy lands on the caster (<c>&lt;selfEffects&gt;</c>) while its combat rows land on the victim.</summary>
+    public static bool HasSelfFocusEnergy(SkillEffectCatalog.Effect[] rows) => TryFindSelfFocusEnergy(rows, out _);
+
     public static bool TryResolveCap(SkillEffectCatalog.Effect effect, int skillId, int skillLevel, out int cap)
     {
         cap = 0;

@@ -3,6 +3,7 @@ using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
+using Fineage.Zone;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Net;
@@ -46,13 +47,16 @@ public sealed class EnterBurstHpTests
 
         LoginService Lobby => new(Store, _tokens);
 
-        public static async Task<Rig> StartAsync()
+        public static async Task<Rig> StartAsync(LoadTestCombatSettings loadTestCombat)
         {
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
             var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
             var world = new ZoneWorld(
-                new RangeAoi(NetMoveVisibilityRig.Range),
+                loadTestCombat,
+                expertisePenalty: true,
+                trainerSpLearn: true,
+                aoi: new RangeAoi(NetMoveVisibilityRig.Range),
                 accounts: store,
                 spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
                 {
@@ -131,7 +135,7 @@ public sealed class EnterBurstHpTests
     [Fact]
     public async Task A_new_character_bursts_with_full_hp_and_not_zero()
     {
-        await using var rig = await Rig.StartAsync();
+        await using var rig = await Rig.StartAsync(LoadTestCombatSettings.Disabled);
         var ticket = rig.CreateHuman("newchar", "Newchar");
         await using var session = await rig.EnterAsync(ticket);
 
@@ -154,7 +158,7 @@ public sealed class EnterBurstHpTests
     [Fact]
     public async Task A_wounded_relogin_bursts_the_stored_bar_not_zero()
     {
-        await using var rig = await Rig.StartAsync();
+        await using var rig = await Rig.StartAsync(LoadTestCombatSettings.Disabled);
         var ticket = rig.CreateHuman("wounded", "Wounded");
 
         int maxHp;
@@ -173,5 +177,38 @@ public sealed class EnterBurstHpTests
         Assert.Equal(storedHp, SpawnOf(second).CurHp);
         Assert.Equal(storedHp, StatsOf(second).Hp);
         Assert.Equal(storedHp, UserInfoOf(second).CurHp);
+    }
+
+    /// <summary>
+    /// The soak path over the wire: a driven world (the host pumps commands), the load-test combat profile gate on,
+    /// and a load-test account. Enter must admit the bot and the burst must carry the derived body (Warlord class,
+    /// combat level, rotation skills) — before the fix the off-thread load threw on the affinity check and every
+    /// arena bot was refused at enter; a projection that predates the profile would ship the pre-profile body.
+    /// </summary>
+    [Fact]
+    public async Task A_load_test_bot_bursts_the_derived_combat_profile()
+    {
+        // The gate is this world's own configuration, passed in explicitly: no env vars, so a parallel world
+        // in the same process can neither see nor lose this bot's profile.
+        var loadTestCombat = new LoadTestCombatSettings(enabled: true, teleportEnabled: false, accountPrefix: "loadbot");
+        await using var rig = await Rig.StartAsync(loadTestCombat);
+        var ticket = rig.CreateHuman("loadbot1", "Loadbot1");
+        await using var session = await rig.EnterAsync(ticket);
+
+        var spawn = SpawnOf(session);
+        Assert.Equal(LoadTestCombatSettings.WarlordClassId, spawn.ClassId);
+        Assert.Equal(LoadTestCombatSettings.CombatLevel, spawn.Level);
+        Assert.Equal(spawn.MaxHp, spawn.CurHp);
+
+        var stats = StatsOf(session);
+        Assert.Equal(LoadTestCombatSettings.CombatLevel, stats.Level);
+        Assert.Equal(spawn.CurHp, stats.Hp);
+
+        var skills = session.EnterFrames
+            .Where(f => f.Opcode == NetOpcode.SkillList)
+            .Select(f => NetCodec.DecodeSkillList(f.Payload))
+            .Single(m => m.Skills.Length > 0);
+        foreach (int skillId in LoadTestCombatSettings.RequiredSkillIds)
+            Assert.Contains(skills.Skills, s => s.SkillId == skillId);
     }
 }

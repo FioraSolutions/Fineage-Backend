@@ -236,7 +236,7 @@ def main() -> None:
         sk_doc["skills"].append({
             "skillId": sid, "name": node.get("name"), "levels": levels, "passive": passive,
             "operateType": scalar(node, "operateType"), "targetType": scalar(node, "targetType"),
-            "castRange": -1, "hitTimeMs": int(scalar(node, "hitTime")), "reuseDelayMs": int(scalar(node, "reuseDelay")),
+            "castRange": -1, "reuseDelayMs": int(scalar(node, "reuseDelay")),
             "levelData": [{"level": lv, "mpConsume": int(scalar(node, "mpConsume", lv)), "power": 0, "abnormalLevel": 0,
                            "magicLevel": int(scalar(node, "magicLevel", lv))} for lv in range(1, levels + 1)],
             "magicType": 2, "effectRange": -1,

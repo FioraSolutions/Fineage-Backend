@@ -14,7 +14,7 @@ public sealed class ZoneGearSkillStatsTests
         var game = GameData.LoadDefault();
         var bag = new PlayerInventory(game.Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 1, Inventory = bag };
-        var world = new ZoneWorld();
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
 
         int without = world.PlayerStats(player).CritRate;
         bag.Equip(bag.Add(6583)); // Forgotten Blade - Focus → SA Focus 3566 +84.3 critRate
@@ -43,7 +43,7 @@ public sealed class ZoneGearSkillStatsTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld();
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         player.KnownSkills[228] = 1; // Fast Spell Casting — same baseline as live Archmage
         int without = world.PlayerStats(player).MAtkSpd;
 
@@ -75,7 +75,7 @@ public sealed class ZoneGearSkillStatsTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld();
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         player.KnownSkills[228] = 1;
         bag.Equip(bag.Add(2407));
         bag.Equip(bag.Add(5767));

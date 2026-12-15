@@ -24,10 +24,92 @@ public sealed class NetSkillTests
 
     static DateTimeOffset Now { get; set; } = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
 
+    /// <summary>
+    /// #1276: <c>MagicSkillUse.HitTimeMs</c> stays the hit moment, and the new <c>CastTimeMs</c> carries Mobius' whole
+    /// <c>skillTime</c> = calcAtkSpd(hit + cool) (Creature.java:1809-1815, sent :1943). The server's casting state ends at the same
+    /// value (one formula, <c>ZoneCombat.SkillCast</c>), so the packet and the server never disagree. Power Strike is
+    /// hit 1080 + cool 720 ms in skill-combat.json.
+    /// </summary>
+    [Fact]
+    public async Task Magic_skill_use_carries_the_whole_cast_time_and_the_server_casting_state_ends_with_it()
+    {
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
+            spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            mapId: null);
+        var gremlinHome = TalkingIsland.Gremlins[0];
+        BenchPlayer actor = await bench.EnterAsync(
+            "duel", "CastTimer",
+            classId: HumanClasses.Fighter,
+            level: 5,
+            x: gremlinHome.X, y: gremlinHome.Y, z: gremlinHome.Z);
+        Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var caster));
+        int gremlinObjectId = GremlinObjectId(bench.World);
+        caster.Inventory!.Equip(caster.Inventory.Add(SquiresSword));
+        // Fixture, not the subject: Power Strike is an NPC-tree row (autoGet=false), so production trainer mode
+        // leaves it unbought at level 5. This test is about the cast-time packet, so the skill is given directly.
+        caster.KnownSkills[PowerStrike] = 1;
+        Assert.True(bench.World.TryGetEntityById(gremlinObjectId, out var gremlin));
+        Assert.Null(await bench.World.TryMoveAsync(actor.Session, gremlin.X, gremlin.Y, gremlin.Z, CancellationToken.None));
+        Assert.Null(await bench.World.TrySelectTargetAsync(actor.Session, gremlinObjectId, CancellationToken.None));
+
+        bench.Rec.Calls.Clear();
+        long castStart = Now.ToUnixTimeMilliseconds();
+        Assert.Null(await bench.World.TrySkillUseAsync(actor.Session, PowerStrike, gremlinObjectId, CancellationToken.None));
+
+        var use = Assert.IsType<MagicSkillUseMsg>(
+            bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)).Last()[1]);
+        Assert.True(use.HitTimeMs > 0);
+        Assert.True(use.CastTimeMs > use.HitTimeMs, "the whole cast includes the cool time: cast=" + use.CastTimeMs + " hit=" + use.HitTimeMs);
+        // Mobius scales hit+cool together: cast/hit = (1080+720)/1080, within integer truncation of the two scaled values.
+        Assert.InRange(Math.Abs((long)use.CastTimeMs * 1080 - (long)use.HitTimeMs * 1800), 0, 1800);
+        Assert.Equal(castStart + use.CastTimeMs, caster.CastingUntilMs);
+    }
+
+    /// <summary>
+    /// #1276 round 4: a NON-attack skill (Bleed 96, a dagger debuff: hit 1080 + cool 720 in skills.json) goes through the
+    /// same <c>SkillCast</c> formula with the data coolTime, so its <c>CastTimeMs</c> is the whole scaled hit+cool and the
+    /// server's casting state ends with it. Before round 4 the packet fell back to cast = hit for every skill that was not
+    /// in skill-combat.json, which clipped the cool of debuffs/area/toggle/item skills.
+    /// </summary>
+    [Fact]
+    public async Task Non_attack_skill_cast_time_is_hit_plus_cool_from_skills_json_and_ends_the_server_cast()
+    {
+        const int Bleed = 96;
+        const int Dagger = 10;
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
+            spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            mapId: null);
+        var gremlinHome = TalkingIsland.Gremlins[0];
+        BenchPlayer actor = await bench.EnterAsync(
+            "duel", "BleedCaster",
+            classId: HumanClasses.Fighter,
+            level: 5,
+            x: gremlinHome.X, y: gremlinHome.Y, z: gremlinHome.Z);
+        Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var caster));
+        int gremlinObjectId = GremlinObjectId(bench.World);
+        caster.Inventory!.Equip(caster.Inventory.Add(Dagger));
+        caster.KnownSkills[Bleed] = 1;
+        Assert.True(bench.World.TryGetEntityById(gremlinObjectId, out var gremlin));
+        Assert.Null(await bench.World.TryMoveAsync(actor.Session, gremlin.X, gremlin.Y, gremlin.Z, CancellationToken.None));
+        Assert.Null(await bench.World.TrySelectTargetAsync(actor.Session, gremlinObjectId, CancellationToken.None));
+
+        bench.Rec.Calls.Clear();
+        long castStart = Now.ToUnixTimeMilliseconds();
+        Assert.Null(await bench.World.TrySkillUseAsync(actor.Session, Bleed, gremlinObjectId, CancellationToken.None));
+
+        var use = Assert.IsType<MagicSkillUseMsg>(
+            bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)).Last()[1]);
+        Assert.True(use.HitTimeMs > 0);
+        Assert.True(use.CastTimeMs > use.HitTimeMs, "cool is part of the cast: cast=" + use.CastTimeMs + " hit=" + use.HitTimeMs);
+        // hit 1080 : hit+cool 1800, scaled together (Creature.java:1809-1815): cast*1200 == hit*1500 within integer truncation.
+        Assert.InRange(Math.Abs((long)use.CastTimeMs * 1080 - (long)use.HitTimeMs * 1800), 0, 1800);
+        Assert.Equal(castStart + use.CastTimeMs, caster.CastingUntilMs);
+    }
+
     [Fact]
     public async Task Enter_includes_mobius_auto_get_skills()
     {
-        var bench = new WorldBench(clock: () => Now);
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now);
         BenchPlayer actor = await bench.EnterAsync("skill", "Caster");
 
         // The Net enter burst ships the same book the projector builds from the live entity.
@@ -53,8 +135,7 @@ public sealed class NetSkillTests
     {
         // A fixed clock keeps the cast / hit timers deterministic.
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         // Enter where the gremlins stand: the training hall is far from the default town spawn, and a click-to-move
@@ -73,6 +154,8 @@ public sealed class NetSkillTests
         // Mobius Power Strike: 76·(P.Atk + power)·proximity/P.Def. With the kit weapon it one-shots a 96 HP gremlin at L5,
         // so cast with the weakest sword (Squire's Sword, P.Atk 6) — Power Strike needs SWORD/BLUNT.
         caster.Inventory!.Equip(caster.Inventory.Add(SquiresSword));
+        // Fixture, not the subject: Power Strike is an NPC-tree row, so production trainer mode leaves it unbought.
+        caster.KnownSkills[PowerStrike] = 1;
         Assert.True(bench.World.TryGetEntityById(gremlinObjectId, out var gremlin));
         Assert.Null(await bench.World.TryMoveAsync(actor.Session, gremlin.X, gremlin.Y, gremlin.Z,
             CancellationToken.None));
@@ -127,8 +210,7 @@ public sealed class NetSkillTests
     public async Task SkillUse_wind_strike_damages_gremlin_for_human_mystic()
     {
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         var gremlinHome = TalkingIsland.Gremlins[0];
@@ -175,8 +257,7 @@ public sealed class NetSkillTests
     public async Task SkillUse_aura_flare_damages_gremlin_despite_debuff_flag()
     {
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null);
         var gremlinHome = TalkingIsland.Gremlins[0];
@@ -208,8 +289,7 @@ public sealed class NetSkillTests
     public async Task SkillUse_fire_vortex_damages_gremlin_despite_debuff_flag()
     {
         Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
-        var bench = new WorldBench(
-            clock: () => Now,
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
             mapId: null,
             // calcEffectSuccess clamps Fire Vortex to 90%, so Random.Shared sometimes resists the abnormal.

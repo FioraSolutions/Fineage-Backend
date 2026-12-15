@@ -19,13 +19,14 @@ public sealed class NetCastMoveTests
             ["castmove"] = new("castmove", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 1, "Gremlin", NetTestKit.ElfX + 300, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(), "castmove");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "castmove");
         var (session, player) = await kit.EnterAsync(classId: 25, race: 1); // Elven Mystic
         player.KnownSkills[WindStrike] = 1;
         player.CurMp = player.MaxMp = 500;

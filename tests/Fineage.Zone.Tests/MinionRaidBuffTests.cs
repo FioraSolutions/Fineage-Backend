@@ -19,7 +19,7 @@ public sealed class MinionRaidBuffTests
     [Fact]
     public async Task Minion_follow_buff_roll_casts_on_leader_when_self_already_buffed()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, player) = await kit.EnterAsync(classId: 25, x: NetTestKit.ElfX, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
         var mobs = kit.World.AttackablesForTest(2);
         var leader = mobs[0];
@@ -33,7 +33,7 @@ public sealed class MinionRaidBuffTests
         minion.Z = leader.Z;
         minion.CurMp = minion.MaxMp = 500;
         var imported = NpcAiSupportCatalog.LoadDefault().Get(25017)!.Value.Buff![0];
-        var skill = imported with { HitTimeMs = 0 };
+        var skill = imported;
         minion.AiBuffSkills = [skill];
         minion.Abnormals.Add(new ZoneAbnormalEntry
         {
@@ -44,6 +44,8 @@ public sealed class MinionRaidBuffTests
         });
 
         Assert.True(kit.World.TryNpcLeaderBuffForTest(minion, kit.Now.ToUnixTimeMilliseconds()));
+        kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000); // the buff lands at its skills.json hit time
+        kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.Contains(leader.Abnormals, a => a.Id == skill.SkillId);
     }
 }

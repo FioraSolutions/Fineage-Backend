@@ -16,7 +16,7 @@ public sealed class NetLevelUpTests
     [Fact]
     public async Task Level_up_refreshes_the_skill_book_on_net()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (_, elf) = await kit.EnterAsync();
@@ -44,7 +44,7 @@ public sealed class NetLevelUpTests
     [Fact]
     public async Task Granting_exp_below_the_row_does_not_level_up()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (_, elf) = await kit.EnterAsync();

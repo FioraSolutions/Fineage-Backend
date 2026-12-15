@@ -26,7 +26,8 @@ public sealed class SkillConsumableAtCastStartTests
             ["consumables"] = new("consumables", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 1, "Gremlin", mobX, mobY, NetTestKit.ElfZ, 0, true, 500_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
@@ -35,7 +36,7 @@ public sealed class SkillConsumableAtCastStartTests
     [InlineData(850)]
     public async Task Death_spike_spends_the_bone_at_cast_start_and_still_hits(int distance)
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX + distance, NetTestKit.ElfY), "consumables");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX + distance, NetTestKit.ElfY), "consumables");
         var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
         player.KnownSkills[DeathSpike] = 1;
         player.Inventory!.Add(CursedBone, 10);
@@ -61,7 +62,7 @@ public sealed class SkillConsumableAtCastStartTests
     [Fact]
     public async Task Summon_skill_spawns_the_servitor_at_hit_time_on_the_tick_stage()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX + 400, NetTestKit.ElfY), "consumables");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX + 400, NetTestKit.ElfY), "consumables");
         var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 40);
         player.KnownSkills[SummonKatTheCat] = 1;
         player.Inventory!.Add(CrystalD, 10);
@@ -84,7 +85,7 @@ public sealed class SkillConsumableAtCastStartTests
     [Fact]
     public async Task Cast_is_refused_when_the_consumable_is_missing()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX + 300, NetTestKit.ElfY), "consumables");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX + 300, NetTestKit.ElfY), "consumables");
         var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
         player.KnownSkills[DeathSpike] = 1;
         player.CurMp = player.MaxMp = 5000;

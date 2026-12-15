@@ -102,7 +102,7 @@ public sealed class NetZoneBoundaryTests
             var store = MemoryAccountStore.InMemory();
             var zone = new NetZoneServer(
                 new HandoffTokens(HandoffTokens.DefaultSecret),
-                new ZoneWorld(accounts: store, ledgerJournal: new MemoryLedgerJournal()),
+                new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal()),
                 store);
             var server = new NetTcpServer();
             var serve = Task.Run(

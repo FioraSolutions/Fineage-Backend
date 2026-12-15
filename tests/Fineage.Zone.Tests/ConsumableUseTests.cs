@@ -44,7 +44,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task Mana_potion_restores_mp_and_consumes_one()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int potion = Grant(kit, p, ManaPotion, count: 2);
@@ -65,7 +65,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task Healing_potion_heals_and_disappears_when_the_last_one_is_used()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int potion = Grant(kit, p, LesserHealingPotion);
@@ -88,7 +88,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task Scroll_of_escape_casts_then_moves_the_player_to_a_town_respawn()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int scroll = Grant(kit, p, ScrollOfEscape);
@@ -127,7 +127,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task Compressed_shot_package_turns_into_shot_items()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int package = Grant(kit, p, CompressedSoulshots);
@@ -149,7 +149,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task Reuse_delay_blocks_a_second_potion_until_it_expires()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int potion = Grant(kit, p, LesserHealingPotion, 2);
@@ -172,7 +172,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task Item_without_a_skill_handler_is_still_not_equippable()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int adena = Grant(kit, p, Adena, 10);
@@ -185,7 +185,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task A_dead_player_cannot_drink_a_potion()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int potion = Grant(kit, p, ManaPotion);
@@ -202,7 +202,7 @@ public sealed class ConsumableUseTests
     [Fact]
     public async Task Use_persists_the_shortened_stack()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int potion = Grant(kit, p, ManaPotion);

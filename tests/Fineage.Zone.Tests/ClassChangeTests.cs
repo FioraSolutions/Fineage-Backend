@@ -14,7 +14,7 @@ public sealed class ClassChangeTests
     [Fact]
     public async Task Elven_mystic_with_eternity_diamond_becomes_elven_wizard()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, elf) = await kit.EnterAsync(classId: 25);
         elf.Level = 20;
@@ -36,7 +36,7 @@ public sealed class ClassChangeTests
     [Fact]
     public async Task Low_level_or_missing_proof_keeps_the_class()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, elf) = await kit.EnterAsync(classId: 25);
         elf.Level = 19;
@@ -55,7 +55,7 @@ public sealed class ClassChangeTests
     [Fact]
     public async Task Asterios_transfer_talk_serves_mobius_pages()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync(classId: 25);
         Assert.Null(kit.World.VillageMasterForTest(session, 30154, "FirstClassTransferTalk", ""));
@@ -69,7 +69,7 @@ public sealed class ClassChangeTests
     [InlineData(25, 1235, "ElfHumanWizardChange1", 30289, "29", 29)]  // Q409 Leaf of Oracle
     public async Task Path_quest_proofs_open_the_matching_first_class(int from, int proof, string script, int npc, string evt, int to)
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, elf) = await kit.EnterAsync(classId: from);
         elf.Level = 20;
         elf.Inventory!.Add(proof, 1);
@@ -85,7 +85,7 @@ public sealed class ClassChangeTests
         int[] marks = [2627, 2734, 2762]; // Challenger, Trust, Duelist -> Gladiator
         foreach (int mark in marks.AsSpan(0, 2).ToArray())
         {
-            var partial = new NetTestKit();
+            var partial = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
             var partialRec = partial.Record();
             var (session, player) = await partial.EnterAsync(classId: 1);
             player.Level = 40;
@@ -101,7 +101,7 @@ public sealed class ClassChangeTests
             Assert.Equal(2, marks.Count(id => player.Inventory!.CountOf(id) > 0));
         }
 
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (ok, warrior) = await kit.EnterAsync(classId: 1);
         warrior.Level = 40;
@@ -122,7 +122,7 @@ public sealed class ClassChangeTests
     [Fact]
     public async Task Second_class_transfer_refuses_level_39()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, warrior) = await kit.EnterAsync(classId: 1);
         warrior.Level = 39;

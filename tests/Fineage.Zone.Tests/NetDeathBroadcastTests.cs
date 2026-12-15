@@ -21,14 +21,15 @@ public sealed class NetDeathBroadcastTests
             ["death"] = new("death", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 2, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 1, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     [Fact]
     public async Task Mob_death_is_broadcast_to_killer_and_bystander_and_corpse_spawns_dead()
     {
-        var kit = new NetTestKit(Map(), "death");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "death");
         var (killerSession, killer) = await kit.EnterAsync(classId: 0, race: 0);
         var (_, bystander) = await kit.EnterAsync(classId: 0, race: 0, x: NetTestKit.ElfX + 200);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
@@ -79,7 +80,7 @@ public sealed class NetDeathBroadcastTests
     [Fact]
     public async Task Live_observer_in_range_gets_the_corpse_spawn_when_death_lands_without_a_reconcile()
     {
-        var kit = new NetTestKit(aoi: new GridAoi(1000), geo: GeoEngine.Empty);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new GridAoi(1000), geo: GeoEngine.Empty);
         var (_, observer) = await kit.EnterAsync(x: NetTestKit.ElfX, y: NetTestKit.ElfY);
         var (victimSession, victim) = await kit.EnterAsync(x: NetTestKit.ElfX - 5000, y: NetTestKit.ElfY);
         Assert.DoesNotContain(victim.ObjectId, observer.Knownlist);
@@ -103,7 +104,7 @@ public sealed class NetDeathBroadcastTests
     [Fact]
     public async Task Live_mob_spawns_alive()
     {
-        var kit = new NetTestKit(Map(), "death");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "death");
         await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         Assert.False(NetEnterWorldProjector.BuildPresenceSpawn(mob, EntityId.FromObjectId(MobId, 1)).Dead);
@@ -112,7 +113,7 @@ public sealed class NetDeathBroadcastTests
     [Fact]
     public async Task Admin_kill_fans_die_and_a_zero_hp_bar_to_the_victim()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         var (session, elf) = await kit.EnterAsync();

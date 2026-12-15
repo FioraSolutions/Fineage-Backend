@@ -17,9 +17,13 @@ public sealed class ZoneCommunityBoardTests
         CommunityBoardCatalog? board = null)
     {
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
-            communityBoard: board);
+            communityBoard: board
+);
         var session = new ZoneSession();
         session.Bind(characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -71,9 +75,13 @@ public sealed class ZoneCommunityBoardTests
         var (store, login) = NewStore();
         var a = login.CreateHuman("bbsboard", "Misser", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
-            communityBoard: Pages(("other.html", "x")));
+            communityBoard: Pages(("other.html", "x"))
+);
         var session = new ZoneSession();
         session.Bind(a.Id, "bbsboard", "Misser", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

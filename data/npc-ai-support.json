@@ -2,12 +2,67 @@
  "reference": "Mobius AISkillScope HEAL/BUFF/DEBUFF/IMMOBILIZE/COT/SUICIDE from skillList",
  "npcs": [
   {
+   "npcId": 12311,
+   "buff": [
+    {
+     "id": 4711,
+     "level": 1,
+     "reuseDelayMs": 1200000,
+     "mp": 46,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "ULTIMATE_BUFF"
+    }
+   ]
+  },
+  {
+   "npcId": 12312,
+   "heal": [
+    {
+     "id": 4713,
+     "level": 1,
+     "reuseDelayMs": 12000,
+     "mp": 5,
+     "mpInitial": 0,
+     "amount": 33
+    }
+   ]
+  },
+  {
+   "npcId": 12526,
+   "buff": [
+    {
+     "id": 4711,
+     "level": 1,
+     "reuseDelayMs": 1200000,
+     "mp": 46,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "ULTIMATE_BUFF"
+    }
+   ]
+  },
+  {
+   "npcId": 12527,
+   "heal": [
+    {
+     "id": 4713,
+     "level": 1,
+     "reuseDelayMs": 12000,
+     "mp": 5,
+     "mpInitial": 0,
+     "amount": 33
+    }
+   ]
+  },
+  {
    "npcId": 12564,
    "suicide": [
     {
      "id": 4139,
      "level": 12,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -22,7 +77,6 @@
     {
      "id": 5123,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -39,7 +93,6 @@
     {
      "id": 5127,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -56,7 +109,6 @@
     {
      "id": 5128,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -73,7 +125,6 @@
     {
      "id": 5129,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -90,7 +141,6 @@
     {
      "id": 5145,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -107,7 +157,6 @@
     {
      "id": 4139,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -122,7 +171,6 @@
     {
      "id": 4139,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -137,7 +185,6 @@
     {
      "id": 4139,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -152,7 +199,6 @@
     {
      "id": 4139,
      "level": 7,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -167,7 +213,6 @@
     {
      "id": 4139,
      "level": 7,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -182,7 +227,6 @@
     {
      "id": 4139,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -197,7 +241,6 @@
     {
      "id": 4139,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -212,7 +255,6 @@
     {
      "id": 4139,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -227,7 +269,6 @@
     {
      "id": 4139,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -242,7 +283,6 @@
     {
      "id": 4139,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -257,7 +297,6 @@
     {
      "id": 4139,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -272,7 +311,6 @@
     {
      "id": 4139,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -287,7 +325,6 @@
     {
      "id": 4139,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -302,7 +339,6 @@
     {
      "id": 4139,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -317,7 +353,6 @@
     {
      "id": 4139,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -332,7 +367,6 @@
     {
      "id": 4139,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -347,7 +381,6 @@
     {
      "id": 4139,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -362,7 +395,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -377,7 +409,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -392,7 +423,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -407,7 +437,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -422,7 +451,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -437,7 +465,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -452,7 +479,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -467,7 +493,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -482,7 +507,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -497,7 +521,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -512,7 +535,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -527,7 +549,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -542,7 +563,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -557,7 +577,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -572,7 +591,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -587,7 +605,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -602,7 +619,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -617,7 +633,6 @@
     {
      "id": 4139,
      "level": 1,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 0,
      "mpInitial": 0,
@@ -632,7 +647,6 @@
     {
      "id": 5195,
      "level": 3,
-     "hitTimeMs": 5000,
      "reuseDelayMs": 10000,
      "mp": 18,
      "mpInitial": 5,
@@ -643,7 +657,6 @@
     {
      "id": 5186,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 16,
      "mpInitial": 4,
@@ -654,7 +667,6 @@
     {
      "id": 5191,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 14,
      "mpInitial": 4,
@@ -667,7 +679,6 @@
     {
      "id": 5197,
      "level": 2,
-     "hitTimeMs": 1200,
      "reuseDelayMs": 6000,
      "mp": 25,
      "mpInitial": 7,
@@ -678,7 +689,6 @@
     {
      "id": 5196,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -694,7 +704,6 @@
     {
      "id": 5194,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 9,
      "mpInitial": 3,
@@ -705,7 +714,6 @@
     {
      "id": 5193,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 8,
      "mpInitial": 2,
@@ -716,7 +724,6 @@
     {
      "id": 5192,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 8,
      "mpInitial": 2,
@@ -729,7 +736,6 @@
     {
      "id": 5198,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 7000,
      "mp": 49,
      "mpInitial": 13,
@@ -740,7 +746,6 @@
     {
      "id": 5199,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -756,7 +761,6 @@
     {
      "id": 5195,
      "level": 3,
-     "hitTimeMs": 5000,
      "reuseDelayMs": 10000,
      "mp": 18,
      "mpInitial": 5,
@@ -767,7 +771,6 @@
     {
      "id": 5186,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 16,
      "mpInitial": 4,
@@ -778,7 +781,6 @@
     {
      "id": 5191,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 14,
      "mpInitial": 4,
@@ -791,7 +793,6 @@
     {
      "id": 5197,
      "level": 3,
-     "hitTimeMs": 1200,
      "reuseDelayMs": 6000,
      "mp": 26,
      "mpInitial": 7,
@@ -802,7 +803,6 @@
     {
      "id": 5196,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 51,
      "mpInitial": 13,
@@ -818,7 +818,6 @@
     {
      "id": 5194,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 9,
      "mpInitial": 3,
@@ -829,7 +828,6 @@
     {
      "id": 5193,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 8,
      "mpInitial": 2,
@@ -840,7 +838,6 @@
     {
      "id": 5192,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 8,
      "mpInitial": 2,
@@ -853,7 +850,6 @@
     {
      "id": 5198,
      "level": 3,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 7000,
      "mp": 51,
      "mpInitial": 13,
@@ -864,7 +860,6 @@
     {
      "id": 5199,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 51,
      "mpInitial": 13,
@@ -880,7 +875,6 @@
     {
      "id": 5195,
      "level": 3,
-     "hitTimeMs": 5000,
      "reuseDelayMs": 10000,
      "mp": 18,
      "mpInitial": 5,
@@ -891,7 +885,6 @@
     {
      "id": 5186,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 16,
      "mpInitial": 4,
@@ -902,7 +895,6 @@
     {
      "id": 5191,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 14,
      "mpInitial": 4,
@@ -915,7 +907,6 @@
     {
      "id": 5197,
      "level": 1,
-     "hitTimeMs": 1200,
      "reuseDelayMs": 6000,
      "mp": 24,
      "mpInitial": 6,
@@ -926,7 +917,6 @@
     {
      "id": 5196,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 48,
      "mpInitial": 12,
@@ -942,7 +932,6 @@
     {
      "id": 5194,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 9,
      "mpInitial": 3,
@@ -953,7 +942,6 @@
     {
      "id": 5193,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 8,
      "mpInitial": 2,
@@ -964,7 +952,6 @@
     {
      "id": 5192,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 6000,
      "mp": 8,
      "mpInitial": 2,
@@ -977,7 +964,6 @@
     {
      "id": 5198,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 7000,
      "mp": 48,
      "mpInitial": 12,
@@ -988,7 +974,6 @@
     {
      "id": 5199,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 48,
      "mpInitial": 12,
@@ -1004,7 +989,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -1017,7 +1001,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -1033,7 +1016,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -1044,7 +1026,6 @@
     {
      "id": 4118,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -1061,7 +1042,6 @@
     {
      "id": 4047,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -1077,7 +1057,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1088,7 +1067,6 @@
     {
      "id": 4340,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1099,7 +1077,6 @@
     {
      "id": 4341,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1112,7 +1089,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1128,7 +1104,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1139,7 +1114,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1150,7 +1124,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1161,7 +1134,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1177,7 +1149,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1190,7 +1161,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1206,7 +1176,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1217,7 +1186,6 @@
     {
      "id": 4340,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1228,7 +1196,6 @@
     {
      "id": 4341,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1241,7 +1208,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1257,7 +1223,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1268,7 +1233,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1279,7 +1243,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1290,7 +1253,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1306,7 +1268,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1319,7 +1280,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1335,7 +1295,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1346,7 +1305,6 @@
     {
      "id": 4340,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1357,7 +1315,6 @@
     {
      "id": 4341,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1370,7 +1327,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1386,7 +1342,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1397,7 +1352,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1408,7 +1362,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1419,7 +1372,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1435,7 +1387,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1448,7 +1399,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1464,7 +1414,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1475,7 +1424,6 @@
     {
      "id": 4340,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1486,7 +1434,6 @@
     {
      "id": 4341,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1499,7 +1446,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1515,7 +1461,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1526,7 +1471,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1537,7 +1481,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1548,7 +1491,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1564,7 +1506,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1577,7 +1518,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1593,7 +1533,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -1604,7 +1543,6 @@
     {
      "id": 4640,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 87,
      "mpInitial": 22,
@@ -1620,7 +1558,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -1636,7 +1573,6 @@
     {
      "id": 4587,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 109,
      "mpInitial": 0,
@@ -1652,7 +1588,6 @@
     {
      "id": 4031,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -1668,7 +1603,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -1681,7 +1615,6 @@
     {
      "id": 4581,
      "level": 9,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 152,
      "mpInitial": 0,
@@ -1697,7 +1630,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -1712,7 +1644,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1728,7 +1659,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1741,7 +1671,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1757,7 +1686,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1773,7 +1701,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1786,7 +1713,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1802,7 +1728,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1818,7 +1743,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1831,7 +1755,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1847,7 +1770,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1863,7 +1785,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -1876,7 +1797,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -1892,7 +1812,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -1908,7 +1827,6 @@
     {
      "id": 4603,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 58,
      "mpInitial": 15,
@@ -1924,7 +1842,6 @@
     {
      "id": 4603,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 58,
      "mpInitial": 15,
@@ -1940,7 +1857,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1956,7 +1872,6 @@
     {
      "id": 4601,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -1973,7 +1888,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -1984,7 +1898,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -1995,7 +1908,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2006,7 +1918,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2022,7 +1933,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2035,7 +1945,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -2051,7 +1960,6 @@
     {
      "id": 4601,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -2068,7 +1976,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2079,7 +1986,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2090,7 +1996,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2101,7 +2006,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2117,7 +2021,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2130,7 +2033,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -2146,7 +2048,6 @@
     {
      "id": 4601,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -2163,7 +2064,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2174,7 +2074,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2185,7 +2084,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2196,7 +2094,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2212,7 +2109,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2225,7 +2121,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -2241,7 +2136,6 @@
     {
      "id": 4601,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -2258,7 +2152,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2269,7 +2162,6 @@
     {
      "id": 4694,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2280,7 +2172,6 @@
     {
      "id": 4695,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2291,7 +2182,6 @@
     {
      "id": 4696,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -2307,7 +2197,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2320,7 +2209,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -2336,7 +2224,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2350,7 +2237,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2361,7 +2247,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -2377,7 +2262,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -2393,7 +2277,6 @@
     {
      "id": 4587,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 109,
      "mpInitial": 0,
@@ -2409,7 +2292,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2424,7 +2306,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2438,7 +2319,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2454,7 +2334,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2468,7 +2347,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2484,7 +2362,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2498,7 +2375,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2514,7 +2390,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2528,7 +2403,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2544,7 +2418,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2558,7 +2431,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2574,7 +2446,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2588,7 +2459,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2604,7 +2474,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2618,7 +2487,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2634,7 +2502,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -2648,7 +2515,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -2664,7 +2530,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2675,7 +2540,6 @@
     {
      "id": 4587,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 109,
      "mpInitial": 0,
@@ -2691,7 +2555,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2705,7 +2568,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -2721,7 +2583,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -2738,7 +2599,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2753,7 +2613,6 @@
     {
      "id": 4620,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -2769,7 +2628,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2780,7 +2638,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2795,7 +2652,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2806,7 +2662,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2821,7 +2676,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2832,7 +2686,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2847,7 +2700,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2858,7 +2710,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2873,7 +2724,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2884,7 +2734,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2899,7 +2748,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2910,7 +2758,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2925,7 +2772,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2936,7 +2782,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2951,7 +2796,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2962,7 +2806,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -2977,7 +2820,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -2988,7 +2830,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -3003,7 +2844,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -3014,7 +2854,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -3029,7 +2868,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -3040,7 +2878,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -3055,7 +2892,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -3066,7 +2902,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -3081,7 +2916,6 @@
     {
      "id": 4614,
      "level": 4,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 64,
      "mpInitial": 0,
@@ -3096,7 +2930,6 @@
     {
      "id": 4614,
      "level": 5,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 82,
      "mpInitial": 0,
@@ -3111,7 +2944,6 @@
     {
      "id": 4614,
      "level": 6,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 101,
      "mpInitial": 0,
@@ -3126,7 +2958,6 @@
     {
      "id": 4614,
      "level": 7,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 118,
      "mpInitial": 0,
@@ -3141,7 +2972,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -3156,7 +2986,6 @@
     {
      "id": 4614,
      "level": 4,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 64,
      "mpInitial": 0,
@@ -3171,7 +3000,6 @@
     {
      "id": 4614,
      "level": 5,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 82,
      "mpInitial": 0,
@@ -3186,7 +3014,6 @@
     {
      "id": 4614,
      "level": 6,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 101,
      "mpInitial": 0,
@@ -3201,7 +3028,6 @@
     {
      "id": 4614,
      "level": 7,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 118,
      "mpInitial": 0,
@@ -3216,7 +3042,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -3231,7 +3056,6 @@
     {
      "id": 4076,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -3247,7 +3071,6 @@
     {
      "id": 4076,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -3263,7 +3086,6 @@
     {
      "id": 4046,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -3279,7 +3101,6 @@
     {
      "id": 4047,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -3295,7 +3116,6 @@
     {
      "id": 4031,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -3311,7 +3131,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -3327,7 +3146,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -3343,7 +3161,6 @@
     {
      "id": 4030,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -3359,7 +3176,6 @@
     {
      "id": 4046,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -3375,7 +3191,6 @@
     {
      "id": 4030,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -3391,7 +3206,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -3407,7 +3221,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -3423,7 +3236,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -3439,7 +3251,6 @@
     {
      "id": 4047,
      "level": 1,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 3,
@@ -3455,7 +3266,6 @@
     {
      "id": 4038,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 27,
      "mpInitial": 0,
@@ -3471,7 +3281,6 @@
     {
      "id": 4047,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -3487,7 +3296,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -3503,7 +3311,6 @@
     {
      "id": 4047,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -3519,7 +3326,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -3535,7 +3341,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -3551,7 +3356,6 @@
     {
      "id": 4037,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -3567,7 +3371,6 @@
     {
      "id": 4047,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -3583,7 +3386,6 @@
     {
      "id": 4038,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 27,
      "mpInitial": 0,
@@ -3599,7 +3401,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -3615,7 +3416,6 @@
     {
      "id": 4046,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -3631,7 +3431,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -3647,7 +3446,6 @@
     {
      "id": 4046,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -3658,7 +3456,6 @@
     {
      "id": 4047,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -3671,7 +3468,6 @@
     {
      "id": 4098,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -3687,7 +3483,6 @@
     {
      "id": 4098,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -3703,7 +3498,6 @@
     {
      "id": 4047,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -3716,7 +3510,6 @@
     {
      "id": 4098,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -3732,7 +3525,6 @@
     {
      "id": 4038,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 27,
      "mpInitial": 0,
@@ -3748,7 +3540,6 @@
     {
      "id": 4028,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -3764,7 +3555,6 @@
     {
      "id": 4075,
      "level": 4,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 38,
      "mpInitial": 0,
@@ -3780,7 +3570,6 @@
     {
      "id": 4075,
      "level": 4,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 38,
      "mpInitial": 0,
@@ -3796,7 +3585,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -3812,7 +3600,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -3828,7 +3615,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -3844,7 +3630,6 @@
     {
      "id": 4037,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -3860,7 +3645,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -3876,7 +3660,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -3892,7 +3675,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -3908,7 +3690,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -3924,7 +3705,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -3940,7 +3720,6 @@
     {
      "id": 4065,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 24,
      "mpInitial": 6,
@@ -3954,7 +3733,6 @@
     {
      "id": 4047,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -3970,7 +3748,6 @@
     {
      "id": 4046,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -3986,7 +3763,6 @@
     {
      "id": 4038,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -4002,7 +3778,6 @@
     {
      "id": 4047,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -4018,7 +3793,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -4034,7 +3808,6 @@
     {
      "id": 4075,
      "level": 1,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 13,
      "mpInitial": 0,
@@ -4050,7 +3823,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -4066,7 +3838,6 @@
     {
      "id": 4038,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 27,
      "mpInitial": 0,
@@ -4082,7 +3853,6 @@
     {
      "id": 4076,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -4098,7 +3868,6 @@
     {
      "id": 4076,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -4114,7 +3883,6 @@
     {
      "id": 4029,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4130,7 +3898,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4146,7 +3913,6 @@
     {
      "id": 4089,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4157,7 +3923,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4168,7 +3933,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4179,7 +3943,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4195,7 +3958,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -4211,7 +3973,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -4227,7 +3988,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -4243,7 +4003,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -4259,7 +4018,6 @@
     {
      "id": 4028,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4275,7 +4033,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4291,7 +4048,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -4305,7 +4061,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -4321,7 +4076,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4337,7 +4091,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -4353,7 +4106,6 @@
     {
      "id": 4089,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4364,7 +4116,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4375,7 +4126,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4386,7 +4136,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4402,7 +4151,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4418,7 +4166,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -4434,7 +4181,6 @@
     {
      "id": 4046,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -4447,7 +4193,6 @@
     {
      "id": 4098,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -4463,7 +4208,6 @@
     {
      "id": 4047,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -4476,7 +4220,6 @@
     {
      "id": 4098,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -4492,7 +4235,6 @@
     {
      "id": 4046,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -4508,7 +4250,6 @@
     {
      "id": 4028,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4524,7 +4265,6 @@
     {
      "id": 4117,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4540,7 +4280,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4556,7 +4295,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4569,7 +4307,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4585,7 +4322,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4596,7 +4332,6 @@
     {
      "id": 4117,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4612,7 +4347,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4628,7 +4362,6 @@
     {
      "id": 4065,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -4642,7 +4375,6 @@
     {
      "id": 4046,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -4658,7 +4390,6 @@
     {
      "id": 4096,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 6000,
      "mp": 33,
      "mpInitial": 0,
@@ -4674,7 +4405,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4690,7 +4420,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -4706,7 +4435,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -4722,7 +4450,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -4736,7 +4463,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4752,7 +4478,6 @@
     {
      "id": 4047,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -4768,7 +4493,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4784,7 +4508,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4797,7 +4520,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4813,7 +4535,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -4829,7 +4550,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4845,7 +4565,6 @@
     {
      "id": 4029,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4861,7 +4580,6 @@
     {
      "id": 4029,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -4877,7 +4595,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -4893,7 +4610,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -4909,7 +4625,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -4923,7 +4638,6 @@
     {
      "id": 4065,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 24,
      "mpInitial": 6,
@@ -4937,7 +4651,6 @@
     {
      "id": 4096,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 6000,
      "mp": 18,
      "mpInitial": 0,
@@ -4953,7 +4666,6 @@
     {
      "id": 4065,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 9,
@@ -4967,7 +4679,6 @@
     {
      "id": 4030,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -4983,7 +4694,6 @@
     {
      "id": 4065,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -4997,7 +4707,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -5013,7 +4722,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5029,7 +4737,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -5043,7 +4750,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -5059,7 +4765,6 @@
     {
      "id": 4030,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5075,7 +4780,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5091,7 +4795,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -5107,7 +4810,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -5123,7 +4825,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5139,7 +4840,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5155,7 +4855,6 @@
     {
      "id": 4098,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -5171,7 +4870,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5184,7 +4882,6 @@
     {
      "id": 4046,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -5197,7 +4894,6 @@
     {
      "id": 4098,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -5213,7 +4909,6 @@
     {
      "id": 4118,
      "level": 4,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 42,
      "mpInitial": 11,
@@ -5230,7 +4925,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5246,7 +4940,6 @@
     {
      "id": 4046,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -5257,7 +4950,6 @@
     {
      "id": 4118,
      "level": 4,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 42,
      "mpInitial": 11,
@@ -5274,7 +4966,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5290,7 +4981,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5306,7 +4996,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5322,7 +5011,6 @@
     {
      "id": 4065,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -5336,7 +5024,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -5352,7 +5039,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -5368,7 +5054,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -5381,7 +5066,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -5397,7 +5081,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5413,7 +5096,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5429,7 +5111,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5445,7 +5126,6 @@
     {
      "id": 4118,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -5462,7 +5142,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5478,7 +5157,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5491,7 +5169,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -5507,7 +5184,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -5523,7 +5199,6 @@
     {
      "id": 4118,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -5540,7 +5215,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5556,7 +5230,6 @@
     {
      "id": 4046,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -5572,7 +5245,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5588,7 +5260,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5604,7 +5275,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5620,7 +5290,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5636,7 +5305,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5652,7 +5320,6 @@
     {
      "id": 4047,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -5668,7 +5335,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -5684,7 +5350,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5697,7 +5362,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -5713,7 +5377,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5729,7 +5392,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5745,7 +5407,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5761,7 +5422,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5777,7 +5437,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5793,7 +5452,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -5806,7 +5464,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -5822,7 +5479,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5838,7 +5494,6 @@
     {
      "id": 4046,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -5854,7 +5509,6 @@
     {
      "id": 4118,
      "level": 7,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -5871,7 +5525,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5887,7 +5540,6 @@
     {
      "id": 4118,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 83,
      "mpInitial": 21,
@@ -5904,7 +5556,6 @@
     {
      "id": 4065,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 24,
      "mpInitial": 6,
@@ -5918,7 +5569,6 @@
     {
      "id": 4031,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5934,7 +5584,6 @@
     {
      "id": 4030,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5950,7 +5599,6 @@
     {
      "id": 4030,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -5966,7 +5614,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -5982,7 +5629,6 @@
     {
      "id": 4065,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -5993,7 +5639,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -6009,7 +5654,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -6025,7 +5669,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -6041,7 +5684,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -6055,7 +5697,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -6071,7 +5712,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -6087,7 +5727,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -6098,7 +5737,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -6114,7 +5752,6 @@
     {
      "id": 4065,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 97,
      "mpInitial": 25,
@@ -6125,7 +5762,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -6141,7 +5777,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -6157,7 +5792,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -6173,7 +5807,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -6187,7 +5820,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -6203,7 +5835,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -6219,7 +5850,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -6233,7 +5863,6 @@
     {
      "id": 4118,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -6250,7 +5879,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -6264,7 +5892,6 @@
     {
      "id": 4117,
      "level": 5,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -6280,7 +5907,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -6296,7 +5922,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -6312,7 +5937,6 @@
     {
      "id": 4028,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -6328,7 +5952,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -6344,7 +5967,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -6360,7 +5982,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6376,7 +5997,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -6392,7 +6012,6 @@
     {
      "id": 4046,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -6408,7 +6027,6 @@
     {
      "id": 4047,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -6421,7 +6039,6 @@
     {
      "id": 4098,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 16,
      "mpInitial": 4,
@@ -6437,7 +6054,6 @@
     {
      "id": 4038,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 27,
      "mpInitial": 0,
@@ -6453,7 +6069,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6466,7 +6081,6 @@
     {
      "id": 4599,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 81,
      "mpInitial": 0,
@@ -6482,7 +6096,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6498,7 +6111,6 @@
     {
      "id": 4065,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -6512,7 +6124,6 @@
     {
      "id": 4065,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -6523,7 +6134,6 @@
     {
      "id": 4038,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 45,
      "mpInitial": 0,
@@ -6539,7 +6149,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -6550,7 +6159,6 @@
     {
      "id": 4098,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -6566,7 +6174,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6582,7 +6189,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6598,7 +6204,6 @@
     {
      "id": 4047,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -6611,7 +6216,6 @@
     {
      "id": 4098,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -6627,7 +6231,6 @@
     {
      "id": 4118,
      "level": 7,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -6644,7 +6247,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6660,7 +6262,6 @@
     {
      "id": 4046,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -6676,7 +6277,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6692,7 +6292,6 @@
     {
      "id": 4118,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 83,
      "mpInitial": 21,
@@ -6709,7 +6308,6 @@
     {
      "id": 4065,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 91,
      "mpInitial": 23,
@@ -6723,7 +6321,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -6734,7 +6331,6 @@
     {
      "id": 4118,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -6751,7 +6347,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -6765,7 +6360,6 @@
     {
      "id": 4118,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 83,
      "mpInitial": 21,
@@ -6782,7 +6376,6 @@
     {
      "id": 4065,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 91,
      "mpInitial": 23,
@@ -6793,7 +6386,6 @@
     {
      "id": 4098,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -6809,7 +6401,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6825,7 +6416,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6841,7 +6431,6 @@
     {
      "id": 4117,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -6857,7 +6446,6 @@
     {
      "id": 4065,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 91,
      "mpInitial": 23,
@@ -6868,7 +6456,6 @@
     {
      "id": 4098,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -6884,7 +6471,6 @@
     {
      "id": 4076,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -6900,7 +6486,6 @@
     {
      "id": 4038,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 13,
      "mpInitial": 0,
@@ -6916,7 +6501,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -6932,7 +6516,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -6945,7 +6528,6 @@
     {
      "id": 4047,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -6961,7 +6543,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6977,7 +6558,6 @@
     {
      "id": 4028,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -6993,7 +6573,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -7009,7 +6588,6 @@
     {
      "id": 4038,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 45,
      "mpInitial": 0,
@@ -7025,7 +6603,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -7041,7 +6618,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -7057,7 +6633,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -7073,7 +6648,6 @@
     {
      "id": 4046,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -7086,7 +6660,6 @@
     {
      "id": 4098,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -7102,7 +6675,6 @@
     {
      "id": 4029,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7118,7 +6690,6 @@
     {
      "id": 4029,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7134,7 +6705,6 @@
     {
      "id": 4029,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -7150,7 +6720,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -7163,7 +6732,6 @@
     {
      "id": 4098,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -7179,7 +6747,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7195,7 +6762,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7208,7 +6774,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7224,7 +6789,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7240,7 +6804,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7253,7 +6816,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7269,7 +6831,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7285,7 +6846,6 @@
     {
      "id": 4046,
      "level": 8,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -7298,7 +6858,6 @@
     {
      "id": 4098,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -7314,7 +6873,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7330,7 +6888,6 @@
     {
      "id": 4029,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7346,7 +6903,6 @@
     {
      "id": 4029,
      "level": 2,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7362,7 +6918,6 @@
     {
      "id": 4029,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -7378,7 +6933,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -7389,7 +6943,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -7402,7 +6955,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -7415,7 +6967,6 @@
     {
      "id": 4098,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -7431,7 +6982,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7447,7 +6997,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -7458,7 +7007,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -7471,7 +7019,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7484,7 +7031,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7500,7 +7046,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7516,7 +7061,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -7527,7 +7071,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -7540,7 +7083,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7553,7 +7095,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -7569,7 +7110,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7585,7 +7125,6 @@
     {
      "id": 4065,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 97,
      "mpInitial": 25,
@@ -7596,7 +7135,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -7609,7 +7147,6 @@
     {
      "id": 4046,
      "level": 8,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -7622,7 +7159,6 @@
     {
      "id": 4098,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -7638,7 +7174,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -7654,7 +7189,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7670,7 +7204,6 @@
     {
      "id": 4099,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 4,
@@ -7686,7 +7219,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7702,7 +7234,6 @@
     {
      "id": 4099,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 4,
@@ -7718,7 +7249,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7734,7 +7264,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -7750,7 +7279,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7766,7 +7294,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -7782,7 +7309,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7798,7 +7324,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -7814,7 +7339,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7830,7 +7354,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -7846,7 +7369,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7862,7 +7384,6 @@
     {
      "id": 4099,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 4,
@@ -7878,7 +7399,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7894,7 +7414,6 @@
     {
      "id": 4099,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 4,
@@ -7910,7 +7429,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7926,7 +7444,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -7942,7 +7459,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7958,7 +7474,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -7974,7 +7489,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -7990,7 +7504,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -8006,7 +7519,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8022,7 +7534,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -8038,7 +7549,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8054,7 +7564,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8070,7 +7579,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8086,7 +7594,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8102,7 +7609,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8118,7 +7624,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8134,7 +7639,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8150,7 +7654,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8166,7 +7669,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8182,7 +7684,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8198,7 +7699,6 @@
     {
      "id": 4613,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 136,
      "mpInitial": 34,
@@ -8212,7 +7712,6 @@
     {
      "id": 4046,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -8223,7 +7722,6 @@
     {
      "id": 4047,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -8236,7 +7734,6 @@
     {
      "id": 4098,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -8252,7 +7749,6 @@
     {
      "id": 4046,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -8263,7 +7759,6 @@
     {
      "id": 4657,
      "level": 7,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 124,
      "mpInitial": 31,
@@ -8276,7 +7771,6 @@
     {
      "id": 4098,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -8292,7 +7786,6 @@
     {
      "id": 4089,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8303,7 +7796,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8314,7 +7806,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8325,7 +7816,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8341,7 +7831,6 @@
     {
      "id": 4613,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 136,
      "mpInitial": 34,
@@ -8355,7 +7844,6 @@
     {
      "id": 4585,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -8372,7 +7860,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8388,7 +7875,6 @@
     {
      "id": 4599,
      "level": 8,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 216,
      "mpInitial": 0,
@@ -8404,7 +7890,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8417,7 +7902,6 @@
     {
      "id": 4580,
      "level": 8,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 144,
      "mpInitial": 0,
@@ -8433,7 +7917,6 @@
     {
      "id": 4599,
      "level": 8,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 216,
      "mpInitial": 0,
@@ -8449,7 +7932,6 @@
     {
      "id": 4047,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -8465,7 +7947,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8476,7 +7957,6 @@
     {
      "id": 4096,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 6000,
      "mp": 33,
      "mpInitial": 0,
@@ -8492,7 +7972,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8508,7 +7987,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8519,7 +7997,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -8535,7 +8012,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8546,7 +8022,6 @@
     {
      "id": 4096,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 6000,
      "mp": 33,
      "mpInitial": 0,
@@ -8562,7 +8037,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8578,7 +8052,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8589,7 +8062,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -8605,7 +8077,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8621,7 +8092,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8632,7 +8102,6 @@
     {
      "id": 4096,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 6000,
      "mp": 33,
      "mpInitial": 0,
@@ -8648,7 +8117,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8659,7 +8127,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -8675,7 +8142,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -8691,7 +8157,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -8707,7 +8172,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8720,7 +8184,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8736,7 +8199,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8747,7 +8209,6 @@
     {
      "id": 4031,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8763,7 +8224,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8779,7 +8239,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8792,7 +8251,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8808,7 +8266,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -8825,7 +8282,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -8841,7 +8297,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8854,7 +8309,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8870,7 +8324,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8881,7 +8334,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -8898,7 +8350,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8911,7 +8362,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8927,7 +8377,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -8940,7 +8389,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -8956,7 +8404,6 @@
     {
      "id": 4580,
      "level": 9,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 152,
      "mpInitial": 0,
@@ -8972,7 +8419,6 @@
     {
      "id": 4031,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -8983,7 +8429,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9000,7 +8445,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9014,7 +8458,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9030,7 +8473,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -9041,7 +8483,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9058,7 +8499,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -9074,7 +8514,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -9087,7 +8526,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9103,7 +8541,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -9114,7 +8551,6 @@
     {
      "id": 4031,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -9127,7 +8563,6 @@
     {
      "id": 4098,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -9143,7 +8578,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9159,7 +8593,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -9172,7 +8605,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9188,7 +8620,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9205,7 +8636,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -9221,7 +8651,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -9234,7 +8663,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9250,7 +8678,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -9261,7 +8688,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9275,7 +8701,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9291,7 +8716,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -9304,7 +8728,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9320,7 +8743,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -9333,7 +8755,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9349,7 +8770,6 @@
     {
      "id": 4580,
      "level": 9,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 152,
      "mpInitial": 0,
@@ -9365,7 +8785,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9379,7 +8798,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9395,7 +8813,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9409,7 +8826,6 @@
     {
      "id": 4038,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9425,7 +8841,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -9436,7 +8851,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -9450,7 +8864,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9466,7 +8879,6 @@
     {
      "id": 4098,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -9482,7 +8894,6 @@
     {
      "id": 4614,
      "level": 8,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 126,
      "mpInitial": 0,
@@ -9497,7 +8908,6 @@
     {
      "id": 4580,
      "level": 8,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 144,
      "mpInitial": 0,
@@ -9510,7 +8920,6 @@
     {
      "id": 4614,
      "level": 8,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 126,
      "mpInitial": 0,
@@ -9525,7 +8934,6 @@
     {
      "id": 4581,
      "level": 8,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 144,
      "mpInitial": 0,
@@ -9538,7 +8946,6 @@
     {
      "id": 4614,
      "level": 8,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 126,
      "mpInitial": 0,
@@ -9553,7 +8960,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -9566,7 +8972,6 @@
     {
      "id": 4117,
      "level": 8,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -9579,7 +8984,6 @@
     {
      "id": 4614,
      "level": 8,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 126,
      "mpInitial": 0,
@@ -9594,7 +8998,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -9607,7 +9010,6 @@
     {
      "id": 4614,
      "level": 8,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 126,
      "mpInitial": 0,
@@ -9622,7 +9024,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9637,7 +9038,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -9650,7 +9050,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -9663,7 +9062,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9678,7 +9076,6 @@
     {
      "id": 4586,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 73,
      "mpInitial": 0,
@@ -9691,7 +9088,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9706,7 +9102,6 @@
     {
      "id": 4031,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -9719,7 +9114,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9734,7 +9128,6 @@
     {
      "id": 4594,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 0,
      "mp": 145,
      "mpInitial": 0,
@@ -9747,7 +9140,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9762,7 +9154,6 @@
     {
      "id": 4591,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 0,
      "mp": 217,
      "mpInitial": 0,
@@ -9775,7 +9166,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9790,7 +9180,6 @@
     {
      "id": 4589,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 217,
      "mpInitial": 0,
@@ -9803,7 +9192,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9818,7 +9206,6 @@
     {
      "id": 4595,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -9832,7 +9219,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9847,7 +9233,6 @@
     {
      "id": 4599,
      "level": 9,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 227,
      "mpInitial": 0,
@@ -9860,7 +9245,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9875,7 +9259,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -9888,7 +9271,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9903,7 +9285,6 @@
     {
      "id": 4601,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -9917,7 +9298,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9932,7 +9312,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -9947,7 +9326,6 @@
     {
      "id": 4590,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 217,
      "mpInitial": 0,
@@ -9960,7 +9338,6 @@
     {
      "id": 4614,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 21,
      "mpInitial": 0,
@@ -9975,7 +9352,6 @@
     {
      "id": 4614,
      "level": 8,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 126,
      "mpInitial": 0,
@@ -9990,7 +9366,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -10005,7 +9380,6 @@
     {
      "id": 4047,
      "level": 8,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 55,
      "mpInitial": 14,
@@ -10021,7 +9395,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10037,7 +9410,6 @@
     {
      "id": 4029,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -10053,7 +9425,6 @@
     {
      "id": 4117,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -10069,7 +9440,6 @@
     {
      "id": 4592,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 145,
      "mpInitial": 0,
@@ -10085,7 +9455,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -10098,7 +9467,6 @@
     {
      "id": 4599,
      "level": 9,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 227,
      "mpInitial": 0,
@@ -10111,7 +9479,6 @@
     {
      "id": 4047,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -10127,7 +9494,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -10138,7 +9504,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -10152,7 +9517,6 @@
     {
      "id": 4577,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 109,
      "mpInitial": 0,
@@ -10168,7 +9532,6 @@
     {
      "id": 4047,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -10184,7 +9547,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -10195,7 +9557,6 @@
     {
      "id": 4603,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 58,
      "mpInitial": 15,
@@ -10211,7 +9572,6 @@
     {
      "id": 4317,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -10224,7 +9584,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -10240,7 +9599,6 @@
     {
      "id": 4592,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 145,
      "mpInitial": 0,
@@ -10256,7 +9614,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -10269,7 +9626,6 @@
     {
      "id": 4657,
      "level": 9,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 139,
      "mpInitial": 35,
@@ -10285,7 +9641,6 @@
     {
      "id": 4613,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 151,
      "mpInitial": 38,
@@ -10299,7 +9654,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -10312,7 +9666,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -10328,7 +9681,6 @@
     {
      "id": 4632,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -10341,7 +9693,6 @@
     {
      "id": 4098,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -10357,7 +9708,6 @@
     {
      "id": 4585,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -10369,7 +9719,6 @@
     {
      "id": 4595,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -10386,7 +9735,6 @@
     {
      "id": 4585,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -10398,7 +9746,6 @@
     {
      "id": 4601,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -10412,7 +9759,6 @@
     {
      "id": 4577,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 109,
      "mpInitial": 0,
@@ -10428,7 +9774,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -10439,7 +9784,6 @@
     {
      "id": 4341,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -10455,7 +9799,6 @@
     {
      "id": 4065,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 91,
      "mpInitial": 23,
@@ -10466,7 +9809,6 @@
     {
      "id": 4340,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -10482,7 +9824,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10498,7 +9839,6 @@
     {
      "id": 4613,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 146,
      "mpInitial": 36,
@@ -10509,7 +9849,6 @@
     {
      "id": 4614,
      "level": 8,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 126,
      "mpInitial": 0,
@@ -10524,7 +9863,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10540,7 +9878,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10556,7 +9893,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10572,7 +9908,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10588,7 +9923,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10604,7 +9938,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10620,7 +9953,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10636,7 +9968,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -10652,7 +9983,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -10668,7 +9998,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -10684,7 +10013,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -10700,7 +10028,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -10716,7 +10043,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -10732,7 +10058,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -10748,7 +10073,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -10764,7 +10088,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -10780,7 +10103,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -10793,7 +10115,6 @@
     {
      "id": 4589,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 165,
      "mpInitial": 0,
@@ -10809,7 +10130,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -10822,7 +10142,6 @@
     {
      "id": 4657,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 106,
      "mpInitial": 27,
@@ -10838,7 +10157,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10854,7 +10172,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10870,7 +10187,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10886,7 +10202,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10902,7 +10217,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10918,7 +10232,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10934,7 +10247,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10950,7 +10262,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -10966,7 +10277,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -10982,7 +10292,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -10998,7 +10307,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11014,7 +10322,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11030,7 +10337,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11046,7 +10352,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11062,7 +10367,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11078,7 +10382,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11094,7 +10397,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -11107,7 +10409,6 @@
     {
      "id": 4589,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 165,
      "mpInitial": 0,
@@ -11123,7 +10424,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -11136,7 +10436,6 @@
     {
      "id": 4657,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 106,
      "mpInitial": 27,
@@ -11152,7 +10451,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11168,7 +10466,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11184,7 +10481,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11200,7 +10496,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11216,7 +10511,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11232,7 +10526,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11248,7 +10541,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11264,7 +10556,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -11280,7 +10571,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11296,7 +10586,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11312,7 +10601,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11328,7 +10616,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11344,7 +10631,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11360,7 +10646,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11376,7 +10661,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11392,7 +10676,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11408,7 +10691,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -11421,7 +10703,6 @@
     {
      "id": 4589,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 165,
      "mpInitial": 0,
@@ -11437,7 +10718,6 @@
     {
      "id": 4318,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 50,
      "mpInitial": 0,
@@ -11450,7 +10730,6 @@
     {
      "id": 4657,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 106,
      "mpInitial": 27,
@@ -11466,7 +10745,6 @@
     {
      "id": 4631,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11482,7 +10760,6 @@
     {
      "id": 4638,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -11499,7 +10776,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11515,7 +10791,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -11531,7 +10806,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -11547,7 +10821,6 @@
     {
      "id": 4634,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11563,7 +10836,6 @@
     {
      "id": 4632,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11579,7 +10851,6 @@
     {
      "id": 4635,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11595,7 +10866,6 @@
     {
      "id": 4636,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11608,7 +10878,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -11624,7 +10893,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -11640,7 +10908,6 @@
     {
      "id": 4638,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -11657,7 +10924,6 @@
     {
      "id": 4633,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11670,7 +10936,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -11686,7 +10951,6 @@
     {
      "id": 4636,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11702,7 +10966,6 @@
     {
      "id": 4637,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11718,7 +10981,6 @@
     {
      "id": 4639,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -11735,7 +10997,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -11751,7 +11012,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -11767,7 +11027,6 @@
     {
      "id": 4638,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 99,
      "mpInitial": 25,
@@ -11784,7 +11043,6 @@
     {
      "id": 4635,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11797,7 +11055,6 @@
     {
      "id": 4640,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11813,7 +11070,6 @@
     {
      "id": 4028,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11826,7 +11082,6 @@
     {
      "id": 4581,
      "level": 6,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 116,
      "mpInitial": 0,
@@ -11842,7 +11097,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -11858,7 +11112,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -11874,7 +11127,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -11890,7 +11142,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -11906,7 +11157,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -11922,7 +11172,6 @@
     {
      "id": 4635,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -11938,7 +11187,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -11954,7 +11202,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -11967,7 +11214,6 @@
     {
      "id": 4658,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 14,
@@ -11983,7 +11229,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -11999,7 +11244,6 @@
     {
      "id": 4098,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -12015,7 +11259,6 @@
     {
      "id": 4029,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12031,7 +11274,6 @@
     {
      "id": 4592,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 110,
      "mpInitial": 0,
@@ -12047,7 +11289,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12060,7 +11301,6 @@
     {
      "id": 4581,
      "level": 6,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 116,
      "mpInitial": 0,
@@ -12076,7 +11316,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -12092,7 +11331,6 @@
     {
      "id": 4028,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12108,7 +11346,6 @@
     {
      "id": 4658,
      "level": 7,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 62,
      "mpInitial": 16,
@@ -12124,7 +11361,6 @@
     {
      "id": 4593,
      "level": 7,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 130,
      "mpInitial": 0,
@@ -12140,7 +11376,6 @@
     {
      "id": 4635,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -12156,7 +11391,6 @@
     {
      "id": 4047,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -12172,7 +11406,6 @@
     {
      "id": 4098,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -12188,7 +11421,6 @@
     {
      "id": 4028,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12204,7 +11436,6 @@
     {
      "id": 4047,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -12220,7 +11451,6 @@
     {
      "id": 4098,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -12236,7 +11466,6 @@
     {
      "id": 4590,
      "level": 7,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 194,
      "mpInitial": 0,
@@ -12249,7 +11478,6 @@
     {
      "id": 4047,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -12265,7 +11493,6 @@
     {
      "id": 4099,
      "level": 2,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 26,
      "mpInitial": 7,
@@ -12281,7 +11508,6 @@
     {
      "id": 4585,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -12298,7 +11524,6 @@
     {
      "id": 4028,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12314,7 +11539,6 @@
     {
      "id": 4593,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 110,
      "mpInitial": 0,
@@ -12330,7 +11554,6 @@
     {
      "id": 4592,
      "level": 6,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 110,
      "mpInitial": 0,
@@ -12346,7 +11569,6 @@
     {
      "id": 4592,
      "level": 7,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 130,
      "mpInitial": 0,
@@ -12362,7 +11584,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12378,7 +11599,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12394,7 +11614,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12410,7 +11629,6 @@
     {
      "id": 4047,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12426,7 +11644,6 @@
     {
      "id": 4047,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12442,7 +11659,6 @@
     {
      "id": 4047,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12458,7 +11674,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12474,7 +11689,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12490,7 +11704,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -12506,7 +11719,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -12519,7 +11731,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12535,7 +11746,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -12548,7 +11758,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12564,7 +11773,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -12577,7 +11785,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12593,7 +11800,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -12606,7 +11812,6 @@
     {
      "id": 4599,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 81,
      "mpInitial": 0,
@@ -12622,7 +11827,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -12638,7 +11842,6 @@
     {
      "id": 4076,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -12654,7 +11857,6 @@
     {
      "id": 4575,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 39,
      "mpInitial": 10,
@@ -12671,7 +11873,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -12687,7 +11888,6 @@
     {
      "id": 4635,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -12703,7 +11903,6 @@
     {
      "id": 4103,
      "level": 2,
-     "hitTimeMs": 1000,
      "reuseDelayMs": 6000,
      "mp": 65,
      "mpInitial": 0,
@@ -12719,7 +11918,6 @@
     {
      "id": 4065,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 9,
@@ -12730,7 +11928,6 @@
     {
      "id": 4046,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -12746,7 +11943,6 @@
     {
      "id": 4614,
      "level": 3,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 47,
      "mpInitial": 0,
@@ -12761,7 +11957,6 @@
     {
      "id": 4581,
      "level": 3,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 54,
      "mpInitial": 0,
@@ -12777,7 +11972,6 @@
     {
      "id": 4117,
      "level": 3,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 21,
      "mpInitial": 6,
@@ -12793,7 +11987,6 @@
     {
      "id": 4119,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -12809,7 +12002,6 @@
     {
      "id": 4065,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 49,
      "mpInitial": 13,
@@ -12820,7 +12012,6 @@
     {
      "id": 4046,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -12836,7 +12027,6 @@
     {
      "id": 4614,
      "level": 4,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 64,
      "mpInitial": 0,
@@ -12851,7 +12041,6 @@
     {
      "id": 4581,
      "level": 4,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 73,
      "mpInitial": 0,
@@ -12867,7 +12056,6 @@
     {
      "id": 4117,
      "level": 4,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 28,
      "mpInitial": 7,
@@ -12883,7 +12071,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -12899,7 +12086,6 @@
     {
      "id": 4065,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 64,
      "mpInitial": 16,
@@ -12910,7 +12096,6 @@
     {
      "id": 4046,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12926,7 +12111,6 @@
     {
      "id": 4614,
      "level": 5,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 82,
      "mpInitial": 0,
@@ -12941,7 +12125,6 @@
     {
      "id": 4581,
      "level": 5,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 94,
      "mpInitial": 0,
@@ -12957,7 +12140,6 @@
     {
      "id": 4117,
      "level": 5,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 36,
      "mpInitial": 9,
@@ -12973,7 +12155,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -12989,7 +12170,6 @@
     {
      "id": 4065,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -13000,7 +12180,6 @@
     {
      "id": 4046,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -13016,7 +12195,6 @@
     {
      "id": 4614,
      "level": 6,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 101,
      "mpInitial": 0,
@@ -13031,7 +12209,6 @@
     {
      "id": 4581,
      "level": 6,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 116,
      "mpInitial": 0,
@@ -13047,7 +12224,6 @@
     {
      "id": 4117,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 44,
      "mpInitial": 11,
@@ -13063,7 +12239,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -13079,7 +12254,6 @@
     {
      "id": 4065,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 91,
      "mpInitial": 23,
@@ -13090,7 +12264,6 @@
     {
      "id": 4046,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -13106,7 +12279,6 @@
     {
      "id": 4614,
      "level": 7,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 118,
      "mpInitial": 0,
@@ -13121,7 +12293,6 @@
     {
      "id": 4581,
      "level": 7,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 136,
      "mpInitial": 0,
@@ -13137,7 +12308,6 @@
     {
      "id": 4117,
      "level": 7,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 52,
      "mpInitial": 13,
@@ -13153,7 +12323,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -13169,7 +12338,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -13180,7 +12348,6 @@
     {
      "id": 4046,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -13196,7 +12363,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -13211,7 +12377,6 @@
     {
      "id": 4581,
      "level": 9,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 6000,
      "mp": 152,
      "mpInitial": 0,
@@ -13227,7 +12392,6 @@
     {
      "id": 4117,
      "level": 9,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -13243,7 +12407,6 @@
     {
      "id": 4119,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -13259,7 +12422,6 @@
     {
      "id": 4631,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -13275,7 +12437,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13291,7 +12452,6 @@
     {
      "id": 4089,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -13302,7 +12462,6 @@
     {
      "id": 4090,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -13313,7 +12472,6 @@
     {
      "id": 4091,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -13324,7 +12482,6 @@
     {
      "id": 4092,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 18,
      "mpInitial": 0,
@@ -13340,7 +12497,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13356,7 +12512,6 @@
     {
      "id": 4099,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 4,
@@ -13372,7 +12527,6 @@
     {
      "id": 4065,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 13,
      "mpInitial": 4,
@@ -13386,7 +12540,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13402,7 +12555,6 @@
     {
      "id": 4065,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 13,
      "mpInitial": 4,
@@ -13416,7 +12568,6 @@
     {
      "id": 4029,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13432,7 +12583,6 @@
     {
      "id": 4099,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 4,
@@ -13448,7 +12598,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13459,7 +12608,6 @@
     {
      "id": 4029,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13472,7 +12620,6 @@
     {
      "id": 4037,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 0,
@@ -13488,7 +12635,6 @@
     {
      "id": 4074,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 0,
@@ -13504,7 +12650,6 @@
     {
      "id": 4065,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 13,
      "mpInitial": 4,
@@ -13518,7 +12663,6 @@
     {
      "id": 4029,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13534,7 +12678,6 @@
     {
      "id": 4030,
      "level": 1,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13550,7 +12693,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13566,7 +12708,6 @@
     {
      "id": 4029,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13582,7 +12723,6 @@
     {
      "id": 4585,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 23,
      "mpInitial": 6,
@@ -13599,7 +12739,6 @@
     {
      "id": 4065,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 13,
      "mpInitial": 4,
@@ -13613,7 +12752,6 @@
     {
      "id": 4589,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -13629,7 +12767,6 @@
     {
      "id": 4613,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 5,
@@ -13643,7 +12780,6 @@
     {
      "id": 4589,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -13659,7 +12795,6 @@
     {
      "id": 4613,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 5,
@@ -13673,7 +12808,6 @@
     {
      "id": 4614,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 21,
      "mpInitial": 0,
@@ -13688,7 +12822,6 @@
     {
      "id": 4065,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 13,
      "mpInitial": 4,
@@ -13702,7 +12835,6 @@
     {
      "id": 4028,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13713,7 +12845,6 @@
     {
      "id": 4029,
      "level": 1,
-     "hitTimeMs": 1800,
      "reuseDelayMs": 8000,
      "mp": 10,
      "mpInitial": 0,
@@ -13724,7 +12855,6 @@
     {
      "id": 4074,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 0,
@@ -13735,7 +12865,6 @@
     {
      "id": 4099,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 8000,
      "mp": 14,
      "mpInitial": 4,
@@ -13751,7 +12880,6 @@
     {
      "id": 4065,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 13,
      "mpInitial": 4,
@@ -13765,7 +12893,6 @@
     {
      "id": 4614,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 21,
      "mpInitial": 0,
@@ -13780,7 +12907,6 @@
     {
      "id": 4613,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 20,
      "mpInitial": 5,
@@ -13794,7 +12920,6 @@
     {
      "id": 4047,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -13810,7 +12935,6 @@
     {
      "id": 4047,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -13826,7 +12950,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -13841,7 +12964,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -13856,7 +12978,6 @@
     {
      "id": 4047,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -13872,7 +12993,6 @@
     {
      "id": 4047,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -13888,7 +13008,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -13903,7 +13022,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -13917,7 +13035,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -13931,7 +13048,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -13945,7 +13061,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -13960,7 +13075,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -13974,7 +13088,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -13988,7 +13101,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -14003,7 +13115,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -14017,7 +13128,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -14032,7 +13142,6 @@
     {
      "id": 4047,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 58,
      "mpInitial": 15,
@@ -14048,7 +13157,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -14063,7 +13171,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -14077,7 +13184,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -14092,7 +13198,6 @@
     {
      "id": 4065,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 101,
      "mpInitial": 26,
@@ -14106,7 +13211,6 @@
     {
      "id": 4614,
      "level": 9,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 133,
      "mpInitial": 0,
@@ -14121,7 +13225,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14138,7 +13241,6 @@
     {
      "id": 4780,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 50,
      "mpInitial": 0,
@@ -14152,7 +13254,6 @@
     {
      "id": 4213,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 23,
      "mpInitial": 0,
@@ -14169,7 +13270,6 @@
     {
      "id": 4175,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 11,
      "mpInitial": 0,
@@ -14185,7 +13285,6 @@
     {
      "id": 4211,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 13,
      "mpInitial": 0,
@@ -14202,7 +13301,6 @@
     {
      "id": 4183,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14216,7 +13314,6 @@
     {
      "id": 4189,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14233,7 +13330,6 @@
     {
      "id": 4212,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 23,
      "mpInitial": 0,
@@ -14250,7 +13346,6 @@
     {
      "id": 4197,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -14267,7 +13362,6 @@
     {
      "id": 4199,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -14283,7 +13377,6 @@
     {
      "id": 4186,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14300,7 +13393,6 @@
     {
      "id": 4781,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -14311,7 +13403,6 @@
     {
      "id": 4213,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -14328,7 +13419,6 @@
     {
      "id": 4213,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -14345,7 +13435,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14362,7 +13451,6 @@
     {
      "id": 4199,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14378,7 +13466,6 @@
     {
      "id": 4173,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 15,
      "mpInitial": 0,
@@ -14394,7 +13481,6 @@
     {
      "id": 4185,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -14411,7 +13497,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14428,7 +13513,6 @@
     {
      "id": 4200,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14444,7 +13528,6 @@
     {
      "id": 4209,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 104,
      "mpInitial": 0,
@@ -14455,7 +13538,6 @@
     {
      "id": 4213,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -14472,7 +13554,6 @@
     {
      "id": 4187,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14489,7 +13570,6 @@
     {
      "id": 4211,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 10,
      "mpInitial": 0,
@@ -14506,7 +13586,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14523,7 +13602,6 @@
     {
      "id": 4200,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14539,7 +13617,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14556,7 +13633,6 @@
     {
      "id": 4205,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14572,7 +13648,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14589,7 +13664,6 @@
     {
      "id": 4199,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14605,7 +13679,6 @@
     {
      "id": 4173,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 15,
      "mpInitial": 0,
@@ -14621,7 +13694,6 @@
     {
      "id": 4782,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -14632,7 +13704,6 @@
     {
      "id": 4213,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -14649,7 +13720,6 @@
     {
      "id": 4175,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 25,
      "mpInitial": 0,
@@ -14665,7 +13735,6 @@
     {
      "id": 4185,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14682,7 +13751,6 @@
     {
      "id": 4197,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -14699,7 +13767,6 @@
     {
      "id": 4200,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -14715,7 +13782,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14732,7 +13798,6 @@
     {
      "id": 4199,
      "level": 2,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -14748,7 +13813,6 @@
     {
      "id": 4175,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 20,
      "mpInitial": 0,
@@ -14764,7 +13828,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14781,7 +13844,6 @@
     {
      "id": 4199,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -14797,7 +13859,6 @@
     {
      "id": 4183,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14814,7 +13875,6 @@
     {
      "id": 4173,
      "level": 7,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 34,
      "mpInitial": 0,
@@ -14830,7 +13890,6 @@
     {
      "id": 4175,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 15,
      "mpInitial": 0,
@@ -14846,7 +13905,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14863,7 +13921,6 @@
     {
      "id": 4203,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14879,7 +13936,6 @@
     {
      "id": 4781,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -14890,7 +13946,6 @@
     {
      "id": 4211,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -14907,7 +13962,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14924,7 +13978,6 @@
     {
      "id": 4205,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -14940,7 +13993,6 @@
     {
      "id": 4184,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -14954,7 +14006,6 @@
     {
      "id": 4189,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -14971,7 +14022,6 @@
     {
      "id": 4186,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -14988,7 +14038,6 @@
     {
      "id": 4197,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -15005,7 +14054,6 @@
     {
      "id": 4199,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -15021,7 +14069,6 @@
     {
      "id": 4174,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 25,
      "mpInitial": 0,
@@ -15037,7 +14084,6 @@
     {
      "id": 4781,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 86,
      "mpInitial": 0,
@@ -15048,7 +14094,6 @@
     {
      "id": 4213,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 23,
      "mpInitial": 0,
@@ -15065,7 +14110,6 @@
     {
      "id": 4173,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 30,
      "mpInitial": 0,
@@ -15081,7 +14125,6 @@
     {
      "id": 4173,
      "level": 7,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 34,
      "mpInitial": 0,
@@ -15097,7 +14140,6 @@
     {
      "id": 4780,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 34,
      "mpInitial": 0,
@@ -15111,7 +14153,6 @@
     {
      "id": 4173,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 15,
      "mpInitial": 0,
@@ -15127,7 +14168,6 @@
     {
      "id": 4781,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -15141,7 +14181,6 @@
     {
      "id": 4184,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -15158,7 +14197,6 @@
     {
      "id": 4197,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -15175,7 +14213,6 @@
     {
      "id": 4213,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -15192,7 +14229,6 @@
     {
      "id": 4175,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 15,
      "mpInitial": 0,
@@ -15208,7 +14244,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -15225,7 +14260,6 @@
     {
      "id": 4202,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -15241,7 +14275,6 @@
     {
      "id": 4183,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -15255,7 +14288,6 @@
     {
      "id": 4189,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -15272,7 +14304,6 @@
     {
      "id": 4197,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -15289,7 +14320,6 @@
     {
      "id": 4200,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -15305,7 +14335,6 @@
     {
      "id": 4213,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -15322,7 +14351,6 @@
     {
      "id": 4183,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -15336,7 +14364,6 @@
     {
      "id": 4189,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -15353,7 +14380,6 @@
     {
      "id": 4197,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -15370,7 +14396,6 @@
     {
      "id": 4197,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -15387,7 +14412,6 @@
     {
      "id": 4200,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -15403,7 +14427,6 @@
     {
      "id": 4197,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -15420,7 +14443,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -15437,7 +14459,6 @@
     {
      "id": 4203,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -15453,7 +14474,6 @@
     {
      "id": 4779,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 104,
      "mpInitial": 0,
@@ -15464,7 +14484,6 @@
     {
      "id": 4213,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -15481,7 +14500,6 @@
     {
      "id": 4175,
      "level": 8,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -15497,7 +14515,6 @@
     {
      "id": 4184,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -15509,7 +14526,6 @@
     {
      "id": 4187,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -15526,7 +14542,6 @@
     {
      "id": 4173,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 30,
      "mpInitial": 0,
@@ -15542,7 +14557,6 @@
     {
      "id": 4175,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 30,
      "mpInitial": 0,
@@ -15558,7 +14572,6 @@
     {
      "id": 4209,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 119,
      "mpInitial": 0,
@@ -15569,7 +14582,6 @@
     {
      "id": 4212,
      "level": 7,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 33,
      "mpInitial": 0,
@@ -15586,7 +14598,6 @@
     {
      "id": 4212,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -15603,7 +14614,6 @@
     {
      "id": 4174,
      "level": 8,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -15619,7 +14629,6 @@
     {
      "id": 4175,
      "level": 7,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 34,
      "mpInitial": 0,
@@ -15635,7 +14644,6 @@
     {
      "id": 4197,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -15652,7 +14660,6 @@
     {
      "id": 4183,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -15666,7 +14673,6 @@
     {
      "id": 4189,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -15683,7 +14689,6 @@
     {
      "id": 4202,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -15699,7 +14704,6 @@
     {
      "id": 4175,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 30,
      "mpInitial": 0,
@@ -15715,7 +14719,6 @@
     {
      "id": 4173,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 25,
      "mpInitial": 0,
@@ -15731,7 +14734,6 @@
     {
      "id": 4197,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -15748,7 +14750,6 @@
     {
      "id": 4185,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -15765,7 +14766,6 @@
     {
      "id": 4174,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 11,
      "mpInitial": 0,
@@ -15781,7 +14781,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -15798,7 +14797,6 @@
     {
      "id": 4779,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -15809,7 +14807,6 @@
     {
      "id": 4211,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -15826,7 +14823,6 @@
     {
      "id": 4175,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 25,
      "mpInitial": 0,
@@ -15842,7 +14838,6 @@
     {
      "id": 4175,
      "level": 7,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 34,
      "mpInitial": 0,
@@ -15858,7 +14853,6 @@
     {
      "id": 4174,
      "level": 8,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -15874,7 +14868,6 @@
     {
      "id": 4197,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -15891,7 +14884,6 @@
     {
      "id": 4209,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 125,
      "mpInitial": 0,
@@ -15902,7 +14894,6 @@
     {
      "id": 4212,
      "level": 8,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 35,
      "mpInitial": 0,
@@ -15919,7 +14910,6 @@
     {
      "id": 4185,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -15936,7 +14926,6 @@
     {
      "id": 4205,
      "level": 8,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -15952,7 +14941,6 @@
     {
      "id": 4209,
      "level": 8,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 125,
      "mpInitial": 0,
@@ -15963,7 +14951,6 @@
     {
      "id": 4212,
      "level": 8,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 35,
      "mpInitial": 0,
@@ -15980,7 +14967,6 @@
     {
      "id": 4187,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -15994,7 +14980,6 @@
     {
      "id": 4185,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -16011,7 +14996,6 @@
     {
      "id": 4197,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -16028,7 +15012,6 @@
     {
      "id": 4201,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -16044,7 +15027,6 @@
     {
      "id": 4197,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16061,7 +15043,6 @@
     {
      "id": 4200,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16077,7 +15058,6 @@
     {
      "id": 4173,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 8,
      "mpInitial": 0,
@@ -16093,7 +15073,6 @@
     {
      "id": 4184,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16110,7 +15089,6 @@
     {
      "id": 4212,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -16127,7 +15105,6 @@
     {
      "id": 4175,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 8,
      "mpInitial": 0,
@@ -16143,7 +15120,6 @@
     {
      "id": 4187,
      "level": 1,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 17,
      "mpInitial": 0,
@@ -16160,7 +15136,6 @@
     {
      "id": 4189,
      "level": 1,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 17,
      "mpInitial": 0,
@@ -16177,7 +15152,6 @@
     {
      "id": 4199,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16193,7 +15167,6 @@
     {
      "id": 4209,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 129,
      "mpInitial": 0,
@@ -16204,7 +15177,6 @@
     {
      "id": 4213,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -16221,7 +15193,6 @@
     {
      "id": 4197,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -16238,7 +15209,6 @@
     {
      "id": 4197,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -16255,7 +15225,6 @@
     {
      "id": 4199,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -16271,7 +15240,6 @@
     {
      "id": 4203,
      "level": 7,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -16287,7 +15255,6 @@
     {
      "id": 4175,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 11,
      "mpInitial": 0,
@@ -16303,7 +15270,6 @@
     {
      "id": 4175,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 15,
      "mpInitial": 0,
@@ -16319,7 +15285,6 @@
     {
      "id": 4175,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 20,
      "mpInitial": 0,
@@ -16335,7 +15300,6 @@
     {
      "id": 4175,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 25,
      "mpInitial": 0,
@@ -16351,7 +15315,6 @@
     {
      "id": 4175,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 30,
      "mpInitial": 0,
@@ -16367,7 +15330,6 @@
     {
      "id": 4175,
      "level": 8,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -16383,7 +15345,6 @@
     {
      "id": 4212,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -16400,7 +15361,6 @@
     {
      "id": 4212,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -16417,7 +15377,6 @@
     {
      "id": 4203,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16433,7 +15392,6 @@
     {
      "id": 4197,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16450,7 +15408,6 @@
     {
      "id": 4199,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16466,7 +15423,6 @@
     {
      "id": 4184,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16478,7 +15434,6 @@
     {
      "id": 4187,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16495,7 +15450,6 @@
     {
      "id": 4201,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -16511,7 +15465,6 @@
     {
      "id": 4212,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -16528,7 +15481,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16545,7 +15497,6 @@
     {
      "id": 4184,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16559,7 +15510,6 @@
     {
      "id": 4186,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16576,7 +15526,6 @@
     {
      "id": 4783,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 34,
      "mpInitial": 0,
@@ -16587,7 +15536,6 @@
     {
      "id": 4211,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 10,
      "mpInitial": 0,
@@ -16604,7 +15552,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -16621,7 +15568,6 @@
     {
      "id": 4174,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 11,
      "mpInitial": 0,
@@ -16637,7 +15583,6 @@
     {
      "id": 4212,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -16654,7 +15599,6 @@
     {
      "id": 4183,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -16668,7 +15612,6 @@
     {
      "id": 4185,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -16685,7 +15628,6 @@
     {
      "id": 4173,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 11,
      "mpInitial": 0,
@@ -16701,7 +15643,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -16718,7 +15659,6 @@
     {
      "id": 4783,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 21,
      "mpInitial": 0,
@@ -16729,7 +15669,6 @@
     {
      "id": 4213,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 6,
      "mpInitial": 0,
@@ -16746,7 +15685,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -16763,7 +15701,6 @@
     {
      "id": 4187,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -16780,7 +15717,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16797,7 +15733,6 @@
     {
      "id": 4173,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 15,
      "mpInitial": 0,
@@ -16813,7 +15748,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16830,7 +15764,6 @@
     {
      "id": 4212,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -16847,7 +15780,6 @@
     {
      "id": 4202,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16863,7 +15795,6 @@
     {
      "id": 4783,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 50,
      "mpInitial": 0,
@@ -16874,7 +15805,6 @@
     {
      "id": 4213,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 13,
      "mpInitial": 0,
@@ -16891,7 +15821,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16908,7 +15837,6 @@
     {
      "id": 4197,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16925,7 +15853,6 @@
     {
      "id": 4197,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -16942,7 +15869,6 @@
     {
      "id": 4197,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -16959,7 +15885,6 @@
     {
      "id": 4187,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16973,7 +15898,6 @@
     {
      "id": 4185,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -16990,7 +15914,6 @@
     {
      "id": 4200,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -17006,7 +15929,6 @@
     {
      "id": 4783,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 50,
      "mpInitial": 0,
@@ -17017,7 +15939,6 @@
     {
      "id": 4213,
      "level": 3,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 13,
      "mpInitial": 0,
@@ -17034,7 +15955,6 @@
     {
      "id": 4197,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -17051,7 +15971,6 @@
     {
      "id": 4189,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -17068,7 +15987,6 @@
     {
      "id": 4781,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -17079,7 +15997,6 @@
     {
      "id": 4212,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -17096,7 +16013,6 @@
     {
      "id": 4187,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17113,7 +16029,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -17130,7 +16045,6 @@
     {
      "id": 4197,
      "level": 2,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 29,
      "mpInitial": 0,
@@ -17147,7 +16061,6 @@
     {
      "id": 4783,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -17158,7 +16071,6 @@
     {
      "id": 4211,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -17175,7 +16087,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17192,7 +16103,6 @@
     {
      "id": 4199,
      "level": 5,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17208,7 +16118,6 @@
     {
      "id": 4175,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 20,
      "mpInitial": 0,
@@ -17224,7 +16133,6 @@
     {
      "id": 4197,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -17241,7 +16149,6 @@
     {
      "id": 4200,
      "level": 4,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -17257,7 +16164,6 @@
     {
      "id": 4187,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -17271,7 +16177,6 @@
     {
      "id": 4186,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -17288,7 +16193,6 @@
     {
      "id": 4783,
      "level": 7,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 119,
      "mpInitial": 0,
@@ -17299,7 +16203,6 @@
     {
      "id": 4213,
      "level": 7,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 33,
      "mpInitial": 0,
@@ -17316,7 +16219,6 @@
     {
      "id": 4183,
      "level": 8,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -17333,7 +16235,6 @@
     {
      "id": 4202,
      "level": 8,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 103,
      "mpInitial": 0,
@@ -17349,7 +16250,6 @@
     {
      "id": 4212,
      "level": 8,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 35,
      "mpInitial": 0,
@@ -17366,7 +16266,6 @@
     {
      "id": 4184,
      "level": 7,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 97,
      "mpInitial": 0,
@@ -17383,7 +16282,6 @@
     {
      "id": 4780,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 104,
      "mpInitial": 0,
@@ -17394,7 +16292,6 @@
     {
      "id": 4211,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -17411,7 +16308,6 @@
     {
      "id": 4783,
      "level": 4,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 67,
      "mpInitial": 0,
@@ -17422,7 +16318,6 @@
     {
      "id": 4213,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 18,
      "mpInitial": 0,
@@ -17439,7 +16334,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17456,7 +16350,6 @@
     {
      "id": 4783,
      "level": 5,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 86,
      "mpInitial": 0,
@@ -17467,7 +16360,6 @@
     {
      "id": 4212,
      "level": 5,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 23,
      "mpInitial": 0,
@@ -17484,7 +16376,6 @@
     {
      "id": 4185,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -17501,7 +16392,6 @@
     {
      "id": 4197,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -17518,7 +16408,6 @@
     {
      "id": 4205,
      "level": 6,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -17534,7 +16423,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17551,7 +16439,6 @@
     {
      "id": 4189,
      "level": 6,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 83,
      "mpInitial": 0,
@@ -17568,7 +16455,6 @@
     {
      "id": 4783,
      "level": 6,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 104,
      "mpInitial": 0,
@@ -17579,7 +16465,6 @@
     {
      "id": 4211,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -17596,7 +16481,6 @@
     {
      "id": 4212,
      "level": 6,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 28,
      "mpInitial": 0,
@@ -17613,7 +16497,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17630,7 +16513,6 @@
     {
      "id": 4197,
      "level": 4,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 53,
      "mpInitial": 0,
@@ -17647,7 +16529,6 @@
     {
      "id": 4200,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -17663,7 +16544,6 @@
     {
      "id": 4185,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17680,7 +16560,6 @@
     {
      "id": 4197,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17697,7 +16576,6 @@
     {
      "id": 4183,
      "level": 5,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 67,
      "mpInitial": 0,
@@ -17714,7 +16592,6 @@
     {
      "id": 4197,
      "level": 1,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 17,
      "mpInitial": 0,
@@ -17731,7 +16608,6 @@
     {
      "id": 4197,
      "level": 1,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 17,
      "mpInitial": 0,
@@ -17748,7 +16624,6 @@
     {
      "id": 4202,
      "level": 1,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 17,
      "mpInitial": 0,
@@ -17764,7 +16639,6 @@
     {
      "id": 4186,
      "level": 1,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 17,
      "mpInitial": 0,
@@ -17781,7 +16655,6 @@
     {
      "id": 4173,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 8,
      "mpInitial": 0,
@@ -17797,7 +16670,6 @@
     {
      "id": 4197,
      "level": 1,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 17,
      "mpInitial": 0,
@@ -17814,7 +16686,6 @@
     {
      "id": 4173,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 8,
      "mpInitial": 0,
@@ -17830,7 +16701,6 @@
     {
      "id": 4780,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 21,
      "mpInitial": 0,
@@ -17841,7 +16711,6 @@
     {
      "id": 4211,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 6,
      "mpInitial": 0,
@@ -17858,7 +16727,6 @@
     {
      "id": 4173,
      "level": 4,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 20,
      "mpInitial": 0,
@@ -17874,7 +16742,6 @@
     {
      "id": 4047,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 22,
      "mpInitial": 5,
@@ -17890,7 +16757,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -17906,7 +16772,6 @@
     {
      "id": 4037,
      "level": 2,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 8000,
      "mp": 35,
      "mpInitial": 0,
@@ -17922,7 +16787,6 @@
     {
      "id": 4118,
      "level": 6,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 66,
      "mpInitial": 17,
@@ -17939,7 +16803,6 @@
     {
      "id": 4528,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -17955,7 +16818,6 @@
     {
      "id": 4528,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -17971,7 +16833,6 @@
     {
      "id": 4528,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -17987,7 +16848,6 @@
     {
      "id": 4528,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18003,7 +16863,6 @@
     {
      "id": 4539,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18014,7 +16873,6 @@
     {
      "id": 4540,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18025,7 +16883,6 @@
     {
      "id": 4541,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18041,7 +16898,6 @@
     {
      "id": 4539,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18052,7 +16908,6 @@
     {
      "id": 4540,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18063,7 +16918,6 @@
     {
      "id": 4541,
      "level": 1,
-     "hitTimeMs": 4000,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18079,7 +16933,6 @@
     {
      "id": 4533,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18090,7 +16943,6 @@
     {
      "id": 4534,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18101,7 +16953,6 @@
     {
      "id": 4535,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18117,7 +16968,6 @@
     {
      "id": 4536,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18128,7 +16978,6 @@
     {
      "id": 4537,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18139,7 +16988,6 @@
     {
      "id": 4538,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18155,7 +17003,6 @@
     {
      "id": 4544,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18171,7 +17018,6 @@
     {
      "id": 4544,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18187,7 +17033,6 @@
     {
      "id": 4522,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18198,7 +17043,6 @@
     {
      "id": 4523,
      "level": 1,
-     "hitTimeMs": 10000,
      "reuseDelayMs": 10000,
      "mp": 0,
      "mpInitial": 0,
@@ -18214,7 +17058,6 @@
     {
      "id": 4522,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18225,7 +17068,6 @@
     {
      "id": 4523,
      "level": 1,
-     "hitTimeMs": 10000,
      "reuseDelayMs": 10000,
      "mp": 0,
      "mpInitial": 0,
@@ -18241,7 +17083,6 @@
     {
      "id": 4522,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18252,7 +17093,6 @@
     {
      "id": 4523,
      "level": 1,
-     "hitTimeMs": 10000,
      "reuseDelayMs": 10000,
      "mp": 0,
      "mpInitial": 0,
@@ -18268,7 +17108,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -18284,7 +17123,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -18300,7 +17138,6 @@
     {
      "id": 4076,
      "level": 3,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 65,
      "mpInitial": 0,
@@ -18316,7 +17153,6 @@
     {
      "id": 4209,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 129,
      "mpInitial": 0,
@@ -18327,7 +17163,6 @@
     {
      "id": 4213,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -18344,7 +17179,6 @@
     {
      "id": 4197,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -18361,7 +17195,6 @@
     {
      "id": 4203,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -18377,7 +17210,6 @@
     {
      "id": 4175,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 38,
      "mpInitial": 0,
@@ -18393,7 +17225,6 @@
     {
      "id": 4184,
      "level": 9,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -18410,7 +17241,6 @@
     {
      "id": 4201,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -18426,7 +17256,6 @@
     {
      "id": 4212,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -18443,7 +17272,6 @@
     {
      "id": 4175,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 8,
      "mpInitial": 0,
@@ -18459,7 +17287,6 @@
     {
      "id": 4209,
      "level": 9,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 129,
      "mpInitial": 0,
@@ -18470,7 +17297,6 @@
     {
      "id": 4211,
      "level": 9,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 36,
      "mpInitial": 0,
@@ -18487,7 +17313,6 @@
     {
      "id": 4199,
      "level": 9,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 0,
      "mp": 108,
      "mpInitial": 0,
@@ -18498,12 +17323,39 @@
    ]
   },
   {
+   "npcId": 29050,
+   "suicide": [
+    {
+     "id": 5011,
+     "level": 1,
+     "reuseDelayMs": 10000,
+     "mp": 0,
+     "mpInitial": 0,
+     "power": 3000,
+     "affectRange": 300
+    }
+   ]
+  },
+  {
+   "npcId": 29051,
+   "suicide": [
+    {
+     "id": 5011,
+     "level": 1,
+     "reuseDelayMs": 10000,
+     "mp": 0,
+     "mpInitial": 0,
+     "power": 3000,
+     "affectRange": 300
+    }
+   ]
+  },
+  {
    "npcId": 29057,
    "heal": [
     {
      "id": 4780,
      "level": 1,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 21,
      "mpInitial": 0,
@@ -18514,7 +17366,6 @@
     {
      "id": 4213,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 6,
      "mpInitial": 0,
@@ -18531,7 +17382,6 @@
     {
      "id": 4173,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 8,
      "mpInitial": 0,
@@ -18547,7 +17397,6 @@
     {
      "id": 4183,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -18561,7 +17410,6 @@
     {
      "id": 4189,
      "level": 3,
-     "hitTimeMs": 3300,
      "reuseDelayMs": 0,
      "mp": 39,
      "mpInitial": 0,
@@ -18578,7 +17426,6 @@
     {
      "id": 4174,
      "level": 1,
-     "hitTimeMs": 1500,
      "reuseDelayMs": 0,
      "mp": 8,
      "mpInitial": 0,
@@ -18594,7 +17441,6 @@
     {
      "id": 4345,
      "level": 3,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 100,
      "mpInitial": 0,
@@ -18605,7 +17451,6 @@
     {
      "id": 4352,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 200,
      "mpInitial": 0,
@@ -18616,7 +17461,6 @@
     {
      "id": 4355,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18627,7 +17471,6 @@
     {
      "id": 4356,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 300,
      "mpInitial": 0,
@@ -18638,7 +17481,6 @@
     {
      "id": 4357,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 600,
      "mpInitial": 0,
@@ -18649,7 +17491,6 @@
     {
      "id": 4359,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18660,7 +17501,6 @@
     {
      "id": 4360,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18676,7 +17516,6 @@
     {
      "id": 4345,
      "level": 3,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 100,
      "mpInitial": 0,
@@ -18687,7 +17526,6 @@
     {
      "id": 4352,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 200,
      "mpInitial": 0,
@@ -18698,7 +17536,6 @@
     {
      "id": 4355,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18709,7 +17546,6 @@
     {
      "id": 4356,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 300,
      "mpInitial": 0,
@@ -18720,7 +17556,6 @@
     {
      "id": 4357,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 600,
      "mpInitial": 0,
@@ -18731,7 +17566,6 @@
     {
      "id": 4359,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18742,7 +17576,6 @@
     {
      "id": 4360,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18758,7 +17591,6 @@
     {
      "id": 4345,
      "level": 3,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 100,
      "mpInitial": 0,
@@ -18769,7 +17601,6 @@
     {
      "id": 4352,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 200,
      "mpInitial": 0,
@@ -18780,7 +17611,6 @@
     {
      "id": 4355,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18791,7 +17621,6 @@
     {
      "id": 4356,
      "level": 1,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 300,
      "mpInitial": 0,
@@ -18802,7 +17631,6 @@
     {
      "id": 4357,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 600,
      "mpInitial": 0,
@@ -18813,7 +17641,6 @@
     {
      "id": 4359,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18824,7 +17651,6 @@
     {
      "id": 4360,
      "level": 2,
-     "hitTimeMs": 0,
      "reuseDelayMs": 0,
      "mp": 0,
      "mpInitial": 0,
@@ -18840,7 +17666,6 @@
     {
      "id": 4074,
      "level": 2,
-     "hitTimeMs": 2000,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -18856,7 +17681,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,
@@ -18872,7 +17696,6 @@
     {
      "id": 4118,
      "level": 7,
-     "hitTimeMs": 6000,
      "reuseDelayMs": 8000,
      "mp": 78,
      "mpInitial": 20,
@@ -18889,7 +17712,6 @@
     {
      "id": 4030,
      "level": 3,
-     "hitTimeMs": 2500,
      "reuseDelayMs": 8000,
      "mp": 33,
      "mpInitial": 0,

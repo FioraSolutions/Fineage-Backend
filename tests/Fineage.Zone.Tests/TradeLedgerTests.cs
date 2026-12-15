@@ -17,7 +17,7 @@ public sealed class TradeLedgerTests
     [Fact]
     public async Task A_confirmed_exchange_is_one_settlement_between_the_two_bags()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (seller, sellerEntity) = await kit.EnterAsync(classId: 0);
         var (buyer, buyerEntity) = await kit.EnterAsync(classId: 1);
         var piece = sellerEntity.Inventory!.Items.First(item => Offerable(item) && !item.Template.Stackable);
@@ -62,7 +62,7 @@ public sealed class TradeLedgerTests
     [Fact]
     public async Task An_empty_or_cancelled_trade_records_nothing()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (seller, sellerEntity) = await kit.EnterAsync(classId: 0);
         var (buyer, _) = await kit.EnterAsync(classId: 1);
 

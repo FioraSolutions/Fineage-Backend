@@ -163,18 +163,18 @@ public sealed class NpcTemplateSpawnTests
     [Fact]
     public void Unit_world_keeps_the_gremlin_smoke_set()
     {
-        var ids = new ZoneWorld().NpcObjectIds;
+        var ids = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true).NpcObjectIds;
         foreach (var gremlin in TalkingIsland.Gremlins)
             Assert.Contains(gremlin.ObjectId, ids);
         Assert.DoesNotContain(60013, ids);
-        Assert.Equal(ids, ZoneAoiSettings.CreateWorld(includeEnabledMaps: false).NpcObjectIds);
+        Assert.Equal(ids, ZoneAoiSettings.CreateWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, includeEnabledMaps: false).NpcObjectIds);
     }
 
     [Fact]
     public void CreateWorld_defaults_to_all_enabled_maps()
     {
-        var baseline = new ZoneWorld().NpcObjectIds;
-        var enabled = new ZoneWorld(includeEnabledMaps: true);
+        var baseline = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true).NpcObjectIds;
+        var enabled = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, includeEnabledMaps: true);
         // The world's own day/night, not one rebuilt from the process time zone (they differ on a non-UTC host).
         bool night = enabled.IsNight;
         int extra = TestCatalogs.Spawns.Maps.Values
@@ -182,7 +182,7 @@ public sealed class NpcTemplateSpawnTests
             .Sum(map => map.Npcs.Count(n => SpawnPeriodOfDayParse.IsActive(n.PeriodOfDay, night)));
         Assert.True(extra > TalkingIslandNpcCount);
 
-        var hosted = ZoneAoiSettings.CreateWorld();
+        var hosted = ZoneAoiSettings.CreateWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         Assert.Equal(enabled.NpcObjectIds, hosted.NpcObjectIds);
         Assert.True(hosted.NpcObjectIds.Count > baseline.Count);
         int bosses = BossCatalog.LoadDefault().Bosses.Count(b => new MapFilteredBossSpawnPolicy(true).ShouldSpawn(b));
@@ -195,7 +195,7 @@ public sealed class NpcTemplateSpawnTests
     [Fact]
     public async Task Merchant_NpcInfo_is_not_attackable_and_carries_the_title()
     {
-        var world = new ZoneWorld(activeMapId: SpawnCatalog.TalkingIslandVillageMapId);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId);
         var info = world.NpcInfoByTemplateForTests(30003);
         Assert.Equal("Silvia", info.Name);
         Assert.Equal("Trader", info.Title);
@@ -311,7 +311,8 @@ public sealed class NpcTemplateSpawnTests
                   "hp": 2444,
                   "mp": 1346,
                   "runSpeed": 120,
-                  "walkSpeed": 50
+                  "walkSpeed": 50,
+                  "lethalable": true
                 }
               ]
             }

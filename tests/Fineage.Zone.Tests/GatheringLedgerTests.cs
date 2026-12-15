@@ -27,7 +27,7 @@ public sealed class GatheringLedgerTests
     static WorldBench OpenPetBench()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty);
+        return new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty);
     }
 
     static async Task<BenchPlayer> OwnerAsync(WorldBench bench, string name, params StoredItem[] extra)
@@ -55,7 +55,7 @@ public sealed class GatheringLedgerTests
     [Fact]
     public async Task Sweep_loot_is_journaled_from_the_drop_source()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         Assert.True(kit.World.SpoilForTest(player, mob));

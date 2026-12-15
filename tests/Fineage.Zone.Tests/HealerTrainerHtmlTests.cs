@@ -22,7 +22,7 @@ public sealed class HealerTrainerHtmlTests
     [Fact]
     public void Healer_trainers_serve_their_own_first_page_not_nothing_to_say()
     {
-        var world = new ZoneWorld(ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, ledgerJournal: new MemoryLedgerJournal());
         foreach (int npcId in SampleHealerTrainers)
         {
             string page = world.ReadNpcPage("en", "Trainer", npcId, 0);
@@ -35,10 +35,11 @@ public sealed class HealerTrainerHtmlTests
     public async Task Talk_to_a_healer_trainer_opens_the_script_page_and_info_bypass_works()
     {
         var npc = new SpawnNpcDefinition(
-            61000, 30032, "Yohanes", NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ, 0, false, 100, 80f, 40f, 60, 0, "Priest", "Trainer");
+            61000, 30032, "Yohanes", NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ, 0, false, 100, 80f, 40f, 60, 0, "Priest", "Trainer",
+                      Lethalable: true);
         var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true, [npc]);
         var spawns = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map });
-        using var kit = new NetTestKit(spawns, SpawnCatalog.DefaultMapId);
+        using var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, spawns, SpawnCatalog.DefaultMapId);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
         Assert.Null(await kit.World.TryNpcTalkAsync(session, 61000, CancellationToken.None));

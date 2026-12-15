@@ -121,7 +121,7 @@ public sealed class NerupaSpawnTests
     [Fact]
     public async Task Nerupa_enters_the_world_as_a_visible_npc_entity_for_a_new_elf()
     {
-        var kit = new NetTestKit(ElvenVillageOnly(), "elven_village");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, ElvenVillageOnly(), "elven_village");
         var (_, player) = await kit.EnterAsync(classId: 25, race: 1);
 
         var row = ElvenVillageOnly().GetMap("elven_village").Npcs.Single(r => r.NpcId == NerupaNpcId);
@@ -157,7 +157,7 @@ public sealed class NerupaSpawnTests
     [Fact]
     public async Task Nerupa_is_selectable_and_talkable_so_q160_still_starts()
     {
-        var kit = new NetTestKit(ElvenVillageOnly(), "elven_village");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, ElvenVillageOnly(), "elven_village");
         var (session, _) = await kit.EnterAsync(classId: 25, race: 1);
         var row = ElvenVillageOnly().GetMap("elven_village").Npcs.Single(r => r.NpcId == NerupaNpcId);
 

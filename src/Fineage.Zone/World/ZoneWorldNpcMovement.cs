@@ -1,6 +1,7 @@
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
+using Fineage.Zone.Spawns;
 
 namespace Fineage.Zone.World;
 
@@ -248,48 +249,16 @@ public sealed partial class ZoneWorld
                 int objectId = AllocateQuestNpcObjectId();
                 int x = master.X + RndBound(master, 80) - 40;
                 int y = master.Y + RndBound(master, 80) - 40;
-                var entity = new ZoneEntity
-                {
-                    ObjectId = objectId,
-                    Kind = ZoneEntityKind.Npc,
-                    NpcId = template.NpcId,
-                    Name = template.Name,
-                    Title = template.Title,
-                    NpcType = template.Type,
-                    Level = template.Level,
-                    X = x,
-                    Y = y,
-                    Z = master.Z,
-                    Attackable = template.Attackable,
-                    MaxHp = template.Hp,
-                    CurHp = template.Hp,
-                    MaxMp = template.Mp,
-                    CurMp = template.Mp,
-                    PAtk = template.PAtk,
-                    PDef = template.PDef,
-                    PAtkSpd = template.AttackSpeed,
-                    AttackRange = template.AttackRange,
-                    AttackType = template.AttackType,
-                    Rhand = template.Rhand,
-                    Lhand = template.Lhand,
-                    Aggressive = template.Aggressive,
-                    AggroRange = template.AggroRange,
-                    ClanHelpRange = template.ClanHelpRange,
-                    Clans = template.Clans,
-                    RunSpeed = template.RunSpeed,
-                    WalkSpeed = template.WalkSpeed,
-                    Running = master.Running,
-                    GlobalAggro = -10,
-                    HomeSet = true,
-                    HomeX = x,
-                    HomeY = y,
-                    HomeZ = master.Z,
-                    LeaderObjectId = master.ObjectId,
-                    RaidMinion = master.NpcType is "RaidBoss" or "GrandBoss",
-                    AiBuffSkills = _npcAiSupport.Get(template.NpcId)?.Buff
-                };
-                _byId.Add(objectId, entity);
-                _aoi.Enter(objectId, x, y);
+                // Mobius SpawnData.minion: a minion is the minion template row, nothing inherited from the master.
+                var entity = BuildNpcPawn(SpawnCatalog.FromTemplate(objectId, template, x, y, master.Z, 0));
+                entity.Running = master.Running;
+                entity.HomeSet = true;
+                entity.HomeX = x;
+                entity.HomeY = y;
+                entity.HomeZ = master.Z;
+                entity.LeaderObjectId = master.ObjectId;
+                entity.RaidMinion = master.NpcType is "RaidBoss" or "GrandBoss";
+                RegisterNpcPawn(entity);
                 master.MinionIds.Add(objectId);
                 _byId.Join(entity, ActiveSets.Thinking);
                 QueueThinkReschedule(objectId);

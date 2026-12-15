@@ -31,7 +31,7 @@ public sealed class InsideZoneSkillCastConditionTests
     /// <summary>Skill 2234's own gate: <c>&lt;player insideZoneId="2234"/&gt;</c>.</summary>
     static SkillDefinition ArrowTemplate() =>
         new(DisruptingArrow, "Disrupting Arrow", passive: false, operateType: "A1", targetType: "ONE",
-            castRange: 900, hitTimeMs: 500, reuseDelayMs: 30_000, abnormalTimeSeconds: 0, isDebuff: false,
+            castRange: 900, reuseDelayMs: 30_000, abnormalTimeSeconds: 0, isDebuff: false,
             levels: [new SkillLevelData(1, mpConsume: 0, power: 2320)])
         {
             CastCondition = SkillCastCondition.Parse(
@@ -50,7 +50,7 @@ public sealed class InsideZoneSkillCastConditionTests
     [Fact]
     public async Task Cast_condition_passes_inside_its_allow_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 25, x: InsideX, y: InsideY, z: InsideZ);
 
         bool met = kit.World.SkillCastConditionsMet(session, player, target: null, ArrowTemplate(), DisruptingArrow, out int? refusal);
@@ -62,7 +62,7 @@ public sealed class InsideZoneSkillCastConditionTests
     [Fact]
     public async Task Cast_condition_refuses_outside_the_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 25, x: OutsideX, y: OutsideY, z: OutsideZ);
 
         bool met = kit.World.SkillCastConditionsMet(session, player, target: null, ArrowTemplate(), DisruptingArrow, out int? refusal);

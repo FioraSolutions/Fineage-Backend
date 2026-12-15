@@ -20,7 +20,7 @@ public sealed class RegionHandoffWorldTests
     public async Task Walking_east_hands_the_player_off_past_the_margin_and_regen_follows_the_new_owner()
     {
         var observer = new RecordingObserver();
-        var kit = new NetTestKit(regions: GridRegionPartition.MapTiles, simulationObserver: observer);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, regions: GridRegionPartition.MapTiles, simulationObserver: observer);
         var (_, resting) = await kit.EnterAsync();
         var (walkerSession, walker) = await kit.EnterAsync(x: TileEdgeX - 200);
         kit.World.NetBridge = NetBridgeRecorder.Create().Item1;
@@ -80,7 +80,7 @@ public sealed class RegionHandoffWorldTests
     {
         using var collector = new MetricsCollector();
         long before = collector.Snapshot().RegionHandoffs;
-        var kit = new NetTestKit(regions: GridRegionPartition.MapTiles);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, regions: GridRegionPartition.MapTiles);
         var (session, walker) = await kit.EnterAsync(x: TileEdgeX - 50);
         kit.World.NetBridge = NetBridgeRecorder.Create().Item1;
 
@@ -98,7 +98,7 @@ public sealed class RegionHandoffWorldTests
     [Fact]
     public async Task A_snapped_move_keeps_the_owner_until_the_next_step_ends()
     {
-        var kit = new NetTestKit(regions: GridRegionPartition.MapTiles);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, regions: GridRegionPartition.MapTiles);
         var (session, walker) = await kit.EnterAsync(x: TileEdgeX - 200);
 
         Assert.Null(await kit.World.TryMoveAsync(session, HandoffX + 100, walker.Y, walker.Z, CancellationToken.None));
@@ -115,7 +115,7 @@ public sealed class RegionHandoffWorldTests
     [Fact]
     public async Task Leaving_the_world_removes_the_owner_and_every_membership()
     {
-        var kit = new NetTestKit(regions: GridRegionPartition.MapTiles);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, regions: GridRegionPartition.MapTiles);
         var (session, player) = await kit.EnterAsync();
         player.CurHp = 1;
         kit.World.SyncNeedRegen(player);

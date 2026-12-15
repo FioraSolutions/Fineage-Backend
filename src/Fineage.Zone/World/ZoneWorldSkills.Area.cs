@@ -91,16 +91,16 @@ public sealed partial class ZoneWorld
         UpdatePvPStatus(player, target, now);
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
-        var cast = BuildCast(player, target, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         // Mobius onMagicFinalizer: Cancellation is isBad() (negative effectPoint, non-SELF) → attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         session.SelectedTargetId = targetId;
         if (levelData.MagicLevel <= 0)
             throw new InvalidOperationException(
@@ -169,16 +169,16 @@ public sealed partial class ZoneWorld
             UpdatePvPStatus(player, primary, now);
 
         var casterStatus = PaySkillCost(player, template, levelData);
-        var (hitMs, reuseMs) = ScaledSkillTimes(player, template, level);
+        var (hitMs, reuseMs, castMs) = ScaledSkillTimes(player, template, level);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
         var anim = primary ?? player;
-        var cast = BuildCast(player, anim, request.SkillId, level, hitMs, reuseMs);
+        var cast = BuildCast(player, anim, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, anim, now);
         FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
-        player.CastingUntilMs = now + Math.Max(0, hitMs);
+        player.CastingUntilMs = now + Math.Max(0, castMs);
         session.SelectedTargetId = primary?.ObjectId ?? session.SelectedTargetId;
         int power = Math.Max(1, levelData.Power);
         var victims = IsMultiHostileTarget(template)
@@ -350,14 +350,22 @@ public sealed partial class ZoneWorld
             player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
     }
 
-    /// <summary>Mobius calcAtkSpd for skill HitTime / ReuseDelay (magic ·333/Cspd, phys ·300/Pspd for hit).</summary>
-    (int HitMs, int ReuseMs) ScaledSkillTimes(ZoneEntity player, SkillDefinition template, int level = 1)
+    /// <summary>
+    /// A real skill cast's timing for <paramref name="player"/>: the hit moment and the whole cast (Mobius skillTime = hit + cool,
+    /// Creature.java:1809-1815), from the template's data. The ONE place a template's cast times are computed; a rank without a
+    /// coolTimeMs in skills.json throws naming the skill and level (SkillDefinition.CoolTimeMsAt).
+    /// </summary>
+    ZoneCombat.SkillCastTimes CastTimesOf(ZoneEntity player, SkillDefinition template, int level)
     {
         var ps = PlayerStats(player);
-        bool magic = template.MagicType == 1;
-        return (
-            ZoneCombat.SkillTimeMs(template.HitTimeMs, magic, ps.MAtkSpd, ps.PAtkSpd),
-            SkillReuseMsFor(player, template, template.ReuseDelayMsAt(level)));
+        return ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), template.MagicType == 1, ps.MAtkSpd, ps.PAtkSpd);
+    }
+
+    /// <summary>Mobius calcAtkSpd for skill HitTime + CoolTime (<see cref="CastTimesOf"/>) and ReuseDelay.</summary>
+    (int HitMs, int ReuseMs, int CastMs) ScaledSkillTimes(ZoneEntity player, SkillDefinition template, int level = 1)
+    {
+        var times = CastTimesOf(player, template, level);
+        return (times.HitMs, SkillReuseMsFor(player, template, template.ReuseDelayMsAt(level)), times.CastMs);
     }
 
     static MagicSkillUseMsg BuildCast(
@@ -366,13 +374,17 @@ public sealed partial class ZoneWorld
         int skillId,
         int level,
         int hitTimeMs,
+        int castTimeMs,
         int reuseDelayMs) => new()
         {
             CasterObjectId = caster.ObjectId,
+            CasterPos = caster.ToWorldPoint(),
             TargetObjectId = target.ObjectId,
+            TargetPos = target.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTimeMs,
+            CastTimeMs = castTimeMs,
             ReuseDelayMs = reuseDelayMs
         };
 

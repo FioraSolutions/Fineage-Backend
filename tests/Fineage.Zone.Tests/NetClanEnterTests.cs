@@ -15,7 +15,7 @@ public sealed class NetClanEnterTests
     [Fact]
     public async Task A_clan_member_entering_gets_the_pledge_sheet_and_the_roster()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var leader = kit.Create(level: ClanProtocol.MinCreateLevel);
         var member = kit.Create(level: ClanProtocol.MinCreateLevel);
 

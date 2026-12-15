@@ -98,8 +98,12 @@ internal sealed class NetZoneHost : IAsyncDisposable
     {
         tokens ??= new HandoffTokens(HandoffTokens.DefaultSecret);
         store ??= MemoryAccountStore.InMemory();
-        world ??= new ZoneWorld(accounts: store,
-        ledgerJournal: new MemoryLedgerJournal());
+        world ??= new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: store,
+            ledgerJournal: new MemoryLedgerJournal());
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();
@@ -116,6 +120,9 @@ internal sealed class NetZoneHost : IAsyncDisposable
         var serve = Task.Run(
             () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 8, inboxCapacity: 64),
             cts.Token);
+        // Production starts the persist workers from StartSimulation; the stand starts the same workers here, so
+        // economy batches ride the worker queue and held replies answer from completions, exactly as on the live loop.
+        world.StartPersistWorkers();
         // The world's clock is driven by the test, so no simulation loop drains handler commands: pump them.
         _ = world.PumpCommandsAsync(cts.Token);
 

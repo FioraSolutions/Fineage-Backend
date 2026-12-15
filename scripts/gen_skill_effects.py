@@ -29,22 +29,28 @@ for f in sorted(src.glob("*.xml")):
         # enchant1for/enchant2for repeat the same effect with enchant values, so a consumer would tick/drain the same
         # effect several times per period (Vicious Stance 312 lists MpConsumePerLevel three times) and duplicate rows
         # would also be emitted for plain skills (Buff twice).
-        blocks = (sk.find("for"), sk.find("channelingEffects"), sk.find("selfEffects"),
-                  sk.find("startEffects"), sk.find("endEffects"))
+        # Mobius DocumentSkill maps each block to an EffectScope (GENERAL=self? no: <for>, CHANNELING, SELF,
+        # START, END) and Skill.activateSkill applies GENERAL on the target, SELF on the caster. Rows keep that
+        # scope so a combat skill carrying a self effect (Sonic Rage 345: PhysicalAttack on the victim,
+        # FocusEnergy on the caster) is not flattened into one undifferentiated row list.
+        blocks = (("GENERAL", sk.find("for")), ("CHANNELING", sk.find("channelingEffects")),
+                  ("SELF", sk.find("selfEffects")), ("START", sk.find("startEffects")),
+                  ("END", sk.find("endEffects")))
         effects = []
-        for block in blocks:
+        for scope, block in blocks:
             if block is not None:
-                effects.extend(block.iter("effect"))
+                for e in block.iter("effect"):
+                    effects.append((scope, e))
         # Mobius per-level tables: <table name="#dispelAbnormals">POISON,3 POISON,7</table> is one dispel list per level.
         tables = {}
         for t in sk.findall("table"):
             if t.get("name"):
                 tables[t.get("name")] = (t.text or "").split()
-        for e in effects:
+        for scope, e in effects:
             name = (e.get("name") or "").strip()
             if not name:
                 continue
-            row = {"name": name}
+            row = {"name": name, "scope": scope}
             for p in e.findall("param"):
                 # Mobius uses either name=/val= or bare attrs (slot/rate/max/dispel).
                 pname = p.get("name")

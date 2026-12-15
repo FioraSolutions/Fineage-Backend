@@ -13,7 +13,7 @@ public sealed class ZonePlayerStatsTests
         var game = GameData.LoadDefault();
         var bag = new PlayerInventory(game.Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = level, Inventory = bag };
-        return (new ZoneWorld(), player, bag);
+        return (new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true), player, bag);
     }
 
     [Fact]

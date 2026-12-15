@@ -22,15 +22,17 @@ public sealed class NetSkillCastConditionTests
         {
             ["cond"] = new("cond", true,
             [
-                new SpawnNpcDefinition(HumanoidMob, 90001, "Gremlin", NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 5),
-                new SpawnNpcDefinition(UndeadMob, 90002, "Undead Slave", NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 19),
+                new SpawnNpcDefinition(HumanoidMob, 90001, "Gremlin", NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 5,
+                    Lethalable: true),
+                new SpawnNpcDefinition(UndeadMob, 90002, "Undead Slave", NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster", Level: 19,
+                    Lethalable: true),
             ])
         });
 
     [Fact]
     public async Task Holy_strike_refuses_non_undead_target()
     {
-        var kit = new NetTestKit(Map(), "cond", new GeoEngine());
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "cond", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 10, race: 1);
         player.KnownSkills[HolyStrike] = 1;
         player.CurMp = player.MaxMp = 500;
@@ -38,7 +40,8 @@ public sealed class NetSkillCastConditionTests
         kit.World.NetBridge = bridge;
         Assert.Null(await kit.World.TrySelectTargetAsync(session, HumanoidMob, CancellationToken.None));
         int mp = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, HolyStrike, HumanoidMob, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, HolyStrike, HumanoidMob, CancellationToken.None));
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
 , m => ((SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgUnsuitableTerms);
         Assert.Equal(mp, player.CurMp);

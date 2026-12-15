@@ -141,6 +141,7 @@ public sealed partial class ZoneWorld
     readonly Fineage.Zone.SeasonalEvents.SeasonalEventHost _seasonalEvents;
     readonly ZoneRates _rates;
     readonly DropRates _dropRates;
+    readonly LoadTestCombatSettings _loadTestCombat;
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
     readonly CharacterPersistWorker _snapshots;
@@ -194,13 +195,15 @@ public sealed partial class ZoneWorld
     public GeoEngine GeoData => _geo;
 
     public ZoneWorld(
+        LoadTestCombatSettings loadTestCombat,
+        bool expertisePenalty,
+        bool trainerSpLearn,
         IAoi? aoi = null,
         GameData? game = null,
         ItemObjectIdAllocator? itemIds = null,
         Random? spawnRandom = null,
         Random? dropRandom = null,
         IAccountStore? accounts = null,
-        bool? expertisePenalty = null,
         SpawnCatalog? spawnCatalog = null,
         DropCatalog? dropCatalog = null,
         EventDropCatalog? eventDropCatalog = null,
@@ -307,12 +310,16 @@ public sealed partial class ZoneWorld
         _accounts = accounts == null ? null : SimulationGuardedAccountStore.Wrap(accounts, _syncIo);
         _snapshots = new CharacterPersistWorker(_accounts);
         _persist = new ZoneCharacterPersist(_accounts, _snapshots);
-        _expertisePenalty = expertisePenalty ?? ZoneGearSettings.ExpertisePenalty;
+        // Boot-time config supplied explicitly by the composition root; ZoneWorld never reads the environment.
+        // Not settable properties: a process-wide env var mutated mid-run must not retune a live world.
+        _expertisePenalty = expertisePenalty;
+        TrainerSpLearn = trainerSpLearn;
         _spawnCatalog = spawnCatalog ?? SpawnCatalog.LoadDefault();
         _dropCatalog = dropCatalog ?? DropCatalog.LoadDefault();
         _eventDropCatalog = eventDropCatalog ?? EventDropCatalog.LoadDefault();
         _seasonalEvents = seasonalEvents ?? Fineage.Zone.SeasonalEvents.SeasonalEventHost.LoadDefault();
         _rates = rates ?? ZoneRates.FromEnvironment();
+        _loadTestCombat = loadTestCombat ?? throw new ArgumentNullException(nameof(loadTestCombat));
         _dropRates = dropRates ?? _rates.AsDropRates();
         _activeMapId = string.IsNullOrWhiteSpace(activeMapId) ? SpawnCatalog.DefaultMapId : activeMapId.Trim();
         _enchantRates = enchantRates ?? EnchantRates.Default;

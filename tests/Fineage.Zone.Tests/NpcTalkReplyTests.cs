@@ -99,16 +99,19 @@ public sealed class NpcTalkReplyTests
         });
         var npc = new SpawnNpcDefinition(
             MerchantObjectId, MerchantNpcId, "Lector", Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ + npcDz,
-            0, false, 100, 80f, 40f, 60, 0, "Trader", "Merchant");
+            0, false, 100, 80f, 40f, 60, 0, "Trader", "Merchant",
+                      Lethalable: true);
         var spawns = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [npc])
         });
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: spawns,
             html: catalog,
             bypasses: BypassRegistry.CreateDefault(catalog),
-            clock: clock == null ? null : () => clock.Now);
+            clock: clock == null ? null : () => clock.Now
+);
         var actor = await bench.EnterAsync("talker", "Talker",
             x: Spawns.HumanStartX + playerDx, y: Spawns.HumanStartY, z: Spawns.HumanStartZ);
         return (bench, actor);

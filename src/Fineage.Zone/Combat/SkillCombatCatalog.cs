@@ -7,11 +7,11 @@ public enum SkillDamageKind { Physical, Magical, Blow, Energy }
 
 public enum BlowEffect { FatalBlow, Backstab }
 
-/// <summary>One Mobius attack skill: per-level power/MP, base hit/cool/reuse timing.</summary>
+/// <summary>One Mobius attack skill: per-level power/MP, reuse. Hit/cool time come from the skills.json template (one source, #1276).</summary>
 public sealed record SkillCombatData(
     int SkillId, string Name, int Levels, SkillDamageKind Kind, bool Magic,
     double[] Power, int[] MpConsume, int[] MpInitialConsume,
-    int HitTimeMs, int CoolTimeMs, int ReuseDelayMs, int CastRange, int BaseCritRate)
+    int ReuseDelayMs, int CastRange, int BaseCritRate)
 {
     /// <summary>Mobius blow effect: FatalBlow (any side) or Backstab (not from the front); null = not a modelled blow.</summary>
     public BlowEffect? Blow { get; init; }
@@ -43,6 +43,9 @@ public sealed class SkillCombatCatalog
     SkillCombatCatalog(Dictionary<int, SkillCombatData> byId) => _byId = byId;
     public static readonly SkillCombatCatalog Empty = new([]);
     public int Count => _byId.Count;
+
+    /// <summary>Every combat row (tests / data checks).</summary>
+    public IEnumerable<SkillCombatData> All => _byId.Values;
     public bool TryGet(int skillId, out SkillCombatData data) => _byId.TryGetValue(skillId, out data!);
 
     public static SkillCombatCatalog LoadDefault()
@@ -65,6 +68,9 @@ public sealed class SkillCombatCatalog
                 _ => SkillDamageKind.Physical
             };
             int id = r.GetProperty("skillId").GetInt32();
+            if (r.TryGetProperty("hitTimeMs", out _) || r.TryGetProperty("coolTimeMs", out _))
+                throw new InvalidDataException(
+                    $"skill-combat.json skill {id} stores hitTimeMs/coolTimeMs; they live only in skills.json levelData (sync_skill_defs_from_mobius.py --cast-times).");
             byId[id] = new SkillCombatData(
                 id,
                 r.GetProperty("name").GetString() ?? "",
@@ -74,8 +80,6 @@ public sealed class SkillCombatCatalog
                 r.GetProperty("power").EnumerateArray().Select(v => v.GetDouble()).ToArray(),
                 r.GetProperty("mpConsume").EnumerateArray().Select(v => v.GetInt32()).ToArray(),
                 r.GetProperty("mpInitialConsume").EnumerateArray().Select(v => v.GetInt32()).ToArray(),
-                r.GetProperty("hitTimeMs").GetInt32(),
-                r.GetProperty("coolTimeMs").GetInt32(),
                 r.GetProperty("reuseDelayMs").GetInt32(),
                 r.GetProperty("castRange").GetInt32(),
                 r.GetProperty("baseCritRate").GetInt32())
@@ -90,7 +94,35 @@ public sealed class SkillCombatCatalog
                 UsingKinds = r.TryGetProperty("usingKinds", out var uk) ? uk.EnumerateArray().Select(v => v.GetString() ?? "").ToArray() : [],
                 MagicLevel = r.TryGetProperty("magicLevel", out var ml) ? ml.EnumerateArray().Select(v => v.GetInt32()).ToArray() : []
             };
+            Validate(byId[id]);
         }
         return new SkillCombatCatalog(byId);
+    }
+
+    /// <summary>
+    /// A blow row without the numbers the Mobius FatalBlow / Backstab handler reads is not a blow this server can
+    /// compute: <c>calcBlowSuccess</c> needs <c>blowChance</c>, <c>calcBlowDamage</c> needs the per-level power, and
+    /// the effect kind picks which of the two formulae runs. Refuse the row naming the skill instead of silently
+    /// dealing 1 damage (a zero power) or always missing (a zero chance).
+    /// </summary>
+    static void Validate(SkillCombatData data)
+    {
+        if (data.Kind != SkillDamageKind.Blow)
+            return;
+        if (data.Blow is null)
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                data.SkillId, $"blow skill '{data.Name}' has no blowEffect (fatalBlow / backstab) in {FileName}");
+        if (data.BlowChance <= 0)
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                data.SkillId, $"blow skill '{data.Name}' has blowChance={data.BlowChance} in {FileName}; calcBlowSuccess needs the Mobius value");
+        if (data.Power.Length < Math.Max(1, data.Levels))
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                data.SkillId, $"blow skill '{data.Name}' has {data.Power.Length} power rows for {data.Levels} levels in {FileName}");
+        for (int level = 1; level <= data.Levels; level++)
+        {
+            if (data.PowerAt(level) <= 0)
+                throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill,
+                    data.SkillId, $"blow skill '{data.Name}' level {level} has power={data.PowerAt(level)} in {FileName}");
+        }
     }
 }

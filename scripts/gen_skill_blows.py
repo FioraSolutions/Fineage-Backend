@@ -43,8 +43,7 @@ for sid in IDS:
       entry["power"] = scalar(body, "power", levels, float)
       entry["mpConsume"] = scalar(body, "mpConsume", levels)
       entry.setdefault("mpInitialConsume", [0] * levels)
-      entry["hitTimeMs"] = scalar(body, "hitTime", levels)
-      entry["coolTimeMs"] = scalar(body, "coolTime", levels) or 0
+      # hit/cool time: skills.json levelData only (#1276, sync_skill_defs_from_mobius.py --cast-times).
       entry["reuseDelayMs"] = scalar(body, "reuseDelay", levels)
       entry["castRange"] = scalar(body, "castRange", levels)
       entry["baseCritRate"] = scalar(body, "baseCritRate", levels) or 0

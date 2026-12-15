@@ -21,7 +21,7 @@ public sealed class BlessingEffectTests
     [Fact]
     public async Task Blocked_slot_refuses_a_rebuff_until_the_blocker_expires()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync();
         var aura = Skill(kit, DefenseAura);
         var block = Skill(kit, BlockShield);
@@ -59,7 +59,7 @@ public sealed class BlessingEffectTests
               {"skillId":900011,"effects":[{"name":"Buff"}]}
             ]}
             """);
-        var kit = new NetTestKit(skillEffects: effects);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, skillEffects: effects);
         var (_, player) = await kit.EnterAsync();
 
         Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(blocker, "BLOCK"), Level(), player));
@@ -70,7 +70,7 @@ public sealed class BlessingEffectTests
     [Fact]
     public async Task Noblesse_blessing_skips_exp_loss_and_is_consumed()
     {
-        var kit = new NetTestKit(deathRules: DeathRuleCatalog.ForTest(100, 0.65, 0));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: DeathRuleCatalog.ForTest(100, 0.65, 0));
         var (session, player) = await kit.EnterAsync();
         var table = kit.Game.Classes!.Experience;
         long top = table.ExpToBeLevel(2) - 1;
@@ -96,7 +96,7 @@ public sealed class BlessingEffectTests
             """
             {"skills":[{"skillId":900020,"effects":[{"name":"NoblesseBless"}]}]}
             """);
-        var kit = new NetTestKit(deathRules: DeathRuleCatalog.ForTest(100, 0.65, 0), skillEffects: effects);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: DeathRuleCatalog.ForTest(100, 0.65, 0), skillEffects: effects);
         var (_, player) = await kit.EnterAsync();
         long top = kit.Game.Classes!.Experience.ExpToBeLevel(2) - 1;
         player.Exp = top;
@@ -119,7 +119,7 @@ public sealed class BlessingEffectTests
               {"skillId":5182,"effects":[{"name":"Buff"}]}
             ]}
             """);
-        var kit = new NetTestKit(skillEffects: effects);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, skillEffects: effects);
         var (_, low) = await kit.EnterAsync();
         var (_, high) = await kit.EnterAsync();
         high.Level = low.Level + PlayableAttackRules.BlessingLevelGap;
@@ -143,7 +143,7 @@ public sealed class BlessingEffectTests
             """
             {"skills":[{"skillId":91,"effects":[{"name":"NoSuchEffect"}]}]}
             """);
-        var kit = new NetTestKit(skillEffects: effects);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, skillEffects: effects);
         var (session, player) = await kit.EnterAsync();
         player.KnownSkills[skillId] = 1;
 
@@ -157,7 +157,7 @@ public sealed class BlessingEffectTests
     static SkillLevelData Level() => new(1, 0, 0, abnormalLevel: 1);
 
     static SkillDefinition Buff(int id, string slot) => new(
-        id, "t", false, "A2", "SELF", 0, 0, 0, 30, false, [Level()])
+        id, "t", false, "A2", "SELF", 0, 0, 30, false, [Level()])
     { AbnormalType = slot };
 
     static ZoneEntity Npc(NetTestKit kit)

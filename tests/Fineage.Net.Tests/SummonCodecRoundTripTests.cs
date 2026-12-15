@@ -111,23 +111,29 @@ public sealed class SummonCodecRoundTripTests
         Assert.Equal(SummonKindNet.Servitor, spawn.SummonKind);
         Assert.Equal(268_435_500, spawn.OwnerObjectId);
         Assert.Equal("Owner", spawn.Title);
+        Assert.Equal(0, spawn.MAtkSpd); // mandatory field round-trips (0 for NPCs, #1230)
 
-        byte[] full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { EntityValue = 4, Name = "Old", Hero = true });
-        var old = NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 16)); // summon tail (5) + empty cubic list (2) + duel team (1) + rhand/lhand (8)
-        Assert.True(old.Hero);
-        Assert.Equal(SummonKindNet.None, old.SummonKind);
-        Assert.Equal(0, old.OwnerObjectId);
+        // MAtkSpd is a mandatory tail field (#1230 review): a frame without it is truncated, not zero-filled.
+        byte[] full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { EntityValue = 4, Name = "Old", Hero = true, MAtkSpd = 333 });
+        var parsed = NetCodec.DecodeEntitySpawn(full);
+        Assert.True(parsed.Hero);
+        Assert.Equal(333, parsed.MAtkSpd);
+        Assert.Equal(SummonKindNet.None, parsed.SummonKind);
+        Assert.Equal(0, parsed.OwnerObjectId);
+        Assert.Throws<InvalidOperationException>(() => NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 4)));
     }
 
     [Fact]
     public void Cubic_lists_ride_on_char_info_and_user_info_and_old_payloads_decode_as_empty()
     {
-        var spawn = NetCodec.DecodeEntitySpawn(NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { EntityValue = 5, Name = "Warlock", Cubics = [1, 3] }));
+        var spawn = NetCodec.DecodeEntitySpawn(NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { EntityValue = 5, Name = "Warlock", Cubics = [1, 3], MAtkSpd = 222 }));
         Assert.Equal(new[] { 1, 3 }, spawn.Cubics);
-        byte[] full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { EntityValue = 5, Name = "Old", OwnerObjectId = 7, Cubics = [2] });
-        var old = NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 15)); // cubic list (2 + 4) + duel team (1) + rhand/lhand (8)
+        Assert.Equal(222, spawn.MAtkSpd); // mandatory tail round-trips (#1230)
+        byte[] full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { EntityValue = 5, Name = "Old", OwnerObjectId = 7, Cubics = [2], MAtkSpd = 222 });
+        var old = NetCodec.DecodeEntitySpawn(full);
         Assert.Equal(7, old.OwnerObjectId);
-        Assert.Empty(old.Cubics);
+        Assert.Equal(new[] { 2 }, old.Cubics);
+        Assert.Equal(222, old.MAtkSpd);
 
         var info = NetCodec.DecodeUserInfo(NetCodec.EncodeUserInfo(new UserInfoNetMsg { Name = "Warlock", Hero = true, ClassIndex = 1, Cubics = [9] }));
         Assert.Equal(new[] { 9 }, info.Cubics);

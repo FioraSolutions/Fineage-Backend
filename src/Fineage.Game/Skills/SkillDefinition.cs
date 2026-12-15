@@ -12,7 +12,6 @@ public sealed class SkillDefinition
         string operateType,
         string targetType,
         int castRange,
-        int hitTimeMs,
         int reuseDelayMs,
         int abnormalTimeSeconds,
         bool isDebuff,
@@ -24,7 +23,6 @@ public sealed class SkillDefinition
         OperateType = operateType;
         TargetType = targetType;
         CastRange = castRange;
-        HitTimeMs = hitTimeMs;
         ReuseDelayMs = reuseDelayMs;
         AbnormalTimeSeconds = Math.Max(0, abnormalTimeSeconds);
         IsDebuff = isDebuff;
@@ -52,14 +50,38 @@ public sealed class SkillDefinition
 
     public int CastRange { get; }
 
-    public int HitTimeMs { get; }
-
     public int ReuseDelayMs { get; }
 
     /// <summary>Template reuse, or the per-level table when this rank lists its own delay.</summary>
     public int ReuseDelayMsAt(int level) =>
         TryLevelData(level, out var data) && data.ReuseDelayMs is int ms ? Math.Max(0, ms) : ReuseDelayMs;
 
+
+    /// <summary>
+    /// Mobius <c>coolTime</c> at <paramref name="level"/> (the aftercast; with <see cref="HitTimeMs"/> it is <c>skillTime</c>,
+    /// Creature.java:1809). A missing rank or a rank without a value is an error naming the skill, level and file, never 0.
+    /// </summary>
+    public int HitTimeMsAt(int level)
+    {
+        if (!TryLevelData(level, out var data))
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, SkillId,
+                $"skill {SkillId} '{Name}' has no level {level} (it has {_levels.Length}), so hitTimeMs is unknown in {SkillCatalog.FileName}");
+        return data.HitTimeMs ?? throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, SkillId,
+            $"skill {SkillId} '{Name}' level {level} has no hitTimeMs in {SkillCatalog.FileName}");
+    }
+
+    /// <summary>
+    /// Mobius <c>coolTime</c> at <paramref name="level"/> (the aftercast; with <see cref="HitTimeMsAt"/> it is <c>skillTime</c>,
+    /// Creature.java:1809). A missing rank or a rank without a value is an error naming the skill, level and file, never 0.
+    /// </summary>
+    public int CoolTimeMsAt(int level)
+    {
+        if (!TryLevelData(level, out var data))
+            throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, SkillId,
+                $"skill {SkillId} '{Name}' has no level {level} (it has {_levels.Length}), so coolTimeMs is unknown in {SkillCatalog.FileName}");
+        return data.CoolTimeMs ?? throw Fineage.Game.RequiredData.Required.Missing(Fineage.Game.RequiredData.RequiredDataKind.Skill, SkillId,
+            $"skill {SkillId} '{Name}' level {level} has no coolTimeMs in {SkillCatalog.FileName}");
+    }
 
     /// <summary>Mobius <c>abnormalTime</c> in seconds. 0 when the skill does not apply an abnormal.</summary>
     public int AbnormalTimeSeconds { get; }

@@ -19,7 +19,7 @@ public sealed class GrantLedgerTests
     [Fact]
     public async Task Legacy_character_starter_kit_posts_from_starter_kit_account()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(bench.Store.TryAddAccount("grant", "hash", "salt", 1, null) == AddAccountStatus.Created);
         var status = bench.Store.TryAddCharacter("grant", "Fresh", HumanClasses.Fighter, 0, 0, out var created);
         Assert.Equal(CreateCharacterStatus.Ok, status);
@@ -45,7 +45,7 @@ public sealed class GrantLedgerTests
     [Fact]
     public async Task Admin_grant_posts_from_gm_grants_account()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 1, -1)]);
         int before = bench.Ledger.Entries.Count;
         Assert.Null(await bench.World.TryGrantItemAsync(player.Session, Adena, 25, CancellationToken.None));
@@ -59,7 +59,7 @@ public sealed class GrantLedgerTests
     [Fact]
     public async Task Created_character_kit_is_granted_on_enter_and_item_move_does_not_adjust()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), bench.Now);
         Assert.True(login.Register("grant", "secret1").Ok);
         var created = login.CreateHuman("grant", "Fresh", HumanClasses.Fighter);

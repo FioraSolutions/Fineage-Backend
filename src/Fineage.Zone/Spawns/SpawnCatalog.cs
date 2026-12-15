@@ -185,6 +185,7 @@ public sealed class SpawnCatalog
         template.Critical,
         template.RandomDamage,
         template.Dex,
+        template.Str,
         template.ShieldDef,
         template.ShieldRate,
         template.MAtk,
@@ -209,7 +210,8 @@ public sealed class SpawnCatalog
         template.AttackType,
         template.Rhand,
         template.Lhand,
-        periodOfDay);
+        periodOfDay,
+        template.Lethalable);
 
     public static SpawnCatalog LoadDefault()
     {

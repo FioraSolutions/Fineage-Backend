@@ -24,6 +24,7 @@ internal sealed class MoveVisibilityMailbox
     public MoveVisibilityMailbox(IAoi? aoi = null, GeoEngine? geo = null)
     {
         Bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             aoi: aoi ?? new RangeAoi(Range),
             geo: geo,
             clock: () => _clock.Now,
@@ -32,7 +33,8 @@ internal sealed class MoveVisibilityMailbox
                 [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [])
             }),
             ledgerJournal: new MemoryLedgerJournal(),
-            allowAmbientBoats: false);
+            allowAmbientBoats: false
+);
         Driver = new ManualSimulationDriver(Bench.World, _clock);
     }
 

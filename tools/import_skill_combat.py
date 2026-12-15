@@ -5,7 +5,7 @@ skill-combat.json rows carry hand-added fields (kind, blow*, lethal*, castCondit
 no XML supplies, but these fields are straight transcriptions of CT 0 stats/skills and
 must equal it:
 
-  name, levels, power[], mpConsume[], mpInitialConsume[], hitTimeMs, coolTimeMs,
+  name, levels, power[], mpConsume[], mpInitialConsume[],
   castRange, effectRange, magic, overHit, magicLevel[]
   baseCritRate, blowChance, blowEffect (FatalBlow/Backstab), fullLethal, halfLethal   (#979 blow slice)
 
@@ -37,7 +37,7 @@ import sync_skill_defs_from_mobius as sync  # noqa: E402
 SKILLS_REL = "dist/game/data/stats/skills"
 COMBAT_JSON = REPO / "data" / "skill-combat.json"
 GUARDED = (
-    "name", "levels", "power", "mpConsume", "mpInitialConsume", "hitTimeMs", "coolTimeMs",
+    "name", "levels", "power", "mpConsume", "mpInitialConsume",
     "castRange", "effectRange", "magic", "overHit", "magicLevel",
 )
 

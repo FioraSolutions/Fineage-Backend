@@ -26,7 +26,7 @@ public sealed class CancelAndManaBurnTests
     [Fact]
     public async Task Cancellation_strips_buffs_not_self_heal()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (s, p) = await kit.EnterAsync(classId: 10, level: 80, x: mob.X, y: mob.Y, z: mob.Z); // human mystic
         p.KnownSkills[Cancellation] = 1;
@@ -75,7 +75,7 @@ public sealed class CancelAndManaBurnTests
     [Fact]
     public async Task Mana_burn_reduces_target_mp()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         mob.MaxMp = 500;
         mob.CurMp = 500;

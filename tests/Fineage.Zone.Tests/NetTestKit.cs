@@ -106,6 +106,7 @@ internal sealed class NetTestKit : IDisposable
     }
 
     public NetTestKit(
+        LoadTestCombatSettings loadTestCombat,
         Fineage.Zone.Spawns.SpawnCatalog? spawns = null,
         string? map = null,
         Fineage.Zone.Geo.GeoEngine? geo = null,
@@ -128,19 +129,45 @@ internal sealed class NetTestKit : IDisposable
         bool allowAmbientBoats = true,
         ZoneGameTime? gameTime = null,
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
-        ZoneAdminPolicy? adminPolicy = null)
+        ZoneAdminPolicy? adminPolicy = null,
+        bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
+        bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn)
     {
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
             (combatRandom != null || dropRandom != null || spawnRandom != null
                 ? SequentialRegionExecutor.Instance
                 : ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));
-        World = new ZoneWorld(aoi, game: Game, accounts: Store, clock: clock ?? (() => Now), spawnCatalog: spawns, activeMapId: map, geo: geo,
-            deathRules: deathRules, deathDrop: deathDrop, deathRandom: deathRandom, weights: weights,
-            combatRandom: combatRandom, spawnRandom: spawnRandom, dropRandom: dropRandom, regions: regions,
-            simulationObserver: simulationObserver, simulationSeed: simulationSeed, regionExecutor: resolvedExecutor,
-            bosses: bosses, ledgerJournal: Ledger, rates: rates, allowAmbientBoats: allowAmbientBoats, gameTime: gameTime,
-            skillEffects: skillEffects, adminPolicy: adminPolicy);
+        World = new ZoneWorld(
+            loadTestCombat: loadTestCombat,
+            expertisePenalty: expertisePenalty,
+            trainerSpLearn: trainerSpLearn,
+            aoi: aoi,
+            game: Game,
+            accounts: Store,
+            clock: clock ?? (() => Now),
+            spawnCatalog: spawns,
+            activeMapId: map,
+            geo: geo,
+            deathRules: deathRules,
+            deathDrop: deathDrop,
+            deathRandom: deathRandom,
+            weights: weights,
+            combatRandom: combatRandom,
+            spawnRandom: spawnRandom,
+            dropRandom: dropRandom,
+            regions: regions,
+            simulationObserver: simulationObserver,
+            simulationSeed: simulationSeed,
+            regionExecutor: resolvedExecutor,
+            bosses: bosses,
+            ledgerJournal: Ledger,
+            rates: rates,
+            allowAmbientBoats: allowAmbientBoats,
+            gameTime: gameTime,
+            skillEffects: skillEffects,
+            adminPolicy: adminPolicy
+);
         World.StartEconomyPersistForTests();
         DisposeTestOwnersAttribute.Own(this);
     }

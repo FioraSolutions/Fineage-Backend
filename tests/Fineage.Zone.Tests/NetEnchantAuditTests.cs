@@ -41,7 +41,7 @@ public sealed class NetEnchantAuditTests
     [Fact]
     public async Task Weapon_plus_seven_is_announced_with_a_firework_and_the_glow_reaches_watchers()
     {
-        var bench = new WorldBench(enchantRandom: new UnitSamples(0.0));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, enchantRandom: new UnitSamples(0.0));
         var smith = await bench.EnterAsync("smith", "Smith",
             [new StoredItem(Saber, 1, RHand, 6), new StoredItem(NormalD, 1, -1)], clearRecorder: false);
         var watcher = await bench.EnterAsync("watch", "Watcher", x: 46045 + 50, clearRecorder: false);
@@ -74,7 +74,7 @@ public sealed class NetEnchantAuditTests
     [InlineData(Necklace, ArmorD, 6, false)] // armor +7: quiet
     public async Task Only_the_mobius_milestones_are_announced(int itemId, int scrollId, int from, bool announced)
     {
-        var bench = new WorldBench(enchantRandom: new UnitSamples(0.0));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, enchantRandom: new UnitSamples(0.0));
         var smith = await bench.EnterAsync("ann", "Annie", [new StoredItem(itemId, 1, -1, from), new StoredItem(scrollId, 1, -1)]);
         int target = smith.Slot(itemId);
         Assert.Null(await EnchantAsync(bench, smith, scrollId, target));
@@ -86,7 +86,7 @@ public sealed class NetEnchantAuditTests
     [Fact]
     public async Task A_second_scroll_waits_for_the_first_and_the_same_scroll_may_be_picked_again()
     {
-        var bench = new WorldBench(enchantRandom: new UnitSamples(0.0));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, enchantRandom: new UnitSamples(0.0));
         var smith = await bench.EnterAsync("two", "Twice", [new StoredItem(NormalD, 1, -1), new StoredItem(ArmorD, 1, -1)]);
         int weapon = smith.Slot(NormalD), armor = smith.Slot(ArmorD);
         Assert.Null(await bench.World.TryEnchantRequestAsync(smith.Session, weapon, default));
@@ -100,7 +100,7 @@ public sealed class NetEnchantAuditTests
     [Fact]
     public async Task No_enchanting_from_a_private_store_and_the_scroll_stays()
     {
-        var bench = new WorldBench(enchantRandom: new UnitSamples(0.0));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, enchantRandom: new UnitSamples(0.0));
         var smith = await bench.EnterAsync("shop", "Shopper", [new StoredItem(Saber, 1, -1), new StoredItem(NormalD, 1, -1)]);
         Assert.Null(await bench.World.TryEnchantRequestAsync(smith.Session, smith.Slot(NormalD), default));
         smith.Player.PrivateStoreType = PrivateStoreProtocol.TypeSell;
@@ -116,7 +116,7 @@ public sealed class NetEnchantAuditTests
     [Fact]
     public async Task A_wrong_grade_closes_the_window_with_inappropriate_conditions()
     {
-        var bench = new WorldBench(enchantRandom: new UnitSamples(0.0));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, enchantRandom: new UnitSamples(0.0));
         var smith = await bench.EnterAsync("grade", "Grader", [new StoredItem(Saber, 1, -1), new StoredItem(NormalC, 1, -1)]);
         Assert.Equal(EnchantProtocol.GradeMismatch, await EnchantAsync(bench, smith, NormalC, smith.Slot(Saber)));
         Assert.Equal(1, smith.Inventory.CountOf(NormalC));
@@ -126,18 +126,20 @@ public sealed class NetEnchantAuditTests
     }
 
     [Fact]
-    public void Weapon_glow_rides_an_optional_spawn_tail()
+    public void Weapon_glow_rides_the_spawn_tail_inside_the_mandatory_block()
     {
         var full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { Name = "A", Kind = EntityKindNet.Player, WeaponEnchant = 16 });
         Assert.Equal(16, NetCodec.DecodeEntitySpawn(full).WeaponEnchant);
-        // An old server stops after PledgeClass (glow int, noble/hero bytes, summon tail, cubic list gone): no glow.
-        Assert.Equal(0, NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 4 - 2 - 5 - 2 - 1 - 8)).WeaponEnchant);
+        // A frame that stops before the hand/speed tail is rejected, not decoded with a shifted glow (#1291).
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 4 - 2 - 5 - 2 - 1 - 8)));
+        Assert.Contains("EntitySpawn", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task Glow_follows_the_right_hand_weapon_only_and_caps_at_127()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync("glow", "Glow", [new StoredItem(Saber, 1, RHand, 200), new StoredItem(Necklace, 1, (int)PaperdollSlot.Neck, 9)]);
         Assert.Equal(127, NetEnterWorldProjector.BuildRemoteSpawn(p.Player, EntityId.FromObjectId(p.ObjectId, 1)).WeaponEnchant);
         Assert.Null(await p.Unequip(RHand));

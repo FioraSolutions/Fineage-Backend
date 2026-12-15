@@ -265,7 +265,7 @@ public sealed class NetMoveVisibilityMailboxTests
                 MoveVisibilityMailbox.Y0, MoveVisibilityMailbox.Z0, CancellationToken.None));
             Assert.Contains(observer.ObjectId, m.Bench.World.KnownlistDiffAfter);
 
-            var fanout = new NetKnownlistFanout(m.Bench.World, new EntityIdMap(), new NetPresenceHub(), _ => 0);
+            var fanout = new NetKnownlistFanout(m.Bench.World, new EntityIdMap(), new NetPresenceHub(), _ => 0, _ => 0);
             var frames = fanout.PlanDiff(mover.Session, EntityId.FromObjectId(mover.ObjectId, 1),
                 before, m.Bench.World.KnownlistDiffAfter);
             // Reciprocal pair: the mover gets the observer's spawn, and the observer gets the mover's spawn.

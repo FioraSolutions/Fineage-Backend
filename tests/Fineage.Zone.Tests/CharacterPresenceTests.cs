@@ -15,8 +15,14 @@ public sealed class CharacterPresenceTests
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(accounts: store, spawnRandom: new Random(1),
-        ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
+        accounts: store,
+        spawnRandom: new Random(1),
+        ledgerJournal: new MemoryLedgerJournal()
+);
 
         var session = new ZoneSession();
         session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);
@@ -49,8 +55,14 @@ public sealed class CharacterPresenceTests
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(accounts: store, spawnRandom: new Random(2),
-        ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
+        accounts: store,
+        spawnRandom: new Random(2),
+        ledgerJournal: new MemoryLedgerJournal()
+);
 
         var first = new ZoneSession();
         var second = new ZoneSession();
@@ -74,8 +86,14 @@ public sealed class CharacterPresenceTests
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(accounts: store, spawnRandom: new Random(3),
-            ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: store,
+            spawnRandom: new Random(3),
+            ledgerJournal: new MemoryLedgerJournal()
+);
         world.StartCharacterSnapshotsForTests();
         world.PauseCharacterSnapshotsForTests();
         try

@@ -27,6 +27,48 @@ public sealed partial class ZoneWorld
         if (!string.IsNullOrWhiteSpace(command) && CommunityBoard.IsBoardCommand(command))
             return TryCommunityBoardBypass(session, player, command.Trim());
 
+        // Mobius RequestBypassToServer.java:93-115 (pinned e4b90cdf): outside the _possibleNonHtmlCommands
+        // exemptions below, a bypass only runs when Player.validateHtmlAction finds the command in the HTML
+        // this session was last shown — -1 drops it; a positive origin also gets the NPC range check here.
+        // The origin comes from the session cache, never from the client's NpcObjectId (that field only
+        // says which window the click came from).
+        int htmlOrigin = -1;
+        if (!IsPossibleNonHtmlCommand(command))
+        {
+            string? shown = NormalizeShownCommand(command);
+            htmlOrigin = shown == null ? -1 : session.HtmlActions.Validate(shown);
+            if (htmlOrigin < 0)
+            {
+                ZoneLog.Error($"[html-action] bypass '{command}' refused for {player.Name}: not in the last HTML shown to this session");
+                return NpcHtmlProtocol.HtmlAction;
+            }
+        }
+
+        // Mobius RequestBypassToServer: HTML shown with no NPC (the help book) validates with origin 0 and its
+        // handler runs with a null target. The registry answers from the handler's own RequiresNpc declaration —
+        // no second token list; everything else still goes through the NPC-bound split below (#1238).
+        if (npcObjectId <= 0 && BypassCommands.TrySplitNpcLess(command, out string npcLessCommand) &&
+            _bypasses.FindNpcLess(npcLessCommand) is { } npcLessHandler)
+        {
+            if (player.Dead)
+                return InventoryProtocol.Dead;
+            var npcLessReply = npcLessHandler.Handle(new BypassCall
+            {
+                NpcObjectId = 0,
+                NpcId = 0,
+                NpcName = "",
+                NpcType = "",
+                PlayerName = player.Name,
+                Command = npcLessCommand,
+                Language = session.Language
+            });
+            if (npcLessReply.Error != null)
+                return npcLessReply.Error;
+            if (npcLessReply.Html != null)
+                FanoutNetHtml(session, 0, 0, npcLessReply.Html, npcLessReply.ItemId);
+            return null;
+        }
+
         if (!BypassCommands.TrySplit(npcObjectId, command, out int resolvedId, out var verb))
             return "bad_request";
         if (!_byId.TryGetValue(resolvedId, out var npc) || npc.Kind != ZoneEntityKind.Npc)
@@ -35,12 +77,18 @@ public sealed partial class ZoneWorld
             return NpcHtmlProtocol.Attackable;
         if (player.Dead)
             return InventoryProtocol.Dead;
-        // Mobius RequestBypassToServer: validateHtmlAction chains the origin object, then the npc_ branch is
-        // isInsideRadius2D(object, Npc.INTERACTION_DISTANCE) — a flat circle, not the 3D sphere Npc.canInteract uses.
-        // That is why a gatekeeper on a platform answers talk (3D) but refuses every link when the pawn stands below it.
-        // The radius is Npc.INTERACTION_DISTANCE = 250 (Npc.java:110).
-        if (!InInteractGate(player, npc, InteractGate.Circle2D))
-            return "range";
+        // Mobius: the originating NPC must still be in interaction range when the link is clicked
+        // (RequestBypassToServer.java:107-112, Npc.INTERACTION_DISTANCE = 250, 2D —
+        // isInsideRadius2D, not the 3D sphere Npc.canInteract uses: a gatekeeper on a platform answers
+        // talk (3D) but refuses every link when the pawn stands below it). Checked against the origin the
+        // cache recorded for the page, not the id the client claims now.
+        if (htmlOrigin > 0)
+        {
+            if (!_byId.TryGetValue(htmlOrigin, out var originNpc) || originNpc.Kind != ZoneEntityKind.Npc)
+                return QuestProtocol.Npc;
+            if (!InInteractGate(player, originNpc, InteractGate.Circle2D))
+                return "range";
+        }
 
         if (string.Equals(verb, "DepositC", StringComparison.Ordinal) || string.Equals(verb, "WithdrawC", StringComparison.Ordinal))
             return OpenClanWarehouse(session, player, npc, deposit: verb == "DepositC");
@@ -175,19 +223,77 @@ public sealed partial class ZoneWorld
     /// (<c>Npc.insertObjectIdAndShowChatWindow</c>, Npc.java:735), so every NPC page — talk, bypass reply,
     /// quest list, quest dialog — must arrive here already rendered by <see cref="SendHtml"/>.
     /// </summary>
-    void FanoutNetHtml(ZoneSession session, ZoneEntity npc, string html)
+    void FanoutNetHtml(ZoneSession session, ZoneEntity npc, string html) =>
+        FanoutNetHtml(session, npc.ObjectId, npc.NpcId, html, itemId: 0);
+
+    /// <summary>
+    /// The one exit for every HTML page that leaves the world (Mobius: every AbstractHtmlPacket.run
+    /// records the page's actions into the player's cache before the packet is written). The scope's
+    /// cache is cleared and rebuilt from the page being sent, with this page's origin — so a link from
+    /// an older page of the same scope no longer validates (AbstractHtmlPacket.java:133-149,
+    /// Util.buildHtmlActionCache Util.java:547). ItemId != 0 is the NPC_ITEM_HTML scope
+    /// (NpcHtmlMessage.java:85), anything else NPC_HTML.
+    /// </summary>
+    void FanoutNetHtml(ZoneSession session, int npcObjectId, int npcId, string? html, int itemId)
     {
         if (NetBridge == null || session.ObjectId <= 0)
             return;
-        if (html != null && html.Contains(NpcHtmlText.ObjectIdToken, StringComparison.Ordinal))
-            ZoneLog.Error($"[npc-html] unexpanded {NpcHtmlText.ObjectIdToken} in page for npc objectId={npc.ObjectId} npcId={npc.NpcId}; page bypassed SendHtml");
+        string page = html ?? "";
+        if (page.Contains(NpcHtmlText.ObjectIdToken, StringComparison.Ordinal))
+            ZoneLog.Error($"[npc-html] unexpanded {NpcHtmlText.ObjectIdToken} in page for npc objectId={npcObjectId} npcId={npcId}; page bypassed SendHtml");
+        var scope = itemId != 0 ? HtmlActionScope.NpcItemHtml : HtmlActionScope.NpcHtml;
+        session.HtmlActions.Clear(scope);
+        session.HtmlActions.RecordPage(scope, npcObjectId, page);
         NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
         {
-            NpcObjectId = npc.ObjectId,
-            NpcId = npc.NpcId,
-            Html = html ?? "",
-            ItemId = 0
+            NpcObjectId = npcObjectId,
+            NpcId = npcId,
+            Html = page,
+            ItemId = itemId
         });
+    }
+
+    /// <summary>
+    /// Mobius <c>_possibleNonHtmlCommands</c> (RequestBypassToServer.java:56-66, pinned e4b90cdf):
+    /// <c>_bbs</c>, <c>bbs</c>, <c>_mail</c>, <c>_friend</c>, <c>_match</c>, <c>_diary</c>,
+    /// <c>OlympiadArenaChange</c>, <c>manor_menu_select</c> skip HTML-action validation (prefix match,
+    /// exactly as Mobius: RequestBypassToServer.java:94-102). No additions — an exempt prefix with no
+    /// handler still ends in the dispatch below's refusals.
+    /// </summary>
+    static bool IsPossibleNonHtmlCommand(string? command)
+    {
+        if (string.IsNullOrWhiteSpace(command))
+            return false;
+        string text = command.Trim();
+        if (text.StartsWith("bypass -h ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass -h ".Length..].TrimStart();
+        else if (text.StartsWith("bypass ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass ".Length..].TrimStart();
+        return text.StartsWith("_bbs", StringComparison.Ordinal)
+            || text.StartsWith("bbs", StringComparison.Ordinal)
+            || text.StartsWith("_mail", StringComparison.Ordinal)
+            || text.StartsWith("_friend", StringComparison.Ordinal)
+            || text.StartsWith("_match", StringComparison.Ordinal)
+            || text.StartsWith("_diary", StringComparison.Ordinal)
+            || text.StartsWith("OlympiadArenaChange", StringComparison.Ordinal)
+            || text.StartsWith("manor_menu_select", StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// The string Mobius compares against the cache: the raw command minus the <c>bypass -h </c> /
+    /// <c>bypass </c> prefix the client puts in front of a link (the cache stores the target without it,
+    /// Util.buildHtmlBypassCache Util.java:484). Null when there is nothing to compare.
+    /// </summary>
+    static string? NormalizeShownCommand(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+        string text = raw.Trim();
+        if (text.StartsWith("bypass -h ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass -h ".Length..].TrimStart();
+        else if (text.StartsWith("bypass ", StringComparison.OrdinalIgnoreCase))
+            text = text["bypass ".Length..].TrimStart();
+        return text.Length == 0 ? null : text;
     }
 
     static bool TryNormalizeAdminCommand(string? raw, out string command)

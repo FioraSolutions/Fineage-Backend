@@ -193,9 +193,13 @@ public sealed partial class ZoneWorld
         NetBridge?.FanoutMagicSkillUse(WatchersOf(player), new MagicSkillUseMsg
         {
             CasterObjectId = player.ObjectId,
+            CasterPos = player.ToWorldPoint(),
             TargetObjectId = player.ObjectId,
+            TargetPos = player.ToWorldPoint(),
             SkillId = PledgeProtocol.LevelUpSkillId,
-            SkillLevel = 1
+            SkillLevel = 1,
+            HitTimeMs = 0,
+            CastTimeMs = 0
         });
         BroadcastClan(clan, charInfo: true);
         return null;

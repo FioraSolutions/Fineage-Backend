@@ -18,9 +18,6 @@ public sealed partial class GeoEngine
     // Mobius Cell NSWE bits.
     public const byte East = 1, West = 2, South = 4, North = 8, All = 15;
 
-    /// <summary>Max upward step between neighbouring cells a walker may take (Mobius uses ~ cell height checks).</summary>
-    public const int MaxClimb = 48;
-
     readonly Dictionary<int, Region> _regions = [];
 
     public static readonly GeoEngine Empty = new();
@@ -218,7 +215,7 @@ public sealed partial class GeoEngine
         return h;
     }
 
-    bool CellAt(int gx, int gy, int z, out int h, out byte nswe)
+    internal bool CellAt(int gx, int gy, int z, out int h, out byte nswe)
     {
         var r = RegionAtGeo(gx, gy, out int lx, out int ly);
         if (r == null)

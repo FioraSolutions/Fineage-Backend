@@ -28,12 +28,12 @@ public sealed class ConsumableRulesTests
         // Every skill the zone casts for an escape (items and /unstuck) is a skills.json template; the cast reads
         // the hit time from it. Blessed scrolls are near-instant, plain scrolls take 20 s (Mobius stats/skills).
         var skills = TestCatalogs.Game.Skills;
-        Assert.Equal(20_000, skills.Find(2013)!.HitTimeMs);
-        Assert.Equal(200, skills.Find(2036)!.HitTimeMs);
-        Assert.Equal(20_000, skills.Find(2040)!.HitTimeMs);
-        Assert.Equal(200, skills.Find(2177)!.HitTimeMs);
-        Assert.Equal(300_000, skills.Find(2099)!.HitTimeMs);
-        Assert.Equal(1_000, skills.Find(2100)!.HitTimeMs);
+        Assert.Equal(20_000, skills.Find(2013)!.HitTimeMsAt(1));
+        Assert.Equal(200, skills.Find(2036)!.HitTimeMsAt(1));
+        Assert.Equal(20_000, skills.Find(2040)!.HitTimeMsAt(1));
+        Assert.Equal(200, skills.Find(2177)!.HitTimeMsAt(1));
+        Assert.Equal(300_000, skills.Find(2099)!.HitTimeMsAt(1));
+        Assert.Equal(1_000, skills.Find(2100)!.HitTimeMsAt(1));
     }
 
     [Fact]

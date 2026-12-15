@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
@@ -37,18 +38,26 @@ public sealed class ZoneTrickTests
 
     static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(Random? combatRandom = null)
     {
-        var kit = new NetTestKit(SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        var kit = new NetTestKit(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["trick"] = new("trick", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 711, "Gremlin",
                     NetTestKit.ElfX + 100, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: []),
+                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true),
                 new SpawnNpcDefinition(RaidId, 90000 + 712, "Raid Gremlin",
                     NetTestKit.ElfX + 120, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "RaidBoss",
-                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 40, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
-        }), "trick", geo: GeoEngine.Empty, combatRandom: combatRandom ?? new AlwaysRoll());
+        }),
+        "trick",
+        geo: GeoEngine.Empty,
+        combatRandom: combatRandom ?? new AlwaysRoll()
+);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         return (kit, rec);
@@ -79,7 +88,7 @@ public sealed class ZoneTrickTests
         var skill = GameData.LoadDefault().Skills.Find(Trick);
         Assert.NotNull(skill);
         Assert.Equal(400, skill!.CastRange);
-        Assert.Equal(1200, skill.HitTimeMs);
+        Assert.Equal(1200, skill.HitTimeMsAt(1));
         Assert.Equal(20_000, skill.ReuseDelayMs);
         Assert.NotNull(skill.CastCondition);
         Assert.Equal("using", skill.CastCondition.Op);
@@ -124,7 +133,9 @@ public sealed class ZoneTrickTests
         var bag = player.Inventory!;
         bag.Equip(bag.Add(1)); // Short Sword
 
-        Assert.Null(await kit.World.TrySkillUseAsync(session, Trick, MobId, CancellationToken.None));
+        // Mobius checkCondition refuse (wrong weapon): unsuitable terms + ActionFailed (coded here).
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, Trick, MobId, CancellationToken.None));
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             m => ((Fineage.Protocol.SystemMessageMsg)m[1]!).Id == ZoneWorld.SysMsgUnsuitableTerms);
         Assert.False(player.SkillReuseUntilMs.ContainsKey(Trick));

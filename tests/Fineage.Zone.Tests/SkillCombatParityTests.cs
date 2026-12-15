@@ -2,6 +2,7 @@ using System.Text.Json;
 using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Npcs;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -66,10 +67,6 @@ public sealed class SkillCombatParityTests
                 mismatches.Add($"{row.SkillId} levels {got.Levels} != {row.Levels}");
             if (got.Magic != row.Magic)
                 mismatches.Add($"{row.SkillId} magic {got.Magic} != {row.Magic}");
-            if (got.HitTimeMs != row.HitTimeMs)
-                mismatches.Add($"{row.SkillId} hitTimeMs {got.HitTimeMs} != {row.HitTimeMs}");
-            if (got.CoolTimeMs != row.CoolTimeMs)
-                mismatches.Add($"{row.SkillId} coolTimeMs {got.CoolTimeMs} != {row.CoolTimeMs}");
             if (got.ReuseDelayMs != row.ReuseDelayMs)
                 mismatches.Add($"{row.SkillId} reuseDelayMs {got.ReuseDelayMs} != {row.ReuseDelayMs}");
             if (row.CastRange is int cast && got.CastRange != cast)
@@ -115,5 +112,60 @@ public sealed class SkillCombatParityTests
                 return;
             }
         }
+    }
+
+    /// <summary>
+    /// #1276 round 5: skills.json levelData is the ONE source of hit/cool time. skill-combat.json, npc-ai-support.json and
+    /// item-skills.json store none (their loaders refuse it), and every skill they cast has a skills.json template whose every
+    /// rank answers HitTimeMsAt / CoolTimeMsAt (the Mobius per-rank values are pinned by the npc-data-check CI step
+    /// sync_skill_defs_from_mobius.py --cast-times --check against the pinned datapack).
+    /// </summary>
+    [Fact]
+    public void Combat_and_npc_support_skills_have_a_skills_json_template_answering_hit_and_cool_for_every_rank_and_no_other_catalog_stores_them()
+    {
+        var defs = SkillCatalog.Load(TeleportCatalog.FindFile(SkillCatalog.FileName) ?? throw new InvalidOperationException("skills.json"));
+        var missing = new List<string>();
+        int ranks = 0;
+        foreach (var name in new[] { "skill-combat.json", "npc-ai-support.json", "item-skills.json" })
+        {
+            string path = TeleportCatalog.FindFile(name) ?? throw new InvalidOperationException(name);
+            string raw = File.ReadAllText(path);
+            Assert.DoesNotContain("\"hitTimeMs\"", raw);
+            Assert.DoesNotContain("\"coolTimeMs\"", raw);
+        }
+        foreach (var row in SkillCombatCatalog.LoadDefault().All)
+        {
+            var def = defs.Find(row.SkillId);
+            if (def == null)
+            {
+                missing.Add(row.SkillId + " (skill-combat.json)");
+                continue;
+            }
+            for (int level = 1; level <= row.Levels; level++, ranks++)
+            {
+                Assert.True(def.HitTimeMsAt(level) >= 0);
+                Assert.True(def.CoolTimeMsAt(level) >= 0);
+            }
+        }
+        foreach (var (npcId, row) in NpcAiSupportCatalog.LoadDefault().ById)
+        {
+            foreach (var list in new[] { row.Heal, row.Buff, row.Debuff, row.Immobilize, row.Silence, row.Suicide })
+            {
+                foreach (var skill in list ?? Array.Empty<NpcAiSupportSkill>())
+                {
+                    var def = defs.Find(skill.SkillId);
+                    if (def == null)
+                    {
+                        missing.Add(skill.SkillId + " (npc-ai-support.json, npc " + npcId + ")");
+                        continue;
+                    }
+                    Assert.True(def.HitTimeMsAt(skill.Level) >= 0);
+                    Assert.True(def.CoolTimeMsAt(skill.Level) >= 0);
+                    ranks++;
+                }
+            }
+        }
+        Assert.True(missing.Count == 0, "combat skills without a skills.json template: " + string.Join(", ", missing.Take(20)));
+        Assert.True(ranks > 2000, "expected every combat rank, got " + ranks);
     }
 }

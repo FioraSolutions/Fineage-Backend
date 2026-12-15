@@ -11,7 +11,7 @@ public sealed class NetRespawnVisibilityTests
     [Fact]
     public async Task Respawned_npc_in_view_is_pushed_to_net_client()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync();
         int npcId = player.Knownlist.First(id => kit.World.TryGetEntityById(id, out var e) && e.Kind == ZoneEntityKind.Npc && e.Attackable);
         var (bridge, rec) = NetBridgeRecorder.Create();

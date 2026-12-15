@@ -129,7 +129,7 @@ public sealed class WeightPenaltySkillTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -290,7 +290,7 @@ public sealed class WeightPenaltyWorldTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -348,7 +348,7 @@ public sealed class WeightPenaltyWorldTests
     {
         // Mobius GameClient:493 → refreshOverloaded() runs before the first UserInfo, so a character that logs in
         // already overloaded carries the level (and its slowed speeds) from the very first packet.
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
 
         Assert.Equal(
@@ -365,7 +365,7 @@ public sealed class WeightPenaltyWorldTests
     [Fact]
     public async Task Overloaded_level_survives_a_relog_and_is_recomputed_on_enter()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
 
         long target = MinLoadFor(kit, player, 800);
@@ -513,7 +513,7 @@ public sealed class WeightPenaltyWorldTests
     [Fact]
     public async Task Max_load_folds_the_weight_limit_passive()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 18);
 
         int baseLoad = kit.World.MaxLoadOf(player);
@@ -537,7 +537,7 @@ public sealed class WeightPenaltyWorldTests
     [Fact]
     public async Task Bonus_weight_penalty_comes_from_the_armor_set_passive()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 18);
 
         // Creature.java:6294 calcStat(Stat.WEIGHT_PENALTY, 1): the default is 1, not 0.
@@ -581,7 +581,7 @@ public sealed class WeightPenaltyWorldTests
     [Fact]
     public async Task Net_etc_status_is_projected_on_enter()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         Assert.True(kit.World.TryBuildNetEtcStatus(session, out var status));
         Assert.Equal(player.WeightPenaltyLevel, status.WeightPenalty);
@@ -628,7 +628,7 @@ public sealed class WeightPenaltyRegenTests
     /// <summary>Clean baseline: official Interlude paperdoll only (6651 of 88320 ≈ 8%), so the penalty level is 0.</summary>
     static async Task<(NetTestKit Kit, ZoneEntity Player)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         Assert.NotNull(session);
         // Elven Village spawn sits in a mother-tree zone; regen tests isolate weight-penalty math from that flat bonus.

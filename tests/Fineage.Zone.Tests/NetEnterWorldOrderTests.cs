@@ -29,8 +29,13 @@ public sealed class NetEnterWorldOrderTests
         var ticket = login.Play("wireorder", "pass1234", "Orderly", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
 
-        var world = new ZoneWorld(accounts: store,
-        ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
+        accounts: store,
+        ledgerJournal: new MemoryLedgerJournal()
+);
         var zone = new NetZoneServer(tokens, world);
         var server = new NetTcpServer();
         var host = Task.Run(

@@ -27,7 +27,7 @@ public sealed class NetPetTests
     static (WorldBench Bench, MutableClock Clock) Open()
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return (new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty), clock);
+        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault()), clock);
     }
 
     static List<SystemMessageMsg> Lines(WorldBench bench) =>
@@ -88,7 +88,8 @@ public sealed class NetPetTests
         var owner = await OwnerAsync(bench, "Ticket", new StoredItem(7583, 1, -1));
         const int PetManagerNpc = 30828;
         var npc = bench.World.SpawnFolkForTests(PetManagerNpc, X + 80, Y, Z);
-        Assert.Null(await owner.BypassAsync(npc.ObjectId, "Multisell 101"));
+        Assert.Null(await owner.Talk(npc.ObjectId));
+        Assert.Null(await owner.BypassAsync(0, $"npc_{npc.ObjectId}_multisell 101"));
         var multi = (MultiSellListMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMultiSellList)).Last()[1]!;
         int buffalo = multi.Entries.Single(e => e.Ingredients.Any(i => i.ItemId == 7583)).EntryId;
         Assert.Null(await owner.MultiSell(npc.ObjectId, 101, buffalo, 1));
@@ -169,6 +170,10 @@ public sealed class NetPetTests
 
         var wolf = await SummonAsync(bench, owner);
         Assert.Equal((Wolf, 15, SummonKindNet.Pet), (wolf.NpcId, wolf.Level, wolf.Summon!.Kind));
+        // #1276 r5: the collar cast is hit (the pet's summon time) + skill 2046's skills.json coolTime, one formula, no cast = hit.
+        var summonCast = bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse))
+            .Select(a => (MagicSkillUseMsg)a[1]!).Last(m => m.SkillId == ZoneWorld.PetSummonSkillId);
+        Assert.Equal(summonCast.HitTimeMs + TestCatalogs.Game.Skills.Require(ZoneWorld.PetSummonSkillId).CoolTimeMsAt(1), summonCast.CastTimeMs);
         Assert.Equal(390, wolf.MaxHp); // npc template at its own level, folded like Mobius (247 raw XML HP · CON bonus)
         Assert.Equal(wolf.MaxHp, wolf.CurHp);
         Assert.Equal(15, owner.Inventory.Find(CollarOf(owner))!.EnchantLevel);
@@ -366,7 +371,16 @@ public sealed class NetPetTests
         owner.Session.SelectedTargetId = wolf.ObjectId;
         owner.Player.CastingUntilMs = 0;
         int scroll = owner.Inventory.Items.Single(i => i.ItemId == PetScroll).ObjectId;
+        bench.Rec.Calls.Clear();
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, scroll, Ct));
+        // #1276 r5: skill 2179 casts from its skills.json template: hit + cool of rank 1 through the one formula, and the
+        // server's casting state ends with the same whole cast.
+        var rez = TestCatalogs.Game.Skills.Require(ZoneWorld.PetResurrectSkillId);
+        var rezCast = bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse))
+            .Select(a => (MagicSkillUseMsg)a[1]!).Single(m => m.SkillId == ZoneWorld.PetResurrectSkillId);
+        Assert.Equal(rez.HitTimeMsAt(1), rezCast.HitTimeMs);
+        Assert.Equal(rez.HitTimeMsAt(1) + rez.CoolTimeMsAt(1), rezCast.CastTimeMs);
+        Assert.Equal(15_000, rezCast.HitTimeMs); // Mobius 2179 hitTime
         bench.World.ResolvePendingHitForTest(owner.Player);
         Assert.False(wolf.Dead);
         Assert.Equal(exp, pet.Exp); // 100 % restored

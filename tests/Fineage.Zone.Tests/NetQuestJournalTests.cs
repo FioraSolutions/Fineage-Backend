@@ -16,7 +16,7 @@ public sealed class NetQuestJournalTests
     [Fact]
     public async Task Enter_world_carries_the_quest_journal()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, _) = await kit.EnterAsync();
 
         QuestListMsg list = kit.World.NetQuestList(session);
@@ -30,7 +30,7 @@ public sealed class NetQuestJournalTests
     [Fact]
     public void Unbound_session_gets_an_empty_journal_instead_of_throwing()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var stranger = new ZoneSession();
 
         QuestListMsg list = kit.World.NetQuestList(stranger);

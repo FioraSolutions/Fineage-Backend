@@ -76,7 +76,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task Private_store_is_refused_inside_a_no_store_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (seller, player) = await kit.EnterAsync(classId: 0);
         kit.World.TeleportPlayerForTests(seller, 81540, 145625, -3475);
         var offered = player.Inventory!.Items.First(item =>
@@ -92,7 +92,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task Village_restart_is_refused_inside_a_no_restart_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         kit.World.TeleportPlayerForTests(session, 51635, 214531, -2565);
         int x = player.X, y = player.Y, z = player.Z;
@@ -105,7 +105,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task No_restart_login_ousts_only_when_offline_and_uptime_both_elapsed()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var who = kit.Create(x: 51635, y: 214531, z: -2565);
         kit.Now = kit.Now.AddSeconds(700);
         var (session, stayed) = await kit.EnterAsync(who);
@@ -120,7 +120,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task Wedding_summon_is_refused_inside_a_no_summon_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var a = kit.Create(sex: 0);
         var b = kit.Create(sex: 1);
         var (sa, pa) = await kit.EnterAsync(a);
@@ -159,7 +159,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task Grand_boss_membership_follows_an_enabled_boss_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         Assert.False(PlayerZoneChecks.IsInGrandBossZone(kit.World, player.ObjectId));
         kit.World.TeleportPlayerForTests(session, 200918, -126815, 1428);
@@ -178,8 +178,13 @@ public sealed class ZoneTypeRegistryTests
               "karmaPkLimit": 6, "nonDroppableItemIds": [57]
             }
             """);
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting",
-            deathDrop: rules, deathRandom: new AlwaysLow());
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
+            "elven_starting",
+            deathDrop: rules,
+            deathRandom: new AlwaysLow()
+);
         var mob = kit.World.AttackableForTest()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.Level = 10;
@@ -199,7 +204,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task Effect_zone_applies_its_skill_and_marks_the_danger_area()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         kit.World.ZoneRules = ZoneTypeRegistry.Parse("""
             {"zones":[
@@ -230,7 +235,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public async Task Residence_hall_ousts_after_thirty_seconds_only_while_the_siege_runs()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         int hallId = kit.World.ChSieges.Halls[0].Id;
         kit.World.ZoneRules = ZoneTypeRegistry.Parse(
@@ -252,7 +257,7 @@ public sealed class ZoneTypeRegistryTests
     [Fact]
     public void Bookmark_use_is_refused_inside_a_no_bookmark_zone()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = new ZoneEntity { Kind = ZoneEntityKind.Player, X = 200559, Y = -130845, Z = 14507, Race = 0 };
         Assert.Equal("bookmark_zone", kit.World.BookmarkUseError(player));
         player.X = NetTestKit.ElfX;

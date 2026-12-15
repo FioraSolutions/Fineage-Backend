@@ -45,7 +45,8 @@ public sealed class MeleeCadenceTimingTests
                 new SpawnNpcDefinition(GremlinObjectId, GremlinNpcId, "Gremlin",
                     NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                     Level: 1, AttackRange: 40, AttackSpeed: GremlinAttackSpeed,
-                    Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
@@ -57,7 +58,7 @@ public sealed class MeleeCadenceTimingTests
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)>
         RigAsync(int seed)
     {
-        var kit = new NetTestKit(AdjacentMap(), "melee-cadence", combatRandom: new Random(seed));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, AdjacentMap(), "melee-cadence", combatRandom: new Random(seed));
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         Assert.True(kit.World.TryGetEntityById(GremlinObjectId, out var mob),
             $"spawn map 'melee-cadence' has no object {GremlinObjectId}");

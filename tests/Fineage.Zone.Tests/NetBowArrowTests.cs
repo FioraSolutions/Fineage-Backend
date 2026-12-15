@@ -25,13 +25,14 @@ public sealed class NetBowArrowTests
             ["bow"] = new("bow", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 1, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, NetBridgeRecorder Rec)> SetupAsync(int arrows)
     {
-        var kit = new NetTestKit(Map(), "bow");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "bow");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         var bow = bag.Add(ShortBow);
@@ -108,7 +109,7 @@ public sealed class NetBowArrowTests
     [Fact]
     public async Task Wrong_grade_arrow_does_not_load_the_bow()
     {
-        var kit = new NetTestKit(Map(), "bow");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "bow");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         bag.Equip(bag.Add(271));            // Hunting Bow (no grade)
@@ -127,7 +128,7 @@ public sealed class NetBowArrowTests
     [Fact]
     public async Task Melee_weapon_never_consumes_arrows()
     {
-        var kit = new NetTestKit(Map(), "bow");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "bow");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         var bag = player.Inventory!;
         bag.Add(WoodenArrow, 5);

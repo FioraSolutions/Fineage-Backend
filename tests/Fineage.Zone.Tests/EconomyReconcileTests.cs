@@ -29,11 +29,23 @@ public sealed class EconomyReconcileTests
             var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true,
             [
                 new SpawnNpcDefinition(KeeperObjectId, 30005, "Wilford", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0,
-                    "Warehouse Keeper", "Warehouse")
+                    "Warehouse Keeper", "Warehouse",
+                    Lethalable: true)
             ]);
+            var catalog = Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+            {
+                ["warehouse/30005.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Chat 1\">Private</a></body></html>",
+                ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositP\">Deposit</a> <a action=\"bypass -h npc_%objectId%_WithdrawP\">Withdraw</a></body></html>",
+            });
             return new WorldBench(
-                accounts: Store.Proxy, store: Store.Inner, ledgerJournal: new TxJournal(Durable),
-                spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }));
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                accounts: Store.Proxy,
+                store: Store.Inner,
+                ledgerJournal: new TxJournal(Durable),
+                spawns: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
+                html: catalog,
+                bypasses: Fineage.Zone.NpcHtml.BypassRegistry.CreateDefault(catalog)
+);
         }
     }
 
@@ -44,7 +56,9 @@ public sealed class EconomyReconcileTests
             items: [new StoredItem(Adena, 1000, -1), new StoredItem(Scroll, 10, -1), new StoredItem(Harvester, 1, -1)], x: 0, y: 0, z: 0);
         var b = await bench.EnterAsync("recb", "RecB", items: [new StoredItem(Adena, 10, -1)], x: 20, y: 0, z: 0);
         Assert.Null(await bench.World.TryGiveItemAsync(a.Session, Adena, 250, CancellationToken.None));
-        Assert.Null(await a.BypassAsync(KeeperObjectId, "DepositP"));
+        Assert.Null(await a.Talk(KeeperObjectId));
+        Assert.Null(await a.BypassAsync(0, $"npc_{KeeperObjectId}_Chat 1"));
+        Assert.Null(await a.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
         var scrolls = a.Player.Inventory!.Items.Single(item => item.ItemId == Scroll);
         Assert.Null(await a.Deposit(KeeperObjectId, (scrolls.ObjectId, 4)));
         int piece = a.Player.Inventory.Items.Single(item => item.ItemId == Harvester).ObjectId;

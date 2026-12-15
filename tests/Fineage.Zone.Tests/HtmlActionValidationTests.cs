@@ -1,0 +1,75 @@
+using Fineage.Protocol;
+using Fineage.Zone.NpcHtml;
+using Fineage.Zone.Spawns;
+using Xunit;
+
+namespace Fineage.Zone.Tests;
+
+/// <summary>
+/// Mobius Player.validateHtmlAction (Player.java:10521, RequestBypassToServer.java:93-115):
+/// a bypass is only dispatched when the command was actually shown in the last HTML sent to that
+/// player; otherwise it is dropped. Issue #1271.
+/// </summary>
+public sealed class HtmlActionValidationTests
+{
+    const int MerchantObjectId = 61000;
+    const int MerchantNpcId = 30001;
+
+    [Fact]
+    public async Task Unshown_bypass_is_dropped_without_any_html()
+    {
+        var bench = Open();
+        BenchPlayer actor = await bench.EnterAsync("sneak", "Sneak");
+
+        // No Talk, no page: nothing was ever shown to this player. On dev this command is dispatched.
+        Assert.Equal("html_action", await actor.BypassAsync(MerchantObjectId, "Chat 1"));
+        Assert.Empty(Bench(bench, FanoutHtml));
+    }
+
+    [Fact]
+    public async Task Shown_bypass_passes_and_stale_link_is_dropped_after_a_newer_page()
+    {
+        var bench = Open();
+        BenchPlayer actor = await bench.EnterAsync("talker", "Talker");
+
+        Assert.Null(await actor.Talk(MerchantObjectId));
+        // The merchant first page links to page one (Chat 1) — shown, so it passes.
+        Assert.Null(await actor.BypassAsync(MerchantObjectId, "Chat 1"));
+        Assert.Contains("page-one", LastHtml(bench), StringComparison.Ordinal);
+
+        // The page-one body carries no link back: the NPC_HTML scope was cleared on send, so the
+        // original page's links are stale and must no longer dispatch (Mobius AbstractHtmlPacket.run).
+        Assert.Equal("html_action", await actor.BypassAsync(MerchantObjectId, "Chat 1"));
+    }
+
+    static WorldBench Open()
+    {
+        var catalog = NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
+        {
+            ["merchant/30001.htm"] =
+                "<html><body>Lector <a action=\"bypass -h Chat 1\">next</a></body></html>",
+            ["merchant/30001-1.htm"] = "<html><body>page-one</body></html>",
+        });
+        return new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            spawns: MerchantAt(Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ),
+            html: catalog,
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
+    }
+
+    static List<object?[]> Bench(WorldBench bench, string method) => bench.Rec.Of(method);
+
+    static string LastHtml(WorldBench bench) =>
+        Assert.IsType<NpcHtmlMsg>(Bench(bench, FanoutHtml).Last()[1]).Html;
+
+    const string FanoutHtml = "FanoutNpcHtml";
+
+    static SpawnCatalog MerchantAt(int x, int y, int z)
+    {
+        var npc = new SpawnNpcDefinition(
+            MerchantObjectId, MerchantNpcId, "Lector", x, y, z, 0, false, 100, 80f, 40f, 60, 0, "Trader", "Merchant");
+        var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true, [npc]);
+        return SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map });
+    }
+}

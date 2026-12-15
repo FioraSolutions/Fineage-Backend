@@ -334,7 +334,7 @@ public sealed partial class ZoneWorld
         return CastNpcSupportSkill(
                 npc,
                 player,
-                new NpcAiSupportSkill(skillId, skillLevel, HitTimeMs: 0, ReuseDelayMs: 0, Mp: 0, MpInitial: 0),
+                new NpcAiSupportSkill(skillId, skillLevel, ReuseDelayMs: 0, Mp: 0, MpInitial: 0),
                 NpcSupportKind.Buff,
                 NowUnixMs())
             ? null

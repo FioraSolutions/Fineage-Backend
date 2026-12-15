@@ -34,6 +34,13 @@ public sealed class ZoneSession
     /// <summary>Lottery numbers picked on the ticket seller's button page (Mobius <c>Player.getLoto</c>), 0 = empty.</summary>
     public int[] LotoPicks { get; } = new int[5];
 
+    /// <summary>
+    /// GM click-teleport mode (Mobius <c>Player.getTeleMode()</c>, Player.java: <c>setTeleMode</c>):
+    /// 0 = off, 1 = teleport to the clicked point, 2 = demonic (sealed) variant. Armed by
+    /// <c>admin_teleto</c> / <c>admin_instant_move</c>; consumed by the next ground-click move.
+    /// </summary>
+    public int TeleMode { get; set; }
+
     /// <summary>Mobius <c>Player.getRaceTicket(0)</c>: selected lane 1–8, 0 unset.</summary>
     public int RaceTicketLane { get; set; }
 
@@ -63,6 +70,13 @@ public sealed class ZoneSession
 
     /// <summary>Named reason the last enter was refused. Empty after a successful insert.</summary>
     internal string? EnterRefusal { get; set; }
+
+    /// <summary>
+    /// Actions of the HTML pages last sent to this player, by Mobius scope, with their origin object id
+    /// (Mobius <c>Player._htmlActionCaches</c>/<c>_htmlActionOriginObjectIds</c>, Player.java:707,716).
+    /// A bypass is only dispatched when it was shown here (Player.validateHtmlAction).
+    /// </summary>
+    public Fineage.Zone.NpcHtml.HtmlActionCache HtmlActions { get; } = new();
 
     public bool Bound => ObjectId != 0;
 
@@ -102,6 +116,8 @@ public sealed class ZoneSession
         InWorld = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;
+        TeleMode = 0;
+        HtmlActions.ClearAll();
     }
 
     public void Clear()
@@ -115,8 +131,10 @@ public sealed class ZoneSession
         InWorld = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;
+        TeleMode = 0;
         RaceTicketLane = 0;
         RaceTicketPriceIndex = 0;
+        HtmlActions.ClearAll();
         LastChatUnixMs = 0;
         LastHeroVoiceUnixMs = 0;
         Language = Fineage.Game.L10n.PlayerLocale.Default;

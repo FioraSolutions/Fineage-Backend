@@ -21,7 +21,7 @@ public sealed class FeeSinkLedgerTests
     [Fact]
     public async Task Henna_draw_charges_adena_into_fees()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(
             "henna",
             "Artist",
@@ -44,7 +44,7 @@ public sealed class FeeSinkLedgerTests
     [Fact]
     public async Task Henna_remove_charges_cancel_fee_and_returns_dye()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(
             "henna2",
             "Artist2",

@@ -23,7 +23,7 @@ public sealed class NetDropProtectTests
     [Fact]
     public async Task Killer_loot_is_protected_for_others_then_free_and_scattered()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (otherSession, other) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();
@@ -52,7 +52,7 @@ public sealed class NetDropProtectTests
     [Fact]
     public async Task Mob_loot_auto_destroys_after_600s()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

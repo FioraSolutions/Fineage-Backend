@@ -159,6 +159,36 @@ public static partial class ZoneCombat
     public static int SkillTimeMs(int baseMs, bool magic, int mAtkSpd, int pAtkSpd) =>
         baseMs <= 0 ? 0 : (int)(magic ? baseMs * 333d / Math.Max(1, mAtkSpd) : baseMs * 300d / Math.Max(1, pAtkSpd));
 
+    /// <summary>The timing of one cast: the hit moment and the whole cast (Mobius <c>skillTime</c>).</summary>
+    public readonly record struct SkillCastTimes(int HitMs, int CastMs)
+    {
+        /// <summary>The aftercast the server keeps the caster casting after the hit.</summary>
+        public int CoolMs => CastMs - HitMs;
+    }
+
+    /// <summary>
+    /// The ONE formula of a cast's timing. Mobius <c>Creature.beginCast</c>: <c>skillTime = hitTime + coolTime</c> (:1809), then
+    /// <c>calcAtkSpd</c> over the SUM (:1812-1815) — the whole cast is scaled together, the hit moment on its own. The same
+    /// <see cref="SkillCastTimes.CastMs"/> is sent as <c>MagicSkillUse.CastTimeMs</c> and ends the server's casting state
+    /// (<c>CastingUntilMs</c>), so the packet and the server never disagree on when the cast is over.
+    /// </summary>
+    public static SkillCastTimes SkillCast(int hitBaseMs, int coolBaseMs, bool magic, int mAtkSpd, int pAtkSpd)
+    {
+        int hit = SkillTimeMs(hitBaseMs, magic, mAtkSpd, pAtkSpd);
+        int cast = SkillTimeMs(Math.Max(0, hitBaseMs) + Math.Max(0, coolBaseMs), magic, mAtkSpd, pAtkSpd);
+        return new SkillCastTimes(hit, Math.Max(hit, cast));
+    }
+
+    /// <summary>
+    /// The same skillTime = hit + cool for a cast no cast speed scales: a static skill (isMagic 2) and an NPC magic skill (no
+    /// Cspd imported yet), and item skills, which this server casts at their catalogued times.
+    /// </summary>
+    public static SkillCastTimes UnscaledSkillCast(int hitBaseMs, int coolBaseMs)
+    {
+        int hit = Math.Max(0, hitBaseMs);
+        return new SkillCastTimes(hit, hit + Math.Max(0, coolBaseMs));
+    }
+
     /// <summary>
     /// Interlude reuse scaling: reuse · reuseMul · 333 / (magic ? Cspd : Pspd).
     /// <paramref name="reuseMul"/> is Mobius <c>pReuse</c> / <c>mReuse</c> / <c>dReuse</c> (default 1).
@@ -225,9 +255,19 @@ public static partial class ZoneCombat
     public static bool RollPhysicalSkillEvasion(Random rnd, double pSkillEvasionPercent) =>
         pSkillEvasionPercent > 0 && rnd.Next(100) < pSkillEvasionPercent;
 
-    /// <summary>Mobius <c>calcCrit</c> for a skill: baseCritRate · 10 · STR bonus ‰.</summary>
-    public static bool RollSkillCrit(Random rnd, int baseCritRate, double strBonus) =>
-        baseCritRate > 0 && baseCritRate * 10 * strBonus > rnd.Next(1000);
+    /// <summary>
+    /// Mobius <c>Formulas.calcCrit(attacker, target, skill)</c> (<c>Formulas.java:1035</c>): the skill crit rate is
+    /// <c>baseCritRate · 10 · STR bonus</c>, then the target's <c>DEFENCE_CRITICAL_RATE</c> multiplier and
+    /// <c>DEFENCE_CRITICAL_RATE_ADD</c> flat value are folded in, and the roll is <c>&gt; Rnd(1000)</c> in ‰.
+    /// </summary>
+    public static bool RollSkillCrit(Random rnd, int baseCritRate, double strBonus,
+        double critRateMultiplier = 1d, double critRateAdd = 0d)
+    {
+        if (baseCritRate <= 0)
+            return false;
+        double rate = baseCritRate * 10 * strBonus * Math.Max(0d, critRateMultiplier) + critRateAdd;
+        return rate > rnd.Next(1000);
+    }
 
     /// <summary>
     /// Mobius <c>CreatureStat.getMCriticalHit</c> / <c>FuncMAtkCritical</c> (WIT only when armed), then skill

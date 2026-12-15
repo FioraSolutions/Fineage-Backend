@@ -77,7 +77,7 @@ public sealed class NpcWeaponCatalogTests
     }
 
     [Fact]
-    public void EntitySpawn_carries_npc_rhand_and_old_payloads_still_decode()
+    public void EntitySpawn_carries_npc_rhand_and_a_frame_without_the_hands_is_rejected()
     {
         var msg = new EntitySpawnMsg
         {
@@ -87,19 +87,20 @@ public sealed class NpcWeaponCatalogTests
             Name = "Berros",
             TemplateId = 30217,
             Rhand = 276,
-            Lhand = 0
+            Lhand = 20,
+            MAtkSpd = 333
         };
         var decoded = NetCodec.DecodeEntitySpawn(NetCodec.EncodeEntitySpawn(msg));
         Assert.Equal(276, decoded.Rhand);
-        Assert.Equal(0, decoded.Lhand);
+        Assert.Equal(20, decoded.Lhand);
+        Assert.Equal(333, decoded.MAtkSpd);
 
-        // A peer from before this tail still decodes (Rhand stays 0).
+        // The hands are a mandatory tail (#1291): a frame that stops before them is rejected with the
+        // packet name, never decoded as "no weapon" with mAtkSpd read from the rhand bytes.
         byte[] full = NetCodec.EncodeEntitySpawn(msg);
-        byte[] older = full.AsSpan(0, full.Length - 8).ToArray();
-        var legacy = NetCodec.DecodeEntitySpawn(older);
-        Assert.Equal("Berros", legacy.Name);
-        Assert.Equal(0, legacy.Rhand);
-        Assert.Equal(0, legacy.Lhand);
+        var ex = Assert.Throws<InvalidOperationException>(
+            () => NetCodec.DecodeEntitySpawn(full.AsSpan(0, full.Length - 8)));
+        Assert.Contains("EntitySpawn", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

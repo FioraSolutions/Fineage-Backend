@@ -57,18 +57,22 @@ public sealed class ZoneBossScheduleTests
     [Fact]
     public void Datapack_bosses_are_not_added_to_the_default_world()
     {
-        var world = new ZoneWorld();
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         Assert.DoesNotContain(BossCatalog.FirstObjectId, world.NpcObjectIds);
     }
 
     static ZoneWorld World(FakeClock clock, BossSchedule schedule) =>
         new(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 [SpawnCatalog.DefaultMapId] = new(
                     SpawnCatalog.DefaultMapId,
                     true,
-                    [new SpawnNpcDefinition(50001, 20001, "Gremlin", 1, 2, 3, 0, true, 96, 80, 40, 60, 0)])
+                    [new SpawnNpcDefinition(50001, 20001, "Gremlin", 1, 2, 3, 0, true, 96, 80, 40, 60, 0,
+                         Lethalable: true)])
             }),
             clock: () => clock.Now,
             bosses: schedule,

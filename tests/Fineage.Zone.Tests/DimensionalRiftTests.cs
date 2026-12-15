@@ -23,7 +23,7 @@ public sealed class DimensionalRiftTests
     public void IsInDimensionalRift_excludes_waiting_room()
     {
         var catalog = DimensionalRiftCatalog.LoadDefault();
-        var bench = new WorldBench(clock: () => Start);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => Start);
         var peace = catalog.Room(0, 0);
         Assert.True(bench.World.IsInDimensionalRiftPeace(peace.Teleport.X, peace.Teleport.Y, peace.Teleport.Z));
         Assert.False(bench.World.IsInDimensionalRift(peace.Teleport.X, peace.Teleport.Y, peace.Teleport.Z));

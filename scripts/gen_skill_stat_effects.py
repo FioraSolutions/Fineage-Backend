@@ -13,7 +13,8 @@ Everything else is skipped, so a conditional function never leaks into an uncond
 import glob, json, sys, xml.etree.ElementTree as ET
 
 STATS = {"pAtk", "pDef", "mAtk", "mDef", "pAtkSpd", "mAtkSpd", "accCombat", "rEvas", "critRate", "runSpd",
-         "mCritRate", "mCritPower", "critDmg", "critDmgAdd", "critRatePos", "critDmgPos", "blowRate", "pSkillEvas"}
+         "mCritRate", "mCritPower", "critDmg", "critDmgAdd", "critRatePos", "critDmgPos", "blowRate", "pSkillEvas",
+         "pvpPhysDmg", "pvpPhysSkillsDmg", "pvpPhysSkillsDef"}
 OPS = {"add": "add", "sub": "sub", "mul": "mul", "set": "set"}
 
 

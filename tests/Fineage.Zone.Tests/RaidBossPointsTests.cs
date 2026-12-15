@@ -41,7 +41,7 @@ public sealed class RaidBossPointsTests
     public async Task Shared_death_pipeline_grants_points_on_raid_kill()
     {
         var manager = new RaidBossPointsManager(RaidBossPointsCatalog.ForTests(), new MemoryRaidBossPointsStore());
-        var bench = new WorldBench(raidBossPoints: manager);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, raidBossPoints: manager);
         var actor = await bench.EnterAsync("rbphunt1", "Hunter");
         Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var player));
         var raid = new ZoneEntity
@@ -64,7 +64,7 @@ public sealed class RaidBossPointsTests
         manager.AddPoints(10, "Top", 25001, 90);
         manager.AddPoints(11, "Second", 25001, 50);
 
-        var bench = new WorldBench(raidBossPoints: manager);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, raidBossPoints: manager);
         var actor = await bench.EnterAsync("rbpview1", "Viewer");
 
         string? error = bench.World.RaidBossRankingForTest(actor.Session, actor.Ticket.CharacterId);

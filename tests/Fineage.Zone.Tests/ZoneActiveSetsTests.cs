@@ -11,7 +11,7 @@ public sealed class ZoneActiveSetsTests
     [Fact]
     public async Task Idle_world_combat_tick_keeps_active_sets_empty()
     {
-        var kit = new WorldBench(combatRandom: new MissRandomWalk(), allowAmbientBoats: false);
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, combatRandom: new MissRandomWalk(), allowAmbientBoats: false);
         // Spawned NPCs from the default map sit idle with empty registries.
         var before = kit.World.ActiveSetCounts;
         Assert.Equal(0, before.Moving);
@@ -32,7 +32,7 @@ public sealed class ZoneActiveSetsTests
     [Fact]
     public async Task Moving_npc_enters_and_leaves_moving_registry()
     {
-        var kit = new NetTestKit(combatRandom: new MissRandomWalk(), allowAmbientBoats: false);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, combatRandom: new MissRandomWalk(), allowAmbientBoats: false);
         Assert.True(kit.World.TryGetEntityById(50001, out var npc));
         long t0 = kit.Now.ToUnixTimeMilliseconds();
         kit.World.SetMoveActive(npc!, true);
@@ -53,7 +53,7 @@ public sealed class ZoneActiveSetsTests
     [Fact]
     public void Aggro_target_tracks_ai_busy_registry()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(kit.World.TryGetEntityById(50001, out var npc));
         kit.World.SetAggroTarget(npc!, 42);
         Assert.Equal(1, kit.World.ActiveSetCounts.AiBusy);

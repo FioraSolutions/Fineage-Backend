@@ -287,7 +287,7 @@ public sealed class ZoneDeathRulesTests
     [Fact]
     public async Task Monster_death_rolls_the_penalty_and_tells_the_owner()
     {
-        var kit = new NetTestKit(deathRules: AlwaysRoll(true));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: AlwaysRoll(true));
         var (session, player) = await kit.EnterAsync();
         player.Level = 20; // level <= 9 is Lucky and never rolls
         int npcId = kit.World.NpcObjectIds.First();
@@ -304,7 +304,7 @@ public sealed class ZoneDeathRulesTests
     [Fact]
     public async Task Zero_chance_never_raises_the_penalty()
     {
-        var kit = new NetTestKit(deathRules: AlwaysRoll(false));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: AlwaysRoll(false));
         var (session, player) = await kit.EnterAsync();
         int npcId = kit.World.NpcObjectIds.First();
 
@@ -319,7 +319,7 @@ public sealed class ZoneDeathRulesTests
     [Fact]
     public async Task Penalty_level_caps_at_15()
     {
-        var kit = new NetTestKit(deathRules: AlwaysRoll(true));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: AlwaysRoll(true));
         var (session, player) = await kit.EnterAsync();
         int npcId = kit.World.NpcObjectIds.First();
         player.DeathPenaltyLevel = 15;
@@ -333,7 +333,7 @@ public sealed class ZoneDeathRulesTests
     [Fact]
     public async Task Stored_penalty_comes_back_on_enter()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         Assert.Equal(0, player.DeathPenaltyLevel);
 
@@ -398,7 +398,7 @@ public sealed class ZoneDeathRulesTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> EnterAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         return (kit, session, player);
     }

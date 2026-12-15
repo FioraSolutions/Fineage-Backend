@@ -77,7 +77,7 @@ filter is process-global and xUnit runs collections in parallel.
 - Trainer page `SkillList` bypass (Ellenia 30155, Cobendell 30156, Greenis 30157, Esrandell 30158 pages link it) → `TrainerBypassHandler`:
   - **Default (`FINEAGE_TRAINER_SP_LEARN` unset / `1` / `true`)**: Mobius / Interlude parity. Only autoGet rows are free; NPC-tree skills cost SP at a trainer (`learn_skill` / AcquireSkill). Zone boots with `[ZONE] trainer-learn=mobius …`.
   - **`FINEAGE_TRAINER_SP_LEARN=0` / `false`**: pre-parity Fineage behaviour — NPC-tree skills stay free at level; `learn_skill` does nothing useful. Use only as an explicit divergence.
-- **Migration:** characters that never bought NPC skills under free-grants mode will not have them after the default flip until they learn at a trainer (or an admin grants into `character_skills`). Unit tests force free-grants via `FINEAGE_TRAINER_SP_LEARN=0` in `TestHostDefaults`.
+- **Migration:** characters that never bought NPC skills under free-grants mode will not have them after the default flip until they learn at a trainer (or an admin grants into `character_skills`). The mode is fixed at world construction: the production host reads `FINEAGE_TRAINER_SP_LEARN` and passes the mandatory `ZoneWorld(trainerSpLearn:)` flag explicitly; the test stand boots the same production default as a constant, and a test that needs free-grants passes `trainerSpLearn: false` to `WorldBench`/`NetTestKit` instead of writing world state or the process environment.
 - Q316 mobs: Mobius spawns Sukar Wererats / Varool at ~(12400..12900, 75500..80200, z -4176) — the underground Elven Ruins, not the village/forest maps we load. Not spawned; needs that dungeon map first.
 
 ## Missing (next bricks, in order)

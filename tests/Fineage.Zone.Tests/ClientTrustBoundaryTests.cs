@@ -23,7 +23,7 @@ public sealed class ClientTrustBoundaryTests
     [Fact]
     public async Task Client_position_is_compared_never_adopted_and_a_far_move_does_not_teleport()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         using var cts = new CancellationTokenSource();
         Task pump = kit.World.PumpCommandsAsync(cts.Token);
@@ -72,7 +72,7 @@ public sealed class ClientTrustBoundaryTests
     [Fact]
     public async Task Client_count_cannot_destroy_more_than_the_server_side_stack()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         var row = player.Inventory!.Add(Adena, 3);
         int before = player.Inventory.CountOf(Adena);
@@ -90,9 +90,11 @@ public sealed class ClientTrustBoundaryTests
             Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000)
         };
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock.Now,
             spawns: Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(),
-            mapId: null);
+            mapId: null
+);
         BenchPlayer actor = await bench.EnterAsync(
             "cooldown", "Cooldown", classId: HumanClasses.Fighter, level: 20);
         ZoneEntity player = actor.Player;

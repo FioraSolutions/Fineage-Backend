@@ -33,7 +33,8 @@ public sealed class ZoneApproachPathTests
             ["approach_path"] = new("approach_path", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 2, "Gremlin", mx, my, mz, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
@@ -61,7 +62,7 @@ public sealed class ZoneApproachPathTests
         // Same layout as GeoEngineTests.Blocked_move_finds_path_around_wall_end.
         int px = 8, py = 40, pz = 96;
         int mx = 400, my = 40, mz = 96;
-        var kit = new NetTestKit(Map(px, py, pz, mx, my, mz), "approach_path", geo: geo);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(px, py, pz, mx, my, mz), "approach_path", geo: geo);
         var who = kit.Create(classId: 0, race: 0, x: px, y: py, z: pz);
         var (session, player) = await kit.EnterAsync(who);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));

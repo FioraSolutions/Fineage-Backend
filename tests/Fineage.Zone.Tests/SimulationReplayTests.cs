@@ -159,7 +159,7 @@ public sealed class SimulationReplayTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, NetBridgeRecorder Recorder, int[] Tracked)> SetupAsync(ulong seed)
     {
-        var kit = new NetTestKit(Map(), "replay", regions: GridRegionPartition.MapTiles, simulationSeed: seed);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "replay", regions: GridRegionPartition.MapTiles, simulationSeed: seed);
         var (session, player) = await kit.EnterAsync();
         var (_, peer) = await kit.EnterAsync(x: NetTestKit.ElfX + 300);
         var (bridge, recorder) = NetBridgeRecorder.Create();
@@ -213,7 +213,8 @@ public sealed class SimulationReplayTests
                     new SpawnNpcDefinition(FirstMobId + i, 98000 + i, "Gremlin", NetTestKit.ElfX + 300 + i * 120,
                         NetTestKit.ElfY + 60, NetTestKit.ElfZ, 0, true, 300, 1f, 1f, 60, 0, "", "Monster",
                         Level: 1 + i, HpRegen: 2.5, MpRegen: 1.2, MaxMp: 100,
-                        AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: []))
+                        AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                        Lethalable: true))
                     .ToList())
         });
 }

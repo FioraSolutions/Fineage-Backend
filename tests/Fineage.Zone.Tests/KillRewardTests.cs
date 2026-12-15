@@ -30,13 +30,14 @@ public sealed class KillRewardTests
                 new SpawnNpcDefinition(MobId, 95000 + 1, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 200,
                     1f, 1f, 60, 0, "", "Monster",
                     Level: level, Exp: MobExp, Sp: MobSp,
-                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, NetBridgeRecorder Rec)> SetupAsync(int level = 1)
     {
-        var kit = new NetTestKit(Map(level), "reward");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(level), "reward");
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -55,13 +56,14 @@ public sealed class KillRewardTests
                 new SpawnNpcDefinition(IdempotenceMobId, IdempotenceMobId, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 1,
                     1f, 1f, 1, 0, "", "Monster",
                     Level: 1, Exp: MobExp, Sp: MobSp, PAtk: 1, PDef: 1, MAtk: 1, MDef: 1,
-                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneEntity Mob, NetBridgeRecorder Rec)> IdempotenceSetupAsync()
     {
-        var kit = new NetTestKit(IdempotenceMap(), "idempotence", dropRandom: new Random(MobiusDropTestSeed.DefaultSeed));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, IdempotenceMap(), "idempotence", dropRandom: new Random(MobiusDropTestSeed.DefaultSeed));
         Assert.True(kit.World.TryGetEntityById(IdempotenceMobId, out var mob));
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

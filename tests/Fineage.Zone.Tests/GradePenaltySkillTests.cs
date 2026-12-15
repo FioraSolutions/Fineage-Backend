@@ -24,7 +24,7 @@ public sealed class GradePenaltySkillTests
 
     static async Task<(NetTestKit Kit, ZoneEntity Player)> SetupAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 18);
         WeightPenaltyWorldTests.StripToPaperdoll(player);
         kit.World.RefreshWeightPenalty(player);
@@ -134,7 +134,7 @@ public sealed class GradePenaltySkillTests
     [Fact]
     public async Task Wearing_out_of_grade_gear_slows_the_live_pawn()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         WeightPenaltyWorldTests.StripToPaperdoll(player);
         float clean = player.RunSpeed;
@@ -153,7 +153,7 @@ public sealed class GradePenaltySkillTests
     [Fact]
     public async Task Removing_the_gear_restores_the_clean_speed()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         WeightPenaltyWorldTests.StripToPaperdoll(player);
         float clean = player.RunSpeed;

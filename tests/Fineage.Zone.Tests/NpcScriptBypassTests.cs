@@ -15,7 +15,7 @@ public sealed class NpcScriptBypassTests
     [Fact]
     public async Task Unknown_script_shows_unavailable_and_logs_once()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
         Assert.Null(kit.World.NpcScriptBypassForTest(session, 30154, "NotARealMobiusScript", ""));
@@ -26,7 +26,7 @@ public sealed class NpcScriptBypassTests
     [Fact]
     public async Task RaidbossInfo_opens_info_page_for_adventurer_guild()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
         Assert.Null(kit.World.NpcScriptBypassForTest(session, 31775, "RaidbossInfo", ""));
@@ -37,7 +37,7 @@ public sealed class NpcScriptBypassTests
     [Fact]
     public async Task RaidbossInfo_level_page_lists_raids()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
         Assert.Null(kit.World.NpcScriptBypassForTest(session, 31776, "RaidbossInfo", "level20.htm"));
@@ -48,7 +48,7 @@ public sealed class NpcScriptBypassTests
     [Fact]
     public async Task RaidbossInfo_boss_id_places_radar_marker()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
 
@@ -64,7 +64,7 @@ public sealed class NpcScriptBypassTests
     [Fact]
     public async Task NpcLocationInfo_opens_guide_root_for_newbie_guide()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
         Assert.Null(kit.World.NpcScriptBypassForTest(session, 30598, "NpcLocationInfo", ""));
@@ -75,7 +75,7 @@ public sealed class NpcScriptBypassTests
     [Fact]
     public async Task NpcLocationInfo_digit_event_places_radar_and_MoveToLoc()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
 
@@ -92,7 +92,7 @@ public sealed class NpcScriptBypassTests
     [Fact]
     public async Task ShadowWeapons_without_coupon_shows_exchange_no()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
         Assert.Null(kit.World.NpcScriptBypassForTest(session, 30037, "ShadowWeapons", ""));

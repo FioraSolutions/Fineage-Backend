@@ -7,14 +7,16 @@ namespace Fineage.Zone.World;
 /// <summary>
 /// Mobius <c>handlers/admincommandhandlers/AdminTeleport</c>: the GM teleport bypasses the admin teleport pages
 /// (<c>admin/teleports.htm</c>, <c>admin/move.htm</c>) are built from. Click-to-move (<c>admin_teleto</c>,
-/// <c>admin_instant_move</c>), <c>admin_walk</c> and <c>admin_recall_npc</c> are not implemented: they refuse
-/// through the unknown-command path, which names the verb to the GM.
+/// <c>admin_instant_move</c>) and <c>admin_walk</c> are implemented (#1295); <c>admin_recall_npc</c> is not:
+/// it refuses through the unknown-command path, which names the verb to the GM.
 /// </summary>
 public sealed partial class ZoneWorld
 {
     const string AdminTeleportsPage = "admin/teleports.htm";
     const string AdminMovePage = "admin/move.htm";
-    const string AdminMovesOtherPage = "admin/tele/other.html";
+    // Mobius AdminTeleport.java:103-106 opens "tele/other.html" under data/html/admin/; Fineage ships
+    // the same page as teleports/OtherLocations.htm (the teleports.htm menu already links it).
+    const string AdminMovesOtherPage = "admin/teleports/OtherLocations.htm";
     const int AdminGoDefaultOffset = 150;
 
     /// <summary>Mobius <c>AdminTeleport.teleportHome</c>: the map region each race is sent home to.</summary>
@@ -41,6 +43,10 @@ public sealed partial class ZoneWorld
             "admin_teleport_character" => AdminTeleportTarget(session, gm, args),
             "admin_recall" => AdminRecall(session, gm, args),
             "admin_sendhome" => AdminSendHome(session, gm, args),
+            // Mobius AdminTeleport.java:82-96,120-132.
+            "admin_teleto" => AdminTeleTo(session, gm, args),
+            "admin_instant_move" => AdminInstantMove(session, gm),
+            "admin_walk" => AdminWalk(session, gm, args),
             _ => AdminGo(session, gm, verb["admin_go".Length..].ToLowerInvariant(), args)
         };
         if (refusal != null)
@@ -157,6 +163,54 @@ public sealed partial class ZoneWorld
         return AdminRelocate(session, target, gm.X, gm.Y, gm.Z, $"You have recalled {target.Name}", notify: session);
     }
 
+    /// <summary>
+    /// Mobius <c>AdminTeleport.admin_teleto</c> (AdminTeleport.java:81-99): arm click-to-move teleport.
+    /// Bare sets mode 1 silently; <c>r</c> sets the persistent mode 2 ("Instant move ready. Click where
+    /// you want to go."); <c>end</c> disarms silently.
+    /// </summary>
+    string? AdminTeleTo(ZoneSession session, ZoneEntity gm, string args)
+    {
+        if (args == "r")
+        {
+            session.TeleMode = 2;
+            FanGmSystem(session, "Instant move ready. Click where you want to go.");
+            return null;
+        }
+
+        if (args == "end")
+        {
+            session.TeleMode = 0;
+            return null;
+        }
+
+        session.TeleMode = 1;
+        return null;
+    }
+
+    /// <summary>
+    /// Mobius <c>AdminTeleport.admin_instant_move</c> (AdminTeleport.java:85-89): arm the one-shot
+    /// click-to-move teleport (mode 1) with the "Instant move ready" prompt.
+    /// </summary>
+    string? AdminInstantMove(ZoneSession session, ZoneEntity gm)
+    {
+        FanGmSystem(session, "Instant move ready. Click where you want to go.");
+        session.TeleMode = 1;
+        return null;
+    }
+
+    /// <summary>
+    /// Mobius <c>AdminTeleport.admin_walk</c> (AdminTeleport.java:119-135): issue a normal move intention
+    /// toward the given coordinates. Mobius swallows a malformed coordinate list silently (catch with an
+    /// empty body); Fineage keeps that silence but reports the refusal to the caller.
+    /// </summary>
+    string? AdminWalk(ZoneSession session, ZoneEntity gm, string args)
+    {
+        if (!TryParseXyz(args, out int x, out int y, out int z))
+            return "bad_request";
+
+        return TryMove(session, x, y, z);
+    }
+
     string? AdminSendHome(ZoneSession session, ZoneEntity gm, string args)
     {
         string[] parts = args.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -231,6 +285,15 @@ public sealed partial class ZoneWorld
     ZoneEntity? AdminTargetPlayer(ZoneSession session) =>
         session.SelectedTargetId > 0 && _byId.TryGetValue(session.SelectedTargetId, out var target) &&
         target.Kind == ZoneEntityKind.Player
+            ? target
+            : null;
+
+    /// <summary>
+    /// The GM's selected creature (Mobius <c>player.getTarget()</c> in AdminGmSpeed.java:69-78:
+    /// a creature target wins, otherwise the GM themself). Null when nothing is selected.
+    /// </summary>
+    ZoneEntity? AdminTargetCreature(ZoneSession session) =>
+        session.SelectedTargetId > 0 && _byId.TryGetValue(session.SelectedTargetId, out var target)
             ? target
             : null;
 

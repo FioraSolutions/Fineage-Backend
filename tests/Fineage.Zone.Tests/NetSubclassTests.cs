@@ -27,21 +27,35 @@ public sealed class NetSubclassTests
 
     static async Task<(WorldBench Bench, BenchPlayer P, ZoneEntity Master)> Open(int classId = Gladiator, int level = 76, int race = 0, int masterId = Hannavalt)
     {
-        var bench = new WorldBench();
+        // The full datapack catalog: the master's first page links "Subclass 0", and each SubClass page
+        // links the next choice, so every click below is one the client could actually make (#1271).
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         var p = await bench.EnterAsync(classId: classId, race: race, level: level);
         var master = bench.World.SpawnFolkForTests(masterId, p.Player.X + 30, p.Player.Y, p.Player.Z);
         bench.Rec.Calls.Clear();
         return (bench, p, master);
     }
 
+    /// <summary>Clicks a link on the master's page, in the wire form the client sends.</summary>
+    static async Task ClickAsync(BenchPlayer p, ZoneEntity master, string verb) =>
+        Assert.Null(await p.BypassAsync(0, $"npc_{master.ObjectId}_{verb}"));
+
+    /// <summary>Opens the master and walks to the SubClass menu the same way a player does.</summary>
+    static async Task OpenMasterAsync(BenchPlayer p, ZoneEntity master)
+    {
+        Assert.Null(await p.Talk(master.ObjectId));
+        await ClickAsync(p, master, "Subclass 0");
+    }
+
+
     [Fact]
     public async Task Fighter_master_lists_human_and_elf_fighter_classes_outside_the_base_line()
     {
         var (bench, p, master) = await Open();
-        Assert.Null(await p.BypassAsync(master.ObjectId, "Subclass 0"));
+        await OpenMasterAsync(p, master);
         Assert.Contains("Subclass 1", LastHtml(bench));
 
-        Assert.Null(await p.BypassAsync(master.ObjectId, "Subclass 1"));
+        await ClickAsync(p, master, "Subclass 1");
         string list = LastHtml(bench);
         Assert.Contains($"Subclass 4 {Paladin}\"", list);
         Assert.Contains($"Subclass 4 {Warlord}\"", list);
@@ -60,7 +74,9 @@ public sealed class NetSubclassTests
         p.Player.Sp = 12345;
         p.Player.LearnedSkills[1] = 9; // a base-only learned row
 
-        Assert.Null(await p.BypassAsync(master.ObjectId, $"Subclass 4 {Paladin}"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 1");
+        await ClickAsync(p, master, $"Subclass 4 {Paladin}");
         Assert.Contains("added a new subclass", LastHtml(bench));
         Assert.Contains(ZoneWorld.SubclassAddedMessageId, Notices(bench));
         Assert.Equal(Paladin, p.Player.ClassId);
@@ -87,10 +103,13 @@ public sealed class NetSubclassTests
 
         // Paladin progress is its own.
         p.Player.Sp = 50;
-        Assert.Null(await p.BypassAsync(master.ObjectId, "Subclass 5 1"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 2");
+        await ClickAsync(p, master, "Subclass 5 1");
         Assert.Contains("current subclass", LastHtml(bench));
 
-        Assert.Null(await p.BypassAsync(master.ObjectId, "Subclass 5 0"));
+        await ClickAsync(p, master, "Subclass 2");
+        await ClickAsync(p, master, "Subclass 5 0");
         Assert.Contains(ZoneWorld.SubclassTransferMessageId, Notices(bench));
         Assert.Equal((Gladiator, 0, 76, 12345), (p.Player.ClassId, p.Player.ClassIndex, p.Player.Level, p.Player.Sp));
         Assert.Equal(9, p.Player.LearnedSkills[1]);
@@ -104,7 +123,9 @@ public sealed class NetSubclassTests
     public async Task Subclass_state_survives_relog()
     {
         var (bench, p, master) = await Open();
-        Assert.Null(await p.BypassAsync(master.ObjectId, $"Subclass 4 {Paladin}"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 1");
+        await ClickAsync(p, master, $"Subclass 4 {Paladin}");
         await bench.World.LeaveAsync(p.Session, CancellationToken.None);
 
         var again = await bench.EnterAsync(p.Ticket.Account, p.Ticket.CharacterName);
@@ -119,26 +140,36 @@ public sealed class NetSubclassTests
     public async Task Level_75_and_every_subclass_at_75_are_required_and_three_is_the_cap()
     {
         var (bench, low, master) = await Open(level: 74);
-        Assert.Null(await low.BypassAsync(master.ObjectId, $"Subclass 4 {Paladin}"));
+        await OpenMasterAsync(low, master);
+        await ClickAsync(low, master, "Subclass 1");
+        await ClickAsync(low, master, $"Subclass 4 {Paladin}");
         Assert.Contains("aren't eligible", LastHtml(bench));
         Assert.Equal(Gladiator, low.Player.ClassId);
 
         var (bench2, p, master2) = await Open();
-        Assert.Null(await p.BypassAsync(master2.ObjectId, $"Subclass 4 {Paladin}"));
+        await OpenMasterAsync(p, master2);
+        await ClickAsync(p, master2, "Subclass 1");
+        await ClickAsync(p, master2, $"Subclass 4 {Paladin}");
         // The new subclass is level 40: a second one is refused until it reaches 75.
-        Assert.Null(await p.BypassAsync(master2.ObjectId, $"Subclass 4 {Hawkeye}"));
+        await OpenMasterAsync(p, master2);
+        await ClickAsync(p, master2, "Subclass 1");
+        await ClickAsync(p, master2, $"Subclass 4 {Hawkeye}");
         Assert.Contains("aren't eligible", LastHtml(bench2));
         Assert.Single(bench2.World.SubclassesOf(p.Player));
 
         p.Player.Level = 75;
-        Assert.Null(await p.BypassAsync(master2.ObjectId, $"Subclass 4 {Hawkeye}"));
+        await OpenMasterAsync(p, master2);
+        await ClickAsync(p, master2, "Subclass 1");
+        await ClickAsync(p, master2, $"Subclass 4 {Hawkeye}");
         p.Player.Level = 75;
-        Assert.Null(await p.BypassAsync(master2.ObjectId, $"Subclass 4 {Warlord}"));
+        await OpenMasterAsync(p, master2);
+        await ClickAsync(p, master2, "Subclass 1");
+        await ClickAsync(p, master2, $"Subclass 4 {Warlord}");
         p.Player.Level = 75;
         Assert.Equal(3, bench2.World.SubclassesOf(p.Player).Count);
-        Assert.Null(await p.BypassAsync(master2.ObjectId, "Subclass 1"));
+        await OpenMasterAsync(p, master2);
+        await ClickAsync(p, master2, "Subclass 1");
         Assert.Contains("aren't eligible", LastHtml(bench2));
-        Assert.Null(await p.BypassAsync(master2.ObjectId, $"Subclass 4 {TreasureHunter}"));
         Assert.Equal(3, bench2.World.SubclassesOf(p.Player).Count);
     }
 
@@ -151,7 +182,9 @@ public sealed class NetSubclassTests
         Assert.DoesNotContain(20, list);          // Temple Knight
         Assert.Contains(Hawkeye, list);
 
-        Assert.Null(await p.BypassAsync(master.ObjectId, $"Subclass 4 {Hawkeye}"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 1");
+        await ClickAsync(p, master, $"Subclass 4 {Hawkeye}");
         list = bench.World.AvailableSubclasses(p.Player, master);
         Assert.DoesNotContain(Hawkeye, list);
     }
@@ -161,7 +194,8 @@ public sealed class NetSubclassTests
     {
         var (bench, elf, master) = await Open(classId: 20, race: 1, masterId: Angus); // Temple Knight
         Assert.Empty(bench.World.AvailableSubclasses(elf.Player, master));
-        Assert.Null(await elf.BypassAsync(master.ObjectId, "Subclass 1"));
+        await OpenMasterAsync(elf, master);
+        await ClickAsync(elf, master, "Subclass 1");
         Assert.Contains("aren't eligible", LastHtml(bench));
     }
 
@@ -169,14 +203,17 @@ public sealed class NetSubclassTests
     public async Task Modify_replaces_a_subclass_with_a_fresh_level_40_one()
     {
         var (bench, p, master) = await Open();
-        Assert.Null(await p.BypassAsync(master.ObjectId, $"Subclass 4 {Paladin}"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 1");
+        await ClickAsync(p, master, $"Subclass 4 {Paladin}");
         p.Player.Level = 60;
-        Assert.Null(await p.BypassAsync(master.ObjectId, "Subclass 3"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 3");
         Assert.Contains(">Paladin<", LastHtml(bench));
-        Assert.Null(await p.BypassAsync(master.ObjectId, "Subclass 6 1"));
+        await ClickAsync(p, master, "Subclass 6 1");
         Assert.Contains($"Subclass 7 1 {Hawkeye}\"", LastHtml(bench));
 
-        Assert.Null(await p.BypassAsync(master.ObjectId, $"Subclass 7 1 {Hawkeye}"));
+        await ClickAsync(p, master, $"Subclass 7 1 {Hawkeye}");
         Assert.Contains("changed subclasses", LastHtml(bench));
         Assert.Equal((Hawkeye, 1, 40), (p.Player.ClassId, p.Player.ClassIndex, p.Player.Level));
         Assert.Equal(Gladiator, Assert.Single(p.Player.ClassSlots).ClassId);
@@ -187,11 +224,15 @@ public sealed class NetSubclassTests
     {
         var (bench, p, master) = await Open();
         bench.World.SubclassRequireQuests = true;
-        Assert.Null(await p.BypassAsync(master.ObjectId, $"Subclass 4 {Paladin}"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 1");
+        await ClickAsync(p, master, $"Subclass 4 {Paladin}");
         Assert.Contains("aren't eligible", LastHtml(bench)); // Fate's Whisper not done
 
         p.Player.Quests.Add(ZoneWorld.FatesWhisperQuestId, QuestPhase.Completed);
-        Assert.Null(await p.BypassAsync(master.ObjectId, $"Subclass 4 {Paladin}"));
+        await OpenMasterAsync(p, master);
+        await ClickAsync(p, master, "Subclass 1");
+        await ClickAsync(p, master, $"Subclass 4 {Paladin}");
         Assert.Equal(Paladin, p.Player.ClassId);
     }
 }

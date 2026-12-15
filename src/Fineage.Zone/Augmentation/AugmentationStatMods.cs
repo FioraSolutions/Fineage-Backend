@@ -141,29 +141,30 @@ public static class AugmentationStatMods
 
     public static void CollectGearSkills(PlayerInventory? inventory, AugmentationCatalog catalog, IDictionary<int, int> target)
     {
-        if (inventory == null || !catalog.IsLoaded)
+        if (inventory == null)
             return;
 
         foreach (var item in inventory.Items)
         {
             if (!item.IsEquipped)
                 continue;
-            AddSkills(catalog, item.Option1, target);
-            AddSkills(catalog, item.Option2, target);
+            AddSkills(catalog, item, item.Option1, target);
+            AddSkills(catalog, item, item.Option2, target);
         }
     }
 
-    static void AddSkills(AugmentationCatalog catalog, int optionId, IDictionary<int, int> target)
+    static void AddSkills(AugmentationCatalog catalog, ItemInstance item, int optionId, IDictionary<int, int> target)
     {
-        if (optionId <= 0)
+        var opt = ResolveOption(catalog, item, optionId);
+        if (opt == null)
             return;
-        if (catalog.TryGetOption(optionId, out var opt))
-        {
-            foreach (var sk in opt.Skills)
-                PutSkill(target, sk.SkillId, sk.Level);
-            return;
-        }
 
+        foreach (var sk in opt.Skills)
+            PutSkill(target, sk.SkillId, sk.Level);
+
+        // Mobius carries the augment skill on the option itself (OptionData active_skill);
+        // in our data the skill lives in the skillmap for the same option id, so read it here
+        // only after ResolveOption has proven the option exists (all skillmap ids are options).
         if (catalog.TryGetSkillMap(optionId, out var map) && map.SkillId > 0)
             PutSkill(target, map.SkillId, map.SkillLevel);
     }

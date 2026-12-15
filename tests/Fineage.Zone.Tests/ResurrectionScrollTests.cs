@@ -44,7 +44,7 @@ public sealed class ResurrectionScrollTests
     static async Task<(NetTestKit Kit, ZoneSession ReviverSession, ZoneEntity Reviver, ZoneSession DeadSession,
         ZoneEntity Dead)> DeadPairAsync()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (reviverSession, reviver) = await kit.EnterAsync(classId: 10, level: 40,
             x: mob.X, y: mob.Y, z: mob.Z);
@@ -71,14 +71,14 @@ public sealed class ResurrectionScrollTests
         Assert.Equal("resurrection", plainEffect.Kind);
         Assert.Equal(2014, plainEffect.SkillId);
         Assert.Equal(400, plainEffect.CastRange);
-        Assert.Equal(15_000, plainEffect.HitTimeMs);
+        Assert.Equal(15_000, TestCatalogs.Game.Skills.Require(plainEffect.SkillId).HitTimeMsAt(1)); // hit time: the skills.json template
         Assert.Equal(0, plainEffect.Power); // plain scroll restores no exp
 
         Assert.True(catalog.TryGet(BlessedScrollOfResurrection, out var blessed));
         var blessedEffect = Assert.Single(blessed.Effects);
         Assert.Equal("resurrection", blessedEffect.Kind);
         Assert.Equal(2049, blessedEffect.SkillId);
-        Assert.Equal(3_000, blessedEffect.HitTimeMs);
+        Assert.Equal(3_000, TestCatalogs.Game.Skills.Require(blessedEffect.SkillId).HitTimeMsAt(1));
         Assert.Equal(100, blessedEffect.Power); // blessed scroll restores all exp
     }
 
@@ -136,7 +136,7 @@ public sealed class ResurrectionScrollTests
     [Fact]
     public async Task A_scroll_on_a_live_target_is_refused_and_not_consumed()
     {
-        var kit = new NetTestKit(Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var mob = kit.World.AttackableForTest()!;
         var (reviverSession, reviver) = await kit.EnterAsync(classId: 10, level: 40,
             x: mob.X, y: mob.Y, z: mob.Z);
@@ -198,7 +198,7 @@ public sealed class ResurrectionScrollTests
             var effect = Assert.Single(use.Effects);
             Assert.Equal("resurrection", effect.Kind);
             Assert.True(effect.SkillId > 0, $"item {itemId} resurrection row has no skill id");
-            Assert.True(effect.HitTimeMs > 0, $"item {itemId} resurrection row has no hit time");
+            Assert.True(TestCatalogs.Game.Skills.Require(effect.SkillId).HitTimeMsAt(1) > 0, $"item {itemId} resurrection skill has no hit time in skills.json");
             Assert.True(effect.CastRange > 0, $"item {itemId} resurrection row has no cast range");
         }
     }

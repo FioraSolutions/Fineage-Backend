@@ -21,6 +21,9 @@ public sealed partial class ZoneWorld
 
     static readonly GmChatCommand[] GmChatCommands =
     [
+        // Mobius SendBypassBuildCmd.java:54: typed //admin arrives as bypass "admin_admin";
+        // routing it through TryAdminBypass keeps one dispatch path for chat and HTML clicks.
+        new("admin", [], GmCmdAdmin),
         new("teleport", ["tele"], GmCmdTeleport),
         new("goto", [], GmCmdGoto),
         new("recall", [], GmCmdRecall),
@@ -52,10 +55,19 @@ public sealed partial class ZoneWorld
             return Plain("Unknown GM command.");
 
         AdminRole role = _admin.RoleOf(player.Name);
-        if (role < AdminRole.Gm)
+        // Mobius AdminCommandHandler.useAdminCommand (AdminCommandHandler.java:81-107): a non-GM speaker
+        // is dropped silently, then each command additionally requires its AdminCommands.xml access level.
+        // Fineage folds both into one catalog lookup: the catalog is the single role map, so a Helper verb
+        // (loc, towns) opens for Helper and stays closed for Player, while Gm verbs stay closed for Helper.
+        // Every verb in GmChatCommands is registered in ChatCommands (the coverage test walks both), so the
+        // Helper floor below only guards a verb that reaches the gate without a catalog entry.
+        AdminRole required = AdminCommandCatalog.TryGetChat(verb, out AdminCommandSpec spec)
+            ? spec.MinimumRole
+            : AdminRole.Helper;
+        if (role < required)
         {
-            ZoneLog.Info($"gmchat denied object={player.ObjectId} name={player.Name} cmd={verb} role={role}");
-            AuditAdminDenied(session, "chat:" + verb, AdminAuditTarget(session, args), role, AdminRole.Gm, AdminSourceChat);
+            ZoneLog.Info($"gmchat denied object={player.ObjectId} name={player.Name} cmd={verb} role={role} required={required}");
+            AuditAdminDenied(session, "chat:" + verb, AdminAuditTarget(session, args), role, required, AdminSourceChat);
             return Plain(AdminDenied);
         }
 
@@ -81,6 +93,9 @@ public sealed partial class ZoneWorld
         ZoneLog.Info($"gmchat ok object={player.ObjectId} cmd={verb}");
         return null;
     }
+
+    static string? GmCmdAdmin(ZoneWorld world, ZoneEntity player, ZoneSession session, string args) =>
+        world.TryAdminBypass(session, player, "admin_admin");
 
     static string? GmCmdTeleport(ZoneWorld world, ZoneEntity player, ZoneSession session, string args) =>
         world.GmTeleportCoords(player, args);

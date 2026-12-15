@@ -29,16 +29,21 @@ public sealed class NpcHtmlNameSinglePathTests
     {
         var catalog = NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
         {
-            ["seven_signs/rift/NoParty.htm"] = "<html><body>%npc_name%:<br>You must be in a party.</body></html>"
+            ["seven_signs/rift/NoParty.htm"] = "<html><body>%npc_name%:<br>You must be in a party.</body></html>",
+            ["default/31493.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_EnterRift 1\">Enter</a></body></html>"
         });
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: NpcAt(94000, 31493, "Rift Post Hero", "Folk"),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
         BenchPlayer actor = await bench.EnterAsync("riffer", "Talker");
 
-        // Mobius Rift handler: EnterRift without a party answers NoParty.htm.
-        Assert.Null(await actor.BypassAsync(94000, "EnterRift 1"));
+        // Mobius Rift handler: EnterRift without a party answers NoParty.htm. The link is on the
+        // manager's first page, so talk before clicking it (#1271).
+        Assert.Null(await actor.Talk(94000));
+        Assert.Null(await actor.BypassAsync(0, "npc_94000_EnterRift 1"));
 
         string html = LastHtml(bench);
         Assert.DoesNotContain("%npc_name%", html, StringComparison.Ordinal);
@@ -57,9 +62,11 @@ public sealed class NpcHtmlNameSinglePathTests
             ["seven_signs/festival/dawn_guide.htm"] = "<html><body>%npcname% / %npc_name% %festivalMins%</body></html>"
         });
         var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
             spawns: NpcAt(GuideObjectId, GuideNpcId, "Festival Guide", "FestivalGuide"),
             html: catalog,
-            bypasses: BypassRegistry.CreateDefault(catalog));
+            bypasses: BypassRegistry.CreateDefault(catalog)
+);
         BenchPlayer actor = await bench.EnterAsync("festive", "Talker");
 
         Assert.Null(await actor.Talk(GuideObjectId));
@@ -122,7 +129,8 @@ public sealed class NpcHtmlNameSinglePathTests
     {
         var npc = new SpawnNpcDefinition(
             objectId, npcId, name, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ,
-            0, false, 100, 80f, 40f, 60, 0, "", npcType);
+            0, false, 100, 80f, 40f, 60, 0, "", npcType,
+                      Lethalable: true);
         var map = new SpawnMapDefinition(SpawnCatalog.DefaultMapId, true, [npc]);
         return SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map });
     }

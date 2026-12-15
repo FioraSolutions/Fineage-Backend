@@ -38,7 +38,7 @@ public sealed class NetManorTests
     {
         // 21:00 UTC: the next period is editable (Mobius MODIFIABLE between 20:06 and 04:30).
         var clock = new MutableClock { Now = new DateTimeOffset(2027, 1, 15, 21, 0, 0, TimeSpan.Zero) };
-        var bench = new WorldBench(clock: () => clock.Now, manor: ManorSettings.Mobius, manorRandom: new FixedRandom(roll));
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, manor: ManorSettings.Mobius, manorRandom: new FixedRandom(roll));
         return (bench, clock);
     }
 
@@ -307,8 +307,17 @@ public sealed class NetManorTests
         Assert.Equal(new ManorProductionSave(Gludio, 5018, 50, 50, 20, true), saved);
 
         // A fresh world on the same store reads the rows back.
-        var again = new ZoneWorld(new RangeAoi(1_000), bench.Game, accounts: bench.Store, clock: bench.Now, manor: ManorSettings.Mobius,
-        ledgerJournal: new MemoryLedgerJournal());
+        var again = new ZoneWorld(
+        loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
+        aoi: new RangeAoi(1_000),
+        game: bench.Game,
+        accounts: bench.Store,
+        clock: bench.Now,
+        manor: ManorSettings.Mobius,
+        ledgerJournal: new MemoryLedgerJournal()
+);
         Assert.Equal(50, again.Manor.Product(Gludio, 5018, next: true)!.StartAmount);
 
         // Approved period: no edits.

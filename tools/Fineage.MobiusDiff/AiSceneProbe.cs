@@ -73,6 +73,9 @@ public static class AiSceneProbe
         long wallMs = FixedStartUnixMs;
         DateTimeOffset now = DateTimeOffset.FromUnixTimeMilliseconds(wallMs);
         var world = new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             game: game,
             accounts: store,
             spawnCatalog: spawnCatalog,
@@ -87,7 +90,8 @@ public static class AiSceneProbe
             simulationSeed: (ulong)Math.Max(0, scene.Seed),
             combatRandom: new Random(scene.Seed),
             spawnRandom: new Random(scene.Seed + 1),
-            dropRandom: new Random(scene.Seed + 2));
+            dropRandom: new Random(scene.Seed + 2)
+);
         world.StartEconomyPersistForTests();
         world.SimulationTicks.Resume(wallMs);
 

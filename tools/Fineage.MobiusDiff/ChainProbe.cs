@@ -375,6 +375,9 @@ public static class ChainProbe
                 _now = start.Value;
             IRegionExecutor executor = SequentialRegionExecutor.Instance;
             World = new ZoneWorld(
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
                 game: game,
                 accounts: store,
                 ledgerJournal: new MemoryLedgerJournal(),
@@ -386,7 +389,8 @@ public static class ChainProbe
                 combatRandom: new Random(seed + 2),
                 regionExecutor: executor,
                 includeEnabledMaps: false,
-                allowAmbientBoats: false);
+                allowAmbientBoats: false
+);
             World.StartEconomyPersistForTests();
             var bridge = DispatchProxy.Create<IWorldEventPublisher, ChainBridge>();
             ((ChainBridge)(object)bridge).Attach(recorder);

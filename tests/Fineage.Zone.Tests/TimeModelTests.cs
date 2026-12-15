@@ -188,7 +188,7 @@ public sealed class TimeModelTests
     {
         var (catalog, row) = SpawnFixture(respawnSeconds: 30);
         var time = new SplitZoneTime(T0, timestamp: 1_000);
-        var world = new ZoneWorld(spawnCatalog: catalog, time: time);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: time);
 
         Assert.Contains(row.ObjectId, world.NpcObjectIds);
         world.DespawnNpcForTests(row.ObjectId);
@@ -214,14 +214,14 @@ public sealed class TimeModelTests
     public void Regular_npc_respawn_restart_rebuilds_the_spawn_table_like_mobius_spawn_init()
     {
         var (catalog, row) = SpawnFixture(respawnSeconds: 30);
-        var first = new ZoneWorld(spawnCatalog: catalog, time: new SplitZoneTime(T0, timestamp: 1_000));
+        var first = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: new SplitZoneTime(T0, timestamp: 1_000));
         first.DespawnNpcForTests(row.ObjectId);
         Assert.Equal(1, first.PendingSpawnRespawnsForTests);
 
         // Mobius keeps pending respawns only in RespawnTaskManager's memory and SpawnTable calls Spawn.init() at
         // boot, which spawns the full table. A restart before the old deadline therefore shows the NPC immediately
         // and starts with no carried-over timer; a spawn-timer sidecar would be a parity change, not a fix.
-        var restarted = new ZoneWorld(spawnCatalog: catalog, time: new SplitZoneTime(T0.AddSeconds(5), timestamp: 5_000));
+        var restarted = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: new SplitZoneTime(T0.AddSeconds(5), timestamp: 5_000));
         Assert.Contains(row.ObjectId, restarted.NpcObjectIds);
         Assert.Equal(0, restarted.PendingSpawnRespawnsForTests);
         Assert.Null(restarted.SpawnRespawnDueUnixMsForTests(row.ObjectId));
@@ -292,7 +292,8 @@ public sealed class TimeModelTests
             RespawnDelaySeconds: respawnSeconds,
             RespawnRandomSeconds: 0,
             Title: gremlin.Title ?? "",
-            NpcType: string.IsNullOrEmpty(gremlin.NpcType) ? "Monster" : gremlin.NpcType);
+            NpcType: string.IsNullOrEmpty(gremlin.NpcType) ? "Monster" : gremlin.NpcType,
+                      Lethalable: true);
         var catalog = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, Enabled: true, [row])

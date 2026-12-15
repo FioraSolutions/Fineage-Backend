@@ -471,11 +471,13 @@ public sealed partial class ZoneWorld
         if (search.Current != GeoPathSearch.Status.Found)
         {
             DequeueNpcPathfind(request.ObjectId);
-            if (search.Current == GeoPathSearch.Status.NoRoute)
+            if (search.Current is GeoPathSearch.Status.NoRoute or GeoPathSearch.Status.Exhausted)
             {
-                // The open set emptied: this is a definitive answer for this origin, destination and geometry, so it is
-                // the only outcome that may be cached. An Exhausted search ran out of iterations instead — it says the
-                // budget was too small, not that no route exists, so it is never remembered.
+                // The search completed without a route — open chain empty (NoRoute) or Mobius iteration cap hit
+                // (Exhausted, CellNodeBuffer.MAX_ITERATIONS). Both are definitive "no route from this origin to this
+                // destination under this geometry" answers (Mobius returns null identically), so both are cached.
+                // (#1284: the Mobius-cost search explores the whole west half before giving up here; the old
+                // true-A* emptied its open set first and only ever produced NoRoute.)
                 RememberNoRoute(npc, request.OriginX, request.OriginY, request.WantX, request.WantY, now);
                 FineageTelemetry.PathfindNoRoute.Add(1);
             }

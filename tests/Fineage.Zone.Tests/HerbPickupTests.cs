@@ -12,7 +12,7 @@ public sealed class HerbPickupTests
     [Fact]
     public async Task Herb_of_life_heals_on_pickup_and_is_not_stored()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s, p) = await kit.EnterAsync(classId: 18);
         p.CurHp = 10;
         int hp = p.MaxHp;
@@ -33,7 +33,7 @@ public sealed class HerbPickupTests
     [Fact]
     public async Task Warrior_herb_grants_three_buffs_and_recovery_restores_both()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s, p) = await kit.EnterAsync(classId: 18);
         Assert.Null(await Pick(kit, s, kit.World.PlaceGroundForTest(p, 8612)));
         foreach (int skill in new[] { 2280, 2282, 2284 })
@@ -50,7 +50,7 @@ public sealed class HerbPickupTests
     [Fact]
     public async Task Dead_player_cannot_pick_up_a_herb()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s, p) = await kit.EnterAsync(classId: 18);
         int ground = kit.World.PlaceGroundForTest(p, 8603);
         p.Dead = true;

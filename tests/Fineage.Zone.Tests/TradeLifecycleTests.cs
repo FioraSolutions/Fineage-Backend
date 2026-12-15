@@ -19,7 +19,7 @@ public sealed class TradeLifecycleTests
 
     static async Task<(NetTestKit Kit, NetBridgeRecorder Rec)> WorldAsync()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         await Task.CompletedTask;
@@ -67,7 +67,7 @@ public sealed class TradeLifecycleTests
     [Fact]
     public async Task A_request_across_more_than_the_retail_range_is_refused()
     {
-        var kit = new NetTestKit();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (a, _) = await kit.EnterAsync(classId: 0);
         var (b, bEntity) = await kit.EnterAsync(classId: 1, x: NetTestKit.ElfX + TradeProtocol.Distance + 50);
 

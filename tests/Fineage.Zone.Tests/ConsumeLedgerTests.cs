@@ -14,7 +14,7 @@ public sealed class ConsumeLedgerTests
     [Fact]
     public async Task Potion_use_posts_consume_transaction()
     {
-        var bench = new WorldBench();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(HealingPotion, 3, -1)]);
         Assert.True(bench.World.TryGetLivePlayer(player.Session, out var live));
         var potion = live.Inventory!.FindByItemId(HealingPotion);

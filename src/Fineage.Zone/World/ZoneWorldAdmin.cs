@@ -58,10 +58,41 @@ public sealed partial class ZoneWorld
         string args,
         AdminCommandFamily family)
     {
-        if (verb.Equals("admin_gmshop", StringComparison.OrdinalIgnoreCase)
-            || verb.Equals("admin_admin", StringComparison.OrdinalIgnoreCase)
-            || verb.Equals("admin_admin7", StringComparison.OrdinalIgnoreCase))
+        if (verb.Equals("admin_gmshop", StringComparison.OrdinalIgnoreCase))
             return SendAdminHtml(session, player, AdminGmShopPage);
+
+        // Mobius AdminAdmin.showMainPage (AdminAdmin.java:281-340): admin_admin[1..7] open the
+        // panel pages main/game/effects/server/mods/char/gm _menu.htm; no suffix (admin_admin)
+        // and unknown suffixes fall back to main, exactly as Mobius's switch default does.
+        if (verb.Equals("admin_admin", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_admin1", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_admin2", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_admin3", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_admin4", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_admin5", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_admin6", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_admin7", StringComparison.OrdinalIgnoreCase))
+        {
+            int slot = verb.Length > "admin_admin".Length && int.TryParse(verb["admin_admin".Length..], out int parsed)
+                ? parsed
+                : 0;
+            string page = slot switch
+            {
+                2 => "admin/game_menu.htm",
+                3 => "admin/effects_menu.htm",
+                4 => "admin/server_menu.htm",
+                5 => "admin/mods_menu.htm",
+                6 => "admin/char_menu.htm",
+                7 => "admin/gm_menu.htm",
+                _ => "admin/main_menu.htm"
+            };
+            return SendAdminHtml(session, player, page);
+        }
+
+        // Mobius AdminSuperHaste (AdminSuperHaste.java:76-82): the *_menu verbs open gm_menu.htm.
+        if (verb.Equals("admin_superhaste_menu", StringComparison.OrdinalIgnoreCase)
+            || verb.Equals("admin_speed_menu", StringComparison.OrdinalIgnoreCase))
+            return SendAdminHtml(session, player, "admin/gm_menu.htm");
 
         if (verb.Equals("admin_html", StringComparison.OrdinalIgnoreCase))
         {
@@ -198,16 +229,7 @@ public sealed partial class ZoneWorld
         string rendered = NpcHtmlText.Apply(html, tokens);
         foreach (string problem in NpcHtmlText.Validate(rendered, tokens))
             ZoneLog.Error(problem);
-        if (NetBridge != null && session.ObjectId > 0)
-        {
-            NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
-            {
-                NpcObjectId = 0,
-                NpcId = 0,
-                Html = rendered,
-                ItemId = 0
-            });
-        }
+        FanoutNetHtml(session, 0, 0, rendered, itemId: 0);
     }
 
     /// <summary>Fulfill an open admin buylist purchase (free rows + paid rows via ShopTrade).</summary>

@@ -76,7 +76,7 @@ public sealed class WorldFanoutDispatcherOrderTests
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Peer, NetBridgeRecorder Recorder)> SetupAsync()
     {
-        var kit = new NetTestKit(simulationSeed: 3);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: 3);
         var (session, _) = await kit.EnterAsync();
         var (_, peer) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
         var (bridge, recorder) = NetBridgeRecorder.Create();

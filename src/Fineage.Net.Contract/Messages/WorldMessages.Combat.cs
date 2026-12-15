@@ -177,8 +177,19 @@ namespace Fineage.Net.Contract
         public int TargetObjectId { get; set; }
         public int SkillId { get; set; }
         public int SkillLevel { get; set; }
+        /// <summary>The hit moment (scaled hitTime). Not the whole cast.</summary>
         public int HitTimeMs { get; set; }
         public int ReuseDelayMs { get; set; }
+        /// <summary>The whole cast = Mobius skillTime (hit + cool, cast-speed scaled), Creature.java:1809-1815,1943. Cast bar and cast lease.</summary>
+        public int CastTimeMs { get; set; }
+        /// <summary>Caster position when the cast was emitted: Mobius MagicSkillUse.writeImpl _creature.getX/Y/Z (MagicSkillUse.java:73-75).</summary>
+        public int CasterX { get; set; }
+        public int CasterY { get; set; }
+        public int CasterZ { get; set; }
+        /// <summary>Target position when the cast was emitted (MagicSkillUse.java:86-88); the caster's own for a self cast.</summary>
+        public int TargetX { get; set; }
+        public int TargetY { get; set; }
+        public int TargetZ { get; set; }
     }
 
     public sealed class ReviveRequestNetMsg

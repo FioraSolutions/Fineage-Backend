@@ -119,5 +119,11 @@ sealed partial class ZoneEntity
         get => Skills?.PeerPAtkSpd ?? 0;
         set => EnsureSkills().PeerPAtkSpd = value;
     }
+    /// <summary>The MAtkSpd peers were last told (spawn row). 0 until a remote frame was built.</summary>
+    internal int PeerMAtkSpd
+    {
+        get => Skills?.PeerMAtkSpd ?? 0;
+        set => EnsureSkills().PeerMAtkSpd = value;
+    }
     /// <summary>Shared move payload; null until first move access (#353 composition).</summary>
 }

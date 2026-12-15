@@ -32,7 +32,7 @@ public sealed class NetCubicTests
     static (WorldBench Bench, MutableClock Clock) Open(bool alwaysLand = true)
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        return (new WorldBench(clock: () => clock.Now, geo: GeoEngine.Empty, combatRandom: alwaysLand ? new AlwaysRandom() : null), clock);
+        return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty, combatRandom: alwaysLand ? new AlwaysRandom() : null), clock);
     }
 
     static async Task<BenchPlayer> WarlockAsync(WorldBench bench, string name, int x = X, int y = Y, params StoredItem[] items)

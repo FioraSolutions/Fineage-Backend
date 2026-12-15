@@ -24,13 +24,14 @@ public sealed class NetMeleeApproachTests
             ["approach"] = new("approach", true,
             [
                 new SpawnNpcDefinition(MobId, 90000 + 1, "Gremlin", x + Distance, y, z, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
-                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [])
+                    Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, NetBridgeRecorder Rec)> SetupAsync()
     {
-        var kit = new NetTestKit(Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "approach");
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "approach");
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0); // Human Fighter: melee
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         Assert.Contains(MobId, player.Knownlist);

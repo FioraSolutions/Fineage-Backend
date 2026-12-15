@@ -98,7 +98,7 @@ public sealed partial class ZoneWorld
                 targets.Add(entity);
         }
 
-        FanoutNpcMagicSkillUse(signet, signet, skill.SkillId, skill.Level, 0, 0);
+        FanoutNpcMagicSkillUse(signet, signet, skill.SkillId, skill.Level, 0, 0, castTime: 0);
         int abnormal = skill.AbnormalLevel > 0 ? skill.AbnormalLevel : skill.Level;
         string slot = skill.Slot;
         if (slot.Length == 0)
@@ -140,7 +140,7 @@ public sealed partial class ZoneWorld
         }
 
         int range = skill.AffectRange > 0 ? skill.AffectRange : 200;
-        FanoutNpcMagicSkillUse(signet, signet, skill.SkillId, skill.Level, 0, 0);
+        FanoutNpcMagicSkillUse(signet, signet, skill.SkillId, skill.Level, 0, 0, castTime: 0);
         int hits = 0;
         foreach (var entity in _byId.Values.ToList())
         {

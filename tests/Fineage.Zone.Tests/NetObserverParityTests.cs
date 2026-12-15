@@ -39,7 +39,8 @@ public sealed class NetObserverParityTests
                 new SpawnNpcDefinition(MobId, 90_002, "Gremlin", x, Y, Z,
                     0, true, 600_000, 1f, 1f, 60, 0, "", "Monster",
                     Level: 1, AttackRange: 40, AttackSpeed: 253, Aggressive: aggressive, AggroRange: aggressive ? 400 : 0,
-                    ClanHelpRange: 0, Clans: [])
+                    ClanHelpRange: 0, Clans: [],
+                    Lethalable: true)
             ])
         });
 
@@ -257,6 +258,27 @@ public sealed class NetObserverParityTests
     }
 
     [Fact]
+    public async Task MagicSkillUse_carries_the_caster_and_target_world_positions_to_every_watcher()
+    {
+        // Mobius MagicSkillUse.writeImpl: _creature.getX/Y/Z (MagicSkillUse.java:73-75) then _target.getX/Y/Z (:86-88). The client snaps a
+        // non-local caster to the caster position, so a missing one would drop the pawn at the world origin.
+        var (rig, a, west, _) = await CastSceneAsync();
+        await using var _ = rig;
+
+        var fa = await CastAsync(a, WindStrike, MobId);
+        var fw = await west.DrainAsync();
+        var mob = rig.EntityOf(MobId);
+
+        foreach (var frames in new[] { fa, fw })
+        {
+            var cast = NetCodec.DecodeMagicSkillUse(Assert.Single(Payloads(frames, NetOpcode.MagicSkillUse, CastBy(a.ObjectId))));
+            Assert.Equal((a.Entity.X, a.Entity.Y, a.Entity.Z), (cast.CasterX, cast.CasterY, cast.CasterZ));
+            Assert.Equal((mob.X, mob.Y, mob.Z), (cast.TargetX, cast.TargetY, cast.TargetZ));
+        }
+        Assert.NotEqual((0, 0, 0), (a.Entity.X, a.Entity.Y, a.Entity.Z));
+    }
+
+    [Fact]
     public async Task An_aborted_cast_is_cancelled_on_every_screen_that_saw_it_start()
     {
         var (rig, a, west, east) = await CastSceneAsync();
@@ -286,7 +308,7 @@ public sealed class NetObserverParityTests
         await using var _ = rig;
         var mob = rig.EntityOf(MobId);
         a.Entity.MaxHp = a.Entity.CurHp = 1_000_000;
-        var debuff = new NpcAiSupportSkill(4038, 2, HitTimeMs: 1000, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
+        var debuff = new NpcAiSupportSkill(4038, 2, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
             AbnormalTimeSeconds: 30, AbnormalLevel: 2);
         mob.AiDebuffSkills = [debuff];
         mob.CurMp = mob.MaxMp;

@@ -205,7 +205,9 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// Applies commands as they are submitted, without advancing the clock: hosts whose clock is driven by hand
-    /// (tests, tools) have no simulation loop to drain them.
+    /// (tests, tools) have no simulation loop to drain them. Each applied step is followed by a completion drain,
+    /// the same boundary the live loop reaches at its next step (<see cref="ZoneWorldSimulation.RunStep"/> drains at
+    /// its head): a held economy reply answers from the batch completion here even when no fresh command follows.
     /// </summary>
     internal async Task PumpCommandsAsync(CancellationToken ct)
     {
@@ -216,6 +218,8 @@ public sealed partial class ZoneWorld
             {
                 await _ingress.WaitForSubmissionAsync(ct).ConfigureAwait(false);
                 RunStep(wall => _simulationTicks.RunNow(CommandsStage, wall));
+                using (_affinity.Step())
+                    _economyPersist?.DrainCompletions(this);
             }
         }
         catch (OperationCanceledException)

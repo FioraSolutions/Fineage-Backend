@@ -54,10 +54,19 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
         {
             [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [])
         });
-        var world = new ZoneWorld(new RangeAoi(Range), accounts: store, clock: Clock, spawnCatalog: empty, geo: GeoEngine.Empty,
+        var world = new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            aoi: new RangeAoi(Range),
+            accounts: store,
+            clock: Clock,
+            spawnCatalog: empty,
+            geo: GeoEngine.Empty,
             activeMapId: mapId ?? SpawnCatalog.DefaultMapId,
             ledgerJournal: new MemoryLedgerJournal(),
-            allowAmbientBoats: false);
+            allowAmbientBoats: false
+);
         var host = await NetZoneHost.StartAsync(world, store, clock: Clock);
         var driver = new ManualSimulationDriver(world, clock);
         rig = new NetMoveVisibilityRig(store, world, host, driver, clock, ct);

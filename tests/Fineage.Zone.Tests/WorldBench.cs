@@ -20,6 +20,7 @@ namespace Fineage.Zone.Tests;
 internal sealed class WorldBench : IDisposable
 {
     public WorldBench(
+        LoadTestCombatSettings loadTestCombat,
         GameData? game = null,
         Func<DateTimeOffset>? clock = null,
         Fineage.Zone.Geo.GeoEngine? geo = null,
@@ -28,7 +29,8 @@ internal sealed class WorldBench : IDisposable
         Fineage.Game.DeathRuleCatalog? deathRules = null,
         Fineage.Game.Services.ItemWeights? weights = null,
         Random? enchantRandom = null,
-        bool? expertisePenalty = null,
+        bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
+        bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
         Fineage.Zone.Spawns.SpawnCatalog? spawns = null,
         string? mapId = null,
         Fineage.Game.Shops.BuyListCatalog? buyLists = null,
@@ -78,8 +80,11 @@ internal sealed class WorldBench : IDisposable
                 ? SequentialRegionExecutor.Instance
                 : ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));
         World = new ZoneWorld(
-            aoi ?? new RangeAoi(1_000),
-            Game,
+            loadTestCombat: loadTestCombat,
+            expertisePenalty: expertisePenalty,
+            trainerSpLearn: trainerSpLearn,
+            aoi: aoi ?? new RangeAoi(1_000),
+            game: Game,
             accounts: accounts ?? Store,
             clock: Now,
             geo: geo,
@@ -87,7 +92,6 @@ internal sealed class WorldBench : IDisposable
             deathRandom: deathRandom,
             weights: weights,
             enchantRandom: enchantRandom,
-            expertisePenalty: expertisePenalty,
             spawnCatalog: spawns,
             activeMapId: mapId,
             buyLists: buyLists,
@@ -121,7 +125,8 @@ internal sealed class WorldBench : IDisposable
             ledgerJournal: Journal,
             punishments: punishments,
             raidBossPoints: raidBossPoints,
-            adminPolicy: adminPolicy);
+            adminPolicy: adminPolicy
+);
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersistForTests();
