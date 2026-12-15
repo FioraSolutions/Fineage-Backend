@@ -243,6 +243,13 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Rebuild ephemeral <see cref="ZoneEntity.GearSkills"/> from equipped item_skill rows and complete armor sets
     /// (Mobius Inventory temporary skills). Called from equip/enter paths, not from read-only stat folds.
+    /// <para>
+    /// Mobius <c>Inventory.ItemSkillsListener.notifyEquiped/Unequiped</c> (Inventory.java:227/243) run
+    /// <c>player.addSkill</c> / <c>removeSkill</c>, which end in <c>addStatFuncs</c>/<c>removeStatFuncs</c> →
+    /// <c>broadcastModifiedStats</c>. The gear passive fold changed, so this marks the speed pair dirty (#1230);
+    /// equipment SA / armor sets / augmentation therefore sync their ATK_SPD/CAST_SPD even when the caller only
+    /// refreshes the book (augment, subclass, olympiad hero skills).
+    /// </para>
     /// </summary>
     internal void RefreshGearSkills(ZoneEntity player)
     {
@@ -253,6 +260,7 @@ public sealed partial class ZoneWorld
         WarnMissingEquipSkillStats(player);
         CollectArmorSetSkills(player, gear);
         Augmentation.AugmentationStatMods.CollectGearSkills(player.Inventory, _augmentation, gear);
+        MarkStatsDirty(player);
     }
 
     /// <summary>

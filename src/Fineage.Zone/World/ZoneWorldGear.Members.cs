@@ -32,8 +32,9 @@ public sealed partial class ZoneWorld
                 Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
         }
         // Mobius broadcastUserInfo: peers get a fresh CharInfo (Net EntitySpawn with paperdoll) after gear changes.
+        // The speed pair is already marked by RefreshGearSkills above (#1230 single path) — a weapon swap's
+        // PAtkSpd/MAtkSpd goes out as StatusUpdate, not by rebuilding the pawn for the speed.
         FanoutCharInfoPeers(player);
-        MarkStatsDirty(player); // #1230: gear can also move PAtkSpd/MAtkSpd — same single broadcast path
 
         return true;
     }
@@ -113,7 +114,11 @@ public sealed partial class ZoneWorld
         // Mobius refreshExpertisePenalty ends with sendPacket(new EtcStatusUpdate(this)). Without it the Net client
         // keeps the previous grade-penalty flag, so the icon disagrees with the penalty UserInfo now reports.
         if (changed)
+        {
             FanoutNetEtcStatus(player);
+            // Skill 4267 folds pAtkSpd/mAtkSpd (skill-passives.json): the func list changed with the level (#1230).
+            MarkStatsDirty(player);
+        }
     }
 
     static string? Restriction(ZoneEntity player, ItemInstance item)

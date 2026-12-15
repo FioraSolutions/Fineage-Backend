@@ -152,9 +152,11 @@ public sealed partial class ZoneWorld
 
         player.DeathPenaltyLevel = Math.Min(player.DeathPenaltyLevel + 1, DeathPenalty.MaxLevel);
         // The passive fold is not in KnownSkills, so the level alone changes the stats: recompute the live speed and
-        // hand the owner the new sheet, then tell them the level went up.
+        // hand the owner the new sheet, then tell them the level went up. Skill 5076 folds pAtkSpd/mAtkSpd, so the
+        // knownlist gets the new pair on the same single stat-broadcast path (#1230).
         RefreshRunSpeedAndFanout(player);
         FanoutNetEtcStatus(player);
+        MarkStatsDirty(player);
 
         int level = player.DeathPenaltyLevel;
         ZoneLog.Info($"[death] penalty object={player.ObjectId} npc={killer.NpcId} roll={roll}/{chance} level={level}");

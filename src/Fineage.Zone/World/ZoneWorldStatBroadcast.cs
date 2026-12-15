@@ -4,11 +4,20 @@ namespace Fineage.Zone.World;
 
 /// <summary>
 /// #1230: the ONE path from "a recalculated stat changed" to "watchers are told" — the port of Mobius
-/// <c>Creature.broadcastModifiedStats(List&lt;Stat&gt;)</c> (Creature.java:3780-3830 in the current tree;
-/// entries at :3595 addStatFuncs-like, :3687 removeStatFuncs-like, :3776 removeStatsOwner-like).
-/// Every source that can change a peer-visible speed goes through <see cref="MarkStatsDirty"/>:
-/// buff/debuff add &amp; expiry &amp; toggle end (<c>FanoutAbnormal</c>), gear publish (<c>PublishGear</c>),
-/// level/class/weight refreshes (<c>RefreshPlayerMaxima</c> callers). There is no second sender.
+/// <c>Creature.broadcastModifiedStats(List&lt;Stat&gt;)</c> (Creature.java:3660-3712 in the current tree;
+/// called from <c>addStatFuncs</c> :3482-3490, <c>removeStatFuncs</c> :3573-3582 and <c>removeStatsOwner</c>
+/// :3609-3656 — every place the func list itself changes, gated by <c>isSpawned()</c> at :3662).
+/// <para>
+/// Fineage has no multi-calculator: the live stat line is folded on demand from a few inputs, so the func-list
+/// change is the rebuild of one of those inputs. Every one of them marks through
+/// <see cref="MarkStatsDirty"/>, and there is no second sender:
+/// <list type="bullet">
+/// <item>abnormal add / expiry / toggle end — <c>FanoutAbnormal</c>;</item>
+/// <item>passive book rebuilt — <see cref="RefreshKnownSkills"/> (trainer purchase, level up, subclass,
+/// skill enchant, noblesse) and <see cref="RefreshGearSkills"/> (equip, armor set, item SA, augment);</item>
+/// <item>virtual penalty level — <see cref="RefreshGradePenalty"/> and the death-penalty level write.</item>
+/// </list>
+/// </para>
 /// <para>
 /// Wire (Mobius semantics, Fineage frames): POWER_ATTACK_SPEED → <c>StatusUpdate ATK_SPD</c> (0x12),
 /// MAGIC_ATTACK_SPEED → <c>StatusUpdate CAST_SPD</c> (0x18), sent to the knownlist watchers only — the owner
@@ -43,10 +52,21 @@ public sealed partial class ZoneWorld
         return mAtkSpd;
     }
 
-    /// <summary>Mark a player's peer-visible stats changed; flushed at the end of the current world step.</summary>
+    /// <summary>
+    /// Mark a player's peer-visible stats changed; flushed at the end of the current world step.
+    /// <para>
+    /// Gated on the player being spawned, exactly like Mobius <c>broadcastModifiedStats</c>
+    /// (Creature.java:3662 <c>if (!isSpawned()) return;</c>): the bodies built before admission
+    /// (<c>BuildLoadedBody</c>: abnormal restore, skill book, gear) have no session in world yet and must not
+    /// announce anything — the enter burst seeds what watchers hold. That gate is also what keeps this set
+    /// single-writer: every mark that survives it runs on the simulation step.
+    /// </para>
+    /// </summary>
     void MarkStatsDirty(ZoneEntity player)
     {
         if (player.Kind != ZoneEntityKind.Player)
+            return;
+        if (player.Session is not { InWorld: true })
             return;
         _statDirty.Add(player.ObjectId);
     }
