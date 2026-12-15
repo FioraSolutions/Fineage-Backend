@@ -1,5 +1,5 @@
-using Fineage.Game;
 using Fineage.Protocol;
+using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -10,17 +10,16 @@ namespace Fineage.Zone.Tests;
 /// <c>StatusUpdate</c> ATK_SPD (0x12) / CAST_SPD (0x18), the way Mobius
 /// <c>Creature.broadcastModifiedStats</c> (Creature.java:3660-3712) does from every
 /// <c>addStatFuncs</c> (<c>:3482-3490</c>) / <c>removeStatFuncs</c> (<c>:3573-3582</c>) /
-/// <c>removeStatsOwner</c> (<c>:3609-3656</c>) call — not only from an abnormal or a gear publish.
+/// <c>removeStatsOwner</c> (<c>:3609-3656</c>) call — not only from an abnormal and not by rebuilding the pawn.
 /// <para>
-/// The two sources below change the passive fold with no abnormal and no <c>CharInfo</c> in the same act:
-/// a tree passive bought from a trainer (<c>TryAcquireSkillAsync</c> → <c>RefreshKnownSkills</c>) and a
-/// death-penalty level raised by a real monster death (skill 5076, folded by <c>FoldDeathPenalty</c>).
-/// Both move PAtkSpd/MAtkSpd through <c>PlayerStatMods</c>; Mobius announces them because the func list
-/// itself changed.
+/// The sources below change the passive fold with no abnormal in the same act: a tree passive bought from a
+/// trainer (<c>TryAcquireSkillAsync</c> → <c>RefreshKnownSkills</c>) and the death-penalty level leaving through a
+/// real Scroll: Recovery (<c>TryUseItemAsync</c> → the <c>recovery</c> effect drops skill 5076). Both move
+/// PAtkSpd/MAtkSpd through <c>PlayerStatMods</c>; Mobius announces them because the func list itself changed.
 /// </para>
 /// <para>
-/// Real entries only — the trainer purchase and the monster death. No <c>*ForTest</c> stat hook, no
-/// reflection: the tests read the live stat line and the recorded fan-out.
+/// Real entries only — a trainer purchase and an item use: no test-only world hook and no reflection. The tests
+/// read the live stat line and the recorded fan-out.
 /// </para>
 /// </summary>
 [Trait("Category", "Integration")]
@@ -29,7 +28,6 @@ public sealed class NetStatBroadcastSourceTests
     /// <summary>Human Wizard (class 11): Fast Spell Casting 228 lvl 1 is an NPC row at level 25, 5500 SP.</summary>
     const int Wizard = 11;
     const int FastSpellCasting = 228;
-    const int FastSpellCastingLevel = 1;
     const int FastSpellCastingLearnLevel = 25;
     const int FastSpellCastingSp = 5_500;
 
@@ -39,27 +37,32 @@ public sealed class NetStatBroadcastSourceTests
     const int BoostAttackSpeedLearnLevel = 36;
     const int BoostAttackSpeedSp = 31_000;
 
-    /// <summary>Level 10 is the first level that is no longer Lucky, so the death penalty roll can fire.</summary>
-    const int DeathPenaltyLevel = 10;
+    /// <summary>Scroll: Recovery (No Grade) — Mobius <c>EffectRecovery</c> on <c>Scroll: Recovery</c>.</summary>
+    const int ScrollOfRecovery = 8594;
 
     static async Task<(WorldBench Bench, MutableClock Clock, BenchPlayer Subject, BenchPlayer Watcher)> OpenAsync(
-        int classId, int level, DeathRuleCatalog? deathRules = null)
+        int classId, int level)
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var bench = new WorldBench(
-            loadTestCombat: LoadTestCombatSettings.Disabled,
-            clock: () => clock.Now,
-            deathRules: deathRules);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now);
         // Mobius SP-learn mode (production default): NPC tree rows are bought, not granted at level, so the
         // trainer purchase is the real entry that changes the passive fold here.
         bench.World.TrainerSpLearn = true;
         var subject = await bench.EnterAsync("subject", "Subject", classId: classId, level: level, clearRecorder: false);
-        var watcher = await bench.EnterAsync("eyes", "Eyes", x: 46145, y: 41251, clearRecorder: false);
-        // Watchers hold the current spawn-row speeds, exactly as the net layer seeds them on spawn.
-        bench.World.PeerVisiblePAtkSpd(subject.Player);
-        bench.World.PeerVisibleMAtkSpd(subject.Player);
+        var watcher = await bench.EnterAsync("eyes", "Eyes", x: 46145, clearRecorder: false);
+        SeedPeerSpeeds(bench, subject);
         bench.Rec.Calls.Clear();
         return (bench, clock, subject, watcher);
+    }
+
+    /// <summary>
+    /// Watchers hold the current spawn-row speeds, exactly as the net layer seeds them on spawn. Seeds AFTER any
+    /// state the test sets up directly, so the flush that follows reports the act under test, not the seeding.
+    /// </summary>
+    static void SeedPeerSpeeds(WorldBench bench, BenchPlayer subject)
+    {
+        bench.World.PeerVisiblePAtkSpd(subject.Player);
+        bench.World.PeerVisibleMAtkSpd(subject.Player);
     }
 
     static List<StatusUpdateMsg> SpeedUpdatesTo(WorldBench bench, BenchPlayer watcher, BenchPlayer subject) =>
@@ -89,6 +92,10 @@ public sealed class NetStatBroadcastSourceTests
         bench.World.WaitForFanoutIdle();
     }
 
+    /// <summary>
+    /// Mobius <c>ItemSkillsListener</c> → <c>addStatFuncs</c> on a trainer purchase: a passive that folds MAtkSpd is
+    /// announced as <c>StatusUpdate CAST_SPD</c> (0x18) and the pawn is not rebuilt.
+    /// </summary>
     [Fact]
     public async Task Trainer_passive_that_changes_cast_speed_reaches_watcher_as_CAST_SPD_without_char_info()
     {
@@ -98,9 +105,8 @@ public sealed class NetStatBroadcastSourceTests
         int before = bench.World.PlayerStats(subject.Player).MAtkSpd;
 
         subject.Player.Sp = FastSpellCastingSp;
-        string? refusal = await bench.World.TryAcquireSkillAsync(
-            subject.Session, FastSpellCasting, FastSpellCastingLevel, skillType: 0, informing: false, CancellationToken.None);
-        Assert.Null(refusal);
+        Assert.Null(await bench.World.TryAcquireSkillAsync(
+            subject.Session, FastSpellCasting, 1, skillType: 0, informing: false, CancellationToken.None));
         Assert.True(subject.Player.KnownSkills.ContainsKey(FastSpellCasting), "the passive row was not learned");
 
         DrainSteps(bench, clock);
@@ -111,6 +117,9 @@ public sealed class NetStatBroadcastSourceTests
         Assert.Equal(0, CharInfosTo(bench, watcher, subject)); // a speed change must not rebuild the pawn
     }
 
+    /// <summary>
+    /// The physical twin: a trainer passive that folds PAtkSpd is announced as <c>StatusUpdate ATK_SPD</c> (0x12).
+    /// </summary>
     [Fact]
     public async Task Trainer_passive_that_changes_attack_speed_reaches_watcher_as_ATK_SPD()
     {
@@ -120,9 +129,8 @@ public sealed class NetStatBroadcastSourceTests
         int before = bench.World.PlayerStats(subject.Player).PAtkSpd;
 
         subject.Player.Sp = BoostAttackSpeedSp;
-        string? refusal = await bench.World.TryAcquireSkillAsync(
-            subject.Session, BoostAttackSpeed, level: 1, skillType: 0, informing: false, CancellationToken.None);
-        Assert.Null(refusal);
+        Assert.Null(await bench.World.TryAcquireSkillAsync(
+            subject.Session, BoostAttackSpeed, level: 1, skillType: 0, informing: false, CancellationToken.None));
         Assert.True(subject.Player.KnownSkills.ContainsKey(BoostAttackSpeed), "the passive row was not learned");
 
         DrainSteps(bench, clock);
@@ -133,25 +141,35 @@ public sealed class NetStatBroadcastSourceTests
         Assert.Equal(0, CharInfosTo(bench, watcher, subject));
     }
 
+    /// <summary>
+    /// Mobius <c>EffectRecovery</c> clears the Death Penalty level with no abnormal and no gear publish in the same
+    /// act. Level 1 of skill 5076 folds pAtkSpd/mAtkSpd to 0.9, so dropping it restores BOTH speeds and the
+    /// knownlist hears the pair (<c>removeStatFuncs</c> → <c>broadcastModifiedStats</c>).
+    /// </summary>
     [Fact]
-    public async Task Death_penalty_raised_by_a_monster_death_reaches_watcher_as_ATK_SPD()
+    public async Task Scroll_of_recovery_clearing_the_death_penalty_restores_both_speeds_for_the_watcher()
     {
-        // Mobius calculateDeathPenaltyBuffLevel -> increaseDeathPenaltyBuffLevel -> addSkill(5076) -> addStatFuncs
-        // -> broadcastModifiedStats. Skill 5076 folds pAtkSpd/mAtkSpd, so the knownlist must hear about it.
-        var (bench, clock, subject, watcher) = await OpenAsync(
-            Wizard,
-            DeathPenaltyLevel,
-            DeathRuleCatalog.ForTest(chance: 100, respawnHp: 0.65, respawnMp: 0.0));
-        int before = bench.World.PlayerStats(subject.Player).PAtkSpd;
+        var (bench, clock, subject, watcher) = await OpenAsync(Wizard, level: 40);
+        Assert.Null(await bench.World.TryGiveItemAsync(subject.Session, ScrollOfRecovery, 1, CancellationToken.None));
 
-        Assert.True(bench.World.TryGetEntityById(bench.World.NpcObjectIds.First(), out var npc));
-        bench.World.KillPlayerByNpcForTest(subject.Player, npc);
-        Assert.Equal(1, subject.Player.DeathPenaltyLevel);
+        // The level is what the recovery effect removes; the fold reads it directly, so no skill book edit is needed.
+        subject.Player.DeathPenaltyLevel = 1;
+        SeedPeerSpeeds(bench, subject);
+        bench.Rec.Calls.Clear();
+        int slowedPAtkSpd = bench.World.PlayerStats(subject.Player).PAtkSpd;
+        int slowedMAtkSpd = bench.World.PlayerStats(subject.Player).MAtkSpd;
+
+        int slot = subject.Slot(ScrollOfRecovery);
+        Assert.Null(await subject.Use(slot));
+        Assert.Equal(0, subject.Player.DeathPenaltyLevel);
 
         DrainSteps(bench, clock);
 
-        int after = bench.World.PlayerStats(subject.Player).PAtkSpd;
-        Assert.True(after != before, "death penalty 5076 must move PAtkSpd for this test to mean anything");
-        Assert.Contains(SpeedUpdatesTo(bench, watcher, subject), m => HasAttr(m, 0x12, after));
+        var stats = bench.World.PlayerStats(subject.Player);
+        Assert.True(stats.PAtkSpd > slowedPAtkSpd, "clearing skill 5076 must raise PAtkSpd for this test to mean anything");
+        Assert.True(stats.MAtkSpd > slowedMAtkSpd, "clearing skill 5076 must raise MAtkSpd for this test to mean anything");
+        var updates = SpeedUpdatesTo(bench, watcher, subject);
+        Assert.Contains(updates, m => HasAttr(m, 0x12, stats.PAtkSpd));
+        Assert.Contains(updates, m => HasAttr(m, 0x18, stats.MAtkSpd));
     }
 }

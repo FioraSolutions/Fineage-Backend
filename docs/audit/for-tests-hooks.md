@@ -83,7 +83,7 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 | `EconomyReplyCarryBudget` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:20` | `EconomyReplyCarryTests.cs:55` |
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:58` |
-| `TrainerSpLearn` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:36` | `NetAcquireSkillTests.cs:22`, `NetStatBroadcastSourceTests.cs:55` |
+| `TrainerSpLearn` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:36` | `NetAcquireSkillTests.cs:22`, `NetStatBroadcastSourceTests.cs:50` |
 | `SubclassRequireQuests` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:52` | `NetSubclassTests.cs:226` |
 
 ## First: hooks that change production behaviour
@@ -248,7 +248,7 @@ only tests start is a hook chain, not production.
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `KillPlayerByNpcForTest` | `src/Fineage.Zone/World/ZoneWorld.More.cs:80` | 12: `BlessingEffectTests.cs`, `EnterBurstHpTests.cs`, `ForceSupportTargetTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | L |
+| `KillPlayerByNpcForTest` | `src/Fineage.Zone/World/ZoneWorld.More.cs:80` | 11: `BlessingEffectTests.cs`, `EnterBurstHpTests.cs`, `ForceSupportTargetTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | L |
 | `DecreaseSkillsOnDelevelForTest` | `src/Fineage.Zone/World/ZoneWorld.More.cs:94` | 1: `ZoneDeathRulesTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `ApplyAbnormalFromSkillForTest` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:140` | 14: `AdminShopTests.cs`, `BlessingEffectTests.cs`, `CancelAndManaBurnTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | L |
 | `BroadcastBoatMoveForTests` | `src/Fineage.Zone/World/ZoneWorldBoats.cs:59` | 1: `NetBoatVehicleWireTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
@@ -305,7 +305,7 @@ only tests start is a hook chain, not production.
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `ForTest` | `src/Fineage.Game/DeathRuleCatalog.cs:130` | 4: `BlessingEffectTests.cs`, `DirectHpWriteGuardTests.cs`, `NetStatBroadcastSourceTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | M |
+| `ForTest` | `src/Fineage.Game/DeathRuleCatalog.cs:130` | 3: `BlessingEffectTests.cs`, `DirectHpWriteGuardTests.cs`, `ZoneDeathRulesTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | M |
 | `ForTests` | `src/Fineage.Zone/RaidBossPoints/RaidBossPointsCatalog.cs:43` | 3: `HostPauseDetectorTests.cs`, `RaidBossPointsTests.cs`, `HostPauseDetector.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | M |
 | `SetClanHallOwnerForTests` | `src/Fineage.Zone/World/ZoneWorldDoors.cs:185` | 4: `AgitDecoInfoTests.cs`, `HallEscapeTests.cs`, `HallFunctionTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | M |
 | `SetFishModeForTests` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:647` | 1: `NetFishingTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
