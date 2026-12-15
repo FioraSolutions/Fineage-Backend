@@ -82,6 +82,8 @@ public sealed class SpawnMapEnablementTests
         var clock = new SteppedSpawnClock(DateTimeOffset.FromUnixTimeMilliseconds(dayMs));
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             spawnCatalog: catalog,
             includeEnabledMaps: true,
             clock: () => clock.Now,

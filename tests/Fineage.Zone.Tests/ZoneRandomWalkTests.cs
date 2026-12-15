@@ -37,6 +37,8 @@ public sealed class ZoneRandomWalkTests
             var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             spawnCatalog: spawns,
             activeMapId: "walk",
@@ -62,6 +64,8 @@ public sealed class ZoneRandomWalkTests
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             spawnCatalog: Map(mob),
             activeMapId: "walk",
@@ -109,6 +113,8 @@ public sealed class ZoneRandomWalkTests
         var ticket = login.Play("far", "pass1234", created.Value!.Name, HumanClasses.Fighter);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
@@ -130,6 +136,8 @@ public sealed class ZoneRandomWalkTests
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
@@ -166,6 +174,8 @@ public sealed class ZoneRandomWalkTests
         var ticket = login.Play("min", "pass1234", created.Value!.Name, HumanClasses.Fighter);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
@@ -185,6 +195,8 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
@@ -222,6 +234,8 @@ public sealed class ZoneRandomWalkTests
         var ticket = login.Play("tout", "pass1234", created.Value!.Name, HumanClasses.Fighter);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
@@ -240,6 +254,8 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {

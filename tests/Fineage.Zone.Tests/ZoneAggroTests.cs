@@ -44,6 +44,8 @@ public sealed class ZoneAggroTests
             var ticket = login.Play("aggro", "pass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             spawnCatalog: spawns,
             activeMapId: "aggro",
@@ -115,6 +117,8 @@ public sealed class ZoneAggroTests
         var ticket = login.Play("fresh", "pass1234", created.Value!.Name, HumanClasses.Fighter);
         var probeWorld = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: Map(),
         activeMapId: "fresh",
@@ -132,6 +136,8 @@ public sealed class ZoneAggroTests
         var ticket2 = login.Play("fresh", "pass1234", created.Value.Name, HumanClasses.Fighter);
         var world2 = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnCatalog: catalog,
         activeMapId: "fresh",

@@ -44,7 +44,9 @@ public sealed class ZoneRegionWakeBudgetTests
             });
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
-                new GridAoi(GridAoi.DefaultCellSize),
+                expertisePenalty: true,
+                trainerSpLearn: true,
+                aoi: new GridAoi(GridAoi.DefaultCellSize),
                 accounts: store,
                 spawnCatalog: map,
                 activeMapId: "wake",

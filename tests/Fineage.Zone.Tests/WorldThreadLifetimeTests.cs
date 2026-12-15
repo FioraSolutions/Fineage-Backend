@@ -68,7 +68,7 @@ public sealed class WorldThreadLifetimeTests
     public void A_world_nobody_has_fanned_out_through_owns_no_dispatcher_thread()
     {
         int before = Live("fanout-dispatch");
-        using var world = new Fineage.Zone.World.ZoneWorld(LoadTestCombatSettings.Disabled);
+        using var world = new Fineage.Zone.World.ZoneWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         Assert.Equal(before, Live("fanout-dispatch"));
     }
 }

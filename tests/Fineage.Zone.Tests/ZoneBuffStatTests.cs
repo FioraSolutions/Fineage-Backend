@@ -12,7 +12,7 @@ public sealed class ZoneBuffStatTests
     {
         var game = GameData.LoadDefault();
         var p = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 1, Inventory = new PlayerInventory(game.Items) };
-        return (new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled), p);
+        return (new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true), p);
     }
 
     [Fact]

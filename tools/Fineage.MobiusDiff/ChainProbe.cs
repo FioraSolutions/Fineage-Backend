@@ -376,6 +376,8 @@ public static class ChainProbe
             IRegionExecutor executor = SequentialRegionExecutor.Instance;
             World = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
                 game: game,
                 accounts: store,
                 ledgerJournal: new MemoryLedgerJournal(),

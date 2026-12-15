@@ -26,7 +26,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public void The_stand_boots_the_production_default_without_an_override()
     {
-        // The env the suite runs under is production (unset); a world built with no trainerSpLearn takes that mode.
+        // The stand's default is the production constant, independent of the runner's environment.
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         Assert.True(kit.World.TrainerSpLearn);
     }

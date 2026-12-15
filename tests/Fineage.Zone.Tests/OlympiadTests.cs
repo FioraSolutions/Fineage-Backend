@@ -312,6 +312,8 @@ public class OlympiadTests
         DateTimeOffset now = Evening;
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             clock: () => now,
             olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5, BattleMillis = 60_000 },
@@ -372,6 +374,8 @@ public class OlympiadTests
         DateTimeOffset now = Evening;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         clock: () => now,
         olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 120 },

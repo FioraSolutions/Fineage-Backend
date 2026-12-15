@@ -17,6 +17,8 @@ public sealed class CharacterPresenceTests
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnRandom: new Random(1),
         ledgerJournal: new MemoryLedgerJournal()
@@ -55,6 +57,8 @@ public sealed class CharacterPresenceTests
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         spawnRandom: new Random(2),
         ledgerJournal: new MemoryLedgerJournal()
@@ -84,6 +88,8 @@ public sealed class CharacterPresenceTests
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             spawnRandom: new Random(3),
             ledgerJournal: new MemoryLedgerJournal()

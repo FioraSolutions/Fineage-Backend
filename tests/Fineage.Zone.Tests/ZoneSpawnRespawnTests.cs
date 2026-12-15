@@ -40,6 +40,8 @@ public sealed class ZoneSpawnRespawnTests
         var clock = new SteppedClock(DateTimeOffset.UtcNow);
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             spawnCatalog: catalog,
             clock: () => clock.Now,
             spawnRandom: new Random(0)

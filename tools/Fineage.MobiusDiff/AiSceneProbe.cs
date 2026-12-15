@@ -74,6 +74,8 @@ public static class AiSceneProbe
         DateTimeOffset now = DateTimeOffset.FromUnixTimeMilliseconds(wallMs);
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             game: game,
             accounts: store,
             spawnCatalog: spawnCatalog,

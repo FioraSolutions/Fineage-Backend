@@ -89,6 +89,8 @@ public sealed class CityTeleportSpawnTests
         var anchor = now - (night ? TimeSpan.FromMinutes(10) : TimeSpan.FromHours(2));
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             includeEnabledMaps: true,
             clock: () => now,
             gameTime: new ZoneGameTime(anchor.ToUnixTimeMilliseconds())

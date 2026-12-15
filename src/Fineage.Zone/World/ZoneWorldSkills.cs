@@ -30,8 +30,9 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Trainer mode (Interlude / Mobius parity). <c>true</c> (default): only <c>autoGet</c> rows are free; NPC tree
     /// rows must be bought with SP at a trainer. <c>false</c>: NPC-learned tree skills are granted free at level
-    /// (pre-trainer Fineage behaviour). Resolved once at construction from the <c>trainerSpLearn</c> argument, which
-    /// defaults to <see cref="ResolveTrainerSpLearnFromEnv"/> (<c>FINEAGE_TRAINER_SP_LEARN</c>: unset/`1`/`true` → on;
+    /// (pre-trainer Fineage behaviour). Supplied once at construction through the mandatory <c>trainerSpLearn</c>
+    /// argument by the composition root, which reads <c>FINEAGE_TRAINER_SP_LEARN</c> via
+    /// <see cref="ResolveTrainerSpLearnFromEnv"/> (<c>FINEAGE_TRAINER_SP_LEARN</c>: unset/`1`/`true` → on;
     /// `0`/`false` → off). Read-only afterwards: a world's trainer mode cannot change under a live session, and a
     /// caller that needs the other mode passes it in (same seam as <c>expertisePenalty</c>).
     /// Learned skills are persisted either way (<c>character_skills</c>).

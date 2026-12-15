@@ -71,7 +71,7 @@ public sealed class AdminPolicyIsolationTests
         // Same default the zone host takes when Program.cs does not pass a gate: load from
         // env + data/admin-characters.json. Whatever that file grants in this checkout, the world
         // must expose that instance (no process static to diverge from).
-        using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         Assert.NotNull(world.AdminPolicy);
         Assert.Equal(world.AdminPolicy.Enabled, world.AdminEnabled);
         Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.DescribePolicy()));

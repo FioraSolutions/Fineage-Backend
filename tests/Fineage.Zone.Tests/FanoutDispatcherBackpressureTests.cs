@@ -525,7 +525,7 @@ public sealed class FanoutDispatcherBackpressureTests
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    static WeakReference CreateWorldReference() => new(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled));
+    static WeakReference CreateWorldReference() => new(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true));
 
     static SealedWorldFanoutBatch Batch(ulong sequence, Action send)
     {

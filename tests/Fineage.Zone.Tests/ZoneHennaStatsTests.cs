@@ -15,7 +15,7 @@ public sealed class ZoneHennaStatsTests
         // ClassId 1 = Warrior: dye 1 lists it; Human Fighter (0) does not.
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 1, Level = 20, Inventory = bag };
         bag.Equip(bag.Add(219)); // Sword Breaker — fist base truncates STR+1 away
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         int before = world.PlayerStats(player).PAtk;
 
         // dyeId 1: str+1 con-3 (from henna.json / hennaList.xml)
@@ -38,7 +38,7 @@ public sealed class ZoneHennaStatsTests
             Level = 20,
             Inventory = new PlayerInventory(GameData.LoadDefault().Items)
         };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         world.TryWearHenna(player, 1, out _);
         var info = world.BuildUserInfo(player);
         // Warrior inherits Human Fighter bases: STR 40 + 1, CON 43 - 3

@@ -56,7 +56,9 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
         });
         var world = new ZoneWorld(
             LoadTestCombatSettings.Disabled,
-            new RangeAoi(Range),
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            aoi: new RangeAoi(Range),
             accounts: store,
             clock: Clock,
             spawnCatalog: empty,

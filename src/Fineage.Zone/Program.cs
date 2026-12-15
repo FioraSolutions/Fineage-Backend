@@ -185,7 +185,13 @@ try
     Required.Registry.AssertBootPacksPresent(dataDir);
     Fineage.Zone.RequiredData.RequiredDataCrossCheck.AssertClean(dataDir, Required.Registry);
     _ = GeoEngine.LoadDefault();
-    world = ZoneAoiSettings.CreateWorld(LoadTestCombatSettings.FromEnvironment(), accounts: accounts, sevenSigns: sevenSigns, festivalRuntime: festivalRuntime, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad,
+    // Composition root: the only place the environment is read for these two boot-time world flags; ZoneWorld
+    // receives them explicitly and never consults the environment itself.
+    world = ZoneAoiSettings.CreateWorld(
+        LoadTestCombatSettings.FromEnvironment(),
+        expertisePenalty: ZoneGearSettings.ExpertisePenalty,
+        trainerSpLearn: ZoneWorld.ResolveTrainerSpLearnFromEnv(),
+        accounts: accounts, sevenSigns: sevenSigns, festivalRuntime: festivalRuntime, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad,
         ledgerJournal: accounts.OpenLedgerJournal(), punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
     long loadedAtUnixMs = time.UtcNow.ToUnixTimeMilliseconds();
     world.UseWorldState(worldState);

@@ -59,6 +59,8 @@ public sealed class ChSiegeRulesTests
 
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             clock: () => Now,
             siege: SiegeSettings.Mobius,
@@ -82,6 +84,8 @@ public sealed class ChSiegeRulesTests
 
         var reloaded = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: MemoryAccountStore.FromSnapshot(store.ExportSnapshot()),
             clock: () => Now,
             siege: SiegeSettings.Mobius,

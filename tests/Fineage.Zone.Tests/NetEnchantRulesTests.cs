@@ -64,6 +64,8 @@ public sealed class NetEnchantRulesTests
 
             World = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             game: game,
             accounts: Store,
             enchantRandom: new UnitSamples(rolls),

@@ -196,14 +196,14 @@ public sealed partial class ZoneWorld
 
     public ZoneWorld(
         LoadTestCombatSettings loadTestCombat,
+        bool expertisePenalty,
+        bool trainerSpLearn,
         IAoi? aoi = null,
         GameData? game = null,
         ItemObjectIdAllocator? itemIds = null,
         Random? spawnRandom = null,
         Random? dropRandom = null,
         IAccountStore? accounts = null,
-        bool? expertisePenalty = null,
-        bool? trainerSpLearn = null,
         SpawnCatalog? spawnCatalog = null,
         DropCatalog? dropCatalog = null,
         EventDropCatalog? eventDropCatalog = null,
@@ -310,10 +310,10 @@ public sealed partial class ZoneWorld
         _accounts = accounts == null ? null : SimulationGuardedAccountStore.Wrap(accounts, _syncIo);
         _snapshots = new CharacterPersistWorker(_accounts);
         _persist = new ZoneCharacterPersist(_accounts, _snapshots);
-        _expertisePenalty = expertisePenalty ?? ZoneGearSettings.ExpertisePenalty;
-        // Boot-time config, resolved once (env default, explicit override for hosts/tests). Not a settable property:
-        // a process-wide env var mutated mid-run must not retune trainer mode under an already-spawning world.
-        TrainerSpLearn = trainerSpLearn ?? ResolveTrainerSpLearnFromEnv();
+        // Boot-time config supplied explicitly by the composition root; ZoneWorld never reads the environment.
+        // Not settable properties: a process-wide env var mutated mid-run must not retune a live world.
+        _expertisePenalty = expertisePenalty;
+        TrainerSpLearn = trainerSpLearn;
         _spawnCatalog = spawnCatalog ?? SpawnCatalog.LoadDefault();
         _dropCatalog = dropCatalog ?? DropCatalog.LoadDefault();
         _eventDropCatalog = eventDropCatalog ?? EventDropCatalog.LoadDefault();
