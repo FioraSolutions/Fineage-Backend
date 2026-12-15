@@ -59,6 +59,16 @@ sealed partial class ZoneEntity
     internal void SetLiveRunSpeed(float speed) => EnsureMove().LiveRunSpeed = speed;
 
     /// <summary>
+    /// Mobius <c>CreatureStat.setGmSpeedMultiplier(d)</c> (AdminGmSpeed.java:87): the persistent
+    /// <c>//gmspeed</c> multiplier. 1 = off.
+    /// </summary>
+    public double GmSpeedMultiplier
+    {
+        get => Move?.GmSpeedMultiplier ?? 1d;
+        set => EnsureMove().GmSpeedMultiplier = value;
+    }
+
+    /// <summary>
     /// Base walk speed (Mobius <c>CreatureTemplate.baseWalkSpd</c>). <c>Stat.MOVE_SPEED("runSpd")</c> is the one speed
     /// stat in Mobius and <c>CreatureStat.getWalkSpeed</c> folds it onto this base, so buffs and debuffs move walk too.
     /// </summary>

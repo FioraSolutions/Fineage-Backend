@@ -47,6 +47,17 @@ public sealed partial class ZoneWorld
         if (entity.Sitting)
             return ActionProtocol.Sitting;
 
+        // Mobius MoveBackwardToLocation.java:115-127: a GM click-teleport (Player.getTeleMode() > 0,
+        // armed by admin_teleto / admin_instant_move) turns the ground click into a teleport to the
+        // clicked point. Mode 1 is one-shot (reset to 0); mode 2 (admin_teleto r) stays armed.
+        // The destination is still gated by the same loaded-region check every GM relocate uses.
+        if (session.TeleMode > 0)
+        {
+            if (session.TeleMode == 1)
+                session.TeleMode = 0;
+            return AdminRelocate(session, entity, destX, destY, destZ, message: null);
+        }
+
         // Origin/ObjectId filled here so Net and tests only pass destination; MoveToMsg remains the internal/ack shape.
         var move = new MoveToMsg
         {
