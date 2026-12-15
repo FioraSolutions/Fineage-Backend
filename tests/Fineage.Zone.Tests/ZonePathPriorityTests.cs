@@ -36,7 +36,7 @@ public sealed class ZonePathPriorityTests
     [Fact]
     public void Promotion_moves_the_request_ahead_of_lower_priorities()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
 
         // The mob walks first, so it holds the oldest arrival number of the three.
         var walker = Npc(1);
@@ -67,7 +67,7 @@ public sealed class ZonePathPriorityTests
     [Fact]
     public void Promotion_joins_the_new_priority_band_behind_work_already_there()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         var earlier = Npc(10);
         world.PlaceForTests(earlier);
         earlier.AggroTargetId = 999;
@@ -90,7 +90,7 @@ public sealed class ZonePathPriorityTests
     [Fact]
     public void Promotion_does_not_duplicate_the_request()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         var npc = Npc(7);
         world.PlaceForTests(npc);
         world.EnqueueNpcPathfindForTest(npc, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
@@ -108,7 +108,7 @@ public sealed class ZonePathPriorityTests
     [Fact]
     public void Repeating_the_same_priority_keeps_the_queue_position()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         var first = Npc(20);
         world.PlaceForTests(first);
         world.EnqueueNpcPathfindForTest(first, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
@@ -127,7 +127,7 @@ public sealed class ZonePathPriorityTests
     [Fact]
     public void Priority_never_drops_and_sequence_survives_a_new_destination()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         var npc = Npc(30);
         world.PlaceForTests(npc);
         npc.AggroTargetId = 999;
@@ -146,7 +146,7 @@ public sealed class ZonePathPriorityTests
     [Fact]
     public void Retargeting_a_pending_route_moves_it_into_the_raised_band()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         var other = Npc(41);
         world.PlaceForTests(other);
         world.EnqueueNpcPathfindForTest(other, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);

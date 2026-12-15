@@ -237,6 +237,8 @@ public sealed class ZoneProactiveAggroTests
             var ticket = login.Play("kaboo", "pass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
                 accounts: store,
                 spawnCatalog: EmptyMap(),
                 activeMapId: "kaboo",
@@ -271,6 +273,8 @@ public sealed class ZoneProactiveAggroTests
         var play = login.Play("kaboo", "pass1234", created.Value.Name, HumanClasses.Fighter);
         var fight = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             spawnCatalog: catalog,
             activeMapId: "kaboo",

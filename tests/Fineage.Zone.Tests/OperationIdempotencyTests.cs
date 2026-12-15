@@ -38,7 +38,9 @@ public sealed class OperationIdempotencyTests
         var journal = new MemoryLedgerJournal();
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
-            new RangeAoi(2_000),
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            aoi: new RangeAoi(2_000),
             accounts: store,
             clock: () => clock.Now,
             spawnCatalog: Spawns.Merchant(MerchantObjectId, MerchantNpcId),

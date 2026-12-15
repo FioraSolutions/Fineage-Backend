@@ -18,6 +18,8 @@ public sealed class ZoneCommunityBoardTests
     {
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: board
@@ -74,6 +76,8 @@ public sealed class ZoneCommunityBoardTests
         var a = login.CreateHuman("bbsboard", "Misser", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: Pages(("other.html", "x"))

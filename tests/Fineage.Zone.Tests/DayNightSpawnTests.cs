@@ -51,6 +51,8 @@ public sealed class DayNightSpawnTests
         var clock = new SteppedClock(ManualSimulationDriver.FixedStartUtc.AddMilliseconds(dayMs - refMs));
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             spawnCatalog: catalog,
             clock: () => clock.Now,
             gameTime: gameTime,

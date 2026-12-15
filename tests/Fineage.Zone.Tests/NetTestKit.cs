@@ -129,7 +129,9 @@ internal sealed class NetTestKit : IDisposable
         bool allowAmbientBoats = true,
         ZoneGameTime? gameTime = null,
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
-        ZoneAdminPolicy? adminPolicy = null)
+        ZoneAdminPolicy? adminPolicy = null,
+        bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
+        bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn)
     {
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
@@ -138,7 +140,9 @@ internal sealed class NetTestKit : IDisposable
                 : ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));
         World = new ZoneWorld(
             loadTestCombat: loadTestCombat,
-            aoi,
+            expertisePenalty: expertisePenalty,
+            trainerSpLearn: trainerSpLearn,
+            aoi: aoi,
             game: Game,
             accounts: Store,
             clock: clock ?? (() => Now),

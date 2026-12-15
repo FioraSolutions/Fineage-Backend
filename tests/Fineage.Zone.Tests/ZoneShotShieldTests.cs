@@ -45,7 +45,7 @@ public sealed class ZoneShotShieldTests
         var game = GameData.LoadDefault();
         var bag = new PlayerInventory(game.Items);
         var p = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 1, Inventory = bag };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         var naked = world.PlayerStats(p);
         bag.Equip(bag.Add(219)); // Sword Breaker
         bag.Equip(bag.Add(18));  // Leather Shield: sDef 47, rShld 20, rEvas −8

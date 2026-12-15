@@ -309,8 +309,10 @@ public sealed class NetManorTests
         // A fresh world on the same store reads the rows back.
         var again = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
-        new RangeAoi(1_000),
-        bench.Game,
+        expertisePenalty: true,
+        trainerSpLearn: true,
+        aoi: new RangeAoi(1_000),
+        game: bench.Game,
         accounts: bench.Store,
         clock: bench.Now,
         manor: ManorSettings.Mobius,

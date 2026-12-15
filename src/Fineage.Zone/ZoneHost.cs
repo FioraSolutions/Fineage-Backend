@@ -37,8 +37,11 @@ sealed class ZoneHost : IAsyncDisposable
     {
         var cts = new CancellationTokenSource();
         // Loopback selftest only: Cedric 5-gremlin hall. Program.cs always hosts the full enabled datapack.
+        // Production parity defaults are explicit constants here; this host never reads the environment.
         var created = world ?? new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.FromEnvironment(),
+            expertisePenalty: true,
+            trainerSpLearn: true,
             aoi: new SingleCellAoi(),
             accounts: accounts,
             includeEnabledMaps: false,

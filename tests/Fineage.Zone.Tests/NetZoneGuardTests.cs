@@ -82,6 +82,8 @@ public sealed class NetZoneGuardTests
             var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: MemoryAccountStore.InMemory(),
             ledgerJournal: new MemoryLedgerJournal()
 );

@@ -14,6 +14,8 @@ public sealed class ZoneShortcutTests
     {
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
 );

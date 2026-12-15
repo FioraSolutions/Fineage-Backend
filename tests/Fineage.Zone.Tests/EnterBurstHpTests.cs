@@ -54,7 +54,9 @@ public sealed class EnterBurstHpTests
             var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
             var world = new ZoneWorld(
                 loadTestCombat,
-                new RangeAoi(NetMoveVisibilityRig.Range),
+                expertisePenalty: true,
+                trainerSpLearn: true,
+                aoi: new RangeAoi(NetMoveVisibilityRig.Range),
                 accounts: store,
                 spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
                 {

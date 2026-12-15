@@ -42,8 +42,10 @@ public sealed class NetSiegeOfflineCircletTests
         var ledger = new MemoryLedgerJournal();
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
-            new RangeAoi(1_000),
-            TestCatalogs.Game,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            aoi: new RangeAoi(1_000),
+            game: TestCatalogs.Game,
             accounts: store,
             clock: () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
             siege: SiegeSettings.Mobius,

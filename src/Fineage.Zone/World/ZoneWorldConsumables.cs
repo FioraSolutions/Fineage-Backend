@@ -185,6 +185,8 @@ public sealed partial class ZoneWorld
         {
             FanoutNetEtcStatus(player);
             SelfUserInfo(player);
+            // Clearing the level drops skill 5076 (pAtkSpd/mAtkSpd): the knownlist needs the restored pair (#1230).
+            MarkStatsDirty(player);
         }
 
         if (emptyBox)

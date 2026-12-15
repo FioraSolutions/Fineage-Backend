@@ -40,7 +40,7 @@ public sealed class NetArmorSetSkillListTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, game: game);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: game);
         bag.Equip(bag.Add(Chest));
         bag.Equip(bag.Add(Gloves));
         bag.Equip(bag.Add(Feet));

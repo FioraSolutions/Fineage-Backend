@@ -35,6 +35,11 @@ public sealed class NetForceChargeTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(), "force", new GeoEngine());
         var (session, player) = await kit.EnterAsync(classId: 2, race: 0, level: 80);
+        // Fixture, not the subject: production trainer mode leaves NPC-tree rows unbought at enter, so a bare
+        // level-80 Gladiator knows almost nothing. Seed the book a fully trained one has (every row its tree
+        // reaches at this level), and leave the subject — BuildSkills must not drop a passive — untouched.
+        foreach (var row in kit.Game.SkillTrees.FindClass(2)!.Skills.Where(e => e.GetLevel <= player.Level))
+            player.KnownSkills[row.SkillId] = row.Level;
         player.KnownSkills[SonicBlaster] = 37;
         player.KnownSkills[SonicFocus] = 7;
         player.CurMp = player.MaxMp = 2000;

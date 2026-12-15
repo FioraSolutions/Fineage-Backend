@@ -23,6 +23,8 @@ public sealed class ZoneAutoShotTests
         var ticket = login.Play("shots", "pass1234", created.Value!.Name, HumanClasses.Fighter);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
 );

@@ -218,6 +218,8 @@ public class SiegeRulesTests
 
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
+        expertisePenalty: true,
+        trainerSpLearn: true,
         accounts: store,
         clock: () => Now,
         siege: SiegeSettings.Mobius,
@@ -240,6 +242,8 @@ public class SiegeRulesTests
         // Postgres restores the same graph from store_snapshot on boot.
         var reloaded = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: MemoryAccountStore.FromSnapshot(store.ExportSnapshot()),
             clock: () => Now,
             siege: SiegeSettings.Mobius,

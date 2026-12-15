@@ -100,6 +100,8 @@ internal sealed class NetZoneHost : IAsyncDisposable
         store ??= MemoryAccountStore.InMemory();
         world ??= new ZoneWorld(
             LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal());
         var cts = new CancellationTokenSource();

@@ -114,6 +114,8 @@ public sealed class NetTeleportFanoutTests
                  Lethalable: true)]);
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
             aoi: new GridAoi(),
             spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { [SpawnCatalog.DefaultMapId] = map }),
             accounts: store,

@@ -6,31 +6,29 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// #1049: production default is Mobius SP learn; tests opt into free-grants via <see cref="TestHostDefaults"/>.
+/// #1049: production default is Mobius SP learn; the stand boots that mode, and each test asks for the mode it
+/// needs through the constructor (<c>trainerSpLearn:</c>) rather than writing world state or the process environment.
 /// </summary>
 public sealed class TrainerFoundationTests
 {
     [Fact]
     public void Env_default_and_aliases_resolve_mobius_on()
     {
-        string? previous = Environment.GetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN");
-        try
-        {
-            Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", null);
-            Assert.True(ZoneWorld.ResolveTrainerSpLearnFromEnv());
-            Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", "1");
-            Assert.True(ZoneWorld.ResolveTrainerSpLearnFromEnv());
-            Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", "true");
-            Assert.True(ZoneWorld.ResolveTrainerSpLearnFromEnv());
-            Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", "0");
-            Assert.False(ZoneWorld.ResolveTrainerSpLearnFromEnv());
-            Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", "false");
-            Assert.False(ZoneWorld.ResolveTrainerSpLearnFromEnv());
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable("FINEAGE_TRAINER_SP_LEARN", previous ?? "0");
-        }
+        // Pure parse, no process-environment mutation: every parallel world reads that variable at construction.
+        Assert.True(ZoneWorld.ParseTrainerSpLearn(null));
+        Assert.True(ZoneWorld.ParseTrainerSpLearn("1"));
+        Assert.True(ZoneWorld.ParseTrainerSpLearn("true"));
+        Assert.False(ZoneWorld.ParseTrainerSpLearn("0"));
+        Assert.False(ZoneWorld.ParseTrainerSpLearn("false"));
+        Assert.Throws<InvalidOperationException>(() => ZoneWorld.ParseTrainerSpLearn("maybe"));
+    }
+
+    [Fact]
+    public void The_stand_boots_the_production_default_without_an_override()
+    {
+        // The stand's default is the production constant, independent of the runner's environment.
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        Assert.True(kit.World.TrainerSpLearn);
     }
 
     [Fact]
@@ -51,7 +49,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Free_grant_mode_keeps_npc_skills_and_refuses_paid_learn()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, trainerSpLearn: false);
         Assert.False(kit.World.TrainerSpLearn);
         var (session, elf) = await kit.EnterAsync();
         int before = elf.KnownSkills.Count;
@@ -66,8 +64,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Sp_mode_learns_next_level_spends_sp_and_persists()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        kit.World.TrainerSpLearn = true;
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, trainerSpLearn: true);
         var (session, elf) = await kit.EnterAsync();
         elf.Level = 20;
         elf.Sp = 1_000_000;
@@ -84,8 +81,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Sp_mode_refuses_without_sp()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        kit.World.TrainerSpLearn = true;
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, trainerSpLearn: true);
         var (session, elf) = await kit.EnterAsync();
         elf.Level = 20;
         elf.Sp = 0;
@@ -99,8 +95,7 @@ public sealed class TrainerFoundationTests
     [Fact]
     public async Task Sp_mode_enter_does_not_auto_grant_npc_tree_skills()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        kit.World.TrainerSpLearn = true;
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, trainerSpLearn: true);
         var (_, elf) = await kit.EnterAsync(level: 20);
         // Wind Strike 1 is autoGet; higher Wind Strike rows are learnedByNpc and must stay for the trainer.
         Assert.True(elf.KnownSkills.TryGetValue(1177, out int wind));

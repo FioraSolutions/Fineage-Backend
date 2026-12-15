@@ -47,6 +47,8 @@ public sealed class GuardTownAiTests
             var ticket = login.Play("gpk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
                 accounts: store,
                 spawnCatalog: catalog,
                 activeMapId: "gpk",
@@ -92,6 +94,8 @@ public sealed class GuardTownAiTests
                 var ticket = login.Play("gmob", "pass1234", created.Value!.Name, HumanClasses.Fighter);
                 var world = new ZoneWorld(
                     loadTestCombat: LoadTestCombatSettings.Disabled,
+                    expertisePenalty: true,
+                    trainerSpLearn: true,
                     accounts: store,
                     spawnCatalog: catalog,
                     activeMapId: "gmob",
@@ -135,6 +139,8 @@ public sealed class GuardTownAiTests
             var ticket = login.Play("ghelp", "pass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
                 accounts: store,
                 spawnCatalog: catalog,
                 activeMapId: "ghelp",

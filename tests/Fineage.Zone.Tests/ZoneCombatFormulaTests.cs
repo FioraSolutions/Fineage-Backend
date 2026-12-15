@@ -62,7 +62,7 @@ public sealed class ZoneCombatFormulaTests
     [Fact]
     public void Npc_PDef_missing_fails_loud_instead_of_level_times_40()
     {
-        var world = new Fineage.Zone.World.ZoneWorld(LoadTestCombatSettings.Disabled);
+        var world = new Fineage.Zone.World.ZoneWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         var npc = new Fineage.Zone.World.ZoneEntity
         {
             ObjectId = 90_001,
