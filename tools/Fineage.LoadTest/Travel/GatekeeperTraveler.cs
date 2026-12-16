@@ -523,9 +523,7 @@ public sealed class GatekeeperTraveler
         NetCodec.EncodeBypassRequest(new BypassRequestNetMsg
         {
             NpcObjectId = _talkObjectId,
-            // Mobius sends the verb (Chat 1, teleport …) with NpcObjectId on the packet; #1271 validates
-            // against the last HTML shown, which may cache npc_<id>_verb or verb alone.
-            Command = command
+            Command = command,
         }),
         $"bypass npc={_talkNpcId} {command}");
 }

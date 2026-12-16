@@ -27,7 +27,7 @@ public sealed class HtmlActionValidationTests
     }
 
     [Fact]
-    public void Gatekeeper_link_matches_npc_prefixed_cache_or_tail_only_client_form()
+    public void Datapack_npc_prefix_is_canonicalized_in_the_cache()
     {
         var cache = new HtmlActionCache();
         const int gateObjectId = 50_010;
@@ -35,9 +35,21 @@ public sealed class HtmlActionValidationTests
             "<html><body><a action=\"bypass -h npc_50010_Chat 1\">Teleport</a></body></html>";
         cache.RecordPage(HtmlActionScope.NpcHtml, gateObjectId, html);
 
-        Assert.Equal(gateObjectId, cache.Validate("npc_50010_Chat 1"));
         Assert.Equal(gateObjectId, cache.Validate("Chat 1"));
+        Assert.Equal(-1, cache.Validate("npc_50010_Chat 1"));
         Assert.Equal(-1, cache.Validate("Chat 2"));
+    }
+
+    [Fact]
+    public async Task Html_action_cache_is_filled_when_npc_html_cannot_fanout()
+    {
+        var bench = Open();
+        BenchPlayer actor = await bench.EnterAsync("gate", "Gate");
+        bench.World.NetBridge = null;
+
+        Assert.Null(await actor.Talk(MerchantObjectId));
+        Assert.Equal(MerchantObjectId, actor.Session.HtmlActions.Validate("Chat 1"));
+        Assert.Empty(Bench(bench, FanoutHtml));
     }
 
     [Fact]
