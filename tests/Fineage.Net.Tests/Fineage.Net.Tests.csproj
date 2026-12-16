@@ -17,5 +17,6 @@
     <ProjectReference Include="..\..\src\Fineage.Net.Contract\Fineage.Net.Contract.csproj" />
     <ProjectReference Include="..\..\src\Fineage.Net.Host\Fineage.Net.Host.csproj" />
     <ProjectReference Include="..\..\src\Fineage.Login\Fineage.Login.csproj" />
+    <ProjectReference Include="..\Fineage.Testing\Fineage.Testing.csproj" />
   </ItemGroup>
 </Project>

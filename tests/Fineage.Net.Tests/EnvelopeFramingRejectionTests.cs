@@ -1,7 +1,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using Fineage.Net.Contract;
-using Fineage.Net.Host;
+using Fineage.Net.Client;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -104,7 +104,7 @@ public sealed class EnvelopeFramingRejectionTests
         BinaryPrimitives.WriteUInt32LittleEndian(frame.AsSpan(4 + 10), (uint)(PacketEnvelope.MaxPayloadBytes + 1));
 
         InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            NetInboundPipe.ReadFramesAsync(new MemoryStream(frame), (_, _) => ValueTask.CompletedTask, CancellationToken.None));
+            ClientNetInbound.ReadFramesAsync(new MemoryStream(frame), (_, _) => ValueTask.CompletedTask, CancellationToken.None));
         Assert.Equal("oversized", ex.Message);
     }
 

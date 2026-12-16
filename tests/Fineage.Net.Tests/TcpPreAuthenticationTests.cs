@@ -3,7 +3,7 @@ using System.Net.Sockets;
 using System.Text;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
-using Fineage.Net.Tests.Testing;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Accounts;

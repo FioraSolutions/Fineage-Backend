@@ -1,4 +1,4 @@
-namespace Fineage.Net.Tests.Testing;
+namespace Fineage.Testing;
 
 /// <summary>Manual clock for pre-auth and idle deadlines without wall-clock sleeps.</summary>
 public sealed class FakeTimeProvider : TimeProvider

@@ -5,23 +5,15 @@ using Fineage.Net.Contract;
 namespace Fineage.Net.Host;
 
 /// <summary>
-/// Inbound framing for one connection. The stream is read into a pipe so a partial header or body stays buffered
-/// and several frames in one read are all delivered. <see cref="PipeReader.AdvanceTo(SequencePosition, SequencePosition)"/>
-/// consumes only bytes through the last complete frame and examines everything looked at.
+/// Server inbound framing for one connection. Partial frames are bounded by <see cref="PartialFrameAssemblyGuard"/>.
 /// </summary>
 public static class NetInboundPipe
 {
     public static Task ReadFramesAsync(
         Stream stream,
         Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
-        CancellationToken ct)
-        => ReadFramesAsync(stream, onFrame, ct, bufferSize: -1, minimumReadSize: -1, partialAssembly: null);
-
-    public static Task ReadFramesAsync(
-        Stream stream,
-        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
         CancellationToken ct,
-        PartialFrameAssemblyGuard? partialAssembly)
+        PartialFrameAssemblyGuard partialAssembly)
         => ReadFramesAsync(stream, onFrame, ct, bufferSize: -1, minimumReadSize: -1, partialAssembly);
 
     /// <param name="bufferSize">Pipe segment size. <c>-1</c> is the pipe default. Tests pass <c>1</c> so each read yields one byte.</param>
@@ -31,24 +23,36 @@ public static class NetInboundPipe
         Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
         CancellationToken ct,
         int bufferSize,
-        int minimumReadSize)
-        => ReadFramesAsync(stream, onFrame, ct, bufferSize, minimumReadSize, partialAssembly: null);
-
-    public static async Task ReadFramesAsync(
-        Stream stream,
-        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
-        CancellationToken ct,
-        int bufferSize,
         int minimumReadSize,
-        PartialFrameAssemblyGuard? partialAssembly)
+        PartialFrameAssemblyGuard partialAssembly)
     {
+        ArgumentNullException.ThrowIfNull(partialAssembly);
         PipeReader reader = PipeReader.Create(stream, new StreamPipeReaderOptions(
             bufferSize: bufferSize,
             minimumReadSize: minimumReadSize,
             leaveOpen: true));
+        return ReadPipeAsync(reader, onFrame, ct, partialAssembly);
+    }
+
+    public static Task ReadFramesAsync(
+        PipeReader reader,
+        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
+        CancellationToken ct,
+        PartialFrameAssemblyGuard partialAssembly)
+    {
+        ArgumentNullException.ThrowIfNull(partialAssembly);
+        return ReadPipeAsync(reader, onFrame, ct, partialAssembly);
+    }
+
+    static async Task ReadPipeAsync(
+        PipeReader reader,
+        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
+        CancellationToken ct,
+        PartialFrameAssemblyGuard partialAssembly)
+    {
         try
         {
-            await ReadFramesAsync(reader, onFrame, ct, partialAssembly).ConfigureAwait(false);
+            await ReadCoreAsync(reader, onFrame, ct, partialAssembly).ConfigureAwait(false);
         }
         finally
         {
@@ -56,17 +60,11 @@ public static class NetInboundPipe
         }
     }
 
-    public static Task ReadFramesAsync(
-        PipeReader reader,
-        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
-        CancellationToken ct)
-        => ReadFramesAsync(reader, onFrame, ct, partialAssembly: null);
-
-    public static async Task ReadFramesAsync(
+    static async Task ReadCoreAsync(
         PipeReader reader,
         Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
         CancellationToken ct,
-        PartialFrameAssemblyGuard? partialAssembly)
+        PartialFrameAssemblyGuard partialAssembly)
     {
         while (!ct.IsCancellationRequested)
         {
@@ -80,7 +78,7 @@ public static class NetInboundPipe
                 {
                     buffer = buffer.Slice(end);
                     deliveredFrame = true;
-                    partialAssembly?.NoteCompleteFrame();
+                    partialAssembly.NoteCompleteFrame();
                     await onFrame(envelope!, ct).ConfigureAwait(false);
                 }
 
@@ -88,14 +86,12 @@ public static class NetInboundPipe
                     throw new InvalidOperationException(error);
 
                 if (!deliveredFrame && buffer.Length > 0)
-                    partialAssembly?.NotePartialFrame();
+                    partialAssembly.NotePartialFrame();
                 else if (buffer.Length == 0)
-                    partialAssembly?.NoteCompleteFrame();
+                    partialAssembly.NoteCompleteFrame();
             }
             finally
             {
-                // Unparsed bytes start at buffer.Start. Examining through buffer.End waits for more data
-                // instead of delivering the same partial frame again, and does not discard it.
                 reader.AdvanceTo(buffer.Start, buffer.End);
             }
 

@@ -1,5 +1,6 @@
 using System.Buffers;
 using Fineage.Net.Contract;
+using Fineage.Net.Client;
 using Fineage.Net.Host;
 using Xunit;
 using Xunit.Abstractions;
@@ -79,7 +80,7 @@ public class InboundPipeFramingTests
         var stream = new MemoryStream(first.Concat(second).ToArray());
         var frames = new List<PacketEnvelope>();
 
-        await NetInboundPipe.ReadFramesAsync(
+        await ClientNetInbound.ReadFramesAsync(
             stream,
             (envelope, _) =>
             {
@@ -101,7 +102,7 @@ public class InboundPipeFramingTests
     {
         byte[] blob = Frame(1, 1, [1]).Concat(Frame(2, 2, [2, 2])).Concat(Frame(3, 3, [3])).ToArray();
         var frames = new List<PacketEnvelope>();
-        await NetInboundPipe.ReadFramesAsync(new MemoryStream(blob), (envelope, _) =>
+        await ClientNetInbound.ReadFramesAsync(new MemoryStream(blob), (envelope, _) =>
         {
             frames.Add(envelope);
             return ValueTask.CompletedTask;
@@ -117,7 +118,7 @@ public class InboundPipeFramingTests
         byte[] bad = new byte[4];
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(bad, 3);
         InvalidOperationException ex = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            NetInboundPipe.ReadFramesAsync(new MemoryStream(bad), (_, _) => ValueTask.CompletedTask, CancellationToken.None));
+            ClientNetInbound.ReadFramesAsync(new MemoryStream(bad), (_, _) => ValueTask.CompletedTask, CancellationToken.None));
         Assert.Equal("bad_frame_length", ex.Message);
     }
 
@@ -126,7 +127,7 @@ public class InboundPipeFramingTests
     {
         byte[] frame = Frame(1, 1, [1, 2, 3, 4]);
         var frames = new List<PacketEnvelope>();
-        await NetInboundPipe.ReadFramesAsync(new MemoryStream(frame, 0, 6), (envelope, _) =>
+        await ClientNetInbound.ReadFramesAsync(new MemoryStream(frame, 0, 6), (envelope, _) =>
         {
             frames.Add(envelope);
             return ValueTask.CompletedTask;
@@ -193,7 +194,7 @@ public class InboundPipeFramingTests
     static async Task<int> DrainPipe(byte[] blob)
     {
         int n = 0;
-        await NetInboundPipe.ReadFramesAsync(new MemoryStream(blob), (_, _) =>
+        await ClientNetInbound.ReadFramesAsync(new MemoryStream(blob), (_, _) =>
         {
             n++;
             return ValueTask.CompletedTask;

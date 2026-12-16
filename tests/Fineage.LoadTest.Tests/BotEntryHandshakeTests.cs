@@ -6,6 +6,7 @@ using Fineage.LoadTest.Models;
 using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.LoadTest.Tests;
@@ -130,15 +131,20 @@ public sealed class BotEntryHandshakeTests
             try
             {
                 using TcpClient accepted = await _listener.AcceptTcpClientAsync(_cts.Token);
-                await using var conn = new NetConnection(accepted, 256);
-                Task read = conn.RunReadLoopAsync(_cts.Token);
+                await using var serverSession = NetServerTestPeer.Open(
+                    accepted,
+                    settings: TcpConnectionAdmissionSettings.HighConnectionFanout,
+                    endpoint: "loadtest-login",
+                    inboxCapacity: 256,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity);
+                Task read = serverSession.RunReadLoopAsync();
                 try
                 {
-                    await server.HandleAsync(conn, _cts.Token);
+                    await server.HandleAsync(serverSession.Connection, serverSession.Token);
                 }
                 finally
                 {
-                    await _cts.CancelAsync();
+                    await serverSession.CancelSessionAsync();
                     try { await read; } catch { /* shutdown */ }
                 }
             }

@@ -6,5 +6,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fineage.Game\Fineage.Game.csproj" />
+    <ProjectReference Include="..\..\src\Fineage.Net.Host\Fineage.Net.Host.csproj" />
   </ItemGroup>
 </Project>

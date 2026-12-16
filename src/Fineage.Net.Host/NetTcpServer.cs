@@ -81,29 +81,23 @@ public sealed class NetTcpServer
                     TcpClient liveClient = admissionLease.Client;
                     try
                     {
-                        using var preAuth = new PreAuthenticationGuard(
+                        await using var serverSession = NetServerSession.Open(
+                            liveClient,
+                            _admissionSettings,
+                            _time,
                             ct,
-                            _admissionSettings.PreAuthenticationDeadline,
-                            _time);
-                        using var partialAssembly = new PartialFrameAssemblyGuard(
-                            preAuth.Token,
-                            _admissionSettings.PartialFrameAssemblyDeadline,
-                            _time);
-                        using var session = CancellationTokenSource.CreateLinkedTokenSource(
-                            preAuth.Token,
-                            partialAssembly.Token);
-                        await using var conn = new NetConnection(liveClient, inboxCapacity, Endpoint, outboundCapacity);
-                        conn.BindAdmissionSettings(_admissionSettings);
-                        conn.BindPreAuthenticationGuard(preAuth);
-                        var read = conn.RunReadLoopAsync(session.Token, partialAssembly);
+                            inboxCapacity,
+                            Endpoint,
+                            outboundCapacity);
+                        Task read = serverSession.RunReadLoopAsync();
                         try
                         {
-                            await handler(conn, session.Token).ConfigureAwait(false);
+                            await handler(serverSession.Connection, serverSession.Token).ConfigureAwait(false);
                         }
                         finally
                         {
-                            try { session.Cancel(); } catch (ObjectDisposedException) { /* ignore */ }
-                            try { await read.ConfigureAwait(false); } catch { /* ignore */ }
+                            await serverSession.CancelSessionAsync().ConfigureAwait(false);
+                            try { await read.ConfigureAwait(false); } catch { /* connection shutdown */ }
                         }
                     }
                     catch

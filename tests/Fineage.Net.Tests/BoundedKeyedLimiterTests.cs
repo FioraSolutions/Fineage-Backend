@@ -1,5 +1,5 @@
 using Fineage.Net.Host;
-using Fineage.Net.Tests.Testing;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;

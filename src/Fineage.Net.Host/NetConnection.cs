@@ -33,7 +33,8 @@ public sealed class NetConnection : IAsyncDisposable
     readonly CommandDeduper _deduper = new();
     readonly string _endpoint;
     readonly Task _pump;
-    TcpConnectionAdmissionSettings? _admissionSettings;
+    readonly TcpConnectionAdmissionSettings _admissionSettings;
+    readonly PreAuthenticationGuard _preAuthGuard;
     int _closed;
     int _failed;
     int _transportAuthenticated;
@@ -44,8 +45,18 @@ public sealed class NetConnection : IAsyncDisposable
 
     public ulong ConnectionId { get; } = (ulong)Interlocked.Increment(ref _nextConnectionId);
 
-    public NetConnection(TcpClient client, int inboxCapacity, string endpoint = "net", int outboundCapacity = DefaultOutboundCapacity)
+    public NetConnection(
+        TcpClient client,
+        int inboxCapacity,
+        TcpConnectionAdmissionSettings admissionSettings,
+        PreAuthenticationGuard preAuthenticationGuard,
+        string endpoint = "net",
+        int outboundCapacity = DefaultOutboundCapacity)
     {
+        ArgumentNullException.ThrowIfNull(admissionSettings);
+        ArgumentNullException.ThrowIfNull(preAuthenticationGuard);
+        _admissionSettings = admissionSettings;
+        _preAuthGuard = preAuthenticationGuard;
         _client = client;
         _endpoint = endpoint;
         _stream = client.GetStream();
@@ -88,19 +99,11 @@ public sealed class NetConnection : IAsyncDisposable
     public bool TransportAuthenticated => Volatile.Read(ref _transportAuthenticated) != 0;
 
     /// <summary>Login Hello+Auth or Zone ZoneAuth finished; ends the absolute pre-authentication deadline.</summary>
-    PreAuthenticationGuard? _preAuthGuard;
-
-    internal void BindAdmissionSettings(TcpConnectionAdmissionSettings admissionSettings) =>
-        _admissionSettings = admissionSettings;
-
-    internal void BindPreAuthenticationGuard(PreAuthenticationGuard guard) =>
-        _preAuthGuard = guard;
-
     public void MarkTransportAuthenticated()
     {
         if (Interlocked.Exchange(ref _transportAuthenticated, 1) != 0)
             return;
-        _preAuthGuard?.Complete();
+        _preAuthGuard.Complete();
     }
 
     public int PreAuthenticationInboundBytes => Volatile.Read(ref _preAuthInboundBytes);
@@ -141,12 +144,10 @@ public sealed class NetConnection : IAsyncDisposable
         && Volatile.Read(ref _boundObjectId) == handle.ObjectId
         && Volatile.Read(ref _boundGeneration) == handle.EntityGeneration;
 
-    public Task RunReadLoopAsync(CancellationToken ct) =>
-        RunReadLoopAsync(ct, partialAssembly: null);
-
-    public async Task RunReadLoopAsync(CancellationToken ct, PartialFrameAssemblyGuard? partialAssembly)
+    public async Task RunReadLoopAsync(CancellationToken ct, PartialFrameAssemblyGuard partialAssembly)
     {
-        Stream readStream = _admissionSettings != null && Volatile.Read(ref _transportAuthenticated) == 0
+        ArgumentNullException.ThrowIfNull(partialAssembly);
+        Stream readStream = Volatile.Read(ref _transportAuthenticated) == 0
             ? new PreAuthInboundCountingStream(_stream, this)
             : _stream;
         try
@@ -308,7 +309,7 @@ public sealed class NetConnection : IAsyncDisposable
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();
-        try { _stream.Dispose(); } catch { /* the read loop and the pump observe the closed socket */ }
+        _stream.Dispose();
     }
 
     internal void NotePreAuthenticationBytes(int bytes)
@@ -317,11 +318,9 @@ public sealed class NetConnection : IAsyncDisposable
             return;
 
         int total = Interlocked.Add(ref _preAuthInboundBytes, bytes);
-        TcpConnectionAdmissionSettings settings = _admissionSettings
-            ?? throw new InvalidOperationException("tcp_connection_admission_settings_not_bound");
-        if (total > settings.PreAuthenticationMaxBytes)
+        if (total > _admissionSettings.PreAuthenticationMaxBytes)
             FailPreAuthentication(
-                $"pre_auth_bytes_exceeded limit={settings.PreAuthenticationMaxBytes} observed={total}");
+                $"pre_auth_bytes_exceeded limit={_admissionSettings.PreAuthenticationMaxBytes} observed={total}");
     }
 
     internal void FailProtocol(string reason)
@@ -334,7 +333,7 @@ public sealed class NetConnection : IAsyncDisposable
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();
-        try { _stream.Dispose(); } catch { /* the read loop and the pump observe the closed socket */ }
+        _stream.Dispose();
     }
 
     internal void FailOutbound(string reason)
@@ -350,7 +349,7 @@ public sealed class NetConnection : IAsyncDisposable
         Volatile.Write(ref _closed, 1);
         _mailbox.Close();
         WakePump();
-        try { _stream.Dispose(); } catch { /* the read loop and the pump observe the closed socket */ }
+        _stream.Dispose();
     }
 
     MailboxAdmit Admit(PacketEnvelope envelope, bool reliableOverflowCloses)
@@ -621,7 +620,7 @@ public sealed class NetConnection : IAsyncDisposable
         {
         }
 
-        try { _stream.Dispose(); } catch { /* ignore */ }
-        try { _client.Dispose(); } catch { /* ignore */ }
+        _stream.Dispose();
+        _client.Dispose();
     }
 }

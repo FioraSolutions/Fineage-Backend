@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Fineage.Login.Net;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Login.Tests;
@@ -40,16 +41,20 @@ sealed class NetLink : IAsyncDisposable
         var accept = Task.Run(async () =>
         {
             using var accepted = await listener.AcceptTcpClientAsync(cts.Token);
-            await using var conn = new NetConnection(accepted, 256);
-            using var linked = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
-            Task read = conn.RunReadLoopAsync(linked.Token);
+            await using var serverSession = NetServerTestPeer.Open(
+                accepted,
+                settings: TcpConnectionAdmissionSettings.HighConnectionFanout,
+                endpoint: "login-test",
+                inboxCapacity: 256,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity);
+            Task read = serverSession.RunReadLoopAsync();
             try
             {
-                await server.HandleAsync(conn, linked.Token);
+                await server.HandleAsync(serverSession.Connection, serverSession.Token);
             }
             finally
             {
-                linked.Cancel();
+                await serverSession.CancelSessionAsync();
                 try { await read; } catch { /* shutdown */ }
             }
         });

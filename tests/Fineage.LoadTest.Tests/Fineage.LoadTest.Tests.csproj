@@ -13,6 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="../../tools/Fineage.LoadTest/Fineage.LoadTest.csproj" />
     <ProjectReference Include="../../src/Fineage.Login/Fineage.Login.csproj" />
+    <ProjectReference Include="../Fineage.Testing/Fineage.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
