@@ -44,7 +44,7 @@ Login issues an HMAC handoff token. The Zone accepts it in the Net `ZoneAuth` pa
 
 ## What is done
 
-The canonical feature list is the parity matrix [docs/mobius-parity-matrix.md](docs/mobius-parity-matrix.md). Its snapshot of 2026-11-27 counts **104 of 109 systems implemented**; only part of them has linked behavioural parity evidence, so "implemented" below does not always mean "verified 1:1".
+The canonical feature list is the parity matrix [docs/mobius-parity-matrix.md](docs/mobius-parity-matrix.md). As of 2026-12-16 it counts **104 of 109 systems implemented**; 11 systems have full and 9 partial linked behavioural parity evidence, so "implemented" below does not always mean "verified 1:1".
 
 **Login, lobby and accounts**
 - Net lobby flow: `Hello` → `Auth` → `CreateCharacter` / roster → `SelectCharacter` → `Handoff`, plus delete/restore on the same connection.
