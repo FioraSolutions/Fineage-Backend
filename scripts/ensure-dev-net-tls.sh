@@ -20,3 +20,14 @@ if [[ ! -f "$CERT" || ! -f "$KEY" ]]; then
 fi
 export FINEAGE_NET_TLS_CERT_PATH="$CERT"
 export FINEAGE_NET_TLS_KEY_PATH="$KEY"
+if [[ -z "${FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS:-}" ]]; then
+  export FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS="10000"
+fi
+if [[ -z "${FINEAGE_NET_TLS_SPKI_PINS:-}" ]]; then
+  export FINEAGE_NET_TLS_SPKI_PINS="$(
+    openssl x509 -in "$CERT" -pubkey -noout \
+      | openssl pkey -pubin -outform DER \
+      | openssl dgst -sha256 -binary \
+      | openssl base64
+  )"
+fi

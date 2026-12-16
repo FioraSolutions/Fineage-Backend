@@ -5,6 +5,26 @@ public static class NetTcpTlsSettings
 {
     public const string CertPathVariable = "FINEAGE_NET_TLS_CERT_PATH";
     public const string KeyPathVariable = "FINEAGE_NET_TLS_KEY_PATH";
+    public const string HandshakeDeadlineVariable = "FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS";
+    public const string SpiPinsVariable = "FINEAGE_NET_TLS_SPKI_PINS";
+
+    public static TimeSpan RequireHandshakeDeadline()
+    {
+        string? text = Environment.GetEnvironmentVariable(HandshakeDeadlineVariable);
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            throw new InvalidOperationException(
+                $"{HandshakeDeadlineVariable} is not set; Net TCP TLS requires a server handshake deadline in milliseconds.");
+        }
+
+        if (!int.TryParse(text, out int milliseconds) || milliseconds <= 0)
+        {
+            throw new InvalidOperationException(
+                $"{HandshakeDeadlineVariable}='{text}' is not a positive millisecond count.");
+        }
+
+        return TimeSpan.FromMilliseconds(milliseconds);
+    }
 
     public static string RequireCertificatePath()
     {

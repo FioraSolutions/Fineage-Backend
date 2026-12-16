@@ -189,10 +189,11 @@ public sealed class NetTcpServer
         }
         catch (Exception ex) when (ex is AuthenticationException or OperationCanceledException or IOException && serverSession == null)
         {
+            ssl = null;
         }
         catch (Exception ex)
         {
-            if (serverSession == null && ssl != null)
+            if (ssl != null)
                 await ssl.DisposeAsync().ConfigureAwait(false);
 
             NetHostLog.Error(

@@ -112,10 +112,11 @@ public static class LoginAcceptance
         {
             using var client = new TcpClient();
             await client.ConnectAsync(IPAddress.Loopback, port, cts.Token).ConfigureAwait(false);
+            NetTlsSpkiPins pins = NetTlsSpkiPins.LoadFromConfigured();
             await using SslStream ssl = await NetTlsClient.ConnectAsync(
                 client,
                 targetHost: "localhost",
-                NetTlsSpkiPins.LoadFromConfigured(),
+                pins,
                 cts.Token).ConfigureAwait(false);
             await using var conn = new NetClientConnection(client, ssl, inboxCapacity: 256);
             Task read = conn.RunReadLoopAsync(cts.Token);

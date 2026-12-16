@@ -44,8 +44,14 @@ public static class NetTcpTlsTestBootstrap
 
             Environment.SetEnvironmentVariable(NetTcpTlsSettings.CertPathVariable, _certPath);
             Environment.SetEnvironmentVariable(NetTcpTlsSettings.KeyPathVariable, _keyPath);
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable)))
+                Environment.SetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable, "5000");
+
             _sharedCredentials = TcpServerTlsCredentials.LoadFromConfiguredPaths();
             _certificate = _sharedCredentials.Certificate;
+            string primaryPin = NetTlsSpki.ComputeSha256Pin(_certificate);
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(NetTcpTlsSettings.SpiPinsVariable)))
+                Environment.SetEnvironmentVariable(NetTcpTlsSettings.SpiPinsVariable, primaryPin);
         }
     }
 

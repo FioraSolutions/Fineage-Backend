@@ -625,6 +625,9 @@ public sealed class MetricsCollector : IDisposable
             case "fineage.connections.rejected":
                 Row(endpoint).ConnectionsRejected += value;
                 break;
+            case "fineage.connections.tls_handshake_failed":
+                Row(endpoint).ConnectionsTlsHandshakeFailed += value;
+                break;
             case "fineage.frames.in":
                 Row(endpoint).FramesIn += value;
                 break;
@@ -1071,6 +1074,7 @@ public sealed class MetricsCollector : IDisposable
         public long PacketsRejected;
         public long PacketsErrored;
         public long ConnectionsRejected;
+        public long ConnectionsTlsHandshakeFailed;
         public long OutboundDropped;
         public DurationHistogram Handler { get; } = new();
         public DurationHistogram SocketWriteMs { get; } = new();
@@ -1088,6 +1092,7 @@ public sealed class MetricsCollector : IDisposable
             PacketsRejected = PacketsRejected,
             PacketsErrored = PacketsErrored,
             ConnectionsRejected = ConnectionsRejected,
+            ConnectionsTlsHandshakeFailed = ConnectionsTlsHandshakeFailed,
             OutboundDropped = OutboundDropped,
             Handler = Handler.Freeze(),
             SocketWriteMs = SocketWriteMs.Freeze(),
