@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Production handoff HMAC: single source is <app-root>/handoff.secret (not fineage.env).
 # Sourced by deploy/run-login.sh, deploy/run-zone.sh, and deploy/release-switch.sh.
 
