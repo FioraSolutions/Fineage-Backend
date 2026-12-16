@@ -60,10 +60,12 @@ fail() { echo "[release] $*" >&2; }
 
 mkdir -p releases logs data
 
-require_net_tls_files() {
-  local cert key
+require_net_tls_material() {
+  local cert key deadline pins
   cert="${FINEAGE_NET_TLS_CERT_PATH:-}"
   key="${FINEAGE_NET_TLS_KEY_PATH:-}"
+  deadline="${FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS:-}"
+  pins="${FINEAGE_NET_TLS_SPKI_PINS:-}"
   if [[ -z "$cert" ]]; then
     fail "FINEAGE_NET_TLS_CERT_PATH is not set; cannot switch release without Net TCP TLS certificate"
     exit 1
@@ -80,9 +82,21 @@ require_net_tls_files() {
     fail "Net TCP TLS private key file missing at '$key'"
     exit 1
   fi
+  if [[ -z "$deadline" ]]; then
+    fail "FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS is not set; cannot switch release without Net TCP TLS handshake deadline"
+    exit 1
+  fi
+  if ! [[ "$deadline" =~ ^[1-9][0-9]*$ ]]; then
+    fail "FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS='$deadline' is not a positive millisecond count"
+    exit 1
+  fi
+  if [[ -z "$pins" ]]; then
+    fail "FINEAGE_NET_TLS_SPKI_PINS is not set; cannot switch release without Net TCP TLS SPKI pins"
+    exit 1
+  fi
 }
 
-require_net_tls_files
+require_net_tls_material
 
 # --- 1. one-time adoption of the old in-place layout -------------------------------------------------------
 # Before #989 login/ and zone/ were real directories replaced by rsync --delete. Keep them as the first
