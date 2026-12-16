@@ -1,0 +1,8 @@
+name: minimal-fixture
+botCount: 1
+rampUpSeconds: 0
+durationSeconds: 1
+spawnLayout: town
+gatekeeperTravelShare: 0
+actionWeights:
+  move: 1

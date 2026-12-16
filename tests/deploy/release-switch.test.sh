@@ -17,6 +17,7 @@ trap cleanup EXIT
 PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 APP="$WORK/app"
 mkdir -p "$APP"
+openssl rand -base64 48 | tr -d '\n' > "$APP/handoff.secret"
 
 cat > "$WORK/server.py" <<'PY'
 import http.server, os, sys
@@ -99,5 +100,12 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$APP/releases/r5.partial/zone/Fineage.
 chmod +x "$APP/releases/r5.partial/login/Fineage.Login" "$APP/releases/r5.partial/zone/Fineage.Zone"
 if "$SWITCH" "$APP" r5 > "$WORK/out5" 2>&1; then echo "FAIL - failed preflight reported success"; exit 1; fi
 check "preflight failure leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "was not touched" "$WORK/out5"'
+
+# 6. A short handoff.secret never switches current (checked after preflight, before restart).
+printf 'too-short' > "$APP/handoff.secret"
+make_release "$APP/releases/r6.partial" ok 0
+if "$SWITCH" "$APP" r6 > "$WORK/out6" 2>&1; then echo "FAIL - short handoff secret reported success"; exit 1; fi
+check "short handoff leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "handoff secret check failed" "$WORK/out6"'
+openssl rand -base64 48 | tr -d '\n' > "$APP/handoff.secret"
 
 echo "release-switch: ${pass} checks passed"

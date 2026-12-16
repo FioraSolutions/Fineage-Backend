@@ -114,6 +114,15 @@ if [[ "${FINEAGE_SKIP_PREFLIGHT:-0}" != "1" ]]; then
   [[ "$PENDING_MIGRATIONS" =~ ^[0-9]+$ ]] || { fail "could not read the pending count from the migration plan"; exit 1; }
 fi
 
+# --- 3b. handoff secret (before switch/restart; production keeps running on failure) ------------------------
+unset FINEAGE_HANDOFF_SECRET
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/handoff-secret.sh"
+if ! fineage_export_handoff_secret_from_file "$APP_ROOT"; then
+  fail "handoff secret check failed; current release (${PREVIOUS:-none}) was not switched"
+  exit 1
+fi
+
 switch_to() {
   # Atomic: rename(2) of a fresh symlink over `current`; readers see the old or the new release, never neither.
   ln -sfn "releases/$1" current.next

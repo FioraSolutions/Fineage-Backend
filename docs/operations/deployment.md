@@ -29,8 +29,31 @@ status **200** when `ok`, **503** otherwise. A probe that throws is a failed che
   current -> releases/<sha>                     switched with one rename(2) (atomic)
   login -> current/login   zone -> current/zone the paths the systemd units and run-*.sh already use
   data/ logs/ fineage.env handoff.secret         shared, outside every release
-  release-switch.sh run-login.sh run-zone.sh fetch-geodata.sh
+  release-switch.sh run-login.sh run-zone.sh handoff-secret.sh fetch-geodata.sh
 ```
+
+## Handoff secret
+
+Production Login and Zone share one HMAC key for login→zone handoff tokens. **The only source on a deployed host is
+`<app-root>/handoff.secret`** (≥32 UTF-8 bytes). `deploy/handoff-secret.sh` reads that file into `FINEAGE_HANDOFF_SECRET`
+for the process environment. Do not set `FINEAGE_HANDOFF_SECRET` in `fineage.env` (run scripts unset it so a stale env
+line cannot override the file).
+
+Local scripts and CI set `FINEAGE_HANDOFF_SECRET` in the environment directly (`scripts/lib/run-secrets.sh` generates
+ephemeral values). That path is for development and load tests, not production deploy.
+
+### Server upgrade checklist (SEC-1, before the first deploy with fail-closed secrets)
+
+1. On the app root, inspect **`handoff.secret`**. If it is missing but **`fineage.env`** still sets `FINEAGE_HANDOFF_SECRET`,
+   copy the value into `handoff.secret` (one line, no trailing newline required), then remove `FINEAGE_HANDOFF_SECRET` from
+   `fineage.env`.
+2. Ensure **`handoff.secret`** is at least **32 UTF-8 bytes**. Shorter values (including legacy public defaults) must be
+   replaced with a new random secret, e.g. `openssl rand -base64 48 > handoff.secret`, on the same path Login and Zone already use.
+3. Before merge lands, validate on the host: `source "<app-root>/handoff-secret.sh" && fineage_export_handoff_secret_from_file "<app-root>"` —
+   must exit 0 with no secret printed. If it fails, fix the file before deploying.
+4. **`release-switch.sh`** runs the same check after migration preflight and **before** switching `current` or restarting
+   services, so a bad secret aborts the deploy while the previous release keeps running.
+5. After rotation, Login and Zone must use the same file contents; restart both if you changed the secret outside a deploy.
 
 The first health-gated deploy adopts the old in-place `login/` and `zone/` directories as `releases/legacy-<time>`,
 so it already has a release to roll back to. `FINEAGE_KEEP_RELEASES` (default 5) are kept; the current and the
@@ -42,13 +65,15 @@ previous release are never pruned.
 2. **Finalize**: rename `.partial` to `releases/<sha>`.
 3. **Preflight**: `releases/<sha>/login/Fineage.Login migrate --plan` (read-only; fails on tamper, unknown applied
    ids, unreachable database). Failure: exit 1, `current` untouched.
-4. **Switch** `current` to the new release (atomic), **restart** both units.
-5. **Gate**: within `FINEAGE_READY_TIMEOUT` (default 240 s) every URL in `FINEAGE_READY_URLS` (Login and Zone
+4. **Handoff secret**: `handoff-secret.sh` validates `<app-root>/handoff.secret` (present, ≥32 UTF-8 bytes). Failure: exit 1,
+   `current` untouched.
+5. **Switch** `current` to the new release (atomic), **restart** both units.
+6. **Gate**: within `FINEAGE_READY_TIMEOUT` (default 240 s) every URL in `FINEAGE_READY_URLS` (Login and Zone
    `/health/ready`) must answer 200, every port in `FINEAGE_READY_TCP_PORTS` (9106, 9777, 5080) must accept, and —
    when `FINEAGE_SMOKE_USER` / `FINEAGE_SMOKE_PASSWORD` are set in `fineage.env` — `POST /api/auth/login` with
    that test account must return 200.
-6. **Success**: prune old releases, exit 0 ("Deploy OK").
-7. **Failure**: print the last failing check and the unit logs, switch `current` back to the previous release,
+7. **Success**: prune old releases, exit 0 ("Deploy OK").
+8. **Failure**: print the last failing check and the unit logs, switch `current` back to the previous release,
    restart, wait for its readiness, exit 1 ("ROLLED BACK: production is on <previous>"). The failed release stays
    in `releases/` for inspection.
 

@@ -17,5 +17,6 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+    <Using Include="Fineage.Testing.Postgres" />
   </ItemGroup>
 </Project>

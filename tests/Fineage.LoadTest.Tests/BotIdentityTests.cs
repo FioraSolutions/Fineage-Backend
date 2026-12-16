@@ -17,7 +17,7 @@ namespace Fineage.LoadTest.Tests;
 /// </summary>
 public sealed class BotIdentityTests
 {
-    const string Password = "loadtest-pass-v1";
+    const string Password = HandoffTestSecrets.LoadTestPassword;
 
     [Fact]
     public void Independent_prefixes_get_distinct_character_names_for_the_same_bot()
@@ -150,7 +150,8 @@ public sealed class BotIdentityTests
         AccountPrefix = prefix,
         LoginHost = IPAddress.Loopback.ToString(),
         LoginPort = loginPort,
-        GatekeeperTravelShare = 0
+        GatekeeperTravelShare = 0,
+        Password = HandoffTestSecrets.LoadTestPassword
     };
 
     static int UnusedPort()

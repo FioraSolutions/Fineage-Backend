@@ -67,6 +67,7 @@ public static class ScenarioLoader
             throw new InvalidOperationException($"scenario {scenario.Name}: actionWeights sum to 0.");
 
         _ = scenario.ResolvedGatekeeperTravelShare;
+        scenario.Password = LoadTestEnvironment.RequirePassword();
     }
 
     /// <summary>Economy flows <see cref="Bot.BotEconomyFlows.RunActionAsync"/> implements.</summary>

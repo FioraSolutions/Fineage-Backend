@@ -46,9 +46,10 @@ echo "Deploying release ${RELEASE_ID} to ${REMOTE}:${APP_ROOT}…"
 "${RSYNC[@]}" "${LOGIN_SRC}/" "${REMOTE}:${PARTIAL}/login/"
 "${RSYNC[@]}" "${ZONE_SRC}/" "${REMOTE}:${PARTIAL}/zone/"
 "${RSYNC[@]}" "${SCRIPT_DIR}/run-login.sh" "${SCRIPT_DIR}/run-zone.sh" "${SCRIPT_DIR}/release-switch.sh" \
+  "${SCRIPT_DIR}/handoff-secret.sh" \
   "${SCRIPT_DIR}/../scripts/fetch-geodata.sh" "${REMOTE}:${APP_ROOT}/"
 
 # The host script owns preflight, the atomic switch, the readiness gate and the rollback; its exit code is the
 # deploy result (1 = failed, with production on the previous release when a rollback was possible).
-"${SSH[@]}" "$REMOTE" "chmod +x '${APP_ROOT}/run-login.sh' '${APP_ROOT}/run-zone.sh' '${APP_ROOT}/release-switch.sh' '${APP_ROOT}/fetch-geodata.sh' '${PARTIAL}/login/Fineage.Login' '${PARTIAL}/zone/Fineage.Zone' \
+"${SSH[@]}" "$REMOTE" "chmod +x '${APP_ROOT}/run-login.sh' '${APP_ROOT}/run-zone.sh' '${APP_ROOT}/release-switch.sh' '${APP_ROOT}/handoff-secret.sh' '${APP_ROOT}/fetch-geodata.sh' '${PARTIAL}/login/Fineage.Login' '${PARTIAL}/zone/Fineage.Zone' \
   && FINEAGE_RESTART='${RESTART}' FINEAGE_LOGIN_UNIT='${LOGIN_UNIT}' FINEAGE_ZONE_UNIT='${ZONE_UNIT}' '${APP_ROOT}/release-switch.sh' '${APP_ROOT}' '${RELEASE_ID}'"

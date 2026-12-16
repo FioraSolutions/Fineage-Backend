@@ -18,10 +18,11 @@ fi
 # Deployed zones are production: wildcard GM allowlists are rejected unless explicitly overridden.
 export FINEAGE_ENV="${FINEAGE_ENV:-production}"
 
-if [[ -z "${FINEAGE_HANDOFF_SECRET:-}" && -f "$ROOT/handoff.secret" ]]; then
-  export FINEAGE_HANDOFF_SECRET
-  FINEAGE_HANDOFF_SECRET="$(tr -d '\n\r' < "$ROOT/handoff.secret")"
-fi
+# Handoff HMAC: only handoff.secret at app root (see deploy/handoff-secret.sh). Ignore any FINEAGE_HANDOFF_SECRET in fineage.env.
+unset FINEAGE_HANDOFF_SECRET
+# shellcheck disable=SC1091
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/handoff-secret.sh"
+fineage_export_handoff_secret_from_file "$ROOT"
 
 STATE_DIR="${FINEAGE_STATE_DIR:-$ROOT/data}"
 BIND="${FINEAGE_BIND:-0.0.0.0}"

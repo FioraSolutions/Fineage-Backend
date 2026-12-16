@@ -79,5 +79,5 @@ jobs:
           # rolled back to the previous release when /health/ready does not answer 200 in time.
           FINEAGE_RELEASE_ID: ${{ github.sha }}
         run: |
-          chmod +x deploy/deploy-to-host.sh deploy/release-switch.sh deploy/run-login.sh deploy/run-zone.sh
+          chmod +x deploy/deploy-to-host.sh deploy/release-switch.sh deploy/run-login.sh deploy/run-zone.sh deploy/handoff-secret.sh
           deploy/deploy-to-host.sh publish/login publish/zone

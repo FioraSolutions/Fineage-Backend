@@ -17,7 +17,7 @@ namespace Fineage.LoadTest.Tests;
 public sealed class BotEntryHandshakeTests
 {
     const string Account = "loadbot00000";
-    const string Password = "loadtest-pass-v1";
+    const string Password = HandoffTestSecrets.LoadTestPassword;
 
     [Fact]
     public async Task Create_rejection_is_reported_with_the_server_code_not_an_index_error()
@@ -82,7 +82,8 @@ public sealed class BotEntryHandshakeTests
         BotCount = 1,
         LoginHost = IPAddress.Loopback.ToString(),
         LoginPort = loginPort,
-        GatekeeperTravelShare = 0
+        GatekeeperTravelShare = 0,
+        Password = HandoffTestSecrets.LoadTestPassword
     };
 
     static int UnusedPort()
