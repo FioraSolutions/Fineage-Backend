@@ -67,11 +67,11 @@ public sealed partial class ZoneWorld
         if (row == null)
             return "skill";
         if (request.SkillId == SummonSiegeGolemSkillId && !CanSummonSiegeGolem(session, player))
-            return null;
+            return SkillProtocol.UnsuitableTerms;
         if (SummonOf(player) != null)
         {
             SelfLine(session, SysMsgAlreadyHavePet, "You already have a pet.");
-            return null;
+            return SkillProtocol.UnsuitableTerms;
         }
 
         ZoneEntity? corpse = null;
@@ -82,14 +82,14 @@ public sealed partial class ZoneWorld
                 !ZoneCombat.InCastRange(player.X, player.Y, corpse.X, corpse.Y, Math.Max(template.CastRange, 400) + ZoneCombat.HitRangeTolerance))
             {
                 IncorrectTarget(session);
-                return null;
+                return SkillProtocol.UnsuitableTerms;
             }
         }
 
         if (row.ItemId > 0 && row.ItemCount > 0 && (player.Inventory?.CountOf(row.ItemId) ?? 0) < row.ItemCount)
         {
             SelfLine(session, SysMsgNotEnoughItems, "There are not enough necessary items to use the skill.");
-            return null;
+            return SkillProtocol.UnsuitableTerms;
         }
 
         // Cast on self; a corpse target is re-checked when the cast lands (the deferred path wants a living target).
