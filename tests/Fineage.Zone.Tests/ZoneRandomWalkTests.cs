@@ -44,7 +44,7 @@ public sealed class ZoneRandomWalkTests
             activeMapId: "walk",
             combatRandom: new MobiusWalkRoll(),
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -72,7 +72,7 @@ public sealed class ZoneRandomWalkTests
             combatRandom: new MobiusWalkRoll(),
             clock: () => clock.Now,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
@@ -123,7 +123,7 @@ public sealed class ZoneRandomWalkTests
         activeMapId: "far",
         aoi: new Fineage.Zone.Interest.GridAoi(),
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
@@ -148,7 +148,7 @@ public sealed class ZoneRandomWalkTests
         combatRandom: new MobiusWalkRoll(),
         clock: () => clock.Now,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session2 = new ZoneSession();
         session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
@@ -183,7 +183,7 @@ public sealed class ZoneRandomWalkTests
         }),
         activeMapId: "min",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
@@ -205,7 +205,7 @@ public sealed class ZoneRandomWalkTests
         activeMapId: "min",
         geo: GeoEngine.Empty,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session2 = new ZoneSession();
         session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
@@ -243,7 +243,7 @@ public sealed class ZoneRandomWalkTests
         }),
         activeMapId: "tout",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
@@ -263,7 +263,7 @@ public sealed class ZoneRandomWalkTests
         }),
         activeMapId: "tout",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session2 = new ZoneSession();
         session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));

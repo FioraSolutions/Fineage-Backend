@@ -64,7 +64,7 @@ public sealed class EnterBurstHpTests
                 }),
                 geo: GeoEngine.Empty,
                 ledgerJournal: new MemoryLedgerJournal(),
-                allowAmbientBoats: false);
+                allowAmbientBoats: false, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var host = await NetZoneHost.StartAsync(world, store, tokens);
             return new Rig(store, host, tokens);
         }

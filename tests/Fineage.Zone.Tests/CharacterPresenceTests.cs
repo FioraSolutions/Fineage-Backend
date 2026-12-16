@@ -22,7 +22,7 @@ public sealed class CharacterPresenceTests
         accounts: store,
         spawnRandom: new Random(1),
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         var session = new ZoneSession();
         session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);
@@ -62,7 +62,7 @@ public sealed class CharacterPresenceTests
         accounts: store,
         spawnRandom: new Random(2),
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         var first = new ZoneSession();
         var second = new ZoneSession();
@@ -93,7 +93,7 @@ public sealed class CharacterPresenceTests
             accounts: store,
             spawnRandom: new Random(3),
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         world.StartCharacterSnapshotsForTests();
         world.PauseCharacterSnapshotsForTests();
         try

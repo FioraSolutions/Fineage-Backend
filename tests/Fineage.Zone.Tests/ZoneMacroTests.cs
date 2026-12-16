@@ -14,7 +14,7 @@ public sealed class ZoneMacroTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter(
         MemoryAccountStore store, int characterId, string account, string name)
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

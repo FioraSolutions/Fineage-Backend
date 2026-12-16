@@ -244,7 +244,7 @@ public sealed class ZoneProactiveAggroTests
                 activeMapId: "kaboo",
                 ledgerJournal: new MemoryLedgerJournal(),
                 geo: geo
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -280,7 +280,7 @@ public sealed class ZoneProactiveAggroTests
             activeMapId: "kaboo",
             ledgerJournal: new MemoryLedgerJournal(),
             geo: geo
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var fightSession = new ZoneSession();
         fightSession.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId);
         Assert.True(await fight.TryEnterAsync(fightSession, CancellationToken.None));

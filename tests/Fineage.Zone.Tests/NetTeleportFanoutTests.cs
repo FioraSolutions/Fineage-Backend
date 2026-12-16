@@ -124,7 +124,7 @@ public sealed class NetTeleportFanoutTests
             teleportOffset: 0,
             ledgerJournal: new MemoryLedgerJournal(),
             html: NpcHtmlCatalog.LoadDefault()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         var session = new ZoneSession();
         session.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);

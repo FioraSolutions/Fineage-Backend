@@ -9,7 +9,7 @@ namespace Fineage.Zone.Tests;
 
 public sealed class SevenSignsFestivalTests
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
 
     static readonly DateTimeOffset Start = new(2026, 10, 26, 18, 0, 0, TimeSpan.Zero);
 

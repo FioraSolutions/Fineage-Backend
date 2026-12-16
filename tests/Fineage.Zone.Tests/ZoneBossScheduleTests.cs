@@ -57,7 +57,7 @@ public sealed class ZoneBossScheduleTests
     [Fact]
     public void Datapack_bosses_are_not_added_to_the_default_world()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.DoesNotContain(BossCatalog.FirstObjectId, world.NpcObjectIds);
     }
 
@@ -66,6 +66,7 @@ public sealed class ZoneBossScheduleTests
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate,
             spawnCatalog: SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 [SpawnCatalog.DefaultMapId] = new(

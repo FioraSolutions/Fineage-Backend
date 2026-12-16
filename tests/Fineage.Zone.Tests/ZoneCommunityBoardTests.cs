@@ -23,7 +23,7 @@ public sealed class ZoneCommunityBoardTests
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: board
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -81,7 +81,7 @@ public sealed class ZoneCommunityBoardTests
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: Pages(("other.html", "x"))
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(a.Id, "bbsboard", "Misser", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

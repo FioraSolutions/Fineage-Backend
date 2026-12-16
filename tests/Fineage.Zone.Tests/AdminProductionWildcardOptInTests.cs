@@ -22,7 +22,7 @@ public sealed class AdminProductionWildcardOptInTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName), json);
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ZoneAdminPolicy.LoadFromEnvironment(env, adminEnvText: "1", dataDir: _dir));
+            ZoneAdminPolicy.LoadFromEnvironment(env, _dir, adminEnvText: "1"));
         Assert.Contains("allowlist rejected", ex.Message, StringComparison.Ordinal);
     }
 
@@ -40,7 +40,7 @@ public sealed class AdminProductionWildcardOptInTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName),
             """{ "accounts": ["*"], "allowWildcardInProduction": true }""");
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ZoneAdminPolicy.LoadFromEnvironment(FineageDeployment.Production, adminEnvText: "1", dataDir: _dir));
+            ZoneAdminPolicy.LoadFromEnvironment(FineageDeployment.Production, _dir, adminEnvText: "1"));
         Assert.Contains("allowWildcardInProduction", ex.Message, StringComparison.Ordinal);
     }
 

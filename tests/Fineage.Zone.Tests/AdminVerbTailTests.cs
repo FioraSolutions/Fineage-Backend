@@ -13,7 +13,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class AdminVerbTailTests : IDisposable
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
 

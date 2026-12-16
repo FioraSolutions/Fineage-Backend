@@ -176,7 +176,11 @@ try
 {
     var deployment = Fineage.Game.FineageEnvironment.Resolve();
     LoadTestCombatSettings.RefuseIfMisconfiguredForProduction();
-    adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment);
+    string? adminDataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
+        ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
+    if (adminDataDir == null)
+        throw new InvalidOperationException("data directory not found; cannot load admin allowlist");
+    adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment, adminDataDir);
 }
 catch (InvalidOperationException ex)
 {
@@ -200,10 +204,19 @@ try
     // receives them explicitly and never consults the environment itself.
     world = ZoneAoiSettings.CreateWorld(
         LoadTestCombatSettings.FromEnvironment(),
-        expertisePenalty: ZoneGearSettings.ExpertisePenalty,
-        trainerSpLearn: ZoneWorld.ResolveTrainerSpLearnFromEnv(),
-        accounts: accounts, sevenSigns: sevenSigns, festivalRuntime: festivalRuntime, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad,
-        ledgerJournal: accounts.OpenLedgerJournal(), punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
+        ZoneGearSettings.ExpertisePenalty,
+        ZoneWorld.ResolveTrainerSpLearnFromEnv(),
+        adminPolicy,
+        accounts: accounts,
+        sevenSigns: sevenSigns,
+        festivalRuntime: festivalRuntime,
+        includeEnabledMaps: includeEnabledMaps,
+        bosses: bosses,
+        olympiad: olympiad,
+        ledgerJournal: accounts.OpenLedgerJournal(),
+        punishments: punishments,
+        raidBossPoints: raidBossPoints,
+        time: time);
     long loadedAtUnixMs = time.UtcNow.ToUnixTimeMilliseconds();
     world.UseWorldState(worldState);
     world.UseLottery(Fineage.Zone.Lottery.LotteryBoard.Open(worldState, loadedAtUnixMs));

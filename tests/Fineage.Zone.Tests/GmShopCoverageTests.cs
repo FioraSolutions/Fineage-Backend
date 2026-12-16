@@ -40,7 +40,7 @@ public sealed class GmShopCoverageTests
     ];
 
     readonly ItemSkillCatalog _itemSkills = ItemSkillCatalog.LoadDefault();
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
 
     [Fact]
     public void Gm_shop_html_pages_and_buylists_all_exist()

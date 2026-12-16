@@ -82,9 +82,11 @@ public sealed class AdminPolicy
         IEnumerable<string>? accounts,
         IReadOnlyDictionary<string, string>? rolesByAccount,
         FineageDeployment environment,
-        IEnumerable<string>? legacyNames = null,
-        string? policySourcePath = null)
+        IEnumerable<string>? legacyNames,
+        string policySourcePath)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(policySourcePath);
+
         var roles = new Dictionary<string, AdminRole>(StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
 
@@ -116,8 +118,6 @@ public sealed class AdminPolicy
             }
         }
 
-        string policyPath = policySourcePath ?? "<policy>";
-
         if (rolesByAccount != null)
         {
             int roleIndex = 0;
@@ -126,7 +126,7 @@ public sealed class AdminPolicy
                 if (pair.Key == null || string.IsNullOrWhiteSpace(pair.Key))
                 {
                     throw new InvalidOperationException(
-                        $"allowlist rejected path={policyPath} error=\"roles entry {roleIndex} has null or empty account key\"");
+                        $"allowlist rejected path={policySourcePath} error=\"roles entry {roleIndex} has null or empty account key\"");
                 }
 
                 string account = pair.Key.Trim();
@@ -149,9 +149,6 @@ public sealed class AdminPolicy
                 roles[account] = role;
             }
         }
-
-        if (roles.Count == 0 && errors.Count == 0)
-            errors.Add("no explicit admin accounts or roles");
 
         return new AdminPolicy(
             environment,
@@ -194,7 +191,7 @@ public sealed class AdminPolicy
         IEnumerable<string>? accounts,
         IReadOnlyDictionary<string, string>? rolesByAccount,
         DeploymentEnvironment environment,
-        IEnumerable<string>? legacyNames = null,
-        string? policySourcePath = null) =>
+        IEnumerable<string>? legacyNames,
+        string policySourcePath) =>
         Parse(accounts, rolesByAccount, (FineageDeployment)environment, legacyNames, policySourcePath);
 }

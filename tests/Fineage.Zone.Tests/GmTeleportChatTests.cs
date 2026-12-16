@@ -11,7 +11,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class GmTeleportChatTests
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
 
     [Theory]
     [InlineData("//teleport 1 2 3", "teleport", "1 2 3")]

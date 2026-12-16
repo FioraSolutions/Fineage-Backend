@@ -16,7 +16,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class AdminPolicyIsolationTests
 {
-    static ZoneAdminPolicy GateWith(string name) => ZoneAdminPolicy.FromGrants([name]);
+    static ZoneAdminPolicy GateWith(string name) => ZoneTestAdminPolicy.FromGrants([name]);
 
     [Fact]
     public void Two_gates_with_different_policies_do_not_leak_into_each_other()
@@ -30,11 +30,10 @@ public sealed class AdminPolicyIsolationTests
         Assert.False(bobGate.IsAdminAccount("Alice"));
 
         // An env-off gate and a wildcard gate built afterwards change nothing above.
-        var envOff = ZoneAdminPolicy.FromGrants(["Alice"], enabled: false);
-        var wildcard = ZoneAdminPolicy.FromGrants([ZoneAdminPolicy.AnyAccount]);
+        var envOff = ZoneTestAdminPolicy.FromGrants(["Alice"], enabled: false);
+        Assert.Throws<InvalidOperationException>(() => ZoneTestAdminPolicy.FromGrants([ZoneAdminPolicy.AnyAccount]));
 
         Assert.False(envOff.IsAdminAccount("Alice"));
-        Assert.False(wildcard.IsAdminAccount("Mallory"));
         Assert.True(aliceGate.IsAdminAccount("Alice"));
         Assert.False(aliceGate.IsAdminAccount("Mallory"));
         Assert.False(bobGate.IsAdminAccount("Mallory"));
@@ -76,7 +75,7 @@ public sealed class AdminPolicyIsolationTests
         Environment.SetEnvironmentVariable(Fineage.Game.FineageEnvironment.Variable, "development");
         try
         {
-            using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+            using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             Assert.NotNull(world.AdminPolicy);
             Assert.Equal(world.AdminPolicy.Enabled, world.AdminEnabled);
             Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.DescribePolicy()));

@@ -60,8 +60,8 @@ public sealed class AdminFailClosedTests : IDisposable
         var ex = Assert.Throws<InvalidOperationException>(() =>
             ZoneAdminPolicy.LoadFromEnvironment(
                 FineageDeployment.Development,
-                adminEnvText: "1",
-                dataDir: _dir));
+                _dir,
+                adminEnvText: "1"));
         Assert.Contains("*", ex.Message, StringComparison.Ordinal);
     }
 
@@ -70,7 +70,7 @@ public sealed class AdminFailClosedTests : IDisposable
     {
         File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName), """{ "roles": { "": "gm" } }""");
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ZoneAdminPolicy.LoadFromEnvironment(FineageDeployment.Development, adminEnvText: "1", dataDir: _dir));
+            ZoneAdminPolicy.LoadFromEnvironment(FineageDeployment.Development, _dir, adminEnvText: "1"));
         Assert.Contains("roles entry 0", ex.Message, StringComparison.Ordinal);
         Assert.Contains(_dir, ex.Message, StringComparison.Ordinal);
     }
@@ -78,7 +78,7 @@ public sealed class AdminFailClosedTests : IDisposable
     [Fact]
     public async Task Admin_granted_character_name_on_non_admin_account_is_player()
     {
-        var policy = ZoneAdminPolicy.FromGrants(["real-gm-account"]);
+        var policy = ZoneTestAdminPolicy.FromGrants(["real-gm-account"]);
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: policy);
         BenchPlayer imposter = await kit.EnterAsync(account: "randomacct", name: "KuK");
 

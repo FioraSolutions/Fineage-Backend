@@ -65,7 +65,7 @@ public sealed class ChSiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var hall = world.ChSieges.Find(34)!;
         hall.NextSiegeUnixMs = NowMs + 7_200_000;
 
@@ -90,7 +90,7 @@ public sealed class ChSiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.Equal(clan.Id, reloaded.ChSieges.Find(34)!.OwnerClanId);
         var snapshot = MemoryAccountStore.FromSnapshot(store.ExportSnapshot());
         Assert.Equal(34, snapshot.FindClan(clan.Id)!.Details?.HallId);

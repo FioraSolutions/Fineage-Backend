@@ -17,12 +17,12 @@ namespace Fineage.Zone.Tests;
 public sealed class AdminPanelSuperHasteTests
 {
     // Bare names parse to AdminRole.Admin; spell the GM role out where the test asserts a sub-Master gate.
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
-    static readonly ZoneAdminPolicy KukGm = ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["KuK"] = "gm" });
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukGm = ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["KuK"] = "gm" });
     static readonly ZoneAdminPolicy HelperPolicy =
-        ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["HelperOne"] = "helper" });
+        ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["HelperOne"] = "helper" });
     static readonly ZoneAdminPolicy MasterPolicy =
-        ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["MasterOne"] = "admin" });
+        ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["MasterOne"] = "admin" });
 
     const int SuperHasteId = 7029;
 

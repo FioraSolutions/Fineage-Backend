@@ -25,7 +25,7 @@ public sealed class ZoneAdminGateCollection;
 [Collection("Zone admin gate")]
 public sealed class AdminShopTests
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
 
     [Fact]
     public void Allowlist_requires_env_and_name()
@@ -36,14 +36,15 @@ public sealed class AdminShopTests
         Assert.True(KukAdmin.IsAdminAccount("kuk"));
         Assert.False(KukAdmin.IsAdminAccount("Other"));
 
-        var envOff = ZoneAdminPolicy.FromGrants(["KuK"], enabled: false);
+        var envOff = ZoneTestAdminPolicy.FromGrants(["KuK"], enabled: false);
         Assert.False(envOff.IsAdminAccount("KuK"));
 
-        var wildcard = ZoneAdminPolicy.FromGrants([ZoneAdminPolicy.AnyAccount]);
-        Assert.False(wildcard.IsAdminAccount("Other"));
-        Assert.False(wildcard.IsAdminAccount("anyone"));
-        Assert.False(ZoneAdminPolicy.FromGrants([ZoneAdminPolicy.AnyAccount], enabled: false)
-            .IsAdminAccount("anyone"));
+        var wildcardReject = Assert.Throws<InvalidOperationException>(() =>
+            ZoneTestAdminPolicy.FromGrants([ZoneAdminPolicy.AnyAccount]));
+        Assert.Contains("*", wildcardReject.Message, StringComparison.Ordinal);
+        var wildcardOffReject = Assert.Throws<InvalidOperationException>(() =>
+            ZoneTestAdminPolicy.FromGrants([ZoneAdminPolicy.AnyAccount], enabled: false));
+        Assert.Contains("*", wildcardOffReject.Message, StringComparison.Ordinal);
 
         // Building the other gates did not touch this one.
         Assert.True(KukAdmin.IsAdminAccount("KuK"));

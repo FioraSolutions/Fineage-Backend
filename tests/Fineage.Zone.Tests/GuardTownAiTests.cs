@@ -53,7 +53,7 @@ public sealed class GuardTownAiTests
                 spawnCatalog: catalog,
                 activeMapId: "gpk",
                 ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -100,7 +100,7 @@ public sealed class GuardTownAiTests
                     spawnCatalog: catalog,
                     activeMapId: "gmob",
                     ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
                 var session = new ZoneSession();
                 session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
                 Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -145,7 +145,7 @@ public sealed class GuardTownAiTests
                 spawnCatalog: catalog,
                 activeMapId: "ghelp",
                 ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

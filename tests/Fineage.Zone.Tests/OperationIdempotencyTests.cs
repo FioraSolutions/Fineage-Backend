@@ -56,7 +56,7 @@ public sealed class OperationIdempotencyTests
             {
                 ["merchant/30001.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Buy 1\">Buy</a></body></html>",
             })
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         await using var host = await NetZoneHost.StartAsync(world, store, clock: () => clock.Now);
         var login = new LoginService(

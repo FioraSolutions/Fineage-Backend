@@ -11,7 +11,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class AdminTeleportTests
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
 
     // Giran town square (Mobius admin/teleports/TownAreas).
     const int GiranX = 83400, GiranY = 147943, GiranZ = -3404;

@@ -50,7 +50,7 @@ public sealed class ZoneAggroTests
             spawnCatalog: spawns,
             activeMapId: "aggro",
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -123,7 +123,7 @@ public sealed class ZoneAggroTests
         spawnCatalog: Map(),
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probeWorld.TryEnterAsync(session, CancellationToken.None));
@@ -142,7 +142,7 @@ public sealed class ZoneAggroTests
         spawnCatalog: catalog,
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session2 = new ZoneSession();
         session2.Bind(ticket2.Value!.CharacterId, ticket2.Value.Account, ticket2.Value.CharacterName, ticket2.Value.ClassId);
         Assert.True(await world2.TryEnterAsync(session2, CancellationToken.None));

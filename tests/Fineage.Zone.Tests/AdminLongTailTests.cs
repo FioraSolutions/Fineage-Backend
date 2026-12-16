@@ -14,7 +14,7 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class AdminLongTailTests : IDisposable
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
 

@@ -14,7 +14,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class AdminSetLevelSkillPruneTests
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
     const int BodyToMind = 1157;   // Necromancer/Sorcerer line only — never a Knight row
     const int SpellsingerClass = 27;
     const int KnightClass = 4;

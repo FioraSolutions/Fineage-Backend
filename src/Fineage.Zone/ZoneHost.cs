@@ -1,9 +1,10 @@
 using Fineage.Accounts;
+using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Net.Host;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Net;
 using Fineage.Zone.Spawns;
-using Fineage.Game.Economy;
 using Fineage.Zone.World;
 
 namespace Fineage.Zone;
@@ -38,10 +39,17 @@ sealed class ZoneHost : IAsyncDisposable
         var cts = new CancellationTokenSource();
         // Loopback selftest only: Cedric 5-gremlin hall. Program.cs always hosts the full enabled datapack.
         // Production parity defaults are explicit constants here; this host never reads the environment.
+        var deployment = FineageEnvironment.Resolve();
+        string? dataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
+            ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
+        if (dataDir == null)
+            throw new InvalidOperationException("data directory not found; cannot load admin allowlist");
+        ZoneAdminPolicy adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment, dataDir, adminEnvText: "0");
         var created = world ?? new ZoneWorld(
-            loadTestCombat: LoadTestCombatSettings.FromEnvironment(),
+            LoadTestCombatSettings.FromEnvironment(),
             expertisePenalty: true,
             trainerSpLearn: true,
+            adminPolicy,
             aoi: new SingleCellAoi(),
             accounts: accounts,
             includeEnabledMaps: false,

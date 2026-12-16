@@ -89,32 +89,24 @@ public sealed class ZoneAdminPolicy
     }
 
     /// <summary>
-    /// The production boot path: read the env gate, resolve the environment, then load and parse
-    /// <c>data/admin-characters.json</c> from the data directory. A rejected allowlist throws; a missing file
-    /// logs a concrete error and fails closed (nobody is admin).
+    /// Boot path: read the env gate, parse <c>admin-characters.json</c> under <paramref name="dataDir"/>.
+    /// A rejected allowlist throws; a missing/unreadable file logs a concrete error and fails closed (nobody is admin).
     /// </summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
         FineageDeployment environment,
-        string? adminEnvText = null,
-        string? dataDir = null)
+        string dataDir,
+        string? adminEnvText = null)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
+
         bool enabled = IsEnabled(adminEnvText ?? global::System.Environment.GetEnvironmentVariable(EnvVar));
         FineageDeployment env = environment;
-        string? resolvedDataDir = dataDir
-            ?? GameData.FindDataDirectory(AppContext.BaseDirectory)
-            ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
-        if (resolvedDataDir == null)
-        {
-            const string error = "data directory not found; admin commands are disabled";
-            ZoneLog.Error($"[admin] {CharactersFileName}: {error}");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, policySourcePath: $"<{error}>"), $"<{error}>");
-        }
 
-        string path = Path.Combine(resolvedDataDir, CharactersFileName);
+        string path = Path.Combine(dataDir, CharactersFileName);
         if (!File.Exists(path))
         {
             ZoneLog.Error($"[admin] allowlist file is missing path={path}; admin commands are disabled");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, policySourcePath: path), path);
+            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, null, path), path);
         }
 
         FileDto? dto;
@@ -133,7 +125,7 @@ public sealed class ZoneAdminPolicy
         catch (Exception ex)
         {
             ZoneLog.Error($"[admin] allowlist is unreadable path={path} error={ex.GetType().Name}: {ex.Message}");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, policySourcePath: path), path);
+            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, null, path), path);
         }
 
         if (dto is null)
@@ -145,7 +137,7 @@ public sealed class ZoneAdminPolicy
                 $"allowlist rejected path={path} error=\"allowWildcardInProduction is not supported\"");
         }
 
-        AdminPolicy parsed = AdminPolicy.Parse(dto.Accounts, dto.Roles, env, dto.Names, policySourcePath: path);
+        AdminPolicy parsed = AdminPolicy.Parse(dto.Accounts, dto.Roles, env, dto.Names, path);
         if (parsed.Error != null)
         {
             throw new InvalidOperationException($"allowlist rejected path={path} error=\"{parsed.Error}\"");
@@ -157,32 +149,37 @@ public sealed class ZoneAdminPolicy
     /// <summary>Overload for tests passing <see cref="DeploymentEnvironment"/>.</summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
         DeploymentEnvironment environment,
-        string? adminEnvText = null,
-        string? dataDir = null) =>
-        LoadFromEnvironment((FineageDeployment)environment, adminEnvText, dataDir);
+        string dataDir,
+        string? adminEnvText = null) =>
+        LoadFromEnvironment((FineageDeployment)environment, dataDir, adminEnvText);
 
-    /// <summary>
-    /// Builds a gate from explicit account grants — the same <see cref="AdminPolicy.Parse"/> production applies to
-    /// the file, minus the file.
-    /// </summary>
+    /// <summary>Builds a gate from explicit account grants (tests and tools pass a concrete <paramref name="policySourcePath"/>).</summary>
     public static ZoneAdminPolicy FromGrants(
         IEnumerable<string>? accountIds,
-        IReadOnlyDictionary<string, string>? roles = null,
-        FineageDeployment environment = FineageDeployment.Development,
-        bool enabled = true)
+        IReadOnlyDictionary<string, string>? roles,
+        FineageDeployment environment,
+        bool enabled,
+        string policySourcePath)
     {
-        AdminPolicy parsed = AdminPolicy.Parse(accountIds, roles, environment, policySourcePath: "<explicit>");
+        ArgumentException.ThrowIfNullOrWhiteSpace(policySourcePath);
+
+        AdminPolicy parsed = AdminPolicy.Parse(accountIds, roles, environment, null, policySourcePath);
         if (parsed.Error != null)
-            ZoneLog.Error($"[admin] explicit allowlist rejected error=\"{parsed.Error}\"; denied accounts are Player");
-        return new ZoneAdminPolicy(enabled, parsed, "<explicit>");
+        {
+            throw new InvalidOperationException(
+                $"allowlist rejected path={policySourcePath} error=\"{parsed.Error}\"");
+        }
+
+        return new ZoneAdminPolicy(enabled, parsed, policySourcePath);
     }
 
     public static ZoneAdminPolicy FromGrants(
         IEnumerable<string>? accountIds,
         IReadOnlyDictionary<string, string>? roles,
         DeploymentEnvironment environment,
-        bool enabled = true) =>
-        FromGrants(accountIds, roles, (FineageDeployment)environment, enabled);
+        bool enabled,
+        string policySourcePath) =>
+        FromGrants(accountIds, roles, (FineageDeployment)environment, enabled, policySourcePath);
 
     public static bool IsEnabled(string? text)
     {
