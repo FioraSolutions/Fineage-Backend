@@ -146,7 +146,7 @@ start_container() { # name
     -p 127.0.0.1::5432 "$PG_IMAGE" >/dev/null
   local i
   for i in $(seq 1 90); do
-    docker exec "$1" pg_isready -U fineage -d fineage >/dev/null 2>&1 && return 0
+    docker exec "$1" pg_isready -h 127.0.0.1 -U fineage -d fineage >/dev/null 2>&1 && return 0
     sleep 1
   done
   docker logs "$1" >&2 || true
