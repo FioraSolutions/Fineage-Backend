@@ -15,7 +15,7 @@ namespace Fineage.Zone.Net;
 sealed partial class SessionLifecyclePacketHandler
 {
     readonly IHandoffStore _handoff;
-    readonly IAccountStore? _accounts;
+    readonly IAccountStore _accounts;
     readonly ZoneWorld _world;
     readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
@@ -26,7 +26,7 @@ sealed partial class SessionLifecyclePacketHandler
 
     public SessionLifecyclePacketHandler(
         IHandoffStore handoff,
-        IAccountStore? accounts,
+        IAccountStore accounts,
         ZoneWorld world,
         EntityIdMap ids,
         NetPresenceHub presence,
@@ -36,7 +36,7 @@ sealed partial class SessionLifecyclePacketHandler
         Func<ZoneEntity, int> playerSpawnMAtkSpd)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
-        _accounts = accounts;
+        _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
@@ -88,10 +88,6 @@ sealed partial class SessionLifecyclePacketHandler
                 .ConfigureAwait(false);
             return default;
         }
-
-        if (_accounts == null)
-            throw new InvalidOperationException(
-                "Zone auth requires IAccountStore to load the character bound to a consumed handoff ticket.");
 
         var auth = NetCodec.DecodeZoneAuth(envelope.Payload);
         if (string.IsNullOrWhiteSpace(auth.Account))
@@ -160,7 +156,7 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        CharacterRecord? character = _accounts?.FindById(parsed.Account, parsed.CharacterId);
+        CharacterRecord? character = _accounts.FindById(parsed.Account, parsed.CharacterId);
         if (character == null)
         {
             throw new InvalidOperationException(

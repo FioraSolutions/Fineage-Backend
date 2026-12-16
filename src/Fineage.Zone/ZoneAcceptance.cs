@@ -1,9 +1,14 @@
 using System.Net.Sockets;
 using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Accounts;
 using Fineage.Net.Contract;
 using Fineage.Net.Client;
 using Fineage.Net.Host;
+using Fineage.Zone.Geo;
+using Fineage.Zone.Interest;
+using Fineage.Zone.Spawns;
+using Fineage.Zone.World;
 
 namespace Fineage.Zone;
 
@@ -18,7 +23,24 @@ public static class ZoneAcceptance
         var fighter = SeedHandoff(store, handoff, now, characterId: 1, "selftest", "HumanOne", HumanClasses.Fighter, HumanClasses.RaceHuman);
         var mystic = SeedHandoff(store, handoff, now, characterId: 2, "selftest2", "HumanTwo", HumanClasses.Mystic, HumanClasses.RaceHuman);
 
-        await using (var zone = ZoneHost.StartNet(handoff, accounts: store))
+        var deployment = FineageEnvironment.Resolve();
+        string? dataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
+            ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
+        if (dataDir == null)
+            throw new InvalidOperationException("data directory not found; cannot load admin allowlist");
+        ZoneAdminPolicy adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment, dataDir, adminEnvText: "0");
+        var world = new ZoneWorld(
+            LoadTestCombatSettings.FromEnvironment(),
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            adminPolicy,
+            aoi: new SingleCellAoi(),
+            accounts: store,
+            includeEnabledMaps: false,
+            activeMapId: SpawnCatalog.SmokeMapId,
+            geo: GeoEngine.Empty,
+            ledgerJournal: new MemoryLedgerJournal());
+        await using (var zone = ZoneHost.StartNet(handoff, world, store))
         {
             await PlayAsync(zone.Port, fighter.Account, fighter.Token, fighter.CharacterId, fighter.CharacterName)
                 .ConfigureAwait(false);

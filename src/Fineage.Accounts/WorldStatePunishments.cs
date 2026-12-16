@@ -17,6 +17,32 @@ public static class WorldStatePunishments
         return ParsePunishmentDocument(document.SchemaVersion, document.Json, where);
     }
 
+    public static PunishmentSnapshot RequireLoad(IAccountStore accounts)
+    {
+        PunishmentSnapshot? snapshot = Load(accounts);
+        if (snapshot != null)
+            return snapshot;
+        throw new InvalidOperationException(
+            $"punishment state is missing: no world_state row for system='{PunishmentStateJson.System}'");
+    }
+
+    public static void SeedEmptyIfMissing(IAccountStore accounts)
+    {
+        ArgumentNullException.ThrowIfNull(accounts);
+        if (Load(accounts) != null)
+            return;
+        accounts.CommitEconomy([], [], [EmptyDocument(revision: 1)]);
+    }
+
+    public static WorldStateDocument EmptyDocument(long revision) =>
+        new(
+            PunishmentStateJson.System,
+            PunishmentStateJson.SchemaVersion,
+            revision,
+            JsonSerializer.Serialize(new PunishmentSnapshot(), PunishmentStateJson.Options));
+
+    public static AccountBanGate Gate(IAccountStore accounts) => new(() => RequireLoad(accounts));
+
     public static PunishmentSnapshot? ParsePunishmentDocument(int schemaVersion, string json, string where)
     {
         if (schemaVersion != PunishmentStateJson.SchemaVersion)
@@ -38,5 +64,4 @@ public static class WorldStatePunishments
         return snapshot;
     }
 
-    public static AccountBanGate Gate(IAccountStore accounts) => new(() => Load(accounts));
 }

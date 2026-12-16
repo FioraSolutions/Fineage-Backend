@@ -50,7 +50,7 @@ public sealed partial class LoginService
         _allowedClasses = _create.AllowedClasses ?? _classes.BaseClassIdSet;
         _allowedRaces = _create.AllowedRaces ?? _classes.BaseRaceSet;
         _authAttempts = authAttempts ?? new AuthAttemptLimiter(clock: _clock);
-        _accountBans = accountBans ?? AccountBanGate.Disabled;
+        _accountBans = accountBans ?? WorldStatePunishments.Gate(store);
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
         _ledger = ledger;

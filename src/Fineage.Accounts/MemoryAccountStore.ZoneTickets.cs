@@ -58,21 +58,22 @@ public sealed partial class MemoryAccountStore
                 return ZoneTicketConsumeStatus.Invalid;
             if (row.ConsumedAt != null)
                 return ZoneTicketConsumeStatus.Invalid;
-            if (!string.Equals(row.Account, account, StringComparison.OrdinalIgnoreCase) || row.ZoneId != zoneId)
+            string loginAccount = AccountLoginNames.Require(account);
+            if (!AccountLoginNames.Equals(row.Account, loginAccount) || row.ZoneId != zoneId)
                 return ZoneTicketConsumeStatus.Invalid;
             if (now >= row.ExpiresAt)
                 return ZoneTicketConsumeStatus.Expired;
 
-            var character = FindById(account, row.CharacterId);
+            var character = FindById(loginAccount, row.CharacterId);
             if (character == null || character.IsPendingDelete)
                 return ZoneTicketConsumeStatus.Invalid;
 
             long nowUnixMs = now.ToUnixTimeMilliseconds();
-            if (AccountLoginBanRules.IsBanned(WorldStatePunishments.Load(this), account, nowUnixMs, out _))
+            if (AccountLoginBanRules.IsBanned(WorldStatePunishments.RequireLoad(this), loginAccount, nowUnixMs, out _))
                 return ZoneTicketConsumeStatus.AccountBanned;
 
             row.ConsumedAt = now;
-            consumed = new ConsumedZoneTicket(account.Trim(), row.CharacterId, row.ExpiresAt.ToUnixTimeSeconds());
+            consumed = new ConsumedZoneTicket(loginAccount, row.CharacterId, row.ExpiresAt.ToUnixTimeSeconds());
             return ZoneTicketConsumeStatus.Ok;
         }
     }

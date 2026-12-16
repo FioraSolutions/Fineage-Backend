@@ -15,7 +15,7 @@ namespace Fineage.Zone.Net;
 public sealed partial class NetZoneServer
 {
     readonly IHandoffStore _handoff;
-    readonly IAccountStore? _accounts;
+    readonly IAccountStore _accounts;
     readonly ZoneWorld _world;
     readonly TimeProvider _time;
     readonly EntityIdMap _ids = new();
@@ -63,7 +63,7 @@ public sealed partial class NetZoneServer
         IHandoffStore handoff,
         ZoneWorld world,
         TimeProvider time,
-        IAccountStore? accounts = null,
+        IAccountStore accounts,
         Func<DateTimeOffset>? clock = null,
         NetPresenceHub? presence = null,
         int? maxMessagesPerSecond = null,
@@ -71,7 +71,7 @@ public sealed partial class NetZoneServer
         bool? adminCommands = null)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
-        _accounts = accounts;
+        _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _world = world;
         _time = time ?? throw new ArgumentNullException(nameof(time));
         // Character durable state is loaded by ZoneWorld.TryEnterAsync via the shared store.
