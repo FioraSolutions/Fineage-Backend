@@ -20,7 +20,7 @@ public sealed class AdminTeleportTests
     public async Task Move_to_relocates_the_gm_and_the_menus_open()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, $"bypass -h admin_move_to {GiranX} {GiranY} {GiranZ}"));
         Assert.Equal(GiranX, gm.Player.X);
@@ -43,7 +43,7 @@ public sealed class AdminTeleportTests
     public async Task Teleportto_and_recall_move_between_players()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         BenchPlayer other = await kit.EnterAsync(name: "Alice", x: GiranX, y: GiranY, z: GiranZ);
 
         Assert.Null(await gm.BypassAsync(0, "admin_teleportto Alice"));
@@ -59,7 +59,7 @@ public sealed class AdminTeleportTests
     public async Task Unknown_teleport_verbs_refuse_and_name_the_real_ones()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         int x = gm.Player.X;
 
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_teleport 1 2 3"));

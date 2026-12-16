@@ -139,7 +139,7 @@ public sealed class GmShopCoverageTests
     public async Task Every_gm_shop_item_buys_and_behaves()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, expertisePenalty: false);
-        BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 80);
+        BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK", level: 80);
         var lists = Fineage.Game.Shops.BuyListCatalog.LoadDefault();
         var entries = EnumerateGmShopItems(lists).ToList();
         Assert.True(entries.Count > 4000, "expected the full GM shop, got " + entries.Count);

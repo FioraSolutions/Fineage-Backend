@@ -5,6 +5,7 @@ using Fineage.Net.Host;
 using Fineage.Protocol.Health;
 using Fineage.Protocol.Telemetry;
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Game.Economy;
 
 namespace Fineage.Login;
@@ -46,6 +47,17 @@ public static partial class Cli
             accounts = store ?? AccountStoreFactory.Open(databaseUrl);
         }
         catch (Exception ex)
+        {
+            error.WriteLine($"[LOGIN] {ex.Message}");
+            return false;
+        }
+
+        try
+        {
+            _ = FineageEnvironment.Resolve();
+            LoginLoadTestSettings.RefuseIfMisconfiguredForProduction();
+        }
+        catch (InvalidOperationException ex)
         {
             error.WriteLine($"[LOGIN] {ex.Message}");
             return false;

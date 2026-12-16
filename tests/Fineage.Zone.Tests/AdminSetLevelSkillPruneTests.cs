@@ -23,7 +23,7 @@ public sealed class AdminSetLevelSkillPruneTests
     public async Task Setlevel_drops_skills_that_belong_to_another_profession()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
-        BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 70, classId: SpellsingerClass);
+        BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK", level: 70, classId: SpellsingerClass);
 
         // A row of a mystic profession the character does not have; both an active and a passive of that family.
         int passiveFromAnotherTree = kit.Game.SkillTrees.FindClass(13)!.Skills
@@ -49,7 +49,7 @@ public sealed class AdminSetLevelSkillPruneTests
     public async Task Setclass_drops_the_previous_profession_book()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
-        BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 40, classId: SpellsingerClass);
+        BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK", level: 40, classId: SpellsingerClass);
         me.Player.LearnedSkills[BodyToMind] = 1;
         kit.World.RefreshKnownSkillsForTest(me.Player);
         Assert.True(me.Player.KnownSkills.ContainsKey(BodyToMind));

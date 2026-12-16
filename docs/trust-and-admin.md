@@ -6,7 +6,7 @@ remains the gameplay reference; this document covers server authority, not gamep
 
 ## 1. Role policy
 
-`ZoneAdmin` resolves one explicit role per character:
+`ZoneAdminPolicy` resolves one explicit role per **login account** (never per character name):
 
 | Role | Meaning |
 |------|---------|
@@ -15,46 +15,38 @@ remains the gameplay reference; this document covers server authority, not gamep
 | `Gm` | ordinary GM actions: teleport, buff, kick, spawn, setlevel/class, non-account punishments |
 | `Admin` | everything Gm can do, plus economy grants, account bans, boss/siege/Olympiad admin opcodes |
 
-`data/admin-characters.json` keeps the legacy form:
+`data/admin-characters.json` form:
 
 ```json
-{ "names": ["KuK"] }
+{ "accounts": ["local-gm"] }
 ```
 
-Legacy names grant `Admin`. The extended form is:
+Legacy `accounts` entries grant `Admin`. The extended form is:
 
 ```json
 {
-  "names": ["LegacyAdmin"],
+  "accounts": ["LegacyAdminAccount"],
   "roles": {
-    "HelperOne": "helper",
-    "GmOne": "gm",
-    "KuK": "admin"
+    "HelperAccount": "helper",
+    "GmAccount": "gm",
+    "BossAccount": "admin"
   }
 }
 ```
 
-Unknown role words, an empty allowlist, a missing file, or an unreadable file are **fail-closed**: no
-character gets a role, and the concrete path/error is logged. There is no silent `KuK` fallback.
+Unknown role words, an empty allowlist, wildcard `*`, legacy `names`, a missing file, or an unreadable file are **fail-closed**: no
+account gets a role, and the concrete path/error is logged or thrown at boot. There is no silent fallback.
 
 ### Environment semantics
 
-`FINEAGE_ENV` is authoritative (falling back to `DOTNET_ENVIRONMENT` / `ASPNETCORE_ENVIRONMENT`):
+`FINEAGE_ENV` is required (no fallback to `DOTNET_ENVIRONMENT` / `ASPNETCORE_ENVIRONMENT`, no default when unset):
 
 - `production`, `prod`, `live` → production
 - `development`, `dev`, `local`, `test`, `testing` → development
-- unset → development
+- unset → startup error
 - anything else → startup error naming the accepted values
 
-A wildcard `*` allowlist is accepted only in development (local playtests). Production rejects it,
-logs the file path and reason, and grants no wildcard role.
-
-Exception, explicit only: an allowlist file may set `"allowWildcardInProduction": true` next to
-`*`; then production accepts the wildcard for that deployment. The homeserver deploy writes
-`deploy/homeserver/admin-characters.json` into the published Zone (`deploy.yml`), so every character on
-homeserver is admin. The repo file `data/admin-characters.json` has no opt-in. A non-boolean value makes
-the file unreadable, which fails closed. Production deployments set
-`FINEAGE_ENV=production`; local scripts set `development`.
+Wildcard `*` is rejected in every environment. Load-test registration/combat env flags are rejected when `FINEAGE_ENV` is production.
 
 ## 2. Central dispatch
 
@@ -66,8 +58,8 @@ All client-facing admin surfaces go through the shared role map in
 - `WorldEventPacketHandler` — `AdminBossSchedule`, `AdminCaptureCastle`,
   `AdminReportOlympiadResult` Net opcodes.
 
-The env flag `FINEAGE_ZONE_ADMIN` only enables a surface; it never authorizes a character. Net admin
-opcodes additionally require `ZoneAdmin.RoleOf(session.Name) >= catalog minimum role`. Direct
+The env flag `FINEAGE_ZONE_ADMIN` only enables a surface; it never authorizes an account. Net admin
+opcodes additionally require `ZoneAdminPolicy.RoleOf(session) >= catalog minimum role`. Direct
 `ZoneWorld.TryAdmin*Async` APIs remain trusted internal/test calls and are not a client boundary;
 the Net handlers enforce RBAC before submitting their commands.
 
@@ -138,14 +130,14 @@ Client requests carry intent only. The server owns authoritative state:
 | cooldown | server reuse timestamps; a second press cannot clear or shorten them |
 
 Tests: `ClientTrustBoundaryTests` (position, damage/cooldown contract, count, cooldown) and
-`AdminRbacTests` (role matrix, production wildcard, all registered bypass verbs, audit shape/rotation).
+`AdminRbacTests` (role matrix, wildcard rejection, all registered bypass verbs, audit shape/rotation).
 
 ## 6. Focused verification
 
 ```bash
 dotnet build Fineage.Backend.slnx
 dotnet test tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj \
-  --filter "FullyQualifiedName~AdminRbacTests|FullyQualifiedName~ClientTrustBoundaryTests|FullyQualifiedName~OperationIdempotencyTests"
+  --filter "FullyQualifiedName~AdminRbacTests|FullyQualifiedName~ClientTrustBoundaryTests|FullyQualifiedName~OperationIdempotencyTests|FullyQualifiedName~AdminFailClosedTests"
 dotnet format Fineage.Backend.slnx --verify-no-changes
 ```
 
@@ -154,3 +146,4 @@ dotnet format Fineage.Backend.slnx --verify-no-changes
 | Date | Note |
 |------|------|
 | 2026-11-27 | #991 RBAC, versioned GM audit + rotation, idempotency boundary, trust tests. |
+| 2026-12-16 | #1307 fail-closed admin: required FINEAGE_ENV, account-based grants, no wildcard. |

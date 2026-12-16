@@ -13,6 +13,7 @@ namespace Fineage.Zone.Tests;
 /// overwrite the first's through the same static — so the assertions below fail/left no seam to write them
 /// against. Here both worlds live side by side with opposite policies.
 /// </summary>
+[Collection("Zone admin gate")]
 public sealed class AdminPolicyIsolationTests
 {
     static ZoneAdminPolicy GateWith(string name) => ZoneAdminPolicy.FromGrants([name]);
@@ -23,20 +24,20 @@ public sealed class AdminPolicyIsolationTests
         var aliceGate = GateWith("Alice");
         var bobGate = GateWith("Bob");
 
-        Assert.True(aliceGate.IsAdminCharacter("Alice"));
-        Assert.False(aliceGate.IsAdminCharacter("Bob"));
-        Assert.True(bobGate.IsAdminCharacter("Bob"));
-        Assert.False(bobGate.IsAdminCharacter("Alice"));
+        Assert.True(aliceGate.IsAdminAccount("Alice"));
+        Assert.False(aliceGate.IsAdminAccount("Bob"));
+        Assert.True(bobGate.IsAdminAccount("Bob"));
+        Assert.False(bobGate.IsAdminAccount("Alice"));
 
         // An env-off gate and a wildcard gate built afterwards change nothing above.
         var envOff = ZoneAdminPolicy.FromGrants(["Alice"], enabled: false);
-        var wildcard = ZoneAdminPolicy.FromGrants([ZoneAdminPolicy.AnyCharacter]);
+        var wildcard = ZoneAdminPolicy.FromGrants([ZoneAdminPolicy.AnyAccount]);
 
-        Assert.False(envOff.IsAdminCharacter("Alice"));
-        Assert.True(wildcard.IsAdminCharacter("Mallory"));
-        Assert.True(aliceGate.IsAdminCharacter("Alice"));
-        Assert.False(aliceGate.IsAdminCharacter("Mallory"));
-        Assert.False(bobGate.IsAdminCharacter("Mallory"));
+        Assert.False(envOff.IsAdminAccount("Alice"));
+        Assert.False(wildcard.IsAdminAccount("Mallory"));
+        Assert.True(aliceGate.IsAdminAccount("Alice"));
+        Assert.False(aliceGate.IsAdminAccount("Mallory"));
+        Assert.False(bobGate.IsAdminAccount("Mallory"));
     }
 
     [Fact]
@@ -46,10 +47,10 @@ public sealed class AdminPolicyIsolationTests
         var bobWorld = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: GateWith("Bob"));
         try
         {
-            BenchPlayer alice = await aliceWorld.EnterAsync(name: "Alice");
-            BenchPlayer bobInAliceWorld = await aliceWorld.EnterAsync(name: "Bob");
-            BenchPlayer bob = await bobWorld.EnterAsync(name: "Bob");
-            BenchPlayer aliceInBobWorld = await bobWorld.EnterAsync(name: "Alice");
+            BenchPlayer alice = await aliceWorld.EnterAsync(account: "Alice", name: "Alice");
+            BenchPlayer bobInAliceWorld = await aliceWorld.EnterAsync(account: "Bob", name: "Bob");
+            BenchPlayer bob = await bobWorld.EnterAsync(account: "Bob", name: "Bob");
+            BenchPlayer aliceInBobWorld = await bobWorld.EnterAsync(account: "Alice", name: "Alice");
 
             // Each world's own admin passes its gate; the other name is a stranger there.
             Assert.Null(await alice.BypassAsync(0, "admin_online"));
@@ -71,10 +72,19 @@ public sealed class AdminPolicyIsolationTests
         // Same default the zone host takes when Program.cs does not pass a gate: load from
         // env + data/admin-characters.json. Whatever that file grants in this checkout, the world
         // must expose that instance (no process static to diverge from).
+        string? prior = Environment.GetEnvironmentVariable(Fineage.Game.FineageEnvironment.Variable);
+        Environment.SetEnvironmentVariable(Fineage.Game.FineageEnvironment.Variable, "development");
+        try
+        {
         using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
         Assert.NotNull(world.AdminPolicy);
         Assert.Equal(world.AdminPolicy.Enabled, world.AdminEnabled);
         Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.DescribePolicy()));
         Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.LoadedFrom));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Fineage.Game.FineageEnvironment.Variable, prior);
+        }
     }
 }

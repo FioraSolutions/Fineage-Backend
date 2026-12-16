@@ -171,11 +171,22 @@ await using ZoneStatusHost? zoneStatus = statusPort > 0
 if (zoneStatus != null)
     Console.WriteLine($"[ZONE] status {zoneStatus.Url} health {zoneStatus.BaseUrl}/health/live {zoneStatus.BaseUrl}/health/ready");
 
-var adminPolicy = ZoneAdminPolicy.LoadFromEnvironment();
+ZoneAdminPolicy adminPolicy;
+try
+{
+    var deployment = Fineage.Game.FineageEnvironment.Resolve();
+    LoadTestCombatSettings.RefuseIfMisconfiguredForProduction();
+    adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(environment: deployment);
+}
+catch (InvalidOperationException ex)
+{
+    Console.Error.WriteLine($"[ZONE] {ex.Message}");
+    Environment.ExitCode = 1;
+    return;
+}
+
 bool adminCommands = adminPolicy.Enabled;
 Console.WriteLine($"[ZONE] admin policy {adminPolicy.DescribePolicy()}");
-if (adminPolicy.GrantsEveryCharacter)
-    ZoneLog.Warn($"[admin] allow-all policy active: every character has role {adminPolicy.EveryCharacterRole} ({adminPolicy.DescribePolicy()})");
 ZoneWorld world;
 Required.SilentFallbackObserver = static (kind, key) =>
     FineageTelemetry.DataSilentFallback.Add(1, new KeyValuePair<string, object?>("kind", kind.ToId()));

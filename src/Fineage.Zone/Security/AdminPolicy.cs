@@ -1,3 +1,5 @@
+using Fineage.Game;
+
 namespace Fineage.Zone.Security;
 
 /// <summary>
@@ -12,154 +14,140 @@ public enum AdminRole
     Admin = 3
 }
 
-/// <summary>Boot-time deployment class. It decides whether a wildcard admin allowlist is acceptable.</summary>
+/// <summary>Boot-time deployment class. Alias for <see cref="FineageDeployment"/>.</summary>
 public enum DeploymentEnvironment
 {
-    Development,
-    Production
+    Development = FineageDeployment.Development,
+    Production = FineageDeployment.Production
 }
 
 /// <summary>
-/// Parsed <c>data/admin-characters.json</c> policy. The legacy <c>names</c> list is still accepted and
-/// keeps its old meaning (an explicit name is an admin). A <c>roles</c> object can grant helper/gm/admin
-/// explicitly. Parsing never falls back to a default name: a missing / empty / invalid policy denies
-/// every character and carries a concrete error for the caller to log.
+/// Parsed <c>data/admin-characters.json</c> policy. Grants bind to <b>account</b> ids (login names), never
+/// character names. Parsing never falls back to a default: a missing / empty / invalid policy denies every
+/// account and carries a concrete error for the caller to log or throw.
 /// </summary>
 public sealed class AdminPolicy
 {
-    public const string AnyCharacter = "*";
+    public const string AnyAccount = "*";
 
-    readonly Dictionary<string, AdminRole> _roles;
-    readonly AdminRole? _wildcardRole;
+    readonly Dictionary<string, AdminRole> _rolesByAccount;
 
     AdminPolicy(
-        DeploymentEnvironment environment,
-        Dictionary<string, AdminRole> roles,
-        AdminRole? wildcardRole,
-        string? error,
-        bool wildcardAllowedInProduction)
+        FineageDeployment environment,
+        Dictionary<string, AdminRole> rolesByAccount,
+        string? error)
     {
         Environment = environment;
-        _roles = roles;
-        _wildcardRole = wildcardRole;
+        _rolesByAccount = rolesByAccount;
         Error = error;
-        WildcardAllowedInProduction = wildcardAllowedInProduction;
     }
 
-    public DeploymentEnvironment Environment { get; }
+    public FineageDeployment Environment { get; }
 
     /// <summary>Why the policy is not usable as written. A non-null value means it was applied fail-closed.</summary>
     public string? Error { get; }
 
-    public int ExplicitNameCount => _roles.Count;
+    public int ExplicitAccountCount => _rolesByAccount.Count;
 
-    public bool HasWildcard => _wildcardRole != null;
+    public bool HasWildcard => false;
 
-    /// <summary>The file explicitly opted this production deployment into the <c>*</c> wildcard.</summary>
-    public bool WildcardAllowedInProduction { get; }
+    public bool WildcardAllowedInProduction => false;
 
-    /// <summary>Role granted to every character by an active wildcard; null when no wildcard applies.</summary>
-    public AdminRole? WildcardRole => _wildcardRole;
+    public AdminRole? WildcardRole => null;
 
-    public AdminRole RoleOf(string? characterName)
+    public AdminRole RoleOf(string? accountId)
     {
-        if (string.IsNullOrWhiteSpace(characterName))
+        if (string.IsNullOrWhiteSpace(accountId))
             return AdminRole.Player;
-        string name = characterName.Trim();
-        if (_roles.TryGetValue(name, out var explicitRole))
-            return explicitRole;
-        return _wildcardRole ?? AdminRole.Player;
+        string account = accountId.Trim();
+        return _rolesByAccount.TryGetValue(account, out var explicitRole)
+            ? explicitRole
+            : AdminRole.Player;
     }
 
     /// <summary>
-    /// True for a name written out in the policy. A development wildcard deliberately does not count:
-    /// peace-zone attacks (Mobius <c>allowPeaceAttack</c>) need an explicit grant.
+    /// True for an account written out in the policy at Gm/Admin+. Used for peace-zone attack bypass
+    /// (Mobius <c>allowPeaceAttack</c>): a wildcard is not supported.
     /// </summary>
-    public bool HasExplicitName(string? characterName) =>
-        !string.IsNullOrWhiteSpace(characterName) && _roles.ContainsKey(characterName.Trim());
+    public bool HasExplicitGmGrant(string? accountId) =>
+        !string.IsNullOrWhiteSpace(accountId)
+        && _rolesByAccount.TryGetValue(accountId.Trim(), out var role)
+        && role >= AdminRole.Gm;
 
     /// <summary>
-    /// Parses the file's two optional collections. <paramref name="names"/> are legacy admin grants;
-    /// <paramref name="rolesByName"/> overrides a name's role. Unknown role words and wildcard use in
-    /// production are rejected, not silently downgraded — unless the same file explicitly opts in with
-    /// <c>"allowWildcardInProduction": true</c> (a deployment decision shipped with that allowlist).
+    /// Parses the file's <c>accounts</c> list and optional <c>roles</c> map. Legacy <c>names</c> is rejected.
+    /// Wildcard <c>*</c> is rejected in every environment.
     /// </summary>
     public static AdminPolicy Parse(
-        IEnumerable<string>? names,
-        IReadOnlyDictionary<string, string>? rolesByName,
-        DeploymentEnvironment environment,
-        bool allowWildcardInProduction = false)
+        IEnumerable<string>? accounts,
+        IReadOnlyDictionary<string, string>? rolesByAccount,
+        FineageDeployment environment,
+        IEnumerable<string>? legacyNames = null)
     {
-        bool wildcardPermitted = environment != DeploymentEnvironment.Production || allowWildcardInProduction;
         var roles = new Dictionary<string, AdminRole>(StringComparer.OrdinalIgnoreCase);
-        AdminRole? wildcard = null;
         var errors = new List<string>();
 
-        if (names != null)
+        if (legacyNames != null)
         {
-            foreach (string raw in names)
+            foreach (string raw in legacyNames)
             {
                 if (string.IsNullOrWhiteSpace(raw))
                     continue;
-                string name = raw.Trim();
-                if (name == AnyCharacter)
-                {
-                    if (!wildcardPermitted)
-                        errors.Add($"{AnyCharacter} is not allowed in production; list explicit character names or set \"allowWildcardInProduction\": true");
-                    else
-                        wildcard = AdminRole.Admin;
-                    continue;
-                }
-
-                roles[name] = AdminRole.Admin;
+                errors.Add("legacy field \"names\" is not supported; use \"accounts\" with login account ids");
+                break;
             }
         }
 
-        if (rolesByName != null)
+        if (accounts != null)
         {
-            foreach (var pair in rolesByName)
+            foreach (string raw in accounts)
             {
-                string name = pair.Key?.Trim() ?? "";
-                if (name.Length == 0)
+                if (string.IsNullOrWhiteSpace(raw))
+                    continue;
+                string account = raw.Trim();
+                if (account == AnyAccount)
+                {
+                    errors.Add($"{AnyAccount} is not allowed; list explicit account ids");
+                    continue;
+                }
+
+                roles[account] = AdminRole.Admin;
+            }
+        }
+
+        if (rolesByAccount != null)
+        {
+            foreach (var pair in rolesByAccount)
+            {
+                string account = pair.Key?.Trim() ?? "";
+                if (account.Length == 0)
                     continue;
 
                 if (!TryParseRole(pair.Value, out AdminRole role))
                 {
-                    // An invalid role must not leave the legacy names entry at Admin.
-                    roles.Remove(name);
-                    if (name == AnyCharacter)
-                        wildcard = null;
-                    errors.Add($"unknown role '{pair.Value}' for '{name}'");
+                    roles.Remove(account);
+                    errors.Add($"unknown role '{pair.Value}' for account '{account}'");
                     continue;
                 }
 
-                if (name == AnyCharacter)
+                if (account == AnyAccount)
                 {
-                    if (!wildcardPermitted)
-                    {
-                        wildcard = null;
-                        errors.Add($"{AnyCharacter} is not allowed in production; list explicit character names or set \"allowWildcardInProduction\": true");
-                    }
-                    else
-                    {
-                        wildcard = role;
-                    }
+                    roles.Remove(account);
+                    errors.Add($"{AnyAccount} is not allowed; list explicit account ids");
                     continue;
                 }
 
-                roles[name] = role;
+                roles[account] = role;
             }
         }
 
-        if (roles.Count == 0 && wildcard == null && errors.Count == 0)
-            errors.Add("no explicit admin names or roles");
+        if (roles.Count == 0 && errors.Count == 0)
+            errors.Add("no explicit admin accounts or roles");
 
         return new AdminPolicy(
             environment,
             roles,
-            wildcard,
-            errors.Count == 0 ? null : string.Join("; ", errors),
-            allowWildcardInProduction);
+            errors.Count == 0 ? null : string.Join("; ", errors));
     }
 
     public static bool TryParseRole(string? text, out AdminRole role)
@@ -189,33 +177,14 @@ public sealed class AdminPolicy
         }
     }
 
-    /// <summary>Reads <c>FINEAGE_ENV</c> / host environment variables. Unknown values fail loudly.</summary>
-    public static DeploymentEnvironment ResolveEnvironment()
-    {
-        string? text = System.Environment.GetEnvironmentVariable("FINEAGE_ENV");
-        if (string.IsNullOrWhiteSpace(text))
-            text = System.Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
-        if (string.IsNullOrWhiteSpace(text))
-            text = System.Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT");
-        if (string.IsNullOrWhiteSpace(text))
-            return DeploymentEnvironment.Development;
+    /// <summary>Reads <c>FINEAGE_ENV</c> only. Missing or blank values throw.</summary>
+    public static FineageDeployment ResolveEnvironment() => FineageEnvironment.Resolve();
 
-        switch (text.Trim().ToLowerInvariant())
-        {
-            case "prod":
-            case "production":
-            case "live":
-                return DeploymentEnvironment.Production;
-            case "dev":
-            case "development":
-            case "local":
-            case "test":
-            case "testing":
-                return DeploymentEnvironment.Development;
-            default:
-                throw new InvalidOperationException(
-                    $"unknown environment '{text}' in FINEAGE_ENV/DOTNET_ENVIRONMENT/ASPNETCORE_ENVIRONMENT; " +
-                    "use production|development");
-        }
-    }
+    /// <summary>Overload for tests that still pass <see cref="DeploymentEnvironment"/>.</summary>
+    public static AdminPolicy Parse(
+        IEnumerable<string>? accounts,
+        IReadOnlyDictionary<string, string>? rolesByAccount,
+        DeploymentEnvironment environment,
+        IEnumerable<string>? legacyNames = null) =>
+        Parse(accounts, rolesByAccount, (FineageDeployment)environment, legacyNames);
 }
