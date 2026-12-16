@@ -12,12 +12,10 @@
       "event": "UC",
       "when": "started",
       "varAtLeast": {
-        "ucMemo": 0,
-        "Ex": 0
+        "ucMemo": 0
       },
       "varBelow": {
         "ucMemo": 1,
-        "Ex": 1,
         "onlyone": 1
       },
       "maxLevel": 5,
