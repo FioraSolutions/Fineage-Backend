@@ -62,8 +62,9 @@ public sealed class NetTeleportFanoutTests
         int marker = session.ObjectId;
         // The gatekeeper's first page links Chat 1, whose list page carries the teleport link (#1271).
         Assert.Null(await world.TryNpcTalkAsync(session, GateObjectId, CancellationToken.None));
-        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_Chat 1", CancellationToken.None));
-        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_teleport NORMAL 0", CancellationToken.None));
+        // Load-test gatekeeper bots send the verb with NpcObjectId on the packet (Mobius client form).
+        Assert.Null(await world.TryBypassAsync(session, GateObjectId, "Chat 1", CancellationToken.None));
+        Assert.Null(await world.TryBypassAsync(session, GateObjectId, "teleport NORMAL 0", CancellationToken.None));
 
         var frames = rec.Of(nameof(IWorldEventPublisher.FanoutTeleportToLocation));
         var only = Assert.Single(frames);
