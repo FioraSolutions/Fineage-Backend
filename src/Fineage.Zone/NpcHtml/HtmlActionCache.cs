@@ -131,7 +131,7 @@ public sealed class HtmlActionCache
                     if (action.StartsWith(cached[..^1].Trim(), StringComparison.Ordinal))
                         return _origins[i];
                 }
-                else if (string.Equals(cached, action, StringComparison.Ordinal))
+                else if (MatchesCachedAction(action, cached))
                 {
                     return _origins[i];
                 }
@@ -139,6 +139,44 @@ public sealed class HtmlActionCache
         }
 
         return -1;
+    }
+
+    /// <summary>
+    /// Mobius compares the bypass string the client sends with what was cached from the page. Datapack links
+    /// often render as <c>npc_&lt;objectId&gt;_Chat 1</c> while the wire may carry <c>Chat 1</c> with
+    /// <see cref="Fineage.Protocol.BypassRequestMsg.NpcObjectId"/> set — same click, one mechanism.
+    /// </summary>
+    static bool MatchesCachedAction(string action, string cached)
+    {
+        if (string.Equals(cached, action, StringComparison.Ordinal))
+            return true;
+
+        if (TryParseNpcScopedBypass(cached, out _, out string cachedTail) &&
+            string.Equals(action, cachedTail, StringComparison.Ordinal))
+            return true;
+
+        if (!TryParseNpcScopedBypass(action, out int actionNpc, out string actionTail))
+            return false;
+
+        if (string.Equals(cached, actionTail, StringComparison.Ordinal))
+            return true;
+
+        return TryParseNpcScopedBypass(cached, out int cachedNpc, out string cachedTail2) &&
+               actionNpc == cachedNpc &&
+               string.Equals(cachedTail2, actionTail, StringComparison.Ordinal);
+    }
+
+    static bool TryParseNpcScopedBypass(string text, out int npcObjectId, out string tail)
+    {
+        npcObjectId = 0;
+        tail = "";
+        if (!text.StartsWith("npc_", StringComparison.OrdinalIgnoreCase))
+            return false;
+        int split = text.IndexOf('_', 4);
+        if (split <= 4 || !int.TryParse(text.AsSpan(4, split - 4), out npcObjectId) || npcObjectId <= 0)
+            return false;
+        tail = text[(split + 1)..].Trim();
+        return tail.Length > 0;
     }
 
     public void ClearAll()

@@ -27,6 +27,20 @@ public sealed class HtmlActionValidationTests
     }
 
     [Fact]
+    public void Gatekeeper_link_matches_npc_prefixed_cache_or_tail_only_client_form()
+    {
+        var cache = new HtmlActionCache();
+        const int gateObjectId = 50_010;
+        string html =
+            "<html><body><a action=\"bypass -h npc_50010_Chat 1\">Teleport</a></body></html>";
+        cache.RecordPage(HtmlActionScope.NpcHtml, gateObjectId, html);
+
+        Assert.Equal(gateObjectId, cache.Validate("npc_50010_Chat 1"));
+        Assert.Equal(gateObjectId, cache.Validate("Chat 1"));
+        Assert.Equal(-1, cache.Validate("Chat 2"));
+    }
+
+    [Fact]
     public async Task Shown_bypass_passes_and_stale_link_is_dropped_after_a_newer_page()
     {
         var bench = Open();

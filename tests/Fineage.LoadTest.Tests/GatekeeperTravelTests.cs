@@ -64,13 +64,15 @@ public class GatekeeperTravelTests
         t.OnFrame(NetOpcode.NpcHtml, Page("<a action=\"bypass npc_70001_showTeleports\">Teleport</a>" +
                                           "<a action=\"bypass -h npc_70001_Quest NoblesseTeleport\">Nobles</a>"));
         var show = t.Step(now);
-        Assert.Equal("npc_70001_showTeleports", NetCodec.DecodeBypassRequest(show!.Value.Payload).Command);
+        Assert.Equal("showTeleports", NetCodec.DecodeBypassRequest(show!.Value.Payload).Command);
+        Assert.Equal(ClarissaObject, NetCodec.DecodeBypassRequest(show.Value.Payload).NpcObjectId);
 
         var dest = DestinationsOf(Clarissa).First(d => Repo.Value.IsTown(d.X, d.Y) &&
             !GatekeeperDirectory.Within(d.X, d.Y, 83400, 147943, GatekeeperDirectory.TownRadius));
         t.OnFrame(NetOpcode.NpcHtml, Page($"<a action=\"bypass -h npc_70001_teleport NORMAL {dest.Id}\">{dest.Name}</a>"));
         var go = t.Step(now);
-        Assert.Equal($"npc_70001_teleport NORMAL {dest.Id}", NetCodec.DecodeBypassRequest(go!.Value.Payload).Command);
+        Assert.Equal($"teleport NORMAL {dest.Id}", NetCodec.DecodeBypassRequest(go!.Value.Payload).Command);
+        Assert.Equal(ClarissaObject, NetCodec.DecodeBypassRequest(go.Value.Payload).NpcObjectId);
         Assert.Equal(1, t.Stats.Attempted);
 
         t.OnFrame(NetOpcode.SystemMessage, Sys(NpcServiceProtocol.Teleported));
@@ -324,7 +326,8 @@ public class GatekeeperTravelTests
             t.OnFrame(NetOpcode.NpcHtml, NetCodec.EncodeNpcHtml(new NpcHtmlNetMsg { NpcObjectId = ClarissaObject, NpcId = npcId, Html = page }));
             var next = t.Step(now);
             Assert.True(next != null, string.Join(" | ", t.Stats.Unexplained));
-            string cmd = NetCodec.DecodeBypassRequest(next!.Value.Payload).Command["npc_70001_".Length..];
+            string cmd = NetCodec.DecodeBypassRequest(next!.Value.Payload).Command;
+            Assert.Equal(ClarissaObject, NetCodec.DecodeBypassRequest(next.Value.Payload).NpcObjectId);
             if (cmd.StartsWith("teleport ", StringComparison.Ordinal))
             {
                 Assert.Equal(1, t.Stats.Attempted);

@@ -236,14 +236,14 @@ public sealed partial class ZoneWorld
     /// </summary>
     void FanoutNetHtml(ZoneSession session, int npcObjectId, int npcId, string? html, int itemId)
     {
-        if (NetBridge == null || session.ObjectId <= 0)
-            return;
         string page = html ?? "";
         if (page.Contains(NpcHtmlText.ObjectIdToken, StringComparison.Ordinal))
             ZoneLog.Error($"[npc-html] unexpanded {NpcHtmlText.ObjectIdToken} in page for npc objectId={npcObjectId} npcId={npcId}; page bypassed SendHtml");
         var scope = itemId != 0 ? HtmlActionScope.NpcItemHtml : HtmlActionScope.NpcHtml;
         session.HtmlActions.Clear(scope);
         session.HtmlActions.RecordPage(scope, npcObjectId, page);
+        if (NetBridge == null || session.ObjectId <= 0)
+            return;
         NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
         {
             NpcObjectId = npcObjectId,
