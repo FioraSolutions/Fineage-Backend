@@ -106,9 +106,6 @@ REMOVAL_TAG = {
 
 REMOVAL = {
     # (tag, text) — only where the default tag is wrong or the text has to name the concrete API.
-    "BeforeReplaceForTests": ("b", "static callback in the write path → a file-write port (`ITempFileHook` or an "
-                                   "`AtomicFile` strategy) passed to the writer, not a process-wide static"),
-    "BeforeDirectorySyncForTests": ("b", "same static callback in the fsync path → the same port"),
     "TryMarkOwnedForTest": ("a", "`public` mutator → the real activation path (`TryActivate` from a drop roll or the "
                                  "admin command)"),
     "ClearForTest": ("c", "`public` reset of every cursed-weapon runtime → each test builds its own manager"),
@@ -146,7 +143,6 @@ REMOVAL = {
 # is a hook inside src/. The scan also marks a hook dangerous when src/ itself names it; this set covers the ones the
 # scan cannot see (a private field written by production, a `public` method nobody calls yet).
 DANGEROUS_PUBLIC = {
-    "BeforeReplaceForTests", "BeforeDirectorySyncForTests",
     "TryMarkOwnedForTest", "ClearForTest",
     "PauseForTests", "ResumeForTests",
     "ForcePeriodForTests",
@@ -173,9 +169,6 @@ FORCED_SHUNT = {
 
 # Concrete "what it changes in production" for the dangerous hooks; the generic sentence is useless in a review.
 NOTES = {
-    "BeforeReplaceForTests": "static callback fired inside `AtomicJsonFile` **on every atomic write**; it is a global "
-                            "that also serialises writers, so a test that sets it affects any other world in the process",
-    "BeforeDirectorySyncForTests": "same static callback in the fsync path — a global in the durability sequence",
     "TryMarkOwnedForTest": "**public** method that activates a cursed weapon on a player with a caller-chosen owner and "
                            "expiry — no drop, no roll, no privilege check",
     "ClearForTest": "**public** method that resets every cursed weapon runtime in the process",
@@ -838,7 +831,13 @@ def cmd_write_doc() -> int:
     add(f"| 1 | production behaviour under a test name | {by_shunt['dangerous']} | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |")
     add(f"| 1b | name the unnamed seams | {len(seams) + len(setters)} | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |")
     if by_shunt["persistence"]:
-        add(f"| 2 | persistence and durability | {by_shunt['persistence']} | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port replacing the static `AtomicJsonFile` callbacks | one worker covers the whole group, and the static callbacks are a cross-world global |")
+        add(f"| 2 | persistence and durability | {by_shunt['persistence']} | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port (`IDurableFileOps` / `OsDurableFileOps`, `AtomicJsonDurableWriter`) replacing the former static `AtomicJsonFile` callbacks | file-write port landed for atomic JSON (#1242 part 4, PR #1302); worker hooks remain in this batch |")
+    add("")
+    add("**Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are "
+        "removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, "
+        "`SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its "
+        "constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.")
+    add("")
     if by_shunt["time"]:
         add(f"| 3 | clock and tick | {by_shunt['time']} | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |")
     if by_shunt["network"]:
