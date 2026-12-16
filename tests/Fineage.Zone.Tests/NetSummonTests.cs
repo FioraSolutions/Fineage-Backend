@@ -89,7 +89,8 @@ public sealed class NetSummonTests
 
         owner.Player.SkillReuseUntilMs.Clear();
         owner.Player.CastingUntilMs = 0;
-        Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, SummonKat, 0, Ct));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await bench.World.TrySkillUseAsync(owner.Session, SummonKat, 0, Ct));
         Assert.Equal(SkillCastConditionRefusal.MultiplePetsOrServitors, Lines(bench).Last().Id);
         Assert.Equal(7, owner.Inventory.CountOf(CrystalD));
     }
@@ -99,7 +100,8 @@ public sealed class NetSummonTests
     {
         var (bench, _) = Open();
         var owner = await SummonerAsync(bench, "Broke", new StoredItem(CrystalD, 2, -1));
-        Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, SummonKat, 0, Ct));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await bench.World.TrySkillUseAsync(owner.Session, SummonKat, 0, Ct));
         Assert.Equal(ZoneWorld.SysMsgNotEnoughItems, Lines(bench).Last().Id);
         Assert.Null(bench.World.SummonOfForTest(owner.Player));
     }
@@ -111,7 +113,8 @@ public sealed class NetSummonTests
         var owner = await SummonerAsync(bench, "Necro", new StoredItem(CrystalC, 10, -1));
         var mob = bench.World.SpawnMonsterForTests(Gremlin, X + 50, Y, Z);
 
-        Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, SummonReanimated, mob.ObjectId, Ct));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await bench.World.TrySkillUseAsync(owner.Session, SummonReanimated, mob.ObjectId, Ct));
         Assert.Null(bench.World.SummonOfForTest(owner.Player));
         Assert.Empty(owner.Player.SkillReuseUntilMs); // refused before the cast
 

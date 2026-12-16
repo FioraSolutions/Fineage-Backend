@@ -91,10 +91,10 @@ public sealed class SkillConsumableAtCastStartTests
         player.CurMp = player.MaxMp = 5000;
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
 
-        // Mobius Skill.checkCondition at cast start: INCORRECT_ITEM_COUNT_2 + abortCast, no cast and no MP paid. The
-        // message is the refusal; the bag is never touched, so the hit-time path cannot fail on a short count.
+        // Mobius checkDoCastConditions: SysMsg 351 + ActionFailed (coded UnsuitableTerms → net Reject), no cast and no MP.
         int mpBefore = player.CurMp;
-        Assert.Null(await kit.World.TrySkillUseAsync(session, DeathSpike, MobId, CancellationToken.None));
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, DeathSpike, MobId, CancellationToken.None));
         Assert.Equal(mpBefore, player.CurMp);
         Assert.Equal(0, player.CastingUntilMs);
         Assert.Null(player.PendingHit);
