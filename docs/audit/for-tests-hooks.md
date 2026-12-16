@@ -415,7 +415,10 @@ varied group for last, split per domain.
 | 0 | delete dead hooks | 1 | none — delete | no behaviour to preserve; shrinks the baseline first |
 | 1 | production behaviour under a test name | 15 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
 | 1b | name the unnamed seams | 13 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
-| 2 | persistence and durability | 23 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port replacing the static `AtomicJsonFile` callbacks | one worker covers the whole group, and the static callbacks are a cross-world global |
+| 2 | persistence and durability | 23 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port (`IDurableFileOps` / `OsDurableFileOps`, `AtomicJsonDurableWriter`) replacing the former static `AtomicJsonFile` callbacks | file-write port landed for atomic JSON (#1242 part 4, PR #1302); worker hooks remain in this batch |
+
+**Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
+
 | 3 | clock and tick | 32 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |
 | 4 | network observation | 15 | assert on recorded `NetBridge` packets | the fake already records packets; the hooks read world indexes instead |
 | 5 | combat pipeline | 50 | drive `AttackRequest`/death/NPC think, or assert on `CombatTrace` | combat hooks are the bulk of the test-injected shortcuts and share one entry |

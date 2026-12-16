@@ -831,7 +831,13 @@ def cmd_write_doc() -> int:
     add(f"| 1 | production behaviour under a test name | {by_shunt['dangerous']} | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |")
     add(f"| 1b | name the unnamed seams | {len(seams) + len(setters)} | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |")
     if by_shunt["persistence"]:
-        add(f"| 2 | persistence and durability | {by_shunt['persistence']} | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port replacing the static `AtomicJsonFile` callbacks | one worker covers the whole group, and the static callbacks are a cross-world global |")
+        add(f"| 2 | persistence and durability | {by_shunt['persistence']} | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port (`IDurableFileOps` / `OsDurableFileOps`, `AtomicJsonDurableWriter`) replacing the former static `AtomicJsonFile` callbacks | file-write port landed for atomic JSON (#1242 part 4, PR #1302); worker hooks remain in this batch |")
+    add("")
+    add("**Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are "
+        "removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, "
+        "`SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its "
+        "constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.")
+    add("")
     if by_shunt["time"]:
         add(f"| 3 | clock and tick | {by_shunt['time']} | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |")
     if by_shunt["network"]:

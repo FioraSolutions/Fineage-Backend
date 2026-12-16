@@ -1,4 +1,3 @@
-using System.Runtime.InteropServices;
 using System.Text.Json;
 
 namespace Fineage.Game.Persistence;
@@ -50,20 +49,62 @@ public static class StateFilePolicy
 }
 
 /// <summary>
-/// Optional observer for the durable write sequence. Production passes none; durability tests inject faults at a
-/// specific step without process-wide statics.
+/// Durable JSON world-state writer. Requires an <see cref="IDurableFileOps"/> port (production:
+/// <see cref="OsDurableFileOps"/>).
 /// </summary>
-public sealed class AtomicJsonWriteSequence
+public sealed class AtomicJsonDurableWriter
 {
-    public Action<string>? AfterTempWrittenBeforeReplace { get; init; }
+    readonly IDurableFileOps _fileOps;
 
-    public Action<string>? AfterReplaceBeforeDirectorySync { get; init; }
+    public AtomicJsonDurableWriter(IDurableFileOps fileOps)
+    {
+        ArgumentNullException.ThrowIfNull(fileOps);
+        _fileOps = fileOps;
+    }
+
+    public void Write<T>(string path, T snapshot, JsonSerializerOptions options)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        ArgumentNullException.ThrowIfNull(options);
+
+        string fullPath = Path.GetFullPath(path);
+        string directory = Path.GetDirectoryName(fullPath)
+            ?? throw new ArgumentException($"State file path '{path}' has no directory.", nameof(path));
+        Directory.CreateDirectory(directory);
+
+        string tempPath = Path.Combine(
+            directory,
+            Path.GetFileName(fullPath) + ".tmp-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            _fileOps.WriteExclusiveWithFlushToDisk(tempPath, stream => JsonSerializer.Serialize(stream, snapshot, options));
+            _fileOps.AtomicReplace(tempPath, fullPath);
+            _fileOps.SyncDirectory(directory);
+        }
+        catch
+        {
+            TryDelete(tempPath);
+            throw;
+        }
+    }
+
+    static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+                File.Delete(path);
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
 }
 
-/// <summary>
-/// The one durable writer for JSON world state. The temp file lives beside the target, is fsync'ed before the
-/// atomic rename, and the directory is fsync'ed after it where the platform supports it.
-/// </summary>
+/// <summary>Strict loaders for JSON world state (durable writes use <see cref="AtomicJsonDurableWriter"/>).</summary>
 public static class AtomicJsonFile
 {
 
@@ -286,102 +327,4 @@ public static class AtomicJsonFile
         throw new StateFileException(system, path, "missing schemaVersion");
     }
 
-    public static void Write<T>(string path, T snapshot, JsonSerializerOptions options) =>
-        Write(path, snapshot, options, sequence: null);
-
-    public static void Write<T>(string path, T snapshot, JsonSerializerOptions options, AtomicJsonWriteSequence? sequence)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        ArgumentNullException.ThrowIfNull(options);
-
-        string fullPath = Path.GetFullPath(path);
-        string directory = Path.GetDirectoryName(fullPath)
-            ?? throw new ArgumentException($"State file path '{path}' has no directory.", nameof(path));
-        Directory.CreateDirectory(directory);
-
-        string tempPath = Path.Combine(
-            directory,
-            Path.GetFileName(fullPath) + ".tmp-" + Environment.ProcessId + "-" + Guid.NewGuid().ToString("N"));
-        try
-        {
-            using (var stream = new FileStream(tempPath, new FileStreamOptions
-            {
-                Mode = FileMode.CreateNew,
-                Access = FileAccess.Write,
-                Share = FileShare.None,
-                BufferSize = 64 * 1024,
-                Options = FileOptions.WriteThrough
-            }))
-            {
-                JsonSerializer.Serialize(stream, snapshot, options);
-                stream.Flush(flushToDisk: true);
-            }
-
-            sequence?.AfterTempWrittenBeforeReplace?.Invoke(tempPath);
-            // Same-directory rename: readers see either the old or the new complete file, never a partial one.
-            File.Move(tempPath, fullPath, overwrite: true);
-            sequence?.AfterReplaceBeforeDirectorySync?.Invoke(fullPath);
-            SyncDirectory(directory);
-        }
-        catch
-        {
-            TryDelete(tempPath);
-            throw;
-        }
-    }
-
-    static void SyncDirectory(string directory)
-    {
-        // Windows has no portable directory fsync; NTFS journaling covers the rename cache ordering there.
-        if (OperatingSystem.IsWindows())
-            return;
-
-        int fd = Native.open(directory, 0);
-        if (fd < 0)
-            throw new IOException($"Could not open state directory '{directory}' for fsync (errno {Marshal.GetLastWin32Error()}).");
-        try
-        {
-            if (Native.fsync(fd) == 0)
-                return;
-
-            int errno = Marshal.GetLastWin32Error();
-            // EINVAL/EOPNOTSUPP/ENOTSUP: this filesystem does not support directory fsync.
-            if (errno is 22 or 95 or 45 or 102)
-                return;
-            throw new IOException($"Could not fsync state directory '{directory}' (errno {errno}).");
-        }
-        finally
-        {
-            _ = Native.close(fd);
-        }
-    }
-
-    static void TryDelete(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-                File.Delete(path);
-        }
-        catch (IOException)
-        {
-        }
-        catch (UnauthorizedAccessException)
-        {
-        }
-    }
-
-    static class Native
-    {
-        const string Libc = "libc";
-
-        [DllImport(Libc, SetLastError = true)]
-        internal static extern int open([MarshalAs(UnmanagedType.LPUTF8Str)] string path, int flags);
-
-        [DllImport(Libc, SetLastError = true)]
-        internal static extern int fsync(int fd);
-
-        [DllImport(Libc, SetLastError = true)]
-        internal static extern int close(int fd);
-    }
 }
