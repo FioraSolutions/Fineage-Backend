@@ -41,6 +41,19 @@ public sealed class HtmlActionValidationTests
     }
 
     [Fact]
+    public async Task Roxxy_smoke_talk_then_chat1_bypass_passes_html_action()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer actor = await bench.EnterAsync("traveller", "Traveller");
+        var roxxy = TalkingIsland.Villagers[0];
+        actor.MoveTo(roxxy.X, roxxy.Y, roxxy.Z);
+
+        Assert.Null(await actor.Talk(roxxy.ObjectId));
+        Assert.Contains("Chat 1", LastHtml(bench), StringComparison.Ordinal);
+        Assert.Null(await actor.BypassAsync(roxxy.ObjectId, "Chat 1"));
+    }
+
+    [Fact]
     public async Task Html_action_cache_is_filled_when_npc_html_cannot_fanout()
     {
         var bench = Open();

@@ -300,6 +300,36 @@ public class GatekeeperTravelTests
         Assert.Contains("cannot close on gatekeeper", stats.Unexplained.Single());
     }
 
+    [Fact]
+    public void Talking_Island_first_bypass_opens_teleport_not_an_info_chat_page()
+    {
+        string html = File.ReadAllText(Path.Combine(Repo.Value.DataDir, "html", "teleporter", "30006.htm"));
+        var t = new GatekeeperTraveler(Repo.Value, 1, TimeSpan.Zero, new TravelStats());
+        t.OnFrame(NetOpcode.EntitySpawn, SelfSpawn(-84108, 244604, -3728));
+        t.OnFrame(NetOpcode.EntitySpawn, NetCodec.EncodeEntitySpawn(new EntitySpawnMsg
+        {
+            EntityValue = ClarissaObject,
+            Kind = EntityKindNet.Npc,
+            TemplateId = 30006,
+            X = -84108,
+            Y = 244604,
+            Z = -3728
+        }));
+        var now = DateTimeOffset.UnixEpoch;
+        Assert.Equal(NetOpcode.NpcTalk, t.Step(now)!.Value.Opcode);
+        t.OnFrame(NetOpcode.NpcHtml, NetCodec.EncodeNpcHtml(new NpcHtmlNetMsg
+        {
+            NpcObjectId = ClarissaObject,
+            NpcId = 30006,
+            Html = html
+        }));
+        var next = t.Step(now);
+        Assert.NotNull(next);
+        var bypass = NetCodec.DecodeBypassRequest(next!.Value.Payload);
+        Assert.Equal("Chat 1", bypass.Command);
+        Assert.Equal(ClarissaObject, bypass.NpcObjectId);
+    }
+
     [Theory]
     [InlineData(30256, -12736, 122816, -3114)] // Gludio: Chat 4 is an info dead end, Chat 1 holds the list
     [InlineData(30006, -84108, 244604, -3728)] // Talking Island

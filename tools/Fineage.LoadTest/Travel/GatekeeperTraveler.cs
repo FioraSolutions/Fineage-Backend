@@ -435,24 +435,21 @@ public sealed class GatekeeperTraveler
             return Bypass($"teleport {_expected.List} {_expected.Id}");
         }
 
+        // Mobius clears the HTML-action cache on every page send; only links on the page the server
+        // last showed may bypass. Accumulating links across pages made the bot click stale verbs.
+        _pending.Clear();
         foreach (var link in links.Where(l => l.Kind != GatekeeperLinkKind.Teleport))
         {
-            if (!_followed.Contains(link.Command) && !_pending.Any(p => p.Command.Equals(link.Command, StringComparison.OrdinalIgnoreCase)))
+            if (!_followed.Contains(link.Command))
                 _pending.Add(link);
         }
 
-        // showTeleports opens the list directly; Chat pages are searched in the order they were offered.
-        int pick = _pending.FindIndex(l => l.Kind == GatekeeperLinkKind.ShowTeleports);
-        if (pick < 0 && _pending.Count > 0)
-            pick = 0;
-        if (pick < 0 || _pages >= MaxPagesPerTalk)
+        if (!TryPickNavigationLink(_pending, out var next) || _pages >= MaxPagesPerTalk)
         {
             return Unexplained(now,
                 $"npc={_talkNpcId} offers no town teleport after {_pages} page(s) (visited: {string.Join(", ", _followed)})");
         }
 
-        var next = _pending[pick];
-        _pending.RemoveAt(pick);
         _followed.Add(next.Command);
         _until = now + PageTimeout;
         return Bypass(next.Command);
@@ -526,4 +523,30 @@ public sealed class GatekeeperTraveler
             Command = command,
         }),
         $"bypass npc={_talkNpcId} {command}");
+
+    /// <summary>
+    /// Pick the navigation link a player would use on this page: <c>showTeleports</c> when present,
+    /// else the chat link whose anchor text offers teleport (Mobius teleporter pages such as Roxxy
+    /// use <c>Chat 1</c> with the label "Teleport" instead of showTeleports).
+    /// </summary>
+    internal static bool TryPickNavigationLink(List<GatekeeperLink> candidates, out GatekeeperLink link)
+    {
+        link = default;
+        if (candidates.Count == 0)
+            return false;
+
+        int pick = candidates.FindIndex(l => l.Kind == GatekeeperLinkKind.ShowTeleports);
+        if (pick < 0)
+        {
+            pick = candidates.FindIndex(l =>
+                l.Kind == GatekeeperLinkKind.Chat &&
+                l.Label.Contains("Teleport", StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (pick < 0)
+            pick = 0;
+
+        link = candidates[pick];
+        return true;
+    }
 }
