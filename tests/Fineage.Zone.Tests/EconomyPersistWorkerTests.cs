@@ -111,6 +111,68 @@ public sealed class EconomyPersistWorkerTests
         bench.World.StopEconomyPersistForTests();
     }
 
+    /// <summary>
+    /// #1255: Leave path staged and committed economy on the logout lane (fineage-logout-persist),
+    /// where a concurrent simulation step could set _stepping = true and trip
+    /// AssertNoBlockingWaitOnSimulationThread in WaitForBatch. The fix moves economy staging
+    /// and TryCommitDirtyEconomy into TryDetachPlayer(capturePersist: true), which runs on the
+    /// simulation thread (in the leave step), where TryCommitDirtyEconomy enqueues the batch
+    /// and never enters WaitForBatch. PersistUnlinkSnapshot on the logout lane is now free of
+    /// economy locks and commits.
+    /// </summary>
+    [Fact]
+    public async Task Leave_while_steps_run_does_not_block_simulation_thread_on_economy_persist()
+    {
+        var gate = new BlockingAccountStore();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
+        bench.World.StartEconomyPersistForTests();
+        Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
+
+        // Enter the character so it has a live session.
+        var player = await bench.EnterAsync("loadbot", "Bot");
+
+        // Stage dirty economy for the leaving character.
+        bench.World.StageDeferredInventoryForTest(player.Session, new PlayerInventory(bench.Game.Items));
+
+        // Arm the gate so the economy commit blocks in the worker.
+        gate.Armed = true;
+
+        // Start a background loop that runs steps continuously while we leave.
+        var shutdown = new CancellationTokenSource();
+        var stepTask = Task.Run(async () =>
+        {
+            try
+            {
+                while (!shutdown.IsCancellationRequested)
+                {
+                    bench.World.StepSimulation();
+                    await Task.Delay(1);
+                }
+            }
+            catch (OperationCanceledException) { }
+        });
+
+        // Now leave the character. The economy staging happens in TryDetachPlayer on the simulation
+        // thread (in the leave step), which enqueues the batch without waiting.
+        // PersistUnlinkSnapshot runs on the logout lane WITHOUT economy staging.
+        await bench.World.LeaveAsync(player.Session, CancellationToken.None);
+
+        // Give the leave time to enqueue its batch and the step loop to run.
+        await Task.Delay(200);
+
+        // Release the economy commit gate.
+        gate.Release.Set();
+
+        // Wait for the background commit to complete (LeaveAsync already returned, but the worker
+        // needs to finish the batch). The test is that the simulation thread never blocked on
+        // WaitForBatch - if it had, AssertNoBlockingWaitOnSimulationThread would have thrown.
+        shutdown.Cancel();
+        await stepTask;
+
+        bench.World.StopEconomyPersistForTests();
+    }
+
     sealed class BlockingAccountStore
     {
         public ManualResetEventSlim Entered { get; } = new(false);
