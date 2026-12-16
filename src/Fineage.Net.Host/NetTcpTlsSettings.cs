@@ -8,6 +8,8 @@ public static class NetTcpTlsSettings
     public const string HandshakeDeadlineVariable = "FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS";
     public const string SpiPinsVariable = "FINEAGE_NET_TLS_SPKI_PINS";
 
+    public static readonly TimeSpan MaxHandshakeDeadline = TimeSpan.FromMilliseconds(30_000);
+
     public static TimeSpan RequireHandshakeDeadline()
     {
         string? text = Environment.GetEnvironmentVariable(HandshakeDeadlineVariable);
@@ -17,10 +19,10 @@ public static class NetTcpTlsSettings
                 $"{HandshakeDeadlineVariable} is not set; Net TCP TLS requires a server handshake deadline in milliseconds.");
         }
 
-        if (!int.TryParse(text, out int milliseconds) || milliseconds <= 0)
+        if (!int.TryParse(text, out int milliseconds) || milliseconds < 1 || milliseconds > (int)MaxHandshakeDeadline.TotalMilliseconds)
         {
             throw new InvalidOperationException(
-                $"{HandshakeDeadlineVariable}='{text}' is not a positive millisecond count.");
+                $"{HandshakeDeadlineVariable}='{text}' is not an integer in the range 1..{(int)MaxHandshakeDeadline.TotalMilliseconds} (milliseconds).");
         }
 
         return TimeSpan.FromMilliseconds(milliseconds);

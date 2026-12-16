@@ -8,6 +8,10 @@ using Xunit;
 
 namespace Fineage.Net.Tests;
 
+[CollectionDefinition(nameof(TcpTlsBehaviorCollection), DisableParallelization = true)]
+public sealed class TcpTlsBehaviorCollection;
+
+[Collection(nameof(TcpTlsBehaviorCollection))]
 public sealed class TcpTlsBehaviorTests
 {
     [Fact]
@@ -16,6 +20,11 @@ public sealed class TcpTlsBehaviorTests
         string missing = Path.Combine(Path.GetTempPath(), $"fineage-missing-cert-{Guid.NewGuid():N}.crt");
         string key = Path.Combine(Path.GetTempPath(), $"fineage-missing-key-{Guid.NewGuid():N}.key");
         File.WriteAllText(key, "not used");
+
+        string? savedCert = Environment.GetEnvironmentVariable(NetTcpTlsSettings.CertPathVariable);
+        string? savedKey = Environment.GetEnvironmentVariable(NetTcpTlsSettings.KeyPathVariable);
+        string? savedDeadline = Environment.GetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable);
+        string? savedPins = Environment.GetEnvironmentVariable(NetTcpTlsSettings.SpiPinsVariable);
         try
         {
             Environment.SetEnvironmentVariable(NetTcpTlsSettings.CertPathVariable, missing);
@@ -26,28 +35,26 @@ public sealed class TcpTlsBehaviorTests
         finally
         {
             File.Delete(key);
+            Environment.SetEnvironmentVariable(NetTcpTlsSettings.CertPathVariable, savedCert);
+            Environment.SetEnvironmentVariable(NetTcpTlsSettings.KeyPathVariable, savedKey);
+            Environment.SetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable, savedDeadline);
+            Environment.SetEnvironmentVariable(NetTcpTlsSettings.SpiPinsVariable, savedPins);
             NetTcpTlsTestBootstrap.EnsureConfigured();
         }
     }
 
     [Fact]
-    public async Task Plaintext_client_gets_no_HelloAck_and_is_disconnected()
+    public async Task Pin_only_plaintext_client_increments_tls_handshake_failed_and_closes()
     {
+        const string endpoint = "plaintext-reject";
+        using var metrics = new TlsHandshakeFailedMetricListener(endpoint);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var server = NetTcpTestServer.Create("plaintext-reject");
+        var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(250));
         var host = Task.Run(
             () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
             cts.Token);
 
-        int port = 0;
-        for (int i = 0; i < 100 && port == 0; i++)
-        {
-            await Task.Delay(20, cts.Token);
-            port = server.BoundPort;
-        }
-
-        Assert.True(port > 0);
-
+        int port = await WaitForPortAsync(server, cts.Token);
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
         var plain = client.GetStream();
@@ -58,41 +65,37 @@ public sealed class TcpTlsBehaviorTests
             Payload = NetCodec.EncodeHello(new HelloMsg { ClientName = "plain" })
         }, cts.Token);
 
-        using var readDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+        await Task.Delay(300, cts.Token);
+        Assert.True(metrics.CountForEndpoint() >= 1);
+        await AssertTcpClosedAsync(client, cts.Token);
+
         PacketEnvelope? reply = null;
+        using var readDeadline = new CancellationTokenSource(TimeSpan.FromMilliseconds(200));
         try
         {
             reply = await NetFraming.ReadAsync(plain, readDeadline.Token);
         }
         catch (OperationCanceledException)
         {
-            /* server closed without sending a frame */
         }
 
         Assert.Null(reply);
-
         cts.Cancel();
         try { await host; } catch (OperationCanceledException) { /* expected */ }
     }
 
     [Fact]
-    public async Task Client_with_TLS_1_1_only_is_rejected()
+    public async Task Pin_only_TLS_1_1_ClientHello_increments_handshake_failed_metric_for_endpoint()
     {
+        const string endpoint = "tls11-reject";
+        using var metrics = new TlsHandshakeFailedMetricListener(endpoint);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var server = NetTcpTestServer.Create("tls11-reject");
+        var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(2500));
         var host = Task.Run(
             () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
             cts.Token);
 
-        int port = 0;
-        for (int i = 0; i < 100 && port == 0; i++)
-        {
-            await Task.Delay(20, cts.Token);
-            port = server.BoundPort;
-        }
-
-        Assert.True(port > 0);
-
+        int port = await WaitForPortAsync(server, cts.Token);
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
         using var ssl = new SslStream(client.GetStream(), leaveInnerStreamOpen: false);
@@ -104,6 +107,9 @@ public sealed class TcpTlsBehaviorTests
                 RemoteCertificateValidationCallback = (_, _, _, _) => true,
             }, cts.Token));
 
+        for (int i = 0; i < 30 && metrics.CountForEndpoint() < 1; i++)
+            await Task.Delay(100, cts.Token);
+        Assert.True(metrics.CountForEndpoint() >= 1);
         cts.Cancel();
         try { await host; } catch (OperationCanceledException) { /* expected */ }
     }
@@ -133,11 +139,27 @@ public sealed class TcpTlsBehaviorTests
     }
 
     [Fact]
-    public async Task Silent_tcp_client_is_dropped_after_handshake_deadline()
+    public void RequireHandshakeDeadline_throws_when_above_30000_ms()
     {
-        Environment.SetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable, "250");
+        string? saved = Environment.GetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable, "30001");
+            var ex = Assert.Throws<InvalidOperationException>(() => NetTcpTlsSettings.RequireHandshakeDeadline());
+            Assert.Contains("30001", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable, saved);
+        }
+    }
+
+    [Fact]
+    public async Task Pin_only_silent_tcp_client_is_dropped_after_handshake_deadline()
+    {
+        const string endpoint = "silent-handshake";
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var server = new NetTcpServer(NetTcpTlsTestBootstrap.SharedServerCredentials) { Endpoint = "silent-handshake" };
+        var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(250));
         var host = Task.Run(
             () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
             cts.Token);
@@ -154,23 +176,12 @@ public sealed class TcpTlsBehaviorTests
     }
 
     [Fact]
-    public async Task Slow_ClientHello_bytes_are_dropped_after_handshake_deadline()
+    public async Task Pin_only_slow_ClientHello_bytes_are_dropped_after_handshake_deadline()
     {
-        var counts = new System.Collections.Concurrent.ConcurrentBag<long>();
-        using var listener = new System.Diagnostics.Metrics.MeterListener
-        {
-            InstrumentPublished = (instrument, meterListener) =>
-            {
-                if (instrument.Name == "fineage.connections.tls_handshake_failed")
-                    meterListener.EnableMeasurementEvents(instrument);
-            },
-        };
-        listener.SetMeasurementEventCallback<long>((_, value, _, _) => counts.Add(value));
-        listener.Start();
-
-        Environment.SetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable, "250");
+        const string endpoint = "slow-handshake";
+        using var metrics = new TlsHandshakeFailedMetricListener(endpoint);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        var server = new NetTcpServer(NetTcpTlsTestBootstrap.SharedServerCredentials) { Endpoint = "slow-handshake" };
+        var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(250));
         var host = Task.Run(
             () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
             cts.Token);
@@ -180,7 +191,7 @@ public sealed class TcpTlsBehaviorTests
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
         using var throttled = new BytePacedStream(client.GetStream(), TimeSpan.FromMilliseconds(80));
         using var ssl = new SslStream(throttled, leaveInnerStreamOpen: false);
-        Task handshake = ssl.AuthenticateAsClientAsync(new System.Net.Security.SslClientAuthenticationOptions
+        Task handshake = ssl.AuthenticateAsClientAsync(new SslClientAuthenticationOptions
         {
             TargetHost = "localhost",
             EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13,
@@ -188,30 +199,19 @@ public sealed class TcpTlsBehaviorTests
         }, cts.Token);
 
         await Task.Delay(800, cts.Token);
-        Assert.True(counts.Sum() >= 1);
+        Assert.True(metrics.CountForEndpoint() >= 1);
         await Assert.ThrowsAnyAsync<Exception>(async () => await handshake);
         cts.Cancel();
         try { await host; } catch (OperationCanceledException) { /* expected */ }
     }
 
     [Fact]
-    public async Task Failed_handshake_records_tls_handshake_failed_telemetry()
+    public async Task Pin_only_failed_handshake_records_tls_handshake_failed_telemetry_for_endpoint()
     {
-        var counts = new System.Collections.Concurrent.ConcurrentBag<long>();
-        using var listener = new System.Diagnostics.Metrics.MeterListener
-        {
-            InstrumentPublished = (instrument, meterListener) =>
-            {
-                if (instrument.Name == "fineage.connections.tls_handshake_failed")
-                    meterListener.EnableMeasurementEvents(instrument);
-            },
-        };
-        listener.SetMeasurementEventCallback<long>((_, value, _, _) => counts.Add(value));
-        listener.Start();
-
-        Environment.SetEnvironmentVariable(NetTcpTlsSettings.HandshakeDeadlineVariable, "200");
+        const string endpoint = "tls-metric";
+        using var metrics = new TlsHandshakeFailedMetricListener(endpoint);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var server = new NetTcpServer(NetTcpTlsTestBootstrap.SharedServerCredentials) { Endpoint = "tls-metric" };
+        var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(200));
         _ = Task.Run(
             () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
             cts.Token);
@@ -221,8 +221,72 @@ public sealed class TcpTlsBehaviorTests
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
         await Task.Delay(500, cts.Token);
 
-        Assert.True(counts.Sum() >= 1);
+        Assert.True(metrics.CountForEndpoint() >= 1);
         cts.Cancel();
+    }
+
+    [Fact]
+    public async Task Graceful_shutdown_after_handshake_does_not_increment_tls_handshake_failed()
+    {
+        const string endpoint = "graceful-shutdown";
+        using var metrics = new TlsHandshakeFailedMetricListener(endpoint);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = NetTcpTestServer.Create(endpoint);
+        var host = Task.Run(
+            () => server.RunAsync("127.0.0.1", 0, async (conn, handlerCt) =>
+            {
+                connected.SetResult();
+                await Task.Delay(Timeout.Infinite, handlerCt);
+            }, cts.Token),
+            cts.Token);
+
+        int port = await WaitForPortAsync(server, cts.Token);
+        using var client = new TcpClient();
+        await client.ConnectAsync("127.0.0.1", port, cts.Token);
+        await using SslStream ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
+        await connected.Task.WaitAsync(cts.Token);
+
+        cts.Cancel();
+        try { await host; } catch (OperationCanceledException) { /* expected */ }
+
+        Assert.Equal(0, metrics.CountForEndpoint());
+    }
+
+    [Fact]
+    public async Task Client_reset_after_handshake_does_not_increment_tls_handshake_failed()
+    {
+        const string endpoint = "reset-after-handshake";
+        using var metrics = new TlsHandshakeFailedMetricListener(endpoint);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = NetTcpTestServer.Create(endpoint);
+        var host = Task.Run(
+            () => server.RunAsync("127.0.0.1", 0, async (conn, handlerCt) =>
+            {
+                connected.SetResult();
+                try
+                {
+                    await Task.Delay(Timeout.Infinite, handlerCt);
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }, cts.Token),
+            cts.Token);
+
+        int port = await WaitForPortAsync(server, cts.Token);
+        using var client = new TcpClient();
+        await client.ConnectAsync("127.0.0.1", port, cts.Token);
+        await using SslStream ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
+        await connected.Task.WaitAsync(cts.Token);
+        client.Client.Close();
+        await Task.Delay(300, cts.Token);
+
+        cts.Cancel();
+        try { await host; } catch (OperationCanceledException) { /* expected */ }
+
+        Assert.Equal(0, metrics.CountForEndpoint());
     }
 
     static async Task AssertTcpClosedAsync(TcpClient client, CancellationToken ct)

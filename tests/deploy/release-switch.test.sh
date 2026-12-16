@@ -148,4 +148,25 @@ check "missing handshake deadline leaves current alone" '[[ "$(readlink "$APP/cu
 
 write_tls_fineage_env
 
+# 9. Handshake deadline out of range refuses switch.
+write_tls_fineage_env
+sed -i 's/^FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS=.*/FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS=30001/' "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out9" 2>&1; then echo "FAIL - excessive handshake deadline reported success"; exit 1; fi
+check "handshake deadline above 30000ms leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "1..30000" "$WORK/out9"'
+
+# 10. Certificate / private key pair mismatch.
+write_tls_fineage_env
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$APP/tls/other.key" -out "$APP/tls/other.crt" -days 1 -subj "/CN=other" 2>/dev/null
+sed -i "s|^FINEAGE_NET_TLS_KEY_PATH=.*|FINEAGE_NET_TLS_KEY_PATH=$APP/tls/other.key|" "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out10" 2>&1; then echo "FAIL - mismatched cert/key reported success"; exit 1; fi
+check "cert and key mismatch leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "not a matching pair" "$WORK/out10"'
+
+# 11. SPKI pin must include pin derived from certificate.
+write_tls_fineage_env
+sed -i 's/^FINEAGE_NET_TLS_SPKI_PINS=.*/FINEAGE_NET_TLS_SPKI_PINS=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=/' "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out11" 2>&1; then echo "FAIL - wrong SPKI pin reported success"; exit 1; fi
+check "SPKI pin not derived from cert leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "does not include the SPKI pin" "$WORK/out11"'
+
+write_tls_fineage_env
+
 echo "release-switch: ${pass} checks passed"

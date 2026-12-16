@@ -12,7 +12,7 @@ namespace Fineage.Net.Tests;
 public sealed class NetTlsSpkiPinTests
 {
     [Fact]
-    public async Task Client_rejects_server_when_spki_not_in_pin_set()
+    public async Task Pin_only_client_rejects_server_when_spki_not_in_pin_set()
     {
         using var allowed = CreateSelfSigned("allowed", RSA.Create(2048));
         using var other = CreateSelfSigned("other", RSA.Create(2048));
@@ -27,7 +27,7 @@ public sealed class NetTlsSpkiPinTests
     }
 
     [Fact]
-    public async Task Client_accepts_reissued_leaf_on_same_public_key()
+    public async Task Pin_only_client_accepts_reissued_leaf_on_same_public_key()
     {
         using RSA key = RSA.Create(2048);
         using var first = CreateSelfSigned("first", key);
@@ -46,7 +46,7 @@ public sealed class NetTlsSpkiPinTests
     }
 
     [Fact]
-    public async Task Backup_spki_pin_accepts_alternate_server_key()
+    public async Task Pin_only_backup_spki_pin_accepts_alternate_server_key()
     {
         using var primary = CreateSelfSigned("primary", RSA.Create(2048));
         using var backup = CreateSelfSigned("backup", RSA.Create(2048));
@@ -63,6 +63,26 @@ public sealed class NetTlsSpkiPinTests
 
         await using SslStream ssl = await NetTlsClient.ConnectAsync(client, "backup", pins, CancellationToken.None);
         Assert.True(ssl.IsAuthenticated);
+    }
+
+    [Fact]
+    public async Task Pin_only_client_rejects_ca_chained_leaf_when_spki_not_pinned()
+    {
+        using RSA caKey = RSA.Create(2048);
+        using X509Certificate2 ca = CreateIssuer("pin-test-ca", caKey);
+        using RSA leafKey = RSA.Create(2048);
+        using X509Certificate2 leaf = CreateChainedLeaf("pin-test-server", leafKey, ca, caKey);
+
+        string wrongPin = NetTlsSpki.ComputeSha256Pin(ca);
+        Assert.NotEqual(wrongPin, NetTlsSpki.ComputeSha256Pin(leaf));
+        var pins = NetTlsSpkiPins.Parse(new[] { wrongPin });
+
+        int port = StartTlsListener(leaf);
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, port);
+
+        await Assert.ThrowsAsync<AuthenticationException>(async () =>
+            await NetTlsClient.ConnectAsync(client, "pin-test-server", pins, CancellationToken.None));
     }
 
     static int StartTlsListener(X509Certificate2 serverCertificate)
@@ -87,5 +107,19 @@ public sealed class NetTlsSpkiPinTests
     {
         var request = new CertificateRequest($"CN={cn}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
+    }
+
+    static X509Certificate2 CreateIssuer(string cn, RSA key)
+    {
+        var request = new CertificateRequest($"CN={cn}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
+        return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(5));
+    }
+
+    static X509Certificate2 CreateChainedLeaf(string cn, RSA leafKey, X509Certificate2 issuer, RSA issuerKey)
+    {
+        var request = new CertificateRequest($"CN={cn}", leafKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        return request.Create(issuer, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1), Guid.NewGuid().ToByteArray())
+            .CopyWithPrivateKey(leafKey);
     }
 }

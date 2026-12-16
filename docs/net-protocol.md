@@ -14,6 +14,8 @@ are a mapping only, in [`wire-coverage.md`](wire-coverage.md) and
 |-------|-------|------|
 | Net (`PacketEnvelope`) | 9106 | 9777 |
 
+Net TCP is **TLS 1.2+ only** with **SPKI pin-only** client trust (primary + backup pins). See [`operations/net-tls.md`](operations/net-tls.md).
+
 ## Persistence
 
 PostgreSQL is the only account store. There is no file-backed mode: `--store`, `FINEAGE_LOGIN_STORE`,

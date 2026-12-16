@@ -35,7 +35,7 @@ public static class NetTcpTlsTestBootstrap
         {
             if (_sharedCredentials != null)
                 return;
-            string root = Path.Combine(Path.GetTempPath(), "fineage-net-tls-test");
+            string root = Path.Combine(Path.GetTempPath(), $"fineage-net-tls-test-{Guid.NewGuid():N}");
             Directory.CreateDirectory(root);
             _certPath = Path.Combine(root, "net-server.crt");
             _keyPath = Path.Combine(root, "net-server.key");

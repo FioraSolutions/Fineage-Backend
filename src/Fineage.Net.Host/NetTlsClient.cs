@@ -5,7 +5,11 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Fineage.Net.Host;
 
-/// <summary>Net TCP client TLS: mandatory SPKI pin set (primary + backup); no connect without pins.</summary>
+/// <summary>
+/// Net TCP client TLS: **pin-only trust** — the validation callback accepts the server leaf only when its
+/// SHA-256 SPKI pin is in the configured set (primary + backup). Chain building, hostname, and CA trust are
+/// not used; self-signed server certificates are expected. Rotate by publishing a backup pin before reissue.
+/// </summary>
 public static class NetTlsClient
 {
     public static async Task<SslStream> ConnectAsync(
