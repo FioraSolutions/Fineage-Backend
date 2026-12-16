@@ -34,7 +34,7 @@ sealed class ZoneHost : IAsyncDisposable
     /// and failed on a dev box with them installed. Keep this host geo-free; geo behavior is
     /// covered by the dedicated geo tests.
     /// </summary>
-    public static ZoneHost StartNet(HandoffTokens tokens, ZoneWorld? world = null, IAccountStore? accounts = null)
+    public static ZoneHost StartNet(IHandoffStore handoff, ZoneWorld? world = null, IAccountStore? accounts = null)
     {
         var cts = new CancellationTokenSource();
         // Loopback selftest only: Cedric 5-gremlin hall. Program.cs always hosts the full enabled datapack.
@@ -59,7 +59,7 @@ sealed class ZoneHost : IAsyncDisposable
 );
         created.StartSimulation(cts.Token);
         var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
-        var netZone = new NetZoneServer(tokens, created, TimeProvider.System, accounts);
+        var netZone = new NetZoneServer(handoff, created, TimeProvider.System, accounts);
         _ = server.RunAsync(
             "127.0.0.1",
             0,

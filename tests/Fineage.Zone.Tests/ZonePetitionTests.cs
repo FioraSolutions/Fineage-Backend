@@ -26,7 +26,7 @@ public sealed class ZonePetitionTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
         Assert.True(login.Register("petition", "pass1234").Ok);
         return (store, login);
     }

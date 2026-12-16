@@ -63,17 +63,7 @@ public static partial class Cli
             return false;
         }
 
-        MemoryHandoffStore handoff;
-        try
-        {
-            handoff = MemoryHandoffStore.FromEnvironment(
-                allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
-        }
-        catch (InvalidOperationException ex)
-        {
-            error.WriteLine($"[LOGIN] {ex.Message}");
-            return false;
-        }
+        var handoff = ZoneTicketStore.ForEnvironment(accounts);
 
         // #996: the zone's punishments in the shared database, not a punishments.json beside the zone.
         var accountBans = WorldStatePunishments.Gate(accounts);
@@ -87,7 +77,7 @@ public static partial class Cli
 
         var service = new LoginService(
             accounts,
-            handoff.Tokens,
+            handoff,
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
             accountBans: accountBans,

@@ -16,7 +16,7 @@ public sealed class LoginStatusTests
     {
         var zone = new MutableZone();
         await using var host = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret)),
+            new LoginService(MemoryAccountStore.InMemory(), new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve())),
             IPAddress.Loopback,
             0,
             zoneStatus: zone);

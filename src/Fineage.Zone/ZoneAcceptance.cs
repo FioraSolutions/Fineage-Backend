@@ -12,13 +12,13 @@ public static class ZoneAcceptance
     public static async Task RunAsync()
     {
         // Mint handoffs in-process via Fineage.Accounts — Zone must not reference Fineage.Login.
-        // Auth is HMAC-only; loopback ZoneHost runs with accounts=null and grants starter kits on enter.
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var now = Fineage.Zone.Time.SystemZoneTime.Instance.UtcNow;
-        var fighter = SeedHandoff(tokens, now, characterId: 1, "selftest", "HumanOne", HumanClasses.Fighter, HumanClasses.RaceHuman);
-        var mystic = SeedHandoff(tokens, now, characterId: 2, "selftest2", "HumanTwo", HumanClasses.Mystic, HumanClasses.RaceHuman);
+        var fighter = SeedHandoff(store, handoff, now, characterId: 1, "selftest", "HumanOne", HumanClasses.Fighter, HumanClasses.RaceHuman);
+        var mystic = SeedHandoff(store, handoff, now, characterId: 2, "selftest2", "HumanTwo", HumanClasses.Mystic, HumanClasses.RaceHuman);
 
-        await using (var zone = ZoneHost.StartNet(tokens))
+        await using (var zone = ZoneHost.StartNet(handoff, accounts: store))
         {
             await PlayAsync(zone.Port, fighter.Account, fighter.Token, fighter.CharacterId, fighter.CharacterName)
                 .ConfigureAwait(false);
@@ -28,25 +28,31 @@ public static class ZoneAcceptance
     }
 
     static HandoffTicket SeedHandoff(
-        HandoffTokens tokens,
+        MemoryAccountStore store,
+        IHandoffStore handoff,
         DateTimeOffset now,
         int characterId,
         string account,
         string name,
         int classId,
-        int race) =>
-        tokens.Issue(
-            new CharacterRecord(
-                characterId,
-                name,
+        int race)
+    {
+        if (store.TryAddAccount(account, "hash", "salt", 10_000, null) != AddAccountStatus.Created)
+            throw new InvalidOperationException($"selftest account {account} could not be created");
+        if (store.TryAddCharacter(
                 account,
+                name,
                 classId,
                 race,
                 HumanClasses.SexMale,
-                Level: 1,
-                CreatedAt: now,
-                LastAccess: now),
-            now);
+                out var created,
+                createdAt: now,
+                now: now) != CreateCharacterStatus.Ok
+            || created == null)
+            throw new InvalidOperationException($"selftest character {name} could not be created");
+        _ = characterId;
+        return handoff.Issue(created, now);
+    }
 
     public static void Write(TextWriter output) => output.WriteLine("selftest OK");
 

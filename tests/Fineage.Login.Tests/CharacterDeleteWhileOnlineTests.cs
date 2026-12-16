@@ -70,7 +70,7 @@ public sealed class CharacterDeleteWhileOnlineTests
         var store = MemoryAccountStore.InMemory();
         // One clock for the delete timer and the session lease, so the test's time is the store's time.
         store.Clock = () => Now;
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), clock: () => Now);
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), clock: () => Now);
         const string account = "online";
         Assert.True(service.Register(account, "pass1234").Ok);
         var created = service.CreateHuman(account, "Online", HumanClasses.Fighter);

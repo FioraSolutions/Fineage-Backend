@@ -17,7 +17,7 @@ public sealed class ZoneAutoShotTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
         Assert.True(login.Register("shots", "pass1234").Ok);
         var created = login.CreateHuman("shots", "Shooter", HumanClasses.Fighter);
         var ticket = login.Play("shots", "pass1234", created.Value!.Name, HumanClasses.Fighter);

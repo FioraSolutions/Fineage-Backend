@@ -27,7 +27,7 @@ public class PostgresNormalizedStoreTests
         var zoneIds = new ItemObjectIdAllocator(zoneStore.ReserveItemObjectIds, blockSize: 64);
         var zoneTaken = Enumerable.Range(0, 100).Select(_ => zoneIds.Next()).ToHashSet();
 
-        var service = new LoginService(loginStore, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(loginStore, new ZoneTicketStore(loginStore, ZoneIdentity.Resolve()));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, "Z" + suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -52,7 +52,7 @@ public class PostgresNormalizedStoreTests
         IReadOnlyList<StoredItem> firstItems;
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "A" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -74,7 +74,7 @@ public class PostgresNormalizedStoreTests
             $"UPDATE store_meta SET value_bigint = {PlayerInventory.FirstObjectId} WHERE key = 'next_item_object_id'");
 
         using var reopened = db.OpenStore();
-        var service2 = new LoginService(reopened, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service2 = new LoginService(reopened, new ZoneTicketStore(reopened, ZoneIdentity.Resolve()));
         var created2 = service2.CreateHuman(account, "B" + suffix, HumanClasses.Fighter);
         Assert.True(created2.Ok, created2.Message);
         IReadOnlyList<StoredItem> secondItems = created2.Value!.Items!;
@@ -113,7 +113,7 @@ public class PostgresNormalizedStoreTests
         string charName = "Pg" + suffix;
 
         using var store = db.OpenStore();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
         var registered = service.Register(account, "secret1");
         Assert.True(registered.Ok, registered.Message);
         var created = service.CreateHuman(account, charName, HumanClasses.Fighter);
@@ -171,7 +171,7 @@ public class PostgresNormalizedStoreTests
         string charName = "Xc" + suffix;
 
         using var store = db.OpenStore();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, charName, HumanClasses.Mystic);
         Assert.True(created.Ok, created.Message);
@@ -197,7 +197,7 @@ public class PostgresNormalizedStoreTests
         int characterId;
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "Bar" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -233,7 +233,7 @@ public class PostgresNormalizedStoreTests
         int characterId;
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "Ct" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -263,7 +263,7 @@ public class PostgresNormalizedStoreTests
         int characterId;
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "Op" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -301,7 +301,7 @@ public class PostgresNormalizedStoreTests
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgbak" + suffix;
         using var store = db.OpenStore();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, "Bk" + suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -333,7 +333,7 @@ public class PostgresNormalizedStoreTests
         int characterId;
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, "Dl" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -372,7 +372,7 @@ public class PostgresNormalizedStoreTests
         string suffix = Guid.NewGuid().ToString("n")[..8];
         string account = "pgdel" + suffix;
         using var store = db.OpenStore();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
         Assert.True(service.Register(account, "secret1").Ok);
         var created = service.CreateHuman(account, "D" + suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

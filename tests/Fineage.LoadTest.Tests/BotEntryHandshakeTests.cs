@@ -112,7 +112,7 @@ public sealed class BotEntryHandshakeTests
         public static Task<LoginHarness> StartAsync(CharacterCreateOptions create)
         {
             var store = MemoryAccountStore.InMemory();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
             var service = new LoginService(store, tokens, create: create);
             Assert.True(service.Register(Account, Password).Ok);
             int zonePort = UnusedPort();

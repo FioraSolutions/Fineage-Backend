@@ -27,7 +27,7 @@ public sealed class ZonePartyMatchTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
         Assert.True(login.Register("partymatch", "pass1234").Ok);
         return (store, login);
     }

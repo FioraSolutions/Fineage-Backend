@@ -101,7 +101,7 @@ public sealed class EnterDeadBodyTests
     }
 
     static SessionLifecyclePacketHandler Handler(NetTestKit kit) => new(
-        new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret)),
+        new ZoneTicketStore(store, ZoneIdentity.Resolve()),
         kit.World,
         new EntityIdMap(),
         new NetPresenceHub(),

@@ -24,7 +24,7 @@ public sealed class NetEnterWorldOrderTests
     {
         using var timeout = NetTestDeadline.Exchange();
         var store = MemoryAccountStore.InMemory();
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var login = new LoginService(store, tokens);
         var ticket = login.Play("wireorder", "pass1234", "Orderly", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);

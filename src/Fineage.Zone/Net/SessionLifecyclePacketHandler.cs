@@ -15,6 +15,7 @@ namespace Fineage.Zone.Net;
 sealed partial class SessionLifecyclePacketHandler
 {
     readonly IHandoffStore _handoff;
+    readonly IAccountStore? _accounts;
     readonly ZoneWorld _world;
     readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
@@ -25,6 +26,7 @@ sealed partial class SessionLifecyclePacketHandler
 
     public SessionLifecyclePacketHandler(
         IHandoffStore handoff,
+        IAccountStore? accounts,
         ZoneWorld world,
         EntityIdMap ids,
         NetPresenceHub presence,
@@ -34,6 +36,7 @@ sealed partial class SessionLifecyclePacketHandler
         Func<ZoneEntity, int> playerSpawnMAtkSpd)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
+        _accounts = accounts;
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
@@ -86,6 +89,10 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
+        if (_accounts == null)
+            throw new InvalidOperationException(
+                "Zone auth requires IAccountStore to load the character bound to a consumed handoff ticket.");
+
         var auth = NetCodec.DecodeZoneAuth(envelope.Payload);
         if (string.IsNullOrWhiteSpace(auth.Account))
         {
@@ -104,8 +111,8 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        var status = _handoff.TryConsume(auth.Token, _clock(), out var parsed);
-        if (status == HandoffTokens.ValidateStatus.Expired)
+        var status = _handoff.TryConsume(auth.Token, auth.Account, _clock(), out var parsed);
+        if (status == ZoneTicketConsumeStatus.Expired)
         {
             Console.Error.WriteLine($"[ZONE] auth rejected handoff_expired account={auth.Account}");
             await conn.SendAsync(
@@ -121,8 +128,7 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        if (status != HandoffTokens.ValidateStatus.Ok ||
-            !string.Equals(parsed.Account, auth.Account, StringComparison.OrdinalIgnoreCase))
+        if (status != ZoneTicketConsumeStatus.Ok || parsed == null)
         {
             Console.Error.WriteLine($"[ZONE] auth rejected invalid_credentials status={status} account={auth.Account}");
             await conn.SendAsync(
@@ -138,9 +144,32 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
+        CharacterRecord? character = _accounts?.FindById(parsed.Account, parsed.CharacterId);
+        if (character == null)
+        {
+            throw new InvalidOperationException(
+                $"handoff ticket character id={parsed.CharacterId} missing for account={parsed.Account} after atomic consume");
+        }
+
+        if (character.IsPendingDelete)
+        {
+            Console.Error.WriteLine($"[ZONE] auth rejected character_pending_delete account={parsed.Account} char={parsed.CharacterId}");
+            await conn.SendAsync(
+                NetOpcode.ZoneAuthResult,
+                NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
+                {
+                    Ok = false,
+                    Code = LobbyProtocol.CharacterPendingDelete,
+                    Message = "That character is pending deletion."
+                }),
+                envelope.RequestSequence,
+                ct).ConfigureAwait(false);
+            return default;
+        }
+
         await _world.LeaveAsync(zoneSession, ct).ConfigureAwait(false);
-        zoneSession.Bind(parsed.CharacterId, parsed.Account, parsed.CharacterName, parsed.ClassId, parsed.Race, parsed.Sex);
-        var entityId = _ids.AllocateOrGet(parsed.CharacterId);
+        zoneSession.Bind(character.Id, character.Account, character.Name, character.ClassId, character.Race, character.Sex);
+        var entityId = _ids.AllocateOrGet(character.Id);
 
         await conn.SendAsync(
             NetOpcode.ZoneAuthResult,
@@ -154,7 +183,7 @@ sealed partial class SessionLifecyclePacketHandler
             ct).ConfigureAwait(false);
 
         conn.MarkTransportAuthenticated();
-        Console.WriteLine($"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
+        Console.WriteLine($"[ZONE] auth ok account={character.Account} char={character.Id} name={character.Name} entity={entityId.Value}");
         return entityId;
     }
 

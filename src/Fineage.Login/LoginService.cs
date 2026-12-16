@@ -10,7 +10,7 @@ namespace Fineage.Login;
 public sealed partial class LoginService
 {
     readonly IAccountStore _store;
-    readonly HandoffTokens _tokens;
+    readonly IHandoffStore _handoff;
     readonly GameData _game;
     readonly Func<DateTimeOffset> _clock;
     readonly int _deleteAfterDays;
@@ -26,7 +26,7 @@ public sealed partial class LoginService
 
     public LoginService(
         IAccountStore store,
-        HandoffTokens tokens,
+        IHandoffStore handoff,
         Func<DateTimeOffset>? clock = null,
         GameData? game = null,
         int? deleteAfterDays = null,
@@ -38,7 +38,7 @@ public sealed partial class LoginService
         LedgerTxSequence? ledgerIds = null)
     {
         _store = store;
-        _tokens = tokens;
+        _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _game = game ?? GameData.LoadDefault();
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _deleteAfterDays = deleteAfterDays ?? CharacterRules.DefaultDeleteAfterDays;

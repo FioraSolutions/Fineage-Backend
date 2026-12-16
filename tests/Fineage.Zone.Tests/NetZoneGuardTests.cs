@@ -79,7 +79,7 @@ public sealed class NetZoneGuardTests
         public static async Task<ZoneLink> OpenAsync(int maxMessagesPerSecond, int idleSeconds)
         {
             var cts = new CancellationTokenSource();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,

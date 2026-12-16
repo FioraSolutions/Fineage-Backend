@@ -28,7 +28,6 @@ concurrency:
 
 env:
   FINEAGE_DATABASE_URL: Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage
-  FINEAGE_HANDOFF_SECRET: FineageLoginHandoffV1
   FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX: loadbot
   FINEAGE_LOGIN_LOADTEST_PASSWORD: loadtest-pass-v1
   FINEAGE_LOGIN_METRICS_PORT: 9464

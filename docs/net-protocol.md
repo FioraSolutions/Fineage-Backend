@@ -294,7 +294,7 @@ Starter villages, cathedral towns, and regional hunt maps: see
 ## Scale seams
 
 - `IAccountStore` — Postgres (normalized character domain) now, JSON for tests
-- `IHandoffStore` / `MemoryHandoffStore` — HMAC handoff with one-time consume on the Zone process; Redis/Postgres for multi-zone later
+- `IHandoffStore` / `ZoneTicketStore` — opaque tickets in `zone_tickets` (SHA-256 only), atomic consume with account + `FINEAGE_ZONE_ID` in SQL; TTL 30 s
 - `IAoi` — SingleCell / Range / Grid (`FINEAGE_ZONE_AOI_CELL`)
 
 ## Local

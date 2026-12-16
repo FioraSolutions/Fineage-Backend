@@ -316,8 +316,11 @@ public class CharacterSelectionTests
         Assert.Equal(12, reloaded.Mp);
     }
 
-    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), clock, deleteAfterDays: deleteAfterDays);
+    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), clock, deleteAfterDays: deleteAfterDays);
+    }
 
     /// <summary>Pre-slot select payload: the wire carried only id and name.</summary>
     public sealed class OldSelectMsg

@@ -236,9 +236,10 @@ public class CharacterCreationTests
         var journal = new MemoryLedgerJournal();
         var ledger = new EconomyLedger(journal, StarterKitLedger.IdempotencyWallMilliseconds);
         var ids = new LedgerTxSequence();
+        var store = MemoryAccountStore.InMemory();
         var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
             ledger: ledger,
             ledgerIds: ids);
         Assert.True(service.Register("grant", "secret1").Ok);
@@ -367,6 +368,9 @@ public class CharacterCreationTests
         Func<DateTimeOffset>? clock = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
-        Action<string>? warn = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
+        Action<string>? warn = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
+    }
 }

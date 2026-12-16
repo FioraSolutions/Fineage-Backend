@@ -321,4 +321,21 @@ public interface IAccountStore
 
     /// <summary>Replaces persisted cursed weapon rows (one row per blade id).</summary>
     bool SaveCursedWeapons(IReadOnlyList<CursedWeaponRecord> rows);
+
+    /// <summary>
+    /// Inserts an opaque Login→Zone handoff ticket (SEC-3). Only the SHA-256 hash is stored; the plaintext
+    /// <paramref name="token"/> is returned to the client once via <see cref="HandoffTicket"/>.
+    /// </summary>
+    HandoffTicket IssueZoneTicket(CharacterRecord character, string token, DateTimeOffset now, string zoneId);
+
+    /// <summary>
+    /// Atomically consumes a ticket when <paramref name="token"/>, <paramref name="account"/>, and
+    /// <paramref name="zoneId"/> match an unexpired row. Wrong account or zone does not mark the ticket consumed.
+    /// </summary>
+    ZoneTicketConsumeStatus TryConsumeZoneTicket(
+        string token,
+        string account,
+        string zoneId,
+        DateTimeOffset now,
+        out ConsumedZoneTicket? consumed);
 }
