@@ -260,6 +260,9 @@ compare_query schema_migrations \
 CHARACTER_COUNT="$(psql_exec "$TARGET_CONTAINER" 'SELECT count(*) FROM characters;')"
 ITEM_COUNT="$(psql_exec "$TARGET_CONTAINER" 'SELECT count(*) FROM character_items;')"
 
+# shellcheck disable=SC1091
+source "$ROOT/scripts/ensure-dev-net-tls.sh"
+
 log "starting Login+Zone against the restored database and sidecars"
 LOGIN_PORT="$(free_port)"; HTTP_PORT="$(free_port)"; ZONE_PORT="$(free_port)"
 STATUS_PORT="$(free_port)"; LOGIN_METRICS="$(free_port)"; ZONE_METRICS="$(free_port)"
