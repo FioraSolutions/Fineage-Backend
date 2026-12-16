@@ -29,15 +29,7 @@ public static class WorldStatePunishments
     public static void SeedEmptyIfMissing(IAccountStore accounts)
     {
         ArgumentNullException.ThrowIfNull(accounts);
-        if (accounts is PostgresAccountStore postgres)
-        {
-            postgres.SeedEmptyPunishmentIfMissing();
-            return;
-        }
-
-        if (Load(accounts) != null)
-            return;
-        accounts.CommitEconomy([], [], [EmptyDocument(revision: 1)]);
+        accounts.SeedEmptyPunishmentIfMissing();
     }
 
     public static WorldStateDocument EmptyDocument(long revision) =>

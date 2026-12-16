@@ -91,6 +91,12 @@ public interface IAccountStore
     WorldStateDocument? LoadWorldState(string system);
 
     /// <summary>
+    /// Inserts an empty punishment <c>world_state</c> row at revision 1 when that system has never been saved.
+    /// Safe under concurrency; at most one row is written.
+    /// </summary>
+    void SeedEmptyPunishmentIfMissing();
+
+    /// <summary>
     /// Writes <paramref name="document"/> and its import record in one transaction when the system has no saved
     /// document yet. False (nothing written) when it already has one: the caller decides whether that is the same
     /// import finishing or a second source of truth.
