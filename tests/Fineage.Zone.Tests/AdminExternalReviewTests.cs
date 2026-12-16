@@ -53,6 +53,17 @@ public sealed class AdminExternalReviewTests : IDisposable
     }
 
     [Fact]
+    public void Unreadable_allowlist_throws_when_admin_gate_disabled()
+    {
+        string path = Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName);
+        File.WriteAllText(path, "{ not json");
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ZoneAdminPolicy.LoadFromEnvironment(FineageDeployment.Development, _dir, adminEnvText: "0"));
+        Assert.Contains("unreadable", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(path, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Empty_allowlist_throws_on_load_when_admin_enabled()
     {
         File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName), """{ "accounts": [] }""");

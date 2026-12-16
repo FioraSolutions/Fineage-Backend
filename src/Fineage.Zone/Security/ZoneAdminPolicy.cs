@@ -95,7 +95,7 @@ public sealed class ZoneAdminPolicy
     /// <summary>
     /// Parses <c>admin-characters.json</c> under <paramref name="dataDir"/> with an explicit admin-env text
     /// (use <see cref="LoadFromProcessEnvironment"/> at the composition root). Rejected allowlists throw;
-    /// missing/unreadable allowlists throw when the admin gate is enabled.
+    /// A missing allowlist throws when the admin gate is enabled; an unreadable file always throws.
     /// </summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
         FineageDeployment environment,
@@ -130,14 +130,8 @@ public sealed class ZoneAdminPolicy
         }
         catch (Exception ex)
         {
-            if (enabled)
-            {
-                throw new InvalidOperationException(
-                    $"allowlist rejected path={path} error=\"allowlist is unreadable ({ex.GetType().Name}: {ex.Message})\"");
-            }
-
-            ZoneLog.Error($"[admin] allowlist is unreadable path={path} error={ex.GetType().Name}: {ex.Message}; admin gate is off");
-            return new ZoneAdminPolicy(false, AdminPolicy.DisabledWithoutAllowlist(env), path);
+            throw new InvalidOperationException(
+                $"allowlist rejected path={path} error=\"allowlist is unreadable ({ex.GetType().Name}: {ex.Message})\"");
         }
 
         if (dto is null)
