@@ -111,12 +111,93 @@ public sealed class EconomyPersistWorkerTests
         bench.World.StopEconomyPersistForTests();
     }
 
+    /// <summary>
+    /// #1255: LeaveAsync must not block the simulation thread on economy persist.
+    /// Deterministic regression test: LeaveAsync waits for durable economy write of the leaving character
+    /// on the logout lane, while a simulation step runs concurrently on another thread.
+    /// All coordination is event-based (no sleeps/delays).
+    /// Assertions:
+    /// 1. LeaveAsync does not throw and does not return before the durable write lands.
+    /// 2. The leaving player's economy is durably written (the item added during the step is persisted).
+    /// 3. Re-entering the character loads the written data (both items present).
+    ///
+    /// Red-proof: with the old world-wide _stepping flag, the concurrent step makes InSimulationStep true
+    /// on the logout lane too, so TryCommitDirtyEconomy skips WaitForBatch, the batch is never drained,
+    /// and the re-enter is refused ("economy not durable").
+    /// </summary>
+    [Fact]
+    public async Task LeaveAsync_waits_for_durable_economy_write_on_logout_lane_concurrent_with_step()
+    {
+        var gate = new BlockingAccountStore(); // Armed by default
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
+        // Start the logout lane as the hosted loop does, so LeaveAsync's persist phase runs off the calling thread.
+        bench.World.StartPersistWorkers();
+        try
+        {
+            // Enter the character with item 1000.
+            var player = await bench.EnterAsync("loadbot", "Bot", items: [new StoredItem(1000, 1, -1)]);
+
+            // Dirty the economy by adding item 1001 inside a step body.
+            bench.World.RunStepForTest(() =>
+            {
+                if (bench.World.TryGetLivePlayer(player.Session, out var live))
+                    live.Inventory!.AddPieces(1001, 1);
+            });
+
+            // Background step: holds the thread marker active while the logout runs.
+            // It waits until the economy worker has reached the gate, then returns (releasing the world turn).
+            using var stepEntered = new ManualResetEventSlim(false);
+            var backgroundStep = Task.Run(() =>
+            {
+                bench.World.RunStepForTest(() =>
+                {
+                    stepEntered.Set();
+                    Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "economy commit never reached the store");
+                });
+            });
+
+            Assert.True(stepEntered.Wait(TimeSpan.FromSeconds(10)), "background step did not start");
+
+            // Call LeaveAsync while the simulation step runs on the background thread.
+            var leaveTask = bench.World.LeaveAsync(player.Session, CancellationToken.None);
+
+            Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "economy commit never reached the store during LeaveAsync");
+
+            // The commit is held at the gate (not durable yet): LeaveAsync must still be waiting for it.
+            Assert.False(leaveTask.IsCompleted, "LeaveAsync returned before the economy write was durable");
+
+            gate.Release.Set();
+
+            // Assertion 1: leave completes without throwing.
+            await leaveTask;
+            await backgroundStep;
+
+            // Assertion 2: the leaving player's economy is written to the store.
+            var stored = gate.Inner.FindById("loadbot", player.Ticket.CharacterId);
+            Assert.NotNull(stored);
+            Assert.NotNull(stored!.Items);
+            Assert.Contains(stored.Items!, i => i.ItemId == 1000 && i.Count == 1);
+            Assert.Contains(stored.Items!, i => i.ItemId == 1001 && i.Count == 1);
+
+            // Assertion 3: re-entering loads the written data.
+            var reentered = await bench.EnterAsync("loadbot", "Bot");
+            Assert.Contains(reentered.Inventory.Items, i => i.ItemId == 1000 && i.Count == 1);
+            Assert.Contains(reentered.Inventory.Items, i => i.ItemId == 1001 && i.Count == 1);
+        }
+        finally
+        {
+            gate.Release.Set();
+            bench.World.StopEconomyPersistForTests();
+        }
+    }
+
     sealed class BlockingAccountStore
     {
         public ManualResetEventSlim Entered { get; } = new(false);
         public ManualResetEventSlim Release { get; } = new(false);
         public int WorkerThreadId { get; private set; }
         public IAccountStore Store { get; }
+        public MemoryAccountStore Inner { get; } = MemoryAccountStore.InMemory();
 
         /// <summary>Only an armed gate holds a commit; a test arms it after its own setup commits.</summary>
         public volatile bool Armed = true;
@@ -124,7 +205,7 @@ public sealed class EconomyPersistWorkerTests
         public BlockingAccountStore()
         {
             var proxy = DispatchProxy.Create<IAccountStore, Proxy>()!;
-            ((Proxy)(object)proxy).Init(MemoryAccountStore.InMemory(), this);
+            ((Proxy)(object)proxy).Init(Inner, this);
             Store = proxy;
         }
 

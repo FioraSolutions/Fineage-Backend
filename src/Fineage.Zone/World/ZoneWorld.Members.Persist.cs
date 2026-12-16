@@ -113,7 +113,7 @@ public sealed partial class ZoneWorld
         using (_economyLock.Enter())
         {
             _dirtyInventories[session.ObjectId] = (session, inventory);
-            if (_stepping)
+            if (InSimulationStep)
                 _economyTouched.Add(session.ObjectId);
             commitNow = !InventoryPersistDeferred;
         }
@@ -215,7 +215,7 @@ public sealed partial class ZoneWorld
             stolen = StealDirtyEconomy();
         }
 
-        if (_stepping)
+        if (InSimulationStep)
             NotePhase("economy-commit");
 
         if (_economyPersist == null)
@@ -231,7 +231,7 @@ public sealed partial class ZoneWorld
         // A character with a durable commit still in flight cannot start another. Off the step the caller has to
         // see its own write land, so it waits for the batches holding those characters and retries instead of
         // reporting a lost commit; that batch published the earlier state, and the retry carries the newer one.
-        if (result is EconomyFlushResult.ReservationConflict && !_stepping)
+        if (result is EconomyFlushResult.ReservationConflict && !InSimulationStep)
         {
             if (!_economyPersist.WaitForReservations(
                     EconomyPersistService.CharacterIdsOfBatch(stolen), TimeSpan.FromSeconds(10), this))
@@ -261,7 +261,7 @@ public sealed partial class ZoneWorld
         {
             // Inside a step the batch is restored dirty and the next step commits it; its replies wait for that commit
             // (ZoneWorldEconomyCarry), so nothing failed yet. Off the step the caller needed the write now.
-            if (!_stepping)
+            if (!InSimulationStep)
                 LogEconomyCommitFailure(stolen);
             return false;
         }
@@ -273,7 +273,7 @@ public sealed partial class ZoneWorld
         // step never waits on Postgres. Off the step the wait is for this batch only, and the world turn is held only
         // while completions drain: a logout that held the turn across a wait for every batch in flight froze the
         // simulation for up to the 30 s budget while a reconnect storm kept queueing logout batches (#990).
-        if (!_stepping && result is EconomyFlushResult.Queued && finished != null
+        if (!InSimulationStep && result is EconomyFlushResult.Queued && finished != null
             && !_economyPersist.WaitForBatch(finished, TimeSpan.FromSeconds(30), this))
         {
             LogEconomyCommitFailure(stolen);

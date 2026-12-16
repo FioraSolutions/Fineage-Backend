@@ -82,7 +82,7 @@ public sealed partial class ZoneWorld
         using (_economyLock.Enter())
         {
             _dirtyFreight[session.ObjectId] = player;
-            if (_stepping)
+            if (InSimulationStep)
                 _economyTouched.Add(session.ObjectId);
             commitNow = !InventoryPersistDeferred;
         }
