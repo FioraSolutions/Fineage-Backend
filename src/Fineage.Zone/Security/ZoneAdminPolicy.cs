@@ -88,14 +88,15 @@ public sealed class ZoneAdminPolicy
             + $" file=\"{_loadedFrom}\"";
     }
 
-    /// <summary>
-    /// Boot path: read the env gate, parse <c>admin-characters.json</c> under <paramref name="dataDir"/>.
-    /// A rejected allowlist throws; a missing/unreadable file logs a concrete error and fails closed (nobody is admin).
-    /// </summary>
     /// <summary>Loads the allowlist and reads whether the admin gate is on from <see cref="EnvVar"/>.</summary>
     public static ZoneAdminPolicy LoadFromProcessEnvironment(FineageDeployment environment, string dataDir) =>
         LoadFromEnvironment(environment, dataDir, global::System.Environment.GetEnvironmentVariable(EnvVar));
 
+    /// <summary>
+    /// Parses <c>admin-characters.json</c> under <paramref name="dataDir"/> with an explicit admin-env text
+    /// (use <see cref="LoadFromProcessEnvironment"/> at the composition root). Rejected allowlists throw;
+    /// missing/unreadable files log a concrete error and fail closed.
+    /// </summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
         FineageDeployment environment,
         string dataDir,
