@@ -124,7 +124,11 @@ public sealed class CharacterCreateAllowEnvTests
     static LoginService Service(CharacterCreateOptions fromEnv)
     {
         var store = MemoryAccountStore.InMemory();
-        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), create: new CharacterCreateOptions
+        return new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
+            create: new CharacterCreateOptions
             {
                 AllowedRaces = fromEnv.AllowedRaces,
                 AllowedClasses = fromEnv.AllowedClasses,
