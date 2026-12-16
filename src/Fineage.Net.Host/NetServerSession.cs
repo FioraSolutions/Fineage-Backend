@@ -71,34 +71,38 @@ public sealed class NetServerSession : IAsyncDisposable
         _session.IsCancellationRequested ? Task.CompletedTask : _session.CancelAsync();
 
     /// <summary>Cancels the session token, awaits the read loop, then disposes the socket and guards.</summary>
-    public async ValueTask<NetReadLoopCompletion> EndSessionAsync(Task<NetReadLoopCompletion> readLoop)
+    public ValueTask<NetReadLoopCompletion> EndSessionAsync(Task<NetReadLoopCompletion> readLoop)
     {
         ArgumentNullException.ThrowIfNull(readLoop);
-        if (Interlocked.Exchange(ref _ended, 1) != 0)
+        if (!TryClaimSessionEnd())
             throw new InvalidOperationException("net_server_session_already_ended");
 
+        return CompleteSessionAsync(readLoop);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!TryClaimSessionEnd())
+            return;
+
+        await CompleteSessionAsync(readLoop: null).ConfigureAwait(false);
+    }
+
+    bool TryClaimSessionEnd() => Interlocked.Exchange(ref _ended, 1) == 0;
+
+    async ValueTask<NetReadLoopCompletion> CompleteSessionAsync(Task<NetReadLoopCompletion>? readLoop)
+    {
         if (!_session.IsCancellationRequested)
             await _session.CancelAsync().ConfigureAwait(false);
 
-        NetReadLoopCompletion outcome = await readLoop.ConfigureAwait(false);
+        NetReadLoopCompletion outcome = readLoop != null
+            ? await readLoop.ConfigureAwait(false)
+            : NetReadLoopCompletion.SessionCancelled;
+
         await Connection.DisposeAsync().ConfigureAwait(false);
         _partialAssembly.Dispose();
         _preAuth.Dispose();
         _session.Dispose();
         return outcome;
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        if (Volatile.Read(ref _ended) != 0)
-            return;
-
-        if (!_session.IsCancellationRequested)
-            await _session.CancelAsync().ConfigureAwait(false);
-        await Connection.DisposeAsync().ConfigureAwait(false);
-        _partialAssembly.Dispose();
-        _preAuth.Dispose();
-        _session.Dispose();
-        Interlocked.Exchange(ref _ended, 1);
     }
 }

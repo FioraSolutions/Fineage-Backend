@@ -146,7 +146,7 @@ public sealed class NetTcpServer
             {
                 await handler(serverSession.Connection, serverSession.Token).ConfigureAwait(false);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (serverSession.Token.IsCancellationRequested)
             {
             }
             catch (Exception ex)
@@ -196,6 +196,10 @@ public sealed class NetTcpServer
     {
         switch (ex)
         {
+            case OperationCanceledException:
+                NetHostLog.Error(
+                    $"connection_handler_failed endpoint={endpoint}: {ex.GetType().Name} {ex.Message}");
+                return;
             case IOException or SocketException:
                 NetHostLog.Information(
                     $"connection_closed endpoint={endpoint}: reason={ex.GetType().Name} message={ex.Message}");

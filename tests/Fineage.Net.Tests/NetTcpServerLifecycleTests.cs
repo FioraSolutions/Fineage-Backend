@@ -8,6 +8,42 @@ namespace Fineage.Net.Tests;
 public sealed class NetTcpServerLifecycleTests
 {
     [Fact]
+    public async Task Handler_operation_canceled_while_session_active_logs_handler_failure()
+    {
+        TextWriter previousError = Console.Error;
+        using var log = new StringWriter();
+        Console.SetError(log);
+        try
+        {
+            using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen);
+            _ = Task.Run(
+                () => server.RunAsync(
+                    "127.0.0.1",
+                    0,
+                    static (_, _) => throw new OperationCanceledException("handler_abort_without_cancel"),
+                    cts.Token,
+                    maxConnections: 4,
+                    inboxCapacity: 8,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity),
+                cts.Token);
+
+            int port = await WaitForBindAsync(server, cts.Token);
+            using var client = new TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+            await Task.Delay(300, cts.Token);
+
+            string stderr = log.ToString();
+            Assert.Contains("connection_handler_failed", stderr, StringComparison.Ordinal);
+            Assert.Contains("OperationCanceledException", stderr, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Console.SetError(previousError);
+        }
+    }
+
+    [Fact]
     public async Task Stopping_listener_waits_for_live_connections_without_object_disposed_on_slots()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
