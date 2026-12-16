@@ -82,12 +82,9 @@ public sealed class MemoryStoreSnapshotEmissionTests
         LoginResult<string>? registered = null;
         var registerThread = new Thread(() => registered = login.Register("deadlock", "pass1234"))
         {
-            IsBackground = false,
+            IsBackground = true,
             Name = "concurrent-register"
         };
-        registerThread.Start();
-        Assert.True(callbackEntered.Wait(TimeSpan.FromSeconds(2)), "snapshot callback did not run");
-
         Exception? reserveFailure = null;
         using var reserveThreadStarted = new ManualResetEventSlim();
         // Mirrors PostgresAccountStore.ReserveItemObjectIds: durable gate first, memory gate second.
@@ -108,14 +105,23 @@ public sealed class MemoryStoreSnapshotEmissionTests
             }
         })
         {
-            IsBackground = false,
+            IsBackground = true,
             Name = "concurrent-item-id-reserve"
         };
-        reserveThread.Start();
-        Assert.True(reserveThreadStarted.Wait(TimeSpan.FromSeconds(2)), "reservation thread did not start");
-        Assert.True(persistGateHeld.Wait(TimeSpan.FromSeconds(2)), "reservation did not take the durable gate");
 
-        releaseCallback.Set();
+        registerThread.Start();
+        try
+        {
+            Assert.True(callbackEntered.Wait(TimeSpan.FromSeconds(2)), "snapshot callback did not run");
+            reserveThread.Start();
+            Assert.True(reserveThreadStarted.Wait(TimeSpan.FromSeconds(2)), "reservation thread did not start");
+            Assert.True(persistGateHeld.Wait(TimeSpan.FromSeconds(2)), "reservation did not take the durable gate");
+        }
+        finally
+        {
+            // Release on every path so a failed assert above cannot park the callback (and the test host) forever.
+            releaseCallback.Set();
+        }
 
         Assert.True(
             registerThread.Join(TimeSpan.FromMilliseconds(5000)),
@@ -124,7 +130,8 @@ public sealed class MemoryStoreSnapshotEmissionTests
             reserveThread.Join(TimeSpan.FromMilliseconds(5000)),
             "register and item-id reservation deadlocked");
 
-        Assert.Null(reserveFailure);
+        if (reserveFailure is not null)
+            throw new Xunit.Sdk.XunitException("item-id reservation failed: " + reserveFailure);
         Assert.NotNull(registered);
         Assert.True(registered.Ok, registered.Message);
     }
