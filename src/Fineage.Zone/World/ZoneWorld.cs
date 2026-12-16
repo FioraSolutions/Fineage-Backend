@@ -275,7 +275,7 @@ public sealed partial class ZoneWorld
         _fanoutDispatcher = new FanoutDispatcher { ReliableAdmission = _reliableAudienceAdmission };
         _fanout = new WorldFanoutSequencer(_fanoutDispatcher);
         _clock = time ?? (clock is null ? Fineage.Zone.Time.SystemZoneTime.Instance : new Fineage.Zone.Time.WallClockZoneTime(clock));
-        _admin = adminPolicy ?? ZoneAdminPolicy.LoadFromEnvironment();
+        _admin = adminPolicy ?? ZoneAdminPolicy.LoadFromEnvironment(FineageEnvironment.Resolve());
         PetitionRequireOnlineGm = _admin.Enabled;
         _simulationSeed = simulationSeed ?? ZoneSimulationSettings.WorldSeed();
         InitSimulation(regions ?? GridRegionPartition.MapTiles, simulationObserver ?? new ZoneSimulationObserver(),

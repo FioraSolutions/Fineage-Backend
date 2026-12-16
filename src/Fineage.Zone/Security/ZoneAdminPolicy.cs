@@ -94,12 +94,12 @@ public sealed class ZoneAdminPolicy
     /// logs a concrete error and fails closed (nobody is admin).
     /// </summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
+        FineageDeployment environment,
         string? adminEnvText = null,
-        FineageDeployment? environment = null,
         string? dataDir = null)
     {
         bool enabled = IsEnabled(adminEnvText ?? global::System.Environment.GetEnvironmentVariable(EnvVar));
-        FineageDeployment env = environment ?? AdminPolicy.ResolveEnvironment();
+        FineageDeployment env = environment;
         string? resolvedDataDir = dataDir
             ?? GameData.FindDataDirectory(AppContext.BaseDirectory)
             ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
@@ -107,14 +107,14 @@ public sealed class ZoneAdminPolicy
         {
             const string error = "data directory not found; admin commands are disabled";
             ZoneLog.Error($"[admin] {CharactersFileName}: {error}");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env), $"<{error}>");
+            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, policySourcePath: $"<{error}>"), $"<{error}>");
         }
 
         string path = Path.Combine(resolvedDataDir, CharactersFileName);
         if (!File.Exists(path))
         {
             ZoneLog.Error($"[admin] allowlist file is missing path={path}; admin commands are disabled");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env), path);
+            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, policySourcePath: path), path);
         }
 
         FileDto? dto;
@@ -133,17 +133,19 @@ public sealed class ZoneAdminPolicy
         catch (Exception ex)
         {
             ZoneLog.Error($"[admin] allowlist is unreadable path={path} error={ex.GetType().Name}: {ex.Message}");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env), path);
+            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, policySourcePath: path), path);
         }
 
-        bool? legacyWildcardOptIn = dto?.AllowWildcardInProduction;
-        if (legacyWildcardOptIn != null)
+        if (dto is null)
+            throw new InvalidOperationException($"allowlist rejected path={path} error=\"file deserialized to null\"");
+
+        if (dto.AllowWildcardInProduction != null)
         {
             throw new InvalidOperationException(
                 $"allowlist rejected path={path} error=\"allowWildcardInProduction is not supported\"");
         }
 
-        AdminPolicy parsed = AdminPolicy.Parse(dto?.Accounts, dto?.Roles, env, dto?.Names);
+        AdminPolicy parsed = AdminPolicy.Parse(dto.Accounts, dto.Roles, env, dto.Names, policySourcePath: path);
         if (parsed.Error != null)
         {
             throw new InvalidOperationException($"allowlist rejected path={path} error=\"{parsed.Error}\"");
@@ -154,10 +156,10 @@ public sealed class ZoneAdminPolicy
 
     /// <summary>Overload for tests passing <see cref="DeploymentEnvironment"/>.</summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
-        string? adminEnvText,
         DeploymentEnvironment environment,
-        string? dataDir) =>
-        LoadFromEnvironment(adminEnvText, (FineageDeployment)environment, dataDir);
+        string? adminEnvText = null,
+        string? dataDir = null) =>
+        LoadFromEnvironment((FineageDeployment)environment, adminEnvText, dataDir);
 
     /// <summary>
     /// Builds a gate from explicit account grants — the same <see cref="AdminPolicy.Parse"/> production applies to
@@ -169,7 +171,7 @@ public sealed class ZoneAdminPolicy
         FineageDeployment environment = FineageDeployment.Development,
         bool enabled = true)
     {
-        AdminPolicy parsed = AdminPolicy.Parse(accountIds, roles, environment);
+        AdminPolicy parsed = AdminPolicy.Parse(accountIds, roles, environment, policySourcePath: "<explicit>");
         if (parsed.Error != null)
             ZoneLog.Error($"[admin] explicit allowlist rejected error=\"{parsed.Error}\"; denied accounts are Player");
         return new ZoneAdminPolicy(enabled, parsed, "<explicit>");

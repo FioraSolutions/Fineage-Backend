@@ -14,14 +14,15 @@ public sealed class AdminProductionWildcardOptInTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_dir, recursive: true); } catch { }
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
     }
 
     void LoadExpectReject(string json, FineageDeployment env = FineageDeployment.Production)
     {
         File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName), json);
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ZoneAdminPolicy.LoadFromEnvironment(adminEnvText: "1", environment: env, dataDir: _dir));
+            ZoneAdminPolicy.LoadFromEnvironment(env, adminEnvText: "1", dataDir: _dir));
         Assert.Contains("allowlist rejected", ex.Message, StringComparison.Ordinal);
     }
 
@@ -39,7 +40,7 @@ public sealed class AdminProductionWildcardOptInTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName),
             """{ "accounts": ["*"], "allowWildcardInProduction": true }""");
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            ZoneAdminPolicy.LoadFromEnvironment(adminEnvText: "1", environment: FineageDeployment.Production, dataDir: _dir));
+            ZoneAdminPolicy.LoadFromEnvironment(FineageDeployment.Production, adminEnvText: "1", dataDir: _dir));
         Assert.Contains("allowWildcardInProduction", ex.Message, StringComparison.Ordinal);
     }
 

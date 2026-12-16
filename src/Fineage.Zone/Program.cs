@@ -176,7 +176,7 @@ try
 {
     var deployment = Fineage.Game.FineageEnvironment.Resolve();
     LoadTestCombatSettings.RefuseIfMisconfiguredForProduction();
-    adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(environment: deployment);
+    adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment);
 }
 catch (InvalidOperationException ex)
 {

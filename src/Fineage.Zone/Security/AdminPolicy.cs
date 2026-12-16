@@ -82,7 +82,8 @@ public sealed class AdminPolicy
         IEnumerable<string>? accounts,
         IReadOnlyDictionary<string, string>? rolesByAccount,
         FineageDeployment environment,
-        IEnumerable<string>? legacyNames = null)
+        IEnumerable<string>? legacyNames = null,
+        string? policySourcePath = null)
     {
         var roles = new Dictionary<string, AdminRole>(StringComparer.OrdinalIgnoreCase);
         var errors = new List<string>();
@@ -115,13 +116,21 @@ public sealed class AdminPolicy
             }
         }
 
+        string policyPath = policySourcePath ?? "<policy>";
+
         if (rolesByAccount != null)
         {
+            int roleIndex = 0;
             foreach (var pair in rolesByAccount)
             {
-                string account = pair.Key?.Trim() ?? "";
-                if (account.Length == 0)
-                    continue;
+                if (pair.Key == null || string.IsNullOrWhiteSpace(pair.Key))
+                {
+                    throw new InvalidOperationException(
+                        $"allowlist rejected path={policyPath} error=\"roles entry {roleIndex} has null or empty account key\"");
+                }
+
+                string account = pair.Key.Trim();
+                roleIndex++;
 
                 if (!TryParseRole(pair.Value, out AdminRole role))
                 {
@@ -185,6 +194,7 @@ public sealed class AdminPolicy
         IEnumerable<string>? accounts,
         IReadOnlyDictionary<string, string>? rolesByAccount,
         DeploymentEnvironment environment,
-        IEnumerable<string>? legacyNames = null) =>
-        Parse(accounts, rolesByAccount, (FineageDeployment)environment, legacyNames);
+        IEnumerable<string>? legacyNames = null,
+        string? policySourcePath = null) =>
+        Parse(accounts, rolesByAccount, (FineageDeployment)environment, legacyNames, policySourcePath);
 }

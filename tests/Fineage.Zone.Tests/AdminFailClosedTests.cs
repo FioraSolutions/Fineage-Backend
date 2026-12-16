@@ -18,7 +18,8 @@ public sealed class AdminFailClosedTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_dir, recursive: true); } catch { }
+        if (Directory.Exists(_dir))
+            Directory.Delete(_dir, recursive: true);
         foreach (var pair in _saved)
         {
             if (pair.Value == null)
@@ -58,10 +59,20 @@ public sealed class AdminFailClosedTests : IDisposable
         File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName), """{ "accounts": ["*"] }""");
         var ex = Assert.Throws<InvalidOperationException>(() =>
             ZoneAdminPolicy.LoadFromEnvironment(
+                FineageDeployment.Development,
                 adminEnvText: "1",
-                environment: FineageDeployment.Development,
                 dataDir: _dir));
         Assert.Contains("*", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Empty_role_account_key_throws_on_load()
+    {
+        File.WriteAllText(Path.Combine(_dir, ZoneAdminPolicy.CharactersFileName), """{ "roles": { "": "gm" } }""");
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            ZoneAdminPolicy.LoadFromEnvironment(FineageDeployment.Development, adminEnvText: "1", dataDir: _dir));
+        Assert.Contains("roles entry 0", ex.Message, StringComparison.Ordinal);
+        Assert.Contains(_dir, ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

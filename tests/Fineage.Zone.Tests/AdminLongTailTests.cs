@@ -26,7 +26,8 @@ public sealed class AdminLongTailTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_stateDir, recursive: true); } catch { }
+        if (Directory.Exists(_stateDir))
+            Directory.Delete(_stateDir, recursive: true);
     }
 
     PunishmentManager OpenManager() =>
