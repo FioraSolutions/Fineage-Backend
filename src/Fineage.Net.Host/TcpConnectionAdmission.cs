@@ -23,18 +23,11 @@ public sealed class TcpConnectionAdmission
     /// <summary>
     /// Tries to admit one connection from <paramref name="client"/>. Disposes the client and returns null on refusal.
     /// </summary>
-    public TcpConnectionAdmissionLease? TryAdmit(TcpClient client, string endpoint)
+    public TcpConnectionAdmissionLease? TryAdmit(TcpClient client, string endpoint, EndPoint remote)
     {
         ArgumentNullException.ThrowIfNull(client);
         ArgumentException.ThrowIfNullOrEmpty(endpoint);
-
-        EndPoint? remote = client.Client.RemoteEndPoint;
-        if (remote == null)
-        {
-            NetHostLog.Error($"tcp_admission_rejected endpoint={endpoint}: reason=remote_endpoint_missing");
-            client.Dispose();
-            return null;
-        }
+        ArgumentNullException.ThrowIfNull(remote);
 
         if (!TcpPeerKeys.TryGetLimiterKeys(remote, out string ipKey, out string subnetKey))
         {

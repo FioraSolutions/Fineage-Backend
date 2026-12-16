@@ -41,8 +41,8 @@ public sealed class NetTcpServer
         listener.Start();
         BoundPort = ((IPEndPoint)listener.LocalEndpoint).Port;
 
-        using var slots = new SemaphoreSlim(Math.Max(1, maxConnections));
-        int slotsOpen = 1;
+        var slots = new SemaphoreSlim(Math.Max(1, maxConnections));
+        var connections = new InFlightConnections();
         try
         {
             while (!ct.IsCancellationRequested)
@@ -64,91 +64,178 @@ public sealed class NetTcpServer
                     continue;
                 }
 
-                TcpConnectionAdmissionLease? admitted;
+                EndPoint? remote;
                 try
                 {
-                    admitted = _admission.TryAdmit(client, Endpoint);
+                    remote = client.Client.RemoteEndPoint;
                 }
-                catch (Exception ex) when (ex is InvalidOperationException or SocketException)
+                catch (SocketException ex)
                 {
                     NetTelemetry.ConnectionRejected(Endpoint);
-                    NetHostLog.Error($"tcp_admission_rejected endpoint={Endpoint}: reason=admit_exception {ex.Message}");
+                    NetHostLog.Information(
+                        $"tcp_admission_rejected endpoint={Endpoint}: reason=remote_endpoint_unavailable error={ex.SocketErrorCode}");
                     client.Dispose();
-                    if (Volatile.Read(ref slotsOpen) != 0)
-                        slots.Release();
+                    slots.Release();
                     continue;
                 }
 
+                if (remote == null)
+                {
+                    NetTelemetry.ConnectionRejected(Endpoint);
+                    NetHostLog.Error($"tcp_admission_rejected endpoint={Endpoint}: reason=remote_endpoint_missing");
+                    client.Dispose();
+                    slots.Release();
+                    continue;
+                }
+
+                TcpConnectionAdmissionLease? admitted = _admission.TryAdmit(client, Endpoint, remote);
                 if (admitted == null)
                 {
                     NetTelemetry.ConnectionRejected(Endpoint);
-                    if (Volatile.Read(ref slotsOpen) != 0)
-                        slots.Release();
+                    slots.Release();
                     continue;
                 }
 
-                _ = Task.Run(async () =>
-                {
-                    NetTelemetry.ConnectionOpened(Endpoint);
-                    using var admissionLease = admitted;
-                    TcpClient liveClient = admissionLease.Client;
-                    try
-                    {
-                        await using var serverSession = NetServerSession.Open(
-                            liveClient,
-                            _admissionSettings,
-                            _time,
-                            ct,
-                            inboxCapacity,
-                            Endpoint,
-                            outboundCapacity);
-                        Task read = serverSession.RunReadLoopAsync();
-                        try
-                        {
-                            await handler(serverSession.Connection, serverSession.Token).ConfigureAwait(false);
-                        }
-                        finally
-                        {
-                            await serverSession.CancelSessionAsync().ConfigureAwait(false);
-                            try
-                            {
-                                await read.ConfigureAwait(false);
-                            }
-                            catch (OperationCanceledException)
-                            {
-                            }
-                            catch (IOException)
-                            {
-                            }
-                            catch (SocketException)
-                            {
-                            }
-                            catch (ObjectDisposedException)
-                            {
-                            }
-                            catch (InvalidOperationException)
-                            {
-                            }
-                        }
-                    }
-                    catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException
-                        or ObjectDisposedException or InvalidOperationException)
-                    {
-                        NetHostLog.Error($"connection_task_failed endpoint={Endpoint}: {ex.Message}");
-                    }
-                    finally
-                    {
-                        NetTelemetry.ConnectionClosed(Endpoint);
-                        if (Volatile.Read(ref slotsOpen) != 0)
-                            slots.Release();
-                    }
-                }, CancellationToken.None);
+                connections.Enter();
+                _ = Task.Run(
+                    () => ServeConnectionAsync(
+                        admitted,
+                        handler,
+                        ct,
+                        inboxCapacity,
+                        outboundCapacity,
+                        slots,
+                        connections),
+                    CancellationToken.None);
             }
         }
         finally
         {
-            Volatile.Write(ref slotsOpen, 0);
             listener.Stop();
+            await connections.WhenDrainedAsync().ConfigureAwait(false);
+            slots.Dispose();
+        }
+    }
+
+    async Task ServeConnectionAsync(
+        TcpConnectionAdmissionLease admitted,
+        Func<NetConnection, CancellationToken, Task> handler,
+        CancellationToken acceptCancellation,
+        int inboxCapacity,
+        int outboundCapacity,
+        SemaphoreSlim slots,
+        InFlightConnections connections)
+    {
+        NetTelemetry.ConnectionOpened(Endpoint);
+        using var admissionLease = admitted;
+        TcpClient liveClient = admissionLease.Client;
+        NetServerSession? serverSession = null;
+        Task<NetReadLoopCompletion>? readLoop = null;
+        try
+        {
+            serverSession = NetServerSession.Open(
+                liveClient,
+                _admissionSettings,
+                _time,
+                acceptCancellation,
+                inboxCapacity,
+                Endpoint,
+                outboundCapacity);
+            readLoop = serverSession.RunReadLoopAsync();
+            try
+            {
+                await handler(serverSession.Connection, serverSession.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                LogHandlerFailure(Endpoint, ex);
+            }
+        }
+        catch (Exception ex)
+        {
+            NetHostLog.Error(
+                $"connection_task_failed endpoint={Endpoint}: {ex.GetType().Name} {ex.Message}");
+        }
+        finally
+        {
+            if (serverSession != null && readLoop != null)
+            {
+                NetReadLoopCompletion outcome = await serverSession.EndSessionAsync(readLoop).ConfigureAwait(false);
+                LogReadLoopOutcome(Endpoint, outcome);
+            }
+
+            NetTelemetry.ConnectionClosed(Endpoint);
+            slots.Release();
+            connections.Exit();
+        }
+    }
+
+    static void LogReadLoopOutcome(string endpoint, NetReadLoopCompletion outcome)
+    {
+        switch (outcome)
+        {
+            case NetReadLoopCompletion.EndOfStream:
+            case NetReadLoopCompletion.SessionCancelled:
+                return;
+            case NetReadLoopCompletion.ClientDisconnected:
+                NetHostLog.Information($"connection_closed endpoint={endpoint}: reason=client_reset");
+                return;
+            case NetReadLoopCompletion.FramingError:
+                NetHostLog.Error($"connection_closed endpoint={endpoint}: reason=framing_rejected");
+                return;
+            default:
+                NetHostLog.Error($"connection_closed endpoint={endpoint}: reason=unknown_read_outcome outcome={outcome}");
+                return;
+        }
+    }
+
+    static void LogHandlerFailure(string endpoint, Exception ex)
+    {
+        switch (ex)
+        {
+            case IOException or SocketException:
+                NetHostLog.Information(
+                    $"connection_closed endpoint={endpoint}: reason={ex.GetType().Name} message={ex.Message}");
+                return;
+            default:
+                NetHostLog.Error(
+                    $"connection_handler_failed endpoint={endpoint}: {ex.GetType().Name} {ex.Message}");
+                return;
+        }
+    }
+
+    sealed class InFlightConnections
+    {
+        readonly object _sync = new();
+        int _count;
+        TaskCompletionSource _drained = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public void Enter()
+        {
+            lock (_sync)
+            {
+                if (_count == 0 && _drained.Task.IsCompleted)
+                    _drained = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _count++;
+            }
+        }
+
+        public void Exit()
+        {
+            lock (_sync)
+            {
+                if (--_count == 0)
+                    _drained.TrySetResult();
+            }
+        }
+
+        public Task WhenDrainedAsync()
+        {
+            lock (_sync)
+                return _count == 0 ? Task.CompletedTask : _drained.Task;
         }
     }
 }

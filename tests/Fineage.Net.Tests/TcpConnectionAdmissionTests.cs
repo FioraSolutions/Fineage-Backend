@@ -87,7 +87,9 @@ public sealed class TcpConnectionAdmissionTests
             using var connector = new TcpClient();
             connector.Connect(IPAddress.Loopback, port);
             using TcpClient accepted = listener.AcceptTcpClient();
-            TcpConnectionAdmissionLease? lease = admission.TryAdmit(accepted, "test");
+            EndPoint remote = accepted.Client.RemoteEndPoint
+                ?? throw new InvalidOperationException("test_accept_remote_endpoint_missing");
+            TcpConnectionAdmissionLease? lease = admission.TryAdmit(accepted, "test", remote);
             Assert.NotNull(lease);
             lease!.Dispose();
         }

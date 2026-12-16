@@ -144,7 +144,7 @@ public sealed class NetConnection : IAsyncDisposable
         && Volatile.Read(ref _boundObjectId) == handle.ObjectId
         && Volatile.Read(ref _boundGeneration) == handle.EntityGeneration;
 
-    public async Task RunReadLoopAsync(CancellationToken ct, PartialFrameAssemblyGuard partialAssembly)
+    public async Task<NetReadLoopCompletion> RunReadLoopAsync(CancellationToken ct, PartialFrameAssemblyGuard partialAssembly)
     {
         ArgumentNullException.ThrowIfNull(partialAssembly);
         Stream readStream = Volatile.Read(ref _transportAuthenticated) == 0
@@ -153,19 +153,22 @@ public sealed class NetConnection : IAsyncDisposable
         try
         {
             await NetInboundPipe.ReadFramesAsync(readStream, AcceptFrameAsync, ct, partialAssembly).ConfigureAwait(false);
+            return NetReadLoopCompletion.EndOfStream;
         }
-        catch (ObjectDisposedException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
+            return NetReadLoopCompletion.SessionCancelled;
         }
-        catch (InvalidOperationException)
+        catch (InvalidOperationException ex)
         {
-        }
-        catch (OperationCanceledException)
-        {
+            NetHostLog.Error(
+                $"read_loop_framing_rejected connectionId={ConnectionId} endpoint={_endpoint}: {ex.Message}");
+            return NetReadLoopCompletion.FramingError;
         }
         catch (Exception ex) when (ex is IOException or SocketException)
         {
             NetDisconnectDiagnostics.Log("read", ConnectionId, _endpoint, ex, _mailbox.QueuedFrames);
+            return NetReadLoopCompletion.ClientDisconnected;
         }
         finally
         {
