@@ -107,14 +107,14 @@ public sealed partial class ZoneWorld
     {
         using (_affinity.Step())
         {
-            _stepping = true;
+            SimulationThreadMarker.Enter();
             try
             {
                 body();
             }
             finally
             {
-                _stepping = false;
+                SimulationThreadMarker.Exit();
             }
 
             _economyPersist?.DrainCompletions(this);
@@ -126,14 +126,14 @@ public sealed partial class ZoneWorld
     {
         using (_affinity.Step())
         {
-            _stepping = true;
+            SimulationThreadMarker.Enter();
             try
             {
                 return body();
             }
             finally
             {
-                _stepping = false;
+                SimulationThreadMarker.Exit();
             }
         }
     }
@@ -151,7 +151,6 @@ public sealed partial class ZoneWorld
         SimulationThreadMarker.Enter();
         NotePhase("step-body");
         bool outermost = _fanout.Recording == null;
-        _stepping = true;
         try
         {
             WithDeferredInventoryPersist(() =>
@@ -184,8 +183,6 @@ public sealed partial class ZoneWorld
                 if (stranded.Count > 0)
                     ZoneCommandIngress.Complete(stranded);
             }
-
-            _stepping = false;
         }
     }
 

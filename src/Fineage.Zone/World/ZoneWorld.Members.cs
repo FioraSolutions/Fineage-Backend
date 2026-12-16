@@ -284,21 +284,11 @@ public sealed partial class ZoneWorld
         detached = entity;
         if (capturePersist)
         {
-            // Stage and commit the character's dirty economy on the simulation thread where _stepping == true.
-            // Inside a step TryCommitDirtyEconomy enqueues the batch and never waits for the durable commit
-            // (WaitForBatch). The logout lane (fineage-logout-persist) will run PersistUnlinkSnapshot without
-            // any economy work, only non-economic snapshots and the session lease release.
-            using (_economyLock.Enter())
-            {
-                if (entity.Inventory != null)
-                    _dirtyInventories[session.ObjectId] = (session, entity.Inventory);
-                if (entity.Warehouse != null)
-                    _dirtyWarehouses[session.ObjectId] = entity;
-                if (entity.Freight != null)
-                    _dirtyFreight[session.ObjectId] = entity;
-            }
-
-            TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
+            // The economy is NOT staged here. TryDetachPlayer only detaches the entity and captures
+            // the unlinked persist snapshot. Economy staging and commit happen in PersistUnlinkSnapshot
+            // on the logout lane (fineage-logout-persist), where InSimulationStep == false so
+            // TryCommitDirtyEconomy waits for the durable batch (WaitForBatch) without tripping
+            // AssertNoBlockingWaitOnSimulationThread.
             snapshot = new UnlinkPersistSnapshot(session, entity);
         }
 
@@ -307,13 +297,30 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    /// <summary>Vitals / quests / effects / presence — runs after the leave, from its snapshot.
-    /// Economy was already staged and committed in TryDetachPlayer (capturePersist: true) on the simulation thread.
+    /// <summary>Vitals / quests / effects / presence / economy — runs after the leave, from its snapshot.
+    /// Economy is staged and committed here on the logout lane (fineage-logout-persist), where
+    /// InSimulationStep == false so TryCommitDirtyEconomy waits for the durable batch (WaitForBatch)
+    /// without tripping AssertNoBlockingWaitOnSimulationThread.
     /// </summary>
     void PersistUnlinkSnapshot(UnlinkPersistSnapshot snapshot)
     {
         var session = snapshot.Session;
         var entity = snapshot.Entity;
+
+        // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
+        // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
+        using (_economyLock.Enter())
+        {
+            if (entity.Inventory != null)
+                _dirtyInventories[session.ObjectId] = (session, entity.Inventory);
+            if (entity.Warehouse != null)
+                _dirtyWarehouses[session.ObjectId] = entity;
+            if (entity.Freight != null)
+                _dirtyFreight[session.ObjectId] = entity;
+        }
+
+        TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
+
         SaveVitals(session, entity);
         SaveQuestProgress(session, entity);
         SaveEffects(session, entity);

@@ -22,9 +22,6 @@ public sealed class RelogChainsAfterLogoutSaveTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         bench.World.StartEconomyPersistForTests();
-        bench.World.DriveForTest();
-        using var shutdown = new CancellationTokenSource();
-        bench.World.StartSimulation(shutdown.Token);
         try
         {
             var leave = HoldLogoutSaveInFlight(bench, gate, player);
@@ -39,20 +36,14 @@ public sealed class RelogChainsAfterLogoutSaveTests
             await leave.WaitAsync(TimeSpan.FromSeconds(30));
             Assert.True(await entering.WaitAsync(TimeSpan.FromSeconds(30)), relog.EnterRefusal);
 
-            // Check the live player on the simulation thread
-            await bench.World.OnSimulationAsync(relog, "check-live", () =>
-            {
-                Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
-                Assert.Equal(49, live.Inventory!.Items.Single(item => item.ItemId == Adena).Count);
-                return true;
-            }, CancellationToken.None).ConfigureAwait(false);
+            Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
+            Assert.Equal(49, live.Inventory!.Items.Single(item => item.ItemId == Adena).Count);
             Assert.Equal(49, player.Saved().Single(item => item.ItemId == Adena).Count);
             Assert.False(bench.World.IsLogoutSavePendingForTests(player.ObjectId));
         }
         finally
         {
             gate.Release.Set();
-            shutdown.Cancel();
             bench.World.StopEconomyPersistForTests();
         }
     }
@@ -64,9 +55,6 @@ public sealed class RelogChainsAfterLogoutSaveTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         bench.World.StartEconomyPersistForTests();
-        bench.World.DriveForTest();
-        using var shutdown = new CancellationTokenSource();
-        bench.World.StartSimulation(shutdown.Token);
         bench.World.EnterChainBudget = TimeSpan.FromMilliseconds(300);
         Task? leave = null;
         try
@@ -79,19 +67,13 @@ public sealed class RelogChainsAfterLogoutSaveTests
 
             Assert.False(entered);
             Assert.Contains("logout save still in flight", relog.EnterRefusal);
-            // Check on simulation thread that no live player was inserted
-            await bench.World.OnSimulationAsync(relog, "check-no-live", () =>
-            {
-                Assert.False(bench.World.TryGetLivePlayer(relog, out _), "a refused relog must not insert a stale body");
-                return true;
-            }, CancellationToken.None).ConfigureAwait(false);
+            Assert.False(bench.World.TryGetLivePlayer(relog, out _), "a refused relog must not insert a stale body");
         }
         finally
         {
             gate.Release.Set();
             if (leave != null)
                 await leave.WaitAsync(TimeSpan.FromSeconds(30));
-            shutdown.Cancel();
             bench.World.StopEconomyPersistForTests();
         }
     }
