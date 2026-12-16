@@ -106,9 +106,6 @@ REMOVAL_TAG = {
 
 REMOVAL = {
     # (tag, text) — only where the default tag is wrong or the text has to name the concrete API.
-    "BeforeReplaceForTests": ("b", "static callback in the write path → a file-write port (`ITempFileHook` or an "
-                                   "`AtomicFile` strategy) passed to the writer, not a process-wide static"),
-    "BeforeDirectorySyncForTests": ("b", "same static callback in the fsync path → the same port"),
     "TryMarkOwnedForTest": ("a", "`public` mutator → the real activation path (`TryActivate` from a drop roll or the "
                                  "admin command)"),
     "ClearForTest": ("c", "`public` reset of every cursed-weapon runtime → each test builds its own manager"),
@@ -146,7 +143,6 @@ REMOVAL = {
 # is a hook inside src/. The scan also marks a hook dangerous when src/ itself names it; this set covers the ones the
 # scan cannot see (a private field written by production, a `public` method nobody calls yet).
 DANGEROUS_PUBLIC = {
-    "BeforeReplaceForTests", "BeforeDirectorySyncForTests",
     "TryMarkOwnedForTest", "ClearForTest",
     "PauseForTests", "ResumeForTests",
     "ForcePeriodForTests",
@@ -173,9 +169,6 @@ FORCED_SHUNT = {
 
 # Concrete "what it changes in production" for the dangerous hooks; the generic sentence is useless in a review.
 NOTES = {
-    "BeforeReplaceForTests": "static callback fired inside `AtomicJsonFile` **on every atomic write**; it is a global "
-                            "that also serialises writers, so a test that sets it affects any other world in the process",
-    "BeforeDirectorySyncForTests": "same static callback in the fsync path — a global in the durability sequence",
     "TryMarkOwnedForTest": "**public** method that activates a cursed weapon on a player with a caller-chosen owner and "
                            "expiry — no drop, no roll, no privilege check",
     "ClearForTest": "**public** method that resets every cursed weapon runtime in the process",

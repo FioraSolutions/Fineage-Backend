@@ -54,15 +54,18 @@ public sealed class AtomicJsonFileTests
         {
             AtomicJsonFile.Write(path, new Sample { Value = "old" }, JsonOptions);
             string tempSeen = "";
-            AtomicJsonFile.BeforeReplaceForTests = temp =>
+            var sequence = new AtomicJsonWriteSequence
             {
-                tempSeen = temp;
-                // The temp file is complete and parseable before the rename; only then do we inject the crash.
-                Assert.Equal("new", JsonSerializer.Deserialize<Sample>(File.ReadAllText(temp), JsonOptions)!.Value);
-                throw new IOException("injected crash before atomic replace");
+                AfterTempWrittenBeforeReplace = temp =>
+                {
+                    tempSeen = temp;
+                    // The temp file is complete and parseable before the rename; only then do we inject the crash.
+                    Assert.Equal("new", JsonSerializer.Deserialize<Sample>(File.ReadAllText(temp), JsonOptions)!.Value);
+                    throw new IOException("injected crash before atomic replace");
+                }
             };
 
-            Assert.Throws<IOException>(() => AtomicJsonFile.Write(path, new Sample { Value = "new" }, JsonOptions));
+            Assert.Throws<IOException>(() => AtomicJsonFile.Write(path, new Sample { Value = "new" }, JsonOptions, sequence));
 
             Assert.NotEmpty(tempSeen);
             Assert.False(File.Exists(tempSeen));
@@ -70,7 +73,6 @@ public sealed class AtomicJsonFileTests
         }
         finally
         {
-            AtomicJsonFile.BeforeReplaceForTests = null;
             Directory.Delete(directory, recursive: true);
         }
     }
@@ -82,17 +84,19 @@ public sealed class AtomicJsonFileTests
         try
         {
             AtomicJsonFile.Write(path, new Sample { Value = "old" }, JsonOptions);
-            AtomicJsonFile.BeforeDirectorySyncForTests = _ =>
-                throw new IOException("injected crash after atomic replace");
+            var sequence = new AtomicJsonWriteSequence
+            {
+                AfterReplaceBeforeDirectorySync = _ =>
+                    throw new IOException("injected crash after atomic replace")
+            };
 
-            Assert.Throws<IOException>(() => AtomicJsonFile.Write(path, new Sample { Value = "new" }, JsonOptions));
+            Assert.Throws<IOException>(() => AtomicJsonFile.Write(path, new Sample { Value = "new" }, JsonOptions, sequence));
 
             Assert.Equal("new", Load(path).Value);
             Assert.True(File.Exists(path));
         }
         finally
         {
-            AtomicJsonFile.BeforeDirectorySyncForTests = null;
             Directory.Delete(directory, recursive: true);
         }
     }

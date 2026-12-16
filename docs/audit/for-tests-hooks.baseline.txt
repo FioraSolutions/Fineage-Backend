@@ -2,8 +2,6 @@
 # One `src/path.cs:MemberName` per line, sorted. The count may only go down: a PR that removes
 # a hook rewrites this file in the same commit; a PR that adds one fails the check.
 src/Fineage.Game/DeathRuleCatalog.cs:ForTest
-src/Fineage.Game/Persistence/AtomicJsonFile.cs:BeforeDirectorySyncForTests
-src/Fineage.Game/Persistence/AtomicJsonFile.cs:BeforeReplaceForTests
 src/Fineage.Protocol/Telemetry/MetricsCollector.cs:PauseDrainerForTest
 src/Fineage.Protocol/Telemetry/MetricsCollector.cs:TelemetryBacklogSlotsForTest
 src/Fineage.Zone/Combat/AttackState.cs:ResetForTest

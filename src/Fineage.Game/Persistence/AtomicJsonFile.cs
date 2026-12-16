@@ -50,16 +50,22 @@ public static class StateFilePolicy
 }
 
 /// <summary>
+/// Optional observer for the durable write sequence. Production passes none; durability tests inject faults at a
+/// specific step without process-wide statics.
+/// </summary>
+public sealed class AtomicJsonWriteSequence
+{
+    public Action<string>? AfterTempWrittenBeforeReplace { get; init; }
+
+    public Action<string>? AfterReplaceBeforeDirectorySync { get; init; }
+}
+
+/// <summary>
 /// The one durable writer for JSON world state. The temp file lives beside the target, is fsync'ed before the
 /// atomic rename, and the directory is fsync'ed after it where the platform supports it.
 /// </summary>
 public static class AtomicJsonFile
 {
-    /// <summary>Test seam: runs after the temp file is durably written, before the atomic replacement.</summary>
-    internal static Action<string>? BeforeReplaceForTests { get; set; }
-
-    /// <summary>Test seam: runs after the atomic replacement, before the directory fsync.</summary>
-    internal static Action<string>? BeforeDirectorySyncForTests { get; set; }
 
     public static T Load<T>(
         string path,
@@ -280,7 +286,10 @@ public static class AtomicJsonFile
         throw new StateFileException(system, path, "missing schemaVersion");
     }
 
-    public static void Write<T>(string path, T snapshot, JsonSerializerOptions options)
+    public static void Write<T>(string path, T snapshot, JsonSerializerOptions options) =>
+        Write(path, snapshot, options, sequence: null);
+
+    public static void Write<T>(string path, T snapshot, JsonSerializerOptions options, AtomicJsonWriteSequence? sequence)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         ArgumentNullException.ThrowIfNull(options);
@@ -308,10 +317,10 @@ public static class AtomicJsonFile
                 stream.Flush(flushToDisk: true);
             }
 
-            BeforeReplaceForTests?.Invoke(tempPath);
+            sequence?.AfterTempWrittenBeforeReplace?.Invoke(tempPath);
             // Same-directory rename: readers see either the old or the new complete file, never a partial one.
             File.Move(tempPath, fullPath, overwrite: true);
-            BeforeDirectorySyncForTests?.Invoke(fullPath);
+            sequence?.AfterReplaceBeforeDirectorySync?.Invoke(fullPath);
             SyncDirectory(directory);
         }
         catch

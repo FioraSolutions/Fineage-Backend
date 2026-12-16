@@ -14,19 +14,19 @@ one PR per seam, not one PR per hook.
 
 | measure | value |
 |---|---|
-| declarations `*ForTest` / `*ForTests` in `src/` | **232** |
-| distinct hooks (file + name) | **229** |
-| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **229** |
-| referenced by at least one test or tool | 228 |
+| declarations `*ForTest` / `*ForTests` in `src/` | **230** |
+| distinct hooks (file + name) | **227** |
+| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **227** |
+| referenced by at least one test or tool | 226 |
 | referenced by nothing (dead) | 1 |
-| reachable from production code (`dangerous`) | 17 |
+| reachable from production code (`dangerous`) | 15 |
 | test seams **without** `ForTest` in the name (below) | 13 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
 declaration count above is the real number, and the baseline freezes it.
 
-Of the 229, 17 are already on the production path (batch 1), 1 are dead (batch 0), and the remaining 211 are
+Of the 227, 15 are already on the production path (batch 1), 1 are dead (batch 0), and the remaining 211 are
 reached only from `tests/` and `tools/`.
 
 There was no baseline to compare against before this PR (`rg ForTests scripts/ .github/ tools/` finds
@@ -36,7 +36,7 @@ nothing), so there was no existing guard: this was the first one and it started 
 
 | shunt | hooks | what it substitutes | how the seam removes it |
 |---|---|---|---|
-| `dangerous` — changes production behaviour | 17 | the hook is read or invoked by production code, not only by a test | move observability to the real port (log, metric, wire) and mutation to the real command path |
+| `dangerous` — changes production behaviour | 15 | the hook is read or invoked by production code, not only by a test | move observability to the real port (log, metric, wire) and mutation to the real command path |
 | `time` — time | 32 | the production clock or one simulation step: it substitutes «now», or runs a tick by hand | `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks |
 | `random` — randomness | 0 | a roll: crit, drop, skill success | the seam already exists: `IRegionRandom` / `SeededRegionRandom` (`src/Fineage.Zone/Simulation/RegionRandom.cs`) is seeded per (world seed, purpose, region), so thread it into the rolling subsystem instead of a settable field |
 | `persistence` — disk / durability | 23 | persistence: the snapshot worker, the durable economy commit, file writes | one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks |
@@ -94,8 +94,6 @@ cosmetic next to them.
 
 | hook | file:line | production use | what it changes | how to remove | S/M/L |
 |---|---|---|---|---|---|
-| `BeforeReplaceForTests` | `src/Fineage.Game/Persistence/AtomicJsonFile.cs:59` | `src/Fineage.Game/Persistence/AtomicJsonFile.cs:311` | static callback fired inside `AtomicJsonFile` **on every atomic write**; it is a global that also serialises writers, so a test that sets it affects any other world in the process | (b) static callback in the write path → a file-write port (`ITempFileHook` or an `AtomicFile` strategy) passed to the writer, not a process-wide static | M |
-| `BeforeDirectorySyncForTests` | `src/Fineage.Game/Persistence/AtomicJsonFile.cs:62` | `src/Fineage.Game/Persistence/AtomicJsonFile.cs:314` | same static callback in the fsync path — a global in the durability sequence | (b) same static callback in the fsync path → the same port | M |
 | `TryMarkOwnedForTest` | `src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:152` | — | **public** method that activates a cursed weapon on a player with a caller-chosen owner and expiry — no drop, no roll, no privilege check | (a) `public` mutator → the real activation path (`TryActivate` from a drop roll or the admin command) | M |
 | `ClearForTest` | `src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:165` | — | **public** method that resets every cursed weapon runtime in the process | (c) `public` reset of every cursed-weapon runtime → each test builds its own manager | M |
 | `PathForTests` | `src/Fineage.Zone/Punishment/GmAuditLog.cs:72` | `src/Fineage.Zone/World/ZoneWorldAdmin.Audit.cs:105` | the admin-audit **error** log prints it, so the audit sink's path is part of production output | (a) rename to `Path`: production prints it in the audit error log | M |
@@ -126,14 +124,12 @@ only tests start is a hook chain, not production.
 
 `tests` is how many test/tool files name the hook (up to three listed).
 
-### changes production behaviour (`dangerous`) — 17
+### changes production behaviour (`dangerous`) — 15
 
 **What they stand in for:** the hook is read or invoked by production code, not only by a test.
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `BeforeReplaceForTests` | `src/Fineage.Game/Persistence/AtomicJsonFile.cs:59` | 1: `AtomicJsonFileTests.cs` | production behaviour | (b) static callback in the write path → a file-write port (`ITempFileHook` or an `AtomicFile` strategy) passed to the writer, not a process-wide static | M |
-| `BeforeDirectorySyncForTests` | `src/Fineage.Game/Persistence/AtomicJsonFile.cs:62` | 1: `AtomicJsonFileTests.cs` | production behaviour | (b) same static callback in the fsync path → the same port | M |
 | `TryMarkOwnedForTest` | `src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:152` | 1: `ClientHeavyParityTests.cs` | production behaviour | (a) `public` mutator → the real activation path (`TryActivate` from a drop roll or the admin command) | M |
 | `ClearForTest` | `src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:165` | 1: `ClientHeavyParityTests.cs` | production behaviour | (c) `public` reset of every cursed-weapon runtime → each test builds its own manager | M |
 | `PathForTests` | `src/Fineage.Zone/Punishment/GmAuditLog.cs:72` | — | production behaviour | (a) rename to `Path`: production prints it in the audit error log | M |
@@ -417,7 +413,7 @@ varied group for last, split per domain.
 | # | batch | hooks | seam / mechanism | why this order |
 |---|---|---|---|---|
 | 0 | delete dead hooks | 1 | none — delete | no behaviour to preserve; shrinks the baseline first |
-| 1 | production behaviour under a test name | 17 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
+| 1 | production behaviour under a test name | 15 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
 | 1b | name the unnamed seams | 13 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 | 2 | persistence and durability | 23 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port replacing the static `AtomicJsonFile` callbacks | one worker covers the whole group, and the static callbacks are a cross-world global |
 | 3 | clock and tick | 32 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |
