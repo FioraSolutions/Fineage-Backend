@@ -27,6 +27,7 @@ public enum ZoneTicketConsumeStatus
     Ok,
     Invalid,
     Expired,
+    AccountBanned,
 }
 
 public static class ZoneTickets

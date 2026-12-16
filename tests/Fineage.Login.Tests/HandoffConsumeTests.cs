@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Game.Punishment;
 using Fineage.Login;
 using Fineage.Testing.Postgres;
 using Xunit;
@@ -9,10 +11,10 @@ namespace Fineage.Login.Tests;
 /// <summary>Opaque Login→Zone handoff tickets (SEC-3 #1308).</summary>
 public sealed class HandoffConsumeTests
 {
-    static CharacterRecord Hero(string account = "hero", int id = 1) =>
+    static CharacterRecord Hero(string account = "hero", int id = 1, string name = "HeroOne") =>
         new(
             Id: id,
-            Name: "HeroOne",
+            Name: name,
             Account: account,
             ClassId: HumanClasses.Fighter,
             Race: HumanClasses.RaceHuman,
@@ -35,6 +37,11 @@ public sealed class HandoffConsumeTests
             now: hero.LastAccess));
         return created!;
     }
+
+    static long ConsumedTicketCount(PostgresTestSchema db, string account) =>
+        db.ScalarLong(
+            "SELECT count(*) FROM zone_tickets WHERE consumed_at IS NOT NULL AND lower(account_id) = lower(@account)",
+            ("account", account));
 
     [Fact]
     public void Memory_store_accepts_a_fresh_ticket_once()
@@ -87,7 +94,7 @@ public sealed class HandoffConsumeTests
     {
         var accounts = MemoryAccountStore.InMemory();
         var hero = SeedHero(accounts, Hero());
-        SeedHero(accounts, Hero("other", id: 2));
+        SeedHero(accounts, Hero("other", id: 2, name: "HeroTwo"));
         var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
         string token = handoff.Issue(hero, now).Token;
@@ -122,11 +129,9 @@ public sealed class HandoffConsumeTests
 
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var results = new ZoneTicketConsumeStatus[100];
-        int next = 0;
-        await Parallel.ForAsync(0, 100, async (_, ct) =>
+        await Parallel.ForAsync(0, 100, async (i, ct) =>
         {
             _ = ct;
-            int i = Interlocked.Increment(ref next) - 1;
             await Task.CompletedTask;
             results[i] = handoff.TryConsume(ticket.Value!.Token, account, DateTimeOffset.UtcNow, out _);
         });
@@ -134,9 +139,7 @@ public sealed class HandoffConsumeTests
         Assert.Equal(1, results.Count(s => s == ZoneTicketConsumeStatus.Ok));
         Assert.Equal(99, results.Count(s => s == ZoneTicketConsumeStatus.Invalid));
 
-        long consumed = db.ScalarLong(
-            "SELECT count(*) FROM zone_tickets WHERE consumed_at IS NOT NULL");
-        Assert.Equal(1, consumed);
+        Assert.Equal(1, ConsumedTicketCount(db, account));
     }
 
     [Fact]
@@ -186,5 +189,126 @@ public sealed class HandoffConsumeTests
             ZoneTicketConsumeStatus.Ok,
             rightZone.TryConsume(ticket.Value.Token, account, DateTimeOffset.UtcNow, out var consumed));
         Assert.Equal(created.Value.Id, consumed!.CharacterId);
+    }
+
+    [Fact]
+    public void Memory_store_ban_after_issue_leaves_ticket_unconsumed()
+    {
+        var accounts = MemoryAccountStore.InMemory();
+        var hero = SeedHero(accounts, Hero());
+        var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
+        var now = DateTimeOffset.UnixEpoch.AddHours(1);
+        string token = handoff.Issue(hero, now).Token;
+
+        var snapshot = new PunishmentSnapshot
+        {
+            Rows =
+            [
+                new PunishmentRow
+                {
+                    Key = "hero",
+                    Affect = PunishmentAffect.Account,
+                    Type = PunishmentType.Ban,
+                    Reason = "Policy"
+                }
+            ]
+        };
+        accounts.CommitEconomy([], [], [
+            new WorldStateDocument(
+                PunishmentStateJson.System,
+                PunishmentStateJson.SchemaVersion,
+                1,
+                JsonSerializer.Serialize(snapshot, PunishmentStateJson.Options))]);
+
+        Assert.Equal(ZoneTicketConsumeStatus.AccountBanned, handoff.TryConsume(token, "hero", now, out _));
+        accounts.CommitEconomy([], [], [
+            new WorldStateDocument(
+                PunishmentStateJson.System,
+                PunishmentStateJson.SchemaVersion,
+                2,
+                JsonSerializer.Serialize(new PunishmentSnapshot { Rows = [] }, PunishmentStateJson.Options))]);
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(token, "hero", now, out _));
+    }
+
+    [Fact]
+    public void Memory_store_pending_delete_after_issue_does_not_consume()
+    {
+        var accounts = MemoryAccountStore.InMemory();
+        var hero = SeedHero(accounts, Hero());
+        var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
+        var now = DateTimeOffset.UnixEpoch.AddHours(1);
+        string token = handoff.Issue(hero, now).Token;
+        Assert.True(accounts.TrySetDeleteAt("hero", hero.Id, now.AddDays(7)));
+
+        Assert.Equal(ZoneTicketConsumeStatus.Invalid, handoff.TryConsume(token, "hero", now, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Postgres_ban_after_issue_leaves_ticket_unconsumed_then_succeeds_after_unban()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "htb" + db.Suffix;
+        using var store = db.OpenStore();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        Assert.True(login.Register(account, "secret1").Ok);
+        var created = login.CreateHuman(account, "B" + db.Suffix, HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+        var ticket = login.Select(account, created.Value!.Id);
+        Assert.True(ticket.Ok, ticket.Message);
+
+        var snapshot = new PunishmentSnapshot
+        {
+            Rows =
+            [
+                new PunishmentRow
+                {
+                    Key = account,
+                    Affect = PunishmentAffect.Account,
+                    Type = PunishmentType.Ban,
+                    Reason = "Suspended"
+                }
+            ]
+        };
+        store.CommitEconomy([], [], [
+            new WorldStateDocument(
+                PunishmentStateJson.System,
+                PunishmentStateJson.SchemaVersion,
+                1,
+                JsonSerializer.Serialize(snapshot, PunishmentStateJson.Options))]);
+
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        Assert.Equal(ZoneTicketConsumeStatus.AccountBanned, handoff.TryConsume(ticket.Value!.Token, account, DateTimeOffset.UtcNow, out _));
+        Assert.Equal(0, ConsumedTicketCount(db, account));
+
+        store.CommitEconomy([], [], [
+            new WorldStateDocument(
+                PunishmentStateJson.System,
+                PunishmentStateJson.SchemaVersion,
+                2,
+                JsonSerializer.Serialize(new PunishmentSnapshot { Rows = [] }, PunishmentStateJson.Options))]);
+
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(ticket.Value.Token, account, DateTimeOffset.UtcNow, out _));
+        Assert.Equal(1, ConsumedTicketCount(db, account));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Postgres_pending_delete_character_after_issue_does_not_consume_ticket()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "htd" + db.Suffix;
+        using var store = db.OpenStore();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        Assert.True(login.Register(account, "secret1").Ok);
+        var created = login.CreateHuman(account, "D" + db.Suffix, HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+        var ticket = login.Select(account, created.Value!.Id);
+        Assert.True(ticket.Ok, ticket.Message);
+        Assert.True(store.TrySetDeleteAt(account, created.Value.Id, DateTimeOffset.UtcNow.AddDays(7)));
+
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        Assert.Equal(ZoneTicketConsumeStatus.Invalid, handoff.TryConsume(ticket.Value!.Token, account, DateTimeOffset.UtcNow, out _));
+        Assert.Equal(0, ConsumedTicketCount(db, account));
     }
 }

@@ -61,7 +61,7 @@ public sealed class OperationIdempotencyTests
         await using var host = await NetZoneHost.StartAsync(world, store, clock: () => clock.Now);
         var login = new LoginService(
             store,
-            host.Tokens,
+            host.Handoff,
             () => clock.Now,
             create: new CharacterCreateOptions { StartingAdena = 1_000 });
         Assert.True(login.Register("idem", "pass1234").Ok);

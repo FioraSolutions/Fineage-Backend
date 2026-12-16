@@ -121,9 +121,11 @@ public sealed class CharacterCreateAllowEnvTests
         }
     }
 
-    static LoginService Service(CharacterCreateOptions fromEnv) =>
-        new(
-            MemoryAccountStore.InMemory(),
+    static LoginService Service(CharacterCreateOptions fromEnv)
+    {
+        var store = MemoryAccountStore.InMemory();
+        return new LoginService(
+            store,
             new ZoneTicketStore(store, ZoneIdentity.Resolve()),
             create: new CharacterCreateOptions
             {
@@ -131,4 +133,5 @@ public sealed class CharacterCreateAllowEnvTests
                 AllowedClasses = fromEnv.AllowedClasses,
                 CharMaxNumber = 0
             });
+    }
 }

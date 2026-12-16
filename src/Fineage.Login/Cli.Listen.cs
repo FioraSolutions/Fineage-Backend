@@ -156,12 +156,6 @@ public static partial class Cli
             error.WriteLine($"[LOGIN] http {httpPort} failed ({ex.Message}); continuing with Net only");
         }
 
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-            IPAddress.IsLoopback(bindAddress))
-        {
-            output.WriteLine("[LOGIN] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
-        }
-
         output.WriteLine(
             $"[LOGIN] listen net={bindDisplay}:{NetSettings.LoginPort} http={(http != null ? http.BaseUrl : "off")} store=postgres (maxConn={maxConnections} msgPerSec={maxMsgPerSec})");
         if (http != null)

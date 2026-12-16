@@ -20,22 +20,13 @@ public sealed class AccountBanGate
 
     public bool IsAccountLoginBanned(string account, long nowUnixMs, out string message)
     {
-        message = "";
         if (_load == null || string.IsNullOrWhiteSpace(account))
-            return false;
-        var snapshot = _load();
-        if (snapshot == null)
-            return false;
-        foreach (var row in snapshot.Rows ?? [])
         {
-            if (row.Affect != PunishmentAffect.Account || row.Type != PunishmentType.Ban) continue;
-            if (!string.Equals(row.Key, account.Trim(), StringComparison.Ordinal)) continue;
-            if (row.ExpirationUnixMs > 0 && nowUnixMs > row.ExpirationUnixMs) continue;
-            message = BanMessage(row);
-            return true;
+            message = "";
+            return false;
         }
 
-        return false;
+        return AccountLoginBanRules.IsBanned(_load(), account, nowUnixMs, out message);
     }
 
     public static string BanMessage(PunishmentRow row) =>

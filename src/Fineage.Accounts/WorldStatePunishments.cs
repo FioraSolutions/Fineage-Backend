@@ -14,13 +14,18 @@ public static class WorldStatePunishments
         if (document == null)
             return null;
         string where = $"database world_state system='{PunishmentStateJson.System}' revision={document.Revision}";
-        if (document.SchemaVersion != PunishmentStateJson.SchemaVersion)
+        return ParsePunishmentDocument(document.SchemaVersion, document.Json, where);
+    }
+
+    public static PunishmentSnapshot? ParsePunishmentDocument(int schemaVersion, string json, string where)
+    {
+        if (schemaVersion != PunishmentStateJson.SchemaVersion)
             throw new InvalidOperationException(
-                $"punishment state at {where} has schema version {document.SchemaVersion}; this build reads {PunishmentStateJson.SchemaVersion}");
+                $"punishment state at {where} has schema version {schemaVersion}; this build reads {PunishmentStateJson.SchemaVersion}");
         PunishmentSnapshot? snapshot;
         try
         {
-            snapshot = JsonSerializer.Deserialize<PunishmentSnapshot>(document.Json, PunishmentStateJson.Options);
+            snapshot = JsonSerializer.Deserialize<PunishmentSnapshot>(json, PunishmentStateJson.Options);
         }
         catch (JsonException ex)
         {

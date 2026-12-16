@@ -66,6 +66,14 @@ jobs:
           --verbosity minimal
           --filter "${{ env.FAST_TEST_FILTER }}"
 
+  integration-handoff-postgres:
+    name: integration-handoff-postgres
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    uses: ./.github/workflows/dotnet-test-with-postgres.yml
+    with:
+      test_filter: FullyQualifiedName~HandoffConsumeTests|FullyQualifiedName~NetZoneAuthTests
+      verbosity: minimal
+
   integration-tests:
     name: integration-postgres
     if: >-

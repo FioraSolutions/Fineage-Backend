@@ -112,6 +112,22 @@ sealed partial class SessionLifecyclePacketHandler
         }
 
         var status = _handoff.TryConsume(auth.Token, auth.Account, _clock(), out var parsed);
+        if (status == ZoneTicketConsumeStatus.AccountBanned)
+        {
+            Console.Error.WriteLine($"[ZONE] auth rejected account_banned account={auth.Account}");
+            await conn.SendAsync(
+                NetOpcode.ZoneAuthResult,
+                NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
+                {
+                    Ok = false,
+                    Code = "account_banned",
+                    Message = "This account is banned from login."
+                }),
+                envelope.RequestSequence,
+                ct).ConfigureAwait(false);
+            return default;
+        }
+
         if (status == ZoneTicketConsumeStatus.Expired)
         {
             Console.Error.WriteLine($"[ZONE] auth rejected handoff_expired account={auth.Account}");

@@ -1,3 +1,4 @@
+using Fineage.Game.Punishment;
 using Npgsql;
 
 namespace Fineage.Accounts;
@@ -57,16 +58,13 @@ static partial class NormalizedStoreWriter
         using var tx = conn.BeginTransaction();
         try
         {
-            string rowAccount;
-            string rowZone;
-            bool alreadyConsumed;
-            bool isLive;
+            int ticketCharacterId;
             using (var select = conn.CreateCommand())
             {
                 select.Transaction = tx;
                 select.CommandText =
                     """
-                    SELECT account_id, zone_id, consumed_at IS NOT NULL, expires_at > clock_timestamp()
+                    SELECT account_id, character_id, zone_id, consumed_at IS NOT NULL, expires_at > clock_timestamp()
                     FROM zone_tickets
                     WHERE token_hash = @hash
                     FOR UPDATE
@@ -79,32 +77,58 @@ static partial class NormalizedStoreWriter
                     return ZoneTicketConsumeStatus.Invalid;
                 }
 
-                rowAccount = reader.GetString(0);
-                rowZone = reader.GetString(1);
-                alreadyConsumed = reader.GetBoolean(2);
-                isLive = reader.GetBoolean(3);
+                string rowAccount = reader.GetString(0);
+                ticketCharacterId = reader.GetInt32(1);
+                string rowZone = reader.GetString(2);
+                bool alreadyConsumed = reader.GetBoolean(3);
+                bool isLive = reader.GetBoolean(4);
                 reader.Close();
+
+                if (alreadyConsumed)
+                {
+                    tx.Rollback();
+                    return ZoneTicketConsumeStatus.Invalid;
+                }
+
+                if (!string.Equals(rowAccount, account, StringComparison.OrdinalIgnoreCase) || rowZone != zoneId)
+                {
+                    tx.Rollback();
+                    return ZoneTicketConsumeStatus.Invalid;
+                }
+
+                if (!isLive)
+                {
+                    tx.Rollback();
+                    return ZoneTicketConsumeStatus.Expired;
+                }
             }
 
-            if (alreadyConsumed)
+            using (var character = conn.CreateCommand())
+            {
+                character.Transaction = tx;
+                character.CommandText =
+                    """
+                    SELECT 1 FROM characters
+                    WHERE id = @id AND lower(account) = lower(@account)
+                      AND delete_at IS NULL
+                    """;
+                character.Parameters.AddWithValue("id", ticketCharacterId);
+                character.Parameters.AddWithValue("account", account.Trim());
+                if (character.ExecuteScalar() == null)
+                {
+                    tx.Rollback();
+                    return ZoneTicketConsumeStatus.Invalid;
+                }
+            }
+
+            PunishmentSnapshot? punishments = ReadPunishmentSnapshot(conn, tx);
+            long nowUnixMs = ReadDatabaseUnixMs(conn, tx);
+            if (AccountLoginBanRules.IsBanned(punishments, account, nowUnixMs, out _))
             {
                 tx.Rollback();
-                return ZoneTicketConsumeStatus.Invalid;
+                return ZoneTicketConsumeStatus.AccountBanned;
             }
 
-            if (!string.Equals(rowAccount, account, StringComparison.OrdinalIgnoreCase) || rowZone != zoneId)
-            {
-                tx.Rollback();
-                return ZoneTicketConsumeStatus.Invalid;
-            }
-
-            if (!isLive)
-            {
-                tx.Rollback();
-                return ZoneTicketConsumeStatus.Expired;
-            }
-
-            int consumedCharacterId;
             long expiresUnix;
             using (var consume = conn.CreateCommand())
             {
@@ -118,44 +142,23 @@ static partial class NormalizedStoreWriter
                       AND zone_id = @zone_id
                       AND consumed_at IS NULL
                       AND expires_at > clock_timestamp()
-                    RETURNING character_id, floor(extract(epoch FROM expires_at))::bigint
+                    RETURNING floor(extract(epoch FROM expires_at))::bigint
                     """;
                 consume.Parameters.AddWithValue("hash", tokenHash);
                 consume.Parameters.AddWithValue("account", account.Trim());
                 consume.Parameters.AddWithValue("zone_id", zoneId);
-                using var reader = consume.ExecuteReader();
-                if (!reader.Read())
+                object? exp = consume.ExecuteScalar();
+                if (exp == null)
                 {
                     tx.Rollback();
                     return ZoneTicketConsumeStatus.Invalid;
                 }
 
-                consumedCharacterId = reader.GetInt32(0);
-                expiresUnix = reader.GetInt64(1);
-                reader.Close();
-            }
-
-            using (var character = conn.CreateCommand())
-            {
-                character.Transaction = tx;
-                character.CommandText =
-                    """
-                    SELECT 1 FROM characters
-                    WHERE id = @id AND lower(account) = lower(@account)
-                      AND delete_at IS NULL
-                    """;
-                character.Parameters.AddWithValue("id", consumedCharacterId);
-                character.Parameters.AddWithValue("account", account.Trim());
-                if (character.ExecuteScalar() == null)
-                {
-                    tx.Rollback();
-                    throw new InvalidOperationException(
-                        $"zone ticket consumed for missing or pending-delete character id={consumedCharacterId} account={account}");
-                }
+                expiresUnix = Convert.ToInt64(exp);
             }
 
             tx.Commit();
-            consumed = new ConsumedZoneTicket(account.Trim(), consumedCharacterId, expiresUnix);
+            consumed = new ConsumedZoneTicket(account.Trim(), ticketCharacterId, expiresUnix);
             return ZoneTicketConsumeStatus.Ok;
         }
         catch
@@ -167,5 +170,35 @@ static partial class NormalizedStoreWriter
 
             throw;
         }
+    }
+
+    static long ReadDatabaseUnixMs(NpgsqlConnection conn, NpgsqlTransaction tx)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            "SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint";
+        return Convert.ToInt64(cmd.ExecuteScalar());
+    }
+
+    static PunishmentSnapshot? ReadPunishmentSnapshot(NpgsqlConnection conn, NpgsqlTransaction tx)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            """
+            SELECT schema_version, payload::text
+            FROM world_state
+            WHERE system = @system
+            """;
+        cmd.Parameters.AddWithValue("system", PunishmentStateJson.System);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        int schemaVersion = reader.GetInt32(0);
+        string json = reader.GetString(1);
+        reader.Close();
+        string where = $"database world_state system='{PunishmentStateJson.System}' in zone ticket consume";
+        return WorldStatePunishments.ParsePunishmentDocument(schemaVersion, json, where);
     }
 }

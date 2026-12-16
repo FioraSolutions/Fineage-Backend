@@ -79,18 +79,20 @@ public sealed class NetZoneGuardTests
         public static async Task<ZoneLink> OpenAsync(int maxMessagesPerSecond, int idleSeconds)
         {
             var cts = new CancellationTokenSource();
-            var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+            var store = MemoryAccountStore.InMemory();
+            var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
-            accounts: MemoryAccountStore.InMemory(),
+            accounts: store,
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var zone = new NetZoneServer(
-                tokens,
+                handoff,
                 world,
                 TimeProvider.System,
+                store,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
             var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);

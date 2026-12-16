@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Fineage.Game.Punishment;
 
 namespace Fineage.Accounts;
 
@@ -64,8 +65,11 @@ public sealed partial class MemoryAccountStore
 
             var character = FindById(account, row.CharacterId);
             if (character == null || character.IsPendingDelete)
-                throw new InvalidOperationException(
-                    $"zone ticket consumed for missing or pending-delete character id={row.CharacterId} account={account}");
+                return ZoneTicketConsumeStatus.Invalid;
+
+            long nowUnixMs = now.ToUnixTimeMilliseconds();
+            if (AccountLoginBanRules.IsBanned(WorldStatePunishments.Load(this), account, nowUnixMs, out _))
+                return ZoneTicketConsumeStatus.AccountBanned;
 
             row.ConsumedAt = now;
             consumed = new ConsumedZoneTicket(account.Trim(), row.CharacterId, row.ExpiresAt.ToUnixTimeSeconds());
