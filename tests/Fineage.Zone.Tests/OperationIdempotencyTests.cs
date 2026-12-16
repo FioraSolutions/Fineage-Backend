@@ -62,6 +62,7 @@ public sealed class OperationIdempotencyTests
         var login = new LoginService(
             store,
             host.Handoff,
+            WorldStatePunishments.Gate(store),
             () => clock.Now,
             create: new CharacterCreateOptions { StartingAdena = 1_000 });
         Assert.True(login.Register("idem", "pass1234").Ok);

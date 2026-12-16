@@ -29,6 +29,12 @@ public static class WorldStatePunishments
     public static void SeedEmptyIfMissing(IAccountStore accounts)
     {
         ArgumentNullException.ThrowIfNull(accounts);
+        if (accounts is PostgresAccountStore postgres)
+        {
+            postgres.SeedEmptyPunishmentIfMissing();
+            return;
+        }
+
         if (Load(accounts) != null)
             return;
         accounts.CommitEconomy([], [], [EmptyDocument(revision: 1)]);
@@ -39,7 +45,7 @@ public static class WorldStatePunishments
             PunishmentStateJson.System,
             PunishmentStateJson.SchemaVersion,
             revision,
-            JsonSerializer.Serialize(new PunishmentSnapshot(), PunishmentStateJson.Options));
+            JsonSerializer.Serialize(new PunishmentSnapshot { Rows = [] }, PunishmentStateJson.Options));
 
     public static AccountBanGate Gate(IAccountStore accounts) => new(() => RequireLoad(accounts));
 
@@ -48,6 +54,32 @@ public static class WorldStatePunishments
         if (schemaVersion != PunishmentStateJson.SchemaVersion)
             throw new InvalidOperationException(
                 $"punishment state at {where} has schema version {schemaVersion}; this build reads {PunishmentStateJson.SchemaVersion}");
+        using (var document = JsonDocument.Parse(json))
+        {
+            JsonElement rowsProp = default;
+            bool foundRows = false;
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (!property.Name.Equals("rows", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                rowsProp = property.Value;
+                foundRows = true;
+                break;
+            }
+
+            if (!foundRows)
+            {
+                throw new InvalidOperationException(
+                    $"punishment state at {where} is missing Rows; world_state system='{PunishmentStateJson.System}'");
+            }
+
+            if (rowsProp.ValueKind == JsonValueKind.Null)
+            {
+                throw new InvalidOperationException(
+                    $"punishment state at {where} has null Rows; world_state system='{PunishmentStateJson.System}'");
+            }
+        }
+
         PunishmentSnapshot? snapshot;
         try
         {
@@ -60,7 +92,12 @@ public static class WorldStatePunishments
 
         if (snapshot == null)
             throw new InvalidOperationException($"punishment state at {where} is null");
-        snapshot.Rows ??= [];
+        if (snapshot.Rows == null)
+        {
+            throw new InvalidOperationException(
+                $"punishment state at {where} has null Rows; world_state system='{PunishmentStateJson.System}'");
+        }
+
         return snapshot;
     }
 

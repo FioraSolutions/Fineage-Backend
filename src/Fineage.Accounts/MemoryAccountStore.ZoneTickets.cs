@@ -19,14 +19,15 @@ public sealed partial class MemoryAccountStore
     public HandoffTicket IssueZoneTicket(CharacterRecord character, string token, DateTimeOffset now, string zoneId)
     {
         ArgumentNullException.ThrowIfNull(character);
+        string validZoneId = ZoneTicketIds.Require(zoneId);
         byte[] hash = ZoneTickets.HashToken(token);
         string key = Convert.ToHexString(hash);
         var expires = now.Add(ZoneTickets.TicketTtl);
         _zoneTickets[key] = new MemoryZoneTicketRow
         {
-            Account = character.Account,
+            Account = AccountLoginNames.Require(character.Account),
             CharacterId = character.Id,
-            ZoneId = zoneId,
+            ZoneId = validZoneId,
             ExpiresAt = expires
         };
         PruneExpiredZoneTickets(now);
@@ -51,6 +52,10 @@ public sealed partial class MemoryAccountStore
             return ZoneTicketConsumeStatus.Invalid;
         }
 
+        if (!AccountLoginNames.TryNormalizeWire(account, out string loginAccount))
+            return ZoneTicketConsumeStatus.Invalid;
+
+        string validZoneId = ZoneTicketIds.Require(zoneId);
         string key = Convert.ToHexString(hash);
         lock (_gate)
         {
@@ -58,8 +63,7 @@ public sealed partial class MemoryAccountStore
                 return ZoneTicketConsumeStatus.Invalid;
             if (row.ConsumedAt != null)
                 return ZoneTicketConsumeStatus.Invalid;
-            string loginAccount = AccountLoginNames.Require(account);
-            if (!AccountLoginNames.Equals(row.Account, loginAccount) || row.ZoneId != zoneId)
+            if (!AccountLoginNames.EqualsNormalized(row.Account, loginAccount) || row.ZoneId != validZoneId)
                 return ZoneTicketConsumeStatus.Invalid;
             if (now >= row.ExpiresAt)
                 return ZoneTicketConsumeStatus.Expired;
@@ -73,7 +77,14 @@ public sealed partial class MemoryAccountStore
                 return ZoneTicketConsumeStatus.AccountBanned;
 
             row.ConsumedAt = now;
-            consumed = new ConsumedZoneTicket(loginAccount, row.CharacterId, row.ExpiresAt.ToUnixTimeSeconds());
+            consumed = new ConsumedZoneTicket(
+                loginAccount,
+                character.Id,
+                character.Name,
+                character.ClassId,
+                character.Race,
+                character.Sex,
+                row.ExpiresAt.ToUnixTimeSeconds());
             return ZoneTicketConsumeStatus.Ok;
         }
     }

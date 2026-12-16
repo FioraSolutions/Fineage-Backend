@@ -18,7 +18,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int playerX, int playerY, int playerZ, params SpawnNpcDefinition[] npcs)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("sleep", "pass1234").Ok);
         var created = login.CreateHuman("sleep", "Scout", HumanClasses.Fighter);
         Assert.True(created.Ok);

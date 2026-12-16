@@ -78,9 +78,9 @@ public static partial class Cli
         var service = new LoginService(
             accounts,
             handoff,
+            accountBans,
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
-            accountBans: accountBans,
             ledger: ledger,
             ledgerIds: ledgerIds);
         LoginHttpHost? http = null;

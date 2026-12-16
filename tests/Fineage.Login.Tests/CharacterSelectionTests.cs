@@ -320,7 +320,7 @@ public class CharacterSelectionTests
     static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null)
     {
         store ??= MemoryAccountStore.InMemory();
-        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), clock, deleteAfterDays: deleteAfterDays);
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), clock, deleteAfterDays: deleteAfterDays);
     }
 
     /// <summary>Pre-slot select payload: the wire carried only id and name.</summary>

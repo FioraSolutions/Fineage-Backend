@@ -237,10 +237,7 @@ public class CharacterCreationTests
         var ledger = new EconomyLedger(journal, StarterKitLedger.IdempotencyWallMilliseconds);
         var ids = new LedgerTxSequence();
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(
-            store,
-            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-            ledger: ledger,
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), ledger: ledger,
             ledgerIds: ids);
         Assert.True(service.Register("grant", "secret1").Ok);
         var created = service.CreateHuman("grant", "Fresh", HumanClasses.Fighter);
@@ -371,6 +368,6 @@ public class CharacterCreationTests
         Action<string>? warn = null)
     {
         store ??= MemoryAccountStore.InMemory();
-        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
     }
 }

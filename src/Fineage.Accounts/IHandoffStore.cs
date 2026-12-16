@@ -1,3 +1,5 @@
+using Fineage.Game.Punishment;
+
 namespace Fineage.Accounts;
 
 /// <summary>
@@ -22,9 +24,7 @@ public sealed class ZoneTicketStore : IHandoffStore
     public ZoneTicketStore(IAccountStore store, string zoneId)
     {
         _store = store ?? throw new ArgumentNullException(nameof(store));
-        if (string.IsNullOrWhiteSpace(zoneId))
-            throw new ArgumentException("zone id is required", nameof(zoneId));
-        _zoneId = zoneId.Trim();
+        _zoneId = ZoneTicketIds.Require(zoneId);
     }
 
     public static ZoneTicketStore ForEnvironment(IAccountStore store) => new(store, ZoneIdentity.Resolve());
@@ -39,6 +39,14 @@ public sealed class ZoneTicketStore : IHandoffStore
         string token,
         string account,
         DateTimeOffset now,
-        out ConsumedZoneTicket? consumed) =>
-        _store.TryConsumeZoneTicket(token, account, _zoneId, now, out consumed);
+        out ConsumedZoneTicket? consumed)
+    {
+        if (!AccountLoginNames.TryNormalizeWire(account, out _))
+        {
+            consumed = null;
+            return ZoneTicketConsumeStatus.Invalid;
+        }
+
+        return _store.TryConsumeZoneTicket(token, account, _zoneId, now, out consumed);
+    }
 }

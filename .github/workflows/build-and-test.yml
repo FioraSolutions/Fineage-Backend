@@ -16,6 +16,8 @@ concurrency:
 
 env:
   FAST_TEST_FILTER: 'Category!=Slow&Category!=Integration&Category!=Load&Category!=perf'
+  FINEAGE_ENV: development
+  FINEAGE_ZONE_ID: zone-ci
 
 jobs:
   fast-unit-tests:

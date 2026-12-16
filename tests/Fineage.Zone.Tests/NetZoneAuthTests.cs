@@ -120,7 +120,7 @@ public sealed class NetZoneAuthTests
         using var timeout = NetTestDeadline.Exchange();
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var login = new LoginService(store, handoff);
+        var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
         Assert.True(login.Register("hero", "pass1234").Ok);
         var created = login.CreateHuman("hero", "HeroReal", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

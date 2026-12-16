@@ -120,7 +120,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "ht" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "H" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -151,7 +151,7 @@ public sealed class HandoffConsumeTests
         string token;
         using (var store = db.OpenStore())
         {
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
             Assert.True(login.Register(account, "secret1").Ok);
             var created = login.CreateHuman(account, "R" + db.Suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -174,7 +174,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htz" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "Z" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -250,7 +250,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htb" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "B" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -299,7 +299,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htp" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "P" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -318,14 +318,119 @@ public sealed class HandoffConsumeTests
     }
 
     [Fact]
-    public void Memory_store_blank_account_is_rejected_before_consume()
+    public void Memory_wire_blank_account_with_random_token_is_invalid_and_leaves_issued_ticket()
     {
         var accounts = MemoryAccountStore.InMemory();
         var hero = SeedHero(accounts, Hero());
         var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
-        string token = handoff.Issue(hero, now).Token;
-        Assert.Throws<ArgumentException>(() => handoff.TryConsume(token, "  ", now, out _));
+        string issued = handoff.Issue(hero, now).Token;
+        string random = ZoneTickets.IssueToken();
+        Assert.Equal(
+            ZoneTicketConsumeStatus.Invalid,
+            handoff.TryConsume(random, "  ", now, out _));
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(issued, "hero", now, out _));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Postgres_wire_blank_account_with_random_token_is_invalid_and_leaves_issued_ticket()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "htw" + db.Suffix;
+        using var store = db.OpenStore();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        Assert.True(login.Register(account, "secret1").Ok);
+        var created = login.CreateHuman(account, "W" + db.Suffix, HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+        var ticket = login.Select(account, created.Value!.Id);
+        Assert.True(ticket.Ok, ticket.Message);
+
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        string random = ZoneTickets.IssueToken();
+        Assert.Equal(
+            ZoneTicketConsumeStatus.Invalid,
+            handoff.TryConsume(random, "  ", DateTimeOffset.UtcNow, out _));
+        Assert.Equal(0, ConsumedTicketCount(db, account));
+        Assert.Equal(
+            ZoneTicketConsumeStatus.Ok,
+            handoff.TryConsume(ticket.Value!.Token, account, DateTimeOffset.UtcNow, out _));
+        Assert.Equal(1, ConsumedTicketCount(db, account));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Postgres_writer_parallel_consumes_on_separate_connections_yield_one_success()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "htpl" + db.Suffix;
+        string zoneId = ZoneIdentity.Resolve();
+        byte[] hash;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account, "W" + db.Suffix, HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale,
+                out var created));
+            string token = ZoneTickets.IssueToken();
+            hash = ZoneTickets.HashToken(token);
+            using var conn = db.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            NormalizedStoreWriter.IssueZoneTicket(conn, tx, hash, account, created!.Id, zoneId);
+            tx.Commit();
+        }
+
+        var results = new ZoneTicketConsumeStatus[100];
+        await Parallel.ForAsync(0, 100, async (i, ct) =>
+        {
+            _ = ct;
+            await Task.CompletedTask;
+            using var conn = db.OpenConnection();
+            results[i] = NormalizedStoreWriter.TryConsumeZoneTicket(conn, hash, account, zoneId, out _);
+        });
+
+        Assert.Equal(1, results.Count(s => s == ZoneTicketConsumeStatus.Ok));
+        Assert.Equal(99, results.Count(s => s == ZoneTicketConsumeStatus.Invalid));
+        Assert.Equal(1, ConsumedTicketCount(db, account));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Postgres_issue_persists_sha256_hash_only_not_plaintext_token()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "hts" + db.Suffix;
+        using var store = db.OpenStore();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        Assert.True(login.Register(account, "secret1").Ok);
+        var created = login.CreateHuman(account, "S" + db.Suffix, HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+        var ticket = login.Select(account, created.Value!.Id);
+        Assert.True(ticket.Ok, ticket.Message);
+        string token = ticket.Value!.Token;
+        byte[] hash = ZoneTickets.HashToken(token);
+
+        Assert.Equal(
+            0,
+            db.ScalarLong(
+                "SELECT count(*) FROM zone_tickets WHERE encode(token_hash, 'hex') = @hex",
+                ("hex", token)));
+        Assert.Equal(
+            1,
+            db.ScalarLong(
+                "SELECT count(*) FROM zone_tickets WHERE token_hash = @hash",
+                ("hash", hash)));
+    }
+
+    [Fact]
+    public void Issue_zone_ticket_rejects_blank_zone_id_like_ZoneTicketStore()
+    {
+        var accounts = MemoryAccountStore.InMemory();
+        var hero = SeedHero(accounts, Hero());
+        string token = ZoneTickets.IssueToken();
+        var ex = Assert.Throws<ArgumentException>(() =>
+            accounts.IssueZoneTicket(hero, token, DateTimeOffset.UnixEpoch, "  "));
+        Assert.Contains("zone id", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -335,7 +440,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htd" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "D" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

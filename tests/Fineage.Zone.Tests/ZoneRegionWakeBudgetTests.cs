@@ -33,7 +33,7 @@ public sealed class ZoneRegionWakeBudgetTests
             }
 
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
             Assert.True(login.Register("wake", "pass1234").Ok);
             var created = login.CreateHuman("wake", "Scout", HumanClasses.Fighter);
             Assert.True(created.Ok);

@@ -37,7 +37,7 @@ public sealed class GuardTownAiTests
     public async Task Guard_aggroes_karma_player_not_innocent()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("gpk", "pass1234").Ok);
         var created = login.CreateHuman("gpk", "PkBait", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -84,7 +84,7 @@ public sealed class GuardTownAiTests
         try
         {
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
             Assert.True(login.Register("gmob", "pass1234").Ok);
             var created = login.CreateHuman("gmob", "MobWatch", HumanClasses.Fighter);
             Assert.True(created.Ok);
@@ -129,7 +129,7 @@ public sealed class GuardTownAiTests
     public async Task Damaging_one_guard_alerts_nearby_guards()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("ghelp", "pass1234").Ok);
         var created = login.CreateHuman("ghelp", "Rogue", HumanClasses.Fighter);
         Assert.True(created.Ok);

@@ -32,7 +32,7 @@ public sealed class AuthAttemptLimiterTests
     {
         var store = MemoryAccountStore.InMemory();
         var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var service = new LoginService(store, tokens, authAttempts: new AuthAttemptLimiter(maxFailures: 3));
+        var service = new LoginService(store, tokens, WorldStatePunishments.Gate(store), authAttempts: new AuthAttemptLimiter(maxFailures: 3));
         Assert.True(service.Register("bob", "pass1234").Ok);
 
         for (int i = 0; i < 3; i++)

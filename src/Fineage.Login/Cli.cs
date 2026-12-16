@@ -77,6 +77,7 @@ public static partial class Cli
         var service = new LoginService(
             accounts,
             handoff,
+            WorldStatePunishments.Gate(accounts),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment());
         switch (cmd)

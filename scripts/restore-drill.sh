@@ -192,6 +192,7 @@ SRC_STATUS_PORT="$(free_port)"
 SRC_METRICS_PORT="$(free_port)"
 export FINEAGE_DATABASE_URL="$SRC_URL"
 export FINEAGE_ENV=development
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_GEODATA_REQUIRED=0
 export FINEAGE_ZONE_REGION_WORKERS=0
@@ -264,6 +265,7 @@ LOGIN_PORT="$(free_port)"; HTTP_PORT="$(free_port)"; ZONE_PORT="$(free_port)"
 STATUS_PORT="$(free_port)"; LOGIN_METRICS="$(free_port)"; ZONE_METRICS="$(free_port)"
 export FINEAGE_DATABASE_URL="$DST_URL"
 export FINEAGE_ENV=development
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_ZONE_PORT="$ZONE_PORT"
 export FINEAGE_NET_ZONE_PORT="$ZONE_PORT"

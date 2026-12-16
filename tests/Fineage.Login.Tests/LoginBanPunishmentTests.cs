@@ -15,7 +15,7 @@ public sealed class LoginBanPunishmentTests
 
     // #996: login reads the punishments the zone committed to the shared store, not a punishments.json file.
     LoginService Service() =>
-        new(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), () => _now, accountBans: WorldStatePunishments.Gate(_store));
+        new(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store), () => _now);
 
     void WriteBans(params PunishmentRow[] rows)
     {

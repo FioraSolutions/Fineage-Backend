@@ -27,13 +27,13 @@ public sealed partial class LoginService
     public LoginService(
         IAccountStore store,
         IHandoffStore handoff,
+        AccountBanGate accountBans,
         Func<DateTimeOffset>? clock = null,
         GameData? game = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
         Action<string>? warn = null,
         AuthAttemptLimiter? authAttempts = null,
-        AccountBanGate? accountBans = null,
         EconomyLedger? ledger = null,
         LedgerTxSequence? ledgerIds = null)
     {
@@ -50,7 +50,7 @@ public sealed partial class LoginService
         _allowedClasses = _create.AllowedClasses ?? _classes.BaseClassIdSet;
         _allowedRaces = _create.AllowedRaces ?? _classes.BaseRaceSet;
         _authAttempts = authAttempts ?? new AuthAttemptLimiter(clock: _clock);
-        _accountBans = accountBans ?? WorldStatePunishments.Gate(store);
+        _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
         _ledger = ledger;

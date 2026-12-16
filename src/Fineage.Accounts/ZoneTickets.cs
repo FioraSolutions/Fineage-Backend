@@ -19,8 +19,15 @@ public sealed record HandoffTicket(
     public AuthMsg ToZoneAuth() => new() { Account = Account, Password = Token };
 }
 
-/// <summary>Row returned when a zone ticket is consumed successfully.</summary>
-public sealed record ConsumedZoneTicket(string Account, int CharacterId, long ExpiresUnixSeconds);
+/// <summary>Row returned when a zone ticket is consumed successfully (character fields from the same TX as consume).</summary>
+public sealed record ConsumedZoneTicket(
+    string Account,
+    int CharacterId,
+    string CharacterName,
+    int ClassId,
+    int Race,
+    int Sex,
+    long ExpiresUnixSeconds);
 
 public enum ZoneTicketConsumeStatus
 {
@@ -56,10 +63,11 @@ public static class ZoneTickets
         return SHA256.HashData(bytes);
     }
 
-    public static HandoffTicket BuildTicket(CharacterRecord character, string token, DateTimeOffset now)
-    {
-        long exp = now.ToUnixTimeSeconds() + (long)TicketTtl.TotalSeconds;
-        return new HandoffTicket(
+    public static HandoffTicket BuildTicket(CharacterRecord character, string token, DateTimeOffset now) =>
+        BuildTicket(character, token, now.ToUnixTimeSeconds() + (long)TicketTtl.TotalSeconds);
+
+    public static HandoffTicket BuildTicket(CharacterRecord character, string token, long expiresUnixSeconds) =>
+        new(
             character.Account,
             character.Id,
             character.Name,
@@ -67,10 +75,9 @@ public static class ZoneTickets
             character.Race,
             character.Sex,
             token,
-            exp,
+            expiresUnixSeconds,
             ZoneHandoff.AdvertiseHost,
             ZoneHandoff.AdvertisePort);
-    }
 
     static string Base64Url(byte[] data) =>
         Convert.ToBase64String(data).TrimEnd('=').Replace('+', '-').Replace('/', '_');
@@ -85,6 +92,16 @@ public static class ZoneTickets
         }
 
         return Convert.FromBase64String(s);
+    }
+}
+
+public static class ZoneTicketIds
+{
+    public static string Require(string? zoneId)
+    {
+        if (string.IsNullOrWhiteSpace(zoneId))
+            throw new ArgumentException("zone id is required", nameof(zoneId));
+        return zoneId.Trim();
     }
 }
 

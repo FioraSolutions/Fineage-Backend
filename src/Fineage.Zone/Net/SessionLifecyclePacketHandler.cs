@@ -156,32 +156,15 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        CharacterRecord? character = _accounts.FindById(parsed.Account, parsed.CharacterId);
-        if (character == null)
-        {
-            throw new InvalidOperationException(
-                $"handoff ticket character id={parsed.CharacterId} missing for account={parsed.Account} after atomic consume");
-        }
-
-        if (character.IsPendingDelete)
-        {
-            Console.Error.WriteLine($"[ZONE] auth rejected character_pending_delete account={parsed.Account} char={parsed.CharacterId}");
-            await conn.SendAsync(
-                NetOpcode.ZoneAuthResult,
-                NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
-                {
-                    Ok = false,
-                    Code = LobbyProtocol.CharacterPendingDelete,
-                    Message = "That character is pending deletion."
-                }),
-                envelope.RequestSequence,
-                ct).ConfigureAwait(false);
-            return default;
-        }
-
         await _world.LeaveAsync(zoneSession, ct).ConfigureAwait(false);
-        zoneSession.Bind(character.Id, character.Account, character.Name, character.ClassId, character.Race, character.Sex);
-        var entityId = _ids.AllocateOrGet(character.Id);
+        zoneSession.Bind(
+            parsed.CharacterId,
+            parsed.Account,
+            parsed.CharacterName,
+            parsed.ClassId,
+            parsed.Race,
+            parsed.Sex);
+        var entityId = _ids.AllocateOrGet(parsed.CharacterId);
 
         await conn.SendAsync(
             NetOpcode.ZoneAuthResult,

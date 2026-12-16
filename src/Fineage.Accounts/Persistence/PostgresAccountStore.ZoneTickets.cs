@@ -7,26 +7,24 @@ public sealed partial class PostgresAccountStore
     public HandoffTicket IssueZoneTicket(CharacterRecord character, string token, DateTimeOffset now, string zoneId)
     {
         ArgumentNullException.ThrowIfNull(character);
+        string validZoneId = ZoneTicketIds.Require(zoneId);
         byte[] hash = ZoneTickets.HashToken(token);
-        DateTimeOffset issued = now;
-        DateTimeOffset expires = now.Add(ZoneTickets.TicketTtl);
+        long expiresUnix;
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
             using var tx = conn.BeginTransaction();
-            NormalizedStoreWriter.IssueZoneTicket(
+            expiresUnix = NormalizedStoreWriter.IssueZoneTicket(
                 conn,
                 tx,
                 hash,
                 character.Account,
                 character.Id,
-                zoneId,
-                issued,
-                expires);
+                validZoneId);
             tx.Commit();
         }
 
-        return ZoneTickets.BuildTicket(character, token, now);
+        return ZoneTickets.BuildTicket(character, token, expiresUnix);
     }
 
     public ZoneTicketConsumeStatus TryConsumeZoneTicket(

@@ -227,7 +227,7 @@ internal sealed class NetZoneSession : IAsyncDisposable
     /// <summary>Handoff ticket for a throwaway in-memory human on the host's store.</summary>
     public HandoffTicket Ticket(string account, string name, Func<DateTimeOffset>? clock = null)
     {
-        var login = new LoginService(Store, Handoff, clock);
+        var login = new LoginService(Store, Handoff, WorldStatePunishments.Gate(Store), clock);
         if (!_registered)
         {
             login.Register(account, "pass1234");
@@ -235,7 +235,8 @@ internal sealed class NetZoneSession : IAsyncDisposable
             _registered = true;
         }
 
-        var play = new LoginService(Store, Handoff, clock).Play(account, "pass1234", name, HumanClasses.Fighter);
+        var play = new LoginService(Store, Handoff, WorldStatePunishments.Gate(Store), clock)
+            .Play(account, "pass1234", name, HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null);
         return play.Value!;
     }

@@ -39,6 +39,8 @@ jobs:
     env:
       FINEAGE_DATABASE_URL: >-
         Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage
+      FINEAGE_ENV: development
+      FINEAGE_ZONE_ID: zone-ci
     steps:
       - uses: actions/checkout@v4
 

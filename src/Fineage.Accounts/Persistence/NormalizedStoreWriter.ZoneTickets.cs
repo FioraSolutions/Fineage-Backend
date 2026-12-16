@@ -7,17 +7,34 @@ static partial class NormalizedStoreWriter
 {
     const int ZoneTicketPruneBatch = 128;
 
-    public static void IssueZoneTicket(
+    public static void SeedPunishmentRowIfMissing(NpgsqlConnection conn)
+    {
+        WorldStateDocument document = WorldStatePunishments.EmptyDocument(revision: 1);
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            INSERT INTO world_state (system, schema_version, revision, payload)
+            VALUES (@system, @version, @revision, @payload::jsonb)
+            ON CONFLICT (system) DO NOTHING
+            """;
+        cmd.Parameters.AddWithValue("system", document.System);
+        cmd.Parameters.AddWithValue("version", document.SchemaVersion);
+        cmd.Parameters.AddWithValue("revision", document.Revision);
+        cmd.Parameters.Add(new NpgsqlParameter("payload", NpgsqlTypes.NpgsqlDbType.Jsonb) { Value = document.Json });
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Inserts a ticket; expiry is computed in the database clock.</summary>
+    public static long IssueZoneTicket(
         NpgsqlConnection conn,
         NpgsqlTransaction tx,
         byte[] tokenHash,
         string account,
         int characterId,
-        string zoneId,
-        DateTimeOffset issuedAt,
-        DateTimeOffset expiresAt)
+        string zoneId)
     {
         string loginAccount = AccountLoginNames.Require(account);
+        string validZoneId = ZoneTicketIds.Require(zoneId);
         using var prune = conn.CreateCommand();
         prune.Transaction = tx;
         prune.CommandText =
@@ -37,15 +54,20 @@ static partial class NormalizedStoreWriter
         cmd.CommandText =
             """
             INSERT INTO zone_tickets (token_hash, account_id, character_id, zone_id, issued_at, expires_at)
-            VALUES (@hash, @account, @character_id, @zone_id, @issued, @expires)
+            VALUES (
+                @hash,
+                @account,
+                @character_id,
+                @zone_id,
+                clock_timestamp(),
+                clock_timestamp() + interval '30 seconds')
+            RETURNING floor(extract(epoch FROM expires_at))::bigint
             """;
         cmd.Parameters.AddWithValue("hash", tokenHash);
         cmd.Parameters.AddWithValue("account", loginAccount);
         cmd.Parameters.AddWithValue("character_id", characterId);
-        cmd.Parameters.AddWithValue("zone_id", zoneId);
-        cmd.Parameters.AddWithValue("issued", issuedAt);
-        cmd.Parameters.AddWithValue("expires", expiresAt);
-        cmd.ExecuteNonQuery();
+        cmd.Parameters.AddWithValue("zone_id", validZoneId);
+        return Convert.ToInt64(cmd.ExecuteScalar());
     }
 
     public static ZoneTicketConsumeStatus TryConsumeZoneTicket(
@@ -56,7 +78,10 @@ static partial class NormalizedStoreWriter
         out ConsumedZoneTicket? consumed)
     {
         consumed = null;
-        string loginAccount = AccountLoginNames.Require(account);
+        if (!AccountLoginNames.TryNormalizeWire(account, out string loginAccount))
+            return ZoneTicketConsumeStatus.Invalid;
+
+        string validZoneId = ZoneTicketIds.Require(zoneId);
         using var tx = conn.BeginTransaction();
 
         int ticketCharacterId;
@@ -85,26 +110,36 @@ static partial class NormalizedStoreWriter
             if (alreadyConsumed)
                 return ZoneTicketConsumeStatus.Invalid;
 
-            if (!AccountLoginNames.Equals(rowAccount, loginAccount) || rowZone != zoneId)
+            if (!AccountLoginNames.EqualsNormalized(rowAccount, loginAccount) || rowZone != validZoneId)
                 return ZoneTicketConsumeStatus.Invalid;
 
             if (!isLive)
                 return ZoneTicketConsumeStatus.Expired;
         }
 
+        string characterName;
+        int classId;
+        int race;
+        int sex;
         using (var character = conn.CreateCommand())
         {
             character.Transaction = tx;
             character.CommandText =
                 """
-                SELECT 1 FROM characters
+                SELECT name, class_id, race, sex FROM characters
                 WHERE id = @id AND lower(account) = lower(@account)
                   AND delete_at IS NULL
                 """;
             character.Parameters.AddWithValue("id", ticketCharacterId);
             character.Parameters.AddWithValue("account", loginAccount);
-            if (character.ExecuteScalar() == null)
+            using var reader = character.ExecuteReader();
+            if (!reader.Read())
                 return ZoneTicketConsumeStatus.Invalid;
+            characterName = reader.GetString(0);
+            classId = reader.GetInt32(1);
+            race = reader.GetInt32(2);
+            sex = reader.GetInt32(3);
+            reader.Close();
         }
 
         PunishmentSnapshot punishments = ReadPunishmentSnapshotRequired(conn, tx);
@@ -129,7 +164,7 @@ static partial class NormalizedStoreWriter
                 """;
             consume.Parameters.AddWithValue("hash", tokenHash);
             consume.Parameters.AddWithValue("account", loginAccount);
-            consume.Parameters.AddWithValue("zone_id", zoneId);
+            consume.Parameters.AddWithValue("zone_id", validZoneId);
             object? exp = consume.ExecuteScalar();
             if (exp == null)
                 return ZoneTicketConsumeStatus.Invalid;
@@ -138,7 +173,14 @@ static partial class NormalizedStoreWriter
         }
 
         tx.Commit();
-        consumed = new ConsumedZoneTicket(loginAccount, ticketCharacterId, expiresUnix);
+        consumed = new ConsumedZoneTicket(
+            loginAccount,
+            ticketCharacterId,
+            characterName,
+            classId,
+            race,
+            sex,
+            expiresUnix);
         return ZoneTicketConsumeStatus.Ok;
     }
 

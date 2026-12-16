@@ -207,7 +207,7 @@ public class SiegeRulesTests
     public void Castle_rows_and_hasCastle_round_trip_and_capture_updates_the_clan()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve())).Register("leader", "secret1").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)).Register("leader", "secret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
             "leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 40));
         var clan = store.InsertClan(new ClanRecord(

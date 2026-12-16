@@ -1,3 +1,5 @@
+using Fineage.Game;
+
 namespace Fineage.Accounts;
 
 /// <summary>
@@ -11,6 +13,19 @@ public static class ZoneIdentity
     public static string Resolve()
     {
         string? configured = Environment.GetEnvironmentVariable(Variable);
-        return string.IsNullOrWhiteSpace(configured) ? "zone-1" : configured.Trim();
+        if (string.IsNullOrWhiteSpace(configured))
+        {
+            throw new InvalidOperationException(
+                $"{Variable} is required; set it in fineage.env and dev scripts (no in-code default).");
+        }
+
+        if (FineageEnvironment.Resolve() == FineageDeployment.Production
+            && configured.Trim().Equals("zone-1", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"{Variable} must be an explicit production id, not the documentation placeholder 'zone-1'.");
+        }
+
+        return configured.Trim();
     }
 }

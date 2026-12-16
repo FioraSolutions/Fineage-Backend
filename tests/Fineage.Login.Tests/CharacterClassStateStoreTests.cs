@@ -11,7 +11,7 @@ public sealed class CharacterClassStateStoreTests
     public void Class_state_round_trips_through_the_snapshot()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("subs", "secret1").Ok);
         var created = login.CreateHuman("subs", "Subber", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

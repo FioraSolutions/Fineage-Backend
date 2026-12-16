@@ -143,7 +143,7 @@ public sealed class NetZoneBoundaryTests
         /// <summary>Handoff auth for a throwaway in-memory character, so handler-level paths are reachable.</summary>
         public async Task AuthAsync(string account, string name, CancellationToken ct)
         {
-            var login = new LoginService(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()));
+            var login = new LoginService(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store));
             Assert.True(login.Register(account, "pass1234").Ok);
             var created = login.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok);
