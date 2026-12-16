@@ -96,7 +96,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
         int idleSeconds = 1800,
         bool? adminCommands = null)
     {
-        tokens ??= new HandoffTokens(HandoffTokens.DefaultSecret);
+        tokens ??= new HandoffTokens(HandoffTestSecrets.Primary);
         store ??= MemoryAccountStore.InMemory();
         world ??= new ZoneWorld(
             LoadTestCombatSettings.Disabled,

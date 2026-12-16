@@ -8,7 +8,7 @@ namespace Fineage.Login.Tests;
 public class LoginServiceTests
 {
     static LoginService NewService(IAccountStore? store = null, DateTimeOffset? now = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), () => now ?? DateTimeOffset.UnixEpoch);
+        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary), () => now ?? DateTimeOffset.UnixEpoch);
 
     [Fact]
     public void Play_RegistersHumanFighter_AndIssuesZoneToken()
@@ -28,7 +28,7 @@ public class LoginServiceTests
         Assert.Equal(ZoneHandoff.Port, ticket.ZonePort);
         Assert.StartsWith("fa1.", ticket.Token);
 
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
         Assert.True(tokens.TryValidate(ticket.Token, now, out var claims));
         Assert.Equal("Aria", claims.CharacterName);
         Assert.Equal(HumanClasses.Fighter, claims.ClassId);
@@ -80,7 +80,7 @@ public class LoginServiceTests
         Assert.Equal("a@example.com", canonical);
 
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
 
         var missing = service.RegisterLanding("NoMail", null, "password123");
         Assert.True(missing.Ok, missing.Message);
@@ -164,7 +164,7 @@ public class LoginServiceTests
     public void Handoff_honors_configured_ttl()
     {
         var now = DateTimeOffset.UnixEpoch.AddHours(5);
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(90));
+        var tokens = new HandoffTokens(HandoffTestSecrets.Primary, TimeSpan.FromSeconds(90));
         var service = new LoginService(MemoryAccountStore.InMemory(), tokens, () => now);
         var ticket = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
 
@@ -176,7 +176,7 @@ public class LoginServiceTests
     [Fact]
     public void Store_ReloadsAccounts_WithoutPlaintextPassword()
     {
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, tokens);
         Assert.True(service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Ok);
@@ -195,13 +195,23 @@ public class LoginServiceTests
     [Fact]
     public async Task CliPlay_PrintsHandoff()
     {
+        string? prior = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
         var output = new StringWriter();
         var error = new StringWriter();
-        int code = await Cli.RunAsync(
-            ["play", "alice", "secret1", "Aria", "mystic"],
-            output,
-            error,
-            MemoryAccountStore.InMemory());
+        int code;
+        try
+        {
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, HandoffTestSecrets.Primary);
+            code = await Cli.RunAsync(
+                ["play", "alice", "secret1", "Aria", "mystic"],
+                output,
+                error,
+                MemoryAccountStore.InMemory());
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, prior);
+        }
         Assert.Equal(0, code);
         string text = output.ToString();
         Assert.Contains("HANDOFF", text);
@@ -215,6 +225,20 @@ public class LoginServiceTests
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Acceptance_RegistersHumanAndReturnsZoneToken()
+    {
+        string? prior = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, HandoffTestSecrets.Primary);
+            await Acceptance_RegistersHumanAndReturnsZoneToken_core();
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, prior);
+        }
+    }
+
+    static async Task Acceptance_RegistersHumanAndReturnsZoneToken_core()
     {
         var result = await LoginAcceptance.RunAsync();
         Assert.Equal("HumanOne", result.Fighter.CharacterName);

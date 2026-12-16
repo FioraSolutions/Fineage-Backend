@@ -26,7 +26,7 @@ public sealed class GrantLedgerTests
         Assert.Null(created!.Items);
 
         int before = bench.Ledger.Entries.Count;
-        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), bench.Now);
+        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTestSecrets.Primary), bench.Now);
         var play = login.Select("grant", created.Id);
         Assert.True(play.Ok && play.Value != null, play.Message);
         var session = new ZoneSession();
@@ -60,7 +60,7 @@ public sealed class GrantLedgerTests
     public async Task Created_character_kit_is_granted_on_enter_and_item_move_does_not_adjust()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), bench.Now);
+        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTestSecrets.Primary), bench.Now);
         Assert.True(login.Register("grant", "secret1").Ok);
         var created = login.CreateHuman("grant", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

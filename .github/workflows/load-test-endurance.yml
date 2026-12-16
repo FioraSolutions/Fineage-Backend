@@ -28,9 +28,7 @@ concurrency:
 
 env:
   FINEAGE_DATABASE_URL: Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage
-  FINEAGE_HANDOFF_SECRET: FineageLoginHandoffV1
   FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX: loadbot
-  FINEAGE_LOGIN_LOADTEST_PASSWORD: loadtest-pass-v1
   FINEAGE_LOGIN_METRICS_PORT: 9464
   FINEAGE_ZONE_METRICS_PORT: 9465
   FINEAGE_ZONE_REGION_WORKERS: '0'
@@ -60,6 +58,11 @@ jobs:
           --health-retries 20
     steps:
       - uses: actions/checkout@v4
+
+      - name: Ephemeral run secrets
+        run: |
+          echo "FINEAGE_HANDOFF_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
+          echo "FINEAGE_LOGIN_LOADTEST_PASSWORD=$(openssl rand -base64 24 | tr -d '\n')" >> "$GITHUB_ENV"
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -107,6 +110,11 @@ jobs:
           exit 1
 
       - uses: actions/checkout@v4
+
+      - name: Ephemeral run secrets
+        run: |
+          echo "FINEAGE_HANDOFF_SECRET=$(openssl rand -base64 48 | tr -d '\n')" >> "$GITHUB_ENV"
+          echo "FINEAGE_LOGIN_LOADTEST_PASSWORD=$(openssl rand -base64 24 | tr -d '\n')" >> "$GITHUB_ENV"
 
       - uses: actions/setup-dotnet@v4
         with:

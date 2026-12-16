@@ -166,7 +166,7 @@ internal sealed class WorldBench : IDisposable
         string acct = account ?? "bench" + _n;
         string who = name ?? "Hero" + _n;
 
-        var login = new LoginService(Store, new HandoffTokens(HandoffTokens.DefaultSecret), Now);
+        var login = new LoginService(Store, new HandoffTokens(HandoffTestSecrets.Primary), Now);
         if (!Store.AccountExists(acct))
             Assert.True(login.Register(acct, "pass1234").Ok);
 

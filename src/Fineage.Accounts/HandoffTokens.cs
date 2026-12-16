@@ -35,7 +35,9 @@ public sealed record HandoffTicket(
 /// </summary>
 public sealed class HandoffTokens
 {
-    public const string DefaultSecret = "FineageLoginHandoffV1";
+    public const string SecretEnvironmentVariable = "FINEAGE_HANDOFF_SECRET";
+    public const int MinimumSecretUtf8Bytes = 32;
+
     public static readonly TimeSpan DefaultTtl = TimeSpan.FromMinutes(10);
 
     public enum ValidateStatus
@@ -50,53 +52,45 @@ public sealed class HandoffTokens
 
     public HandoffTokens(string secret, TimeSpan? ttl = null)
     {
-        if (string.IsNullOrEmpty(secret))
-            throw new ArgumentException("handoff secret is required", nameof(secret));
-        _key = Encoding.UTF8.GetBytes(secret);
+        string configured = RequireSecret(secret);
+        _key = Encoding.UTF8.GetBytes(configured);
         _ttl = ttl ?? DefaultTtl;
         if (_ttl <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(ttl));
     }
 
-    /// <summary>
-    /// Builds tokens from <c>FINEAGE_HANDOFF_SECRET</c> (+ optional TTL env).
-    /// When the secret is unset, <paramref name="allowDefaultSecret"/> must be true
-    /// (loopback / selftest only); otherwise this throws so production cannot ship
-    /// with the well-known <see cref="DefaultSecret"/>.
-    /// </summary>
-    public static HandoffTokens FromEnvironment(bool allowDefaultSecret = false)
+    /// <summary>Builds tokens from <c>FINEAGE_HANDOFF_SECRET</c> (+ optional TTL env).</summary>
+    public static HandoffTokens FromEnvironment()
     {
-        string? secret = Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET");
-        if (string.IsNullOrWhiteSpace(secret))
-        {
-            if (!allowDefaultSecret || RequireConfiguredSecret())
-                throw new InvalidOperationException(
-                    "FINEAGE_HANDOFF_SECRET is required (shared Login↔Zone HMAC). " +
-                    "Set a random secret (≥32 bytes). DefaultSecret is for tests/loopback only.");
-            secret = DefaultSecret;
-        }
+        string? secret = Environment.GetEnvironmentVariable(SecretEnvironmentVariable);
+        string configured = RequireSecret(secret);
 
         TimeSpan? ttl = null;
         string? ttlText = Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_TTL_SECONDS");
         if (int.TryParse(ttlText, out int seconds) && seconds > 0)
             ttl = TimeSpan.FromSeconds(seconds);
 
-        return new HandoffTokens(secret, ttl);
+        return new HandoffTokens(configured, ttl);
     }
 
-    /// <summary>
-    /// True when <c>FINEAGE_REQUIRE_HANDOFF_SECRET</c> is 1/true — forces a configured
-    /// secret even on loopback binds.
-    /// </summary>
-    public static bool RequireConfiguredSecret()
+    static string RequireSecret(string? secret)
     {
-        string? flag = Environment.GetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET");
-        return flag is "1" or "true" or "TRUE" or "yes" or "YES";
-    }
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            throw new InvalidOperationException(
+                $"{SecretEnvironmentVariable} is required (shared Login↔Zone HMAC). " +
+                $"Set a random secret (≥{MinimumSecretUtf8Bytes} UTF-8 bytes).");
+        }
 
-    /// <summary>Whether this bind may fall back to <see cref="DefaultSecret"/>.</summary>
-    public static bool AllowDefaultSecretForBind(IPAddress bindAddress) =>
-        !RequireConfiguredSecret() && IPAddress.IsLoopback(bindAddress);
+        int byteCount = Encoding.UTF8.GetByteCount(secret);
+        if (byteCount < MinimumSecretUtf8Bytes)
+        {
+            throw new InvalidOperationException(
+                $"{SecretEnvironmentVariable} must be at least {MinimumSecretUtf8Bytes} UTF-8 bytes (got {byteCount}).");
+        }
+
+        return secret;
+    }
 
     public HandoffTicket Issue(CharacterRecord character, DateTimeOffset now)
     {

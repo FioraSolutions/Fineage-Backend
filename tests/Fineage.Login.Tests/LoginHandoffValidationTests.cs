@@ -10,7 +10,7 @@ public sealed class LoginHandoffValidationTests
     public void Handoff_RejectsTamperAndExpiry()
     {
         var issuedAt = DateTimeOffset.UnixEpoch.AddDays(10);
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
         var service = new LoginService(MemoryAccountStore.InMemory(), tokens, () => issuedAt);
         var ticket = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
 

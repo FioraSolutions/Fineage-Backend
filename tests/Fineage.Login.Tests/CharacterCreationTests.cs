@@ -238,7 +238,7 @@ public class CharacterCreationTests
         var ids = new LedgerTxSequence();
         var service = new LoginService(
             MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
+            new HandoffTokens(HandoffTestSecrets.Primary),
             ledger: ledger,
             ledgerIds: ids);
         Assert.True(service.Register("grant", "secret1").Ok);
@@ -368,5 +368,5 @@ public class CharacterCreationTests
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
         Action<string>? warn = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
+        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
 }

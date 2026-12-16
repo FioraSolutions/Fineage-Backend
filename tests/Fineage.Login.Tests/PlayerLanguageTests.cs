@@ -25,7 +25,7 @@ public sealed class PlayerLanguageTests
     public void RememberLanguage_ignores_an_omitted_tail()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
         Assert.True(service.Register("alice", "secret1").Ok);
         service.RememberLanguage("alice", "de");
         service.RememberLanguage("alice", null);

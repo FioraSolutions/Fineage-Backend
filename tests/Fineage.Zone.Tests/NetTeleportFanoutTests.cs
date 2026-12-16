@@ -101,7 +101,7 @@ public sealed class NetTeleportFanoutTests
     static async Task<(ZoneWorld World, ZoneSession Session)> GatekeeperWorldAsync(int destinationX)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
         var ticket = login.Play("gate", "secret1", "Rook", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
         Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, [new StoredItem(57, 50_000, -1)]));

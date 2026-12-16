@@ -28,7 +28,7 @@ public sealed class RecipesAndSocialHydrationLossTests
 
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var service = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -61,7 +61,7 @@ public sealed class RecipesAndSocialHydrationLossTests
 
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var service = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);

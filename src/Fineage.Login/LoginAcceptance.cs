@@ -14,7 +14,7 @@ public static class LoginAcceptance
 {
     public static async Task<AcceptanceResult> RunAsync()
     {
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var tokens = HandoffTokens.FromEnvironment();
         var fighter = await RunFighterOverNetAsync(tokens).ConfigureAwait(false);
         var mystic = RunMystic(tokens);
         if (!tokens.TryValidate(fighter.Token, DateTimeOffset.UtcNow, out var fighterClaims))

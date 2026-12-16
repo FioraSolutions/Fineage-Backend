@@ -73,7 +73,7 @@ public static partial class Cli
         }
 
         // CLI one-shots stay developer-friendly; listen path enforces secret separately.
-        var handoff = MemoryHandoffStore.FromEnvironment(allowDefaultSecret: true);
+        var handoff = MemoryHandoffStore.FromEnvironment();
         var service = new LoginService(
             accounts,
             handoff.Tokens,

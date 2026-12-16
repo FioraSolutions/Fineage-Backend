@@ -14,7 +14,7 @@ public sealed class LoginBanPunishmentTests
     long _revision;
 
     // #996: login reads the punishments the zone committed to the shared store, not a punishments.json file.
-    LoginService Service() => new(_store, new HandoffTokens(HandoffTokens.DefaultSecret), () => _now, accountBans: WorldStatePunishments.Gate(_store));
+    LoginService Service() => new(_store, new HandoffTokens(HandoffTestSecrets.Primary), () => _now, accountBans: WorldStatePunishments.Gate(_store));
 
     void WriteBans(params PunishmentRow[] rows)
     {

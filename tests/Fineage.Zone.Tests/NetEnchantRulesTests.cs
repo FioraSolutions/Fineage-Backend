@@ -79,7 +79,7 @@ public sealed class NetEnchantRulesTests
         public async Task<(ZoneSession Session, ZoneEntity Player)> EnterAsync(
             string account, string name, params StoredItem[] items)
         {
-            var login = new LoginService(Store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var login = new LoginService(Store, new HandoffTokens(HandoffTestSecrets.Primary));
             var ticket = login.Play(account, "pass1234", name, HumanClasses.Fighter);
             Assert.True(ticket.Ok && ticket.Value != null, ticket.Message);
             if (items.Length > 0)

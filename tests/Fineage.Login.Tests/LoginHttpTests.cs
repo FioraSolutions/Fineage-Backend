@@ -185,7 +185,7 @@ public class LoginHttpTests
     [Fact]
     public async Task HttpAccount_IsTheTcpStore_IncludingShortTcpPasswords()
     {
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, tokens);
         Assert.True(service.Register("carol", "secret1").Ok);
@@ -215,7 +215,7 @@ public class LoginHttpTests
     }
 
     static Task<LoginHttpHost> Start() =>
-        LoginHttpHost.StartAsync(new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret)), IPAddress.Loopback, 0);
+        LoginHttpHost.StartAsync(new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary)), IPAddress.Loopback, 0);
 
     static HttpClient Client(LoginHttpHost host) =>
         new() { BaseAddress = new Uri(host.BaseUrl + "/") };

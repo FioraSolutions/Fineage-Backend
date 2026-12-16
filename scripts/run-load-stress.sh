@@ -3,15 +3,16 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib/run-secrets.sh
+source "$ROOT/scripts/lib/run-secrets.sh"
+fineage_ensure_run_secrets
+fineage_ensure_database_url
 export PATH="${HOME}/.dotnet:${PATH}"
 LEVELS="${LEVELS:-100 300 500 1000}"
 REPORT_ROOT="${REPORT_ROOT:-$ROOT/local-logs/loadtest-stress/$(date -u +%Y%m%dT%H%M%SZ)}"
 mkdir -p "$REPORT_ROOT"
 
-export FINEAGE_DATABASE_URL="${FINEAGE_DATABASE_URL:-Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage}"
-export FINEAGE_HANDOFF_SECRET="${FINEAGE_HANDOFF_SECRET:-FineageLoginHandoffV1}"
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX:-loadbot}"
-export FINEAGE_LOGIN_LOADTEST_PASSWORD="${FINEAGE_LOGIN_LOADTEST_PASSWORD:-loadtest-pass-v1}"
 export FINEAGE_LOGIN_METRICS_PORT="${FINEAGE_LOGIN_METRICS_PORT:-9464}"
 export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
 export FINEAGE_ZONE_REGION_WORKERS="${FINEAGE_ZONE_REGION_WORKERS:-0}"

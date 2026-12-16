@@ -34,7 +34,7 @@ public sealed class ZoneAggroTests
     public async Task Aggressive_mob_attacks_in_range_calls_clan_and_sends_stance()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
         Assert.True(login.Register("aggro", "pass1234").Ok);
         var created = login.CreateHuman("aggro", "Bait", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -107,7 +107,7 @@ public sealed class ZoneAggroTests
     public async Task Fresh_aggressive_mob_does_not_aggro_for_ten_seconds()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
         Assert.True(login.Register("fresh", "pass1234").Ok);
         var created = login.CreateHuman("fresh", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok);

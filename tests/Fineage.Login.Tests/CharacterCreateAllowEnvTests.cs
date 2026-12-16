@@ -124,7 +124,7 @@ public sealed class CharacterCreateAllowEnvTests
     static LoginService Service(CharacterCreateOptions fromEnv) =>
         new(
             MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
+            new HandoffTokens(HandoffTestSecrets.Primary),
             create: new CharacterCreateOptions
             {
                 AllowedRaces = fromEnv.AllowedRaces,

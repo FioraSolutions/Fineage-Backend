@@ -16,7 +16,7 @@ public sealed class LoginHandoffTtlEnvTests
         string? priorTtl = Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_TTL_SECONDS");
         try
         {
-            Environment.SetEnvironmentVariable("FINEAGE_HANDOFF_SECRET", HandoffTokens.DefaultSecret);
+            Environment.SetEnvironmentVariable("FINEAGE_HANDOFF_SECRET", HandoffTestSecrets.Primary);
             Environment.SetEnvironmentVariable("FINEAGE_HANDOFF_TTL_SECONDS", "120");
             var tokens = HandoffTokens.FromEnvironment();
             var now = DateTimeOffset.UnixEpoch;

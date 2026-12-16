@@ -54,8 +54,7 @@ public static partial class Cli
         MemoryHandoffStore handoff;
         try
         {
-            handoff = MemoryHandoffStore.FromEnvironment(
-                allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
+            handoff = MemoryHandoffStore.FromEnvironment();
         }
         catch (InvalidOperationException ex)
         {
@@ -148,12 +147,6 @@ public static partial class Cli
             }
 
             error.WriteLine($"[LOGIN] http {httpPort} failed ({ex.Message}); continuing with Net only");
-        }
-
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-            IPAddress.IsLoopback(bindAddress))
-        {
-            output.WriteLine("[LOGIN] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
         }
 
         output.WriteLine(

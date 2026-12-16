@@ -22,7 +22,7 @@ public sealed class HandoffConsumeTests
     [Fact]
     public void TryConsume_accepts_a_fresh_token_once()
     {
-        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret));
+        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTestSecrets.Primary));
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
         string token = store.Issue(Hero(), now).Token;
 
@@ -35,7 +35,7 @@ public sealed class HandoffConsumeTests
     [Fact]
     public void Second_consume_of_the_same_token_is_invalid()
     {
-        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret));
+        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTestSecrets.Primary));
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
         string token = store.Issue(Hero(), now).Token;
 
@@ -48,7 +48,7 @@ public sealed class HandoffConsumeTests
     [Fact]
     public void Expired_token_is_not_consumed()
     {
-        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromMinutes(1)));
+        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTestSecrets.Primary, TimeSpan.FromMinutes(1)));
         var issued = DateTimeOffset.UnixEpoch.AddHours(1);
         string token = store.Issue(Hero(), issued).Token;
 
@@ -63,7 +63,7 @@ public sealed class HandoffConsumeTests
     [Fact]
     public void Invalid_mac_is_rejected_without_marking_consumed()
     {
-        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret));
+        var store = new MemoryHandoffStore(new HandoffTokens(HandoffTestSecrets.Primary));
         var now = DateTimeOffset.UnixEpoch;
 
         Assert.Equal(

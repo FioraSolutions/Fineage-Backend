@@ -13,7 +13,7 @@ public class NetCharSelectRosterTests
     public void Net_roster_summary_includes_paperdoll_cp_and_roundtrips_codec()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
         Assert.True(service.Register("netroster", "pass1234").Ok);
         var created = service.CreateHuman("netroster", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

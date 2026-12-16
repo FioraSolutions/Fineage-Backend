@@ -51,7 +51,7 @@ public sealed class EnterBurstHpTests
         {
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
             var world = new ZoneWorld(
                 loadTestCombat,
                 expertisePenalty: true,

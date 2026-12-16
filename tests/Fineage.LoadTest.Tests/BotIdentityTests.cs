@@ -182,7 +182,7 @@ public sealed class BotIdentityTests
         public static Task<SharedLoginHarness> StartAsync(params string[] accounts)
         {
             var store = MemoryAccountStore.InMemory();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
             var service = new LoginService(store, tokens, create: new CharacterCreateOptions());
             foreach (string account in accounts)
                 Assert.True(service.Register(account, Password).Ok, $"failed to register {account}");

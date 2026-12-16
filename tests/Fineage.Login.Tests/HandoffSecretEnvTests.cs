@@ -1,5 +1,6 @@
-using System.Net;
 using Fineage.Accounts;
+using Fineage.Game;
+using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.Login.Tests;
@@ -8,58 +9,87 @@ namespace Fineage.Login.Tests;
 public sealed class HandoffSecretEnvTests
 {
     [Fact]
-    public void FromEnvironment_throws_when_secret_missing_and_default_disallowed()
+    public void FromEnvironment_throws_when_secret_missing()
     {
-        string? priorSecret = Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET");
-        string? priorRequire = Environment.GetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET");
+        string? priorSecret = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
         try
         {
-            Environment.SetEnvironmentVariable("FINEAGE_HANDOFF_SECRET", null);
-            Environment.SetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET", null);
-            var ex = Assert.Throws<InvalidOperationException>(() =>
-                HandoffTokens.FromEnvironment(allowDefaultSecret: false));
-            Assert.Contains("FINEAGE_HANDOFF_SECRET", ex.Message, StringComparison.Ordinal);
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, null);
+            var ex = Assert.Throws<InvalidOperationException>(() => HandoffTokens.FromEnvironment());
+            Assert.Contains(HandoffTokens.SecretEnvironmentVariable, ex.Message, StringComparison.Ordinal);
         }
         finally
         {
-            Environment.SetEnvironmentVariable("FINEAGE_HANDOFF_SECRET", priorSecret);
-            Environment.SetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET", priorRequire);
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, priorSecret);
         }
     }
 
     [Fact]
-    public void FromEnvironment_allows_default_on_loopback_policy()
+    public void FromEnvironment_throws_when_secret_shorter_than_32_bytes()
     {
-        string? priorSecret = Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET");
-        string? priorRequire = Environment.GetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET");
+        string? priorSecret = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
         try
         {
-            Environment.SetEnvironmentVariable("FINEAGE_HANDOFF_SECRET", null);
-            Environment.SetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET", null);
-            Assert.True(HandoffTokens.AllowDefaultSecretForBind(IPAddress.Loopback));
-            Assert.False(HandoffTokens.AllowDefaultSecretForBind(IPAddress.Any));
-            var tokens = HandoffTokens.FromEnvironment(allowDefaultSecret: true);
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, "1234567890123456");
+            var ex = Assert.Throws<InvalidOperationException>(() => HandoffTokens.FromEnvironment());
+            Assert.Contains(HandoffTokens.SecretEnvironmentVariable, ex.Message, StringComparison.Ordinal);
+            Assert.Contains("32", ex.Message, StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, priorSecret);
+        }
+    }
+
+    [Fact]
+    public void FromEnvironment_succeeds_with_valid_secret()
+    {
+        string? priorSecret = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, HandoffTestSecrets.Primary);
+            var tokens = HandoffTokens.FromEnvironment();
             Assert.NotNull(tokens);
         }
         finally
         {
-            Environment.SetEnvironmentVariable("FINEAGE_HANDOFF_SECRET", priorSecret);
-            Environment.SetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET", priorRequire);
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, priorSecret);
         }
     }
 
     [Fact]
-    public void RequireConfiguredSecret_disallows_loopback_default()
+    public void Handoff_token_signed_with_secret_a_is_rejected_by_secret_b()
     {
-        string? priorRequire = Environment.GetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET");
+        var loginAt = DateTimeOffset.UnixEpoch.AddDays(1);
+        var issuer = new HandoffTokens(HandoffTestSecrets.Primary);
+        var verifier = new HandoffTokens(HandoffTestSecrets.Secondary);
+        var hero = new CharacterRecord(
+            Id: 1,
+            Name: "Hero",
+            Account: "alice",
+            ClassId: HumanClasses.Fighter,
+            Race: HumanClasses.RaceHuman,
+            Sex: HumanClasses.SexMale,
+            Level: 1,
+            CreatedAt: DateTimeOffset.UnixEpoch,
+            LastAccess: DateTimeOffset.UnixEpoch);
+        var ticket = issuer.Issue(hero, loginAt);
+        Assert.Equal(HandoffTokens.ValidateStatus.Invalid, verifier.Validate(ticket.Token, loginAt, out _));
+    }
+
+    [Fact]
+    public void MemoryHandoffStore_FromEnvironment_builds_when_env_valid()
+    {
+        string? priorSecret = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
         try
         {
-            Environment.SetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET", "1");
-            Assert.False(HandoffTokens.AllowDefaultSecretForBind(IPAddress.Loopback));
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, HandoffTestSecrets.Primary);
+            var store = MemoryHandoffStore.FromEnvironment();
+            Assert.NotNull(store.Tokens);
         }
         finally
         {
-            Environment.SetEnvironmentVariable("FINEAGE_REQUIRE_HANDOFF_SECRET", priorRequire);
+            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, priorSecret);
         }
     }
 }

@@ -83,7 +83,7 @@ public sealed class NetZoneAuthTests
     {
         using var timeout = NetTestDeadline.Exchange();
         var issuedAt = DateTimeOffset.UnixEpoch.AddHours(3);
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(45));
+        var tokens = new HandoffTokens(HandoffTestSecrets.Primary, TimeSpan.FromSeconds(45));
         await using var host = await NetZoneHost.StartAsync(tokens: tokens, clock: () => issuedAt.AddSeconds(45));
         await using var session = await host.ConnectAsync();
 
@@ -100,7 +100,7 @@ public sealed class NetZoneAuthTests
     {
         using var timeout = NetTestDeadline.Exchange();
         var issuedAt = DateTimeOffset.UnixEpoch.AddHours(3);
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(45));
+        var tokens = new HandoffTokens(HandoffTestSecrets.Primary, TimeSpan.FromSeconds(45));
         await using var host = await NetZoneHost.StartAsync(tokens: tokens, clock: () => issuedAt.AddSeconds(44));
         await using var session = await host.ConnectAsync();
 

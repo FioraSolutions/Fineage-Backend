@@ -12,7 +12,7 @@ public sealed class MemoryStoreSnapshotEmissionTests
         var store = MemoryAccountStore.InMemory();
         int snapshots = 0;
         store.AfterSaveSnapshot = _ => Interlocked.Increment(ref snapshots);
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
 
         Assert.True(login.Register("loud", "pass1234").Ok);
         int afterLoud = Volatile.Read(ref snapshots);
@@ -72,7 +72,7 @@ public sealed class MemoryStoreSnapshotEmissionTests
             {
             }
         };
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
 
         var register = Task.Run(() => login.Register("deadlock", "pass1234"));
         Assert.True(callbackEntered.Wait(TimeSpan.FromSeconds(2)), "snapshot callback did not run");

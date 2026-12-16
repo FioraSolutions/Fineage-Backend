@@ -226,20 +226,13 @@ int maxMsgPerSec = ZoneNetSettings.MaxMessagesPerSecond;
 MemoryHandoffStore handoffStore;
 try
 {
-    handoffStore = MemoryHandoffStore.FromEnvironment(
-        allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
+    handoffStore = MemoryHandoffStore.FromEnvironment();
 }
 catch (InvalidOperationException ex)
 {
     Console.Error.WriteLine($"[ZONE] {ex.Message}");
     Environment.ExitCode = 1;
     return;
-}
-
-if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-    IPAddress.IsLoopback(bindAddress))
-{
-    Console.WriteLine("[ZONE] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
 }
 
 string worldLabel = includeEnabledMaps ? "whole world (all enabled spawn maps)" : "single spawn map";

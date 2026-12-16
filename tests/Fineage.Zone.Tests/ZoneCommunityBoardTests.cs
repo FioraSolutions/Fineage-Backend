@@ -34,7 +34,7 @@ public sealed class ZoneCommunityBoardTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
         Assert.True(login.Register("bbsboard", "pass1234").Ok);
         return (store, login);
     }
