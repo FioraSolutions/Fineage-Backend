@@ -114,7 +114,8 @@ public sealed class AdminPolicy
                     continue;
                 }
 
-                roles[account] = AdminRole.Admin;
+                if (!roles.TryAdd(account, AdminRole.Admin))
+                    errors.Add($"duplicate account grant for '{account}'");
             }
         }
 
@@ -146,9 +147,15 @@ public sealed class AdminPolicy
                     continue;
                 }
 
-                roles[account] = role;
+                if (roles.ContainsKey(account))
+                    errors.Add($"duplicate account grant for '{account}'");
+                else
+                    roles[account] = role;
             }
         }
+
+        if (roles.Count == 0 && errors.Count == 0)
+            errors.Add("no explicit account grants");
 
         return new AdminPolicy(
             environment,
@@ -194,4 +201,8 @@ public sealed class AdminPolicy
         IEnumerable<string>? legacyNames,
         string policySourcePath) =>
         Parse(accounts, rolesByAccount, (FineageDeployment)environment, legacyNames, policySourcePath);
+
+    /// <summary>Admin gate off at boot when no allowlist file is present (not used for enabled loads).</summary>
+    internal static AdminPolicy DisabledWithoutAllowlist(FineageDeployment environment) =>
+        new(environment, new Dictionary<string, AdminRole>(StringComparer.OrdinalIgnoreCase), null);
 }

@@ -95,7 +95,7 @@ public sealed class ZoneAdminPolicy
     /// <summary>
     /// Parses <c>admin-characters.json</c> under <paramref name="dataDir"/> with an explicit admin-env text
     /// (use <see cref="LoadFromProcessEnvironment"/> at the composition root). Rejected allowlists throw;
-    /// missing/unreadable files log a concrete error and fail closed.
+    /// missing/unreadable allowlists throw when the admin gate is enabled.
     /// </summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
         FineageDeployment environment,
@@ -110,8 +110,9 @@ public sealed class ZoneAdminPolicy
         string path = Path.Combine(dataDir, CharactersFileName);
         if (!File.Exists(path))
         {
-            ZoneLog.Error($"[admin] allowlist file is missing path={path}; admin commands are disabled");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, null, path), path);
+            if (enabled)
+                throw new InvalidOperationException($"allowlist rejected path={path} error=\"allowlist file is missing\"");
+            return new ZoneAdminPolicy(false, AdminPolicy.DisabledWithoutAllowlist(env), path);
         }
 
         FileDto? dto;
@@ -129,8 +130,14 @@ public sealed class ZoneAdminPolicy
         }
         catch (Exception ex)
         {
-            ZoneLog.Error($"[admin] allowlist is unreadable path={path} error={ex.GetType().Name}: {ex.Message}");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env, null, path), path);
+            if (enabled)
+            {
+                throw new InvalidOperationException(
+                    $"allowlist rejected path={path} error=\"allowlist is unreadable ({ex.GetType().Name}: {ex.Message})\"");
+            }
+
+            ZoneLog.Error($"[admin] allowlist is unreadable path={path} error={ex.GetType().Name}: {ex.Message}; admin gate is off");
+            return new ZoneAdminPolicy(false, AdminPolicy.DisabledWithoutAllowlist(env), path);
         }
 
         if (dto is null)
