@@ -2,7 +2,7 @@
 
 Issue #984, updated for #996. Since #996 the world subsystems (bosses, Seven Signs, olympiad, lottery, raid points, punishments, monster race, fishing championship, PC cafe) are stored in PostgreSQL `world_state` and committed with the economy ledger. See [world-state-storage.md](world-state-storage.md) for the table, the write path, the sidecar cutover and the load rules. This page keeps the shutdown flush registry and the account-side startup audit.
 
-`AtomicJsonFile` remains the durable writer for the files that are still files, and `AtomicJsonFile.LoadStrict` is how the #996 cutover reads a legacy sidecar exactly once.
+`AtomicJsonDurableWriter` (with `IDurableFileOps` / `OsDurableFileOps`) remains the durable writer for the files that are still files, and `AtomicJsonFile.LoadStrict` is how the #996 cutover reads a legacy sidecar exactly once.
 
 ## Shutdown flush registry
 
@@ -84,6 +84,6 @@ journal (a journal with the Postgres contract: rows become durable only inside t
 - an orphan ledger account, a pre-ledger bag (notice only), and saved rows with removed item / skill / effect /
   recipe ids (enter refused, rows kept).
 
-The world-state cases (#996: kill after commit, fault-injected commit, cutover, version refusal, the world-state audit codes) are in `WorldStateDurabilityTests`. The `AtomicJsonFile` crash cases are in `AtomicJsonFileTests`: a crash hook before and after the replace, and a real child
+The world-state cases (#996: kill after commit, fault-injected commit, cutover, version refusal, the world-state audit codes) are in `WorldStateDurabilityTests`. The `AtomicJsonDurableWriter` crash cases are in `AtomicJsonFileTests`: delegating `IDurableFileOps` that faults before replace or before directory fsync, and a real child
 process (`tests/Fineage.StateWriteProbe`) rewriting one snapshot in a loop and killed with SIGKILL at random moments;
 every restart reads one complete snapshot.

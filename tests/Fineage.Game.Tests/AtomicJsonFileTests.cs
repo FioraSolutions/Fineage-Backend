@@ -8,6 +8,7 @@ namespace Fineage.Game.Tests;
 public sealed class AtomicJsonFileTests
 {
     static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    static readonly AtomicJsonDurableWriter ProductionWriter = new(new OsDurableFileOps());
 
     sealed class Sample : IVersionedStateSnapshot
     {
@@ -15,6 +16,38 @@ public sealed class AtomicJsonFileTests
         public int SchemaVersion { get; set; } = 1;
 
         public string Value { get; set; } = "";
+    }
+
+    /// <summary>Delegates to <see cref="OsDurableFileOps"/>; crash tests subclass and override one step.</summary>
+    class DelegatingDurableFileOps(IDurableFileOps inner) : IDurableFileOps
+    {
+        readonly IDurableFileOps _inner = inner;
+
+        public virtual void WriteExclusiveWithFlushToDisk(string path, Action<Stream> write) =>
+            _inner.WriteExclusiveWithFlushToDisk(path, write);
+
+        public virtual void AtomicReplace(string tempPath, string targetPath) =>
+            _inner.AtomicReplace(tempPath, targetPath);
+
+        public virtual void SyncDirectory(string directoryPath) =>
+            _inner.SyncDirectory(directoryPath);
+    }
+
+    sealed class CrashBeforeAtomicReplaceOps(IDurableFileOps inner, Action<string> afterTempWritten) : DelegatingDurableFileOps(inner)
+    {
+        readonly Action<string> _afterTempWritten = afterTempWritten;
+
+        public override void AtomicReplace(string tempPath, string targetPath)
+        {
+            _afterTempWritten(tempPath);
+            throw new IOException("injected crash before atomic replace");
+        }
+    }
+
+    sealed class CrashBeforeDirectorySyncOps(IDurableFileOps inner) : DelegatingDurableFileOps(inner)
+    {
+        public override void SyncDirectory(string directoryPath) =>
+            throw new IOException("injected crash after atomic replace");
     }
 
     static string TempPath(out string directory)
@@ -33,7 +66,7 @@ public sealed class AtomicJsonFileTests
         string path = TempPath(out string directory);
         try
         {
-            AtomicJsonFile.Write(path, new Sample { Value = "one" }, JsonOptions);
+            ProductionWriter.Write(path, new Sample { Value = "one" }, JsonOptions);
 
             string json = File.ReadAllText(path);
             Assert.Contains("\"schemaVersion\": 1", json, StringComparison.Ordinal);
@@ -52,17 +85,15 @@ public sealed class AtomicJsonFileTests
         string path = TempPath(out string directory);
         try
         {
-            AtomicJsonFile.Write(path, new Sample { Value = "old" }, JsonOptions);
+            ProductionWriter.Write(path, new Sample { Value = "old" }, JsonOptions);
             string tempSeen = "";
-            AtomicJsonFile.BeforeReplaceForTests = temp =>
+            var writer = new AtomicJsonDurableWriter(new CrashBeforeAtomicReplaceOps(new OsDurableFileOps(), temp =>
             {
                 tempSeen = temp;
-                // The temp file is complete and parseable before the rename; only then do we inject the crash.
                 Assert.Equal("new", JsonSerializer.Deserialize<Sample>(File.ReadAllText(temp), JsonOptions)!.Value);
-                throw new IOException("injected crash before atomic replace");
-            };
+            }));
 
-            Assert.Throws<IOException>(() => AtomicJsonFile.Write(path, new Sample { Value = "new" }, JsonOptions));
+            Assert.Throws<IOException>(() => writer.Write(path, new Sample { Value = "new" }, JsonOptions));
 
             Assert.NotEmpty(tempSeen);
             Assert.False(File.Exists(tempSeen));
@@ -70,7 +101,6 @@ public sealed class AtomicJsonFileTests
         }
         finally
         {
-            AtomicJsonFile.BeforeReplaceForTests = null;
             Directory.Delete(directory, recursive: true);
         }
     }
@@ -81,18 +111,16 @@ public sealed class AtomicJsonFileTests
         string path = TempPath(out string directory);
         try
         {
-            AtomicJsonFile.Write(path, new Sample { Value = "old" }, JsonOptions);
-            AtomicJsonFile.BeforeDirectorySyncForTests = _ =>
-                throw new IOException("injected crash after atomic replace");
+            ProductionWriter.Write(path, new Sample { Value = "old" }, JsonOptions);
+            var writer = new AtomicJsonDurableWriter(new CrashBeforeDirectorySyncOps(new OsDurableFileOps()));
 
-            Assert.Throws<IOException>(() => AtomicJsonFile.Write(path, new Sample { Value = "new" }, JsonOptions));
+            Assert.Throws<IOException>(() => writer.Write(path, new Sample { Value = "new" }, JsonOptions));
 
             Assert.Equal("new", Load(path).Value);
             Assert.True(File.Exists(path));
         }
         finally
         {
-            AtomicJsonFile.BeforeDirectorySyncForTests = null;
             Directory.Delete(directory, recursive: true);
         }
     }

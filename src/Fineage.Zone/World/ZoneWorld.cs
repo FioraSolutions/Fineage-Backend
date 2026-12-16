@@ -153,14 +153,11 @@ public sealed partial class ZoneWorld
     /// </summary>
     int _deferInventoryPersistDepth;
 
-    /// <summary>
-    /// True while <see cref="ZoneWorldSimulation.RunStep"/> runs: the one place that must not wait on a durable
-    /// economy commit. Off-step callers also hold the world turn, so the turn alone says nothing about a step.
+    /// <summary>True only inside a real simulation step body, off-step callers included in "not a step".
+    /// Backed by <see cref="SimulationThreadMarker.Active"/> so the logout lane (fineage-logout-persist)
+    /// correctly detects when it is on the simulation thread vs. its own worker threads.
     /// </summary>
-    bool _stepping;
-
-    /// <summary>True only inside a real simulation step body, off-step callers included in "not a step".</summary>
-    internal bool InSimulationStep => _stepping;
+    internal bool InSimulationStep => SimulationThreadMarker.Active;
 
     bool InventoryPersistDeferred => _deferInventoryPersistDepth > 0;
     readonly TrackedLock _economyLock = new("economy");
