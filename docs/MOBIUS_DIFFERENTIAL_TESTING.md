@@ -70,45 +70,34 @@ and a reproduction list (player/NPC positions, source ids and ticked actions).
 
 ## Current catalogue
 
-43 scenes across: `aggro`, `hate`, `chase-return`, `social`, `minions`, `guards`, `npc-services`,
-`raid`, `activation`, `death-respawn`.
+44 scenes across: `aggro`, `hate`, `chase-return`, `social`, `minions`, `guards`, `npc-services`,
+`raid`, `activation`, `death-respawn`. Per-category minimums live in `scenes/ai/manifest.json`.
 
 `raid` covers source skill sets, private minions, death, corpse and respawn. CT0 Interlude raid bosses do
 not expose a generic phase counter in these rows, so the scenes do not invent one.
 
-## Known real divergences kept red
+## Current status
 
-The latest local run is 38/43 passing. These five scenes must remain red until the AI behaviour is fixed;
-expected values are not bent to Fineage:
+The latest nightly run (`ai-heavy-nightly.yml`, 2026-12-16, `dev` @ `cc4d0a4d`) is **44/44 passing**.
+There are no known red scenes and no open AI parity issues from this harness.
 
-| Scene | Evidence |
-|---|---|
-| `activation-idle-leave-92s` | Mobius region deactivation after 90 s; Fineage trace still reports thinking=true at t480. |
-| `activation-returning-stays-awake` | Mobius `returnHome` starts a return walk; Fineage trace reports `returningHome=false` after the target leaves. |
-| `return-clears-hate` | Mobius `returnHome` clears the AggroList; Fineage trace leaves hate=1 and `returningHome=false`. |
-| `death-aggro-cleared` | Mobius death clears the AggroList; Fineage trace leaves hate=1 on the dead NPC. |
-| `hate-clear-on-kill` | Same death AggroList cleanup divergence. |
+The five scenes that were red in the first run were fixed in Fineage, without changing expected values:
 
-Reproduce a row with:
+| Scene | Divergence | Fixed by |
+|---|---|---|
+| `activation-idle-leave-92s` | Region deactivation lacked the Mobius 90 s hysteresis. | #1106 |
+| `activation-returning-stays-awake` | `returnHome` did not start the return walk / expose `returningHome`. | #1104 |
+| `return-clears-hate` | `returnHome` did not clear the AggroList. | #1104 |
+| `death-aggro-cleared` | Death did not clear the AggroList. | #1105 |
+| `hate-clear-on-kill` | Same death AggroList cleanup. | #1105 |
+
+A new divergence found by a scene gets its own implementation issue; this harness is verification only and
+expected values are never bent to Fineage. Reproduce a single scene with:
 
 ```bash
 dotnet run --project tools/Fineage.MobiusDiff --configuration Release -- \
   --ai-scene tools/Fineage.MobiusDiff/scenes/ai/activation-idle-leave-92s.json
 ```
-
-Each of these needs a separate implementation issue; this harness is verification only.
-
-Suggested implementation issue titles/details for the parent to file:
-
-1. **AI: region deactivation must implement Mobius 90-second hysteresis** — scene
-   `activation-idle-leave-92s`; observed `thinking=true` at t480 instead of false.
-2. **AI: returnHome must clear the AggroList and expose returningHome** — scenes
-   `return-clears-hate` and `activation-returning-stays-awake`; observed stale hate=1 and
-   `returningHome=false`.
-3. **AI: death must clear the AggroList** — scenes `death-aggro-cleared` and `hate-clear-on-kill`;
-   observed hate=1 on the dead NPC.
-
-All three are player-visible AI-state differences, not harness or data gaps.
 
 ## Nightly CI
 
@@ -117,5 +106,5 @@ builds, executes the full catalog, uploads reports, and runs the Slow tests. The
 `continue-on-error`, no PR trigger and no fallback that turns a skipped scene into a pass.
 
 Slow tests cover: manifest fail-closed validation, independent-provenance assertions for every golden,
-full-catalog execution, preservation of the known red divergences, and a negative-control mutation that
+full-catalog execution with declared divergences matching the declaration (currently none), and a negative-control mutation that
 must make the comparator fail.
