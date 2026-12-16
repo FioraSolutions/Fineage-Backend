@@ -9,6 +9,8 @@ if [[ -z "${DOTNET_ROOT:-}" && -d "${HOME}/.dotnet" ]]; then
   export PATH="${DOTNET_ROOT}:${PATH}"
 fi
 mkdir -p local-logs local-data
+# shellcheck disable=SC1091
+source "$ROOT/scripts/ensure-dev-net-tls.sh"
 CMD="${1:-start}"
 
 export FINEAGE_DATABASE_URL="${FINEAGE_DATABASE_URL:-Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage}"

@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using Fineage.Testing;
 using Fineage.Accounts;
 using Fineage.Login;
 using Fineage.Net.Contract;
@@ -82,12 +83,12 @@ public sealed class NetZoneBoundaryTests
     {
         readonly CancellationTokenSource _cts;
         readonly TcpClient _client;
-        readonly NetworkStream _stream;
+        readonly Stream _stream;
         readonly Task _serve;
         readonly MemoryAccountStore _store;
         uint _sequence;
 
-        NetZoneLink(CancellationTokenSource cts, TcpClient client, NetworkStream stream, Task serve, MemoryAccountStore store)
+        NetZoneLink(CancellationTokenSource cts, TcpClient client, Stream stream, Task serve, MemoryAccountStore store)
         {
             _cts = cts;
             _client = client;
@@ -105,7 +106,7 @@ public sealed class NetZoneBoundaryTests
                 new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate),
                 TimeProvider.System,
                 store);
-            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
+            var server = NetTcpTestServer.Create("zone-boundary");
             var serve = Task.Run(
                 () => server.RunAsync(
                     "127.0.0.1",
@@ -128,7 +129,8 @@ public sealed class NetZoneBoundaryTests
 
             var client = new TcpClient();
             await client.ConnectAsync("127.0.0.1", port, cts.Token);
-            return new NetZoneLink(cts, client, client.GetStream(), serve, store);
+            var ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
+            return new NetZoneLink(cts, client, ssl, serve, store);
         }
 
         public async Task HelloAsync(CancellationToken ct)

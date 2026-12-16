@@ -124,7 +124,9 @@ public static partial class Cli
             LoginLoadTestSettings.AccountPrefix != null && LoginLoadTestSettings.Password != null
                 ? TcpConnectionAdmissionSettings.HighConnectionFanout
                 : TcpConnectionAdmissionSettings.ProductionListen;
-        var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission) { Endpoint = "login" };
+        TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+        TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+        var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission, netTls, netTlsHandshakeDeadline) { Endpoint = "login" };
         output.WriteLine("[LOGIN] account login bans from database world_state 'punishment'");
 
         output.WriteLine($"[LOGIN] net listen {bindDisplay}:{NetSettings.LoginPort} (PacketEnvelope)");

@@ -2,6 +2,7 @@ using System.Buffers;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -97,7 +98,7 @@ public sealed class ProtocolAgreementTests
 
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
-        var stream = client.GetStream();
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await NetFraming.WriteAsync(stream, new PacketEnvelope
         {
             Major = 2,
@@ -149,7 +150,7 @@ public sealed class ProtocolAgreementTests
 
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
-        var stream = client.GetStream();
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         // Header major is current (so the host delivers the frame); the Hello payload is not.
         await NetFraming.WriteAsync(stream, new PacketEnvelope
         {
@@ -180,7 +181,7 @@ public sealed class ProtocolAgreementTests
         Func<NetConnection, CancellationToken, Task> handler,
         CancellationToken ct)
     {
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen);
+        var server = NetTcpTestServer.Create("protocol-agreement");
         var host = Task.Run(
             () => server.RunAsync(
                 "127.0.0.1",

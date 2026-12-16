@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -11,8 +12,7 @@ public class HelloSmokeTests
     public async Task Tcp_hello_roundtrip()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen);
-        var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var server = NetTcpTestServer.Create("hello-smoke");
 
         var host = Task.Run(async () =>
         {
@@ -21,7 +21,6 @@ public class HelloSmokeTests
                 0,
                 async (conn, ct) =>
                 {
-                    ready.TrySetResult(server.BoundPort);
                     await foreach (var envelope in conn.Inbox.ReadAllAsync(ct))
                     {
                         if (envelope.Opcode != NetOpcode.Hello)
@@ -45,7 +44,6 @@ public class HelloSmokeTests
                 outboundCapacity: NetConnection.DefaultOutboundCapacity);
         }, cts.Token);
 
-        // Accept loop binds asynchronously — poll BoundPort
         int port = 0;
         for (int i = 0; i < 50 && port == 0; i++)
         {
@@ -57,7 +55,7 @@ public class HelloSmokeTests
 
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
-        var stream = client.GetStream();
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await NetFraming.WriteAsync(stream, new PacketEnvelope
         {
             Opcode = NetOpcode.Hello,

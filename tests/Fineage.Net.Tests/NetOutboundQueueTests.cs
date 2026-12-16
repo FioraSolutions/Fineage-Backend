@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol.Telemetry;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -42,10 +43,7 @@ public sealed class NetOutboundQueueTests
         });
         listener.Start();
 
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen)
-        {
-            Endpoint = "outbound-test"
-        };
+        var server = NetTcpTestServer.Create("outbound-test");
         TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         NetConnection? serverConn = null;
         var host = Task.Run(
@@ -79,6 +77,7 @@ public sealed class NetOutboundQueueTests
         using var client = new TcpClient();
         client.ReceiveBufferSize = 4096;
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
+        await using var ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await started.Task.WaitAsync(cts.Token);
 
         // Send a burst of large envelopes from the admitted server connection.

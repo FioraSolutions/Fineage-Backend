@@ -60,6 +60,30 @@ fail() { echo "[release] $*" >&2; }
 
 mkdir -p releases logs data
 
+require_net_tls_files() {
+  local cert key
+  cert="${FINEAGE_NET_TLS_CERT_PATH:-}"
+  key="${FINEAGE_NET_TLS_KEY_PATH:-}"
+  if [[ -z "$cert" ]]; then
+    fail "FINEAGE_NET_TLS_CERT_PATH is not set; cannot switch release without Net TCP TLS certificate"
+    exit 1
+  fi
+  if [[ -z "$key" ]]; then
+    fail "FINEAGE_NET_TLS_KEY_PATH is not set; cannot switch release without Net TCP TLS private key"
+    exit 1
+  fi
+  if [[ ! -f "$cert" ]]; then
+    fail "Net TCP TLS certificate file missing at '$cert'"
+    exit 1
+  fi
+  if [[ ! -f "$key" ]]; then
+    fail "Net TCP TLS private key file missing at '$key'"
+    exit 1
+  fi
+}
+
+require_net_tls_files
+
 # --- 1. one-time adoption of the old in-place layout -------------------------------------------------------
 # Before #989 login/ and zone/ were real directories replaced by rsync --delete. Keep them as the first
 # release so the very first health-gated deploy already has something to roll back to.

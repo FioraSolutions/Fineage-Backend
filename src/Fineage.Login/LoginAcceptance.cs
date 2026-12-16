@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Client;
@@ -75,41 +76,48 @@ public static class LoginAcceptance
         // selftest account is seeded directly in the store before the socket opens.
         if (!service.Register("selftest", "pass1234").Ok)
             throw new InvalidOperationException("selftest account could not be registered");
-        var server = new NetLoginServer(service, TimeProvider.System);
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var login = new NetLoginServer(service, TimeProvider.System);
+        TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+        TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+        var netTcp = new NetTcpServer(
+            TimeProvider.System,
+            TcpConnectionAdmissionSettings.HighConnectionFanout,
+            netTls,
+            netTlsHandshakeDeadline)
+        { Endpoint = "login-selftest" };
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 
-        var settings = TcpConnectionAdmissionSettings.HighConnectionFanout;
-        var serverTask = Task.Run(async () =>
-        {
-            using var accepted = await listener.AcceptTcpClientAsync(cts.Token).ConfigureAwait(false);
-            await using var serverSession = NetServerSession.Open(
-                accepted,
-                settings,
-                TimeProvider.System,
+        var serverTask = Task.Run(
+            () => netTcp.RunAsync(
+                IPAddress.Loopback.ToString(),
+                0,
+                login.HandleAsync,
                 cts.Token,
-                inboxCapacity: 256,
-                endpoint: "login-selftest",
-                outboundCapacity: NetConnection.DefaultOutboundCapacity);
-            Task read = serverSession.RunReadLoopAsync();
-            try
-            {
-                await server.HandleAsync(serverSession.Connection, serverSession.Token).ConfigureAwait(false);
-            }
-            finally
-            {
-                await serverSession.CancelSessionAsync().ConfigureAwait(false);
-                try { await read.ConfigureAwait(false); } catch { /* shutdown */ }
-            }
-        });
+                maxConnections: 4,
+                inboxCapacity: 64,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
+            cts.Token);
+
+        int port = 0;
+        for (int i = 0; i < 200 && port == 0; i++)
+        {
+            await Task.Delay(10, cts.Token).ConfigureAwait(false);
+            port = netTcp.BoundPort;
+        }
+
+        if (port == 0)
+            throw new InvalidOperationException("login net selftest server did not bind a port");
 
         try
         {
             using var client = new TcpClient();
             await client.ConnectAsync(IPAddress.Loopback, port, cts.Token).ConfigureAwait(false);
-            await using var conn = new NetClientConnection(client, inboxCapacity: 256);
+            await using SslStream ssl = await NetTlsClient.ConnectAsync(
+                client,
+                targetHost: "localhost",
+                NetTlsSpkiPins.LoadFromConfigured(),
+                cts.Token).ConfigureAwait(false);
+            await using var conn = new NetClientConnection(client, ssl, inboxCapacity: 256);
             Task read = conn.RunReadLoopAsync(cts.Token);
             try
             {
@@ -161,7 +169,6 @@ public static class LoginAcceptance
         {
             if (!cts.IsCancellationRequested)
                 await cts.CancelAsync().ConfigureAwait(false);
-            listener.Stop();
             try { await serverTask.ConfigureAwait(false); } catch { /* shutdown */ }
         }
     }

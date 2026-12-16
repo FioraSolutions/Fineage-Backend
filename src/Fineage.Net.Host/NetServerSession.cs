@@ -32,6 +32,7 @@ public sealed class NetServerSession : IAsyncDisposable
 
     public static NetServerSession Open(
         TcpClient client,
+        Stream transport,
         TcpConnectionAdmissionSettings settings,
         TimeProvider time,
         CancellationToken acceptCancellation,
@@ -40,6 +41,7 @@ public sealed class NetServerSession : IAsyncDisposable
         int outboundCapacity)
     {
         ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(transport);
         ArgumentNullException.ThrowIfNull(settings);
         ArgumentNullException.ThrowIfNull(time);
 
@@ -56,6 +58,7 @@ public sealed class NetServerSession : IAsyncDisposable
             partialAssembly.Token);
         var connection = new NetConnection(
             client,
+            transport,
             inboxCapacity,
             settings,
             preAuth,

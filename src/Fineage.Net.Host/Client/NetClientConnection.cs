@@ -10,15 +10,22 @@ namespace Fineage.Net.Client;
 /// </summary>
 public sealed class NetClientConnection : IAsyncDisposable
 {
-    readonly TcpClient _client;
-    readonly NetworkStream _stream;
+    readonly TcpClient? _client;
+    readonly Stream _stream;
     readonly Channel<PacketEnvelope> _inbox;
     readonly CommandDeduper _deduper = new();
 
     public NetClientConnection(TcpClient client, int inboxCapacity)
+        : this(client, client.GetStream(), inboxCapacity)
     {
+    }
+
+    public NetClientConnection(TcpClient client, Stream transport, int inboxCapacity)
+    {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(transport);
         _client = client;
-        _stream = client.GetStream();
+        _stream = transport;
         _inbox = Channel.CreateBounded<PacketEnvelope>(new BoundedChannelOptions(inboxCapacity)
         {
             FullMode = BoundedChannelFullMode.Wait,
@@ -60,8 +67,8 @@ public sealed class NetClientConnection : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _inbox.Writer.TryComplete();
-        _stream.Dispose();
-        _client.Dispose();
+        await _stream.DisposeAsync().ConfigureAwait(false);
+        _client?.Dispose();
         await ValueTask.CompletedTask;
     }
 }

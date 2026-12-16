@@ -12,5 +12,6 @@ public static class TestHostEnvironment
     {
         if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(FineageEnvironment.Variable)))
             Environment.SetEnvironmentVariable(FineageEnvironment.Variable, "development");
+        NetTcpTlsTestBootstrap.EnsureConfigured();
     }
 }

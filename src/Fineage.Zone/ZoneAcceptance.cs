@@ -1,3 +1,4 @@
+using System.Net.Security;
 using System.Net.Sockets;
 using Fineage.Game;
 using Fineage.Accounts;
@@ -54,7 +55,12 @@ public static class ZoneAcceptance
     {
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
-        await using var conn = new NetClientConnection(client, inboxCapacity: 256);
+        await using SslStream ssl = await NetTlsClient.ConnectAsync(
+            client,
+            targetHost: "localhost",
+            NetTlsSpkiPins.LoadFromConfigured(),
+            CancellationToken.None).ConfigureAwait(false);
+        await using var conn = new NetClientConnection(client, ssl, inboxCapacity: 256);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         Task read = conn.RunReadLoopAsync(cts.Token);
         try

@@ -58,7 +58,13 @@ sealed class ZoneHost : IAsyncDisposable
             ledgerJournal: new MemoryLedgerJournal()
 );
         created.StartSimulation(cts.Token);
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
+        TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+        TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+        var server = new NetTcpServer(
+            TimeProvider.System,
+            TcpConnectionAdmissionSettings.HighConnectionFanout,
+            netTls,
+            netTlsHandshakeDeadline);
         var netZone = new NetZoneServer(tokens, created, TimeProvider.System, accounts);
         _ = server.RunAsync(
             "127.0.0.1",

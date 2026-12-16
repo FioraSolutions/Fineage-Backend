@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using Fineage.Testing;
 using Fineage.Accounts;
 using Fineage.Login;
 using Fineage.Net.Contract;
@@ -117,7 +118,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
             maxMessagesPerSecond: maxMessagesPerSecond,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds),
             adminCommands: adminCommands);
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
+        var server = NetTcpTestServer.Create("zone-session");
         var serve = Task.Run(
             () => server.RunAsync(
                 "127.0.0.1",
@@ -149,7 +150,8 @@ internal sealed class NetZoneHost : IAsyncDisposable
     {
         var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", Port, _cts.Token);
-        return new NetZoneSession(client, this);
+        var ssl = await NetTcpTestServer.ConnectTlsAsync(client, _cts.Token);
+        return new NetZoneSession(client, ssl, this);
     }
 
     /// <summary>Runs <paramref name="body"/> with a single session on a fresh world.</summary>
@@ -187,14 +189,14 @@ internal sealed class NetZoneHost : IAsyncDisposable
 internal sealed class NetZoneSession : IAsyncDisposable
 {
     readonly TcpClient _client;
-    readonly NetworkStream _stream;
+    readonly Stream _stream;
     uint _sequence;
     bool _registered;
 
-    internal NetZoneSession(TcpClient client, NetZoneHost host)
+    internal NetZoneSession(TcpClient client, Stream stream, NetZoneHost host)
     {
         _client = client;
-        _stream = client.GetStream();
+        _stream = stream;
         Host = host;
     }
 
@@ -202,7 +204,7 @@ internal sealed class NetZoneSession : IAsyncDisposable
     public ZoneWorld World => Host.World;
 
     /// <summary>Raw socket, for assertions that intentionally read past the helper's expect loop.</summary>
-    public NetworkStream Stream => _stream;
+    public Stream Stream => _stream;
     public MemoryAccountStore Store => Host.Store;
     public HandoffTokens Tokens => Host.Tokens;
 
