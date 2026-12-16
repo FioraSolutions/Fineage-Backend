@@ -21,7 +21,7 @@ public sealed class HandoffConsumeTests
             CreatedAt: DateTimeOffset.UnixEpoch,
             LastAccess: DateTimeOffset.UnixEpoch);
 
-    static void SeedHero(MemoryAccountStore store, CharacterRecord hero)
+    static CharacterRecord SeedHero(MemoryAccountStore store, CharacterRecord hero)
     {
         Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(hero.Account, "hash", "salt", 10_000, null));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
@@ -30,19 +30,20 @@ public sealed class HandoffConsumeTests
             hero.ClassId,
             hero.Race,
             hero.Sex,
-            out _,
+            out var created,
             createdAt: hero.CreatedAt,
             now: hero.LastAccess));
+        return created!;
     }
 
     [Fact]
     public void Memory_store_accepts_a_fresh_ticket_once()
     {
         var accounts = MemoryAccountStore.InMemory();
-        SeedHero(accounts, Hero());
+        var hero = SeedHero(accounts, Hero());
         var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
-        string token = handoff.Issue(Hero(), now).Token;
+        string token = handoff.Issue(hero, now).Token;
 
         Assert.Equal(
             ZoneTicketConsumeStatus.Ok,
@@ -55,10 +56,10 @@ public sealed class HandoffConsumeTests
     public void Memory_store_second_consume_of_same_ticket_is_invalid()
     {
         var accounts = MemoryAccountStore.InMemory();
-        SeedHero(accounts, Hero());
+        var hero = SeedHero(accounts, Hero());
         var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
-        string token = handoff.Issue(Hero(), now).Token;
+        string token = handoff.Issue(hero, now).Token;
 
         Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(token, "hero", now, out _));
         Assert.Equal(ZoneTicketConsumeStatus.Invalid, handoff.TryConsume(token, "hero", now, out _));
@@ -68,10 +69,10 @@ public sealed class HandoffConsumeTests
     public void Memory_store_expired_ticket_is_not_consumed()
     {
         var accounts = MemoryAccountStore.InMemory();
-        SeedHero(accounts, Hero());
+        var hero = SeedHero(accounts, Hero());
         var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
         var issued = DateTimeOffset.UnixEpoch.AddHours(1);
-        string token = handoff.Issue(Hero(), issued).Token;
+        string token = handoff.Issue(hero, issued).Token;
 
         Assert.Equal(
             ZoneTicketConsumeStatus.Expired,
@@ -85,11 +86,11 @@ public sealed class HandoffConsumeTests
     public void Memory_store_wrong_account_does_not_consume()
     {
         var accounts = MemoryAccountStore.InMemory();
-        SeedHero(accounts, Hero());
+        var hero = SeedHero(accounts, Hero());
         SeedHero(accounts, Hero("other", id: 2));
         var handoff = new ZoneTicketStore(accounts, ZoneIdentity.Resolve());
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
-        string token = handoff.Issue(Hero(), now).Token;
+        string token = handoff.Issue(hero, now).Token;
 
         Assert.Equal(ZoneTicketConsumeStatus.Invalid, handoff.TryConsume(token, "other", now, out _));
         Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(token, "hero", now, out _));
