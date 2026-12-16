@@ -9,13 +9,15 @@ public sealed class SessionIdleWatchdog : IDisposable
     readonly object _sync = new();
     int _generation;
 
-    public SessionIdleWatchdog(CancellationToken outer, TimeSpan timeout)
+    readonly TimeProvider _time;
+
+    public SessionIdleWatchdog(CancellationToken outer, TimeSpan timeout, TimeProvider time)
     {
         _timeout = timeout;
+        _time = time;
         _linked = timeout <= TimeSpan.Zero
             ? CancellationTokenSource.CreateLinkedTokenSource(outer)
             : CancellationTokenSource.CreateLinkedTokenSource(outer, _idleFired.Token);
-        Touch();
     }
 
     public CancellationToken Token => _linked.Token;
@@ -36,7 +38,7 @@ public sealed class SessionIdleWatchdog : IDisposable
     {
         try
         {
-            await Task.Delay(_timeout, _linked.Token).ConfigureAwait(false);
+            await TimeProviderAwait.Delay(_time, _timeout, _linked.Token).ConfigureAwait(false);
         }
         catch (OperationCanceledException)
         {

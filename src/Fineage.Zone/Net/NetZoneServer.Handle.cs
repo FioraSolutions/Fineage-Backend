@@ -17,22 +17,22 @@ public sealed partial class NetZoneServer
 
         // Same read-loop guards the V2 listener had: a silent client and a flooding client both
         // close instead of occupying a slot forever. Touch on every frame, gate on the fixed window.
-        using var idle = new SessionIdleWatchdog(ct, _idleTimeout);
+        using var idle = new SessionIdleWatchdog(ct, _idleTimeout, TimeProvider.System);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
-        CancellationToken readCt = idle.Token;
 
         try
         {
-            await foreach (var envelope in conn.Inbox.ReadAllAsync(readCt).ConfigureAwait(false))
+            await foreach (var envelope in conn.Inbox.ReadAllAsync(idle.Token).ConfigureAwait(false))
             {
                 if (!rate.TryConsume())
                 {
-                    await RejectAsync(conn, "rate_limit", "Too many messages per second.", readCt)
+                    await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token)
                         .ConfigureAwait(false);
                     break;
                 }
 
-                idle.Touch();
+                if (conn.TransportAuthenticated)
+                    idle.Touch();
                 if (CombatTrace.Enabled)
                     NetPacketTrace.Inbound(zoneSession.ObjectId, envelope);
                 try
@@ -52,6 +52,9 @@ public sealed partial class NetZoneServer
                                 _presence.Register(zoneSession.ObjectId, conn, self);
                                 registeredObjectId = zoneSession.ObjectId;
                             }
+
+                            if (conn.TransportAuthenticated)
+                                idle.Touch();
 
                             break;
                         case NetOpcode.EnterWorld:

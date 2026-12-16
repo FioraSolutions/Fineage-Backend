@@ -35,6 +35,8 @@ public sealed class NetConnection : IAsyncDisposable
     readonly Task _pump;
     int _closed;
     int _failed;
+    int _transportAuthenticated;
+    int _preAuthInboundBytes;
     int _boundObjectId;
     uint _boundGeneration;
     string? _peerLabel;
@@ -82,6 +84,23 @@ public sealed class NetConnection : IAsyncDisposable
     public bool HelloCompleted { get; set; }
     public uint FeatureFlags { get; set; }
 
+    public bool TransportAuthenticated => Volatile.Read(ref _transportAuthenticated) != 0;
+
+    /// <summary>Login Hello+Auth or Zone ZoneAuth finished; ends the absolute pre-authentication deadline.</summary>
+    PreAuthenticationGuard? _preAuthGuard;
+
+    internal void BindPreAuthenticationGuard(PreAuthenticationGuard guard) =>
+        _preAuthGuard = guard;
+
+    public void MarkTransportAuthenticated()
+    {
+        if (Interlocked.Exchange(ref _transportAuthenticated, 1) != 0)
+            return;
+        _preAuthGuard?.Complete();
+    }
+
+    public int PreAuthenticationInboundBytes => Volatile.Read(ref _preAuthInboundBytes);
+
     /// <summary>Publishes the player object this socket is currently bound to. Called by the presence hub before the handle is visible.</summary>
     internal void BindPresence(int objectId, uint generation)
     {
@@ -118,11 +137,17 @@ public sealed class NetConnection : IAsyncDisposable
         && Volatile.Read(ref _boundObjectId) == handle.ObjectId
         && Volatile.Read(ref _boundGeneration) == handle.EntityGeneration;
 
-    public async Task RunReadLoopAsync(CancellationToken ct)
+    public Task RunReadLoopAsync(CancellationToken ct) =>
+        RunReadLoopAsync(ct, partialAssembly: null);
+
+    public async Task RunReadLoopAsync(CancellationToken ct, PartialFrameAssemblyGuard? partialAssembly)
     {
+        Stream readStream = Volatile.Read(ref _transportAuthenticated) == 0
+            ? new PreAuthInboundCountingStream(_stream, this)
+            : _stream;
         try
         {
-            await NetInboundPipe.ReadFramesAsync(_stream, AcceptFrameAsync, ct).ConfigureAwait(false);
+            await NetInboundPipe.ReadFramesAsync(readStream, AcceptFrameAsync, ct, partialAssembly).ConfigureAwait(false);
         }
         catch (ObjectDisposedException)
         {
@@ -269,6 +294,30 @@ public sealed class NetConnection : IAsyncDisposable
     /// The peer sent a frame this server will not speak (wrong protocol major).
     /// Close this connection without treating it as a slow-client overflow.
     /// </summary>
+    internal void FailPreAuthentication(string reason)
+    {
+        if (Interlocked.Exchange(ref _failed, 1) != 0)
+            return;
+
+        NetHostLog.Error($"pre_auth_rejected {Describe()}: {reason}. Closing the connection.");
+        Volatile.Write(ref _closed, 1);
+        _mailbox.Close();
+        _inbox.Writer.TryComplete();
+        WakePump();
+        try { _stream.Dispose(); } catch { /* the read loop and the pump observe the closed socket */ }
+    }
+
+    internal void NotePreAuthenticationBytes(int bytes)
+    {
+        if (bytes <= 0 || Volatile.Read(ref _transportAuthenticated) != 0)
+            return;
+
+        int total = Interlocked.Add(ref _preAuthInboundBytes, bytes);
+        if (total > TcpConnectionAdmissionSettings.PreAuthenticationMaxBytes)
+            FailPreAuthentication(
+                $"pre_auth_bytes_exceeded limit={TcpConnectionAdmissionSettings.PreAuthenticationMaxBytes} observed={total}");
+    }
+
     internal void FailProtocol(string reason)
     {
         if (Interlocked.Exchange(ref _failed, 1) != 0)
@@ -503,6 +552,47 @@ public sealed class NetConnection : IAsyncDisposable
             for (int i = 0; i < count; i++)
                 NetTelemetry.FrameOut(_endpoint, slice[i].Payload.Length);
             offset += count;
+        }
+    }
+
+    sealed class PreAuthInboundCountingStream : Stream
+    {
+        readonly Stream _inner;
+        readonly NetConnection _owner;
+
+        public PreAuthInboundCountingStream(Stream inner, NetConnection owner)
+        {
+            _inner = inner;
+            _owner = owner;
+        }
+
+        public override bool CanRead => _inner.CanRead;
+        public override bool CanSeek => _inner.CanSeek;
+        public override bool CanWrite => _inner.CanWrite;
+        public override long Length => _inner.Length;
+        public override long Position { get => _inner.Position; set => _inner.Position = value; }
+        public override void Flush() => _inner.Flush();
+        public override long Seek(long offset, SeekOrigin origin) => _inner.Seek(offset, origin);
+        public override void SetLength(long value) => _inner.SetLength(value);
+        public override void Write(byte[] buffer, int offset, int count) => _inner.Write(buffer, offset, count);
+
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            int read = _inner.Read(buffer, offset, count);
+            _owner.NotePreAuthenticationBytes(read);
+            return read;
+        }
+
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            return ReadAsyncCore(buffer, cancellationToken);
+        }
+
+        async ValueTask<int> ReadAsyncCore(Memory<byte> buffer, CancellationToken cancellationToken)
+        {
+            int read = await _inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
+            _owner.NotePreAuthenticationBytes(read);
+            return read;
         }
     }
 

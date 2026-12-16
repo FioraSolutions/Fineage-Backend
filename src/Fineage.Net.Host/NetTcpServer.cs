@@ -5,10 +5,36 @@ namespace Fineage.Net.Host;
 
 public sealed class NetTcpServer
 {
+    readonly BoundedKeyedLimiter _peerLimiter;
+    readonly TcpConnectionAdmission _admission;
+    readonly TimeProvider _time;
+
     public int BoundPort { get; private set; }
 
     /// <summary>Telemetry <c>endpoint</c> tag for this listener (<c>login</c> or <c>zone</c>).</summary>
     public string Endpoint { get; init; } = "net";
+
+    public NetTcpServer()
+        : this(TimeProvider.System)
+    {
+    }
+
+    public NetTcpServer(TimeProvider time)
+    {
+        _time = time;
+        _peerLimiter = new BoundedKeyedLimiter(
+            TcpConnectionAdmissionSettings.KeyStoreCapacity,
+            TcpConnectionAdmissionSettings.KeyEntryTimeToLive,
+            time);
+        _admission = TcpConnectionAdmission.CreateDefault(_peerLimiter);
+    }
+
+    internal NetTcpServer(TimeProvider time, TcpConnectionAdmission admission)
+    {
+        _time = time;
+        _admission = admission;
+        _peerLimiter = admission.Limiter;
+    }
 
     public async Task RunAsync(
         string host,
@@ -49,21 +75,42 @@ public sealed class NetTcpServer
                     continue;
                 }
 
+                TcpConnectionAdmissionLease? admitted = _admission.TryAdmit(client);
+                if (admitted == null)
+                {
+                    NetTelemetry.ConnectionRejected(Endpoint);
+                    slots.Release();
+                    continue;
+                }
+
                 _ = Task.Run(async () =>
                 {
                     NetTelemetry.ConnectionOpened(Endpoint);
+                    using var admissionLease = admitted;
+                    TcpClient liveClient = admissionLease.Client;
                     try
                     {
-                        await using var conn = new NetConnection(client, inboxCapacity, Endpoint, outboundCapacity);
-                        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                        var read = conn.RunReadLoopAsync(linked.Token);
+                        using var preAuth = new PreAuthenticationGuard(
+                            ct,
+                            TcpConnectionAdmissionSettings.PreAuthenticationDeadline,
+                            _time);
+                        using var partialAssembly = new PartialFrameAssemblyGuard(
+                            preAuth.Token,
+                            TcpConnectionAdmissionSettings.PartialFrameAssemblyDeadline,
+                            _time);
+                        using var session = CancellationTokenSource.CreateLinkedTokenSource(
+                            preAuth.Token,
+                            partialAssembly.Token);
+                        await using var conn = new NetConnection(liveClient, inboxCapacity, Endpoint, outboundCapacity);
+                        conn.BindPreAuthenticationGuard(preAuth);
+                        var read = conn.RunReadLoopAsync(session.Token, partialAssembly);
                         try
                         {
-                            await handler(conn, linked.Token).ConfigureAwait(false);
+                            await handler(conn, session.Token).ConfigureAwait(false);
                         }
                         finally
                         {
-                            try { linked.Cancel(); } catch (ObjectDisposedException) { /* ignore */ }
+                            try { session.Cancel(); } catch (ObjectDisposedException) { /* ignore */ }
                             try { await read.ConfigureAwait(false); } catch { /* ignore */ }
                         }
                     }

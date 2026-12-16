@@ -15,16 +15,32 @@ public static class NetInboundPipe
         Stream stream,
         Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
         CancellationToken ct)
-        => ReadFramesAsync(stream, onFrame, ct, bufferSize: -1, minimumReadSize: -1);
+        => ReadFramesAsync(stream, onFrame, ct, bufferSize: -1, minimumReadSize: -1, partialAssembly: null);
+
+    public static Task ReadFramesAsync(
+        Stream stream,
+        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
+        CancellationToken ct,
+        PartialFrameAssemblyGuard? partialAssembly)
+        => ReadFramesAsync(stream, onFrame, ct, bufferSize: -1, minimumReadSize: -1, partialAssembly);
 
     /// <param name="bufferSize">Pipe segment size. <c>-1</c> is the pipe default. Tests pass <c>1</c> so each read yields one byte.</param>
     /// <param name="minimumReadSize">Bytes the pipe gathers before returning. <c>-1</c> is the pipe default.</param>
-    public static async Task ReadFramesAsync(
+    public static Task ReadFramesAsync(
         Stream stream,
         Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
         CancellationToken ct,
         int bufferSize,
         int minimumReadSize)
+        => ReadFramesAsync(stream, onFrame, ct, bufferSize, minimumReadSize, partialAssembly: null);
+
+    public static async Task ReadFramesAsync(
+        Stream stream,
+        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
+        CancellationToken ct,
+        int bufferSize,
+        int minimumReadSize,
+        PartialFrameAssemblyGuard? partialAssembly)
     {
         PipeReader reader = PipeReader.Create(stream, new StreamPipeReaderOptions(
             bufferSize: bufferSize,
@@ -32,7 +48,7 @@ public static class NetInboundPipe
             leaveOpen: true));
         try
         {
-            await ReadFramesAsync(reader, onFrame, ct).ConfigureAwait(false);
+            await ReadFramesAsync(reader, onFrame, ct, partialAssembly).ConfigureAwait(false);
         }
         finally
         {
@@ -40,10 +56,17 @@ public static class NetInboundPipe
         }
     }
 
-    public static async Task ReadFramesAsync(
+    public static Task ReadFramesAsync(
         PipeReader reader,
         Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
         CancellationToken ct)
+        => ReadFramesAsync(reader, onFrame, ct, partialAssembly: null);
+
+    public static async Task ReadFramesAsync(
+        PipeReader reader,
+        Func<PacketEnvelope, CancellationToken, ValueTask> onFrame,
+        CancellationToken ct,
+        PartialFrameAssemblyGuard? partialAssembly)
     {
         while (!ct.IsCancellationRequested)
         {
@@ -52,14 +75,22 @@ public static class NetInboundPipe
             try
             {
                 string? error = null;
+                bool deliveredFrame = false;
                 while (NetFraming.TryReadFrame(buffer, out PacketEnvelope? envelope, out error, out SequencePosition end))
                 {
                     buffer = buffer.Slice(end);
+                    deliveredFrame = true;
+                    partialAssembly?.NoteCompleteFrame();
                     await onFrame(envelope!, ct).ConfigureAwait(false);
                 }
 
                 if (error != null)
                     throw new InvalidOperationException(error);
+
+                if (!deliveredFrame && buffer.Length > 0)
+                    partialAssembly?.NotePartialFrame();
+                else if (buffer.Length == 0)
+                    partialAssembly?.NoteCompleteFrame();
             }
             finally
             {

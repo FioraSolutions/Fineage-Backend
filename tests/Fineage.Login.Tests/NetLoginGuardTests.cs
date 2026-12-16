@@ -62,6 +62,7 @@ public sealed class NetLoginGuardTests
         await using var link = await LoginLink.OpenAsync(maxMessagesPerSecond: 120, idleSeconds: 1);
 
         await link.HelloAsync(timeout.Token);
+        await link.AuthAsync(timeout.Token);
 
         // A read deadline shorter than the test budget: a hung watchdog reports a timeout, not a clean EOF.
         using var readDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -89,6 +90,7 @@ public sealed class NetLoginGuardTests
         {
             var cts = new CancellationTokenSource();
             var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
+            Assert.True(service.Register("guard", "guard").Ok);
             var lobby = new NetLoginServer(
                 service,
                 maxMessagesPerSecond: maxMessagesPerSecond,
@@ -117,6 +119,18 @@ public sealed class NetLoginGuardTests
             await SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "guard" }), ct);
             PacketEnvelope ack = Assert.IsType<PacketEnvelope>(await ReadAsync(ct));
             Assert.Equal(NetOpcode.HelloAck, ack.Opcode);
+        }
+
+        public async Task AuthAsync(CancellationToken ct)
+        {
+            await SendAsync(
+                NetOpcode.Auth,
+                NetCodec.EncodeAuth(new AuthMsg { Account = "guard", Password = "guard", RegisterIfMissing = false }),
+                ct);
+            PacketEnvelope result = Assert.IsType<PacketEnvelope>(await ReadAsync(ct));
+            Assert.Equal(NetOpcode.AuthResult, result.Opcode);
+            AuthResultMsg decoded = NetCodec.DecodeAuthResult(result.Payload);
+            Assert.True(decoded.Ok, decoded.Message);
         }
 
         /// <summary>False once the listener has closed the socket, so a flooding loop can stop cleanly.</summary>
