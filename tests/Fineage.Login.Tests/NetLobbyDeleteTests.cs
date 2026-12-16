@@ -195,7 +195,7 @@ public class NetLobbyDeleteTests
                 store,
                 new HandoffTokens(HandoffTokens.DefaultSecret),
                 deleteAfterDays: deleteAfterDays);
-            var server = new NetLoginServer(service, clock: () => Now);
+            var server = new NetLoginServer(service, TimeProvider.System, clock: () => Now);
 
             if (startWithTwoCharacters)
             {

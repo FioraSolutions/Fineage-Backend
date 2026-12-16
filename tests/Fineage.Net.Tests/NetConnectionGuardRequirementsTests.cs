@@ -45,7 +45,7 @@ public sealed class NetConnectionGuardRequirementsTests
         var settings = TcpConnectionAdmissionSettings.ProductionListen;
         var server = new NetTcpServer(clock, settings) { Endpoint = "login" };
         var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
-        var lobby = new NetLoginServer(service);
+        var lobby = new NetLoginServer(service, TimeProvider.System);
         int port = await StartLoginAsync(server, lobby, clock, cts.Token);
 
         using var client = new TcpClient();

@@ -93,6 +93,7 @@ public sealed class NetLoginGuardTests
             Assert.True(service.Register("guard", "guard").Ok);
             var lobby = new NetLoginServer(
                 service,
+                TimeProvider.System,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
             var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);

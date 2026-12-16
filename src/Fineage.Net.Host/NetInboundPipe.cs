@@ -73,21 +73,18 @@ public static class NetInboundPipe
             try
             {
                 string? error = null;
-                bool deliveredFrame = false;
                 while (NetFraming.TryReadFrame(buffer, out PacketEnvelope? envelope, out error, out SequencePosition end))
                 {
                     buffer = buffer.Slice(end);
-                    deliveredFrame = true;
-                    partialAssembly.NoteCompleteFrame();
                     await onFrame(envelope!, ct).ConfigureAwait(false);
                 }
 
                 if (error != null)
                     throw new InvalidOperationException(error);
 
-                if (!deliveredFrame && buffer.Length > 0)
+                if (buffer.Length > 0)
                     partialAssembly.NotePartialFrame();
-                else if (buffer.Length == 0)
+                else
                     partialAssembly.NoteCompleteFrame();
             }
             finally

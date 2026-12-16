@@ -7,7 +7,6 @@ public sealed class TcpConnectionAdmissionSettings
         int maxConcurrentPerIp,
         int maxConcurrentPerSubnet,
         int keyStoreCapacity,
-        TimeSpan keyEntryTimeToLive,
         TimeSpan preAuthenticationDeadline,
         int preAuthenticationMaxBytes,
         TimeSpan partialFrameAssemblyDeadline)
@@ -18,8 +17,6 @@ public sealed class TcpConnectionAdmissionSettings
             throw new ArgumentOutOfRangeException(nameof(maxConcurrentPerSubnet));
         if (keyStoreCapacity < 1)
             throw new ArgumentOutOfRangeException(nameof(keyStoreCapacity));
-        if (keyEntryTimeToLive <= TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(keyEntryTimeToLive));
         if (preAuthenticationDeadline <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(preAuthenticationDeadline));
         if (preAuthenticationMaxBytes < 1)
@@ -30,7 +27,6 @@ public sealed class TcpConnectionAdmissionSettings
         MaxConcurrentPerIp = maxConcurrentPerIp;
         MaxConcurrentPerSubnet = maxConcurrentPerSubnet;
         KeyStoreCapacity = keyStoreCapacity;
-        KeyEntryTimeToLive = keyEntryTimeToLive;
         PreAuthenticationDeadline = preAuthenticationDeadline;
         PreAuthenticationMaxBytes = preAuthenticationMaxBytes;
         PartialFrameAssemblyDeadline = partialFrameAssemblyDeadline;
@@ -41,7 +37,6 @@ public sealed class TcpConnectionAdmissionSettings
         maxConcurrentPerIp: 48,
         maxConcurrentPerSubnet: 256,
         keyStoreCapacity: 16_384,
-        keyEntryTimeToLive: TimeSpan.FromMinutes(10),
         preAuthenticationDeadline: TimeSpan.FromSeconds(15),
         preAuthenticationMaxBytes: 8192,
         partialFrameAssemblyDeadline: TimeSpan.FromSeconds(10));
@@ -54,7 +49,6 @@ public sealed class TcpConnectionAdmissionSettings
         maxConcurrentPerIp: 4096,
         maxConcurrentPerSubnet: 16_384,
         keyStoreCapacity: 32_768,
-        keyEntryTimeToLive: TimeSpan.FromMinutes(10),
         preAuthenticationDeadline: TimeSpan.FromSeconds(15),
         preAuthenticationMaxBytes: 8192,
         partialFrameAssemblyDeadline: TimeSpan.FromSeconds(10));
@@ -62,7 +56,6 @@ public sealed class TcpConnectionAdmissionSettings
     public int MaxConcurrentPerIp { get; }
     public int MaxConcurrentPerSubnet { get; }
     public int KeyStoreCapacity { get; }
-    public TimeSpan KeyEntryTimeToLive { get; }
     public TimeSpan PreAuthenticationDeadline { get; }
     public int PreAuthenticationMaxBytes { get; }
     public TimeSpan PartialFrameAssemblyDeadline { get; }

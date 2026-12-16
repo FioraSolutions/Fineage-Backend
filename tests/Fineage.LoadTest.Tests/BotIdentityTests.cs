@@ -192,7 +192,7 @@ public sealed class BotIdentityTests
             listener.Start();
             int port = ((IPEndPoint)listener.LocalEndpoint).Port;
             var harness = new SharedLoginHarness(listener, port, store);
-            var server = new NetLoginServer(service, zonePort: UnusedPort());
+            var server = new NetLoginServer(service, TimeProvider.System, zonePort: UnusedPort());
             harness._serve = Task.Run(() => harness.ServeAsync(server), CancellationToken.None);
             return Task.FromResult(harness);
         }

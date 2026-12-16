@@ -11,7 +11,7 @@ public sealed partial class NetLoginServer
         string? account = null;
 
         // Same guards the retired V2 lobby listener had: an idle or flooding client loses the slot.
-        using var idle = new SessionIdleWatchdog(ct, _idleTimeout, TimeProvider.System);
+        using var idle = new SessionIdleWatchdog(ct, _idleTimeout, _time);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
 
         await foreach (var envelope in conn.Inbox.ReadAllAsync(idle.Token).ConfigureAwait(false))

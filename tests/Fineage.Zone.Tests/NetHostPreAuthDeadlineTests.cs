@@ -24,7 +24,7 @@ public sealed class NetHostPreAuthDeadlineTests
             expertisePenalty: true,
             trainerSpLearn: true,
             adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-        var zone = new NetZoneServer(tokens, world, MemoryAccountStore.InMemory());
+        var zone = new NetZoneServer(tokens, world, TimeProvider.System, MemoryAccountStore.InMemory());
         int port = await StartZoneAsync(server, zone, clock, cts.Token);
 
         using var client = new TcpClient();

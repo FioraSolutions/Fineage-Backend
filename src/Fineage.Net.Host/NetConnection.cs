@@ -36,7 +36,7 @@ public sealed class NetConnection : IAsyncDisposable
     readonly TcpConnectionAdmissionSettings _admissionSettings;
     readonly PreAuthenticationGuard _preAuthGuard;
     int _closed;
-    int _failed;
+    int _disposing;
     int _transportAuthenticated;
     int _preAuthInboundBytes;
     int _boundObjectId;
@@ -299,13 +299,17 @@ public sealed class NetConnection : IAsyncDisposable
     /// The peer sent a frame this server will not speak (wrong protocol major).
     /// Close this connection without treating it as a slow-client overflow.
     /// </summary>
+    bool TryBeginClose()
+    {
+        return Interlocked.CompareExchange(ref _closed, 1, 0) == 0;
+    }
+
     internal void FailPreAuthentication(string reason)
     {
-        if (Interlocked.Exchange(ref _failed, 1) != 0)
+        if (!TryBeginClose())
             return;
 
         NetHostLog.Error($"pre_auth_rejected {Describe()}: {reason}. Closing the connection.");
-        Volatile.Write(ref _closed, 1);
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();
@@ -325,11 +329,10 @@ public sealed class NetConnection : IAsyncDisposable
 
     internal void FailProtocol(string reason)
     {
-        if (Interlocked.Exchange(ref _failed, 1) != 0)
+        if (!TryBeginClose())
             return;
 
         NetHostLog.Error($"protocol_rejected {Describe()}: {reason}. Closing the connection.");
-        Volatile.Write(ref _closed, 1);
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();
@@ -338,7 +341,7 @@ public sealed class NetConnection : IAsyncDisposable
 
     internal void FailOutbound(string reason)
     {
-        if (Interlocked.Exchange(ref _failed, 1) != 0)
+        if (!TryBeginClose())
             return;
 
         int queued = _mailbox.QueuedFrames;
@@ -346,7 +349,6 @@ public sealed class NetConnection : IAsyncDisposable
         FineageTelemetry.OutboundSlowClientDisconnect.Add(1, new KeyValuePair<string, object?>("endpoint", _endpoint));
         NetHostLog.Error(
             $"slow_client_disconnect {Describe()}: {reason} (queuedFrames={queued} heldBytes={held} soft={_mailbox.SoftBytes} hard={_mailbox.HardBytes}). Closing the connection so a slow client cannot stall the world.");
-        Volatile.Write(ref _closed, 1);
         _mailbox.Close();
         WakePump();
         _stream.Dispose();
@@ -583,6 +585,19 @@ public sealed class NetConnection : IAsyncDisposable
 
         public override int Read(byte[] buffer, int offset, int count)
         {
+            if (!_owner.TransportAuthenticated)
+            {
+                int remaining = _owner._admissionSettings.PreAuthenticationMaxBytes - _owner.PreAuthenticationInboundBytes;
+                if (remaining <= 0)
+                {
+                    _owner.FailPreAuthentication(
+                        $"pre_auth_bytes_exceeded limit={_owner._admissionSettings.PreAuthenticationMaxBytes} observed={_owner.PreAuthenticationInboundBytes}");
+                    return 0;
+                }
+
+                count = Math.Min(count, remaining);
+            }
+
             int read = _inner.Read(buffer, offset, count);
             _owner.NotePreAuthenticationBytes(read);
             return read;
@@ -595,6 +610,20 @@ public sealed class NetConnection : IAsyncDisposable
 
         async ValueTask<int> ReadAsyncCore(Memory<byte> buffer, CancellationToken cancellationToken)
         {
+            if (!_owner.TransportAuthenticated)
+            {
+                int remaining = _owner._admissionSettings.PreAuthenticationMaxBytes - _owner.PreAuthenticationInboundBytes;
+                if (remaining <= 0)
+                {
+                    _owner.FailPreAuthentication(
+                        $"pre_auth_bytes_exceeded limit={_owner._admissionSettings.PreAuthenticationMaxBytes} observed={_owner.PreAuthenticationInboundBytes}");
+                    return 0;
+                }
+
+                if (buffer.Length > remaining)
+                    buffer = buffer.Slice(0, remaining);
+            }
+
             int read = await _inner.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
             _owner.NotePreAuthenticationBytes(read);
             return read;
@@ -603,15 +632,15 @@ public sealed class NetConnection : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        Interlocked.Exchange(ref _failed, 1);
-        if (Interlocked.Exchange(ref _closed, 1) != 0)
+        if (Interlocked.Exchange(ref _disposing, 1) != 0)
             return;
 
-        Volatile.Write(ref _boundGeneration, 0);
-        Volatile.Write(ref _boundObjectId, 0);
-        // Stop producers, then wake the pump so it writes whatever is still in the mailbox.
-        _mailbox.Close();
-        WakePump();
+        if (Interlocked.CompareExchange(ref _closed, 1, 0) == 0)
+        {
+            _mailbox.Close();
+            WakePump();
+        }
+
         try
         {
             await _pump.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);

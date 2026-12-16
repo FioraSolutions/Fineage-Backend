@@ -90,6 +90,7 @@ public sealed class NetZoneGuardTests
             var zone = new NetZoneServer(
                 tokens,
                 world,
+                TimeProvider.System,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
             var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);

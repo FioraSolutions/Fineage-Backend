@@ -36,7 +36,7 @@ public sealed class NetEnterWorldOrderTests
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-        var zone = new NetZoneServer(tokens, world);
+        var zone = new NetZoneServer(tokens, world, TimeProvider.System);
         var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
         var host = Task.Run(
             () => server.RunAsync(

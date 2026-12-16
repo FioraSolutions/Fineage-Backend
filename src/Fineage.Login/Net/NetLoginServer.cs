@@ -8,6 +8,7 @@ namespace Fineage.Login.Net;
 public sealed partial class NetLoginServer
 {
     readonly LoginService _service;
+    readonly TimeProvider _time;
     readonly Func<DateTimeOffset> _clock;
     readonly string _zoneHost;
     readonly int _zonePort;
@@ -16,13 +17,16 @@ public sealed partial class NetLoginServer
 
     public NetLoginServer(
         LoginService service,
+        TimeProvider time,
         string? zoneHost = null,
         int? zonePort = null,
         Func<DateTimeOffset>? clock = null,
         int? maxMessagesPerSecond = null,
         TimeSpan? idleTimeout = null)
     {
+        ArgumentNullException.ThrowIfNull(time);
         _service = service;
+        _time = time;
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _zoneHost = string.IsNullOrWhiteSpace(zoneHost) ? "127.0.0.1" : zoneHost.Trim();
         // Tickets, the handoff validator and startup configuration share one endpoint. In particular

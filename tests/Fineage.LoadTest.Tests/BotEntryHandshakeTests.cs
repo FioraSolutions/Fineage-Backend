@@ -116,7 +116,7 @@ public sealed class BotEntryHandshakeTests
             var service = new LoginService(store, tokens, create: create);
             Assert.True(service.Register(Account, Password).Ok);
             int zonePort = UnusedPort();
-            var server = new NetLoginServer(service, zonePort: zonePort);
+            var server = new NetLoginServer(service, TimeProvider.System, zonePort: zonePort);
 
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();

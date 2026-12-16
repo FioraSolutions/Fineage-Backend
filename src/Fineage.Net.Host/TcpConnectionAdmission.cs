@@ -23,19 +23,25 @@ public sealed class TcpConnectionAdmission
     /// <summary>
     /// Tries to admit one connection from <paramref name="client"/>. Disposes the client and returns null on refusal.
     /// </summary>
-    public TcpConnectionAdmissionLease? TryAdmit(TcpClient client)
+    public TcpConnectionAdmissionLease? TryAdmit(TcpClient client, string endpoint)
     {
         ArgumentNullException.ThrowIfNull(client);
+        ArgumentException.ThrowIfNullOrEmpty(endpoint);
 
         EndPoint? remote = client.Client.RemoteEndPoint;
         if (remote == null)
         {
+            NetHostLog.Error($"tcp_admission_rejected endpoint={endpoint}: reason=remote_endpoint_missing");
             client.Dispose();
             return null;
         }
 
-        string ipKey = TcpPeerKeys.IpKey(remote);
-        string subnetKey = TcpPeerKeys.SubnetKey(remote);
+        if (!TcpPeerKeys.TryGetLimiterKeys(remote, out string ipKey, out string subnetKey))
+        {
+            NetHostLog.Error($"tcp_admission_rejected endpoint={endpoint}: reason=remote_not_ip remote={remote}");
+            client.Dispose();
+            return null;
+        }
 
         BoundedKeyedLimiterLease? ipLease = _limiter.TryAcquire(ipKey, _maxPerIp);
         if (ipLease == null)

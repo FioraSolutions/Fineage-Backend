@@ -5,6 +5,7 @@ public sealed class FakeTimeProvider : TimeProvider
 {
     DateTimeOffset _utcNow;
     readonly List<TimerEntry> _timers = new();
+    readonly object _timerSync = new();
     long _nextTimerId;
 
     public FakeTimeProvider(DateTimeOffset? start = null) =>
@@ -26,7 +27,8 @@ public sealed class FakeTimeProvider : TimeProvider
             throw new NotSupportedException("FakeTimeProvider supports one-shot timers only.");
         long dueTicks = dueTime <= TimeSpan.Zero ? _utcNow.Ticks : _utcNow.Add(dueTime).Ticks;
         long id = Interlocked.Increment(ref _nextTimerId);
-        _timers.Add(new TimerEntry(id, dueTicks, callback, state));
+        lock (_timerSync)
+            _timers.Add(new TimerEntry(id, dueTicks, callback, state));
         return new FakeTimer(this, id);
     }
 
@@ -34,36 +36,42 @@ public sealed class FakeTimeProvider : TimeProvider
     {
         while (true)
         {
-            int dueIndex = -1;
-            for (int i = 0; i < _timers.Count; i++)
+            TimerEntry due;
+            lock (_timerSync)
             {
-                TimerEntry entry = _timers[i];
-                if (!entry.Canceled && entry.DueTicks <= _utcNow.Ticks)
+                int dueIndex = -1;
+                for (int i = 0; i < _timers.Count; i++)
                 {
-                    dueIndex = i;
-                    break;
+                    TimerEntry entry = _timers[i];
+                    if (!entry.Canceled && entry.DueTicks <= _utcNow.Ticks)
+                    {
+                        dueIndex = i;
+                        break;
+                    }
                 }
+
+                if (dueIndex < 0)
+                    return;
+
+                due = _timers[dueIndex];
+                _timers.RemoveAt(dueIndex);
             }
 
-            if (dueIndex < 0)
-                return;
-
-            TimerEntry due = _timers[dueIndex];
-            _timers.RemoveAt(dueIndex);
             due.Callback(due.State);
         }
     }
 
     void CancelTimer(long id)
     {
-        for (int i = 0; i < _timers.Count; i++)
+        lock (_timerSync)
         {
-            if (_timers[i].Id != id)
-                continue;
-            TimerEntry entry = _timers[i];
-            _timers[i] = entry with { Canceled = true };
-            _timers.RemoveAt(i);
-            return;
+            for (int i = 0; i < _timers.Count; i++)
+            {
+                if (_timers[i].Id != id)
+                    continue;
+                _timers.RemoveAt(i);
+                return;
+            }
         }
     }
 

@@ -59,12 +59,92 @@ public sealed class TcpPreAuthenticationTests
     }
 
     [Fact]
+    public async Task Trailing_bytes_after_complete_frame_closes_at_partial_deadline_before_auth()
+    {
+        await Trailing_bytes_after_complete_frame_closes_at_partial_deadline(authenticate: false);
+    }
+
+    [Fact]
+    public async Task Trailing_bytes_after_complete_frame_closes_at_partial_deadline_after_auth()
+    {
+        await Trailing_bytes_after_complete_frame_closes_at_partial_deadline(authenticate: true);
+    }
+
+    async Task Trailing_bytes_after_complete_frame_closes_at_partial_deadline(bool authenticate)
+    {
+        var clock = new FakeTimeProvider();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
+        int port = await StartLoginAsync(server, clock, cts.Token);
+
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+        NetworkStream stream = client.GetStream();
+
+        byte[] helloFrame = NetFraming.Encode(new PacketEnvelope
+        {
+            Opcode = NetOpcode.Hello,
+            RequestSequence = 1,
+            Payload = NetCodec.EncodeHello(new HelloMsg { ClientName = "t", FeatureFlags = ProtocolCapabilities.FeatureSession })
+        });
+        byte[] trailingPrefix = NetFraming.Encode(new PacketEnvelope
+        {
+            Opcode = authenticate ? NetOpcode.ListCharacters : NetOpcode.Auth,
+            RequestSequence = authenticate ? 3u : 2u,
+            Payload = authenticate ? Array.Empty<byte>() : NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secret", RegisterIfMissing = false })
+        }).AsSpan(0, 4).ToArray();
+
+        if (authenticate)
+        {
+            await stream.WriteAsync(helloFrame, cts.Token);
+            _ = await NetFraming.ReadAsync(stream, cts.Token);
+            await NetFraming.WriteAsync(stream, new PacketEnvelope
+            {
+                Opcode = NetOpcode.Auth,
+                RequestSequence = 2,
+                Payload = NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secret", RegisterIfMissing = false })
+            }, cts.Token);
+            _ = await NetFraming.ReadAsync(stream, cts.Token);
+            byte[] listFrame = NetFraming.Encode(new PacketEnvelope
+            {
+                Opcode = NetOpcode.ListCharacters,
+                RequestSequence = 3,
+                Payload = Array.Empty<byte>()
+            });
+            byte[] afterAuthCombined = new byte[listFrame.Length + trailingPrefix.Length];
+            listFrame.CopyTo(afterAuthCombined, 0);
+            trailingPrefix.CopyTo(afterAuthCombined, listFrame.Length);
+            await stream.WriteAsync(afterAuthCombined, cts.Token);
+        }
+        else
+        {
+            byte[] combined = new byte[helloFrame.Length + trailingPrefix.Length];
+            helloFrame.CopyTo(combined, 0);
+            trailingPrefix.CopyTo(combined, helloFrame.Length);
+            await stream.WriteAsync(combined, cts.Token);
+            _ = await NetFraming.ReadAsync(stream, cts.Token);
+        }
+        await Task.Delay(50, cts.Token);
+
+        clock.Advance(TcpConnectionAdmissionSettings.ProductionListen.PartialFrameAssemblyDeadline + TimeSpan.FromSeconds(1));
+        await Task.Delay(50, cts.Token);
+        int bytesRead;
+        do
+        {
+            bytesRead = await stream.ReadAsync(new byte[256], cts.Token);
+        }
+        while (bytesRead > 0);
+
+        Assert.Equal(0, bytesRead);
+    }
+
+    [Fact]
     public async Task After_transport_authentication_idle_replaces_pre_auth_deadline()
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
-        int port = await StartLoginAsync(server, clock, cts.Token, idleSeconds: 2);
+        int port = await StartLoginAsync(server, clock, cts.Token, idleSeconds: 120);
 
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
@@ -86,10 +166,18 @@ public sealed class TcpPreAuthenticationTests
         _ = await NetFraming.ReadAsync(stream, cts.Token);
 
         clock.Advance(TcpConnectionAdmissionSettings.ProductionListen.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
-        Assert.True(client.Connected);
 
-        var idleRead = stream.ReadAsync(new byte[1], cts.Token).AsTask();
-        clock.Advance(TimeSpan.FromSeconds(3));
+        await NetFraming.WriteAsync(stream, new PacketEnvelope
+        {
+            Opcode = NetOpcode.ListCharacters,
+            RequestSequence = 3,
+            Payload = Array.Empty<byte>()
+        }, cts.Token);
+        PacketEnvelope roster = await NetFraming.ReadAsync(stream, cts.Token);
+        Assert.Equal(NetOpcode.CharacterRoster, roster.Opcode);
+
+        Task<int> idleRead = stream.ReadAsync(new byte[1], cts.Token).AsTask();
+        clock.Advance(TimeSpan.FromSeconds(121));
         int eof = await idleRead;
         Assert.Equal(0, eof);
     }
@@ -104,6 +192,7 @@ public sealed class TcpPreAuthenticationTests
         Assert.True(service.Register("alice", "secret").Ok);
         var lobby = new NetLoginServer(
             service,
+            clock,
             maxMessagesPerSecond: 120,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds));
         var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);

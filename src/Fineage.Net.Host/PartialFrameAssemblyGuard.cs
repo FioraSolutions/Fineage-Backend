@@ -43,11 +43,20 @@ public sealed class PartialFrameAssemblyGuard : IDisposable
         }
     }
 
+    int _disposed;
+
     public void Dispose()
     {
         lock (_sync)
+        {
+            if (_disposed != 0)
+                return;
+            _disposed = 1;
             _generation++;
-        try { _fired.Cancel(); } catch (ObjectDisposedException) { }
+            _armed = 0;
+        }
+
+        _fired.Cancel();
         _fired.Dispose();
         _linked.Dispose();
     }

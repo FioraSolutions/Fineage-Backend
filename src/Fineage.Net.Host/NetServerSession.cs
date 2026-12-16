@@ -66,14 +66,13 @@ public sealed class NetServerSession : IAsyncDisposable
     public Task RunReadLoopAsync() =>
         Connection.RunReadLoopAsync(Token, _partialAssembly);
 
-    public async Task CancelSessionAsync()
-    {
-        try { await _session.CancelAsync().ConfigureAwait(false); } catch (ObjectDisposedException) { }
-    }
+    public Task CancelSessionAsync() =>
+        _session.IsCancellationRequested ? Task.CompletedTask : _session.CancelAsync();
 
     public async ValueTask DisposeAsync()
     {
-        try { await _session.CancelAsync().ConfigureAwait(false); } catch (ObjectDisposedException) { }
+        if (!_session.IsCancellationRequested)
+            await _session.CancelAsync().ConfigureAwait(false);
         await Connection.DisposeAsync().ConfigureAwait(false);
         _partialAssembly.Dispose();
         _preAuth.Dispose();

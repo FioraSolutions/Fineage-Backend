@@ -75,7 +75,7 @@ public static class LoginAcceptance
         // selftest account is seeded directly in the store before the socket opens.
         if (!service.Register("selftest", "pass1234").Ok)
             throw new InvalidOperationException("selftest account could not be registered");
-        var server = new NetLoginServer(service);
+        var server = new NetLoginServer(service, TimeProvider.System);
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;

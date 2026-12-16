@@ -103,6 +103,7 @@ public sealed class NetZoneBoundaryTests
             var zone = new NetZoneServer(
                 new HandoffTokens(HandoffTokens.DefaultSecret),
                 new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate),
+                TimeProvider.System,
                 store);
             var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
             var serve = Task.Run(

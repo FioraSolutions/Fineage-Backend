@@ -110,6 +110,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
         var zone = new NetZoneServer(
             tokens,
             world,
+            TimeProvider.System,
             store,
             clock,
             presence,

@@ -20,10 +20,7 @@ public sealed class NetTcpServer
         ArgumentNullException.ThrowIfNull(admissionSettings);
         _time = time;
         _admissionSettings = admissionSettings;
-        _peerLimiter = new BoundedKeyedLimiter(
-            admissionSettings.KeyStoreCapacity,
-            admissionSettings.KeyEntryTimeToLive,
-            time);
+        _peerLimiter = new BoundedKeyedLimiter(admissionSettings.KeyStoreCapacity);
         _admission = new TcpConnectionAdmission(_peerLimiter, admissionSettings);
     }
 
@@ -45,6 +42,7 @@ public sealed class NetTcpServer
         BoundPort = ((IPEndPoint)listener.LocalEndpoint).Port;
 
         using var slots = new SemaphoreSlim(Math.Max(1, maxConnections));
+        int slotsOpen = 1;
         try
         {
             while (!ct.IsCancellationRequested)
@@ -66,11 +64,26 @@ public sealed class NetTcpServer
                     continue;
                 }
 
-                TcpConnectionAdmissionLease? admitted = _admission.TryAdmit(client);
+                TcpConnectionAdmissionLease? admitted;
+                try
+                {
+                    admitted = _admission.TryAdmit(client, Endpoint);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or SocketException)
+                {
+                    NetTelemetry.ConnectionRejected(Endpoint);
+                    NetHostLog.Error($"tcp_admission_rejected endpoint={Endpoint}: reason=admit_exception {ex.Message}");
+                    client.Dispose();
+                    if (Volatile.Read(ref slotsOpen) != 0)
+                        slots.Release();
+                    continue;
+                }
+
                 if (admitted == null)
                 {
                     NetTelemetry.ConnectionRejected(Endpoint);
-                    slots.Release();
+                    if (Volatile.Read(ref slotsOpen) != 0)
+                        slots.Release();
                     continue;
                 }
 
@@ -97,23 +110,44 @@ public sealed class NetTcpServer
                         finally
                         {
                             await serverSession.CancelSessionAsync().ConfigureAwait(false);
-                            try { await read.ConfigureAwait(false); } catch { /* connection shutdown */ }
+                            try
+                            {
+                                await read.ConfigureAwait(false);
+                            }
+                            catch (OperationCanceledException)
+                            {
+                            }
+                            catch (IOException)
+                            {
+                            }
+                            catch (SocketException)
+                            {
+                            }
+                            catch (ObjectDisposedException)
+                            {
+                            }
+                            catch (InvalidOperationException)
+                            {
+                            }
                         }
                     }
-                    catch
+                    catch (Exception ex) when (ex is IOException or SocketException or OperationCanceledException
+                        or ObjectDisposedException or InvalidOperationException)
                     {
-                        /* connection-level failures must not take down the accept loop */
+                        NetHostLog.Error($"connection_task_failed endpoint={Endpoint}: {ex.Message}");
                     }
                     finally
                     {
                         NetTelemetry.ConnectionClosed(Endpoint);
-                        try { slots.Release(); } catch (ObjectDisposedException) { /* accept loop ended */ }
+                        if (Volatile.Read(ref slotsOpen) != 0)
+                            slots.Release();
                     }
                 }, CancellationToken.None);
             }
         }
         finally
         {
+            Volatile.Write(ref slotsOpen, 0);
             listener.Stop();
         }
     }

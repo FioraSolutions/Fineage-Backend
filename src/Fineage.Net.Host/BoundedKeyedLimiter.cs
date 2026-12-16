@@ -3,29 +3,23 @@ using System.Collections.Generic;
 namespace Fineage.Net.Host;
 
 /// <summary>
-/// Thread-safe occupancy counter per string key with a bounded key store and TTL eviction.
-/// Shared by TCP connection admission (SEC-5) and login throttling (SEC-6).
+/// Thread-safe occupancy counter per string key. A key exists only while its occupancy is non-zero;
+/// capacity bounds the number of concurrently occupied keys.
 /// </summary>
 public sealed class BoundedKeyedLimiter
 {
     readonly int _capacity;
-    readonly long _entryTtlTicks;
-    readonly TimeProvider _time;
     readonly object _sync = new();
     readonly Dictionary<string, Entry> _entries = new(StringComparer.Ordinal);
 
-    public BoundedKeyedLimiter(int capacity, TimeSpan entryTimeToLive, TimeProvider time)
+    public BoundedKeyedLimiter(int capacity)
     {
         if (capacity < 1)
             throw new ArgumentOutOfRangeException(nameof(capacity));
-        if (entryTimeToLive <= TimeSpan.Zero)
-            throw new ArgumentOutOfRangeException(nameof(entryTimeToLive));
         _capacity = capacity;
-        _entryTtlTicks = entryTimeToLive.Ticks;
-        _time = time;
     }
 
-    /// <summary>How many keys are currently materialized (including zero occupancy).</summary>
+    /// <summary>How many keys currently have non-zero occupancy.</summary>
     public int KeyCount
     {
         get
@@ -48,13 +42,11 @@ public sealed class BoundedKeyedLimiter
 
         lock (_sync)
         {
-            long now = _time.GetUtcNow().Ticks;
-            EvictExpiredLocked(now);
             if (!_entries.TryGetValue(key, out Entry? entry))
             {
-                if (!TryMakeRoomForNewKeyLocked(now))
+                if (_entries.Count >= _capacity)
                     return null;
-                entry = new Entry(now);
+                entry = new Entry();
                 _entries[key] = entry;
             }
 
@@ -62,7 +54,6 @@ public sealed class BoundedKeyedLimiter
                 return null;
 
             entry.Occupancy++;
-            entry.LastTouchTicks = now;
             return new BoundedKeyedLimiterLease(this, key);
         }
     }
@@ -78,62 +69,14 @@ public sealed class BoundedKeyedLimiter
                 throw new InvalidOperationException($"bounded_keyed_limiter_release_underflow: key={key}");
 
             entry.Occupancy--;
-            entry.LastTouchTicks = _time.GetUtcNow().Ticks;
             if (entry.Occupancy == 0)
                 _entries.Remove(key);
         }
     }
 
-    bool TryMakeRoomForNewKeyLocked(long nowTicks)
-    {
-        if (_entries.Count < _capacity)
-            return true;
-
-        string? oldestKey = null;
-        long oldestTouch = long.MaxValue;
-        foreach (KeyValuePair<string, Entry> pair in _entries)
-        {
-            if (pair.Value.Occupancy != 0)
-                continue;
-            if (pair.Value.LastTouchTicks < oldestTouch)
-            {
-                oldestTouch = pair.Value.LastTouchTicks;
-                oldestKey = pair.Key;
-            }
-        }
-
-        if (oldestKey == null)
-            return false;
-
-        _entries.Remove(oldestKey);
-        return _entries.Count < _capacity;
-    }
-
-    void EvictExpiredLocked(long nowTicks)
-    {
-        if (_entries.Count == 0)
-            return;
-
-        List<string>? expired = null;
-        foreach (KeyValuePair<string, Entry> pair in _entries)
-        {
-            if (pair.Value.Occupancy != 0)
-                continue;
-            if (nowTicks - pair.Value.LastTouchTicks >= _entryTtlTicks)
-                (expired ??= new List<string>()).Add(pair.Key);
-        }
-
-        if (expired == null)
-            return;
-
-        for (int i = 0; i < expired.Count; i++)
-            _entries.Remove(expired[i]);
-    }
-
-    sealed class Entry(long lastTouchTicks)
+    sealed class Entry
     {
         public int Occupancy;
-        public long LastTouchTicks = lastTouchTicks;
     }
 }
 

@@ -12,6 +12,7 @@ public sealed class PreAuthenticationGuard : IDisposable
     readonly object _sync = new();
     int _generation;
     int _completed;
+    int _disposed;
 
     public PreAuthenticationGuard(CancellationToken outer, TimeSpan deadline, TimeProvider time)
     {
@@ -27,23 +28,31 @@ public sealed class PreAuthenticationGuard : IDisposable
 
     public void Complete()
     {
-        if (Interlocked.Exchange(ref _completed, 1) != 0)
-            return;
         lock (_sync)
+        {
+            if (_completed != 0)
+                return;
+            _completed = 1;
             _generation++;
-        // Do not cancel _fired here: <see cref="Token"/> is linked into the live session and must
-        // remain valid after transport authentication (only the absolute deadline should cancel it).
+        }
+        // Do not cancel _fired: Token stays valid for the live session after transport authentication.
     }
 
     public void Dispose()
     {
-        if (Interlocked.Exchange(ref _completed, 1) == 0)
+        lock (_sync)
         {
-            lock (_sync)
+            if (_disposed != 0)
+                return;
+            _disposed = 1;
+            if (_completed == 0)
+            {
+                _completed = 1;
                 _generation++;
+            }
         }
 
-        try { _fired.Cancel(); } catch (ObjectDisposedException) { }
+        _fired.Cancel();
         _fired.Dispose();
         _linked.Dispose();
     }
@@ -52,7 +61,7 @@ public sealed class PreAuthenticationGuard : IDisposable
     {
         lock (_sync)
         {
-            if (_completed != 0)
+            if (_completed != 0 || _disposed != 0)
                 return;
             int gen = ++_generation;
             _ = ArmAsync(gen);
@@ -72,7 +81,7 @@ public sealed class PreAuthenticationGuard : IDisposable
 
         lock (_sync)
         {
-            if (generation == _generation && _completed == 0)
+            if (generation == _generation && _completed == 0 && _disposed == 0)
                 _fired.Cancel();
         }
     }

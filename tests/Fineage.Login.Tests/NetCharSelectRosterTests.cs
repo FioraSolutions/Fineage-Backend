@@ -19,7 +19,7 @@ public class NetCharSelectRosterTests
         Assert.True(created.Ok, created.Message);
         var ch = created.Value!;
 
-        var net = new NetLoginServer(service, clock: () => DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
+        var net = new NetLoginServer(service, TimeProvider.System, clock: () => DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
         var stats = CharSelectStats.For(ch);
         Assert.Equal(2369, stats.WeaponItemId);
         Assert.True(stats.MaxCp > 0);

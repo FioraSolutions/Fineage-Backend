@@ -72,11 +72,10 @@ public sealed class TcpConnectionAdmissionTests
             maxConcurrentPerIp: 10_000,
             maxConcurrentPerSubnet: 10_000,
             keyStoreCapacity: 64,
-            prod.KeyEntryTimeToLive,
             prod.PreAuthenticationDeadline,
             prod.PreAuthenticationMaxBytes,
             prod.PartialFrameAssemblyDeadline);
-        var limiter = new BoundedKeyedLimiter(settings.KeyStoreCapacity, settings.KeyEntryTimeToLive, TimeProvider.System);
+        var limiter = new BoundedKeyedLimiter(settings.KeyStoreCapacity);
         var admission = new TcpConnectionAdmission(limiter, settings);
         string ipKey = TcpPeerKeys.IpKey(new IPEndPoint(IPAddress.Loopback, 1));
 
@@ -88,7 +87,7 @@ public sealed class TcpConnectionAdmissionTests
             using var connector = new TcpClient();
             connector.Connect(IPAddress.Loopback, port);
             using TcpClient accepted = listener.AcceptTcpClient();
-            TcpConnectionAdmissionLease? lease = admission.TryAdmit(accepted);
+            TcpConnectionAdmissionLease? lease = admission.TryAdmit(accepted, "test");
             Assert.NotNull(lease);
             lease!.Dispose();
         }
@@ -104,7 +103,6 @@ public sealed class TcpConnectionAdmissionTests
             maxPerIp,
             maxPerSubnet,
             keyStoreCapacity: 256,
-            prod.KeyEntryTimeToLive,
             prod.PreAuthenticationDeadline,
             prod.PreAuthenticationMaxBytes,
             prod.PartialFrameAssemblyDeadline);

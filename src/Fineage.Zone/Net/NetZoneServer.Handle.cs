@@ -17,7 +17,7 @@ public sealed partial class NetZoneServer
 
         // Same read-loop guards the V2 listener had: a silent client and a flooding client both
         // close instead of occupying a slot forever. Touch on every frame, gate on the fixed window.
-        using var idle = new SessionIdleWatchdog(ct, _idleTimeout, TimeProvider.System);
+        using var idle = new SessionIdleWatchdog(ct, _idleTimeout, _time);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
 
         try
