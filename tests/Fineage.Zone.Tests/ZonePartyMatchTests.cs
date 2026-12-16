@@ -14,7 +14,7 @@ public sealed class ZonePartyMatchTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter(
         MemoryAccountStore store, int characterId, string account, string name, IWorldEventPublisher? bridge = null)
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         if (bridge != null)
             world.NetBridge = bridge;
         var session = new ZoneSession();

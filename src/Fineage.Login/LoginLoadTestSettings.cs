@@ -1,3 +1,5 @@
+using Fineage.Game;
+
 namespace Fineage.Login;
 
 /// <summary>
@@ -46,5 +48,13 @@ public static class LoginLoadTestSettings
         if (string.IsNullOrWhiteSpace(text))
             return null;
         return text;
+    }
+
+    /// <summary>Throws when load-test registration env is set on a production deployment.</summary>
+    public static void RefuseIfMisconfiguredForProduction()
+    {
+        FineageEnvironment.RefuseProductionLoadTest(
+            (PrefixVariable, AccountPrefix != null),
+            (PasswordVariable, Password != null));
     }
 }

@@ -50,7 +50,7 @@ public sealed class NetSiegeOfflineCircletTests
             clock: () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
             siege: SiegeSettings.Mobius,
             ledgerJournal: ledger
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.True(world.ReloadClansForTests());
         world.RemoveCircletsForTest(clan!.Id, Gludio);
 

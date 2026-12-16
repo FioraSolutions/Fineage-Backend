@@ -14,7 +14,7 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class AdminLongTailTests : IDisposable
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
 
@@ -26,7 +26,8 @@ public sealed class AdminLongTailTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_stateDir, recursive: true); } catch { }
+        if (Directory.Exists(_stateDir))
+            Directory.Delete(_stateDir, recursive: true);
     }
 
     PunishmentManager OpenManager() =>
@@ -46,7 +47,7 @@ public sealed class AdminLongTailTests : IDisposable
             ["admin/gmshops.htm"] = "<html><body>GM SHOP FALLBACK</body></html>"
         })
 );
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_not_wired_yet"));
         Assert.Empty(kit.Rec.Of(nameof(IWorldEventPublisher.FanoutNpcHtml)));
@@ -59,7 +60,7 @@ public sealed class AdminLongTailTests : IDisposable
     {
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "KickedOne");
 
         Assert.Null(await gm.BypassAsync(0, $"admin_kick {victim.Player.Name}"));
@@ -77,7 +78,7 @@ public sealed class AdminLongTailTests : IDisposable
     {
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "VictimKick");
 
         Assert.Null(await kit.World.TrySayAsync(
@@ -93,7 +94,7 @@ public sealed class AdminLongTailTests : IDisposable
     public async Task Admin_kick_offline_name_is_bad_request()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_kick NobodyHere"));
     }
 }

@@ -318,7 +318,7 @@ public class OlympiadTests
             clock: () => now,
             olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5, BattleMillis = 60_000 },
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var left = await Enter(world, "ann", ann);
         var right = await Enter(world, "bea", bea);
         Assert.True(world.GrantNoblesse(ann.Id));
@@ -380,7 +380,7 @@ public class OlympiadTests
         clock: () => now,
         olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 120 },
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var left = await Enter(world, "ann", ann);
         var right = await Enter(world, "bea", bea);
         int stayX = right.X;

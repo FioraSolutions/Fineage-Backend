@@ -11,7 +11,7 @@ namespace Fineage.Zone.Tests;
 
 /// <summary>
 /// #991 admin RBAC and audit contract. Each test builds its world with the gate it needs
-/// (<see cref="ZoneAdminPolicy.FromGrants"/>); nothing is process-wide any more.
+/// (<see cref="ZoneTestAdminPolicy.FromGrants"/>); nothing is process-wide any more.
 /// </summary>
 [Collection("Zone admin gate")]
 [Trait("Category", "Integration")]
@@ -19,7 +19,7 @@ public sealed class AdminRbacTests : IDisposable
 {
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
 
     public AdminRbacTests()
     {
@@ -29,7 +29,8 @@ public sealed class AdminRbacTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_stateDir, recursive: true); } catch { }
+        if (Directory.Exists(_stateDir))
+            Directory.Delete(_stateDir, recursive: true);
     }
 
     PunishmentManager OpenManager() =>
@@ -49,7 +50,9 @@ public sealed class AdminRbacTests : IDisposable
                 ["GmOne"] = "gm",
                 ["Boss"] = "admin"
             },
-            DeploymentEnvironment.Development);
+            DeploymentEnvironment.Development,
+            legacyNames: null,
+            policySourcePath: ZoneTestAdminPolicy.PolicyFilePath);
 
         Assert.Null(policy.Error);
         Assert.Equal(AdminRole.Player, policy.RoleOf("RandomPlayer"));
@@ -62,18 +65,27 @@ public sealed class AdminRbacTests : IDisposable
     }
 
     [Fact]
-    public void Production_rejects_a_wildcard_but_development_keeps_it_for_local_play()
+    public void Wildcard_account_is_rejected_in_every_environment()
     {
-        AdminPolicy dev = AdminPolicy.Parse([AdminPolicy.AnyCharacter], null, DeploymentEnvironment.Development);
-        Assert.Null(dev.Error);
-        Assert.True(dev.HasWildcard);
-        Assert.Equal(AdminRole.Admin, dev.RoleOf("AnyLocalName"));
+        AdminPolicy dev = AdminPolicy.Parse(
+            [AdminPolicy.AnyAccount],
+            null,
+            DeploymentEnvironment.Development,
+            legacyNames: null,
+            policySourcePath: ZoneTestAdminPolicy.PolicyFilePath);
+        Assert.NotNull(dev.Error);
+        Assert.Contains("*", dev.Error);
+        Assert.Equal(AdminRole.Player, dev.RoleOf("AnyLocalAccount"));
 
-        AdminPolicy prod = AdminPolicy.Parse([AdminPolicy.AnyCharacter], null, DeploymentEnvironment.Production);
+        AdminPolicy prod = AdminPolicy.Parse(
+            [AdminPolicy.AnyAccount],
+            null,
+            DeploymentEnvironment.Production,
+            legacyNames: null,
+            policySourcePath: ZoneTestAdminPolicy.PolicyFilePath);
         Assert.NotNull(prod.Error);
-        Assert.Contains("not allowed in production", prod.Error);
-        Assert.False(prod.HasWildcard);
-        Assert.Equal(AdminRole.Player, prod.RoleOf("AnyLocalName"));
+        Assert.Contains("*", prod.Error);
+        Assert.Equal(AdminRole.Player, prod.RoleOf("AnyLocalAccount"));
     }
 
     [Fact]
@@ -82,7 +94,9 @@ public sealed class AdminRbacTests : IDisposable
         var policy = AdminPolicy.Parse(
             ["LegacyAdmin"],
             new Dictionary<string, string> { ["LegacyAdmin"] = "owner" },
-            DeploymentEnvironment.Development);
+            DeploymentEnvironment.Development,
+            legacyNames: null,
+            policySourcePath: ZoneTestAdminPolicy.PolicyFilePath);
 
         Assert.NotNull(policy.Error);
         Assert.Equal(AdminRole.Player, policy.RoleOf("LegacyAdmin"));
@@ -91,7 +105,7 @@ public sealed class AdminRbacTests : IDisposable
     [Fact]
     public async Task Every_registered_bypass_command_is_refused_for_a_player_through_common_dispatch()
     {
-        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: ZoneAdminPolicy.FromGrants([]), punishments: OpenManager());
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate, punishments: OpenManager());
         BenchPlayer player = await kit.EnterAsync(name: "NotAdmin");
 
         foreach (AdminCommandSpec spec in AdminCommandCatalog.AllBypassCommands)
@@ -112,7 +126,7 @@ public sealed class AdminRbacTests : IDisposable
     public async Task Every_registered_bypass_command_reaches_its_handler_for_admin()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         foreach (AdminCommandSpec spec in AdminCommandCatalog.AllBypassCommands)
         {
@@ -177,7 +191,7 @@ public sealed class AdminRbacTests : IDisposable
     public async Task Development_legacy_name_policy_reaches_tail_verbs_through_common_dispatch()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, "admin_online"));
         Assert.Null(await gm.BypassAsync(0, "admin_heal"));
@@ -192,10 +206,10 @@ public sealed class AdminRbacTests : IDisposable
     {
         var kit = new WorldBench(
             loadTestCombat: LoadTestCombatSettings.Disabled,
-            adminPolicy: ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["HelperOne"] = "helper" }),
+            adminPolicy: ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["HelperOne"] = "helper" }),
             punishments: OpenManager()
 );
-        BenchPlayer helper = await kit.EnterAsync(name: "HelperOne");
+        BenchPlayer helper = await kit.EnterAsync(account: "HelperOne", name: "HelperOne");
 
         Assert.Null(await helper.BypassAsync(0, "admin_online"));
         Assert.Null(await helper.BypassAsync(0, "admin_view_petitions"));
@@ -210,7 +224,7 @@ public sealed class AdminRbacTests : IDisposable
     {
         var kit = new WorldBench(
             loadTestCombat: LoadTestCombatSettings.Disabled,
-            adminPolicy: ZoneAdminPolicy.FromGrants(
+            adminPolicy: ZoneTestAdminPolicy.FromGrants(
             [],
             new Dictionary<string, string>
             {
@@ -219,8 +233,8 @@ public sealed class AdminRbacTests : IDisposable
             }),
             includeEnabledMaps: true
 );
-        BenchPlayer helper = await kit.EnterAsync(name: "HelperOne");
-        BenchPlayer gm = await kit.EnterAsync(name: "GmOne");
+        BenchPlayer helper = await kit.EnterAsync(account: "HelperOne", name: "HelperOne");
+        BenchPlayer gm = await kit.EnterAsync(account: "GmOne", name: "GmOne");
 
         Assert.Equal("forbidden", await helper.BypassAsync(0, "admin_move_to 1 2 3"));
         Assert.Equal("forbidden", await gm.BypassAsync(0, "admin_give 57 1"));
@@ -232,7 +246,7 @@ public sealed class AdminRbacTests : IDisposable
     {
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, "admin_setlevel 5"));
 

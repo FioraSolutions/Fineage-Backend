@@ -1,3 +1,5 @@
+using Fineage.Game;
+
 namespace Fineage.Zone;
 
 /// <summary>
@@ -65,4 +67,13 @@ public sealed class LoadTestCombatSettings
         ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(EnvVar)),
         ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(TeleportEnvVar)),
         Environment.GetEnvironmentVariable(AccountPrefixVar));
+
+    /// <summary>Throws when load-test env flags are set on a production deployment.</summary>
+    public static void RefuseIfMisconfiguredForProduction()
+    {
+        FineageEnvironment.RefuseProductionLoadTest(
+            (EnvVar, ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(EnvVar))),
+            (TeleportEnvVar, ZoneAdminPolicy.IsEnabled(Environment.GetEnvironmentVariable(TeleportEnvVar))),
+            (AccountPrefixVar, !string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(AccountPrefixVar))));
+    }
 }

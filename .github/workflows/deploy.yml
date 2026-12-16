@@ -38,14 +38,12 @@ jobs:
           dotnet publish src/Fineage.Zone/Fineage.Zone.csproj \
             -c Release -r linux-x64 --self-contained true -o publish/zone
 
-      # homeserver only: every character is admin (explicit opt-in in the allowlist). The repo/dev
-      # allowlist data/admin-characters.json stays {"names":["*"]} without the opt-in, so any other
-      # production deployment keeps rejecting the wildcard (fail-closed).
-      - name: homeserver admin policy (every character is admin)
+      # homeserver: explicit account allowlist only (no wildcard). Ops maintain deploy/homeserver/admin-characters.json.
+      - name: homeserver admin policy (explicit accounts)
         run: |
           test -f publish/zone/data/admin-characters.json
           cp deploy/homeserver/admin-characters.json publish/zone/data/admin-characters.json
-          cat publish/zone/data/admin-characters.json
+          ! grep -F '"*"' publish/zone/data/admin-characters.json
 
       # Reaching the host over the tailnet means the deploy works from any runner network
       # and needs no public SSH exposure. The OAuth client is tagged so the node appears

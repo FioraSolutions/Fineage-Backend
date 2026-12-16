@@ -89,7 +89,7 @@ public sealed class SpawnMapEnablementTests
             clock: () => clock.Now,
             gameTime: gameTime,
             spawnRandom: new Random(1)
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         Assert.Contains(dayRow.ObjectId, world.NpcObjectIds);
         Assert.DoesNotContain(nightRow.ObjectId, world.NpcObjectIds);

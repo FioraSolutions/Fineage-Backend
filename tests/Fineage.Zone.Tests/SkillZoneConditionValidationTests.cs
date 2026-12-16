@@ -139,7 +139,7 @@ public sealed class SkillZoneConditionValidationTests
             new StarterKits([]),
             skills: ArrowSkill(zoneId: 999_999));
 
-        var error = Assert.Throws<RequiredDataException>(() => new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: data));
+        var error = Assert.Throws<RequiredDataException>(() => new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: data, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         Assert.Contains("insideZoneId=999999", error.Message, StringComparison.Ordinal);
         Assert.Contains("skill 2234", error.Message, StringComparison.Ordinal);

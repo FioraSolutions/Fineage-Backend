@@ -115,7 +115,7 @@ public sealed partial class ZoneWorld
         if (!IsLive(session) || !_byId.TryGetValue(session.ObjectId, out var gm)
             || gm.Kind != ZoneEntityKind.Player)
             return Task.FromResult<string?>("world");
-        if (PetitionRequireOnlineGm && !_admin.IsGmCharacter(gm.Name))
+        if (PetitionRequireOnlineGm && !_admin.IsGmAccount(gm))
             return Task.FromResult<string?>("forbidden");
 
         if (!Petitions.Accept(session.ObjectId, gm.Name, petitionId, out var entry) || entry == null)
@@ -162,7 +162,7 @@ public sealed partial class ZoneWorld
     {
         foreach (var e in _byId.Values)
         {
-            if (e.Kind == ZoneEntityKind.Player && _admin.IsGmCharacter(e.Name))
+            if (e.Kind == ZoneEntityKind.Player && _admin.IsGmAccount(e))
                 return true;
         }
 
@@ -175,7 +175,7 @@ public sealed partial class ZoneWorld
         {
             if (e.Kind != ZoneEntityKind.Player || e.Session == null)
                 continue;
-            if (!_admin.IsGmCharacter(e.Name))
+            if (!_admin.IsGmAccount(e))
                 continue;
             NetBridge?.FanoutCreatureSay([e.ObjectId], new CreatureSayMsg
             {

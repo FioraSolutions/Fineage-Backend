@@ -86,7 +86,7 @@ public sealed class NetZoneGuardTests
             trainerSpLearn: true,
             accounts: MemoryAccountStore.InMemory(),
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var zone = new NetZoneServer(
                 tokens,
                 world,

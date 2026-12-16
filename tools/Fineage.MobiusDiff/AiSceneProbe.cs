@@ -91,7 +91,7 @@ public static class AiSceneProbe
             combatRandom: new Random(scene.Seed),
             spawnRandom: new Random(scene.Seed + 1),
             dropRandom: new Random(scene.Seed + 2)
-);
+, adminPolicy: MobiusDiffAdminPolicy.DefaultWorldGate);
         world.StartEconomyPersistForTests();
         world.SimulationTicks.Resume(wallMs);
 

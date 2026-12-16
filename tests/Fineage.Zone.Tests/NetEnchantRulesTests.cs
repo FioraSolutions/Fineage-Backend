@@ -70,7 +70,7 @@ public sealed class NetEnchantRulesTests
             accounts: Store,
             enchantRandom: new UnitSamples(rolls),
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var (bridge, rec) = NetBridgeRecorder.Create();
             World.NetBridge = bridge;
             Rec = rec;

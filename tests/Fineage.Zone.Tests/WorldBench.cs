@@ -125,7 +125,7 @@ internal sealed class WorldBench : IDisposable
             ledgerJournal: Journal,
             punishments: punishments,
             raidBossPoints: raidBossPoints,
-            adminPolicy: adminPolicy
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
 );
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;

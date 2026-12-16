@@ -28,7 +28,7 @@ public sealed class ZoneStatPipelineTests
             CurMp = 200,
             Heading = 0
         };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         world.PlaceForTests(player);
         return (world, player, bag);
     }

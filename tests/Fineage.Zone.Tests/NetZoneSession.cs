@@ -103,7 +103,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
-            ledgerJournal: new MemoryLedgerJournal());
+            ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();

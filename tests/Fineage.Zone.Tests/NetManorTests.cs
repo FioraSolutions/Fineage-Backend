@@ -317,7 +317,7 @@ public sealed class NetManorTests
         clock: bench.Now,
         manor: ManorSettings.Mobius,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.Equal(50, again.Manor.Product(Gludio, 5018, next: true)!.StartAmount);
 
         // Approved period: no edits.
