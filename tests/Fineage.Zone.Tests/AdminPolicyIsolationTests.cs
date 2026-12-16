@@ -76,11 +76,11 @@ public sealed class AdminPolicyIsolationTests
         Environment.SetEnvironmentVariable(Fineage.Game.FineageEnvironment.Variable, "development");
         try
         {
-        using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
-        Assert.NotNull(world.AdminPolicy);
-        Assert.Equal(world.AdminPolicy.Enabled, world.AdminEnabled);
-        Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.DescribePolicy()));
-        Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.LoadedFrom));
+            using var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+            Assert.NotNull(world.AdminPolicy);
+            Assert.Equal(world.AdminPolicy.Enabled, world.AdminEnabled);
+            Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.DescribePolicy()));
+            Assert.False(string.IsNullOrWhiteSpace(world.AdminPolicy.LoadedFrom));
         }
         finally
         {

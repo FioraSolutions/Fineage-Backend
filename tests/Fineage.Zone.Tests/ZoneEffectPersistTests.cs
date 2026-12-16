@@ -18,15 +18,15 @@ public sealed class ZoneEffectPersistTests
     public async Task Mbuff_abnormals_restore_remaining_time_on_relog()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
-        BenchPlayer me = await kit.EnterAsync(account: "buffs", name: "KuK");
+        BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK");
         Assert.Null(await me.BypassAsync(0, "admin_mbuff"));
         Assert.Contains(me.Player.Abnormals, a => a.Id == ZoneBuffs.SampleWindWalk);
 
         await kit.World.LeaveAsync(me.Session, CancellationToken.None);
-        var saved = kit.Store.FindById("buffs", me.Session.ObjectId)!.Effects!;
+        var saved = kit.Store.FindById("KuK", me.Session.ObjectId)!.Effects!;
         Assert.Contains(saved, e => e.SkillId == ZoneBuffs.SampleWindWalk && e.RemainingSeconds > 0);
 
-        BenchPlayer again = await kit.EnterAsync(account: "buffs", name: "KuK");
+        BenchPlayer again = await kit.EnterAsync(account: "KuK", name: "KuK");
         Assert.Contains(again.Player.Abnormals, a => a.Id == ZoneBuffs.SampleWindWalk);
         Assert.True(kit.World.TryBuildNetAbnormalStatus(again.Session, out var wire));
         Assert.Contains(wire.Effects, e => e.Id == ZoneBuffs.SampleWindWalk && e.DurationSeconds > 0);
