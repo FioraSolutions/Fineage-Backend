@@ -37,7 +37,7 @@ public sealed class WorldStateStoreTests
     }
 
     [Fact]
-    public void Memory_store_keeps_the_world_state_contract() => Contract(MemoryAccountStore.InMemory());
+    public void Memory_store_keeps_the_world_state_contract() => Contract(MemoryAccountStore.Empty());
 
     [Fact]
     public void Memory_store_rolls_the_document_back_with_a_failed_bag()
