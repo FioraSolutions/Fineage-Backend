@@ -10,22 +10,13 @@ public sealed class TcpConnectionAdmission
     readonly int _maxPerIp;
     readonly int _maxPerSubnet;
 
-    public TcpConnectionAdmission(BoundedKeyedLimiter limiter, int maxPerIp, int maxPerSubnet)
+    public TcpConnectionAdmission(BoundedKeyedLimiter limiter, TcpConnectionAdmissionSettings settings)
     {
-        if (maxPerIp < 1)
-            throw new ArgumentOutOfRangeException(nameof(maxPerIp));
-        if (maxPerSubnet < 1)
-            throw new ArgumentOutOfRangeException(nameof(maxPerSubnet));
+        ArgumentNullException.ThrowIfNull(settings);
         _limiter = limiter;
-        _maxPerIp = maxPerIp;
-        _maxPerSubnet = maxPerSubnet;
+        _maxPerIp = settings.MaxConcurrentPerIp;
+        _maxPerSubnet = settings.MaxConcurrentPerSubnet;
     }
-
-    public static TcpConnectionAdmission CreateDefault(BoundedKeyedLimiter limiter) =>
-        new(limiter, TcpConnectionAdmissionSettings.MaxConcurrentPerIp, TcpConnectionAdmissionSettings.MaxConcurrentPerSubnet);
-
-    internal static TcpConnectionAdmission CreateForTests(BoundedKeyedLimiter limiter, int maxPerIp, int maxPerSubnet) =>
-        new(limiter, maxPerIp, maxPerSubnet);
 
     public BoundedKeyedLimiter Limiter => _limiter;
 

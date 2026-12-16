@@ -64,12 +64,51 @@ public sealed class TcpConnectionAdmissionTests
         cts.Cancel();
     }
 
+    [Fact]
+    public void Ten_thousand_admit_and_dispose_cycles_leave_zero_limiter_keys()
+    {
+        TcpConnectionAdmissionSettings prod = TcpConnectionAdmissionSettings.ProductionListen;
+        var settings = new TcpConnectionAdmissionSettings(
+            maxConcurrentPerIp: 10_000,
+            maxConcurrentPerSubnet: 10_000,
+            keyStoreCapacity: 64,
+            prod.KeyEntryTimeToLive,
+            prod.PreAuthenticationDeadline,
+            prod.PreAuthenticationMaxBytes,
+            prod.PartialFrameAssemblyDeadline);
+        var limiter = new BoundedKeyedLimiter(settings.KeyStoreCapacity, settings.KeyEntryTimeToLive, TimeProvider.System);
+        var admission = new TcpConnectionAdmission(limiter, settings);
+        string ipKey = TcpPeerKeys.IpKey(new IPEndPoint(IPAddress.Loopback, 1));
+
+        for (int i = 0; i < 10_000; i++)
+        {
+            using var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            using var connector = new TcpClient();
+            connector.Connect(IPAddress.Loopback, port);
+            using TcpClient accepted = listener.AcceptTcpClient();
+            TcpConnectionAdmissionLease? lease = admission.TryAdmit(accepted);
+            Assert.NotNull(lease);
+            lease!.Dispose();
+        }
+
+        Assert.Equal(0, limiter.KeyCount);
+        Assert.NotNull(limiter.TryAcquire(ipKey, 1));
+    }
+
     static NetTcpServer CreateServer(int maxPerIp, int maxPerSubnet)
     {
-        var limiter = new BoundedKeyedLimiter(256, TimeSpan.FromMinutes(1), TimeProvider.System);
-        var admission = TcpConnectionAdmission.CreateForTests(limiter, maxPerIp, maxPerSubnet);
-        var server = new NetTcpServer(TimeProvider.System, admission) { Endpoint = "test" };
-        return server;
+        TcpConnectionAdmissionSettings prod = TcpConnectionAdmissionSettings.ProductionListen;
+        var settings = new TcpConnectionAdmissionSettings(
+            maxPerIp,
+            maxPerSubnet,
+            keyStoreCapacity: 256,
+            prod.KeyEntryTimeToLive,
+            prod.PreAuthenticationDeadline,
+            prod.PreAuthenticationMaxBytes,
+            prod.PartialFrameAssemblyDeadline);
+        return new NetTcpServer(TimeProvider.System, settings) { Endpoint = "test" };
     }
 
     static async Task<int> StartEchoServerAsync(NetTcpServer server, CancellationToken ct)
@@ -94,7 +133,8 @@ public sealed class TcpConnectionAdmissionTests
                 },
                 ct,
                 maxConnections: 16,
-                inboxCapacity: 8),
+                inboxCapacity: 8,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             ct);
 
         for (int i = 0; i < 100; i++)

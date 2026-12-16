@@ -33,6 +33,7 @@ public sealed class NetConnection : IAsyncDisposable
     readonly CommandDeduper _deduper = new();
     readonly string _endpoint;
     readonly Task _pump;
+    TcpConnectionAdmissionSettings? _admissionSettings;
     int _closed;
     int _failed;
     int _transportAuthenticated;
@@ -89,6 +90,9 @@ public sealed class NetConnection : IAsyncDisposable
     /// <summary>Login Hello+Auth or Zone ZoneAuth finished; ends the absolute pre-authentication deadline.</summary>
     PreAuthenticationGuard? _preAuthGuard;
 
+    internal void BindAdmissionSettings(TcpConnectionAdmissionSettings admissionSettings) =>
+        _admissionSettings = admissionSettings;
+
     internal void BindPreAuthenticationGuard(PreAuthenticationGuard guard) =>
         _preAuthGuard = guard;
 
@@ -142,7 +146,7 @@ public sealed class NetConnection : IAsyncDisposable
 
     public async Task RunReadLoopAsync(CancellationToken ct, PartialFrameAssemblyGuard? partialAssembly)
     {
-        Stream readStream = Volatile.Read(ref _transportAuthenticated) == 0
+        Stream readStream = _admissionSettings != null && Volatile.Read(ref _transportAuthenticated) == 0
             ? new PreAuthInboundCountingStream(_stream, this)
             : _stream;
         try
@@ -313,9 +317,11 @@ public sealed class NetConnection : IAsyncDisposable
             return;
 
         int total = Interlocked.Add(ref _preAuthInboundBytes, bytes);
-        if (total > TcpConnectionAdmissionSettings.PreAuthenticationMaxBytes)
+        TcpConnectionAdmissionSettings settings = _admissionSettings
+            ?? throw new InvalidOperationException("tcp_connection_admission_settings_not_bound");
+        if (total > settings.PreAuthenticationMaxBytes)
             FailPreAuthentication(
-                $"pre_auth_bytes_exceeded limit={TcpConnectionAdmissionSettings.PreAuthenticationMaxBytes} observed={total}");
+                $"pre_auth_bytes_exceeded limit={settings.PreAuthenticationMaxBytes} observed={total}");
     }
 
     internal void FailProtocol(string reason)

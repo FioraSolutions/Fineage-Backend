@@ -26,25 +26,32 @@ public sealed class FakeTimeProvider : TimeProvider
             throw new NotSupportedException("FakeTimeProvider supports one-shot timers only.");
         long dueTicks = dueTime <= TimeSpan.Zero ? _utcNow.Ticks : _utcNow.Add(dueTime).Ticks;
         long id = Interlocked.Increment(ref _nextTimerId);
-        var entry = new TimerEntry(id, dueTicks, callback, state);
-        _timers.Add(entry);
+        _timers.Add(new TimerEntry(id, dueTicks, callback, state));
         return new FakeTimer(this, id);
     }
 
     void FireDueTimers()
     {
-        var callbacks = new List<(TimerCallback Callback, object? State)>();
-        for (int i = _timers.Count - 1; i >= 0; i--)
+        while (true)
         {
-            TimerEntry entry = _timers[i];
-            if (entry.Canceled || entry.DueTicks > _utcNow.Ticks)
-                continue;
-            _timers.RemoveAt(i);
-            callbacks.Add((entry.Callback, entry.State));
-        }
+            int dueIndex = -1;
+            for (int i = 0; i < _timers.Count; i++)
+            {
+                TimerEntry entry = _timers[i];
+                if (!entry.Canceled && entry.DueTicks <= _utcNow.Ticks)
+                {
+                    dueIndex = i;
+                    break;
+                }
+            }
 
-        for (int i = callbacks.Count - 1; i >= 0; i--)
-            callbacks[i].Callback(callbacks[i].State);
+            if (dueIndex < 0)
+                return;
+
+            TimerEntry due = _timers[dueIndex];
+            _timers.RemoveAt(dueIndex);
+            due.Callback(due.State);
+        }
     }
 
     void CancelTimer(long id)

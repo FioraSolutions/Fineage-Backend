@@ -31,12 +31,19 @@ public sealed class PreAuthenticationGuard : IDisposable
             return;
         lock (_sync)
             _generation++;
-        try { _fired.Cancel(); } catch (ObjectDisposedException) { }
+        // Do not cancel _fired here: <see cref="Token"/> is linked into the live session and must
+        // remain valid after transport authentication (only the absolute deadline should cancel it).
     }
 
     public void Dispose()
     {
-        Complete();
+        if (Interlocked.Exchange(ref _completed, 1) == 0)
+        {
+            lock (_sync)
+                _generation++;
+        }
+
+        try { _fired.Cancel(); } catch (ObjectDisposedException) { }
         _fired.Dispose();
         _linked.Dispose();
     }

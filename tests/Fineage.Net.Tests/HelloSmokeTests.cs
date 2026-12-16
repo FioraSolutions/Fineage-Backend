@@ -11,7 +11,7 @@ public class HelloSmokeTests
     public async Task Tcp_hello_roundtrip()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-        var server = new NetTcpServer();
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen);
         var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         var host = Task.Run(async () =>
@@ -41,7 +41,8 @@ public class HelloSmokeTests
                 },
                 cts.Token,
                 maxConnections: 4,
-                inboxCapacity: 32);
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity);
         }, cts.Token);
 
         // Accept loop binds asynchronously — poll BoundPort

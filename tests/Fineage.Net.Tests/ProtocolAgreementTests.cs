@@ -180,8 +180,17 @@ public sealed class ProtocolAgreementTests
         Func<NetConnection, CancellationToken, Task> handler,
         CancellationToken ct)
     {
-        var server = new NetTcpServer();
-        var host = Task.Run(() => server.RunAsync("127.0.0.1", 0, handler, ct, maxConnections: 4, inboxCapacity: 32), ct);
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen);
+        var host = Task.Run(
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                handler,
+                ct,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
+            ct);
         int port = 0;
         for (int i = 0; i < 50 && port == 0; i++)
         {

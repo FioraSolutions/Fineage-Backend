@@ -42,16 +42,26 @@ public sealed class NetOutboundQueueTests
         });
         listener.Start();
 
-        var server = new NetTcpServer { Endpoint = "outbound-test" };
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen)
+        {
+            Endpoint = "outbound-test"
+        };
         TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (conn, ct) =>
-            {
-                // Small queue on purpose: the client never reads, so the socket buffer fills and the pump
-                // stops draining, leaving TrySend to hit the cap.
-                started.SetResult();
-                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-            }, cts.Token, outboundCapacity: 8),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (conn, ct) =>
+                {
+                    // Small queue on purpose: the client never reads, so the socket buffer fills and the pump
+                    // stops draining, leaving TrySend to hit the cap.
+                    started.SetResult();
+                    await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+                },
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 8,
+                outboundCapacity: 8),
             cts.Token);
 
         int port = 0;

@@ -7,6 +7,7 @@ public sealed class NetTcpServer
 {
     readonly BoundedKeyedLimiter _peerLimiter;
     readonly TcpConnectionAdmission _admission;
+    readonly TcpConnectionAdmissionSettings _admissionSettings;
     readonly TimeProvider _time;
 
     public int BoundPort { get; private set; }
@@ -14,26 +15,16 @@ public sealed class NetTcpServer
     /// <summary>Telemetry <c>endpoint</c> tag for this listener (<c>login</c> or <c>zone</c>).</summary>
     public string Endpoint { get; init; } = "net";
 
-    public NetTcpServer()
-        : this(TimeProvider.System)
+    public NetTcpServer(TimeProvider time, TcpConnectionAdmissionSettings admissionSettings)
     {
-    }
-
-    public NetTcpServer(TimeProvider time)
-    {
+        ArgumentNullException.ThrowIfNull(admissionSettings);
         _time = time;
+        _admissionSettings = admissionSettings;
         _peerLimiter = new BoundedKeyedLimiter(
-            TcpConnectionAdmissionSettings.KeyStoreCapacity,
-            TcpConnectionAdmissionSettings.KeyEntryTimeToLive,
+            admissionSettings.KeyStoreCapacity,
+            admissionSettings.KeyEntryTimeToLive,
             time);
-        _admission = TcpConnectionAdmission.CreateDefault(_peerLimiter);
-    }
-
-    internal NetTcpServer(TimeProvider time, TcpConnectionAdmission admission)
-    {
-        _time = time;
-        _admission = admission;
-        _peerLimiter = admission.Limiter;
+        _admission = new TcpConnectionAdmission(_peerLimiter, admissionSettings);
     }
 
     public async Task RunAsync(
@@ -41,9 +32,9 @@ public sealed class NetTcpServer
         int port,
         Func<NetConnection, CancellationToken, Task> handler,
         CancellationToken ct,
-        int maxConnections = 128,
-        int inboxCapacity = 256,
-        int outboundCapacity = NetConnection.DefaultOutboundCapacity)
+        int maxConnections,
+        int inboxCapacity,
+        int outboundCapacity)
     {
         IPAddress address = host is "0.0.0.0" or "*" or ""
             ? IPAddress.Any
@@ -92,16 +83,17 @@ public sealed class NetTcpServer
                     {
                         using var preAuth = new PreAuthenticationGuard(
                             ct,
-                            TcpConnectionAdmissionSettings.PreAuthenticationDeadline,
+                            _admissionSettings.PreAuthenticationDeadline,
                             _time);
                         using var partialAssembly = new PartialFrameAssemblyGuard(
                             preAuth.Token,
-                            TcpConnectionAdmissionSettings.PartialFrameAssemblyDeadline,
+                            _admissionSettings.PartialFrameAssemblyDeadline,
                             _time);
                         using var session = CancellationTokenSource.CreateLinkedTokenSource(
                             preAuth.Token,
                             partialAssembly.Token);
                         await using var conn = new NetConnection(liveClient, inboxCapacity, Endpoint, outboundCapacity);
+                        conn.BindAdmissionSettings(_admissionSettings);
                         conn.BindPreAuthenticationGuard(preAuth);
                         var read = conn.RunReadLoopAsync(session.Token, partialAssembly);
                         try

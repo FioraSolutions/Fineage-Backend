@@ -37,4 +37,19 @@ public sealed class BoundedKeyedLimiterTests
         second!.Dispose();
         fourth!.Dispose();
     }
+
+    [Fact]
+    public void Ten_thousand_acquire_release_cycles_leave_zero_keys()
+    {
+        var limiter = new BoundedKeyedLimiter(64, TimeSpan.FromMinutes(1), TimeProvider.System);
+        for (int i = 0; i < 10_000; i++)
+        {
+            BoundedKeyedLimiterLease? lease = limiter.TryAcquire("loopback", limit: 100);
+            Assert.NotNull(lease);
+            lease!.Dispose();
+        }
+
+        Assert.Equal(0, limiter.KeyCount);
+        Assert.NotNull(limiter.TryAcquire("loopback", 1));
+    }
 }

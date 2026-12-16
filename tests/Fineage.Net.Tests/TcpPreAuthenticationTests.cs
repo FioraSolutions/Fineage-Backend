@@ -18,7 +18,7 @@ public sealed class TcpPreAuthenticationTests
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var server = new NetTcpServer(clock) { Endpoint = "login" };
+        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
         int port = await StartLoginAsync(server, clock, cts.Token);
 
         using var client = new TcpClient();
@@ -27,7 +27,7 @@ public sealed class TcpPreAuthenticationTests
         await Task.Delay(50, cts.Token);
         var read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
 
-        clock.Advance(TcpConnectionAdmissionSettings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
+        clock.Advance(TcpConnectionAdmissionSettings.ProductionListen.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
         int bytes = await read;
         Assert.Equal(0, bytes);
     }
@@ -37,7 +37,7 @@ public sealed class TcpPreAuthenticationTests
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var server = new NetTcpServer(clock) { Endpoint = "login" };
+        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
         int port = await StartLoginAsync(server, clock, cts.Token);
 
         using var client = new TcpClient();
@@ -53,7 +53,7 @@ public sealed class TcpPreAuthenticationTests
         await Task.Delay(50, cts.Token);
 
         var read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
-        clock.Advance(TcpConnectionAdmissionSettings.PartialFrameAssemblyDeadline + TimeSpan.FromSeconds(1));
+        clock.Advance(TcpConnectionAdmissionSettings.ProductionListen.PartialFrameAssemblyDeadline + TimeSpan.FromSeconds(1));
         int bytes = await read;
         Assert.Equal(0, bytes);
     }
@@ -63,7 +63,7 @@ public sealed class TcpPreAuthenticationTests
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var server = new NetTcpServer(clock) { Endpoint = "login" };
+        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
         int port = await StartLoginAsync(server, clock, cts.Token, idleSeconds: 2);
 
         using var client = new TcpClient();
@@ -85,7 +85,7 @@ public sealed class TcpPreAuthenticationTests
         }, cts.Token);
         _ = await NetFraming.ReadAsync(stream, cts.Token);
 
-        clock.Advance(TcpConnectionAdmissionSettings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
+        clock.Advance(TcpConnectionAdmissionSettings.ProductionListen.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
         Assert.True(client.Connected);
 
         var idleRead = stream.ReadAsync(new byte[1], cts.Token).AsTask();
@@ -108,7 +108,14 @@ public sealed class TcpPreAuthenticationTests
             idleTimeout: TimeSpan.FromSeconds(idleSeconds));
         var ready = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         _ = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, lobby.HandleAsync, ct, maxConnections: 8, inboxCapacity: 32),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                lobby.HandleAsync,
+                ct,
+                maxConnections: 8,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             ct);
 
         for (int i = 0; i < 150; i++)
