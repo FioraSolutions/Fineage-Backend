@@ -55,9 +55,14 @@ public sealed class MemoryStoreSnapshotEmissionTests
     /// creation reserves starter-kit ids with the durable gate held and only then reads the memory counter
     /// (<see cref="PostgresAccountStore.ReserveItemObjectIds"/>). If the callback runs under the memory lock the two
     /// paths close a cycle. This forces the exact interleaving instead of relying on thread scheduling.
+    /// <para>
+    /// Registration runs on a dedicated thread because <see cref="AfterSaveSnapshot"/> blocks here until release;
+    /// scheduling it with <c>Task.Run</c> would pin a thread-pool worker while a second pool task must enter the
+    /// synthetic durable gate, which fails under load with «reservation did not take the durable gate».
+    /// </para>
     /// </summary>
     [Fact]
-    public async Task Concurrent_register_and_item_id_reservation_do_not_deadlock()
+    public void Concurrent_register_and_item_id_reservation_do_not_deadlock()
     {
         var store = MemoryAccountStore.InMemory();
         var persistGate = new object();
@@ -67,40 +72,60 @@ public sealed class MemoryStoreSnapshotEmissionTests
         store.AfterSaveSnapshot = _ =>
         {
             callbackEntered.Set();
-            releaseCallback.Wait(TimeSpan.FromSeconds(5));
+            releaseCallback.Wait();
             lock (persistGate)
             {
             }
         };
         var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
 
-        var register = Task.Run(() => login.Register("deadlock", "pass1234"));
+        LoginResult<string>? registered = null;
+        var registerThread = new Thread(() => registered = login.Register("deadlock", "pass1234"))
+        {
+            IsBackground = false,
+            Name = "concurrent-register"
+        };
+        registerThread.Start();
         Assert.True(callbackEntered.Wait(TimeSpan.FromSeconds(2)), "snapshot callback did not run");
 
+        Exception? reserveFailure = null;
+        using var reserveThreadStarted = new ManualResetEventSlim();
         // Mirrors PostgresAccountStore.ReserveItemObjectIds: durable gate first, memory gate second.
-        var reserve = Task.Run(() =>
+        var reserveThread = new Thread(() =>
         {
-            lock (persistGate)
+            try
             {
-                persistGateHeld.Set();
-                _ = store.NextItemObjectId;
+                reserveThreadStarted.Set();
+                lock (persistGate)
+                {
+                    persistGateHeld.Set();
+                    _ = store.ReserveItemObjectIds(1);
+                }
             }
-        });
+            catch (Exception ex)
+            {
+                reserveFailure = ex;
+            }
+        })
+        {
+            IsBackground = false,
+            Name = "concurrent-item-id-reserve"
+        };
+        reserveThread.Start();
+        Assert.True(reserveThreadStarted.Wait(TimeSpan.FromSeconds(2)), "reservation thread did not start");
         Assert.True(persistGateHeld.Wait(TimeSpan.FromSeconds(2)), "reservation did not take the durable gate");
 
         releaseCallback.Set();
 
-        var both = Task.WhenAll(register, reserve);
-        try
-        {
-            await both.WaitAsync(TimeSpan.FromSeconds(5));
-        }
-        catch (TimeoutException)
-        {
-            Assert.Fail("register and item-id reservation deadlocked");
-        }
+        Assert.True(
+            registerThread.Join(TimeSpan.FromMilliseconds(5000)),
+            "register and item-id reservation deadlocked");
+        Assert.True(
+            reserveThread.Join(TimeSpan.FromMilliseconds(5000)),
+            "register and item-id reservation deadlocked");
 
-        var registered = await register;
+        Assert.Null(reserveFailure);
+        Assert.NotNull(registered);
         Assert.True(registered.Ok, registered.Message);
     }
 }
