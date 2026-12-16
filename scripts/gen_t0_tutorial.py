@@ -135,9 +135,11 @@ def tut(event, ops, *, var_eq=None, var_below=None, **gates):
     q255_rows.append(row)
 
 
-# UC: enter world, level < 6 and onlyone == 0, switch (ucMemo).
+# UC: enter world, level < 6 and onlyone == 0, switch (ucMemo). The QT arm runs only on the very first
+# enter (Ex still at Mobius default 0); relog after Ex moved to -2/-3/… must not call cancelQuestTimer+QT again.
 UC = {"maxLevel": 5}
-tut("UC", [set_var("ucMemo", 0), timer("QT", 10000), set_var("Ex", -2)], var_eq={"ucMemo": 0}, var_below={"onlyone": 1}, **UC)
+tut("UC", [set_var("ucMemo", 0), timer("QT", 10000), set_var("Ex", -2)],
+    var_eq={"ucMemo": 0, "Ex": 0}, var_below={"onlyone": 1}, **UC)
 tut("UC", [qm(1), voice("tutorial_voice_006"), sound()], var_eq={"ucMemo": 1}, var_below={"onlyone": 1}, **UC)
 tut("UC", [qm(3), sound()], var_eq={"ucMemo": 2, "Ex": 2}, var_below={"onlyone": 1}, **UC)
 tut("UC", [qm(5), sound()], var_eq={"ucMemo": 2}, var_below={"onlyone": 1}, hasItem=BLUE_GEM, **UC)

@@ -65,6 +65,37 @@ public sealed class NewbieTutorialZoneTests
     }
 
     [Fact]
+    public async Task Second_enter_after_voice_greeting_does_not_rearm_QT_or_replay_welcome()
+    {
+        // Mobius loadTutorial always sends UC, but the QT arm is gated on Ex still at default 0 (case ucMemo==0 and
+        // first enter only). Relog and a new Zone process must load the saved Ex var and skip the arm.
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer first = await bench.EnterAsync("greetonce", "Greeter", quests: [Tutorial()]);
+
+        bench.World.NetEnterWorldTutorial(first.Session);
+        bench.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+        Assert.Equal("-3", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+
+        await bench.World.LeaveAsync(first.Session, CancellationToken.None);
+
+        bench.Rec.Calls.Clear();
+        BenchPlayer relog = await bench.EnterAsync("greetonce", "Greeter", clearRecorder: false);
+        bench.World.NetEnterWorldTutorial(relog.Session);
+        bench.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.Equal("-3", relog.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        Assert.DoesNotContain(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+
+        bench.Rec.Calls.Clear();
+        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store);
+        BenchPlayer afterRestart = await restarted.EnterAsync("greetonce", "Greeter", clearRecorder: false);
+        restarted.World.NetEnterWorldTutorial(afterRestart.Session);
+        restarted.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.Equal("-3", afterRestart.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
+        Assert.DoesNotContain(restarted.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+    }
+
+    [Fact]
     public async Task Enter_world_timer_and_tutorial_links_drive_the_tutorial_window()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
