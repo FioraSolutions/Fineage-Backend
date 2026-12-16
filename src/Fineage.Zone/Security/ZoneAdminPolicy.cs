@@ -92,14 +92,18 @@ public sealed class ZoneAdminPolicy
     /// Boot path: read the env gate, parse <c>admin-characters.json</c> under <paramref name="dataDir"/>.
     /// A rejected allowlist throws; a missing/unreadable file logs a concrete error and fails closed (nobody is admin).
     /// </summary>
+    /// <summary>Loads the allowlist and reads whether the admin gate is on from <see cref="EnvVar"/>.</summary>
+    public static ZoneAdminPolicy LoadFromProcessEnvironment(FineageDeployment environment, string dataDir) =>
+        LoadFromEnvironment(environment, dataDir, global::System.Environment.GetEnvironmentVariable(EnvVar));
+
     public static ZoneAdminPolicy LoadFromEnvironment(
         FineageDeployment environment,
         string dataDir,
-        string? adminEnvText = null)
+        string? adminEnvText)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
 
-        bool enabled = IsEnabled(adminEnvText ?? global::System.Environment.GetEnvironmentVariable(EnvVar));
+        bool enabled = IsEnabled(adminEnvText);
         FineageDeployment env = environment;
 
         string path = Path.Combine(dataDir, CharactersFileName);
@@ -147,10 +151,13 @@ public sealed class ZoneAdminPolicy
     }
 
     /// <summary>Overload for tests passing <see cref="DeploymentEnvironment"/>.</summary>
+    public static ZoneAdminPolicy LoadFromProcessEnvironment(DeploymentEnvironment environment, string dataDir) =>
+        LoadFromProcessEnvironment((FineageDeployment)environment, dataDir);
+
     public static ZoneAdminPolicy LoadFromEnvironment(
         DeploymentEnvironment environment,
         string dataDir,
-        string? adminEnvText = null) =>
+        string? adminEnvText) =>
         LoadFromEnvironment((FineageDeployment)environment, dataDir, adminEnvText);
 
     /// <summary>Builds a gate from explicit account grants (tests and tools pass a concrete <paramref name="policySourcePath"/>).</summary>

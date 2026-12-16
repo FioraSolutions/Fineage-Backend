@@ -180,7 +180,7 @@ try
         ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
     if (adminDataDir == null)
         throw new InvalidOperationException("data directory not found; cannot load admin allowlist");
-    adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment, adminDataDir);
+    adminPolicy = ZoneAdminPolicy.LoadFromProcessEnvironment(deployment, adminDataDir);
 }
 catch (InvalidOperationException ex)
 {

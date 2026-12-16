@@ -18,7 +18,7 @@ remains the gameplay reference; this document covers server authority, not gamep
 `data/admin-characters.json` form:
 
 ```json
-{ "accounts": ["local-gm"] }
+{ "accounts": ["local-gm", "localplay"] }
 ```
 
 Legacy `accounts` entries grant `Admin`. The extended form is:
