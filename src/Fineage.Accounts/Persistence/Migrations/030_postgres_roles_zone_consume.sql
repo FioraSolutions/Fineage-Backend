@@ -41,10 +41,9 @@ BEGIN
             expires_unix bigint)
         LANGUAGE plpgsql
         SECURITY DEFINER
-        SET search_path = pg_catalog
+        SET search_path = pg_catalog, %1$I
         AS $body$
         DECLARE
-            v_fineage_schema constant text := %2$L;
             v_account text;
             v_character_id integer;
             v_zone_id text;
@@ -61,8 +60,6 @@ BEGIN
             v_expires_unix bigint;
             v_punishment_schema_version constant integer := 1;
         BEGIN
-          PERFORM set_config('search_path', v_fineage_schema, true);
-
           IF p_account IS NULL OR btrim(p_account) = '' THEN
     outcome := 'invalid';
     RETURN NEXT;
@@ -179,7 +176,6 @@ BEGIN
         END;
         $body$;
         $create$,
-        v_schema,
         v_schema);
 
     EXECUTE format(
