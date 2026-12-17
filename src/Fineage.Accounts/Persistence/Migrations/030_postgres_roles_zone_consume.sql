@@ -18,10 +18,21 @@ END $$;
 -- Bind DEFINER body to the schema where the function is created (public in production, fineage_test_* in CI).
 DO $fineage_sec12$
 DECLARE
-    v_schema text := current_schema();
+    v_schema text;
 BEGIN
+    SELECT n.nspname
+      INTO v_schema
+      FROM pg_catalog.pg_class c
+      JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relname = 'zone_tickets'
+       AND c.relkind = 'r'
+       AND n.nspname = ANY (current_schemas(false))
+     ORDER BY array_position(current_schemas(false), n.nspname)
+     LIMIT 1;
+
     IF v_schema IS NULL OR v_schema = '' THEN
-        RAISE EXCEPTION '030_postgres_roles_zone_consume requires current_schema() when installing fineage_consume_zone_ticket';
+        RAISE EXCEPTION '030_postgres_roles_zone_consume: zone_tickets not found in search_path %',
+            current_setting('search_path');
     END IF;
 
     EXECUTE format(
@@ -41,7 +52,7 @@ BEGIN
             expires_unix bigint)
         LANGUAGE plpgsql
         SECURITY DEFINER
-        SET search_path = pg_catalog, %1$I
+        SET search_path = pg_catalog
         AS $body$
         DECLARE
             v_account text;
@@ -72,7 +83,7 @@ BEGIN
          z.consumed_at IS NOT NULL,
          z.expires_at > clock_timestamp()
     INTO v_account, v_character_id, v_zone_id, v_consumed, v_live
-    FROM zone_tickets z
+    FROM %1$I.zone_tickets z
    WHERE z.token_hash = p_token_hash
    FOR UPDATE;
 
@@ -102,7 +113,7 @@ BEGIN
 
   SELECT c.name, c.class_id, c.race, c.sex
     INTO v_name, v_class_id, v_race, v_sex
-    FROM characters c
+    FROM %1$I.characters c
    WHERE c.id = v_character_id
      AND lower(c.account) = lower(btrim(p_account))
      AND c.delete_at IS NULL;
@@ -115,7 +126,7 @@ BEGIN
 
   SELECT ws.schema_version, ws.payload::text
     INTO v_schema_version, v_payload
-    FROM world_state ws
+    FROM %1$I.world_state ws
    WHERE ws.system = 'punishment';
 
   IF NOT FOUND THEN
@@ -149,7 +160,7 @@ BEGIN
     RETURN;
   END IF;
 
-  UPDATE zone_tickets z
+  UPDATE %1$I.zone_tickets z
      SET consumed_at = clock_timestamp()
    WHERE z.token_hash = p_token_hash
      AND lower(z.account_id) = lower(btrim(p_account))
