@@ -178,7 +178,8 @@ sealed partial class SessionLifecyclePacketHandler
             ct).ConfigureAwait(false);
 
         conn.MarkTransportAuthenticated();
-        Console.WriteLine($"[ZONE] auth ok account={character.Account} char={character.Id} name={character.Name} entity={entityId.Value}");
+        Console.WriteLine(
+            $"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
         return entityId;
     }
 
