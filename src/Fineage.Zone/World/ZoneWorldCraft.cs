@@ -281,8 +281,6 @@ public sealed partial class ZoneWorld
     }
 
     void PersistKnownRecipes(ZoneSession session, ZoneEntity player) =>
-        _persist.ReplaceKnownRecipes(
-            session.Account,
-            session.ObjectId,
+        _persist.ReplaceKnownRecipes(session,
             player.KnownRecipes.OrderBy(id => id).ToArray());
 }

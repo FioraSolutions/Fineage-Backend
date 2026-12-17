@@ -261,10 +261,10 @@ public sealed class EconomyReconcileTests
         // A store row edited behind the ledger.
         var rows = rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!
             .Select(row => row.ItemId == Adena ? row with { Count = row.Count + 500 } : row).ToList();
-        Assert.True(rig.Store.Inner.TryReplaceItems("recb", b.ObjectId, rows));
+        Assert.True(rig.Store.Inner.TryReplaceItems("recb", b.ObjectId, default, rows));
         // An item written into a bag behind the ledger (a dupe through the store).
         var aRows = rig.Store.Inner.FindByCharacterId(a.ObjectId)!.Items!.Append(new StoredItem(Harvester, 1, -1)).ToList();
-        Assert.True(rig.Store.Inner.TryReplaceItems("reca", a.ObjectId, aRows));
+        Assert.True(rig.Store.Inner.TryReplaceItems("reca", a.ObjectId, default, aRows));
 
         var report = first.World.ReconcileEconomy("tampered");
         Assert.False(report.Ok);

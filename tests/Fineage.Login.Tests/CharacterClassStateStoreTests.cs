@@ -26,7 +26,7 @@ public sealed class CharacterClassStateStoreTests
             Noble = true,
             Slots = [new StoredClassSlot { Index = 0, ClassId = 2, Level = 76, Exp = 5, Sp = 7 }]
         };
-        Assert.True(store.TrySaveClassState("subs", id, state));
+        Assert.True(store.TrySaveClassState("subs", id, default, state));
         state.Noble = false; // the store keeps its own copy
 
         var back = MemoryAccountStore.FromSnapshot(store.ExportSnapshot()).FindById("subs", id)!;

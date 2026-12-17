@@ -27,7 +27,8 @@ public sealed record ConsumedZoneTicket(
     int ClassId,
     int Race,
     int Sex,
-    long ExpiresUnixSeconds);
+    long ExpiresUnixSeconds,
+    AccountSessionFence SessionFence);
 
 public enum ZoneTicketConsumeStatus
 {
@@ -35,6 +36,7 @@ public enum ZoneTicketConsumeStatus
     Invalid,
     Expired,
     AccountBanned,
+    SessionLeaseDenied,
 }
 
 public static class ZoneTickets

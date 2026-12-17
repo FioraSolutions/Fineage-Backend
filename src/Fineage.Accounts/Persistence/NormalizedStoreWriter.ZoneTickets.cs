@@ -147,6 +147,22 @@ static partial class NormalizedStoreWriter
         if (AccountLoginBanRules.IsBanned(punishments, loginAccount, nowUnixMs, out _))
             return ZoneTicketConsumeStatus.AccountBanned;
 
+        Guid sessionId = Guid.NewGuid();
+        var acquire = TryAcquireAccountSessionLease(
+            conn,
+            tx,
+            loginAccount,
+            ticketCharacterId,
+            validZoneId,
+            sessionId,
+            AccountSessionLeaseCaptureMode.HandoffTicket,
+            nowUnixMs,
+            out AccountSessionFence fence);
+        if (acquire == AccountSessionLeaseAcquireStatus.HeldByOtherZone)
+            return ZoneTicketConsumeStatus.SessionLeaseDenied;
+        if (acquire != AccountSessionLeaseAcquireStatus.Acquired)
+            return ZoneTicketConsumeStatus.SessionLeaseDenied;
+
         long expiresUnix;
         using (var consume = conn.CreateCommand())
         {
@@ -180,11 +196,12 @@ static partial class NormalizedStoreWriter
             classId,
             race,
             sex,
-            expiresUnix);
+            expiresUnix,
+            fence);
         return ZoneTicketConsumeStatus.Ok;
     }
 
-    static long ReadDatabaseUnixMs(NpgsqlConnection conn, NpgsqlTransaction tx)
+    public static long ReadDatabaseUnixMs(NpgsqlConnection conn, NpgsqlTransaction tx)
     {
         using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;

@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Net.Contract;
 using Fineage.Zone.Net;
@@ -236,7 +237,7 @@ public sealed class NpcTemplateSpawnTests
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("merchant", "secret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         // Non-attackable NPCs must still be selectable (talk / target frame); combat stays blocked.
         Assert.Null(await world.TrySelectTargetAsync(session, info.ObjectId, CancellationToken.None));

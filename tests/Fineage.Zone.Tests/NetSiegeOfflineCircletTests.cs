@@ -36,10 +36,8 @@ public sealed class NetSiegeOfflineCircletTests
             ]),
             new CharacterClanState("leader", leader.Id, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(store.TryReplaceItems("offline", away.Id,
-            [new StoredItem(circlet, 1, -1, 0, 42_001), new StoredItem(PledgeProtocol.AdenaItemId, 100, -1)]));
-        Assert.True(store.TryReplaceItems("leader", leader.Id,
-            [new StoredItem(SiegeProtocol.LordsCrownItemId, 1, -1, 0, 42_002)]));
+        Assert.True(store.TryReplaceItems("offline", away.Id, default, [new StoredItem(circlet, 1, -1, 0, 42_001), new StoredItem(PledgeProtocol.AdenaItemId, 100, -1)]));
+        Assert.True(store.TryReplaceItems("leader", leader.Id, default, [new StoredItem(SiegeProtocol.LordsCrownItemId, 1, -1, 0, 42_002)]));
 
         var ledger = new MemoryLedgerJournal();
         var world = new ZoneWorld(

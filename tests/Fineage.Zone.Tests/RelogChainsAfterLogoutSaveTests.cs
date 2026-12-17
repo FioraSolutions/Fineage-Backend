@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -97,13 +98,8 @@ public sealed class RelogChainsAfterLogoutSaveTests
         return leave;
     }
 
-    static ZoneSession Relog(BenchPlayer player)
-    {
-        var session = new ZoneSession();
-        session.Bind(player.Ticket.CharacterId, player.Ticket.Account, player.Ticket.CharacterName,
-            player.Ticket.ClassId, player.Ticket.Race, player.Ticket.Sex);
-        return session;
-    }
+    static ZoneSession Relog(BenchPlayer player) =>
+        ZoneHandoffTestKit.NewRelogSession(player, player.Store.Clock());
 
     /// <summary>Holds every economy commit after <see cref="Armed"/> until <see cref="Release"/>.</summary>
     sealed class GatedEconomyStore

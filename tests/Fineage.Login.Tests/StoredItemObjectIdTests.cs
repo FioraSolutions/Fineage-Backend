@@ -38,13 +38,13 @@ public class StoredItemObjectIdTests
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
-        Assert.True(store.TryReplaceItems("alice", created.Value!.Id, [new StoredItem(57, 40, -1)]));
+        Assert.True(store.TryReplaceItems("alice", created.Value!.Id, default, [new StoredItem(57, 40, -1)]));
         var again = store.FindById("alice", created.Value.Id)!;
         Assert.Single(again.Items!);
         Assert.True(again.Items![0].ObjectId >= PlayerInventory.FirstObjectId);
 
         int oid = again.Items[0].ObjectId;
-        Assert.True(store.TryReplaceItems("alice", created.Value.Id, [new StoredItem(57, 41, -1, 0, oid)]));
+        Assert.True(store.TryReplaceItems("alice", created.Value.Id, default, [new StoredItem(57, 41, -1, 0, oid)]));
         Assert.Equal(oid, store.FindById("alice", created.Value.Id)!.Items![0].ObjectId);
         Assert.Equal(41, store.FindById("alice", created.Value.Id)!.Items![0].Count);
     }

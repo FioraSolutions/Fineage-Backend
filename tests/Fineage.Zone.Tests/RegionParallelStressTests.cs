@@ -132,7 +132,7 @@ public sealed class RegionParallelStressTests
                     else if (roll < 75 && spares.TryDequeue(out var spare))
                     {
                         var session = new ZoneSession();
-                        session.Bind(spare.CharacterId, spare.Account, spare.Name, spare.ClassId);
+                        ZoneHandoffTestKit.BindSessionWithLease(session, kit.Store, kit.World.SessionOwner, spare.CharacterId, spare.Account, spare.Name, spare.ClassId);
                         if (await kit.World.TryEnterAsync(session, CancellationToken.None).WaitAsync(replyTimeout))
                             sessions[spare.CharacterId] = session;
                     }

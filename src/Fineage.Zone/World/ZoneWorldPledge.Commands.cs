@@ -138,7 +138,7 @@ public sealed partial class ZoneWorld
             return PledgeProtocol.Offline;
         }
 
-        if (_accounts != null && !_accounts.TrySetCharacterTitle(member.Account, member.CharacterId, title))
+        if (_accounts != null && !_accounts.TrySetCharacterTitle(member.Account, member.CharacterId, default, title))
             return ClanProtocol.Store;
         target.Title = title;
         SelfLine(target.Session, 214, "Your title has been changed.");

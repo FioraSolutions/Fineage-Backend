@@ -118,7 +118,7 @@ public sealed partial class ZoneWorld
         RefreshPlayerDerivedState(player, fillHpMp: false);
         FanoutPlayerDerivedState(player);
 
-        _persist.SaveClass(session.Account, session.ObjectId, classId);
+        _persist.SaveClass(session, classId);
         SaveQuestProgress(session, player);
         ZoneLog.Info($"admin setclass object={player.ObjectId} {previous}->{classId}");
         return null;
@@ -150,9 +150,7 @@ public sealed partial class ZoneWorld
 
         if (changed)
         {
-            _persist.ReplaceLearnedSkills(
-                session.Account,
-                session.ObjectId,
+            _persist.ReplaceLearnedSkills(session,
                 player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
         }
     }
@@ -212,9 +210,7 @@ public sealed partial class ZoneWorld
         if (removed.Count == 0)
             return removed;
 
-        _persist.ReplaceLearnedSkills(
-            session.Account,
-            session.ObjectId,
+        _persist.ReplaceLearnedSkills(session,
             player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
         ZoneLog.Info(
             $"admin skill prune object={player.ObjectId} class={player.ClassId} level={player.Level}: " +

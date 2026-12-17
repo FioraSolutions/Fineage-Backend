@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Xunit;
 
@@ -20,7 +21,7 @@ public sealed class EconomyCommitLockTests
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "loadbot", "Bot", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
         bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
 
         var logout = Task.Run(() =>

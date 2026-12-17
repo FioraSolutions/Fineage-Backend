@@ -157,7 +157,7 @@ public sealed partial class ZoneWorld
             return "bad_request";
 
         player.Sp -= costs.Sp;
-        _persist.SaveProgress(session.Account, session.ObjectId, player.Level, player.Exp, player.Sp, player.MaxHp, player.CurHp,
+        _persist.SaveProgress(session, player.Level, player.Exp, player.Sp, player.MaxHp, player.CurHp,
             player.MaxMp, player.CurMp, player.MaxCp, player.CurCp);
         if (costs.RewardExp > 0)
             ApplyExpSp(player, costs.RewardExp, 0);

@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Login;
@@ -32,7 +33,7 @@ public sealed class GrantLedgerTests
         var play = login.Select("grant", created.Id);
         Assert.True(play.Ok && play.Value != null, play.Message);
         var session = new ZoneSession();
-        session.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId, play.Value.Race, play.Value.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now(), play.Value.Race, play.Value.Sex);
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(bench.World.TryGetLivePlayer(session, out var live));
         var actor = new BenchPlayer(bench.World, bench.Store, session, live, play.Value);
@@ -84,8 +85,7 @@ public sealed class GrantLedgerTests
             var play = login.Select("grant", created.Value.Id);
             Assert.True(play.Ok && play.Value != null, play.Message);
             var session = new ZoneSession();
-            session.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId,
-                play.Value.Race, play.Value.Sex);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now());
             Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
             Assert.True(bench.World.TryGetLivePlayer(session, out var live));
 

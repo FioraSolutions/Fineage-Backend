@@ -77,6 +77,19 @@ public sealed partial class MemoryAccountStore
                 return ZoneTicketConsumeStatus.AccountBanned;
 
             row.ConsumedAt = now;
+            Guid sessionId = Guid.NewGuid();
+            var acquire = TryAcquireAccountSessionLease(
+                loginAccount,
+                character.Id,
+                validZoneId,
+                sessionId,
+                AccountSessionLeaseCaptureMode.HandoffTicket,
+                out AccountSessionFence fence);
+            if (acquire == AccountSessionLeaseAcquireStatus.HeldByOtherZone)
+                return ZoneTicketConsumeStatus.SessionLeaseDenied;
+            if (acquire != AccountSessionLeaseAcquireStatus.Acquired)
+                return ZoneTicketConsumeStatus.SessionLeaseDenied;
+
             consumed = new ConsumedZoneTicket(
                 loginAccount,
                 character.Id,
@@ -84,7 +97,8 @@ public sealed partial class MemoryAccountStore
                 character.ClassId,
                 character.Race,
                 character.Sex,
-                row.ExpiresAt.ToUnixTimeSeconds());
+                row.ExpiresAt.ToUnixTimeSeconds(),
+                fence);
             return ZoneTicketConsumeStatus.Ok;
         }
     }

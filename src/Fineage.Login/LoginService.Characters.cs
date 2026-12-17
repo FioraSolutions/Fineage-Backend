@@ -115,7 +115,7 @@ public sealed partial class LoginService
     /// Q255 Tutorial state (STARTED, no vars), which the zone's enter world (<c>UC</c>) drives from then on.
     /// </summary>
     string? StartTutorial(string account, CharacterRecord created) =>
-        _store.TryReplaceQuests(account, created.Id, [new QuestSaveRow(TutorialScript.QuestId, (int)QuestPhase.Started, [])])
+        _store.TryReplaceQuests(account, created.Id, default, [new QuestSaveRow(TutorialScript.QuestId, (int)QuestPhase.Started, [])])
             ? null
             : $"Could not store the tutorial quest {TutorialScript.QuestId} for new character {created.Id}.";
 

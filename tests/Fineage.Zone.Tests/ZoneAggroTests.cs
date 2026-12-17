@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Zone.Net;
 using Fineage.Zone.Spawns;
@@ -54,7 +55,7 @@ public sealed class ZoneAggroTests
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
-            session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);
@@ -127,7 +128,7 @@ public sealed class ZoneAggroTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probeWorld.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await probeWorld.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probeWorld.TryGetLivePlayer(session, out var player));
 
@@ -146,7 +147,7 @@ public sealed class ZoneAggroTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session2 = new ZoneSession();
-        session2.Bind(ticket2.Value!.CharacterId, ticket2.Value.Account, ticket2.Value.CharacterName, ticket2.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session2, store, world2.SessionOwner, ticket2.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world2.TryEnterAsync(session2, CancellationToken.None));
         await world2.RunCombatTickAsync(CancellationToken.None);
         Assert.True(world2.TryGetEntityById(9_100_010, out var spawned));

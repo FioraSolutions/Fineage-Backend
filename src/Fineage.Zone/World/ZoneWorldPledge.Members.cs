@@ -63,6 +63,6 @@ public sealed partial class ZoneWorld
             return;
         entity.Title = "";
         if (entity.Session != null)
-            _accounts?.TrySetCharacterTitle(entity.Session.Account, entity.ObjectId, "");
+            _accounts?.TrySetCharacterTitle(entity.Session.Account, entity.ObjectId, default, "");
     }
 }

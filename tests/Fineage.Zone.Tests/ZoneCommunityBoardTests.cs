@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Login;
@@ -27,7 +28,7 @@ public sealed class ZoneCommunityBoardTests
             communityBoard: board
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
-        session.Bind(characterId, account, name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);
@@ -85,7 +86,7 @@ public sealed class ZoneCommunityBoardTests
             communityBoard: Pages(("other.html", "x"))
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
-        session.Bind(a.Id, "bbsboard", "Misser", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, a.Id, "bbsboard", "Misser", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
 
         world.CommunityBoard.LastSentContents.Clear();

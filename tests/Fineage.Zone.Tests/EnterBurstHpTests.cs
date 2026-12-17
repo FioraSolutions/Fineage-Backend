@@ -173,7 +173,7 @@ public sealed class EnterBurstHpTests
 
         // A quarter bar is what the next login reads off the row.
         int storedHp = Math.Max(1, maxHp / 4);
-        Assert.True(rig.Store.TrySaveVitals(ticket.Account, ticket.CharacterId, storedHp, maxMp, 0));
+        Assert.True(rig.Store.TrySaveVitals(ticket.Account, ticket.CharacterId, default, storedHp, maxMp, 0));
 
         await using var second = await rig.EnterAsync(rig.Play(ticket.Account, ticket.CharacterName));
         Assert.Equal(storedHp, SpawnOf(second).CurHp);
