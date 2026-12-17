@@ -15,44 +15,55 @@ BEGIN
 END $$;
 
 -- Opaque ticket consumption for Zone runtime without direct DML on zone_tickets / accounts password columns.
-CREATE OR REPLACE FUNCTION fineage_consume_zone_ticket(
-    p_token_hash bytea,
-    p_account text,
-    p_zone_id text)
-RETURNS TABLE (
-    outcome text,
-    account_id text,
-    character_id integer,
-    character_name text,
-    class_id integer,
-    race integer,
-    sex integer,
-    expires_unix bigint)
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = pg_catalog, public
-AS $$
+-- Bind DEFINER body to the schema where the function is created (public in production, fineage_test_* in CI).
+DO $fineage_sec12$
 DECLARE
-    v_account text;
-    v_character_id integer;
-    v_zone_id text;
-    v_consumed boolean;
-    v_live boolean;
-    v_name text;
-    v_class_id integer;
-    v_race integer;
-    v_sex integer;
-    v_schema_version integer;
-    v_payload text;
-    v_rows jsonb;
-    v_now_ms bigint;
-    v_expires_unix bigint;
-    v_punishment_schema_version constant integer := 1;
+    v_schema text := current_schema();
 BEGIN
-  -- Tests use isolated schemas via search_path; production uses public. Honor the caller path after pinning pg_catalog.
-  PERFORM set_config('search_path', current_setting('search_path'), true);
+    IF v_schema IS NULL OR v_schema = '' THEN
+        RAISE EXCEPTION '030_postgres_roles_zone_consume requires current_schema() when installing fineage_consume_zone_ticket';
+    END IF;
 
-  IF p_account IS NULL OR btrim(p_account) = '' THEN
+    EXECUTE format(
+        $create$
+        CREATE OR REPLACE FUNCTION %1$I.fineage_consume_zone_ticket(
+            p_token_hash bytea,
+            p_account text,
+            p_zone_id text)
+        RETURNS TABLE (
+            outcome text,
+            account_id text,
+            character_id integer,
+            character_name text,
+            class_id integer,
+            race integer,
+            sex integer,
+            expires_unix bigint)
+        LANGUAGE plpgsql
+        SECURITY DEFINER
+        SET search_path = pg_catalog
+        AS $body$
+        DECLARE
+            v_fineage_schema constant text := %2$L;
+            v_account text;
+            v_character_id integer;
+            v_zone_id text;
+            v_consumed boolean;
+            v_live boolean;
+            v_name text;
+            v_class_id integer;
+            v_race integer;
+            v_sex integer;
+            v_schema_version integer;
+            v_payload text;
+            v_rows jsonb;
+            v_now_ms bigint;
+            v_expires_unix bigint;
+            v_punishment_schema_version constant integer := 1;
+        BEGIN
+          PERFORM set_config('search_path', v_fineage_schema, true);
+
+          IF p_account IS NULL OR btrim(p_account) = '' THEN
     outcome := 'invalid';
     RETURN NEXT;
     RETURN;
@@ -163,12 +174,25 @@ BEGIN
   class_id := v_class_id;
   race := v_race;
   sex := v_sex;
-  expires_unix := v_expires_unix;
-  RETURN NEXT;
-END $$;
+          expires_unix := v_expires_unix;
+          RETURN NEXT;
+        END;
+        $body$;
+        $create$,
+        v_schema,
+        v_schema);
 
-REVOKE ALL ON FUNCTION fineage_consume_zone_ticket(bytea, text, text) FROM PUBLIC;
-GRANT EXECUTE ON FUNCTION fineage_consume_zone_ticket(bytea, text, text) TO fineage_zone;
+    EXECUTE format(
+        'ALTER FUNCTION %I.fineage_consume_zone_ticket(bytea, text, text) OWNER TO fineage_migrate',
+        v_schema);
+    EXECUTE format(
+        'REVOKE ALL ON FUNCTION %I.fineage_consume_zone_ticket(bytea, text, text) FROM PUBLIC',
+        v_schema);
+    EXECUTE format(
+        'GRANT EXECUTE ON FUNCTION %I.fineage_consume_zone_ticket(bytea, text, text) TO fineage_zone',
+        v_schema);
+END;
+$fineage_sec12$;
 
 -- Schema owner: migrations and SECURITY DEFINER function owner.
 GRANT fineage_migrate TO CURRENT_USER;
@@ -176,7 +200,6 @@ GRANT ALL ON SCHEMA public TO fineage_migrate;
 GRANT ALL ON ALL TABLES IN SCHEMA public TO fineage_migrate;
 GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO fineage_migrate;
 GRANT ALL ON ALL FUNCTIONS IN SCHEMA public TO fineage_migrate;
-ALTER FUNCTION fineage_consume_zone_ticket(bytea, text, text) OWNER TO fineage_migrate;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO fineage_login;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO fineage_zone;

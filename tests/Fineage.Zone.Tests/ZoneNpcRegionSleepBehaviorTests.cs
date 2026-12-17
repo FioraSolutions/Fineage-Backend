@@ -19,11 +19,13 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int playerX, int playerY, int playerZ, params SpawnNpcDefinition[] npcs)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        string zoneId = ZoneIdentity.Resolve();
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("sleep", "pass1234").Ok);
         var created = login.CreateHuman("sleep", "Scout", HumanClasses.Fighter);
         Assert.True(created.Ok);
         var ticket = login.Play("sleep", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        Assert.True(ticket.Ok, ticket.Message);
         var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["sleep"] = new("sleep", true, npcs)
@@ -39,8 +41,9 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             geo: GeoEngine.Empty,
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        world.SessionOwner = zoneId;
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         player.X = playerX;
