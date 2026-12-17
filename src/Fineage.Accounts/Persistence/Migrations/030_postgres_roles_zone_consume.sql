@@ -138,23 +138,23 @@ BEGIN
       v_schema_version, v_punishment_schema_version;
   END IF;
 
-  v_rows := v_payload::jsonb -> 'rows';
+  v_rows := COALESCE(v_payload::jsonb -> 'rows', v_payload::jsonb -> 'Rows');
   IF v_rows IS NULL OR jsonb_typeof(v_rows) <> 'array' THEN
     RAISE EXCEPTION 'punishment state at database world_state system=''punishment'' in zone ticket consume is missing Rows; world_state system=''punishment''';
   END IF;
 
   SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint INTO v_now_ms;
 
-  -- Ban checks mirror AccountLoginBanRules (rows: affect=Account, type=Ban).
+  -- Ban checks mirror AccountLoginBanRules (JsonStringEnumConverter + PascalCase property names).
   IF EXISTS (
       SELECT 1
         FROM jsonb_array_elements(v_rows) AS row
-       WHERE (row ->> 'affect')::int = 0
-         AND (row ->> 'type')::int = 0
-         AND lower(row ->> 'key') = lower(btrim(p_account))
+       WHERE lower(COALESCE(row ->> 'affect', row ->> 'Affect')) = 'account'
+         AND lower(COALESCE(row ->> 'type', row ->> 'Type')) = 'ban'
+         AND lower(COALESCE(row ->> 'key', row ->> 'Key')) = lower(btrim(p_account))
          AND (
-           COALESCE((row ->> 'expirationUnixMs')::bigint, 0) = 0
-           OR v_now_ms <= (row ->> 'expirationUnixMs')::bigint)) THEN
+           COALESCE((COALESCE(row ->> 'expirationUnixMs', row ->> 'ExpirationUnixMs'))::bigint, 0) = 0
+           OR v_now_ms <= (COALESCE(row ->> 'expirationUnixMs', row ->> 'ExpirationUnixMs'))::bigint)) THEN
     outcome := 'account_banned';
     RETURN NEXT;
     RETURN;
