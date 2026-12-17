@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -16,7 +17,10 @@ public sealed class NetTcpServerLifecycleTests
         try
         {
             using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen);
+            var server = NetTcpTestServer.Create(
+                TimeProvider.System,
+                TcpConnectionAdmissionSettings.ProductionListen,
+                endpoint: "lifecycle");
             _ = Task.Run(
                 () => server.RunAsync(
                     "127.0.0.1",
@@ -31,6 +35,7 @@ public sealed class NetTcpServerLifecycleTests
             int port = await WaitForBindAsync(server, cts.Token);
             using var client = new TcpClient();
             await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+            await using var tlsStream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
             await Task.Delay(300, cts.Token);
 
             string stderr = log.ToString();
@@ -47,7 +52,10 @@ public sealed class NetTcpServerLifecycleTests
     public async Task Stopping_listener_waits_for_live_connections_without_object_disposed_on_slots()
     {
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen);
+        var server = NetTcpTestServer.Create(
+            TimeProvider.System,
+            TcpConnectionAdmissionSettings.ProductionListen,
+            endpoint: "lifecycle");
         var sessionStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task serverRun = Task.Run(
             () => server.RunAsync(
@@ -67,11 +75,12 @@ public sealed class NetTcpServerLifecycleTests
         int port = await WaitForBindAsync(server, cts.Token);
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+        await using var tls = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await sessionStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), cts.Token);
 
         cts.Cancel();
         await serverRun.WaitAsync(TimeSpan.FromSeconds(10), CancellationToken.None);
-        int eof = await client.GetStream().ReadAsync(new byte[1], CancellationToken.None);
+        int eof = await tls.ReadAsync(new byte[1], CancellationToken.None);
         Assert.Equal(0, eof);
     }
 
@@ -143,7 +152,7 @@ public sealed class NetTcpServerLifecycleTests
             prod.PreAuthenticationDeadline,
             prod.PreAuthenticationMaxBytes,
             prod.PartialFrameAssemblyDeadline);
-        return new NetTcpServer(TimeProvider.System, settings) { Endpoint = "test" };
+        return NetTcpTestServer.Create(TimeProvider.System, settings, endpoint: "test");
     }
 
     static async Task<TcpClient> ConnectAsync(int port, CancellationToken ct)

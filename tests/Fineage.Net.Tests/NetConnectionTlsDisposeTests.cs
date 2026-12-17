@@ -17,15 +17,22 @@ public sealed class NetConnectionTlsDisposeTests
         var handlerDone = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var server = NetTcpTestServer.Create(endpoint);
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (conn, handlerCt) =>
-            {
-                await using (conn.ConfigureAwait(false))
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (conn, handlerCt) =>
                 {
-                    await Task.Delay(200, handlerCt);
-                }
+                    await using (conn.ConfigureAwait(false))
+                    {
+                        await Task.Delay(200, handlerCt);
+                    }
 
-                handlerDone.SetResult();
-            }, cts.Token),
+                    handlerDone.SetResult();
+                },
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);

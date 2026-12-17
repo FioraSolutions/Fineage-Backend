@@ -51,7 +51,14 @@ public sealed class TcpTlsBehaviorTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(250));
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (_, _) => await Task.Delay(Timeout.Infinite),
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);
@@ -92,7 +99,14 @@ public sealed class TcpTlsBehaviorTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(2500));
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (_, _) => await Task.Delay(Timeout.Infinite),
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);
@@ -161,7 +175,14 @@ public sealed class TcpTlsBehaviorTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(250));
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (_, _) => await Task.Delay(Timeout.Infinite),
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);
@@ -183,7 +204,14 @@ public sealed class TcpTlsBehaviorTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
         var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(250));
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (_, _) => await Task.Delay(Timeout.Infinite),
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);
@@ -213,7 +241,14 @@ public sealed class TcpTlsBehaviorTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         var server = NetTcpTestServer.Create(endpoint, TimeSpan.FromMilliseconds(200));
         _ = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (_, _) => await Task.Delay(Timeout.Infinite), cts.Token),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (_, _) => await Task.Delay(Timeout.Infinite),
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);
@@ -234,11 +269,18 @@ public sealed class TcpTlsBehaviorTests
         var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var server = NetTcpTestServer.Create(endpoint);
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (conn, handlerCt) =>
-            {
-                connected.SetResult();
-                await Task.Delay(Timeout.Infinite, handlerCt);
-            }, cts.Token),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (conn, handlerCt) =>
+                {
+                    connected.SetResult();
+                    await Task.Delay(Timeout.Infinite, handlerCt);
+                },
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);
@@ -262,17 +304,18 @@ public sealed class TcpTlsBehaviorTests
         var connected = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var server = NetTcpTestServer.Create(endpoint);
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (conn, handlerCt) =>
-            {
-                connected.SetResult();
-                try
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (conn, handlerCt) =>
                 {
+                    connected.SetResult();
                     await Task.Delay(Timeout.Infinite, handlerCt);
-                }
-                catch (OperationCanceledException)
-                {
-                }
-            }, cts.Token),
+                },
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = await WaitForPortAsync(server, cts.Token);

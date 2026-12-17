@@ -10,9 +10,16 @@ public static class NetTcpTestServer
     public static readonly TimeSpan DefaultTestHandshakeDeadline = TimeSpan.FromMilliseconds(5000);
 
     public static NetTcpServer Create(string endpoint = "test", TimeSpan? handshakeDeadline = null) =>
+        Create(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout, endpoint, handshakeDeadline);
+
+    public static NetTcpServer Create(
+        TimeProvider time,
+        TcpConnectionAdmissionSettings admissionSettings,
+        string endpoint = "test",
+        TimeSpan? handshakeDeadline = null) =>
         new(
-            TimeProvider.System,
-            TcpConnectionAdmissionSettings.HighConnectionFanout,
+            time,
+            admissionSettings,
             NetTcpTlsTestBootstrap.SharedServerCredentials,
             handshakeDeadline ?? DefaultTestHandshakeDeadline)
         {
