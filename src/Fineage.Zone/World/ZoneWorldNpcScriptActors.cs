@@ -80,22 +80,14 @@ public sealed partial class ZoneWorld
                 return SendHealerTrainerPage(session, player, npc, $"{npc.NpcId}-noteach.htm");
             if (!HealerTrainerEligibleForTransfer(player))
                 return SendHealerTrainerPage(session, player, npc, "learn-lowlevel.htm");
-            // Mobius sends SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN (750) here: no transfer-skill
-            // learn flow exists in Fineage yet, so name the gap instead of inventing a learn.
-            ZoneLog.Warn($"[npc-script] HealerTrainer npcId={npc.NpcId} SkillTransferLearn: transfer-skill learning is not ported; player {player.ObjectId} class {player.ClassId} level {player.Level}");
-            NotifyLine(player.ObjectId, SysMsgNoOtherSkillsToLearn, "There are no other skills to learn.");
-            return null;
+            return HealerTrainerSkillTransferLearn(session, player);
         }
 
         if (evt.Equals("SkillTransferCleanse", StringComparison.OrdinalIgnoreCase))
         {
             if (!HealerTrainerCanTeach(player) || !HealerTrainerEligibleForTransfer(player))
                 return SendHealerTrainerPage(session, player, npc, "cleanse-no.htm");
-            // Mobius: adena < Config.FEE_DELETE_TRANSFER_SKILLS → SystemMessageId
-            // YOU_CANNOT_RESET_THE_SKILL_LINK_BECAUSE_THERE_IS_NOT_ENOUGH_ADENA; that fee and the cleanse
-            // flow are not ported, so the fee-less case still names the gap rather than claiming a reset.
-            ZoneLog.Warn($"[npc-script] HealerTrainer npcId={npc.NpcId} SkillTransferCleanse: transfer-skill cleanse is not ported; player {player.ObjectId}");
-            return SendHealerTrainerPage(session, player, npc, "cleanse-no_skills.htm");
+            return HealerTrainerSkillTransferCleanse(session, player, npc);
         }
 
         return FinishUnhandledScriptPage(session, player, npc, "HealerTrainer", evt, "unknown event");
@@ -187,9 +179,6 @@ public sealed partial class ZoneWorld
             ? classes.ParentChain(classId)
             : [classId];
     }
-
-    /// <summary>Mobius <c>SystemMessageId.THERE_ARE_NO_OTHER_SKILLS_TO_LEARN</c> (750), answered by SkillTransferLearn when no transfer skill can be taught.</summary>
-    const int SysMsgNoOtherSkillsToLearn = 750;
 
     /// <summary>
     /// Mobius <c>custom.RaidbossInfo</c>: level HTML from <c>data/html/raidboss_info/</c>,

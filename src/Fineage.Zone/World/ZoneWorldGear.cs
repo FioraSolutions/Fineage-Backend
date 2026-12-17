@@ -77,6 +77,8 @@ public sealed partial class ZoneWorld
             return TryUseSoulCrystal(session, player, item);
         if (MercTicketIsSiegeGuardItem(item.ItemId))
             return TryUseMercTicket(session, player, item);
+        if (_game.TransferSkillTrees.IsKnownCertificate(item.ItemId))
+            return TryUseTransferCertificate(session, player, item);
         // Mobius ItemHandler table (Book / Maps / RollingDice / Calculator / SpecialXMas).
         if (TryNamedItemHandler(session, player, item) is { } handlerError)
             return handlerError;

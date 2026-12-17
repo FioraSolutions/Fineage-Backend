@@ -2,13 +2,12 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-/// <summary>CT0 Interlude has no transfer skills: AcquireSkillType is USUAL / FISHING / PLEDGE only.</summary>
+/// <summary>AcquireSkillType wiring: USUAL / FISHING / PLEDGE / TRANSFER; other ordinals are refused.</summary>
 public sealed class AcquireSkillTypeTests
 {
     [Theory]
     [InlineData(3)]
     [InlineData(4)]
-    [InlineData(5)]
     public async Task Unknown_acquire_skill_type_is_refused(int skillType)
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
@@ -18,9 +17,9 @@ public sealed class AcquireSkillTypeTests
     }
 
     [Fact]
-    public void Transfer_tree_data_file_is_gone()
+    public void Transfer_tree_datapack_is_shipped()
     {
         string root = AppContext.BaseDirectory;
-        Assert.False(File.Exists(Path.Combine(root, "data", "skill-transfer-trees.json")));
+        Assert.True(File.Exists(Path.Combine(root, "data", "skill-transfer-trees.json")));
     }
 }
