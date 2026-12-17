@@ -91,6 +91,12 @@ public interface IAccountStore
     WorldStateDocument? LoadWorldState(string system);
 
     /// <summary>
+    /// Inserts an empty punishment <c>world_state</c> row at revision 1 when that system has never been saved.
+    /// Safe under concurrency; at most one row is written.
+    /// </summary>
+    void SeedEmptyPunishmentIfMissing();
+
+    /// <summary>
     /// Writes <paramref name="document"/> and its import record in one transaction when the system has no saved
     /// document yet. False (nothing written) when it already has one: the caller decides whether that is the same
     /// import finishing or a second source of truth.
@@ -321,4 +327,21 @@ public interface IAccountStore
 
     /// <summary>Replaces persisted cursed weapon rows (one row per blade id).</summary>
     bool SaveCursedWeapons(IReadOnlyList<CursedWeaponRecord> rows);
+
+    /// <summary>
+    /// Inserts an opaque Login→Zone handoff ticket (SEC-3). Only the SHA-256 hash is stored; the plaintext
+    /// <paramref name="token"/> is returned to the client once via <see cref="HandoffTicket"/>.
+    /// </summary>
+    HandoffTicket IssueZoneTicket(CharacterRecord character, string token, DateTimeOffset now, string zoneId);
+
+    /// <summary>
+    /// Atomically consumes a ticket when <paramref name="token"/>, <paramref name="account"/>, and
+    /// <paramref name="zoneId"/> match an unexpired row. Wrong account or zone does not mark the ticket consumed.
+    /// </summary>
+    ZoneTicketConsumeStatus TryConsumeZoneTicket(
+        string token,
+        string account,
+        string zoneId,
+        DateTimeOffset now,
+        out ConsumedZoneTicket? consumed);
 }

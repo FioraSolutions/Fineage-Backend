@@ -5,6 +5,8 @@ using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius ShortCuts on Net: register / delete persist per character and come back in ShortCutInit.</summary>
@@ -29,7 +31,7 @@ public sealed class ZoneShortcutTests
     static (MemoryAccountStore Store, int CharacterId) NewCharacter()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("bar", "pass1234").Ok);
         var created = login.CreateHuman("bar", "Hotbar", HumanClasses.Fighter);
         return (store, created.Value!.Id);

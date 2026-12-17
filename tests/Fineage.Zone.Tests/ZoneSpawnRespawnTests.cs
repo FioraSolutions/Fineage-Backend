@@ -6,6 +6,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 public sealed class ZoneSpawnRespawnTests
@@ -47,7 +49,8 @@ public sealed class ZoneSpawnRespawnTests
             spawnRandom: new Random(0)
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
-        var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var store = MemoryAccountStore.InMemory();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("spawn", "secret1", "Hero", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
         session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);

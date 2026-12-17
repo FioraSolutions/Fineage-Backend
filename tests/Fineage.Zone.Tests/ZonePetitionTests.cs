@@ -6,6 +6,8 @@ using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius petitions: open / cancel / chat via one GM queue (#930).</summary>
@@ -26,7 +28,7 @@ public sealed class ZonePetitionTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("petition", "pass1234").Ok);
         return (store, login);
     }

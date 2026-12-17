@@ -3,6 +3,8 @@ using Fineage.Game;
 using Fineage.Testing.Postgres;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 /// <summary>
@@ -32,7 +34,7 @@ public sealed class SnapshotImportBootTests
 
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -67,7 +69,7 @@ public sealed class SnapshotImportBootTests
 
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(service.Register(account, "secret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);

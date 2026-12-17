@@ -1,3 +1,5 @@
+using Fineage.Game.Punishment;
+
 namespace Fineage.Accounts;
 
 public sealed partial class MemoryAccountStore
@@ -13,6 +15,17 @@ public sealed partial class MemoryAccountStore
         ArgumentException.ThrowIfNullOrWhiteSpace(system);
         using (EnterStore())
             return _data.WorldState.FirstOrDefault(d => d.System == system);
+    }
+
+    public void SeedEmptyPunishmentIfMissing()
+    {
+        using (EnterStore())
+        {
+            if (_data.WorldState.Any(d => d.System == PunishmentStateJson.System))
+                return;
+            _data.WorldState.Add(WorldStatePunishments.EmptyDocument(revision: 1));
+            Save();
+        }
     }
 
     public bool TryImportWorldState(WorldStateDocument document, WorldStateImport import)

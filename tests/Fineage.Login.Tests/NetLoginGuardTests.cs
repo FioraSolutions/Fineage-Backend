@@ -89,7 +89,11 @@ public sealed class NetLoginGuardTests
         public static async Task<LoginLink> OpenAsync(int maxMessagesPerSecond, int idleSeconds)
         {
             var cts = new CancellationTokenSource();
-            var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+            var store = MemoryAccountStore.InMemory();
+            var service = new LoginService(
+                store,
+                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(service.Register("guard", "guard").Ok);
             var lobby = new NetLoginServer(
                 service,

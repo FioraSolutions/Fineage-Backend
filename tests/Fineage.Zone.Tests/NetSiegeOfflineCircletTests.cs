@@ -8,6 +8,8 @@ using Fineage.Zone.Siege;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius <c>CastleManager.removeCirclet</c>: circlets and the lord crown leave every member's bag, including offline.</summary>
@@ -21,7 +23,7 @@ public sealed class NetSiegeOfflineCircletTests
     {
         int circlet = SiegeProtocol.CircletItemIds[Gludio];
         var store = MemoryAccountStore.InMemory();
-        var auth = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var auth = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(auth.Register("leader", "secret1").Ok);
         Assert.True(auth.Register("offline", "secret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 40));

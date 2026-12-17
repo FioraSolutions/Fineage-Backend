@@ -403,4 +403,30 @@ static partial class NormalizedStoreWriter
 
         return rows;
     }
+
+    /// <summary>Schedules or clears character deletion on the normalized row (Zone consume reads SQL, not snapshot JSON).</summary>
+    public static bool SetCharacterDeleteAt(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        string account,
+        int characterId,
+        DateTimeOffset? deleteAt)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            """
+            UPDATE characters
+            SET delete_at = @delete_at,
+                updated_at = now()
+            WHERE id = @id
+              AND lower(account) = lower(@account)
+            """;
+        cmd.Parameters.AddWithValue("id", characterId);
+        cmd.Parameters.AddWithValue("account", account.Trim());
+        cmd.Parameters.AddWithValue(
+            "delete_at",
+            deleteAt is { } at ? at.UtcDateTime : DBNull.Value);
+        return cmd.ExecuteNonQuery() > 0;
+    }
 }

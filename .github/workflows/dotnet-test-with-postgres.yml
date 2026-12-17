@@ -8,6 +8,10 @@ on:
         description: dotnet test --verbosity
         type: string
         default: normal
+      test_filter:
+        description: Optional dotnet test --filter expression; empty runs the full non-perf, non-Load suite
+        type: string
+        default: ''
 
 jobs:
   test:
@@ -35,6 +39,9 @@ jobs:
     env:
       FINEAGE_DATABASE_URL: >-
         Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage
+      FINEAGE_ENV: development
+      FINEAGE_ZONE_ID: zone-ci
+      FINEAGE_SECURITY_LOG_IP_KEY: M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==
     steps:
       - uses: actions/checkout@v4
 
@@ -54,11 +61,17 @@ jobs:
       # (p50=0.30) on promotion PR #1136, while zone-simulation-perf passed.
       # Category=Load has its own workflows. Slow and Integration stay here.
       - name: Test
-        run: >-
-          dotnet test Fineage.Backend.slnx
-          --configuration Release
-          --verbosity ${{ inputs.verbosity }}
-          --filter "Category!=perf&Category!=Load"
-          --blame-hang
-          --blame-hang-timeout 15m
-          --blame-hang-dump-type none
+        env:
+          TEST_FILTER: ${{ inputs.test_filter }}
+        run: |
+          filter='Category!=perf&Category!=Load'
+          if [ -n "$TEST_FILTER" ]; then
+            filter="($filter)&($TEST_FILTER)"
+          fi
+          dotnet test Fineage.Backend.slnx \
+            --configuration Release \
+            --verbosity ${{ inputs.verbosity }} \
+            --filter "$filter" \
+            --blame-hang \
+            --blame-hang-timeout 15m \
+            --blame-hang-dump-type none

@@ -191,7 +191,11 @@ public class NetLobbyDeleteTests
             int deleteAfterDays = 0)
         {
             var store = MemoryAccountStore.InMemory();
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System),
+            var service = new LoginService(
+                store,
+                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(store),
+                LoginServiceDependencies.Create(() => Now),
                 deleteAfterDays: deleteAfterDays);
             var server = new NetLoginServer(service, TimeProvider.System, clock: () => Now);
 

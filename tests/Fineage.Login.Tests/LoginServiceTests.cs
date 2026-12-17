@@ -3,24 +3,26 @@ using Fineage.Protocol;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
+using Fineage.Login;
 namespace Fineage.Login.Tests;
 
 public class LoginServiceTests
 {
     static LoginService NewService(IAccountStore? store = null, DateTimeOffset? now = null)
     {
-        Func<DateTimeOffset> clock = () => now ?? DateTimeOffset.UnixEpoch;
-        return new LoginService(
-            store ?? MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
-            LoginServiceDependencies.Create(clock));
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now ?? DateTimeOffset.UnixEpoch));
     }
 
     [Fact]
     public void Play_RegistersHumanFighter_AndIssuesZoneToken()
     {
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
-        var service = NewService(now: now);
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
         var result = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
 
         Assert.True(result.Ok, result.Message);
@@ -32,12 +34,9 @@ public class LoginServiceTests
         Assert.Equal(HumanClasses.SexMale, ticket.Sex);
         Assert.Equal(ZoneHandoff.Host, ticket.ZoneHost);
         Assert.Equal(ZoneHandoff.Port, ticket.ZonePort);
-        Assert.StartsWith("fa1.", ticket.Token);
-
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-        Assert.True(tokens.TryValidate(ticket.Token, now, out var claims));
-        Assert.Equal("Aria", claims.CharacterName);
-        Assert.Equal(HumanClasses.Fighter, claims.ClassId);
+        Assert.DoesNotContain('.', ticket.Token);
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(ticket.Token, "alice", now.AddSeconds(1), out var consumed));
+        Assert.Equal(ticket.CharacterId, consumed!.CharacterId);
 
         var auth = ticket.ToZoneAuth();
         var decoded = Fineage.Net.Contract.NetCodec.DecodeZoneAuth(Fineage.Net.Contract.NetCodec.EncodeZoneAuth(
@@ -86,7 +85,7 @@ public class LoginServiceTests
         Assert.Equal("a@example.com", canonical);
 
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
 
         var missing = service.RegisterLanding("NoMail", null, "password123");
         Assert.True(missing.Ok, missing.Message);
@@ -167,33 +166,31 @@ public class LoginServiceTests
     }
 
     [Fact]
-    public void Handoff_honors_configured_ttl()
+    public void Handoff_ttl_is_thirty_seconds()
     {
         var now = DateTimeOffset.UnixEpoch.AddHours(5);
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(90));
-        var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            tokens,
-            LoginServiceDependencies.Create(() => now));
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
         var ticket = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
 
-        Assert.Equal(now.ToUnixTimeSeconds() + 90, ticket.ExpiresUnixSeconds);
-        Assert.True(tokens.TryValidate(ticket.Token, now.AddSeconds(89), out _));
-        Assert.False(tokens.TryValidate(ticket.Token, now.AddSeconds(90), out _));
+        Assert.Equal(now.ToUnixTimeSeconds() + (long)ZoneTickets.TicketTtl.TotalSeconds, ticket.ExpiresUnixSeconds);
+        Assert.Equal(ZoneTicketConsumeStatus.Expired, handoff.TryConsume(ticket.Token, "alice", now.AddSeconds(31), out _));
     }
 
     [Fact]
     public void Store_ReloadsAccounts_WithoutPlaintextPassword()
     {
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, tokens, LoginServiceDependencies.Create(TimeProvider.System));
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Ok);
 
         string json = store.ExportSnapshot();
         Assert.DoesNotContain("secret1", json);
 
-        var reloaded = new LoginService(MemoryAccountStore.FromSnapshot(json), tokens, LoginServiceDependencies.Create(TimeProvider.System));
+        var reloadedStore = MemoryAccountStore.FromSnapshot(json);
+        var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(reloaded.Login("alice", "secret1", LoginCliPeer.Loopback).Ok);
         Assert.False(reloaded.Login("alice", "secret2", LoginCliPeer.Loopback).Ok);
         var listed = reloaded.List("alice");
@@ -217,7 +214,8 @@ public class LoginServiceTests
         Assert.Contains("character=Aria", text);
         Assert.Contains("classId=10", text);
         Assert.Contains("zone=127.0.0.1:9777", text);
-        Assert.Contains("ZONE_AUTH account=alice password=fa1.", text);
+        Assert.Contains("ZONE_AUTH account=alice password=", text);
+        Assert.DoesNotContain("password=fa1.", text, StringComparison.Ordinal);
         Assert.DoesNotContain("error", error.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 

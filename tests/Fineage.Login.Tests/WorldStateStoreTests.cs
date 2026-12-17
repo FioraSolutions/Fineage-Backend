@@ -1,5 +1,6 @@
 using Fineage.Accounts;
 using Fineage.Game.Economy;
+using Fineage.Game.Punishment;
 using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
@@ -33,11 +34,51 @@ public sealed class WorldStateStoreTests
         Assert.False(store.TryImportWorldState(Doc("olympiad", 1, "\"x\":2"), import with { SourceSha256 = "def" }));
         var record = Assert.Single(store.ListWorldStateImports());
         Assert.Equal("abc", record.SourceSha256);
-        Assert.Equal(["lottery", "olympiad"], store.LoadWorldState().Select(d => d.System).Order().ToArray());
+        Assert.Equal(
+            ["lottery", "olympiad"],
+            store.LoadWorldState().Select(d => d.System).Where(s => s is "lottery" or "olympiad").Order().ToArray());
     }
 
     [Fact]
-    public void Memory_store_keeps_the_world_state_contract() => Contract(MemoryAccountStore.InMemory());
+    public void Memory_store_keeps_the_world_state_contract() => Contract(MemoryAccountStore.Empty());
+
+    [Fact]
+    public void Memory_parallel_seed_empty_punishment_yields_one_row()
+    {
+        var store = MemoryAccountStore.Empty();
+        Parallel.For(0, 100, _ => store.SeedEmptyPunishmentIfMissing());
+        var document = store.LoadWorldState(PunishmentStateJson.System)!;
+        Assert.Equal(1, document.Revision);
+        Assert.Equal(1, store.LoadWorldState().Count(d => d.System == PunishmentStateJson.System));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public async Task Postgres_parallel_seed_empty_punishment_yields_one_row()
+    {
+        using var db = PostgresTestSchema.Create();
+        using var store = db.OpenStore();
+        db.Execute("DELETE FROM world_state WHERE system = @system", ("system", PunishmentStateJson.System));
+        Assert.Null(store.LoadWorldState(PunishmentStateJson.System));
+
+        await Parallel.ForAsync(0, 100, async (i, ct) =>
+        {
+            _ = i;
+            _ = ct;
+            await Task.Run(store.SeedEmptyPunishmentIfMissing);
+        });
+
+        Assert.Equal(
+            1,
+            db.ScalarLong(
+                "SELECT count(*) FROM world_state WHERE system = @system",
+                ("system", PunishmentStateJson.System)));
+        Assert.Equal(
+            1L,
+            db.ScalarLong(
+                "SELECT revision FROM world_state WHERE system = @system",
+                ("system", PunishmentStateJson.System)));
+    }
 
     [Fact]
     public void Memory_store_rolls_the_document_back_with_a_failed_bag()

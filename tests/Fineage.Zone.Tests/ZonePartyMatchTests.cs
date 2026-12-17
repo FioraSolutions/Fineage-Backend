@@ -6,6 +6,8 @@ using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius party matching rooms: create / join / dismiss / waiting / chat (#928).</summary>
@@ -27,7 +29,7 @@ public sealed class ZonePartyMatchTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("partymatch", "pass1234").Ok);
         return (store, login);
     }

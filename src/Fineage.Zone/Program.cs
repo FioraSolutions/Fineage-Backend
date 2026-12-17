@@ -3,6 +3,7 @@ using Fineage.Game;
 using Fineage.Game.Mobius;
 using Fineage.Game.RequiredData;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Net.Host;
 using Fineage.Protocol;
 using Fineage.Protocol.Health;
@@ -175,6 +176,7 @@ ZoneAdminPolicy adminPolicy;
 try
 {
     var deployment = Fineage.Game.FineageEnvironment.Resolve();
+    SecurityEventLog.EnsureConfigured();
     LoadTestCombatSettings.RefuseIfMisconfiguredForProduction();
     string? adminDataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
         ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
@@ -247,24 +249,7 @@ string host = bindAddress.Equals(IPAddress.Any) ? "0.0.0.0" : bindDisplay;
 int maxConnections = ZoneNetSettings.MaxConnections;
 int outboundQueue = ZoneNetSettings.OutboundQueue;
 int maxMsgPerSec = ZoneNetSettings.MaxMessagesPerSecond;
-MemoryHandoffStore handoffStore;
-try
-{
-    handoffStore = MemoryHandoffStore.FromEnvironment(
-        allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
-}
-catch (InvalidOperationException ex)
-{
-    Console.Error.WriteLine($"[ZONE] {ex.Message}");
-    Environment.ExitCode = 1;
-    return;
-}
-
-if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-    IPAddress.IsLoopback(bindAddress))
-{
-    Console.WriteLine("[ZONE] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
-}
+var handoffStore = ZoneTicketStore.ForEnvironment(accounts);
 
 string worldLabel = includeEnabledMaps ? "whole world (all enabled spawn maps)" : "single spawn map";
 Console.WriteLine($"[ZONE] world {storeLabel} {worldLabel} (maxConn={maxConnections} outboundQ={outboundQueue} aoi={ZoneAoiSettings.DescribeEffective()} npcs={world.NpcObjectIds.Count})");

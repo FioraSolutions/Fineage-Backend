@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Fineage.Accounts;
+using Fineage.Game.Punishment;
 using Fineage.Login.Net;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
@@ -16,11 +17,13 @@ public sealed class AuthSec6ThrottleTests
     static readonly IPEndPoint IpB = new(IPAddress.Parse("203.0.113.20"), 0);
     static readonly IPEndPoint IpNat = new(IPAddress.Parse("198.51.100.44"), 0);
 
+    static LoginService NewService(MemoryAccountStore store, LoginServiceDependencies deps) =>
+        new(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), deps);
+
     [Fact]
     public async Task Five_wrong_passwords_from_ipA_do_not_block_owner_from_ipB()
     {
         var store = MemoryAccountStore.InMemory();
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
         var time = new FakeTimeProvider(DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
         var settings = new AuthThrottleSettings(
             keyStoreCapacity: 1024,
@@ -32,7 +35,7 @@ public sealed class AuthSec6ThrottleTests
             new AuthThrottlePolicy(settings, time),
             new KdfBudget(new KdfBudgetSettings(maxInFlight: 32)),
             time);
-        var service = new LoginService(store, tokens, deps);
+        var service = NewService(store, deps);
         Assert.True(service.Register("victim", "goodpass12").Ok);
 
         for (int i = 0; i < 5; i++)
@@ -48,10 +51,7 @@ public sealed class AuthSec6ThrottleTests
     [Fact]
     public async Task Second_auth_on_same_tcp_after_failure_is_impossible()
     {
-        var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
-            LoginServiceDependencies.Create(TimeProvider.System));
+        var service = NewService(MemoryAccountStore.InMemory(), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("solo", "pass1234").Ok);
         var server = new NetLoginServer(service, TimeProvider.System);
         await using var link = await NetLink.OpenAsync(server);
@@ -86,10 +86,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 3, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = new LoginService(
-            store,
-            new HandoffTokens(HandoffTokens.DefaultSecret),
-            new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(store, new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
 
         for (int i = 0; i < 3; i++)
         {
@@ -108,10 +105,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 3, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
-            new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
 
         for (int i = 0; i < 3; i++)
         {
@@ -130,10 +124,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 100, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
-            new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
         Assert.True(service.Register("victim", "goodpass12").Ok);
         Assert.True(service.Register("neighbor", "otherpass12").Ok);
 
@@ -156,10 +147,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 2, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
-            new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
         Assert.True(service.Register("good", "goodpass12").Ok);
         Assert.True(service.Register("next", "otherpass12").Ok);
 
@@ -178,13 +166,12 @@ public sealed class AuthSec6ThrottleTests
     {
         const int maxInFlight = 4;
         var store = MemoryAccountStore.InMemory();
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-        var kdf = new KdfBudget(new KdfBudgetSettings(maxInFlight));
         var time = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        var kdf = new KdfBudget(new KdfBudgetSettings(maxInFlight));
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(keyStoreCapacity: 16_384, 300, maxFailuresBeforeReject: 10_000, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = new LoginService(store, tokens, new LoginServiceDependencies(throttle, kdf, time));
+        var service = NewService(store, new LoginServiceDependencies(throttle, kdf, time));
         const int attemptCount = 32;
         for (int i = 0; i < attemptCount; i++)
             Assert.True(service.Register($"load{i}", "pass1234").Ok);
@@ -202,13 +189,9 @@ public sealed class AuthSec6ThrottleTests
         }
 
         start.SetResult();
-
         LoginResult<string>[] results = await Task.WhenAll(tasks);
-        foreach (LoginResult<string> result in results)
-            Assert.True(result.Code is "invalid_credentials" or "server_busy" or "rate_limited", result.Code);
-
-        Assert.InRange(kdf.PeakConcurrency, 1, maxInFlight);
         Assert.All(results, r => Assert.True(r.Code is "invalid_credentials" or "server_busy" or "rate_limited", r.Code));
+        Assert.InRange(kdf.PeakConcurrency, 1, maxInFlight);
     }
 
     [Fact]

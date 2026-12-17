@@ -8,35 +8,16 @@ namespace Fineage.Game.Punishment;
 /// </summary>
 public sealed class AccountBanGate
 {
-    public static AccountBanGate Disabled { get; } = new(null);
-
-    readonly Func<PunishmentSnapshot?>? _load;
+    readonly Func<PunishmentSnapshot> _load;
 
     /// <param name="load">
-    /// The saved punishments, or null when the zone has never saved any (nobody is punished). A saved state that
-    /// cannot be read throws, and the login fails with that error rather than skipping the check.
+    /// The saved punishments from the shared store. A missing or unreadable state throws rather than skipping the check.
     /// </param>
-    public AccountBanGate(Func<PunishmentSnapshot?>? load) => _load = load;
+    public AccountBanGate(Func<PunishmentSnapshot> load) =>
+        _load = load ?? throw new ArgumentNullException(nameof(load));
 
-    public bool IsAccountLoginBanned(string account, long nowUnixMs, out string message)
-    {
-        message = "";
-        if (_load == null || string.IsNullOrWhiteSpace(account))
-            return false;
-        var snapshot = _load();
-        if (snapshot == null)
-            return false;
-        foreach (var row in snapshot.Rows ?? [])
-        {
-            if (row.Affect != PunishmentAffect.Account || row.Type != PunishmentType.Ban) continue;
-            if (!string.Equals(row.Key, account.Trim(), StringComparison.Ordinal)) continue;
-            if (row.ExpirationUnixMs > 0 && nowUnixMs > row.ExpirationUnixMs) continue;
-            message = BanMessage(row);
-            return true;
-        }
-
-        return false;
-    }
+    public bool IsAccountLoginBanned(string account, long nowUnixMs, out string message) =>
+        AccountLoginBanRules.IsBanned(_load(), account, nowUnixMs, out message);
 
     public static string BanMessage(PunishmentRow row) =>
       string.IsNullOrWhiteSpace(row.Reason)

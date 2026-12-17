@@ -24,8 +24,8 @@ public sealed class NetEnterWorldOrderTests
     {
         using var timeout = NetTestDeadline.Exchange();
         var store = MemoryAccountStore.InMemory();
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-        var login = new LoginService(store, tokens, LoginServiceDependencies.Create(TimeProvider.System));
+        var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var login = new LoginService(store, tokens, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("wireorder", "pass1234", "Orderly", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
 
@@ -36,7 +36,7 @@ public sealed class NetEnterWorldOrderTests
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-        var zone = new NetZoneServer(tokens, world, TimeProvider.System, new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System));
+        var zone = new NetZoneServer(tokens, world, TimeProvider.System, new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System), store);
         var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
         var host = Task.Run(
             () => server.RunAsync(

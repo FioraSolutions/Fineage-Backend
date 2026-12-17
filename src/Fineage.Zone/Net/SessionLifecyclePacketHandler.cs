@@ -1,5 +1,6 @@
 using System.Net;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol;
@@ -16,6 +17,7 @@ namespace Fineage.Zone.Net;
 sealed partial class SessionLifecyclePacketHandler
 {
     readonly IHandoffStore _handoff;
+    readonly IAccountStore _accounts;
     readonly ZoneWorld _world;
     readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
@@ -27,6 +29,7 @@ sealed partial class SessionLifecyclePacketHandler
 
     public SessionLifecyclePacketHandler(
         IHandoffStore handoff,
+        IAccountStore accounts,
         ZoneWorld world,
         EntityIdMap ids,
         NetPresenceHub presence,
@@ -37,6 +40,7 @@ sealed partial class SessionLifecyclePacketHandler
         AuthThrottlePolicy authThrottle)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
+        _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
@@ -84,6 +88,12 @@ sealed partial class SessionLifecyclePacketHandler
         // handoff inside the same connection, so refuse it the way the retired V2 listener did.
         if (zoneSession.Bound)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    zoneSession.Account,
+                    "already_authenticated"));
             Console.Error.WriteLine($"[ZONE] auth rejected already_authenticated account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}");
             await _reject(conn, "already_authenticated", "This session already completed zone auth.", ct)
                 .ConfigureAwait(false);
@@ -98,7 +108,7 @@ sealed partial class SessionLifecyclePacketHandler
         }
 
         string accountKey = auth.Account.Trim().ToLowerInvariant();
-        EndPoint remote = conn.PeerAddress ?? throw new InvalidOperationException("zone_auth_peer_address_missing");
+        EndPoint remote = conn.RemoteEndPoint ?? throw new InvalidOperationException("zone_auth_peer_address_missing");
         if (await _authThrottle.EvaluateBeforeAttemptAsync(remote, accountKey, ct).ConfigureAwait(false) ==
             AuthThrottleVerdict.Reject)
         {
@@ -127,9 +137,37 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        var status = _handoff.TryConsume(auth.Token, _clock(), out var parsed);
-        if (status == HandoffTokens.ValidateStatus.Expired)
+        var status = _handoff.TryConsume(auth.Token, auth.Account, _clock(), out var parsed);
+        if (status == ZoneTicketConsumeStatus.AccountBanned)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    "account_banned"));
+            Console.Error.WriteLine($"[ZONE] auth rejected account_banned account={auth.Account}");
+            await conn.SendAsync(
+                NetOpcode.ZoneAuthResult,
+                NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
+                {
+                    Ok = false,
+                    Code = "account_banned",
+                    Message = "This account is banned from login."
+                }),
+                envelope.RequestSequence,
+                ct).ConfigureAwait(false);
+            return default;
+        }
+
+        if (status == ZoneTicketConsumeStatus.Expired)
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    "handoff_expired"));
             Console.Error.WriteLine($"[ZONE] auth rejected handoff_expired account={auth.Account}");
             _authThrottle.RegisterFailure(remote, accountKey);
             await conn.SendAsync(
@@ -146,9 +184,14 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        if (status != HandoffTokens.ValidateStatus.Ok ||
-            !string.Equals(parsed.Account, auth.Account, StringComparison.OrdinalIgnoreCase))
+        if (status != ZoneTicketConsumeStatus.Ok || parsed == null)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    status.ToString()));
             Console.Error.WriteLine($"[ZONE] auth rejected invalid_credentials status={status} account={auth.Account}");
             _authThrottle.RegisterFailure(remote, accountKey);
             await conn.SendAsync(
@@ -166,8 +209,15 @@ sealed partial class SessionLifecyclePacketHandler
         }
 
         await _world.LeaveAsync(zoneSession, ct).ConfigureAwait(false);
-        zoneSession.Bind(parsed.CharacterId, parsed.Account, parsed.CharacterName, parsed.ClassId, parsed.Race, parsed.Sex);
+        zoneSession.Bind(
+            parsed.CharacterId,
+            parsed.Account,
+            parsed.CharacterName,
+            parsed.ClassId,
+            parsed.Race,
+            parsed.Sex);
         var entityId = _ids.AllocateOrGet(parsed.CharacterId);
+        conn.MarkTransportAuthenticated();
 
         await conn.SendAsync(
             NetOpcode.ZoneAuthResult,
@@ -180,9 +230,15 @@ sealed partial class SessionLifecyclePacketHandler
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
 
+        SecurityEventLog.Write(
+            SecurityEvent.HandoffConsumed(
+                SecurityEventSurfaces.ZoneTcp,
+                conn.RemoteEndPoint,
+                parsed.Account,
+                parsed.CharacterId));
         _authThrottle.RegisterSuccess(remote, parsed.Account);
-        conn.MarkTransportAuthenticated();
-        Console.WriteLine($"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
+        Console.WriteLine(
+            $"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
         return entityId;
     }
 

@@ -10,7 +10,7 @@ public class CharSelectVitalsTests
     public void LobbyWire_summary_carries_vitals_and_paperdoll_through_the_net_roster_codec()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("vitalstest", "pass1234").Ok);
         var created = service.CreateHuman("vitalstest", "MageOne", HumanClasses.Mystic);
         Assert.True(created.Ok && created.Value != null, created.Message);

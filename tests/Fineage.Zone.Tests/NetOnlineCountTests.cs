@@ -6,6 +6,8 @@ using Fineage.Login;
 using Fineage.Protocol;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -49,10 +51,13 @@ public sealed class NetOnlineCountTests
             TextWriter.Null);
         Assert.NotNull(zoneStatus);
         var probe = new HttpZoneStatusSource(new Uri(zoneStatus.Url), TimeSpan.FromSeconds(2));
+        var loginStore = MemoryAccountStore.InMemory();
         await using var http = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), host.Tokens, LoginServiceDependencies.Create(TimeProvider.System)),
+            new LoginService(loginStore, host.Handoff, WorldStatePunishments.Gate(loginStore), LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
+            LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["http://127.0.0.1"]),
+            TimeProvider.System,
             zoneStatus: probe);
         using var client = new HttpClient { BaseAddress = new Uri(http.BaseUrl + "/"), Timeout = TimeSpan.FromSeconds(5) };
 

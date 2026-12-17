@@ -16,6 +16,9 @@ concurrency:
 
 env:
   FAST_TEST_FILTER: 'Category!=Slow&Category!=Integration&Category!=Load&Category!=perf'
+  FINEAGE_ENV: development
+  FINEAGE_ZONE_ID: zone-ci
+  FINEAGE_SECURITY_LOG_IP_KEY: M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==
 
 jobs:
   fast-unit-tests:
@@ -65,6 +68,14 @@ jobs:
           --no-build
           --verbosity minimal
           --filter "${{ env.FAST_TEST_FILTER }}"
+
+  integration-handoff-postgres:
+    name: integration-handoff-postgres
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    uses: ./.github/workflows/dotnet-test-with-postgres.yml
+    with:
+      test_filter: FullyQualifiedName~HandoffConsumeTests|FullyQualifiedName~NetZoneAuthTests
+      verbosity: minimal
 
   integration-tests:
     name: integration-postgres

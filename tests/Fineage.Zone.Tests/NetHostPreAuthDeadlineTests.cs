@@ -18,13 +18,17 @@ public sealed class NetHostPreAuthDeadlineTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         TcpConnectionAdmissionSettings settings = TcpConnectionAdmissionSettings.ProductionListen;
         var server = new NetTcpServer(clock, settings) { Endpoint = "zone" };
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var world = new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
+            accounts: store,
+            ledgerJournal: new Fineage.Game.Economy.MemoryLedgerJournal(),
             adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-        var zone = new NetZoneServer(tokens, world, TimeProvider.System, new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System), MemoryAccountStore.InMemory());
+        world.StartSimulation(cts.Token);
+        var zone = new NetZoneServer(handoff, world, clock, new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock), store);
         int port = await StartZoneAsync(server, zone, clock, cts.Token);
 
         using var client = new TcpClient();

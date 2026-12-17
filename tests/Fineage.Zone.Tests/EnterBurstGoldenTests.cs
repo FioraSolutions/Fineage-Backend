@@ -16,7 +16,8 @@ public sealed class EnterBurstGoldenTests
         var (session, entrant) = await kit.EnterAsync();
         entrant.Sitting = true;
         var handler = new SessionLifecyclePacketHandler(
-            new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret)),
+            new ZoneTicketStore(kit.Store, ZoneIdentity.Resolve()),
+            kit.Store,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),
@@ -51,7 +52,8 @@ public sealed class EnterBurstGoldenTests
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
         var handler = new SessionLifecyclePacketHandler(
-            new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret)),
+            new ZoneTicketStore(kit.Store, ZoneIdentity.Resolve()),
+            kit.Store,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),

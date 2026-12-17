@@ -12,7 +12,7 @@ namespace Fineage.Login;
 public sealed partial class LoginService
 {
     readonly IAccountStore _store;
-    readonly HandoffTokens _tokens;
+    readonly IHandoffStore _handoff;
     readonly GameData _game;
     readonly TimeProvider _time;
     readonly int _deleteAfterDays;
@@ -29,23 +29,24 @@ public sealed partial class LoginService
 
     public LoginService(
         IAccountStore store,
-        HandoffTokens tokens,
+        IHandoffStore handoff,
+        AccountBanGate accountBans,
         LoginServiceDependencies auth,
         GameData? game = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
         Action<string>? warn = null,
-        AccountBanGate? accountBans = null,
         EconomyLedger? ledger = null,
         LedgerTxSequence? ledgerIds = null)
     {
         _store = store;
-        _tokens = tokens;
+        _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         ArgumentNullException.ThrowIfNull(auth);
         _authThrottle = auth.AuthThrottle;
         _kdfBudget = auth.KdfBudget;
-        _game = game ?? GameData.LoadDefault();
         _time = auth.Time;
+        _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
+        _game = game ?? GameData.LoadDefault();
         _deleteAfterDays = deleteAfterDays ?? CharacterRules.DefaultDeleteAfterDays;
         if (_deleteAfterDays < 0)
             throw new ArgumentOutOfRangeException(nameof(deleteAfterDays));
@@ -54,7 +55,6 @@ public sealed partial class LoginService
         _classes = _game.Classes ?? throw new InvalidOperationException("Class templates were not loaded.");
         _allowedClasses = _create.AllowedClasses ?? _classes.BaseClassIdSet;
         _allowedRaces = _create.AllowedRaces ?? _classes.BaseRaceSet;
-        _accountBans = accountBans ?? AccountBanGate.Disabled;
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
         _ledger = ledger;

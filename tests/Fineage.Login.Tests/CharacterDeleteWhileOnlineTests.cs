@@ -72,7 +72,8 @@ public sealed class CharacterDeleteWhileOnlineTests
         store.Clock = () => Now;
         var service = new LoginService(
             store,
-            new HandoffTokens(HandoffTokens.DefaultSecret),
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(() => Now));
         const string account = "online";
         Assert.True(service.Register(account, "pass1234").Ok);

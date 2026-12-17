@@ -7,6 +7,8 @@ using Fineage.Protocol.Telemetry;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 public sealed class CharacterPersistWorkerTests
@@ -174,7 +176,7 @@ public sealed class CharacterPersistWorkerTests
 
     static CharacterRecord Character(MemoryAccountStore store, string account, string name)
     {
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play(account, "secret1", name, HumanClasses.Fighter).Value!;
         return store.FindById(ticket.Account, ticket.CharacterId)!;
     }

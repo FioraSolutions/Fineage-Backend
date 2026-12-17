@@ -105,7 +105,16 @@ public sealed partial class MemoryAccountStore : IAccountStore
 
     [ThreadStatic] static bool t_silent;
 
-    public static MemoryAccountStore InMemory() => new();
+    /// <summary>In-memory store with an empty punishment <c>world_state</c> row so login/handoff can fail-closed.</summary>
+    public static MemoryAccountStore InMemory()
+    {
+        var store = new MemoryAccountStore();
+        WorldStatePunishments.SeedEmptyIfMissing(store);
+        return store;
+    }
+
+    /// <summary>Empty in-memory store (no seeded <c>world_state</c>). Legacy cutover tests import from sidecars.</summary>
+    public static MemoryAccountStore Empty() => new();
 
     public int NextItemObjectId
     {

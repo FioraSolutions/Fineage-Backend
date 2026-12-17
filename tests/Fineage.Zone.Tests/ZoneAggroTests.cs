@@ -7,6 +7,8 @@ using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius aggressive scan (aggroRange), AggroList hate, clan help and Net attack stance.</summary>
@@ -34,7 +36,7 @@ public sealed class ZoneAggroTests
     public async Task Aggressive_mob_attacks_in_range_calls_clan_and_sends_stance()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("aggro", "pass1234").Ok);
         var created = login.CreateHuman("aggro", "Bait", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -107,7 +109,7 @@ public sealed class ZoneAggroTests
     public async Task Fresh_aggressive_mob_does_not_aggro_for_ten_seconds()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("fresh", "pass1234").Ok);
         var created = login.CreateHuman("fresh", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok);

@@ -6,6 +6,8 @@ using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius AttackableAI idle walk: a monster with no target walks inside MaxDriftRange.</summary>
@@ -27,7 +29,7 @@ public sealed class ZoneRandomWalkTests
     public async Task Idle_monster_walks_away_from_its_spawn()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("walk", "pass1234").Ok);
         var created = login.CreateHuman("walk", "Walker", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -106,7 +108,7 @@ public sealed class ZoneRandomWalkTests
     public async Task Monster_outside_the_player_view_does_not_walk()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("far", "pass1234").Ok);
         var created = login.CreateHuman("far", "Farmer", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -167,7 +169,7 @@ public sealed class ZoneRandomWalkTests
     public async Task Minion_steps_toward_a_leader_that_ran_off()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("min", "pass1234").Ok);
         var created = login.CreateHuman("min", "Miner", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -227,7 +229,7 @@ public sealed class ZoneRandomWalkTests
     public async Task Attack_timeout_sends_the_monster_home()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("tout", "pass1234").Ok);
         var created = login.CreateHuman("tout", "Timer", HumanClasses.Fighter);
         Assert.True(created.Ok);

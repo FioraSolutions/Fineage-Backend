@@ -5,6 +5,7 @@ using Fineage.Net.Host;
 using Fineage.Protocol.Health;
 using Fineage.Protocol.Telemetry;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Game;
 using Fineage.Game.Economy;
 
@@ -55,6 +56,7 @@ public static partial class Cli
         try
         {
             _ = FineageEnvironment.Resolve();
+            SecurityEventLog.EnsureConfigured();
             LoginLoadTestSettings.RefuseIfMisconfiguredForProduction();
         }
         catch (InvalidOperationException ex)
@@ -63,17 +65,7 @@ public static partial class Cli
             return false;
         }
 
-        MemoryHandoffStore handoff;
-        try
-        {
-            handoff = MemoryHandoffStore.FromEnvironment(
-                allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
-        }
-        catch (InvalidOperationException ex)
-        {
-            error.WriteLine($"[LOGIN] {ex.Message}");
-            return false;
-        }
+        var handoff = ZoneTicketStore.ForEnvironment(accounts);
 
         // #996: the zone's punishments in the shared database, not a punishments.json beside the zone.
         var accountBans = WorldStatePunishments.Gate(accounts);
@@ -87,11 +79,11 @@ public static partial class Cli
 
         var service = new LoginService(
             accounts,
-            handoff.Tokens,
+            handoff,
+            accountBans,
             LoginServiceDependencies.Create(TimeProvider.System),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
-            accountBans: accountBans,
             ledger: ledger,
             ledgerIds: ledgerIds);
         LoginHttpHost? http = null;
@@ -147,10 +139,13 @@ public static partial class Cli
             var loginHealth = LoginHealth(accounts);
             // #992: /metrics exports the same liveness/readiness the HTTP host serves.
             Fineage.Protocol.Telemetry.FineageTelemetry.Health = loginHealth;
+            LoginHttpSecuritySettings httpSecurity = LoginHttpSecuritySettings.FromEnvironment();
             http = await LoginHttpHost.StartAsync(
                 service,
                 bindAddress,
                 httpPort,
+                httpSecurity,
+                TimeProvider.System,
                 zoneStatus: zoneStatus,
                 health: loginHealth).ConfigureAwait(false);
             zoneProbe = null;
@@ -165,12 +160,6 @@ public static partial class Cli
             }
 
             error.WriteLine($"[LOGIN] http {httpPort} failed ({ex.Message}); continuing with Net only");
-        }
-
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-            IPAddress.IsLoopback(bindAddress))
-        {
-            output.WriteLine("[LOGIN] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
         }
 
         output.WriteLine(

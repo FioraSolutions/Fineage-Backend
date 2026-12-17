@@ -13,6 +13,8 @@ using Fineage.Zone.World;
 using Xunit;
 using PlayerStatsMsg = Fineage.Net.Contract.PlayerStatsMsg;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -33,25 +35,25 @@ public sealed class EnterBurstHpTests
 
     sealed class Rig : IAsyncDisposable
     {
-        readonly HandoffTokens _tokens;
+        readonly IHandoffStore _handoff;
 
-        Rig(MemoryAccountStore store, NetZoneHost host, HandoffTokens tokens)
+        Rig(MemoryAccountStore store, NetZoneHost host, IHandoffStore handoff)
         {
             Store = store;
             Host = host;
-            _tokens = tokens;
+            _handoff = handoff;
         }
 
         public MemoryAccountStore Store { get; }
         public NetZoneHost Host { get; }
 
-        LoginService Lobby => new(Store, _tokens, LoginServiceDependencies.Create(TimeProvider.System));
+        LoginService Lobby => new(Store, _handoff, WorldStatePunishments.Gate(Store), LoginServiceDependencies.Create(TimeProvider.System));
 
         public static async Task<Rig> StartAsync(LoadTestCombatSettings loadTestCombat)
         {
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
             var world = new ZoneWorld(
                 loadTestCombat,
                 expertisePenalty: true,
@@ -65,8 +67,8 @@ public sealed class EnterBurstHpTests
                 geo: GeoEngine.Empty,
                 ledgerJournal: new MemoryLedgerJournal(),
                 allowAmbientBoats: false, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-            var host = await NetZoneHost.StartAsync(world, store, tokens);
-            return new Rig(store, host, tokens);
+            var host = await NetZoneHost.StartAsync(world, store, handoff);
+            return new Rig(store, host, handoff);
         }
 
         public HandoffTicket CreateHuman(string account, string name)

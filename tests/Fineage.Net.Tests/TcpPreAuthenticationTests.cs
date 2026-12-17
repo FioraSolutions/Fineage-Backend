@@ -188,7 +188,11 @@ public sealed class TcpPreAuthenticationTests
         CancellationToken ct,
         int idleSeconds = 1800)
     {
-        var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
+        var store = MemoryAccountStore.InMemory();
+        var service = new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("alice", "secret").Ok);
         var lobby = new NetLoginServer(
             service,
