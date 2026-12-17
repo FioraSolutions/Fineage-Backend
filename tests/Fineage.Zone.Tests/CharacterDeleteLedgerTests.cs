@@ -188,8 +188,11 @@ public sealed class CharacterDeleteLedgerTests
         Assert.False(bench.Store.TryHardDelete(account, id));
 
         // Restart: a new world with the same zone id holds nobody, so it drops that id's leftovers at once.
-        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store, clock: bench.Now);
-        restarted.World.SessionOwner = bench.World.SessionOwner;
+        using var restarted = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            store: bench.Store,
+            clock: bench.Now,
+            zoneId: bench.World.SessionOwner);
         restarted.World.ReleaseCrashedSessionLeasesForTests();
 
         Assert.False(bench.Store.IsCharacterInSession(id));
@@ -209,14 +212,17 @@ public sealed class CharacterDeleteLedgerTests
         int id = created!.Id;
 
         AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-2");
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store);
-        bench.World.SessionOwner = "zone-1";
-        bench.World.ReleaseCrashedSessionLeasesForTests();
-        Assert.True(store.IsCharacterInSession(id));
+        using (var zone1 = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store, zoneId: "zone-1"))
+        {
+            zone1.World.ReleaseCrashedSessionLeasesForTests();
+            Assert.True(store.IsCharacterInSession(id));
+        }
 
-        bench.World.SessionOwner = "zone-2";
-        bench.World.ReleaseCrashedSessionLeasesForTests();
-        Assert.False(store.IsCharacterInSession(id));
+        using (var zone2 = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store, zoneId: "zone-2"))
+        {
+            zone2.World.ReleaseCrashedSessionLeasesForTests();
+            Assert.False(store.IsCharacterInSession(id));
+        }
     }
 
     /// <summary>
