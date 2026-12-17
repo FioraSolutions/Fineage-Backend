@@ -187,6 +187,23 @@ public sealed class ZoneRunSpeedTests
         Assert.True(baseRun * 5f > ZoneCombat.MaxRunSpeed);
     }
 
+    /// <summary>Mobius 07000-07099.xml StatModify runSpd PER 100/200/300/400% → ×2..×5 before the player cap.</summary>
+    [Fact]
+    public async Task Super_haste_run_spd_mul_scales_for_each_skill_level()
+    {
+        var (kit, _, player, _) = await SetupAsync();
+        float baseRun = player.BaseRunSpeed * ElfDexBonus;
+        foreach ((int level, int mul) in new[] { (1, 2), (2, 3), (3, 4), (4, 5) })
+        {
+            player.Abnormals.Clear();
+            ZoneAbnormals.Apply(player.Abnormals, 7029, level, 1200, kit.Now.ToUnixTimeMilliseconds(), level);
+            kit.World.RefreshRunSpeed(player);
+            float expected = Math.Min(ZoneCombat.MaxRunSpeed, baseRun * mul);
+            Assert.Equal(expected, player.RunSpeed, 3);
+            Assert.Equal(Math.Min(ZoneCombat.MaxRunSpeed, player.BaseWalkSpeed * ElfDexBonus * mul), player.WalkSpeed, 3);
+        }
+    }
+
     [Fact]
     public async Task Npc_speed_is_not_capped_and_not_dex_scaled()
     {
