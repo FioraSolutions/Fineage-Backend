@@ -126,7 +126,7 @@ BEGIN
   END IF;
 
   IF v_schema_version IS DISTINCT FROM v_punishment_schema_version THEN
-    RAISE EXCEPTION 'punishment state at database world_state system=''punishment'' in zone ticket consume has schema version %; this build reads %',
+    RAISE EXCEPTION 'punishment state at database world_state system=''punishment'' in zone ticket consume has schema version %%; this build reads %%',
       v_schema_version, v_punishment_schema_version;
   END IF;
 
