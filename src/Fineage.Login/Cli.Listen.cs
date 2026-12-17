@@ -45,7 +45,16 @@ public static partial class Cli
         IAccountStore accounts;
         try
         {
-            accounts = store ?? AccountStoreFactory.Open(databaseUrl);
+            if (store == null)
+            {
+                string runtimeUrl = PostgresConnectionStrings.ResolveRuntime(databaseUrl);
+                PostgresConnectionStrings.EnsureProcessRole(runtimeUrl, PostgresConnectionStrings.ProcessRole.Login);
+                accounts = AccountStoreFactory.Open(runtimeUrl);
+            }
+            else
+            {
+                accounts = store;
+            }
         }
         catch (Exception ex)
         {

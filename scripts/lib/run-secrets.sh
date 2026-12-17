@@ -35,14 +35,36 @@ fineage_ensure_postgres_password() {
   fi
 }
 
+fineage_ensure_postgres_tls() {
+  local root="${1:-.}"
+  local tls_dir="$root/docker/postgres/tls"
+  if [[ ! -f "$tls_dir/ca.crt" ]]; then
+    "$root/scripts/postgres-generate-tls.sh" "$tls_dir" >/dev/null
+  fi
+  export FINEAGE_DATABASE_SSL_ROOT_CERT="$tls_dir/ca.crt"
+}
+
 fineage_ensure_database_url() {
+  local root="${1:-.}"
   if [[ -n "${FINEAGE_DATABASE_URL:-}" ]]; then
     fineage_sync_postgres_password_from_database_url
+    if [[ -z "${FINEAGE_DATABASE_SSL_ROOT_CERT:-}" ]]; then
+      fineage_ensure_postgres_tls "$root"
+    fi
+    if [[ "$FINEAGE_DATABASE_URL" != *"SSL Mode="* && "$FINEAGE_DATABASE_URL" != *"Ssl Mode="* ]]; then
+      FINEAGE_DATABASE_URL="${FINEAGE_DATABASE_URL};SSL Mode=VerifyFull;Root Certificate=${FINEAGE_DATABASE_SSL_ROOT_CERT}"
+      export FINEAGE_DATABASE_URL
+    fi
+    if [[ -z "${FINEAGE_DATABASE_MIGRATE_URL:-}" ]]; then
+      export FINEAGE_DATABASE_MIGRATE_URL="$FINEAGE_DATABASE_URL"
+    fi
     return
   fi
   fineage_ensure_postgres_password
-  FINEAGE_DATABASE_URL="Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=${POSTGRES_PASSWORD}"
+  fineage_ensure_postgres_tls "$root"
+  FINEAGE_DATABASE_URL="Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=${POSTGRES_PASSWORD};SSL Mode=VerifyFull;Root Certificate=${FINEAGE_DATABASE_SSL_ROOT_CERT}"
   export FINEAGE_DATABASE_URL
+  export FINEAGE_DATABASE_MIGRATE_URL="$FINEAGE_DATABASE_URL"
 }
 
 fineage_persist_run_secrets() {
@@ -57,6 +79,8 @@ fineage_persist_run_secrets() {
     printf 'FINEAGE_SECURITY_LOG_IP_KEY=%q\n' "$FINEAGE_SECURITY_LOG_IP_KEY"
     printf 'POSTGRES_PASSWORD=%q\n' "${POSTGRES_PASSWORD:-}"
     printf 'FINEAGE_DATABASE_URL=%q\n' "$FINEAGE_DATABASE_URL"
+    printf 'FINEAGE_DATABASE_MIGRATE_URL=%q\n' "${FINEAGE_DATABASE_MIGRATE_URL:-$FINEAGE_DATABASE_URL}"
+    printf 'FINEAGE_DATABASE_SSL_ROOT_CERT=%q\n' "${FINEAGE_DATABASE_SSL_ROOT_CERT:-}"
   } >"$file"
   chmod 600 "$file"
 }
@@ -75,6 +99,6 @@ fineage_load_or_ensure_run_secrets() {
     return
   fi
   fineage_ensure_run_secrets
-  fineage_ensure_database_url
+  fineage_ensure_database_url "$root"
   fineage_persist_run_secrets "$root"
 }

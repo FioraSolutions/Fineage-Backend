@@ -82,140 +82,53 @@ static partial class NormalizedStoreWriter
             return ZoneTicketConsumeStatus.Invalid;
 
         string validZoneId = ZoneTicketIds.Require(zoneId);
-        using var tx = conn.BeginTransaction();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT outcome,
+                   account_id,
+                   character_id,
+                   character_name,
+                   class_id,
+                   race,
+                   sex,
+                   expires_unix
+            FROM fineage_consume_zone_ticket(@hash, @account, @zone_id)
+            """;
+        cmd.Parameters.AddWithValue("hash", tokenHash);
+        cmd.Parameters.AddWithValue("account", loginAccount);
+        cmd.Parameters.AddWithValue("zone_id", validZoneId);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return ZoneTicketConsumeStatus.Invalid;
 
-        int ticketCharacterId;
-        using (var select = conn.CreateCommand())
-        {
-            select.Transaction = tx;
-            select.CommandText =
-                """
-                SELECT account_id, character_id, zone_id, consumed_at IS NOT NULL, expires_at > clock_timestamp()
-                FROM zone_tickets
-                WHERE token_hash = @hash
-                FOR UPDATE
-                """;
-            select.Parameters.AddWithValue("hash", tokenHash);
-            using var reader = select.ExecuteReader();
-            if (!reader.Read())
-                return ZoneTicketConsumeStatus.Invalid;
-
-            string rowAccount = reader.GetString(0);
-            ticketCharacterId = reader.GetInt32(1);
-            string rowZone = reader.GetString(2);
-            bool alreadyConsumed = reader.GetBoolean(3);
-            bool isLive = reader.GetBoolean(4);
-            reader.Close();
-
-            if (alreadyConsumed)
-                return ZoneTicketConsumeStatus.Invalid;
-
-            if (!AccountLoginNames.EqualsNormalized(rowAccount, loginAccount) || rowZone != validZoneId)
-                return ZoneTicketConsumeStatus.Invalid;
-
-            if (!isLive)
-                return ZoneTicketConsumeStatus.Expired;
-        }
-
-        string characterName;
-        int classId;
-        int race;
-        int sex;
-        using (var character = conn.CreateCommand())
-        {
-            character.Transaction = tx;
-            character.CommandText =
-                """
-                SELECT name, class_id, race, sex FROM characters
-                WHERE id = @id AND lower(account) = lower(@account)
-                  AND delete_at IS NULL
-                """;
-            character.Parameters.AddWithValue("id", ticketCharacterId);
-            character.Parameters.AddWithValue("account", loginAccount);
-            using var reader = character.ExecuteReader();
-            if (!reader.Read())
-                return ZoneTicketConsumeStatus.Invalid;
-            characterName = reader.GetString(0);
-            classId = reader.GetInt32(1);
-            race = reader.GetInt32(2);
-            sex = reader.GetInt32(3);
-            reader.Close();
-        }
-
-        PunishmentSnapshot punishments = ReadPunishmentSnapshotRequired(conn, tx);
-        long nowUnixMs = ReadDatabaseUnixMs(conn, tx);
-        if (AccountLoginBanRules.IsBanned(punishments, loginAccount, nowUnixMs, out _))
+        string outcome = reader.GetString(0);
+        if (outcome == "invalid")
+            return ZoneTicketConsumeStatus.Invalid;
+        if (outcome == "expired")
+            return ZoneTicketConsumeStatus.Expired;
+        if (outcome == "account_banned")
             return ZoneTicketConsumeStatus.AccountBanned;
+        if (outcome != "ok")
+            throw new InvalidOperationException($"fineage_consume_zone_ticket returned unknown outcome '{outcome}'");
 
-        long expiresUnix;
-        using (var consume = conn.CreateCommand())
-        {
-            consume.Transaction = tx;
-            consume.CommandText =
-                """
-                UPDATE zone_tickets
-                SET consumed_at = clock_timestamp()
-                WHERE token_hash = @hash
-                  AND lower(account_id) = lower(@account)
-                  AND zone_id = @zone_id
-                  AND consumed_at IS NULL
-                  AND expires_at > clock_timestamp()
-                RETURNING floor(extract(epoch FROM expires_at))::bigint
-                """;
-            consume.Parameters.AddWithValue("hash", tokenHash);
-            consume.Parameters.AddWithValue("account", loginAccount);
-            consume.Parameters.AddWithValue("zone_id", validZoneId);
-            object? exp = consume.ExecuteScalar();
-            if (exp == null)
-                return ZoneTicketConsumeStatus.Invalid;
+        string rowAccount = reader.GetString(1);
+        int characterId = reader.GetInt32(2);
+        string characterName = reader.GetString(3);
+        int classId = reader.GetInt32(4);
+        int race = reader.GetInt32(5);
+        int sex = reader.GetInt32(6);
+        long expiresUnix = reader.GetInt64(7);
+        reader.Close();
 
-            expiresUnix = Convert.ToInt64(exp);
-        }
-
-        tx.Commit();
         consumed = new ConsumedZoneTicket(
-            loginAccount,
-            ticketCharacterId,
+            rowAccount,
+            characterId,
             characterName,
             classId,
             race,
             sex,
             expiresUnix);
         return ZoneTicketConsumeStatus.Ok;
-    }
-
-    static long ReadDatabaseUnixMs(NpgsqlConnection conn, NpgsqlTransaction tx)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText =
-            "SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint";
-        return Convert.ToInt64(cmd.ExecuteScalar());
-    }
-
-    static PunishmentSnapshot ReadPunishmentSnapshotRequired(NpgsqlConnection conn, NpgsqlTransaction tx)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.Transaction = tx;
-        cmd.CommandText =
-            """
-            SELECT schema_version, payload::text
-            FROM world_state
-            WHERE system = @system
-            """;
-        cmd.Parameters.AddWithValue("system", PunishmentStateJson.System);
-        using var reader = cmd.ExecuteReader();
-        if (!reader.Read())
-        {
-            reader.Close();
-            throw new InvalidOperationException(
-                $"punishment state is missing: no world_state row for system='{PunishmentStateJson.System}' in zone ticket consume");
-        }
-
-        int schemaVersion = reader.GetInt32(0);
-        string json = reader.GetString(1);
-        reader.Close();
-        string where = $"database world_state system='{PunishmentStateJson.System}' in zone ticket consume";
-        return WorldStatePunishments.ParsePunishmentDocument(schemaVersion, json, where)!;
     }
 }

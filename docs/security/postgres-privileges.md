@@ -1,0 +1,58 @@
+# PostgreSQL privileges and TLS (SEC-12, #1317)
+
+Fineage shares one PostgreSQL database between Login and Zone. Production must use **separate runtime roles**, a **dedicated migration role**, **TLS `VerifyFull`**, and **opaque handoff ticket consumption** through a `SECURITY DEFINER` function so Zone does not need broad access to credential tables for ticket consume.
+
+## Roles
+
+| Role | Purpose |
+|------|---------|
+| `fineage_migrate` | Applies `src/Fineage.Accounts/Persistence/Migrations/*.sql`, owns `fineage_consume_zone_ticket` |
+| `fineage_login` | Login runtime: accounts (full), characters, `zone_tickets` insert/prune, ledger, world state |
+| `fineage_zone` | Zone runtime: gameplay tables; **no** direct DML on `zone_tickets`; **no** read of `accounts.password_hash` / `password_salt` / `iterations` |
+
+Migration `029_postgres_roles_zone_consume.sql` creates roles and grants. Set passwords outside the migration (fail-closed: roles cannot log in until provisioned).
+
+Bootstrap on empty clusters:
+
+```bash
+# As the database superuser after first migrate:
+psql "$DATABASE_ADMIN_URL" -f scripts/postgres-provision-role-passwords.sql
+```
+
+The provision script reads passwords from the environment (`FINEAGE_PG_LOGIN_PASSWORD`, `FINEAGE_PG_ZONE_PASSWORD`, `FINEAGE_PG_MIGRATE_PASSWORD`). Do not commit passwords.
+
+## Connection environment variables
+
+| Variable | Use |
+|----------|-----|
+| `FINEAGE_DATABASE_URL` | **Runtime** connection for the process (Login uses `Username=fineage_login`, Zone uses `Username=fineage_zone`). Must include `SSL Mode=VerifyFull` and `Root Certificate=` **or** set `FINEAGE_DATABASE_SSL_ROOT_CERT`. |
+| `FINEAGE_DATABASE_MIGRATE_URL` | **Migrations only** (`Fineage.Login migrate`, store boot migration pass). `Username=fineage_migrate`. Same TLS requirements. |
+| `FINEAGE_DATABASE_SSL_ROOT_CERT` | Path to the CA PEM when `Root Certificate` is omitted from the URL. |
+
+`Trust Server Certificate=true` is rejected. Missing or non-`VerifyFull` `SslMode` throws at connection build time.
+
+The bootstrap superuser `fineage` is allowed only when `FINEAGE_ENV` is not `production` (local Docker / CI). Production must use the role-specific usernames; Login/Zone boot validates the username.
+
+## TLS (local Docker and CI)
+
+Generate dev/CI material:
+
+```bash
+./scripts/postgres-generate-tls.sh docker/postgres/tls
+export FINEAGE_DATABASE_SSL_ROOT_CERT="$PWD/docker/postgres/tls/ca.crt"
+```
+
+Start local Postgres with TLS (after `POSTGRES_PASSWORD` is set):
+
+```bash
+docker compose up -d postgres
+# Configure postgres service ssl cert paths to docker/postgres/tls (see docker-compose.yml).
+```
+
+CI uses `scripts/ci-start-postgres-tls.sh` before `dotnet test`.
+
+## Handoff ticket consumption
+
+Zone calls `fineage_consume_zone_ticket(token_hash, account, zone_id)` (migration 029). The function runs as `fineage_migrate`, performs the atomic consume, character lookup, and ban check in one transaction, and returns a status row consumed by `NormalizedStoreWriter.TryConsumeZoneTicket`.
+
+`fineage_zone` has `EXECUTE` on the function and **no** table grants on `zone_tickets`.
