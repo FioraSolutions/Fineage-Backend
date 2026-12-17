@@ -5,95 +5,14 @@
     "Kind": "mobius-rule-golden",
     "FineageOutputUsed": false,
     "FullServerVerified": false,
-    "Blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the gate (Q247 cond 2\u002B), the certification costs (SP = give_exp_sp.sp, adena = 10x SP) and the tiara 7694 come from the committed Q247 dialog data exported from Mobius, and setNoble from Player.java.",
+    "Blocker": "No headless Mobius CT0 GameServer/MySQL runtime; Q247 31745-05 dialog data (setNoble, tiara 7694, give_exp_sp) is committed from Mobius export, and setNoble from Player.java. Village-master RequestNobless does not exist in Mobius CT0 Java.",
     "Sources": [
-      "data/quests/00247_possessorofaprecioussoul4/quest.json (Mobius Q247)",
+      "data/quests/00247_possessorofaprecioussoul4/quest.json (Mobius Q247 31745-05)",
       "Mobius CT0 Player.setNoble",
-      "src/Fineage.Game/Quests/NoblesseGrant.cs",
       "src/Fineage.Zone/World/ZoneWorldNoblesse.cs"
     ]
   },
   "Rows": [
-    {
-      "Step": "refuse-before-gate",
-      "Check": "code",
-      "Expected": "noblesse_gate",
-      "Actual": "noblesse_gate",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-before-gate",
-      "Check": "line",
-      "Expected": "0",
-      "Actual": "0",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-before-gate",
-      "Check": "refusal",
-      "Expected": "noblesse_gate",
-      "Actual": "noblesse_gate",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-before-gate",
-      "Check": "refusal-logged",
-      "Expected": "true",
-      "Actual": "true",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-before-gate",
-      "Check": "noble",
-      "Expected": "false",
-      "Actual": "false",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-no-active-subclass",
-      "Check": "code",
-      "Expected": "noblesse_subclass",
-      "Actual": "noblesse_subclass",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-no-active-subclass",
-      "Check": "line",
-      "Expected": "0",
-      "Actual": "0",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-no-active-subclass",
-      "Check": "refusal",
-      "Expected": "noblesse_subclass",
-      "Actual": "noblesse_subclass",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-no-active-subclass",
-      "Check": "refusal-logged",
-      "Expected": "true",
-      "Actual": "true",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-no-active-subclass",
-      "Check": "noble",
-      "Expected": "false",
-      "Actual": "false",
-      "Pass": true,
-      "Note": null
-    },
     {
       "Step": "activate-subclass",
       "Check": "code",
@@ -135,23 +54,31 @@
       "Note": null
     },
     {
-      "Step": "certify",
+      "Step": "activate-subclass",
+      "Check": "noble",
+      "Expected": "false",
+      "Actual": "false",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "reject-request-nobless",
       "Check": "code",
-      "Expected": "\u003Cnull\u003E",
-      "Actual": "\u003Cnull\u003E",
+      "Expected": "bad_request",
+      "Actual": "bad_request",
       "Pass": true,
       "Note": null
     },
     {
-      "Step": "certify",
+      "Step": "reject-request-nobless",
       "Check": "line",
-      "Expected": "32",
-      "Actual": "32",
+      "Expected": "0",
+      "Actual": "0",
       "Pass": true,
       "Note": null
     },
     {
-      "Step": "certify",
+      "Step": "reject-request-nobless",
       "Check": "unexpected-refusal",
       "Expected": "\u003Cnone\u003E",
       "Actual": "\u003Cnone\u003E",
@@ -159,7 +86,39 @@
       "Note": null
     },
     {
-      "Step": "certify",
+      "Step": "reject-request-nobless",
+      "Check": "noble",
+      "Expected": "false",
+      "Actual": "false",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "lady-grants-noble",
+      "Check": "code",
+      "Expected": "\u003Cnull\u003E",
+      "Actual": "\u003Cnull\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "lady-grants-noble",
+      "Check": "line",
+      "Expected": "96",
+      "Actual": "96",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "lady-grants-noble",
+      "Check": "unexpected-refusal",
+      "Expected": "\u003Cnone\u003E",
+      "Actual": "\u003Cnone\u003E",
+      "Pass": true,
+      "Note": null
+    },
+    {
+      "Step": "lady-grants-noble",
       "Check": "noble",
       "Expected": "true",
       "Actual": "true",
@@ -167,66 +126,10 @@
       "Note": null
     },
     {
-      "Step": "certify",
-      "Check": "sp",
-      "Expected": "1",
-      "Actual": "1",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "certify",
-      "Check": "adena",
-      "Expected": "0",
-      "Actual": "0",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "certify",
+      "Step": "lady-grants-noble",
       "Check": "count:7694",
       "Expected": "1",
       "Actual": "1",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-already-noble",
-      "Check": "code",
-      "Expected": "noblesse_already",
-      "Actual": "noblesse_already",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-already-noble",
-      "Check": "line",
-      "Expected": "0",
-      "Actual": "0",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-already-noble",
-      "Check": "refusal",
-      "Expected": "noblesse_already",
-      "Actual": "noblesse_already",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-already-noble",
-      "Check": "refusal-logged",
-      "Expected": "true",
-      "Actual": "true",
-      "Pass": true,
-      "Note": null
-    },
-    {
-      "Step": "refuse-already-noble",
-      "Check": "noble",
-      "Expected": "true",
-      "Actual": "true",
       "Pass": true,
       "Note": null
     }
