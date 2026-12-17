@@ -4,6 +4,7 @@ using Fineage.Game;
 using Fineage.Game.Punishment;
 using Fineage.Login;
 using Fineage.Testing.Postgres;
+using Npgsql;
 using Xunit;
 
 namespace Fineage.Login.Tests;
@@ -311,7 +312,7 @@ public sealed class HandoffConsumeTests
             ("system", PunishmentStateJson.System));
 
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var ex = Assert.Throws<InvalidOperationException>(() =>
+        var ex = Assert.Throws<PostgresException>(() =>
             handoff.TryConsume(ticket.Value!.Token, account, DateTimeOffset.UtcNow, out _));
         Assert.Contains(PunishmentStateJson.System, ex.Message, StringComparison.Ordinal);
         Assert.Equal(0, ConsumedTicketCount(db, account));
