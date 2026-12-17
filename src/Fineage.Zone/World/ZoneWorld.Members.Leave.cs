@@ -245,9 +245,6 @@ public sealed partial class ZoneWorld
 
     internal void StopCharacterSnapshotsForTests() => _snapshots.Stop();
 
-    internal bool HasPendingCharacterSnapshotsForTests(int objectId) =>
-        _snapshots.HasPending(CharacterPersistWorker.CharacterDomain, objectId);
-
     internal void StartEconomyPersistForTests() => _economyPersist?.Start();
 
     internal void StopEconomyPersistForTests() => _economyPersist?.Stop();

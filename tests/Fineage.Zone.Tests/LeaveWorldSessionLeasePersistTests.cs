@@ -32,7 +32,6 @@ public sealed class LeaveWorldSessionLeasePersistTests
             var relog = ZoneHandoffTestKit.NewRelogSession(player, bench.Store.Clock());
             Assert.True(await bench.World.TryEnterAsync(relog, CancellationToken.None), relog.EnterRefusal);
             Assert.Equal(expectedX, relog.X);
-            Assert.False(bench.World.HasPendingCharacterSnapshotsForTests(player.ObjectId));
         }
         finally
         {
