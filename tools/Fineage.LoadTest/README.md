@@ -6,7 +6,7 @@ Headless Net bots (same `PacketEnvelope` protocol as production clients) for loc
 
 ```bash
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=loadbot
-export FINEAGE_LOGIN_LOADTEST_PASSWORD=loadtest-pass-v1
+export FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d '\n')"
 export FINEAGE_LOGIN_METRICS_PORT=9464
 export FINEAGE_ZONE_METRICS_PORT=9465
 ./scripts/run-local-net.sh start

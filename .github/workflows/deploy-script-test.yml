@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Shell syntax and lint
         run: |
-          bash -n deploy/release-switch.sh deploy/deploy-to-host.sh tests/deploy/release-switch.test.sh
-          shellcheck -S warning deploy/release-switch.sh deploy/deploy-to-host.sh
+          bash -n deploy/release-switch.sh deploy/deploy-to-host.sh deploy/handoff-secret.sh tests/deploy/release-switch.test.sh
+          shellcheck -S warning deploy/release-switch.sh deploy/deploy-to-host.sh deploy/handoff-secret.sh
       - name: Release switch scenarios
         run: bash tests/deploy/release-switch.test.sh

@@ -52,8 +52,8 @@ public class PiEnvFileTests
         if (process.ExitCode != 0 && stderr.Contains("No such file", StringComparison.OrdinalIgnoreCase))
             return;
 
-        Assert.Contains("Database=fineage", stdout, StringComparison.Ordinal);
-        Assert.Contains("Username=fineage", stdout, StringComparison.Ordinal);
-        Assert.Contains("Password=fineage", stdout, StringComparison.Ordinal);
+        Assert.Contains("Database=YOUR_DB_NAME", stdout, StringComparison.Ordinal);
+        Assert.Contains("Username=YOUR_DB_USER", stdout, StringComparison.Ordinal);
+        Assert.Contains("Password=YOUR_DB_PASSWORD", stdout, StringComparison.Ordinal);
     }
 }

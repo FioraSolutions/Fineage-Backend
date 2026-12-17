@@ -7,6 +7,7 @@ using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Host;
 using Fineage.Testing;
+using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.LoadTest.Tests;
@@ -18,7 +19,7 @@ namespace Fineage.LoadTest.Tests;
 public sealed class BotEntryHandshakeTests
 {
     const string Account = "loadbot00000";
-    const string Password = "loadtest-pass-v1";
+    const string Password = HandoffTestSecrets.LoadTestPassword;
 
     [Fact]
     public async Task Create_rejection_is_reported_with_the_server_code_not_an_index_error()
@@ -81,6 +82,8 @@ public sealed class BotEntryHandshakeTests
     {
         Name = "bot-entry-handshake",
         BotCount = 1,
+        AccountPrefix = "loadbot",
+        Password = Password,
         LoginHost = IPAddress.Loopback.ToString(),
         LoginPort = loginPort,
         GatekeeperTravelShare = 0
