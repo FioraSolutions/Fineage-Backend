@@ -28,11 +28,6 @@ public sealed class TradePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeTradeRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -50,11 +45,6 @@ public sealed class TradePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var answer = NetCodec.DecodeTradeAnswerRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -77,11 +67,6 @@ public sealed class TradePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var add = NetCodec.DecodeTradeAddItemRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -104,11 +89,6 @@ public sealed class TradePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var done = NetCodec.DecodeTradeDoneRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(

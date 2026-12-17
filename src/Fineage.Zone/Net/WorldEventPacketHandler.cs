@@ -33,11 +33,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeBossStatusRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new BossStatusCommand(request.NpcId), ct).ConfigureAwait(false);
@@ -53,11 +48,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         // The env flag enables the surface; the character role authorizes it. Neither is taken from the body.
         if (!_adminCommands)
