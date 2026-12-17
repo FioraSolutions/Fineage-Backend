@@ -125,7 +125,7 @@ internal sealed class WorldBench : IDisposable
             ledgerJournal: Journal,
             punishments: punishments,
             raidBossPoints: raidBossPoints,
-            adminPolicy: adminPolicy
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
 );
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
@@ -166,7 +166,7 @@ internal sealed class WorldBench : IDisposable
         string acct = account ?? "bench" + _n;
         string who = name ?? "Hero" + _n;
 
-        var login = new LoginService(Store, new HandoffTokens(HandoffTestSecrets.Primary), Now);
+        var login = new LoginService(Store, new ZoneTicketStore(Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(Store), Now);
         if (!Store.AccountExists(acct))
             Assert.True(login.Register(acct, "pass1234").Ok);
 

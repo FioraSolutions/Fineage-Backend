@@ -18,7 +18,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int playerX, int playerY, int playerZ, params SpawnNpcDefinition[] npcs)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("sleep", "pass1234").Ok);
         var created = login.CreateHuman("sleep", "Scout", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -37,7 +37,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             activeMapId: "sleep",
             geo: GeoEngine.Empty,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

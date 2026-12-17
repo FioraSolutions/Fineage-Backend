@@ -94,7 +94,7 @@ public sealed class CityTeleportSpawnTests
             includeEnabledMaps: true,
             clock: () => now,
             gameTime: new ZoneGameTime(anchor.ToUnixTimeMilliseconds())
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.Equal(night, world.IsNight);
         var spawned = world.NpcObjectIds.ToHashSet();
         var anchors = new List<(int X, int Y)>();

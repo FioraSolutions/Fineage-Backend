@@ -308,7 +308,7 @@ public sealed partial class ZoneWorld
         target = targetPc;
         if (attacker.Kind != ZoneEntityKind.Player || target.Kind != ZoneEntityKind.Player)
             return false;
-        if (attacker.InstanceId != 0 || _admin.AllowPeaceAttack(attacker.Name))
+        if (attacker.InstanceId != 0 || _admin.AllowPeaceAttack(attacker))
             return false;
         if (!Peace.Contains(attacker.X, attacker.Y, attacker.Z) && !Peace.Contains(target.X, target.Y, target.Z))
             return false;
@@ -520,7 +520,7 @@ public sealed partial class ZoneWorld
         ReconcileKnownlistAfterCommandAdvance(player);
         var armed = PlayerStats(player);
         // Mobius doAttack: isAttackWeapon false (datapack: the six fishing rods) refuses the swing unless GM.
-        if (armed.Weapon == Fineage.Game.WeaponType.FishingRod && !_admin.AllowPeaceAttack(player.Name))
+        if (armed.Weapon == Fineage.Game.WeaponType.FishingRod && !_admin.AllowPeaceAttack(player))
         {
             ShotNotice(session, SysMsgFishingPole,
                 "You look oddly at the fishing pole in disbelief and realize that you can't attack anything with this.");

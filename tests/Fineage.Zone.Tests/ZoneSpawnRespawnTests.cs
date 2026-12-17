@@ -45,9 +45,10 @@ public sealed class ZoneSpawnRespawnTests
             spawnCatalog: catalog,
             clock: () => clock.Now,
             spawnRandom: new Random(0)
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
-        var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary));
+        var store = MemoryAccountStore.InMemory();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var ticket = login.Play("spawn", "secret1", "Hero", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
         session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);

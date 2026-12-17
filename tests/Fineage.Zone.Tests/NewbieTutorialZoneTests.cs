@@ -65,6 +65,67 @@ public sealed class NewbieTutorialZoneTests
     }
 
     [Fact]
+    public async Task Relog_before_client_event_8_replays_welcome_QT_like_mobius_uc_memo_zero()
+    {
+        // Mobius Q00255_Tutorial.java @e4b90cdf UC (ucMemo==0): always Ex=-2 + QT while ucMemo stays 0 — welcome
+        // repeats every enter until CE8 sets ucMemo=1 (~lines 380-416).
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer first = await bench.EnterAsync("greetonce", "Greeter", quests: [Tutorial()]);
+        await RunWelcomeThroughPageTwoAsync(bench, first);
+
+        await bench.World.LeaveAsync(first.Session, CancellationToken.None);
+        Assert.Equal("0", first.SavedRecord().Quests!.Single(q => q.QuestId == TutorialScript.QuestId).Vars!
+            .Single(v => v.Key == "ucMemo").Value);
+
+        bench.Rec.Calls.Clear();
+        BenchPlayer relog = await bench.EnterAsync("greetonce", "Greeter", clearRecorder: false);
+        bench.World.NetEnterWorldTutorial(relog.Session);
+        bench.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+    }
+
+    [Fact]
+    public async Task RequestTutorialClientEvent_8_persists_uc_memo_and_relog_skips_welcome_QT_arm()
+    {
+        // Mobius RequestTutorialClientEvent (retail 0x7E) → CE8 → ucMemo=1; UC switch no longer arms QT on enter.
+        // Net: NetOpcode.RequestTutorialClientEvent 0x03FF, int event id 8 → TutorialScript.ClientEvent(8) → CE8 row.
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer first = await bench.EnterAsync("ce8persist", "CeEighter", quests: [Tutorial()]);
+        await RunWelcomeThroughPageTwoAsync(bench, first);
+        Assert.Null(await bench.World.TryTutorialRequestAsync(first.Session, NetOpcode.RequestTutorialClientEvent, null, 8, CancellationToken.None));
+        Assert.Equal("1", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("ucMemo"));
+        Assert.Equal("tutorial_voice_007", Assert.Single(bench.Rec.Of(FanoutPlaySound).Select(c => (string)c[2]!),
+            v => v == "tutorial_voice_007"));
+
+        await bench.World.LeaveAsync(first.Session, CancellationToken.None);
+        Assert.Equal("1", first.SavedRecord().Quests!.Single(q => q.QuestId == TutorialScript.QuestId).Vars!
+            .Single(v => v.Key == "ucMemo").Value);
+
+        bench.Rec.Calls.Clear();
+        BenchPlayer relog = await bench.EnterAsync("ce8persist", "CeEighter", clearRecorder: false);
+        bench.World.NetEnterWorldTutorial(relog.Session);
+        bench.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.Equal("1", relog.Player.Quests.Find(TutorialScript.QuestId)!.Get("ucMemo"));
+        Assert.DoesNotContain(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+
+        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store);
+        BenchPlayer afterRestart = await restarted.EnterAsync("ce8persist", "CeEighter", clearRecorder: false);
+        restarted.World.NetEnterWorldTutorial(afterRestart.Session);
+        restarted.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.DoesNotContain(restarted.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+    }
+
+    static async Task RunWelcomeThroughPageTwoAsync(WorldBench bench, BenchPlayer actor)
+    {
+        bench.World.NetEnterWorldTutorial(actor.Session);
+        bench.World.TickQuestTimersForTest(long.MaxValue / 4);
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialLinkHtml, "TE02", 0, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 1, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 2, CancellationToken.None));
+        bench.Rec.Calls.Clear();
+    }
+
+    [Fact]
     public async Task Enter_world_timer_and_tutorial_links_drive_the_tutorial_window()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);

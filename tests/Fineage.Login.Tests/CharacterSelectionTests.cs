@@ -265,7 +265,7 @@ public class CharacterSelectionTests
         now = now.AddSeconds(1);
         Assert.True(service.CreateHuman("hero", "Bron", HumanClasses.Mystic).Ok);
 
-        var server = new NetLoginServer(service, clock: () => now);
+        var server = new NetLoginServer(service, TimeProvider.System, clock: () => now);
         await using var link = await NetLink.OpenAsync(server);
         await link.AutoAuthAsync("hero", "pass1234");
 
@@ -298,7 +298,8 @@ public class CharacterSelectionTests
         await link.SendAsync(NetOpcode.SelectCharacter, NetCodec.EncodeSelectCharacter(new NetSelectCharacterMsg { Slot = 1 }));
         var handoff = NetCodec.DecodeHandoff(await link.ExpectPayloadAsync(NetOpcode.Handoff));
         Assert.Equal("Bron", handoff.CharacterName);
-        Assert.StartsWith("fa1.", handoff.Token);
+        Assert.DoesNotContain("fa1.", handoff.Token, StringComparison.Ordinal);
+        Assert.Equal(32, ZoneTickets.HashToken(handoff.Token).Length);
     }
 
     [Fact]
@@ -316,8 +317,11 @@ public class CharacterSelectionTests
         Assert.Equal(12, reloaded.Mp);
     }
 
-    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary), clock, deleteAfterDays: deleteAfterDays);
+    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), clock, deleteAfterDays: deleteAfterDays);
+    }
 
     /// <summary>Pre-slot select payload: the wire carried only id and name.</summary>
     public sealed class OldSelectMsg

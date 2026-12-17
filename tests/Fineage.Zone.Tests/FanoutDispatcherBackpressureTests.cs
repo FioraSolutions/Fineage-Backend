@@ -264,9 +264,12 @@ public sealed class FanoutDispatcherBackpressureTests
         using var client3 = new TcpClient();
         await client3.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
         using var server3 = listener.AcceptTcpClient();
-        await using var conn1 = new NetConnection(server1, 4, endpoint: "fanout-charge");
-        await using var conn2 = new NetConnection(server2, 4, endpoint: "fanout-charge");
-        await using var conn3 = new NetConnection(server3, 4, endpoint: "fanout-charge");
+        await using var session1 = Fineage.Testing.NetServerTestPeer.OpenAuthenticated(server1, endpoint: "fanout-charge", inboxCapacity: 4);
+        await using var session2 = Fineage.Testing.NetServerTestPeer.OpenAuthenticated(server2, endpoint: "fanout-charge", inboxCapacity: 4);
+        await using var session3 = Fineage.Testing.NetServerTestPeer.OpenAuthenticated(server3, endpoint: "fanout-charge", inboxCapacity: 4);
+        NetConnection conn1 = session1.Connection;
+        NetConnection conn2 = session2.Connection;
+        NetConnection conn3 = session3.Connection;
         conn1.BindPresence(1, 1);
         conn2.BindPresence(2, 1);
         conn3.BindPresence(3, 1);
@@ -525,7 +528,7 @@ public sealed class FanoutDispatcherBackpressureTests
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    static WeakReference CreateWorldReference() => new(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true));
+    static WeakReference CreateWorldReference() => new(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
     static SealedWorldFanoutBatch Batch(ulong sequence, Action send)
     {

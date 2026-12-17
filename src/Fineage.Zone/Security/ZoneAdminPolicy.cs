@@ -1,27 +1,20 @@
 using System.Text.Json;
 using Fineage.Game;
 using Fineage.Zone.Security;
+using Fineage.Zone.World;
 
 namespace Fineage.Zone;
 
 /// <summary>
 /// Per-world admin gate: the <c>FINEAGE_ZONE_ADMIN</c> env flag plus the parsed
 /// <c>data/admin-characters.json</c> allowlist (<see cref="AdminPolicy"/>).
-///
-/// This replaces the process-static <c>ZoneAdmin</c> (and its <c>SetPolicyForTest</c> mutator):
-/// the policy is loaded once, at boot, through the same path production uses, and handed to the
-/// world through its constructor. Two worlds in one process therefore carry independent policies —
-/// a test can no longer widen another world's (or production's) admin surface by mutating a global.
-///
-/// A missing data directory, a missing allowlist file, or unreadable/invalid contents fail closed:
-/// the concrete error (with the config path) is logged and every character resolves to Player.
-/// There is no default name and no silent fallback.
+/// Grants are keyed by login account id, not character name.
 /// </summary>
 public sealed class ZoneAdminPolicy
 {
     public const string EnvVar = "FINEAGE_ZONE_ADMIN";
     public const string CharactersFileName = "admin-characters.json";
-    public const string AnyCharacter = AdminPolicy.AnyCharacter;
+    public const string AnyAccount = AdminPolicy.AnyAccount;
 
     readonly bool _enabled;
     readonly AdminPolicy _policy;
@@ -37,79 +30,89 @@ public sealed class ZoneAdminPolicy
     /// <summary><c>FINEAGE_ZONE_ADMIN</c> must be on for any admin role to resolve.</summary>
     public bool Enabled => _enabled;
 
-    public DeploymentEnvironment Environment => _policy.Environment;
+    public FineageDeployment Environment => _policy.Environment;
 
     /// <summary>Where the allowlist was loaded from (or why none was).</summary>
     public string LoadedFrom => _loadedFrom;
 
-    /// <summary>Resolved role for a character. Disabled admin env or no policy entry means Player.</summary>
-    public AdminRole RoleOf(string? characterName)
+    /// <summary>Resolved role for a login account. Disabled admin env or no policy entry means Player.</summary>
+    public AdminRole RoleOf(string? accountId)
     {
-        if (!_enabled || string.IsNullOrWhiteSpace(characterName))
+        if (!_enabled || string.IsNullOrWhiteSpace(accountId))
             return AdminRole.Player;
-        return _policy.RoleOf(characterName);
+        return _policy.RoleOf(accountId);
     }
+
+    public AdminRole RoleOf(ZoneSession session) => RoleOf(session.Account);
+
+    internal AdminRole RoleOf(ZoneEntity player) =>
+        player.Session == null ? AdminRole.Player : RoleOf(player.Session.Account);
 
     /// <summary>Admin role (the top of the hierarchy).</summary>
-    public bool IsAdminCharacter(string? characterName) => RoleOf(characterName) >= AdminRole.Admin;
+    public bool IsAdminAccount(string? accountId) => RoleOf(accountId) >= AdminRole.Admin;
+
+    public bool IsAdminAccount(ZoneSession session) => IsAdminAccount(session.Account);
+
+    internal bool IsAdminAccount(ZoneEntity player) =>
+        player.Session != null && IsAdminAccount(player.Session.Account);
 
     /// <summary>GM or Admin. Used for server-authoritative gameplay bypasses (jail guard, unstuck).</summary>
-    public bool IsGmCharacter(string? characterName) => RoleOf(characterName) >= AdminRole.Gm;
+    public bool IsGmAccount(string? accountId) => RoleOf(accountId) >= AdminRole.Gm;
 
-    /// <summary>
-    /// Mobius <c>AccessLevel.allowPeaceAttack</c>. An explicit Gm/Admin grant opens it; a development
-    /// wildcard deliberately does not.
-    /// </summary>
-    public bool AllowPeaceAttack(string? characterName)
+    public bool IsGmAccount(ZoneSession session) => IsGmAccount(session.Account);
+
+    internal bool IsGmAccount(ZoneEntity player) =>
+        player.Session != null && IsGmAccount(player.Session.Account);
+
+    /// <summary>Mobius <c>AccessLevel.allowPeaceAttack</c>. Requires an explicit Gm/Admin account grant.</summary>
+    public bool AllowPeaceAttack(string? accountId)
     {
-        if (!_enabled || string.IsNullOrWhiteSpace(characterName))
+        if (!_enabled || string.IsNullOrWhiteSpace(accountId))
             return false;
-        return _policy.HasExplicitName(characterName) && RoleOf(characterName) >= AdminRole.Gm;
+        return _policy.HasExplicitGmGrant(accountId) && RoleOf(accountId) >= AdminRole.Gm;
     }
 
-    /// <summary>True when admin commands are on and the active policy grants a wildcard role to every character.</summary>
-    public bool GrantsEveryCharacter => _enabled && _policy.HasWildcard;
+    internal bool AllowPeaceAttack(ZoneEntity player) =>
+        player.Session != null && AllowPeaceAttack(player.Session.Account);
 
-    /// <summary>The wildcard role every character gets, or null when the policy lists characters explicitly.</summary>
-    public AdminRole? EveryCharacterRole => GrantsEveryCharacter ? _policy.WildcardRole : null;
+    public bool GrantsEveryCharacter => false;
+
+    public AdminRole? EveryCharacterRole => null;
 
     /// <summary>Concrete description for boot logs and the status endpoint; never contains a secret.</summary>
     public string DescribePolicy()
     {
         AdminPolicy policy = _policy;
-        return $"enabled={_enabled} environment={policy.Environment} explicit={policy.ExplicitNameCount} wildcard={policy.HasWildcard}"
-            + $" allowWildcardInProduction={policy.WildcardAllowedInProduction}"
+        return $"enabled={_enabled} environment={policy.Environment} explicit={policy.ExplicitAccountCount} wildcard=False"
             + (policy.Error == null ? "" : $" error=\"{policy.Error}\"")
             + $" file=\"{_loadedFrom}\"";
     }
 
+    /// <summary>Loads the allowlist and reads whether the admin gate is on from <see cref="EnvVar"/>.</summary>
+    public static ZoneAdminPolicy LoadFromProcessEnvironment(FineageDeployment environment, string dataDir) =>
+        LoadFromEnvironment(environment, dataDir, global::System.Environment.GetEnvironmentVariable(EnvVar));
+
     /// <summary>
-    /// The production boot path: read the env gate, resolve the environment, then load and parse
-    /// <c>data/admin-characters.json</c> from the data directory. A missing/unreadable/rejected
-    /// allowlist logs a concrete error naming the path and fails closed (nobody is admin).
+    /// Parses <c>admin-characters.json</c> under <paramref name="dataDir"/> with an explicit admin-env text
+    /// (use <see cref="LoadFromProcessEnvironment"/> at the composition root). Rejected allowlists throw;
+    /// A missing allowlist throws when the admin gate is enabled; an unreadable file always throws.
     /// </summary>
     public static ZoneAdminPolicy LoadFromEnvironment(
-        string? adminEnvText = null,
-        DeploymentEnvironment? environment = null,
-        string? dataDir = null)
+        FineageDeployment environment,
+        string dataDir,
+        string? adminEnvText)
     {
-        bool enabled = IsEnabled(adminEnvText ?? global::System.Environment.GetEnvironmentVariable(EnvVar));
-        DeploymentEnvironment env = environment ?? AdminPolicy.ResolveEnvironment();
-        string? resolvedDataDir = dataDir
-            ?? GameData.FindDataDirectory(AppContext.BaseDirectory)
-            ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
-        if (resolvedDataDir == null)
-        {
-            const string error = "data directory not found; admin commands are disabled";
-            ZoneLog.Error($"[admin] {CharactersFileName}: {error}");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env), $"<{error}>");
-        }
+        ArgumentException.ThrowIfNullOrWhiteSpace(dataDir);
 
-        string path = Path.Combine(resolvedDataDir, CharactersFileName);
+        bool enabled = IsEnabled(adminEnvText);
+        FineageDeployment env = environment;
+
+        string path = Path.Combine(dataDir, CharactersFileName);
         if (!File.Exists(path))
         {
-            ZoneLog.Error($"[admin] allowlist file is missing path={path}; admin commands are disabled");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env), path);
+            if (enabled)
+                throw new InvalidOperationException($"allowlist rejected path={path} error=\"allowlist file is missing\"");
+            return new ZoneAdminPolicy(false, AdminPolicy.DisabledWithoutAllowlist(env), path);
         }
 
         FileDto? dto;
@@ -127,32 +130,65 @@ public sealed class ZoneAdminPolicy
         }
         catch (Exception ex)
         {
-            ZoneLog.Error($"[admin] allowlist is unreadable path={path} error={ex.GetType().Name}: {ex.Message}");
-            return new ZoneAdminPolicy(enabled, AdminPolicy.Parse([], null, env), path);
+            throw new InvalidOperationException(
+                $"allowlist rejected path={path} error=\"allowlist is unreadable ({ex.GetType().Name}: {ex.Message})\"");
         }
 
-        AdminPolicy parsed = AdminPolicy.Parse(dto?.Names, dto?.Roles, env, dto?.AllowWildcardInProduction ?? false);
+        if (dto is null)
+            throw new InvalidOperationException($"allowlist rejected path={path} error=\"file deserialized to null\"");
+
+        if (dto.AllowWildcardInProduction != null)
+        {
+            throw new InvalidOperationException(
+                $"allowlist rejected path={path} error=\"allowWildcardInProduction is not supported\"");
+        }
+
+        AdminPolicy parsed = AdminPolicy.Parse(dto.Accounts, dto.Roles, env, dto.Names, path);
         if (parsed.Error != null)
-            ZoneLog.Error($"[admin] allowlist rejected path={path} error=\"{parsed.Error}\"; denied characters are Player");
+        {
+            throw new InvalidOperationException($"allowlist rejected path={path} error=\"{parsed.Error}\"");
+        }
+
         return new ZoneAdminPolicy(enabled, parsed, path);
     }
 
-    /// <summary>
-    /// Builds a gate from explicit grants — the same <see cref="AdminPolicy.Parse"/> production applies to
-    /// the file, minus the file. Tests construct their world's gate with their own names/roles here instead
-    /// of mutating process state after the world exists.
-    /// </summary>
+    /// <summary>Overload for tests passing <see cref="DeploymentEnvironment"/>.</summary>
+    public static ZoneAdminPolicy LoadFromProcessEnvironment(DeploymentEnvironment environment, string dataDir) =>
+        LoadFromProcessEnvironment((FineageDeployment)environment, dataDir);
+
+    public static ZoneAdminPolicy LoadFromEnvironment(
+        DeploymentEnvironment environment,
+        string dataDir,
+        string? adminEnvText) =>
+        LoadFromEnvironment((FineageDeployment)environment, dataDir, adminEnvText);
+
+    /// <summary>Builds a gate from explicit account grants (tests and tools pass a concrete <paramref name="policySourcePath"/>).</summary>
     public static ZoneAdminPolicy FromGrants(
-        IEnumerable<string>? names,
-        IReadOnlyDictionary<string, string>? roles = null,
-        DeploymentEnvironment environment = DeploymentEnvironment.Development,
-        bool enabled = true)
+        IEnumerable<string>? accountIds,
+        IReadOnlyDictionary<string, string>? roles,
+        FineageDeployment environment,
+        bool enabled,
+        string policySourcePath)
     {
-        AdminPolicy parsed = AdminPolicy.Parse(names, roles, environment);
+        ArgumentException.ThrowIfNullOrWhiteSpace(policySourcePath);
+
+        AdminPolicy parsed = AdminPolicy.Parse(accountIds, roles, environment, null, policySourcePath);
         if (parsed.Error != null)
-            ZoneLog.Error($"[admin] explicit allowlist rejected error=\"{parsed.Error}\"; denied characters are Player");
-        return new ZoneAdminPolicy(enabled, parsed, "<explicit>");
+        {
+            throw new InvalidOperationException(
+                $"allowlist rejected path={policySourcePath} error=\"{parsed.Error}\"");
+        }
+
+        return new ZoneAdminPolicy(enabled, parsed, policySourcePath);
     }
+
+    public static ZoneAdminPolicy FromGrants(
+        IEnumerable<string>? accountIds,
+        IReadOnlyDictionary<string, string>? roles,
+        DeploymentEnvironment environment,
+        bool enabled,
+        string policySourcePath) =>
+        FromGrants(accountIds, roles, (FineageDeployment)environment, enabled, policySourcePath);
 
     public static bool IsEnabled(string? text)
     {
@@ -167,10 +203,14 @@ public sealed class ZoneAdminPolicy
 
     sealed class FileDto
     {
+        /// <summary>Legacy character-name list; rejected at parse time.</summary>
         public List<string>? Names { get; set; }
+
+        /// <summary>Login account ids that receive the legacy admin role.</summary>
+        public List<string>? Accounts { get; set; }
+
         public Dictionary<string, string>? Roles { get; set; }
 
-        /// <summary>Explicit opt-in: accept <c>*</c> even when the deployment environment is production.</summary>
         public bool? AllowWildcardInProduction { get; set; }
     }
 }

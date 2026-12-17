@@ -16,7 +16,7 @@ static class MobiusDropFixtures
                 trainerSpLearn: true,
                 spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 dropRandom: new Random(MobiusDropTestSeed.DefaultSeed),
-                accounts: accounts)
+                accounts: accounts, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)
             : new ZoneWorld(
                 LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
@@ -25,5 +25,5 @@ static class MobiusDropFixtures
                 spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 dropRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 accounts: accounts,
-                ledgerJournal: new MemoryLedgerJournal());
+                ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 }

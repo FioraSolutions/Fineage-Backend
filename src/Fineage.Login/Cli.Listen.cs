@@ -5,6 +5,7 @@ using Fineage.Net.Host;
 using Fineage.Protocol.Health;
 using Fineage.Protocol.Telemetry;
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Game.Economy;
 
 namespace Fineage.Login;
@@ -51,16 +52,18 @@ public static partial class Cli
             return false;
         }
 
-        MemoryHandoffStore handoff;
         try
         {
-            handoff = MemoryHandoffStore.FromEnvironment();
+            _ = FineageEnvironment.Resolve();
+            LoginLoadTestSettings.RefuseIfMisconfiguredForProduction();
         }
         catch (InvalidOperationException ex)
         {
             error.WriteLine($"[LOGIN] {ex.Message}");
             return false;
         }
+
+        var handoff = ZoneTicketStore.ForEnvironment(accounts);
 
         // #996: the zone's punishments in the shared database, not a punishments.json beside the zone.
         var accountBans = WorldStatePunishments.Gate(accounts);
@@ -74,10 +77,10 @@ public static partial class Cli
 
         var service = new LoginService(
             accounts,
-            handoff.Tokens,
+            handoff,
+            accountBans,
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
-            accountBans: accountBans,
             ledger: ledger,
             ledgerIds: ledgerIds);
         LoginHttpHost? http = null;
@@ -106,8 +109,12 @@ public static partial class Cli
         // One zone endpoint for the handoff ticket, the startup log and the clients: ZoneHandoff
         // owns the FINEAGE_ZONE_PORT / FINEAGE_NET_ZONE_PORT precedence. Using NetSettings.ZonePort
         // here while the log used AdvertisePort let a stale env var advertise a dead source port.
-        var netLogin = new NetLoginServer(service, zoneHost: ZoneHandoff.AdvertiseHost, zonePort: ZoneHandoff.AdvertisePort);
-        var netTcp = new NetTcpServer { Endpoint = "login" };
+        var netLogin = new NetLoginServer(service, TimeProvider.System, zoneHost: ZoneHandoff.AdvertiseHost, zonePort: ZoneHandoff.AdvertisePort);
+        TcpConnectionAdmissionSettings tcpAdmission =
+            LoginLoadTestSettings.AccountPrefix != null && LoginLoadTestSettings.Password != null
+                ? TcpConnectionAdmissionSettings.HighConnectionFanout
+                : TcpConnectionAdmissionSettings.ProductionListen;
+        var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission) { Endpoint = "login" };
         output.WriteLine("[LOGIN] account login bans from database world_state 'punishment'");
 
         output.WriteLine($"[LOGIN] net listen {bindDisplay}:{NetSettings.LoginPort} (PacketEnvelope)");

@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Fineage.Protocol.Telemetry;
 using Xunit;
 using Xunit.Abstractions;
@@ -78,7 +79,12 @@ public sealed class ConnectionBatchWriteProbe
         var serverSide = await accept;
         tcp.Stop();
 
-        var conn = new NetConnection(serverSide, inboxCapacity: 64, endpoint: "batch-probe", outboundCapacity);
+        NetServerSession session = NetServerTestPeer.OpenAuthenticated(
+            serverSide,
+            endpoint: "batch-probe",
+            inboxCapacity: 64,
+            outboundCapacity: outboundCapacity);
+        NetConnection conn = session.Connection;
         conn.BindPresence(1, 1);
         var received = new List<PacketEnvelope>();
         var reader = Task.Run(async () =>

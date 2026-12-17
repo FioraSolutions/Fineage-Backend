@@ -390,7 +390,7 @@ public static class ChainProbe
                 regionExecutor: executor,
                 includeEnabledMaps: false,
                 allowAmbientBoats: false
-);
+, adminPolicy: MobiusDiffAdminPolicy.DefaultWorldGate);
             World.StartEconomyPersistForTests();
             var bridge = DispatchProxy.Create<IWorldEventPublisher, ChainBridge>();
             ((ChainBridge)(object)bridge).Attach(recorder);

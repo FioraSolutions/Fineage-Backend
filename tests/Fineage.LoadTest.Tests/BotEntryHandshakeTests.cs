@@ -6,6 +6,8 @@ using Fineage.LoadTest.Models;
 using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Host;
+using Fineage.Testing;
+using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.LoadTest.Tests;
@@ -80,10 +82,11 @@ public sealed class BotEntryHandshakeTests
     {
         Name = "bot-entry-handshake",
         BotCount = 1,
+        AccountPrefix = "loadbot",
+        Password = Password,
         LoginHost = IPAddress.Loopback.ToString(),
         LoginPort = loginPort,
-        GatekeeperTravelShare = 0,
-        Password = HandoffTestSecrets.LoadTestPassword
+        GatekeeperTravelShare = 0
     };
 
     static int UnusedPort()
@@ -112,11 +115,11 @@ public sealed class BotEntryHandshakeTests
         public static Task<LoginHarness> StartAsync(CharacterCreateOptions create)
         {
             var store = MemoryAccountStore.InMemory();
-            var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
-            var service = new LoginService(store, tokens, create: create);
+            var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+            var service = new LoginService(store, tokens, WorldStatePunishments.Gate(store), create: create);
             Assert.True(service.Register(Account, Password).Ok);
             int zonePort = UnusedPort();
-            var server = new NetLoginServer(service, zonePort: zonePort);
+            var server = new NetLoginServer(service, TimeProvider.System, zonePort: zonePort);
 
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -131,15 +134,20 @@ public sealed class BotEntryHandshakeTests
             try
             {
                 using TcpClient accepted = await _listener.AcceptTcpClientAsync(_cts.Token);
-                await using var conn = new NetConnection(accepted, 256);
-                Task read = conn.RunReadLoopAsync(_cts.Token);
+                await using var serverSession = NetServerTestPeer.Open(
+                    accepted,
+                    settings: TcpConnectionAdmissionSettings.HighConnectionFanout,
+                    endpoint: "loadtest-login",
+                    inboxCapacity: 256,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity);
+                Task read = serverSession.RunReadLoopAsync();
                 try
                 {
-                    await server.HandleAsync(conn, _cts.Token);
+                    await server.HandleAsync(serverSession.Connection, serverSession.Token);
                 }
                 finally
                 {
-                    await _cts.CancelAsync();
+                    await serverSession.CancelSessionAsync();
                     try { await read; } catch { /* shutdown */ }
                 }
             }

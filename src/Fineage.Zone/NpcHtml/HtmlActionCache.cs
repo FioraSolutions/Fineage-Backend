@@ -112,7 +112,11 @@ public sealed class HtmlActionCache
     {
         SetOrigin(scope, npcObjId);
         foreach (string action in HtmlActionExtractor.Extract(html))
-            Add(scope, action);
+        {
+            string canonical = HtmlActionCommands.Canonicalize(action);
+            if (canonical.Length > 0)
+                Add(scope, canonical);
+        }
     }
 
     /// <summary>

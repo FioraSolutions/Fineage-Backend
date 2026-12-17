@@ -12,7 +12,7 @@ export FINEAGE_LOADTEST_ECONOMY_HAMMER=1
 FINEAGE_BUILD_CONFIGURATION=Debug FINEAGE_GEODATA_REQUIRED=0 ./scripts/run-local-net.sh start
 ```
 
-Ephemeral `FINEAGE_HANDOFF_SECRET`, `FINEAGE_LOGIN_LOADTEST_PASSWORD`, and `FINEAGE_DATABASE_URL` are written to
+Ephemeral `FINEAGE_LOGIN_LOADTEST_PASSWORD` and `FINEAGE_DATABASE_URL` are written to
 `local-data/local-run-secrets.env` on first start.
 
 ## Load test

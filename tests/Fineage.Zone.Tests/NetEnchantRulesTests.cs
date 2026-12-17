@@ -70,7 +70,7 @@ public sealed class NetEnchantRulesTests
             accounts: Store,
             enchantRandom: new UnitSamples(rolls),
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var (bridge, rec) = NetBridgeRecorder.Create();
             World.NetBridge = bridge;
             Rec = rec;
@@ -79,7 +79,7 @@ public sealed class NetEnchantRulesTests
         public async Task<(ZoneSession Session, ZoneEntity Player)> EnterAsync(
             string account, string name, params StoredItem[] items)
         {
-            var login = new LoginService(Store, new HandoffTokens(HandoffTestSecrets.Primary));
+            var login = new LoginService(Store, new ZoneTicketStore(Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(Store));
             var ticket = login.Play(account, "pass1234", name, HumanClasses.Fighter);
             Assert.True(ticket.Ok && ticket.Value != null, ticket.Message);
             if (items.Length > 0)

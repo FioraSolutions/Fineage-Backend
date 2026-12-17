@@ -163,18 +163,25 @@ public sealed class NpcTemplateSpawnTests
     [Fact]
     public void Unit_world_keeps_the_gremlin_smoke_set()
     {
-        var ids = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true).NpcObjectIds;
+        var ids = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate).NpcObjectIds;
         foreach (var gremlin in TalkingIsland.Gremlins)
             Assert.Contains(gremlin.ObjectId, ids);
         Assert.DoesNotContain(60013, ids);
-        Assert.Equal(ids, ZoneAoiSettings.CreateWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, includeEnabledMaps: false).NpcObjectIds);
+        Assert.Equal(
+            ids,
+            ZoneAoiSettings.CreateWorld(
+                LoadTestCombatSettings.Disabled,
+                expertisePenalty: true,
+                trainerSpLearn: true,
+                ZoneTestAdminPolicy.DefaultWorldGate,
+                includeEnabledMaps: false).NpcObjectIds);
     }
 
     [Fact]
     public void CreateWorld_defaults_to_all_enabled_maps()
     {
-        var baseline = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true).NpcObjectIds;
-        var enabled = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, includeEnabledMaps: true);
+        var baseline = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate).NpcObjectIds;
+        var enabled = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, includeEnabledMaps: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         // The world's own day/night, not one rebuilt from the process time zone (they differ on a non-UTC host).
         bool night = enabled.IsNight;
         int extra = TestCatalogs.Spawns.Maps.Values
@@ -182,7 +189,11 @@ public sealed class NpcTemplateSpawnTests
             .Sum(map => map.Npcs.Count(n => SpawnPeriodOfDayParse.IsActive(n.PeriodOfDay, night)));
         Assert.True(extra > TalkingIslandNpcCount);
 
-        var hosted = ZoneAoiSettings.CreateWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var hosted = ZoneAoiSettings.CreateWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.Equal(enabled.NpcObjectIds, hosted.NpcObjectIds);
         Assert.True(hosted.NpcObjectIds.Count > baseline.Count);
         int bosses = BossCatalog.LoadDefault().Bosses.Count(b => new MapFilteredBossSpawnPolicy(true).ShouldSpawn(b));
@@ -195,7 +206,7 @@ public sealed class NpcTemplateSpawnTests
     [Fact]
     public async Task Merchant_NpcInfo_is_not_attackable_and_carries_the_title()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId);
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var info = world.NpcInfoByTemplateForTests(30003);
         Assert.Equal("Silvia", info.Name);
         Assert.Equal("Trader", info.Title);
@@ -219,7 +230,8 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal((info.X, info.Y, info.Z), (presence.X, presence.Y, presence.Z));
         Assert.Equal(info.Heading, presence.Heading);
         Assert.False(presence.Attackable);
-        var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary));
+        var store = MemoryAccountStore.InMemory();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var ticket = login.Play("merchant", "secret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
         session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);

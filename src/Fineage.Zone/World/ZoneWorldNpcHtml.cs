@@ -35,8 +35,8 @@ public sealed partial class ZoneWorld
         int htmlOrigin = -1;
         if (!IsPossibleNonHtmlCommand(command))
         {
-            string? shown = NormalizeShownCommand(command);
-            htmlOrigin = shown == null ? -1 : session.HtmlActions.Validate(shown);
+            string shown = HtmlActionCommands.Canonicalize(command);
+            htmlOrigin = shown.Length == 0 ? -1 : session.HtmlActions.Validate(shown);
             if (htmlOrigin < 0)
             {
                 ZoneLog.Error($"[html-action] bypass '{command}' refused for {player.Name}: not in the last HTML shown to this session");
@@ -236,14 +236,14 @@ public sealed partial class ZoneWorld
     /// </summary>
     void FanoutNetHtml(ZoneSession session, int npcObjectId, int npcId, string? html, int itemId)
     {
-        if (NetBridge == null || session.ObjectId <= 0)
-            return;
         string page = html ?? "";
         if (page.Contains(NpcHtmlText.ObjectIdToken, StringComparison.Ordinal))
             ZoneLog.Error($"[npc-html] unexpanded {NpcHtmlText.ObjectIdToken} in page for npc objectId={npcObjectId} npcId={npcId}; page bypassed SendHtml");
         var scope = itemId != 0 ? HtmlActionScope.NpcItemHtml : HtmlActionScope.NpcHtml;
         session.HtmlActions.Clear(scope);
         session.HtmlActions.RecordPage(scope, npcObjectId, page);
+        if (NetBridge == null || session.ObjectId <= 0)
+            return;
         NetBridge.FanoutNpcHtml([session.ObjectId], new NpcHtmlMsg
         {
             NpcObjectId = npcObjectId,
@@ -284,18 +284,6 @@ public sealed partial class ZoneWorld
     /// <c>bypass </c> prefix the client puts in front of a link (the cache stores the target without it,
     /// Util.buildHtmlBypassCache Util.java:484). Null when there is nothing to compare.
     /// </summary>
-    static string? NormalizeShownCommand(string? raw)
-    {
-        if (string.IsNullOrWhiteSpace(raw))
-            return null;
-        string text = raw.Trim();
-        if (text.StartsWith("bypass -h ", StringComparison.OrdinalIgnoreCase))
-            text = text["bypass -h ".Length..].TrimStart();
-        else if (text.StartsWith("bypass ", StringComparison.OrdinalIgnoreCase))
-            text = text["bypass ".Length..].TrimStart();
-        return text.Length == 0 ? null : text;
-    }
-
     static bool TryNormalizeAdminCommand(string? raw, out string command)
     {
         command = "";

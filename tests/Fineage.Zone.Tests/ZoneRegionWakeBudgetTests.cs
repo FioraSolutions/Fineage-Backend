@@ -33,7 +33,7 @@ public sealed class ZoneRegionWakeBudgetTests
             }
 
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
             Assert.True(login.Register("wake", "pass1234").Ok);
             var created = login.CreateHuman("wake", "Scout", HumanClasses.Fighter);
             Assert.True(created.Ok);
@@ -51,7 +51,7 @@ public sealed class ZoneRegionWakeBudgetTests
                 spawnCatalog: map,
                 activeMapId: "wake",
                 ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

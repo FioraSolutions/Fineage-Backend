@@ -54,7 +54,7 @@ public class NetEnterWorldProjectorTests
         game: game,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(ch.Id, ch.Account, ch.Name, ch.ClassId);
 

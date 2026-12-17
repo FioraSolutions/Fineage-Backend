@@ -72,11 +72,12 @@ public static partial class Cli
             return 1;
         }
 
-        // Same fail-closed handoff secret as the listen path (FINEAGE_HANDOFF_SECRET, ≥32 UTF-8 bytes).
-        var handoff = MemoryHandoffStore.FromEnvironment();
+        // CLI one-shots stay developer-friendly; listen path enforces secret separately.
+        var handoff = ZoneTicketStore.ForEnvironment(accounts);
         var service = new LoginService(
             accounts,
-            handoff.Tokens,
+            handoff,
+            WorldStatePunishments.Gate(accounts),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment());
         switch (cmd)

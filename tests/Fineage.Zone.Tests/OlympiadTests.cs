@@ -303,8 +303,8 @@ public class OlympiadTests
     public async Task World_ports_the_pair_and_report_pays_the_pass_then_sends_them_home()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary)).Register("ann", "secret1").Ok);
-        Assert.True(new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary)).Register("bea", "secret2").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)).Register("ann", "secret1").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)).Register("bea", "secret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("ann", "Ann", HumanClasses.Fighter, 0, 0, out var ann));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("bea", "Bea", HumanClasses.Fighter, 0, 0, out var bea));
         Assert.NotNull(ann);
@@ -318,7 +318,7 @@ public class OlympiadTests
             clock: () => now,
             olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5, BattleMillis = 60_000 },
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var left = await Enter(world, "ann", ann);
         var right = await Enter(world, "bea", bea);
         Assert.True(world.GrantNoblesse(ann.Id));
@@ -364,7 +364,7 @@ public class OlympiadTests
     public async Task Disconnect_during_the_countdown_defaults_the_noble()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("ann", "secret1").Ok);
         Assert.True(login.Register("bea", "secret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("ann", "Ann", HumanClasses.Fighter, 0, 0, out var ann));
@@ -380,7 +380,7 @@ public class OlympiadTests
         clock: () => now,
         olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 120 },
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var left = await Enter(world, "ann", ann);
         var right = await Enter(world, "bea", bea);
         int stayX = right.X;

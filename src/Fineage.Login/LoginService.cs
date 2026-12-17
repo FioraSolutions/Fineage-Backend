@@ -10,7 +10,7 @@ namespace Fineage.Login;
 public sealed partial class LoginService
 {
     readonly IAccountStore _store;
-    readonly HandoffTokens _tokens;
+    readonly IHandoffStore _handoff;
     readonly GameData _game;
     readonly Func<DateTimeOffset> _clock;
     readonly int _deleteAfterDays;
@@ -26,19 +26,19 @@ public sealed partial class LoginService
 
     public LoginService(
         IAccountStore store,
-        HandoffTokens tokens,
+        IHandoffStore handoff,
+        AccountBanGate accountBans,
         Func<DateTimeOffset>? clock = null,
         GameData? game = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
         Action<string>? warn = null,
         AuthAttemptLimiter? authAttempts = null,
-        AccountBanGate? accountBans = null,
         EconomyLedger? ledger = null,
         LedgerTxSequence? ledgerIds = null)
     {
         _store = store;
-        _tokens = tokens;
+        _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _game = game ?? GameData.LoadDefault();
         _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _deleteAfterDays = deleteAfterDays ?? CharacterRules.DefaultDeleteAfterDays;
@@ -50,7 +50,7 @@ public sealed partial class LoginService
         _allowedClasses = _create.AllowedClasses ?? _classes.BaseClassIdSet;
         _allowedRaces = _create.AllowedRaces ?? _classes.BaseRaceSet;
         _authAttempts = authAttempts ?? new AuthAttemptLimiter(clock: _clock);
-        _accountBans = accountBans ?? AccountBanGate.Disabled;
+        _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
         _ledger = ledger;

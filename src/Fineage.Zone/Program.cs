@@ -171,11 +171,26 @@ await using ZoneStatusHost? zoneStatus = statusPort > 0
 if (zoneStatus != null)
     Console.WriteLine($"[ZONE] status {zoneStatus.Url} health {zoneStatus.BaseUrl}/health/live {zoneStatus.BaseUrl}/health/ready");
 
-var adminPolicy = ZoneAdminPolicy.LoadFromEnvironment();
+ZoneAdminPolicy adminPolicy;
+try
+{
+    var deployment = Fineage.Game.FineageEnvironment.Resolve();
+    LoadTestCombatSettings.RefuseIfMisconfiguredForProduction();
+    string? adminDataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
+        ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
+    if (adminDataDir == null)
+        throw new InvalidOperationException("data directory not found; cannot load admin allowlist");
+    adminPolicy = ZoneAdminPolicy.LoadFromProcessEnvironment(deployment, adminDataDir);
+}
+catch (InvalidOperationException ex)
+{
+    Console.Error.WriteLine($"[ZONE] {ex.Message}");
+    Environment.ExitCode = 1;
+    return;
+}
+
 bool adminCommands = adminPolicy.Enabled;
 Console.WriteLine($"[ZONE] admin policy {adminPolicy.DescribePolicy()}");
-if (adminPolicy.GrantsEveryCharacter)
-    ZoneLog.Warn($"[admin] allow-all policy active: every character has role {adminPolicy.EveryCharacterRole} ({adminPolicy.DescribePolicy()})");
 ZoneWorld world;
 Required.SilentFallbackObserver = static (kind, key) =>
     FineageTelemetry.DataSilentFallback.Add(1, new KeyValuePair<string, object?>("kind", kind.ToId()));
@@ -189,10 +204,19 @@ try
     // receives them explicitly and never consults the environment itself.
     world = ZoneAoiSettings.CreateWorld(
         LoadTestCombatSettings.FromEnvironment(),
-        expertisePenalty: ZoneGearSettings.ExpertisePenalty,
-        trainerSpLearn: ZoneWorld.ResolveTrainerSpLearnFromEnv(),
-        accounts: accounts, sevenSigns: sevenSigns, festivalRuntime: festivalRuntime, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad,
-        ledgerJournal: accounts.OpenLedgerJournal(), punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
+        ZoneGearSettings.ExpertisePenalty,
+        ZoneWorld.ResolveTrainerSpLearnFromEnv(),
+        adminPolicy,
+        accounts: accounts,
+        sevenSigns: sevenSigns,
+        festivalRuntime: festivalRuntime,
+        includeEnabledMaps: includeEnabledMaps,
+        bosses: bosses,
+        olympiad: olympiad,
+        ledgerJournal: accounts.OpenLedgerJournal(),
+        punishments: punishments,
+        raidBossPoints: raidBossPoints,
+        time: time);
     long loadedAtUnixMs = time.UtcNow.ToUnixTimeMilliseconds();
     world.UseWorldState(worldState);
     world.UseLottery(Fineage.Zone.Lottery.LotteryBoard.Open(worldState, loadedAtUnixMs));
@@ -223,17 +247,7 @@ string host = bindAddress.Equals(IPAddress.Any) ? "0.0.0.0" : bindDisplay;
 int maxConnections = ZoneNetSettings.MaxConnections;
 int outboundQueue = ZoneNetSettings.OutboundQueue;
 int maxMsgPerSec = ZoneNetSettings.MaxMessagesPerSecond;
-MemoryHandoffStore handoffStore;
-try
-{
-    handoffStore = MemoryHandoffStore.FromEnvironment();
-}
-catch (InvalidOperationException ex)
-{
-    Console.Error.WriteLine($"[ZONE] {ex.Message}");
-    Environment.ExitCode = 1;
-    return;
-}
+var handoffStore = ZoneTicketStore.ForEnvironment(accounts);
 
 string worldLabel = includeEnabledMaps ? "whole world (all enabled spawn maps)" : "single spawn map";
 Console.WriteLine($"[ZONE] world {storeLabel} {worldLabel} (maxConn={maxConnections} outboundQ={outboundQueue} aoi={ZoneAoiSettings.DescribeEffective()} npcs={world.NpcObjectIds.Count})");
@@ -248,8 +262,12 @@ Console.WriteLine("[ZONE] GM punishments are stored in database world_state 'pun
 if (adminCommands)
     Console.WriteLine("[ZONE] admin commands enabled (GiveItem, AdminCaptureCastle, AdminBossSchedule, AdminReportOlympiadResult, AdminKillPlayer).");
 
-var netZone = new NetZoneServer(handoffStore, world, accounts);
-var netTcp = new NetTcpServer { Endpoint = "zone" };
+var netZone = new NetZoneServer(handoffStore, world, TimeProvider.System, accounts);
+LoadTestCombatSettings loadTestTcpAdmission = LoadTestCombatSettings.FromEnvironment();
+TcpConnectionAdmissionSettings tcpAdmission = loadTestTcpAdmission.Enabled
+    ? TcpConnectionAdmissionSettings.HighConnectionFanout
+    : TcpConnectionAdmissionSettings.ProductionListen;
+var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission) { Endpoint = "zone" };
 Console.WriteLine($"[ZONE] net listen {bindDisplay}:{NetSettings.ZonePort} (PacketEnvelope)");
 Task netTask = netTcp.RunAsync(
     host,

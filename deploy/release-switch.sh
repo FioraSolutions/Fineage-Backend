@@ -45,6 +45,15 @@ if [[ -f fineage.env ]]; then
   set +a
 fi
 
+case "${FINEAGE_ENV:-}" in
+  prod|production|live)
+    if [[ -z "${FINEAGE_ZONE_ID:-}" ]]; then
+      fail "FINEAGE_ZONE_ID is required when FINEAGE_ENV is production"
+      exit 1
+    fi
+    ;;
+esac
+
 RESTART="${FINEAGE_RESTART:-systemd}"
 LOGIN_UNIT="${FINEAGE_LOGIN_UNIT:-fineage-login}"
 ZONE_UNIT="${FINEAGE_ZONE_UNIT:-fineage-zone}"
@@ -112,15 +121,6 @@ if [[ "${FINEAGE_SKIP_PREFLIGHT:-0}" != "1" ]]; then
   # `migrations: applied=N pending=M unverified=K` (Cli.ReportPlan).
   PENDING_MIGRATIONS="$(sed -n 's/.*migrations: applied=[0-9]* pending=\([0-9]*\).*/\1/p' <<<"$plan" | head -n1)"
   [[ "$PENDING_MIGRATIONS" =~ ^[0-9]+$ ]] || { fail "could not read the pending count from the migration plan"; exit 1; }
-fi
-
-# --- 3b. handoff secret (before switch/restart; production keeps running on failure) ------------------------
-unset FINEAGE_HANDOFF_SECRET
-# shellcheck disable=SC1091
-source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/handoff-secret.sh"
-if ! fineage_export_handoff_secret_from_file "$APP_ROOT"; then
-  fail "handoff secret check failed; current release (${PREVIOUS:-none}) was not switched"
-  exit 1
 fi
 
 switch_to() {

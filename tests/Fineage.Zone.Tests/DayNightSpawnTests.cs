@@ -58,7 +58,7 @@ public sealed class DayNightSpawnTests
             gameTime: gameTime,
             spawnRandom: new Random(1),
             allowAmbientBoats: false
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         Assert.Contains(DayMobId, world.NpcObjectIds);
         Assert.DoesNotContain(NightMobId, world.NpcObjectIds);

@@ -40,21 +40,21 @@ internal sealed class NetZoneHost : IAsyncDisposable
     readonly CancellationTokenSource _cts;
     readonly Task _serve;
 
-    NetZoneHost(CancellationTokenSource cts, Task serve, int port, MemoryAccountStore store, HandoffTokens tokens, ZoneWorld world,
+    NetZoneHost(CancellationTokenSource cts, Task serve, int port, MemoryAccountStore store, IHandoffStore handoff, ZoneWorld world,
         NetPresenceHub presence)
     {
         _cts = cts;
         _serve = serve;
         Port = port;
         Store = store;
-        Tokens = tokens;
+        Handoff = handoff;
         World = world;
         Presence = presence;
     }
 
     public int Port { get; }
     public MemoryAccountStore Store { get; }
-    public HandoffTokens Tokens { get; }
+    public IHandoffStore Handoff { get; }
     public ZoneWorld World { get; }
 
     /// <summary>
@@ -90,35 +90,43 @@ internal sealed class NetZoneHost : IAsyncDisposable
     public static async Task<NetZoneHost> StartAsync(
         ZoneWorld? world = null,
         MemoryAccountStore? store = null,
-        HandoffTokens? tokens = null,
+        IHandoffStore? handoff = null,
         Func<DateTimeOffset>? clock = null,
         int maxMessagesPerSecond = 120,
         int idleSeconds = 1800,
         bool? adminCommands = null)
     {
-        tokens ??= new HandoffTokens(HandoffTestSecrets.Primary);
         store ??= MemoryAccountStore.InMemory();
+        handoff ??= new ZoneTicketStore(store, ZoneIdentity.Resolve());
         world ??= new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
-            ledgerJournal: new MemoryLedgerJournal());
+            ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();
         var zone = new NetZoneServer(
-            tokens,
+            handoff,
             world,
+            TimeProvider.System,
             store,
             clock,
             presence,
             maxMessagesPerSecond: maxMessagesPerSecond,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds),
             adminCommands: adminCommands);
-        var server = new NetTcpServer();
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
         var serve = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 8, inboxCapacity: 64),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                zone.HandleAsync,
+                cts.Token,
+                maxConnections: 8,
+                inboxCapacity: 64,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
         // Production starts the persist workers from StartSimulation; the stand starts the same workers here, so
         // economy batches ride the worker queue and held replies answer from completions, exactly as on the live loop.
@@ -134,7 +142,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
         }
 
         Assert.True(port > 0, "zone net server did not bind");
-        return new NetZoneHost(cts, serve, port, store, tokens, world, presence);
+        return new NetZoneHost(cts, serve, port, store, handoff, world, presence);
     }
 
     public async Task<NetZoneSession> ConnectAsync()
@@ -196,7 +204,7 @@ internal sealed class NetZoneSession : IAsyncDisposable
     /// <summary>Raw socket, for assertions that intentionally read past the helper's expect loop.</summary>
     public NetworkStream Stream => _stream;
     public MemoryAccountStore Store => Host.Store;
-    public HandoffTokens Tokens => Host.Tokens;
+    public IHandoffStore Handoff => Host.Handoff;
 
     /// <summary>Name carried by the self <c>EntitySpawn</c> of the last enter burst.</summary>
     public string? EnteredName { get; private set; }
@@ -219,7 +227,7 @@ internal sealed class NetZoneSession : IAsyncDisposable
     /// <summary>Handoff ticket for a throwaway in-memory human on the host's store.</summary>
     public HandoffTicket Ticket(string account, string name, Func<DateTimeOffset>? clock = null)
     {
-        var login = new LoginService(Store, Tokens, clock);
+        var login = new LoginService(Store, Handoff, WorldStatePunishments.Gate(Store), clock);
         if (!_registered)
         {
             login.Register(account, "pass1234");
@@ -227,7 +235,8 @@ internal sealed class NetZoneSession : IAsyncDisposable
             _registered = true;
         }
 
-        var play = new LoginService(Store, Tokens, clock).Play(account, "pass1234", name, HumanClasses.Fighter);
+        var play = new LoginService(Store, Handoff, WorldStatePunishments.Gate(Store), clock)
+            .Play(account, "pass1234", name, HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null);
         return play.Value!;
     }

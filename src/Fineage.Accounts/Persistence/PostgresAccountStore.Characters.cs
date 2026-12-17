@@ -402,10 +402,28 @@ public sealed partial class PostgresAccountStore
         _inner.TrySetLastAccess(account, characterId, when);
 
     public bool TrySetDeleteAt(string account, int characterId, DateTimeOffset deleteAt) =>
-        _inner.TrySetDeleteAt(account, characterId, deleteAt);
+        RunSilent(
+            () => _inner.TrySetDeleteAt(account, characterId, deleteAt),
+            conn =>
+            {
+                using var tx = conn.BeginTransaction();
+                if (!NormalizedStoreWriter.SetCharacterDeleteAt(conn, tx, account, characterId, deleteAt))
+                    throw new InvalidOperationException(
+                        $"Character {characterId} for account '{account}' is missing from normalized characters.");
+                tx.Commit();
+            });
 
     public bool TryClearDeletion(string account, int characterId) =>
-        _inner.TryClearDeletion(account, characterId);
+        RunSilent(
+            () => _inner.TryClearDeletion(account, characterId),
+            conn =>
+            {
+                using var tx = conn.BeginTransaction();
+                if (!NormalizedStoreWriter.SetCharacterDeleteAt(conn, tx, account, characterId, deleteAt: null))
+                    throw new InvalidOperationException(
+                        $"Character {characterId} for account '{account}' is missing from normalized characters.");
+                tx.Commit();
+            });
 
     /// <summary>
     /// Deletes the character and its rows, updates the backup snapshot through the same path as every other write, and

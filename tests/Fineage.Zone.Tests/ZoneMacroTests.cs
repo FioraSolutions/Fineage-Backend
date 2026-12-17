@@ -14,7 +14,7 @@ public sealed class ZoneMacroTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter(
         MemoryAccountStore store, int characterId, string account, string name)
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal());
+        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -25,7 +25,7 @@ public sealed class ZoneMacroTests
     static (MemoryAccountStore Store, int CharacterId) NewCharacter()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("macro", "pass1234").Ok);
         var created = login.CreateHuman("macro", "MacroHero", HumanClasses.Fighter);
         return (store, created.Value!.Id);

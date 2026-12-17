@@ -7,14 +7,19 @@ namespace Fineage.Login.Tests;
 
 public class LoginServiceTests
 {
-    static LoginService NewService(IAccountStore? store = null, DateTimeOffset? now = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary), () => now ?? DateTimeOffset.UnixEpoch);
+    static LoginService NewService(IAccountStore? store = null, DateTimeOffset? now = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), () => now ?? DateTimeOffset.UnixEpoch);
+    }
 
     [Fact]
     public void Play_RegistersHumanFighter_AndIssuesZoneToken()
     {
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
-        var service = NewService(now: now);
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), () => now);
         var result = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
 
         Assert.True(result.Ok, result.Message);
@@ -26,12 +31,9 @@ public class LoginServiceTests
         Assert.Equal(HumanClasses.SexMale, ticket.Sex);
         Assert.Equal(ZoneHandoff.Host, ticket.ZoneHost);
         Assert.Equal(ZoneHandoff.Port, ticket.ZonePort);
-        Assert.StartsWith("fa1.", ticket.Token);
-
-        var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
-        Assert.True(tokens.TryValidate(ticket.Token, now, out var claims));
-        Assert.Equal("Aria", claims.CharacterName);
-        Assert.Equal(HumanClasses.Fighter, claims.ClassId);
+        Assert.DoesNotContain('.', ticket.Token);
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(ticket.Token, "alice", now.AddSeconds(1), out var consumed));
+        Assert.Equal(ticket.CharacterId, consumed!.CharacterId);
 
         var auth = ticket.ToZoneAuth();
         var decoded = Fineage.Net.Contract.NetCodec.DecodeZoneAuth(Fineage.Net.Contract.NetCodec.EncodeZoneAuth(
@@ -80,7 +82,7 @@ public class LoginServiceTests
         Assert.Equal("a@example.com", canonical);
 
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
 
         var missing = service.RegisterLanding("NoMail", null, "password123");
         Assert.True(missing.Ok, missing.Message);
@@ -161,30 +163,31 @@ public class LoginServiceTests
     }
 
     [Fact]
-    public void Handoff_honors_configured_ttl()
+    public void Handoff_ttl_is_thirty_seconds()
     {
         var now = DateTimeOffset.UnixEpoch.AddHours(5);
-        var tokens = new HandoffTokens(HandoffTestSecrets.Primary, TimeSpan.FromSeconds(90));
-        var service = new LoginService(MemoryAccountStore.InMemory(), tokens, () => now);
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), () => now);
         var ticket = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
 
-        Assert.Equal(now.ToUnixTimeSeconds() + 90, ticket.ExpiresUnixSeconds);
-        Assert.True(tokens.TryValidate(ticket.Token, now.AddSeconds(89), out _));
-        Assert.False(tokens.TryValidate(ticket.Token, now.AddSeconds(90), out _));
+        Assert.Equal(now.ToUnixTimeSeconds() + (long)ZoneTickets.TicketTtl.TotalSeconds, ticket.ExpiresUnixSeconds);
+        Assert.Equal(ZoneTicketConsumeStatus.Expired, handoff.TryConsume(ticket.Token, "alice", now.AddSeconds(31), out _));
     }
 
     [Fact]
     public void Store_ReloadsAccounts_WithoutPlaintextPassword()
     {
-        var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, tokens);
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
         Assert.True(service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Ok);
 
         string json = store.ExportSnapshot();
         Assert.DoesNotContain("secret1", json);
 
-        var reloaded = new LoginService(MemoryAccountStore.FromSnapshot(json), tokens);
+        var reloadedStore = MemoryAccountStore.FromSnapshot(json);
+        var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore));
         Assert.True(reloaded.Login("alice", "secret1").Ok);
         Assert.False(reloaded.Login("alice", "secret2").Ok);
         var listed = reloaded.List("alice");
@@ -195,50 +198,27 @@ public class LoginServiceTests
     [Fact]
     public async Task CliPlay_PrintsHandoff()
     {
-        string? prior = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
         var output = new StringWriter();
         var error = new StringWriter();
-        int code;
-        try
-        {
-            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, HandoffTestSecrets.Primary);
-            code = await Cli.RunAsync(
-                ["play", "alice", "secret1", "Aria", "mystic"],
-                output,
-                error,
-                MemoryAccountStore.InMemory());
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, prior);
-        }
+        int code = await Cli.RunAsync(
+            ["play", "alice", "secret1", "Aria", "mystic"],
+            output,
+            error,
+            MemoryAccountStore.InMemory());
         Assert.Equal(0, code);
         string text = output.ToString();
         Assert.Contains("HANDOFF", text);
         Assert.Contains("character=Aria", text);
         Assert.Contains("classId=10", text);
         Assert.Contains("zone=127.0.0.1:9777", text);
-        Assert.Contains("ZONE_AUTH account=alice password=fa1.", text);
+        Assert.Contains("ZONE_AUTH account=alice password=", text);
+        Assert.DoesNotContain("password=fa1.", text, StringComparison.Ordinal);
         Assert.DoesNotContain("error", error.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     [Trait("Category", "Integration")]
     public async Task Acceptance_RegistersHumanAndReturnsZoneToken()
-    {
-        string? prior = Environment.GetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable);
-        try
-        {
-            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, HandoffTestSecrets.Primary);
-            await Acceptance_RegistersHumanAndReturnsZoneToken_core();
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(HandoffTokens.SecretEnvironmentVariable, prior);
-        }
-    }
-
-    static async Task Acceptance_RegistersHumanAndReturnsZoneToken_core()
     {
         var result = await LoginAcceptance.RunAsync();
         Assert.Equal("HumanOne", result.Fighter.CharacterName);

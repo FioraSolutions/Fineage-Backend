@@ -48,7 +48,7 @@ public sealed class ChSiegeRulesTests
     public void Start_siege_capture_and_persist_round_trip()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary)).Register("leader", "secret1").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)).Register("leader", "secret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
             "leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 40));
         var clan = store.InsertClan(new ClanRecord(
@@ -65,7 +65,7 @@ public sealed class ChSiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var hall = world.ChSieges.Find(34)!;
         hall.NextSiegeUnixMs = NowMs + 7_200_000;
 
@@ -90,7 +90,7 @@ public sealed class ChSiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.Equal(clan.Id, reloaded.ChSieges.Find(34)!.OwnerClanId);
         var snapshot = MemoryAccountStore.FromSnapshot(store.ExportSnapshot());
         Assert.Equal(34, snapshot.FindClan(clan.Id)!.Details?.HallId);

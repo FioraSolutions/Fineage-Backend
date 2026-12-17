@@ -13,13 +13,13 @@ public class NetCharSelectRosterTests
     public void Net_roster_summary_includes_paperdoll_cp_and_roundtrips_codec()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(service.Register("netroster", "pass1234").Ok);
         var created = service.CreateHuman("netroster", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ch = created.Value!;
 
-        var net = new NetLoginServer(service, clock: () => DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
+        var net = new NetLoginServer(service, TimeProvider.System, clock: () => DateTimeOffset.Parse("2026-01-01T00:00:00Z"));
         var stats = CharSelectStats.For(ch);
         Assert.Equal(2369, stats.WeaponItemId);
         Assert.True(stats.MaxCp > 0);

@@ -207,7 +207,7 @@ public class SiegeRulesTests
     public void Castle_rows_and_hasCastle_round_trip_and_capture_updates_the_clan()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary)).Register("leader", "secret1").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)).Register("leader", "secret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
             "leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 40));
         var clan = store.InsertClan(new ClanRecord(
@@ -224,7 +224,7 @@ public class SiegeRulesTests
         clock: () => Now,
         siege: SiegeSettings.Mobius,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.Null(world.Sieges.Register(
             new SiegeRequester(leader.Id),
             new SiegeClanInfo { Id = clan!.Id, Level = 4, LeaderId = leader.Id },
@@ -248,7 +248,7 @@ public class SiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         Assert.Equal(clan.Id, reloaded.Sieges.Find(1)!.OwnerClanId);
         Assert.Equal(clan.Id, reloaded.Sieges.CastleOwnedBy(clan.Id));
     }

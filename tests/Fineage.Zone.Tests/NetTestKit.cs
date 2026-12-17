@@ -166,7 +166,7 @@ internal sealed class NetTestKit : IDisposable
             allowAmbientBoats: allowAmbientBoats,
             gameTime: gameTime,
             skillEffects: skillEffects,
-            adminPolicy: adminPolicy
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
 );
         World.StartEconomyPersistForTests();
         DisposeTestOwnersAttribute.Own(this);

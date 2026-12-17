@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Fineage.Zone.Net;
 using Xunit;
 
@@ -99,7 +100,7 @@ public sealed class NetPresenceAudienceTests
     sealed class Pair : IDisposable
     {
         readonly TcpListener _listener;
-        readonly TcpClient _serverSide;
+        readonly NetServerSession _session;
 
         public Pair()
         {
@@ -107,8 +108,9 @@ public sealed class NetPresenceAudienceTests
             _listener.Start();
             Client = new TcpClient();
             Client.Connect((IPEndPoint)_listener.LocalEndpoint!);
-            _serverSide = _listener.AcceptTcpClient();
-            Connection = new NetConnection(_serverSide, 8);
+            TcpClient serverSide = _listener.AcceptTcpClient();
+            _session = NetServerTestPeer.OpenAuthenticated(serverSide, inboxCapacity: 8);
+            Connection = _session.Connection;
         }
 
         public TcpClient Client { get; }
@@ -116,7 +118,7 @@ public sealed class NetPresenceAudienceTests
 
         public void Dispose()
         {
-            Connection.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            _session.DisposeAsync().AsTask().GetAwaiter().GetResult();
             Client.Dispose();
             _listener.Stop();
         }

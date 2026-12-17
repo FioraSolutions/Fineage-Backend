@@ -23,7 +23,7 @@ public sealed class ZoneCommunityBoardTests
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: board
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -34,7 +34,7 @@ public sealed class ZoneCommunityBoardTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("bbsboard", "pass1234").Ok);
         return (store, login);
     }
@@ -81,7 +81,7 @@ public sealed class ZoneCommunityBoardTests
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: Pages(("other.html", "x"))
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(a.Id, "bbsboard", "Misser", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

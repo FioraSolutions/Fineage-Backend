@@ -11,10 +11,11 @@ public sealed class LoginBanPunishmentTests
 {
     readonly DateTimeOffset _now = DateTimeOffset.Parse("2026-06-01T12:00:00Z");
     readonly MemoryAccountStore _store = MemoryAccountStore.InMemory();
-    long _revision;
+    long _revision = 1;
 
     // #996: login reads the punishments the zone committed to the shared store, not a punishments.json file.
-    LoginService Service() => new(_store, new HandoffTokens(HandoffTestSecrets.Primary), () => _now, accountBans: WorldStatePunishments.Gate(_store));
+    LoginService Service() =>
+        new(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store), () => _now);
 
     void WriteBans(params PunishmentRow[] rows)
     {
@@ -47,7 +48,7 @@ public sealed class LoginBanPunishmentTests
         var service = Service();
         Assert.True(service.Register("netban", "secret1").Ok);
         WriteBan("netban", "Login suspended by GM");
-        await using var link = await NetLink.OpenAsync(new NetLoginServer(service, clock: () => _now));
+        await using var link = await NetLink.OpenAsync(new NetLoginServer(service, TimeProvider.System, clock: () => _now));
         await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { Major = 1, Minor = 0, ClientName = "tests", FeatureFlags = ProtocolCapabilities.FeatureSession | ProtocolCapabilities.FeatureLobby }));
         Assert.Equal(NetOpcode.HelloAck, (await link.ExpectAsync(NetOpcode.HelloAck)).Opcode);
         await link.SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg { Account = "netban", Password = "secret1" }));

@@ -62,6 +62,7 @@ public sealed class NetLoginGuardTests
         await using var link = await LoginLink.OpenAsync(maxMessagesPerSecond: 120, idleSeconds: 1);
 
         await link.HelloAsync(timeout.Token);
+        await link.AuthAsync(timeout.Token);
 
         // A read deadline shorter than the test budget: a hung watchdog reports a timeout, not a clean EOF.
         using var readDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
@@ -88,15 +89,28 @@ public sealed class NetLoginGuardTests
         public static async Task<LoginLink> OpenAsync(int maxMessagesPerSecond, int idleSeconds)
         {
             var cts = new CancellationTokenSource();
-            var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary));
+            var store = MemoryAccountStore.InMemory();
+            var service = new LoginService(
+                store,
+                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(store));
+            Assert.True(service.Register("guard", "guard").Ok);
             var lobby = new NetLoginServer(
                 service,
+                TimeProvider.System,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
-            var server = new NetTcpServer();
+            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
 
             var serve = Task.Run(
-                () => server.RunAsync("127.0.0.1", 0, lobby.HandleAsync, cts.Token, maxConnections: 4, inboxCapacity: 64),
+                () => server.RunAsync(
+                    "127.0.0.1",
+                    0,
+                    lobby.HandleAsync,
+                    cts.Token,
+                    maxConnections: 4,
+                    inboxCapacity: 64,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity),
                 cts.Token);
             int port = 0;
             for (int i = 0; i < 200 && port == 0; i++)
@@ -117,6 +131,18 @@ public sealed class NetLoginGuardTests
             await SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "guard" }), ct);
             PacketEnvelope ack = Assert.IsType<PacketEnvelope>(await ReadAsync(ct));
             Assert.Equal(NetOpcode.HelloAck, ack.Opcode);
+        }
+
+        public async Task AuthAsync(CancellationToken ct)
+        {
+            await SendAsync(
+                NetOpcode.Auth,
+                NetCodec.EncodeAuth(new AuthMsg { Account = "guard", Password = "guard", RegisterIfMissing = false }),
+                ct);
+            PacketEnvelope result = Assert.IsType<PacketEnvelope>(await ReadAsync(ct));
+            Assert.Equal(NetOpcode.AuthResult, result.Opcode);
+            AuthResultMsg decoded = NetCodec.DecodeAuthResult(result.Payload);
+            Assert.True(decoded.Ok, decoded.Message);
         }
 
         /// <summary>False once the listener has closed the socket, so a flooding loop can stop cleanly.</summary>

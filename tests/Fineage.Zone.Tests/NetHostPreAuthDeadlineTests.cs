@@ -1,0 +1,69 @@
+using System.Net;
+using System.Net.Sockets;
+using Fineage.Accounts;
+using Fineage.Net.Host;
+using Fineage.Testing;
+using Fineage.Zone.Net;
+using Fineage.Zone.World;
+using Xunit;
+
+namespace Fineage.Zone.Tests;
+
+public sealed class NetHostPreAuthDeadlineTests
+{
+    [Fact]
+    public async Task Zone_net_host_closes_silent_socket_at_pre_auth_deadline()
+    {
+        var clock = new FakeTimeProvider();
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        TcpConnectionAdmissionSettings settings = TcpConnectionAdmissionSettings.ProductionListen;
+        var server = new NetTcpServer(clock, settings) { Endpoint = "zone" };
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var world = new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: store,
+            ledgerJournal: new Fineage.Game.Economy.MemoryLedgerJournal(),
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        world.StartSimulation(cts.Token);
+        var zone = new NetZoneServer(handoff, world, clock, store);
+        int port = await StartZoneAsync(server, zone, clock, cts.Token);
+
+        using var client = new TcpClient();
+        await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+        await Task.Delay(50, cts.Token);
+        Task<int> read = client.GetStream().ReadAsync(new byte[1], cts.Token).AsTask();
+        clock.Advance(settings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
+        int bytes = await read;
+        Assert.Equal(0, bytes);
+    }
+
+    static async Task<int> StartZoneAsync(
+        NetTcpServer server,
+        NetZoneServer zone,
+        FakeTimeProvider clock,
+        CancellationToken ct)
+    {
+        _ = Task.Run(
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                zone.HandleAsync,
+                ct,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
+            ct);
+        for (int i = 0; i < 150; i++)
+        {
+            clock.Advance(TimeSpan.FromMilliseconds(1));
+            if (server.BoundPort > 0)
+                return server.BoundPort;
+            await Task.Delay(10, ct);
+        }
+
+        throw new InvalidOperationException("zone net server did not bind");
+    }
+}

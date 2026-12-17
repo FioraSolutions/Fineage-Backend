@@ -32,29 +32,16 @@ status **200** when `ok`, **503** otherwise. A probe that throws is a failed che
   release-switch.sh run-login.sh run-zone.sh handoff-secret.sh fetch-geodata.sh
 ```
 
-## Handoff secret
+## Load-test and local secrets (SEC-1)
 
-Production Login and Zone share one HMAC key for login→zone handoff tokens. **The only source on a deployed host is
-`<app-root>/handoff.secret`** (≥32 UTF-8 bytes). `deploy/handoff-secret.sh` reads that file into `FINEAGE_HANDOFF_SECRET`
-for the process environment. Do not set `FINEAGE_HANDOFF_SECRET` in `fineage.env` (run scripts unset it so a stale env
-line cannot override the file).
+Login→zone handoff uses opaque DB-backed tickets (SEC-3); there is no shared HMAC env var in production.
 
-Local scripts persist ephemeral secrets in `local-data/local-run-secrets.env` (`scripts/lib/run-secrets.sh`) so
-`run-local-net.sh` and `run-load-test.sh` share one handoff key, load-test password, and Postgres URL. CI uses
-`.github/scripts/write-ephemeral-loadtest-env.sh` (masked `GITHUB_ENV`). Neither path is for production deploy.
+Local scripts persist ephemeral values in `local-data/local-run-secrets.env` (`scripts/lib/run-secrets.sh`) so
+`run-local-net.sh` and `run-load-test.sh` share one load-test password and Postgres URL. CI uses
+`.github/scripts/write-ephemeral-loadtest-env.sh` (masked `GITHUB_ENV`). Do not commit real passwords in `fineage.env`.
 
-### Server upgrade checklist (SEC-1, before the first deploy with fail-closed secrets)
-
-1. On the app root, inspect **`handoff.secret`**. If it is missing but **`fineage.env`** still sets `FINEAGE_HANDOFF_SECRET`,
-   copy the value into `handoff.secret` (one line, no trailing newline required), then remove `FINEAGE_HANDOFF_SECRET` from
-   `fineage.env`.
-2. Ensure **`handoff.secret`** is at least **32 UTF-8 bytes**. Shorter values (including legacy public defaults) must be
-   replaced with a new random secret, e.g. `openssl rand -base64 48 > handoff.secret`, on the same path Login and Zone already use.
-3. Before merge lands, validate on the host: `source "<app-root>/handoff-secret.sh" && fineage_export_handoff_secret_from_file "<app-root>"` —
-   must exit 0 with no secret printed. If it fails, fix the file before deploying.
-4. **`release-switch.sh`** runs the same check after migration preflight and **before** switching `current` or restarting
-   services, so a bad secret aborts the deploy while the previous release keeps running.
-5. After rotation, Login and Zone must use the same file contents; restart both if you changed the secret outside a deploy.
+`deploy/handoff-secret.sh` validates a legacy `<app-root>/handoff.secret` file (mode, single line, ≥32 bytes) when
+operators still rotate that path during cleanup; Login and Zone no longer read it at runtime.
 
 The first health-gated deploy adopts the old in-place `login/` and `zone/` directories as `releases/legacy-<time>`,
 so it already has a release to roll back to. `FINEAGE_KEEP_RELEASES` (default 5) are kept; the current and the

@@ -185,9 +185,9 @@ public class LoginHttpTests
     [Fact]
     public async Task HttpAccount_IsTheTcpStore_IncludingShortTcpPasswords()
     {
-        var tokens = new HandoffTokens(HandoffTestSecrets.Primary);
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, tokens);
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
         Assert.True(service.Register("carol", "secret1").Ok);
 
         await using var host = await LoginHttpHost.StartAsync(service, IPAddress.Loopback, 0);
@@ -206,7 +206,8 @@ public class LoginHttpTests
         Assert.Equal(HttpStatusCode.Created, created.Status);
 
         var json = store.ExportSnapshot();
-        var reloaded = new LoginService(MemoryAccountStore.FromSnapshot(json), tokens);
+        var reloadedStore = MemoryAccountStore.FromSnapshot(json);
+        var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore));
         Assert.Equal("dave_1", reloaded.Login("dave_1", "password123").Value);
         Assert.Equal("dave_1", reloaded.Login("dave@example.com", "password123").Value);
         Assert.Contains("dave@example.com", json);
@@ -215,7 +216,10 @@ public class LoginHttpTests
     }
 
     static Task<LoginHttpHost> Start() =>
-        LoginHttpHost.StartAsync(new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary)), IPAddress.Loopback, 0);
+        LoginHttpHost.StartAsync(
+            new LoginService(MemoryAccountStore.InMemory(), new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()), WorldStatePunishments.Gate(MemoryAccountStore.InMemory())),
+            IPAddress.Loopback,
+            0);
 
     static HttpClient Client(LoginHttpHost host) =>
         new() { BaseAddress = new Uri(host.BaseUrl + "/") };

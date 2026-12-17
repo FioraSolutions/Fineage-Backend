@@ -4,7 +4,7 @@ C# / .NET game server for **Fineage**, an open-source reimplementation of a Line
 
 The only client transport is the custom **Fineage Net** wire (`PacketEnvelope` / `NetOpcode`, protocol 1.0). The older MessagePack V2 listener is deleted. Retail Interlude packets are used only as a mapping source for message semantics ([docs/adr/0001-custom-net-wire.md](docs/adr/0001-custom-net-wire.md), [docs/wire-coverage.md](docs/wire-coverage.md)).
 
-Login issues an HMAC handoff token. The Zone accepts it in the Net `ZoneAuth` payload and consumes it once (`IHandoffStore.TryConsume`: signature, TTL, one-time nonce). Both processes share `FINEAGE_HANDOFF_SECRET`.
+Login issues an opaque handoff ticket (32-byte CSPRNG, stored in PostgreSQL as SHA-256 only). The Zone accepts it in the Net `ZoneAuth` payload and consumes it atomically once (`IHandoffStore.TryConsume` with account and `FINEAGE_ZONE_ID` in the database `WHERE` clause; TTL 30 s).
 
 ## Technologies
 

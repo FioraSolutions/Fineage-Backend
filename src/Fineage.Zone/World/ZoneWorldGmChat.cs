@@ -54,7 +54,7 @@ public sealed partial class ZoneWorld
         if (!GmChatCommand.TrySplit(text, out string verb, out string args))
             return Plain("Unknown GM command.");
 
-        AdminRole role = _admin.RoleOf(player.Name);
+        AdminRole role = _admin.RoleOf(player);
         // Mobius AdminCommandHandler.useAdminCommand (AdminCommandHandler.java:81-107): a non-GM speaker
         // is dropped silently, then each command additionally requires its AdminCommands.xml access level.
         // Fineage folds both into one catalog lookup: the catalog is the single role map, so a Helper verb

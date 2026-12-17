@@ -224,7 +224,7 @@ public sealed class ZoneProactiveAggroTests
         // geodata present the elf spawn sits behind a hill, the LOS check rejects the target and the test flips.
         geo ??= GeoEngine.Empty;
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("kaboo", "pass1234").Ok);
         var created = login.CreateHuman("kaboo", "Elf", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -244,7 +244,7 @@ public sealed class ZoneProactiveAggroTests
                 activeMapId: "kaboo",
                 ledgerJournal: new MemoryLedgerJournal(),
                 geo: geo
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -280,7 +280,7 @@ public sealed class ZoneProactiveAggroTests
             activeMapId: "kaboo",
             ledgerJournal: new MemoryLedgerJournal(),
             geo: geo
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var fightSession = new ZoneSession();
         fightSession.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId);
         Assert.True(await fight.TryEnterAsync(fightSession, CancellationToken.None));

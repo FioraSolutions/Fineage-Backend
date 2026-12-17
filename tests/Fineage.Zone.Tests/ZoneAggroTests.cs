@@ -34,7 +34,7 @@ public sealed class ZoneAggroTests
     public async Task Aggressive_mob_attacks_in_range_calls_clan_and_sends_stance()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("aggro", "pass1234").Ok);
         var created = login.CreateHuman("aggro", "Bait", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -50,7 +50,7 @@ public sealed class ZoneAggroTests
             spawnCatalog: spawns,
             activeMapId: "aggro",
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
             session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -107,7 +107,7 @@ public sealed class ZoneAggroTests
     public async Task Fresh_aggressive_mob_does_not_aggro_for_ten_seconds()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTestSecrets.Primary));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(login.Register("fresh", "pass1234").Ok);
         var created = login.CreateHuman("fresh", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -123,7 +123,7 @@ public sealed class ZoneAggroTests
         spawnCatalog: Map(),
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
         session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
         Assert.True(await probeWorld.TryEnterAsync(session, CancellationToken.None));
@@ -142,7 +142,7 @@ public sealed class ZoneAggroTests
         spawnCatalog: catalog,
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session2 = new ZoneSession();
         session2.Bind(ticket2.Value!.CharacterId, ticket2.Value.Account, ticket2.Value.CharacterName, ticket2.Value.ClassId);
         Assert.True(await world2.TryEnterAsync(session2, CancellationToken.None));

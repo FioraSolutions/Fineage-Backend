@@ -27,6 +27,45 @@ public sealed class HtmlActionValidationTests
     }
 
     [Fact]
+    public void Datapack_npc_prefix_is_canonicalized_in_the_cache()
+    {
+        var cache = new HtmlActionCache();
+        const int gateObjectId = 50_010;
+        string html =
+            "<html><body><a action=\"bypass -h npc_50010_Chat 1\">Teleport</a></body></html>";
+        cache.RecordPage(HtmlActionScope.NpcHtml, gateObjectId, html);
+
+        Assert.Equal(gateObjectId, cache.Validate("Chat 1"));
+        Assert.Equal(-1, cache.Validate("npc_50010_Chat 1"));
+        Assert.Equal(-1, cache.Validate("Chat 2"));
+    }
+
+    [Fact]
+    public async Task Roxxy_smoke_talk_then_chat1_bypass_passes_html_action()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer actor = await bench.EnterAsync("traveller", "Traveller");
+        var roxxy = TalkingIsland.Villagers[0];
+        actor.MoveTo(roxxy.X, roxxy.Y, roxxy.Z);
+
+        Assert.Null(await actor.Talk(roxxy.ObjectId));
+        Assert.Contains("Chat 1", LastHtml(bench), StringComparison.Ordinal);
+        Assert.Null(await actor.BypassAsync(roxxy.ObjectId, "Chat 1"));
+    }
+
+    [Fact]
+    public async Task Html_action_cache_is_filled_when_npc_html_cannot_fanout()
+    {
+        var bench = Open();
+        BenchPlayer actor = await bench.EnterAsync("gate", "Gate");
+        bench.World.NetBridge = null;
+
+        Assert.Null(await actor.Talk(MerchantObjectId));
+        Assert.Equal(MerchantObjectId, actor.Session.HtmlActions.Validate("Chat 1"));
+        Assert.Empty(Bench(bench, FanoutHtml));
+    }
+
+    [Fact]
     public async Task Shown_bypass_passes_and_stale_link_is_dropped_after_a_newer_page()
     {
         var bench = Open();

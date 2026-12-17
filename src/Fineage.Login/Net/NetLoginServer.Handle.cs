@@ -11,19 +11,19 @@ public sealed partial class NetLoginServer
         string? account = null;
 
         // Same guards the retired V2 lobby listener had: an idle or flooding client loses the slot.
-        using var idle = new SessionIdleWatchdog(ct, _idleTimeout);
+        using var idle = new SessionIdleWatchdog(ct, _idleTimeout, _time);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
-        CancellationToken readCt = idle.Token;
 
-        await foreach (var envelope in conn.Inbox.ReadAllAsync(readCt).ConfigureAwait(false))
+        await foreach (var envelope in conn.Inbox.ReadAllAsync(idle.Token).ConfigureAwait(false))
         {
             if (!rate.TryConsume())
             {
-                await RejectAsync(conn, "rate_limit", "Too many messages per second.", readCt).ConfigureAwait(false);
+                await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token).ConfigureAwait(false);
                 break;
             }
 
-            idle.Touch();
+            if (conn.TransportAuthenticated)
+                idle.Touch();
             try
             {
                 switch (envelope.Opcode)
@@ -33,6 +33,8 @@ public sealed partial class NetLoginServer
                         break;
                     case NetOpcode.Auth:
                         account = await OnAuthAsync(conn, envelope, ct).ConfigureAwait(false) ?? account;
+                        if (conn.TransportAuthenticated)
+                            idle.Touch();
                         break;
                     case NetOpcode.ListCharacters:
                         await OnListAsync(conn, account, ct).ConfigureAwait(false);
@@ -123,6 +125,11 @@ public sealed partial class NetLoginServer
             }),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
+
+        if (result.Ok && result.Value != null)
+        {
+            conn.MarkTransportAuthenticated();
+        }
 
         return result.Ok ? result.Value : null;
     }

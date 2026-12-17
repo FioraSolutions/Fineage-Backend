@@ -14,6 +14,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Fineage.Testing\Fineage.Testing.csproj" />
     <ProjectReference Include="..\..\tools\Fineage.MobiusDiff\Fineage.MobiusDiff.csproj" />
   </ItemGroup>
 </Project>

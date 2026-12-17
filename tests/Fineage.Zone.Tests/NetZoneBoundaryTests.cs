@@ -101,12 +101,20 @@ public sealed class NetZoneBoundaryTests
             var cts = new CancellationTokenSource();
             var store = MemoryAccountStore.InMemory();
             var zone = new NetZoneServer(
-                new HandoffTokens(HandoffTestSecrets.Primary),
-                new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal()),
+                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+                new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate),
+                TimeProvider.System,
                 store);
-            var server = new NetTcpServer();
+            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
             var serve = Task.Run(
-                () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 4, inboxCapacity: 64),
+                () => server.RunAsync(
+                    "127.0.0.1",
+                    0,
+                    zone.HandleAsync,
+                    cts.Token,
+                    maxConnections: 4,
+                    inboxCapacity: 64,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity),
                 cts.Token);
 
             int port = 0;
@@ -135,7 +143,7 @@ public sealed class NetZoneBoundaryTests
         /// <summary>Handoff auth for a throwaway in-memory character, so handler-level paths are reachable.</summary>
         public async Task AuthAsync(string account, string name, CancellationToken ct)
         {
-            var login = new LoginService(_store, new HandoffTokens(HandoffTestSecrets.Primary));
+            var login = new LoginService(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store));
             Assert.True(login.Register(account, "pass1234").Ok);
             var created = login.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok);

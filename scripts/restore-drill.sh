@@ -146,7 +146,7 @@ start_container() { # name
     -p 127.0.0.1::5432 "$PG_IMAGE" >/dev/null
   local i
   for i in $(seq 1 90); do
-    docker exec "$1" pg_isready -U fineage -d fineage >/dev/null 2>&1 && return 0
+    docker exec "$1" pg_isready -h 127.0.0.1 -U fineage -d fineage >/dev/null 2>&1 && return 0
     sleep 1
   done
   docker logs "$1" >&2 || true
@@ -191,8 +191,8 @@ SRC_ZONE_PORT="$(free_port)"
 SRC_STATUS_PORT="$(free_port)"
 SRC_METRICS_PORT="$(free_port)"
 export FINEAGE_DATABASE_URL="$SRC_URL"
-export FINEAGE_HANDOFF_SECRET
-FINEAGE_HANDOFF_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+export FINEAGE_ENV=development
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_GEODATA_REQUIRED=0
 export FINEAGE_ZONE_REGION_WORKERS=0
@@ -264,8 +264,8 @@ log "starting Login+Zone against the restored database and sidecars"
 LOGIN_PORT="$(free_port)"; HTTP_PORT="$(free_port)"; ZONE_PORT="$(free_port)"
 STATUS_PORT="$(free_port)"; LOGIN_METRICS="$(free_port)"; ZONE_METRICS="$(free_port)"
 export FINEAGE_DATABASE_URL="$DST_URL"
-export FINEAGE_HANDOFF_SECRET
-FINEAGE_HANDOFF_SECRET="$(openssl rand -base64 48 | tr -d '\n')"
+export FINEAGE_ENV=development
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_ZONE_PORT="$ZONE_PORT"
 export FINEAGE_NET_ZONE_PORT="$ZONE_PORT"

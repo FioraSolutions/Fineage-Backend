@@ -18,8 +18,9 @@ public sealed class LoginHealthTests
         bool databaseUp = false;
         var board = new HealthBoard();
         board.AddReadyProbe("database", () => new HealthCheck("database", databaseUp, databaseUp ? "reachable" : "no connection within 3s"));
+        var store = MemoryAccountStore.InMemory();
         await using var host = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary)),
+            new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)),
             IPAddress.Loopback,
             0,
             zoneStatus: UnavailableZoneStatus.Instance,

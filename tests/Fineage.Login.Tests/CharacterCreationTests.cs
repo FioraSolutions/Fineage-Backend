@@ -236,10 +236,8 @@ public class CharacterCreationTests
         var journal = new MemoryLedgerJournal();
         var ledger = new EconomyLedger(journal, StarterKitLedger.IdempotencyWallMilliseconds);
         var ids = new LedgerTxSequence();
-        var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTestSecrets.Primary),
-            ledger: ledger,
+        var store = MemoryAccountStore.InMemory();
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), ledger: ledger,
             ledgerIds: ids);
         Assert.True(service.Register("grant", "secret1").Ok);
         var created = service.CreateHuman("grant", "Fresh", HumanClasses.Fighter);
@@ -331,7 +329,7 @@ public class CharacterCreationTests
     {
         var service = Service();
         Assert.True(service.Register("hero", "pass1234").Ok);
-        var server = new NetLoginServer(service);
+        var server = new NetLoginServer(service, TimeProvider.System);
         await using var link = await NetLink.OpenAsync(server);
 
         await link.AutoAuthAsync("hero", "pass1234");
@@ -367,6 +365,9 @@ public class CharacterCreationTests
         Func<DateTimeOffset>? clock = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
-        Action<string>? warn = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTestSecrets.Primary), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
+        Action<string>? warn = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
+    }
 }

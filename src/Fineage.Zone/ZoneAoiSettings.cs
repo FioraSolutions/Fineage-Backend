@@ -45,6 +45,7 @@ public static class ZoneAoiSettings
         LoadTestCombatSettings loadTestCombat,
         bool expertisePenalty,
         bool trainerSpLearn,
+        ZoneAdminPolicy adminPolicy,
         IAoi? aoi = null,
         IAccountStore? accounts = null,
         SevenSignsEngine? sevenSigns = null,
@@ -55,15 +56,15 @@ public static class ZoneAoiSettings
         ILedgerJournal? ledgerJournal = null,
         PunishmentManager? punishments = null,
         RaidBossPointsManager? raidBossPoints = null,
-        Fineage.Zone.Time.IZoneTime? time = null,
-        ZoneAdminPolicy? adminPolicy = null)
+        Fineage.Zone.Time.IZoneTime? time = null)
     {
         if (aoi != null)
         {
             return new ZoneWorld(
                 loadTestCombat,
-                expertisePenalty: expertisePenalty,
-                trainerSpLearn: trainerSpLearn,
+                expertisePenalty,
+                trainerSpLearn,
+                adminPolicy,
                 aoi: aoi,
                 accounts: accounts,
                 sevenSigns: sevenSigns,
@@ -74,8 +75,7 @@ public static class ZoneAoiSettings
                 ledgerJournal: ledgerJournal,
                 punishments: punishments,
                 raidBossPoints: raidBossPoints,
-                time: time,
-                adminPolicy: adminPolicy);
+                time: time);
         }
 
         int cell = AoiCellSize;
@@ -83,8 +83,9 @@ public static class ZoneAoiSettings
         {
             return new ZoneWorld(
                 loadTestCombat,
-                expertisePenalty: expertisePenalty,
-                trainerSpLearn: trainerSpLearn,
+                expertisePenalty,
+                trainerSpLearn,
+                adminPolicy,
                 aoi: new GridAoi(cell),
                 accounts: accounts,
                 sevenSigns: sevenSigns,
@@ -95,14 +96,13 @@ public static class ZoneAoiSettings
                 ledgerJournal: ledgerJournal,
                 punishments: punishments,
                 raidBossPoints: raidBossPoints,
-                time: time,
-                adminPolicy: adminPolicy);
+                time: time);
         }
 
         int range = InterestRange;
         return range <= 0
-            ? new ZoneWorld(loadTestCombat, expertisePenalty: expertisePenalty, trainerSpLearn: trainerSpLearn, accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy)
-            : new ZoneWorld(loadTestCombat, expertisePenalty: expertisePenalty, trainerSpLearn: trainerSpLearn, aoi: new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time, adminPolicy: adminPolicy);
+            ? new ZoneWorld(loadTestCombat, expertisePenalty, trainerSpLearn, adminPolicy, accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time)
+            : new ZoneWorld(loadTestCombat, expertisePenalty, trainerSpLearn, adminPolicy, aoi: new RangeAoi(range), accounts: accounts, sevenSigns: sevenSigns, includeEnabledMaps: includeEnabledMaps, bosses: bosses, olympiad: olympiad, ledgerJournal: ledgerJournal, punishments: punishments, raidBossPoints: raidBossPoints, time: time);
     }
 
     static int ReadInt(string name, int fallback, int min, int max)

@@ -111,7 +111,7 @@ public sealed partial class ZoneWorld
         {
             if (peer.Session == null || peer.ObjectId == gm.ObjectId)
                 continue;
-            if (_admin.IsAdminCharacter(peer.Name))
+            if (_admin.IsAdminAccount(peer))
                 continue;
             if (!peer.Knownlist.Remove(gm.ObjectId))
                 continue;
