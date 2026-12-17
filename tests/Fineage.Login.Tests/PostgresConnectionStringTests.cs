@@ -26,13 +26,15 @@ public sealed class PostgresConnectionStringTests
         Assert.Contains(AccountStoreFactory.DatabaseUrlEnv, ex.Message, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void Trust_server_certificate_is_rejected()
+    [Theory]
+    [InlineData("Trust Server Certificate=true")]
+    [InlineData("TrustServerCertificate=true")]
+    [InlineData("TrustServerCertificate=1")]
+    public void Trust_server_certificate_is_rejected(string trustKeyword)
     {
         var ex = Assert.Throws<InvalidOperationException>(() =>
             PostgresConnectionStrings.CreateDataSource(
-                "Host=127.0.0.1;Database=fineage;Username=fineage;Password=x;SSL Mode=VerifyFull;Trust Server Certificate=true;Root Certificate=" +
-                SampleCa));
+                $"Host=127.0.0.1;Database=fineage;Username=fineage;Password=x;SSL Mode=VerifyFull;{trustKeyword};Root Certificate={SampleCa}"));
         Assert.Contains("Trust Server Certificate", ex.Message, StringComparison.Ordinal);
     }
 

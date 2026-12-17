@@ -1,4 +1,3 @@
-using System.Globalization;
 using Npgsql;
 
 namespace Fineage.Accounts;
@@ -42,6 +41,7 @@ public static class PostgresConnectionStrings
 
     public static NpgsqlDataSource CreateDataSource(string connectionString)
     {
+        RejectTrustServerCertificateInRawConnectionString(connectionString);
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
         EnforceTlsPolicy(builder);
         return NpgsqlDataSource.Create(builder.ConnectionString);
@@ -49,6 +49,7 @@ public static class PostgresConnectionStrings
 
     public static NpgsqlConnection OpenMigrationConnection(string connectionString)
     {
+        RejectTrustServerCertificateInRawConnectionString(connectionString);
         var builder = new NpgsqlConnectionStringBuilder(connectionString);
         EnforceTlsPolicy(builder);
         var conn = new NpgsqlConnection(builder.ConnectionString);
@@ -92,7 +93,7 @@ public static class PostgresConnectionStrings
     public static void EnforceTlsPolicy(NpgsqlConnectionStringBuilder builder)
     {
         ArgumentNullException.ThrowIfNull(builder);
-        if (ConnectionStringContainsTrustServerCertificate(builder.ConnectionString))
+        if (TrustServerCertificateEnabled(builder))
         {
             throw new InvalidOperationException(
                 "PostgreSQL Trust Server Certificate must not be enabled; use SslMode=VerifyFull with a trusted Root Certificate.");
@@ -132,6 +133,52 @@ public static class PostgresConnectionStrings
     /// <summary>Connection string with password stripped, safe for logs.</summary>
     public static string Describe(string connectionString) => AccountStoreFactory.DescribeConnection(connectionString);
 
-    static bool ConnectionStringContainsTrustServerCertificate(string connectionString) =>
-        connectionString.Contains("Trust Server Certificate=true", StringComparison.OrdinalIgnoreCase);
+    static bool TrustServerCertificateEnabled(NpgsqlConnectionStringBuilder builder)
+    {
+#pragma warning disable CS0618 // Npgsql still parses TrustServerCertificate=* from the connection string.
+        return builder.TrustServerCertificate;
+#pragma warning restore CS0618
+    }
+
+    /// <summary>
+    /// Npgsql rejects some truthy spellings (e.g. <c>TrustServerCertificate=1</c>) at parse time;
+    /// scan the raw string so bypass attempts still fail with TLS policy, not a generic parse error.
+    /// </summary>
+    static void RejectTrustServerCertificateInRawConnectionString(string connectionString)
+    {
+        if (string.IsNullOrWhiteSpace(connectionString))
+            return;
+
+        foreach (string segment in connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            int eq = segment.IndexOf('=');
+            if (eq <= 0)
+                continue;
+
+            string key = segment[..eq].Trim();
+            if (!IsTrustServerCertificateKey(key))
+                continue;
+
+            string value = segment[(eq + 1)..].Trim();
+            if (IsTruthyConnectionStringValue(value))
+            {
+                throw new InvalidOperationException(
+                    "PostgreSQL Trust Server Certificate must not be enabled; use SslMode=VerifyFull with a trusted Root Certificate.");
+            }
+        }
+    }
+
+    static bool IsTrustServerCertificateKey(string key) =>
+        key.Equals("Trust Server Certificate", StringComparison.OrdinalIgnoreCase)
+        || key.Equals("TrustServerCertificate", StringComparison.OrdinalIgnoreCase);
+
+    static bool IsTruthyConnectionStringValue(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+            return false;
+        return value.Equals("true", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("1", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("yes", StringComparison.OrdinalIgnoreCase)
+            || value.Equals("on", StringComparison.OrdinalIgnoreCase);
+    }
 }

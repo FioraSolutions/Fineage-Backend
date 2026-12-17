@@ -3,7 +3,7 @@
 set -euo pipefail
 out_dir="${1:?output directory required}"
 mkdir -p "$out_dir"
-chmod 700 "$out_dir"
+chmod 755 "$out_dir"
 ca_key="$out_dir/ca.key"
 ca_crt="$out_dir/ca.crt"
 srv_key="$out_dir/server.key"
@@ -21,6 +21,8 @@ openssl req -newkey rsa:2048 -nodes \
 openssl x509 -req -in "$srv_csr" -CA "$ca_crt" -CAkey "$ca_key" -CAcreateserial \
   -out "$srv_crt" -days 825 \
   -extfile <(printf '%s\n' 'subjectAltName=DNS:localhost,IP:127.0.0.1') 2>/dev/null
+chmod 644 "$ca_crt" "$srv_crt"
+chown 70:70 "$srv_key" 2>/dev/null || true
 chmod 600 "$ca_key" "$srv_key"
 rm -f "$srv_csr" "$out_dir/ca.srl"
 echo "$out_dir"
