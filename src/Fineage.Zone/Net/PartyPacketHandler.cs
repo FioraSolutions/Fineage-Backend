@@ -27,11 +27,6 @@ public sealed class PartyPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var invite = NetCodec.DecodePartyInviteRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -49,11 +44,6 @@ public sealed class PartyPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var answer = NetCodec.DecodePartyAnswerJoinRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -67,11 +57,6 @@ public sealed class PartyPacketHandler
     public async Task OnLeaveAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new PartyLeaveCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -85,11 +70,6 @@ public sealed class PartyPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var kick = NetCodec.DecodePartyKickRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -107,11 +87,6 @@ public sealed class PartyPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var change = NetCodec.DecodePartyChangeLeaderRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(

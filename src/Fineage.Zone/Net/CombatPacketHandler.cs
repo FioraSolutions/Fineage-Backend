@@ -27,11 +27,6 @@ public sealed class CombatPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var attack = NetCodec.DecodeAttackRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new AttackCommand(attack.TargetObjectId, attack.Forced ?? true), ct).ConfigureAwait(false);
@@ -47,11 +42,6 @@ public sealed class CombatPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var use = NetCodec.DecodeUseSkill(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -74,11 +64,6 @@ public sealed class CombatPacketHandler
             return;
         }
 
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var tp = NetCodec.DecodeTeleportToLocation(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new LoadTestTeleportCommand(tp.X, tp.Y, tp.Z), ct).ConfigureAwait(false);
@@ -93,11 +78,6 @@ public sealed class CombatPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var select = NetCodec.DecodeSelectTarget(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new SelectTargetCommand(select.TargetObjectId), ct).ConfigureAwait(false);
@@ -117,11 +97,6 @@ public sealed class CombatPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new CancelTargetCommand(), ct).ConfigureAwait(false);
         if (error != null)

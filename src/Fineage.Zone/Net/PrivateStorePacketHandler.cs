@@ -28,11 +28,6 @@ public sealed class PrivateStorePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeSetPrivateStoreSell(envelope.Payload);
         var items = (req.Items ?? []).Select(row => new PrivateStoreSellRowMsg
@@ -58,11 +53,6 @@ public sealed class PrivateStorePacketHandler
     public async Task OnQuitAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new PrivateStoreQuitCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -76,11 +66,6 @@ public sealed class PrivateStorePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodePrivateStoreListRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -98,11 +83,6 @@ public sealed class PrivateStorePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodePrivateStoreBuy(envelope.Payload);
         var items = (req.Items ?? []).Select(row => new PrivateStoreSellRowMsg
@@ -126,11 +106,6 @@ public sealed class PrivateStorePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeSetPrivateStoreBuy(envelope.Payload);
         var items = (req.Items ?? []).Select(row => new PrivateStoreBuyRowMsg
@@ -154,11 +129,6 @@ public sealed class PrivateStorePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodePrivateStoreSellTo(envelope.Payload);
         var items = (req.Items ?? []).Select(row => new PrivateStoreSellRowMsg

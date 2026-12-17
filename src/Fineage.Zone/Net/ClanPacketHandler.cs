@@ -28,11 +28,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var create = NetCodec.DecodeClanCreateRequest(envelope.Payload);
         string? error = await _world
@@ -52,11 +47,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var invite = NetCodec.DecodeClanInviteRequest(envelope.Payload);
         string? error = await _world
@@ -77,11 +67,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var answer = NetCodec.DecodeClanAnswer(envelope.Payload);
         string? error = await _world
@@ -105,11 +90,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new ClanLeaveCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -123,11 +103,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var kick = NetCodec.DecodeClanKickRequest(envelope.Payload);
         string? error = await _world
@@ -146,11 +121,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new ClanDissolveCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -163,11 +133,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new ClanCancelDissolveCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -182,11 +147,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var command = NetCodec.DecodePledgeCommand(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new PledgeCommand(command), ct).ConfigureAwait(false);
@@ -202,11 +162,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var command = NetCodec.DecodeCastleCommand(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new CastleCommand(command), ct).ConfigureAwait(false);
@@ -222,11 +177,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var command = NetCodec.DecodeManorCommand(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new ManorCommand(command), ct).ConfigureAwait(false);
@@ -242,11 +192,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var command = NetCodec.DecodeSummonCommand(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new SummonCommand(command), ct).ConfigureAwait(false);
@@ -262,11 +207,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeChangePetName(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -285,11 +225,6 @@ public sealed class ClanPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var command = NetCodec.DecodeDuelCommand(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new DuelCommand(command), ct).ConfigureAwait(false);

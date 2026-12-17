@@ -13,11 +13,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodePCCafeCouponUse(envelope.Payload);
         string? error = await _world.ExecuteAsync(

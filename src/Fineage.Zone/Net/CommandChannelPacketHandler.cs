@@ -20,11 +20,6 @@ public sealed class CommandChannelPacketHandler
     public async Task OnAskAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var ask = NetCodec.DecodeCommandChannelAskRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -38,11 +33,6 @@ public sealed class CommandChannelPacketHandler
     public async Task OnAcceptAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var accept = NetCodec.DecodeCommandChannelAcceptRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -56,11 +46,6 @@ public sealed class CommandChannelPacketHandler
     public async Task OnOustAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var oust = NetCodec.DecodeCommandChannelOustRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(

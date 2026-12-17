@@ -41,6 +41,13 @@ public sealed partial class NetZoneServer
                     NetPacketTrace.Inbound(zoneSession.ObjectId, envelope);
                 try
                 {
+                    if (!ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, envelope.Opcode, conn, out string gateCode, out string gateMessage))
+                    {
+                        await RejectAsync(conn, gateCode, gateMessage, idle.Token).ConfigureAwait(false);
+                        await conn.EndSessionForProtocolViolationAfterFlushAsync(gateMessage, idle.Token).ConfigureAwait(false);
+                        break;
+                    }
+
                     switch (envelope.Opcode)
                     {
                         case NetOpcode.Hello:
@@ -448,6 +455,9 @@ public sealed partial class NetZoneServer
                                     ct,
                                     zoneSession.Bound ? zoneSession.Account : null)
                                 .ConfigureAwait(false);
+                            await conn.EndSessionForProtocolViolationAfterFlushAsync(
+                                NetOpcodeTable.DescribeUnknown(envelope.Opcode),
+                                ct).ConfigureAwait(false);
                             break;
                     }
                 }
