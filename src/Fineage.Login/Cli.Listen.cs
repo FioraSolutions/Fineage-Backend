@@ -136,10 +136,13 @@ public static partial class Cli
             var loginHealth = LoginHealth(accounts);
             // #992: /metrics exports the same liveness/readiness the HTTP host serves.
             Fineage.Protocol.Telemetry.FineageTelemetry.Health = loginHealth;
+            LoginHttpSecuritySettings httpSecurity = LoginHttpSecuritySettings.FromEnvironment();
             http = await LoginHttpHost.StartAsync(
                 service,
                 bindAddress,
                 httpPort,
+                httpSecurity,
+                TimeProvider.System,
                 zoneStatus: zoneStatus,
                 health: loginHealth).ConfigureAwait(false);
             zoneProbe = null;
