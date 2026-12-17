@@ -22,7 +22,6 @@ openssl x509 -req -in "$srv_csr" -CA "$ca_crt" -CAkey "$ca_key" -CAcreateserial 
   -out "$srv_crt" -days 825 \
   -extfile <(printf '%s\n' 'subjectAltName=DNS:localhost,IP:127.0.0.1') 2>/dev/null
 chmod 644 "$ca_crt" "$srv_crt"
-chown 70:70 "$srv_key" 2>/dev/null || true
 chmod 600 "$ca_key" "$srv_key"
 rm -f "$srv_csr" "$out_dir/ca.srl"
 echo "$out_dir"

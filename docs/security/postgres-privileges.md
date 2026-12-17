@@ -49,7 +49,7 @@ docker compose up -d postgres
 # Configure postgres service ssl cert paths to docker/postgres/tls (see docker-compose.yml).
 ```
 
-CI uses `scripts/ci-start-postgres-tls.sh` before `dotnet test`.
+CI workflows use the composite action `.github/actions/postgres-tls-verifyfull` (wraps `scripts/ci-start-postgres-tls.sh --write-github-env`) so every job sets `FINEAGE_DATABASE_URL` / `FINEAGE_DATABASE_MIGRATE_URL` with `SSL Mode=VerifyFull` and `FINEAGE_DATABASE_SSL_ROOT_CERT`.
 
 ## Handoff ticket consumption
 
