@@ -417,6 +417,23 @@ public sealed partial class MemoryAccountStore : IAccountStore
         }
     }
 
+    public bool TryUpdateAccountPassword(string account, string passwordHash, string passwordSalt, int iterations)
+    {
+        if (string.IsNullOrWhiteSpace(account) || string.IsNullOrEmpty(passwordHash))
+            return false;
+        using (EnterStore())
+        {
+            var row = FindAccount(account);
+            if (row == null)
+                return false;
+            row.PasswordHash = passwordHash;
+            row.PasswordSalt = passwordSalt ?? "";
+            row.Iterations = iterations;
+            Save();
+            return true;
+        }
+    }
+
     public string GetLanguage(string account)
     {
         using (EnterStore())

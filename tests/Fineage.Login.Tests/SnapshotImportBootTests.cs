@@ -35,7 +35,7 @@ public sealed class SnapshotImportBootTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
@@ -70,7 +70,7 @@ public sealed class SnapshotImportBootTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             Assert.True(service.Delete(account, characterId: created.Value!.Id).Ok);

@@ -176,10 +176,10 @@ public sealed class NetZoneBoundaryTests
         public async Task AuthAsync(string account, string name, CancellationToken ct)
         {
             var login = new LoginService(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(login.Register(account, "pass1234").Ok);
+            Assert.True(login.Register(account, "passpass1234").Ok);
             var created = login.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok);
-            var ticket = login.Play(account, "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play(account, "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             Assert.True(ticket.Ok && ticket.Value != null);
 
             PacketEnvelope reply = await ExchangeAsync(

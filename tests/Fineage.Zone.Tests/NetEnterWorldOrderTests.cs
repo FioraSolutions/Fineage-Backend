@@ -26,7 +26,7 @@ public sealed class NetEnterWorldOrderTests
         var store = MemoryAccountStore.InMemory();
         var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var login = new LoginService(store, tokens, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var ticket = login.Play("wireorder", "pass1234", "Orderly", HumanClasses.Fighter);
+        var ticket = login.Play("wireorder", "passpass1234", "Orderly", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
 
         var world = new ZoneWorld(

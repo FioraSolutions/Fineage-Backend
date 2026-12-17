@@ -17,7 +17,7 @@ public sealed class CharacterPresenceTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
+        var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -64,7 +64,7 @@ public sealed class CharacterPresenceTests
             new ZoneTicketStore(store, ZoneIdentity.Resolve()),
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(now));
-        var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
+        var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -97,7 +97,7 @@ public sealed class CharacterPresenceTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
+        var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,

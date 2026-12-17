@@ -38,13 +38,13 @@ public sealed class ZoneAggroTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("aggro", "pass1234").Ok);
+        Assert.True(login.Register("aggro", "passpass1234").Ok);
         var created = login.CreateHuman("aggro", "Bait", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld, ZoneEntity)> Enter(SpawnCatalog spawns)
         {
-            var ticket = login.Play("aggro", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("aggro", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
@@ -111,13 +111,13 @@ public sealed class ZoneAggroTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("fresh", "pass1234").Ok);
+        Assert.True(login.Register("fresh", "passpass1234").Ok);
         var created = login.CreateHuman("fresh", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok);
         static SpawnCatalog Map(params SpawnNpcDefinition[] npcs) =>
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { ["fresh"] = new("fresh", true, npcs) });
 
-        var ticket = login.Play("fresh", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("fresh", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         var probeWorld = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -136,7 +136,7 @@ public sealed class ZoneAggroTests
             9_100_010, 20001, "Gremlin", player.X + 50, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
         var catalog = Map(mob);
-        var ticket2 = login.Play("fresh", "pass1234", created.Value.Name, HumanClasses.Fighter);
+        var ticket2 = login.Play("fresh", "passpass1234", created.Value.Name, HumanClasses.Fighter);
         var world2 = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,

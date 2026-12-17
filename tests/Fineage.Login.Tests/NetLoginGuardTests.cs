@@ -109,7 +109,7 @@ public sealed class NetLoginGuardTests
                 store,
                 new ZoneTicketStore(store, ZoneIdentity.Resolve()),
                 WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register("guard", "guard").Ok);
+            Assert.True(service.Register("guard", "guardguard12").Ok);
             var lobby = new NetLoginServer(
                 service,
                 TimeProvider.System,
@@ -152,7 +152,7 @@ public sealed class NetLoginGuardTests
         {
             await SendAsync(
                 NetOpcode.Auth,
-                NetCodec.EncodeAuth(new AuthMsg { Account = "guard", Password = "guard", RegisterIfMissing = false }),
+                NetCodec.EncodeAuth(new AuthMsg { Account = "guard", Password = "guardguard12", RegisterIfMissing = false }),
                 ct);
             PacketEnvelope result = Assert.IsType<PacketEnvelope>(await ReadAsync(ct));
             Assert.Equal(NetOpcode.AuthResult, result.Opcode);

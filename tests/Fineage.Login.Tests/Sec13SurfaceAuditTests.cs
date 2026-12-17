@@ -41,8 +41,8 @@ public sealed class Sec13SurfaceAuditTests
     public void Tcp_login_succeeds_when_account_has_outer_whitespace_matching_stored_name()
     {
         var service = NewService();
-        Assert.True(service.Register("trimme", "pass1").Ok);
-        var login = service.Login("  trimme  ", "pass1", LoginCliPeer.Loopback);
+        Assert.True(service.Register("trimme", "trimtrimtrim").Ok);
+        var login = service.Login("  trimme  ", "trimtrimtrim", LoginCliPeer.Loopback);
         Assert.True(login.Ok, login.Message);
         Assert.Equal("trimme", login.Value);
     }
@@ -51,8 +51,8 @@ public sealed class Sec13SurfaceAuditTests
     public void Http_login_uses_canonical_username_before_credential_check()
     {
         var service = NewService();
-        Assert.True(service.RegisterLanding("httpuser", null, "password12").Ok);
-        var login = service.LoginLanding("HTTPUSER", "password12", LoginCliPeer.Loopback);
+        Assert.True(service.RegisterLanding("httpuser", null, "httpuserpass").Ok);
+        var login = service.LoginLanding("HTTPUSER", "httpuserpass", LoginCliPeer.Loopback);
         Assert.True(login.Ok, login.Message);
         Assert.Equal("httpuser", login.Value);
     }

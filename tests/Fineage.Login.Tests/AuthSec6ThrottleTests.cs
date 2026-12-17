@@ -36,7 +36,7 @@ public sealed class AuthSec6ThrottleTests
             new KdfBudget(new KdfBudgetSettings(maxInFlight: 32)),
             time);
         var service = NewService(store, deps);
-        Assert.True(service.Register("victim", "goodpass12").Ok);
+        Assert.True(service.Register("victim", "goodpass1234").Ok);
 
         for (int i = 0; i < 5; i++)
         {
@@ -44,7 +44,7 @@ public sealed class AuthSec6ThrottleTests
             Assert.Equal("invalid_credentials", bad.Code);
         }
 
-        var ok = await service.LoginAsync("victim", "goodpass12", IpB);
+        var ok = await service.LoginAsync("victim", "goodpass1234", IpB);
         Assert.True(ok.Ok, ok.Message);
     }
 
@@ -52,7 +52,7 @@ public sealed class AuthSec6ThrottleTests
     public async Task Second_auth_on_same_tcp_after_failure_is_impossible()
     {
         var service = NewService(MemoryAccountStore.InMemory(), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("solo", "pass1234").Ok);
+        Assert.True(service.Register("solo", "passpass1234").Ok);
         var server = new NetLoginServer(service, TimeProvider.System);
         await using var link = await NetLink.OpenAsync(server);
 
@@ -72,7 +72,7 @@ public sealed class AuthSec6ThrottleTests
 
         await Assert.ThrowsAnyAsync<IOException>(async () =>
         {
-            await link.SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg { Account = "solo", Password = "pass1234" }));
+            await link.SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg { Account = "solo", Password = "passpass1234" }));
             _ = await link.ReadForTestAsync();
         });
     }
@@ -125,8 +125,8 @@ public sealed class AuthSec6ThrottleTests
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 100, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
         var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
-        Assert.True(service.Register("victim", "goodpass12").Ok);
-        Assert.True(service.Register("neighbor", "otherpass12").Ok);
+        Assert.True(service.Register("victim", "goodpass1234").Ok);
+        Assert.True(service.Register("neighbor", "otherpass123").Ok);
 
         for (int i = 0; i < 25; i++)
         {
@@ -134,9 +134,9 @@ public sealed class AuthSec6ThrottleTests
             Assert.Equal("invalid_credentials", noise.Code);
         }
 
-        var victim = await service.LoginAsync("victim", "goodpass12", IpNat);
+        var victim = await service.LoginAsync("victim", "goodpass1234", IpNat);
         Assert.True(victim.Ok, victim.Message);
-        var neighbor = await service.LoginAsync("neighbor", "otherpass12", IpNat);
+        var neighbor = await service.LoginAsync("neighbor", "otherpass123", IpNat);
         Assert.True(neighbor.Ok, neighbor.Message);
     }
 
@@ -148,16 +148,16 @@ public sealed class AuthSec6ThrottleTests
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 2, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
         var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
-        Assert.True(service.Register("good", "goodpass12").Ok);
-        Assert.True(service.Register("next", "otherpass12").Ok);
+        Assert.True(service.Register("good", "goodpass1234").Ok);
+        Assert.True(service.Register("next", "otherpass123").Ok);
 
         await service.LoginAsync("ghost", "wrong", IpNat);
         await service.LoginAsync("ghost", "wrong", IpNat);
 
-        var ok = await service.LoginAsync("good", "goodpass12", IpNat);
+        var ok = await service.LoginAsync("good", "goodpass1234", IpNat);
         Assert.True(ok.Ok, ok.Message);
 
-        var after = await service.LoginAsync("next", "otherpass12", IpNat);
+        var after = await service.LoginAsync("next", "otherpass123", IpNat);
         Assert.True(after.Ok, after.Message);
     }
 
@@ -174,7 +174,7 @@ public sealed class AuthSec6ThrottleTests
         var service = NewService(store, new LoginServiceDependencies(throttle, kdf, time));
         const int attemptCount = 32;
         for (int i = 0; i < attemptCount; i++)
-            Assert.True(service.Register($"load{i}", "pass1234").Ok);
+            Assert.True(service.Register($"load{i}", "passpass1234").Ok);
 
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         Task<LoginResult<string>>[] tasks = new Task<LoginResult<string>>[attemptCount];

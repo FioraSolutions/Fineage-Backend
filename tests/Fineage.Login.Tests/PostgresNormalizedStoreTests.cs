@@ -31,7 +31,7 @@ public class PostgresNormalizedStoreTests
         var zoneTaken = Enumerable.Range(0, 100).Select(_ => zoneIds.Next()).ToHashSet();
 
         var service = new LoginService(loginStore, new ZoneTicketStore(loginStore, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(loginStore), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register(account, "secret1").Ok);
+        Assert.True(service.Register(account, "secretsecret1").Ok);
         var created = service.CreateHuman(account, "Z" + suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         Assert.NotEmpty(created.Value!.Items!);
@@ -56,7 +56,7 @@ public class PostgresNormalizedStoreTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, "A" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             firstCharacterId = created.Value!.Id;
@@ -117,7 +117,7 @@ public class PostgresNormalizedStoreTests
 
         using var store = db.OpenStore();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var registered = service.Register(account, "secret1");
+        var registered = service.Register(account, "secretsecret1");
         Assert.True(registered.Ok, registered.Message);
         var created = service.CreateHuman(account, charName, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -175,7 +175,7 @@ public class PostgresNormalizedStoreTests
 
         using var store = db.OpenStore();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register(account, "secret1").Ok);
+        Assert.True(service.Register(account, "secretsecret1").Ok);
         var created = service.CreateHuman(account, charName, HumanClasses.Mystic);
         Assert.True(created.Ok, created.Message);
         int characterId = created.Value!.Id;
@@ -201,7 +201,7 @@ public class PostgresNormalizedStoreTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, "Bar" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
@@ -236,7 +236,7 @@ public class PostgresNormalizedStoreTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, "Ct" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
@@ -265,7 +265,7 @@ public class PostgresNormalizedStoreTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, "Op" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
@@ -302,7 +302,7 @@ public class PostgresNormalizedStoreTests
         string account = "pgbak" + suffix;
         using var store = db.OpenStore();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register(account, "secret1").Ok);
+        Assert.True(service.Register(account, "secretsecret1").Ok);
         var created = service.CreateHuman(account, "Bk" + suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         int characterId = created.Value!.Id;
@@ -333,7 +333,7 @@ public class PostgresNormalizedStoreTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, "Dl" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
@@ -372,7 +372,7 @@ public class PostgresNormalizedStoreTests
         string account = "pgdel" + suffix;
         using var store = db.OpenStore();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register(account, "secret1").Ok);
+        Assert.True(service.Register(account, "secretsecret1").Ok);
         var created = service.CreateHuman(account, "D" + suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         int characterId = created.Value!.Id;

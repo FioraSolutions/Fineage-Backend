@@ -24,7 +24,7 @@ public sealed class CharacterCreateAllowEnvTests
             Assert.Null(options.AllowedClasses);
 
             var service = Service(options);
-            Assert.True(service.Register("alice", "secret1").Ok);
+            Assert.True(service.Register("alice", "secretsecret1").Ok);
             foreach (var (classId, race) in CharacterCreateOptions.PlaytestStarters)
             {
                 var created = service.CreateHuman("alice", "E" + classId, classId, race: race);
@@ -47,7 +47,7 @@ public sealed class CharacterCreateAllowEnvTests
             Assert.Null(options.AllowedRaces);
             Assert.Null(options.AllowedClasses);
             var service = Service(options);
-            Assert.True(service.Register("alice", "secret1").Ok);
+            Assert.True(service.Register("alice", "secretsecret1").Ok);
             Assert.True(service.CreateHuman("alice", "Dwarf", classId: 53, race: 4).Ok);
         });
     }
@@ -63,7 +63,7 @@ public sealed class CharacterCreateAllowEnvTests
             Assert.Equal([18], options.AllowedClasses!.Order());
 
             var service = Service(options);
-            Assert.True(service.Register("alice", "secret1").Ok);
+            Assert.True(service.Register("alice", "secretsecret1").Ok);
             var elf = service.CreateHuman("alice", "ElfF", classId: 18, race: 1);
             Assert.True(elf.Ok, elf.Message);
             Assert.Equal(LobbyProtocol.ClassNotSupported, service.CreateHuman("alice", "Human", classId: 0, race: 0).Code);

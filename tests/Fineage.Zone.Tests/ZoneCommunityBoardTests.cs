@@ -38,7 +38,7 @@ public sealed class ZoneCommunityBoardTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("bbsboard", "pass1234").Ok);
+        Assert.True(login.Register("bbsboard", "passpass1234").Ok);
         return (store, login);
     }
 

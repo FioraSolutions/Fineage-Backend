@@ -31,13 +31,13 @@ public sealed class ZoneRandomWalkTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("walk", "pass1234").Ok);
+        Assert.True(login.Register("walk", "passpass1234").Ok);
         var created = login.CreateHuman("walk", "Walker", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld World, ZoneEntity Player)> Enter(SpawnCatalog spawns)
         {
-            var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("walk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
@@ -77,7 +77,7 @@ public sealed class ZoneRandomWalkTests
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
-        var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("walk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetEntityById(id, out var before));
@@ -110,10 +110,10 @@ public sealed class ZoneRandomWalkTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("far", "pass1234").Ok);
+        Assert.True(login.Register("far", "passpass1234").Ok);
         var created = login.CreateHuman("far", "Farmer", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("far", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("far", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -172,10 +172,10 @@ public sealed class ZoneRandomWalkTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("min", "pass1234").Ok);
+        Assert.True(login.Register("min", "passpass1234").Ok);
         var created = login.CreateHuman("min", "Miner", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("min", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("min", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -233,10 +233,10 @@ public sealed class ZoneRandomWalkTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("tout", "pass1234").Ok);
+        Assert.True(login.Register("tout", "passpass1234").Ok);
         var created = login.CreateHuman("tout", "Timer", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("tout", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("tout", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,

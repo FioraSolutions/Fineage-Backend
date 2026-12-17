@@ -232,13 +232,13 @@ internal sealed class NetZoneSession : IAsyncDisposable
         var login = new LoginService(Store, Handoff, WorldStatePunishments.Gate(Store), LoginServiceDependencies.Create(wall));
         if (!_registered)
         {
-            login.Register(account, "pass1234");
+            login.Register(account, "passpass1234");
             login.CreateHuman(account, name, HumanClasses.Fighter);
             _registered = true;
         }
 
         var play = new LoginService(Store, Handoff, WorldStatePunishments.Gate(Store), LoginServiceDependencies.Create(wall))
-            .Play(account, "pass1234", name, HumanClasses.Fighter);
+            .Play(account, "passpass1234", name, HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null);
         return play.Value!;
     }

@@ -11,12 +11,12 @@ public sealed class LanguageCodecTests
         byte[] legacy = NetCodec.EncodeAuth(new AuthMsg
         {
             Account = "alice",
-            Password = "secret1",
+            Password = "secretsecret1",
             RegisterIfMissing = true
         });
         var decoded = NetCodec.DecodeAuth(legacy);
         Assert.Equal("alice", decoded.Account);
-        Assert.Equal("secret1", decoded.Password);
+        Assert.Equal("secretsecret1", decoded.Password);
         Assert.True(decoded.RegisterIfMissing);
         Assert.Null(decoded.Language);
     }
@@ -24,8 +24,8 @@ public sealed class LanguageCodecTests
     [Fact]
     public void Auth_language_is_an_optional_tail()
     {
-        byte[] legacy = NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secret1" });
-        var withLanguage = new AuthMsg { Account = "alice", Password = "secret1", Language = "ru" };
+        byte[] legacy = NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secretsecret1" });
+        var withLanguage = new AuthMsg { Account = "alice", Password = "secretsecret1", Language = "ru" };
         byte[] newer = NetCodec.EncodeAuth(withLanguage);
 
         Assert.True(newer.Length > legacy.Length);

@@ -16,19 +16,19 @@ public sealed class MemoryStoreSnapshotEmissionTests
         store.AfterSaveSnapshot = _ => Interlocked.Increment(ref snapshots);
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
 
-        Assert.True(login.Register("loud", "pass1234").Ok);
+        Assert.True(login.Register("loud", "passpass1234").Ok);
         int afterLoud = Volatile.Read(ref snapshots);
         Assert.True(afterLoud >= 1);
 
         store.EmitSnapshots = false;
         try
         {
-            Assert.True(login.Register("quiet", "pass1234").Ok);
+            Assert.True(login.Register("quiet", "passpass1234").Ok);
             Assert.Equal(afterLoud, Volatile.Read(ref snapshots));
 
             // Another thread is not silenced by this thread's flag.
             bool otherOk = false;
-            var other = new Thread(() => otherOk = login.Register("other", "pass1234").Ok);
+            var other = new Thread(() => otherOk = login.Register("other", "passpass1234").Ok);
             other.Start();
             other.Join();
             Assert.True(otherOk);
@@ -82,7 +82,7 @@ public sealed class MemoryStoreSnapshotEmissionTests
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
 
         LoginResult<string>? registered = null;
-        var registerThread = new Thread(() => registered = login.Register("deadlock", "pass1234"))
+        var registerThread = new Thread(() => registered = login.Register("deadlock", "passpass1234"))
         {
             IsBackground = true,
             Name = "concurrent-register"

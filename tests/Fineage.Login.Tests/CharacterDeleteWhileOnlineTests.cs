@@ -77,7 +77,7 @@ public sealed class CharacterDeleteWhileOnlineTests
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(() => Now));
         const string account = "online";
-        Assert.True(service.Register(account, "pass1234").Ok);
+        Assert.True(service.Register(account, "passpass1234").Ok);
         var created = service.CreateHuman(account, "Online", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         int id = store.List(account).Single().Id;

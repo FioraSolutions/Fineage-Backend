@@ -16,7 +16,7 @@ public class NetCharSelectRosterTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("netroster", "pass1234").Ok);
+        Assert.True(service.Register("netroster", "passpass1234").Ok);
         var created = service.CreateHuman("netroster", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ch = created.Value!;

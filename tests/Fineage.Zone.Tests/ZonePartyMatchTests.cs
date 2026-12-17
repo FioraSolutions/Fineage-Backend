@@ -31,7 +31,7 @@ public sealed class ZonePartyMatchTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("partymatch", "pass1234").Ok);
+        Assert.True(login.Register("partymatch", "passpass1234").Ok);
         return (store, login);
     }
 

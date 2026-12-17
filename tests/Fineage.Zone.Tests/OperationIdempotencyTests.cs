@@ -68,10 +68,10 @@ public sealed class OperationIdempotencyTests
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(() => clock.Now),
             create: new CharacterCreateOptions { StartingAdena = 1_000 });
-        Assert.True(login.Register("idem", "pass1234").Ok);
+        Assert.True(login.Register("idem", "passpass1234").Ok);
         LoginResult<CharacterRecord> created = login.CreateHuman("idem", "IdemHero", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Code);
-        LoginResult<HandoffTicket> play = login.Play("idem", "pass1234", "IdemHero", HumanClasses.Fighter);
+        LoginResult<HandoffTicket> play = login.Play("idem", "passpass1234", "IdemHero", HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null, play.Code);
         HandoffTicket ticket = play.Value!;
         Assert.True(AccountSessionLeaseTestKit.SavePresence(

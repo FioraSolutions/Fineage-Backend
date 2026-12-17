@@ -124,7 +124,7 @@ public sealed class HandoffConsumeTests
         string account = "ht" + db.Suffix;
         using var store = db.OpenStore();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register(account, "secret1").Ok);
+        Assert.True(login.Register(account, "secretsecret1").Ok);
         var created = login.CreateHuman(account, "H" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ticket = login.Select(account, created.Value!.Id);
@@ -155,7 +155,7 @@ public sealed class HandoffConsumeTests
         using (var store = db.OpenStore())
         {
             var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(login.Register(account, "secret1").Ok);
+            Assert.True(login.Register(account, "secretsecret1").Ok);
             var created = login.CreateHuman(account, "R" + db.Suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             var ticket = login.Select(account, created.Value!.Id);
@@ -178,7 +178,7 @@ public sealed class HandoffConsumeTests
         string account = "htz" + db.Suffix;
         using var store = db.OpenStore();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register(account, "secret1").Ok);
+        Assert.True(login.Register(account, "secretsecret1").Ok);
         var created = login.CreateHuman(account, "Z" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ticket = login.Select(account, created.Value!.Id);
@@ -254,7 +254,7 @@ public sealed class HandoffConsumeTests
         string account = "htb" + db.Suffix;
         using var store = db.OpenStore();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register(account, "secret1").Ok);
+        Assert.True(login.Register(account, "secretsecret1").Ok);
         var created = login.CreateHuman(account, "B" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ticket = login.Select(account, created.Value!.Id);
@@ -303,7 +303,7 @@ public sealed class HandoffConsumeTests
         string account = "htp" + db.Suffix;
         using var store = db.OpenStore();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register(account, "secret1").Ok);
+        Assert.True(login.Register(account, "secretsecret1").Ok);
         var created = login.CreateHuman(account, "P" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ticket = login.Select(account, created.Value!.Id);
@@ -343,7 +343,7 @@ public sealed class HandoffConsumeTests
         string account = "htw" + db.Suffix;
         using var store = db.OpenStore();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register(account, "secret1").Ok);
+        Assert.True(login.Register(account, "secretsecret1").Ok);
         var created = login.CreateHuman(account, "W" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ticket = login.Select(account, created.Value!.Id);
@@ -405,7 +405,7 @@ public sealed class HandoffConsumeTests
         string account = "hts" + db.Suffix;
         using var store = db.OpenStore();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register(account, "secret1").Ok);
+        Assert.True(login.Register(account, "secretsecret1").Ok);
         var created = login.CreateHuman(account, "S" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ticket = login.Select(account, created.Value!.Id);
@@ -444,7 +444,7 @@ public sealed class HandoffConsumeTests
         string account = "htd" + db.Suffix;
         using var store = db.OpenStore();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register(account, "secret1").Ok);
+        Assert.True(login.Register(account, "secretsecret1").Ok);
         var created = login.CreateHuman(account, "D" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var ticket = login.Select(account, created.Value!.Id);

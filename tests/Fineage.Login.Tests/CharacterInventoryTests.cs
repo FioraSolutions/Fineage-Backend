@@ -15,7 +15,7 @@ public class CharacterInventoryTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -28,7 +28,7 @@ public class CharacterInventoryTests
         Assert.Contains(items, item => item.ItemId == 5588 && item.EquippedSlot == -1);
         Assert.Equal(5, items.Count);
 
-        var again = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
+        var again = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter);
         Assert.True(again.Ok, again.Message);
         var reloaded = store.FindById("alice", created.Value.Id);
         Assert.Equal(5, reloaded!.Items!.Count);
@@ -40,11 +40,11 @@ public class CharacterInventoryTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
+        var created = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         Assert.True(store.TryReplaceItems("alice", created.Value!.CharacterId, default, [new StoredItem(57, 40, -1)]));
 
-        var again = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
+        var again = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter);
         Assert.True(again.Ok, again.Message);
         var saved = store.FindById("alice", created.Value.CharacterId);
         var only = Assert.Single(saved!.Items!);
@@ -58,7 +58,7 @@ public class CharacterInventoryTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var created = service.Play("alice", "secret1", "MageOne", HumanClasses.Mystic);
+        var created = service.Play("alice", "secretsecret1", "MageOne", HumanClasses.Mystic);
         Assert.True(created.Ok, created.Message);
 
         var reopened = MemoryAccountStore.FromSnapshot(store.ExportSnapshot());
@@ -75,8 +75,8 @@ public class CharacterInventoryTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("alice", "secret1").Ok);
-        var created = service.Play("alice", "secret1", "Racer", HumanClasses.Fighter);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
+        var created = service.Play("alice", "secretsecret1", "Racer", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         int cid = created.Value!.CharacterId;
         Assert.True(store.TryReplaceItems("alice", cid, default, [

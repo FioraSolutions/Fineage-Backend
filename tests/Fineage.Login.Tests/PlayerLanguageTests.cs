@@ -28,7 +28,7 @@ public sealed class PlayerLanguageTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         service.RememberLanguage("alice", "de");
         service.RememberLanguage("alice", null);
         Assert.Equal("de", store.GetLanguage("alice"));

@@ -23,7 +23,7 @@ public class LoginServiceTests
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
-        var result = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
+        var result = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter);
 
         Assert.True(result.Ok, result.Message);
         var ticket = result.Value!;
@@ -49,7 +49,7 @@ public class LoginServiceTests
     public void Play_CreatesHumanMystic()
     {
         var service = NewService();
-        var result = service.Play("bob", "secret1", "MageOne", HumanClasses.Mystic);
+        var result = service.Play("bob", "secretsecret1", "MageOne", HumanClasses.Mystic);
         Assert.True(result.Ok, result.Message);
         Assert.Equal(HumanClasses.Mystic, result.Value!.ClassId);
     }
@@ -58,8 +58,8 @@ public class LoginServiceTests
     public void Register_RejectsDuplicate_AndBadPassword()
     {
         var service = NewService();
-        Assert.True(service.Register("alice", "secret1").Ok);
-        var again = service.Register("Alice", "secret1");
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
+        var again = service.Register("Alice", "secretsecret1");
         Assert.False(again.Ok);
         Assert.Equal("account_exists", again.Code);
 
@@ -87,26 +87,26 @@ public class LoginServiceTests
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
 
-        var missing = service.RegisterLanding("NoMail", null, "password123");
+        var missing = service.RegisterLanding("NoMail", null, "securepass123");
         Assert.True(missing.Ok, missing.Message);
         Assert.Equal("nomail", missing.Value);
-        Assert.True(service.RegisterLanding("empty_mail", "", "password123").Ok);
-        Assert.True(service.RegisterLanding("blank_mail", "   ", "password123").Ok);
-        Assert.True(service.RegisterLanding("also_none", null, "password123").Ok);
+        Assert.True(service.RegisterLanding("empty_mail", "", "securepass123").Ok);
+        Assert.True(service.RegisterLanding("blank_mail", "   ", "securepass123").Ok);
+        Assert.True(service.RegisterLanding("also_none", null, "securepass123").Ok);
 
-        var bad = service.RegisterLanding("bad_mail", "not-an-email", "password123");
+        var bad = service.RegisterLanding("bad_mail", "not-an-email", "securepass123");
         Assert.False(bad.Ok);
         Assert.Equal("invalid_email", bad.Code);
-        Assert.Equal("invalid_email", service.RegisterLanding("short_mail", "a@b", "password123").Code);
-        Assert.Equal("password_matches_username", service.RegisterLanding("longname", null, "longname").Code);
+        Assert.Equal("invalid_email", service.RegisterLanding("short_mail", "a@b", "securepass123").Code);
+        Assert.Equal("password_matches_username", service.RegisterLanding("longnameuser", null, "longnameuser").Code);
 
-        var withMail = service.RegisterLanding("has_mail", "Has@Example.com", "password123");
+        var withMail = service.RegisterLanding("has_mail", "Has@Example.com", "securepass123");
         Assert.True(withMail.Ok, withMail.Message);
-        Assert.Equal("has_mail", service.Login("HAS_MAIL", "password123", LoginCliPeer.Loopback).Value);
-        Assert.Equal("has_mail", service.Login("has@example.com", "password123", LoginCliPeer.Loopback).Value);
-        Assert.Equal("nomail", service.Login("nomail", "password123", LoginCliPeer.Loopback).Value);
-        Assert.Equal("invalid_credentials", service.Login("missing@example.com", "password123", LoginCliPeer.Loopback).Code);
-        Assert.Equal("email_taken", service.RegisterLanding("other", "has@example.com", "password123").Code);
+        Assert.Equal("has_mail", service.Login("HAS_MAIL", "securepass123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("has_mail", service.Login("has@example.com", "securepass123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("nomail", service.Login("nomail", "securepass123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("invalid_credentials", service.Login("missing@example.com", "securepass123", LoginCliPeer.Loopback).Code);
+        Assert.Equal("email_taken", service.RegisterLanding("other", "has@example.com", "securepass123").Code);
 
         using var doc = JsonDocument.Parse(store.ExportSnapshot());
         var byName = doc.RootElement.GetProperty("accounts").EnumerateArray()
@@ -130,7 +130,7 @@ public class LoginServiceTests
     public void CreateHuman_RejectsNonHumanNonMaleAndOtherClasses()
     {
         var service = NewService();
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         Assert.Equal(LobbyProtocol.RaceNotSupported, service.CreateHuman("alice", "Elf", HumanClasses.Fighter, race: 1).Code);
         Assert.Equal(LobbyProtocol.SexNotSupported, service.CreateHuman("alice", "Fighter", HumanClasses.Fighter, sex: 2).Code);
@@ -144,8 +144,8 @@ public class LoginServiceTests
     public void CreateHuman_NamesAreGloballyUnique_AndCappedAtSeven()
     {
         var service = NewService();
-        Assert.True(service.Register("alice", "secret1").Ok);
-        Assert.True(service.Register("bob", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
+        Assert.True(service.Register("bob", "secretsecret1").Ok);
         Assert.True(service.CreateHuman("alice", "Aria", HumanClasses.Fighter).Ok);
         Assert.Equal("name_taken", service.CreateHuman("bob", "aria", HumanClasses.Mystic).Code);
 
@@ -158,8 +158,8 @@ public class LoginServiceTests
     public void Select_RequiresOwnership()
     {
         var service = NewService();
-        var alice = service.Register("alice", "secret1").Value!;
-        var bob = service.Register("bob", "secret1").Value!;
+        var alice = service.Register("alice", "secretsecret1").Value!;
+        var bob = service.Register("bob", "secretsecret1").Value!;
         var created = service.CreateHuman(alice, "Aria", HumanClasses.Fighter).Value!;
         Assert.Equal(LobbyProtocol.CharacterNotFound, service.Select(bob, created.Id).Code);
         Assert.True(service.Select(alice, 0, "aria").Ok);
@@ -172,7 +172,7 @@ public class LoginServiceTests
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
-        var ticket = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
+        var ticket = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
 
         Assert.Equal(now.ToUnixTimeSeconds() + (long)ZoneTickets.TicketTtl.TotalSeconds, ticket.ExpiresUnixSeconds);
         Assert.Equal(ZoneTicketConsumeStatus.Expired, handoff.TryConsume(ticket.Token, "alice", now.AddSeconds(31), out _));
@@ -184,15 +184,15 @@ public class LoginServiceTests
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Ok);
+        Assert.True(service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Ok);
 
         string json = store.ExportSnapshot();
-        Assert.DoesNotContain("secret1", json);
+        Assert.DoesNotContain("secretsecret1", json);
 
         var reloadedStore = MemoryAccountStore.FromSnapshot(json);
         var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(reloaded.Login("alice", "secret1", LoginCliPeer.Loopback).Ok);
-        Assert.False(reloaded.Login("alice", "secret2", LoginCliPeer.Loopback).Ok);
+        Assert.True(reloaded.Login("alice", "secretsecret1", LoginCliPeer.Loopback).Ok);
+        Assert.False(reloaded.Login("alice", "secretsecret2", LoginCliPeer.Loopback).Ok);
         var listed = reloaded.List("alice");
         Assert.True(listed.Ok);
         Assert.Equal("Aria", listed.Value![0].Name);
@@ -204,7 +204,7 @@ public class LoginServiceTests
         var output = new StringWriter();
         var error = new StringWriter();
         int code = await Cli.RunAsync(
-            ["play", "alice", "secret1", "Aria", "mystic"],
+            ["play", "alice", "secretsecret1", "Aria", "mystic"],
             output,
             error,
             MemoryAccountStore.InMemory());
