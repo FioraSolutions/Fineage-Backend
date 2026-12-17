@@ -11,7 +11,7 @@ Living SoT for Backend epic [#353](https://github.com/FioraSolutions/Fineage-Bac
 - Focused `*Rules` / `*Service` extracts through Move / Warehouse / Enchant / Gear / Shop / … — residual opportunistic only.
 - `ZoneEntity` composition: ground / spoil / aggro / player identity+status / NPC template payloads; leftover Session/Inventory/… refs remain on purpose for now.
 - `NetCodec` domain partials + round-trip tests mandatory after contract changes.
-- Hub file-splits continued through Backend PRs **#551–#561** (Login Handle.Roster, Cli.Listen, ZoneEntity Identity/Status, WorldEventPacketHandler, Abnormals.Tick, ToNet.Social, Skills.Members.Support, SessionLifecycle.Enter, Warehouse.Helpers, ZoneWorld.More.Enter, …). Most primaries are under ~350 lines (third-party `BlowfishEngine` excepted).
+- Hub file-splits continued through Backend PRs **#551–#561** (Login Handle.Roster, Cli.Listen, ZoneEntity Identity/Status, WorldEventPacketHandler, Abnormals.Tick, ToNet.Social, Skills.Members.Support, SessionLifecycle.Enter, Warehouse.Helpers, ZoneWorld.More.Enter, …). Most primaries are under ~350 lines.
 
 ## Next
 
