@@ -51,9 +51,9 @@ public sealed class NetCombatDamageChatTests
 
         // Mobius onHitTimer -> sendDamageMessage: nothing for the attacker at swing start ...
         Assert.Empty(DamageLines(rec));
-        Assert.DoesNotContain(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage))
             .Select(args => Assert.IsType<SystemMessageMsg>(args[1]))
-, line => line.Id == CombatProtocol.YouMissed);
+            .Where(line => line.Id == CombatProtocol.YouMissed));
 
         // ... the line arrives with the hit, half a swing later (before the next swing at a full swing).
         long swingAt = kit.Now.ToUnixTimeMilliseconds();
