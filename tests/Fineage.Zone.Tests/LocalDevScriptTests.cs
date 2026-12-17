@@ -39,6 +39,12 @@ public sealed class LocalDevScriptTests
         RunShellTest("tests/scripts/run-secrets.test.sh");
     }
 
+    [Fact]
+    public void Postgres_wait_tcp_test_pins_host_tcp_probe_contract()
+    {
+        RunShellTest("tests/scripts/postgres-wait-tcp.test.sh");
+    }
+
     static void RunShellTest(string relativePath)
     {
         string script = Path.Combine(RepoRoot(), relativePath);

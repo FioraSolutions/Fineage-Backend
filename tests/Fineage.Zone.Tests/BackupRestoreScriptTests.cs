@@ -34,6 +34,15 @@ public sealed class BackupRestoreScriptTests
     }
 
     [Fact]
+    public void Restore_drill_waits_for_postgres_tcp_before_migrate()
+    {
+        string drill = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "restore-drill.sh"));
+        Assert.Contains("postgres-wait-tcp.sh", drill, StringComparison.Ordinal);
+        Assert.Contains("migrate_with_retry", drill, StringComparison.Ordinal);
+        Assert.DoesNotContain("migrate >/dev/null", drill, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Drill_workflow_is_scheduled_and_manual_only()
     {
         string workflow = File.ReadAllText(
