@@ -58,9 +58,16 @@ sealed class ZoneHost : IAsyncDisposable
             ledgerJournal: new MemoryLedgerJournal()
 );
         created.StartSimulation(cts.Token);
-        var server = new NetTcpServer();
-        var netZone = new NetZoneServer(tokens, created, accounts);
-        _ = server.RunAsync("127.0.0.1", 0, netZone.HandleAsync, cts.Token, maxConnections: 16, inboxCapacity: 64);
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
+        var netZone = new NetZoneServer(tokens, created, TimeProvider.System, accounts);
+        _ = server.RunAsync(
+            "127.0.0.1",
+            0,
+            netZone.HandleAsync,
+            cts.Token,
+            maxConnections: 16,
+            inboxCapacity: 64,
+            outboundCapacity: NetConnection.DefaultOutboundCapacity);
 
         int port = 0;
         for (int i = 0; i < 200 && port == 0; i++)

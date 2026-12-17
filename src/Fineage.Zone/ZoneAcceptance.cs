@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using Fineage.Game;
 using Fineage.Accounts;
 using Fineage.Net.Contract;
+using Fineage.Net.Client;
 using Fineage.Net.Host;
 
 namespace Fineage.Zone;
@@ -53,7 +54,7 @@ public static class ZoneAcceptance
     {
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
-        await using var conn = new NetConnection(client, 256);
+        await using var conn = new NetClientConnection(client, inboxCapacity: 256);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         Task read = conn.RunReadLoopAsync(cts.Token);
         try
@@ -214,8 +215,8 @@ public static class ZoneAcceptance
         public int Z { get; init; }
     }
 
-    /// <summary>Request/response client over <see cref="NetConnection"/> with a monotonic sequence.</summary>
-    sealed class NetLink(NetConnection conn)
+    /// <summary>Request/response client with a monotonic sequence.</summary>
+    sealed class NetLink(NetClientConnection conn)
     {
         uint _sequence;
 

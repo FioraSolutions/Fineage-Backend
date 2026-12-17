@@ -103,10 +103,18 @@ public sealed class NetZoneBoundaryTests
             var zone = new NetZoneServer(
                 new HandoffTokens(HandoffTokens.DefaultSecret),
                 new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate),
+                TimeProvider.System,
                 store);
-            var server = new NetTcpServer();
+            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
             var serve = Task.Run(
-                () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 4, inboxCapacity: 64),
+                () => server.RunAsync(
+                    "127.0.0.1",
+                    0,
+                    zone.HandleAsync,
+                    cts.Token,
+                    maxConnections: 4,
+                    inboxCapacity: 64,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity),
                 cts.Token);
 
             int port = 0;

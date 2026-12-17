@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
+using Fineage.Net.Client;
 using Fineage.Net.Host;
 using Fineage.Login.Net;
 using Fineage.Accounts;
@@ -74,24 +75,32 @@ public static class LoginAcceptance
         // selftest account is seeded directly in the store before the socket opens.
         if (!service.Register("selftest", "pass1234").Ok)
             throw new InvalidOperationException("selftest account could not be registered");
-        var server = new NetLoginServer(service);
+        var server = new NetLoginServer(service, TimeProvider.System);
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 
+        var settings = TcpConnectionAdmissionSettings.HighConnectionFanout;
         var serverTask = Task.Run(async () =>
         {
             using var accepted = await listener.AcceptTcpClientAsync(cts.Token).ConfigureAwait(false);
-            await using var conn = new NetConnection(accepted, 256);
-            Task read = conn.RunReadLoopAsync(cts.Token);
+            await using var serverSession = NetServerSession.Open(
+                accepted,
+                settings,
+                TimeProvider.System,
+                cts.Token,
+                inboxCapacity: 256,
+                endpoint: "login-selftest",
+                outboundCapacity: NetConnection.DefaultOutboundCapacity);
+            Task read = serverSession.RunReadLoopAsync();
             try
             {
-                await server.HandleAsync(conn, cts.Token).ConfigureAwait(false);
+                await server.HandleAsync(serverSession.Connection, serverSession.Token).ConfigureAwait(false);
             }
             finally
             {
-                await cts.CancelAsync().ConfigureAwait(false);
+                await serverSession.CancelSessionAsync().ConfigureAwait(false);
                 try { await read.ConfigureAwait(false); } catch { /* shutdown */ }
             }
         });
@@ -100,7 +109,7 @@ public static class LoginAcceptance
         {
             using var client = new TcpClient();
             await client.ConnectAsync(IPAddress.Loopback, port, cts.Token).ConfigureAwait(false);
-            await using var conn = new NetConnection(client, 256);
+            await using var conn = new NetClientConnection(client, inboxCapacity: 256);
             Task read = conn.RunReadLoopAsync(cts.Token);
             try
             {
@@ -157,8 +166,8 @@ public static class LoginAcceptance
         }
     }
 
-    /// <summary>Minimal request/response client over <see cref="NetConnection"/> for the selftest.</summary>
-    sealed class NetLink(NetConnection conn)
+    /// <summary>Minimal request/response client for the selftest.</summary>
+    sealed class NetLink(NetClientConnection conn)
     {
         public Task SendAsync(ushort opcode, byte[] payload) =>
             conn.SendAsync(opcode, payload, ct: CancellationToken.None);

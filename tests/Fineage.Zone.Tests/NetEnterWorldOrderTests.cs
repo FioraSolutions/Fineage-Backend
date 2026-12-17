@@ -36,10 +36,17 @@ public sealed class NetEnterWorldOrderTests
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-        var zone = new NetZoneServer(tokens, world);
-        var server = new NetTcpServer();
+        var zone = new NetZoneServer(tokens, world, TimeProvider.System);
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, timeout.Token, maxConnections: 4, inboxCapacity: 64),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                zone.HandleAsync,
+                timeout.Token,
+                maxConnections: 4,
+                inboxCapacity: 64,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             timeout.Token);
 
         int port = 0;

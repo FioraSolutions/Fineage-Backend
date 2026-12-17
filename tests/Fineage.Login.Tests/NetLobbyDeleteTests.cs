@@ -6,6 +6,7 @@ using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 using LobbyProtocol = Fineage.Protocol.LobbyProtocol;
 using Fineage.Accounts;
@@ -194,7 +195,7 @@ public class NetLobbyDeleteTests
                 store,
                 new HandoffTokens(HandoffTokens.DefaultSecret),
                 deleteAfterDays: deleteAfterDays);
-            var server = new NetLoginServer(service, clock: () => Now);
+            var server = new NetLoginServer(service, TimeProvider.System, clock: () => Now);
 
             if (startWithTwoCharacters)
             {
@@ -218,16 +219,20 @@ public class NetLobbyDeleteTests
             var serverTask = Task.Run(async () =>
             {
                 using var accepted = await listener.AcceptTcpClientAsync(cts.Token);
-                await using var conn = new NetConnection(accepted, 256);
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
-                Task read = conn.RunReadLoopAsync(linked.Token);
+                await using var serverSession = NetServerTestPeer.Open(
+                    accepted,
+                    settings: TcpConnectionAdmissionSettings.HighConnectionFanout,
+                    endpoint: "login-lobby-test",
+                    inboxCapacity: 256,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity);
+                Task read = serverSession.RunReadLoopAsync();
                 try
                 {
-                    await server.HandleAsync(conn, linked.Token);
+                    await server.HandleAsync(serverSession.Connection, serverSession.Token);
                 }
                 finally
                 {
-                    linked.Cancel();
+                    await serverSession.CancelSessionAsync();
                     try { await read; } catch { /* shutdown */ }
                 }
             });

@@ -119,8 +119,12 @@ public static partial class Cli
         // One zone endpoint for the handoff ticket, the startup log and the clients: ZoneHandoff
         // owns the FINEAGE_ZONE_PORT / FINEAGE_NET_ZONE_PORT precedence. Using NetSettings.ZonePort
         // here while the log used AdvertisePort let a stale env var advertise a dead source port.
-        var netLogin = new NetLoginServer(service, zoneHost: ZoneHandoff.AdvertiseHost, zonePort: ZoneHandoff.AdvertisePort);
-        var netTcp = new NetTcpServer { Endpoint = "login" };
+        var netLogin = new NetLoginServer(service, TimeProvider.System, zoneHost: ZoneHandoff.AdvertiseHost, zonePort: ZoneHandoff.AdvertisePort);
+        TcpConnectionAdmissionSettings tcpAdmission =
+            LoginLoadTestSettings.AccountPrefix != null && LoginLoadTestSettings.Password != null
+                ? TcpConnectionAdmissionSettings.HighConnectionFanout
+                : TcpConnectionAdmissionSettings.ProductionListen;
+        var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission) { Endpoint = "login" };
         output.WriteLine("[LOGIN] account login bans from database world_state 'punishment'");
 
         output.WriteLine($"[LOGIN] net listen {bindDisplay}:{NetSettings.LoginPort} (PacketEnvelope)");

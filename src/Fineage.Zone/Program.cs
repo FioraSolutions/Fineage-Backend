@@ -279,8 +279,12 @@ Console.WriteLine("[ZONE] GM punishments are stored in database world_state 'pun
 if (adminCommands)
     Console.WriteLine("[ZONE] admin commands enabled (GiveItem, AdminCaptureCastle, AdminBossSchedule, AdminReportOlympiadResult, AdminKillPlayer).");
 
-var netZone = new NetZoneServer(handoffStore, world, accounts);
-var netTcp = new NetTcpServer { Endpoint = "zone" };
+var netZone = new NetZoneServer(handoffStore, world, TimeProvider.System, accounts);
+LoadTestCombatSettings loadTestTcpAdmission = LoadTestCombatSettings.FromEnvironment();
+TcpConnectionAdmissionSettings tcpAdmission = loadTestTcpAdmission.Enabled
+    ? TcpConnectionAdmissionSettings.HighConnectionFanout
+    : TcpConnectionAdmissionSettings.ProductionListen;
+var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission) { Endpoint = "zone" };
 Console.WriteLine($"[ZONE] net listen {bindDisplay}:{NetSettings.ZonePort} (PacketEnvelope)");
 Task netTask = netTcp.RunAsync(
     host,

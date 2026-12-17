@@ -16,6 +16,7 @@ public sealed partial class NetZoneServer
 {
     readonly IHandoffStore _handoff;
     readonly ZoneWorld _world;
+    readonly TimeProvider _time;
     readonly EntityIdMap _ids = new();
     readonly NetPresenceHub _presence;
     readonly Func<DateTimeOffset> _clock;
@@ -60,6 +61,7 @@ public sealed partial class NetZoneServer
     public NetZoneServer(
         IHandoffStore handoff,
         ZoneWorld world,
+        TimeProvider time,
         IAccountStore? accounts = null,
         Func<DateTimeOffset>? clock = null,
         NetPresenceHub? presence = null,
@@ -69,6 +71,7 @@ public sealed partial class NetZoneServer
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _world = world;
+        _time = time ?? throw new ArgumentNullException(nameof(time));
         // Character durable state is loaded by ZoneWorld.TryEnterAsync via the shared store.
         _ = accounts;
         _presence = presence ?? new NetPresenceHub();
@@ -122,13 +125,23 @@ public sealed partial class NetZoneServer
     public NetZoneServer(
         HandoffTokens tokens,
         ZoneWorld world,
+        TimeProvider time,
         IAccountStore? accounts = null,
         Func<DateTimeOffset>? clock = null,
         NetPresenceHub? presence = null,
         int? maxMessagesPerSecond = null,
         TimeSpan? idleTimeout = null,
         bool? adminCommands = null)
-        : this(new MemoryHandoffStore(tokens), world, accounts, clock, presence, maxMessagesPerSecond, idleTimeout, adminCommands)
+        : this(
+            new MemoryHandoffStore(tokens),
+            world,
+            time,
+            accounts,
+            clock,
+            presence,
+            maxMessagesPerSecond,
+            idleTimeout,
+            adminCommands)
     {
     }
 

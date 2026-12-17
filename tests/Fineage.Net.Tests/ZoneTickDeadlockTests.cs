@@ -4,6 +4,7 @@ using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Fineage.Protocol.Telemetry;
 using Xunit;
 
@@ -233,7 +234,12 @@ public sealed class ZoneTickDeadlockTests
         listener.Stop();
         if (!read)
             serverSide.SendBufferSize = 512;
-        var conn = new NetConnection(serverSide, inboxCapacity: 8, endpoint: read ? "deadlock-healthy" : "deadlock-slow", outboundCapacity: 8);
+        NetServerSession session = NetServerTestPeer.OpenAuthenticated(
+            serverSide,
+            endpoint: read ? "deadlock-healthy" : "deadlock-slow",
+            inboxCapacity: 8,
+            outboundCapacity: 8);
+        NetConnection conn = session.Connection;
         var frames = new List<PacketEnvelope>();
         if (read)
         {

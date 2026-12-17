@@ -1,6 +1,7 @@
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -23,7 +24,12 @@ public sealed class NetMoveStateCoalesceTests
         using var serverSide = await accept;
 
         // Capacity is floored at 8 inside NetConnection; saturate it so MoveState must coalesce.
-        await using var conn = new NetConnection(serverSide, inboxCapacity: 8, endpoint: "move-coalesce", outboundCapacity: 8);
+        await using var session = NetServerTestPeer.OpenAuthenticated(
+            serverSide,
+            endpoint: "move-coalesce",
+            inboxCapacity: 8,
+            outboundCapacity: 8);
+        NetConnection conn = session.Connection;
 
         var stream = client.GetStream();
         var destXs = new List<int>();

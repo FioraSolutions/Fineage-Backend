@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -22,7 +23,12 @@ public sealed class NetStripeBatchDeliveryTests
         await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint!, ct);
         var serverSide = await accept;
         listener.Stop();
-        var conn = new NetConnection(serverSide, inboxCapacity: 64, endpoint: "stripe-batch", outboundCapacity);
+        NetServerSession session = NetServerTestPeer.OpenAuthenticated(
+            serverSide,
+            endpoint: "stripe-batch",
+            inboxCapacity: 64,
+            outboundCapacity: outboundCapacity);
+        NetConnection conn = session.Connection;
         conn.BindPresence(1, 1);
         var frames = new List<PacketEnvelope>();
         _ = Task.Run(async () =>

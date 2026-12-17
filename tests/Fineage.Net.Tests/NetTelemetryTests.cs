@@ -41,23 +41,33 @@ public sealed class NetTelemetryTests
         });
         listener.Start();
 
-        var server = new NetTcpServer { Endpoint = "unittest" };
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.ProductionListen)
+        {
+            Endpoint = "unittest"
+        };
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (conn, ct) =>
-            {
-                await foreach (var envelope in conn.Inbox.ReadAllAsync(ct))
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (conn, ct) =>
                 {
-                    if (envelope.Opcode == NetOpcode.Hello)
+                    await foreach (var envelope in conn.Inbox.ReadAllAsync(ct))
                     {
-                        // Health probe so the test finishes without guessing packet counts.
-                        await conn.SendAsync(NetOpcode.HelloAck,
-                            NetCodec.EncodeHelloAck(new HelloAckMsg { ServerName = "telemetry" }), ct: ct);
-                        await conn.SendAsync(NetOpcode.Reject,
-                            NetCodec.EncodeReject(new RejectMsg { Code = "probe", Message = "probe" }), ct: ct);
-                        return;
+                        if (envelope.Opcode == NetOpcode.Hello)
+                        {
+                            // Health probe so the test finishes without guessing packet counts.
+                            await conn.SendAsync(NetOpcode.HelloAck,
+                                NetCodec.EncodeHelloAck(new HelloAckMsg { ServerName = "telemetry" }), ct: ct);
+                            await conn.SendAsync(NetOpcode.Reject,
+                                NetCodec.EncodeReject(new RejectMsg { Code = "probe", Message = "probe" }), ct: ct);
+                            return;
+                        }
                     }
-                }
-            }, cts.Token),
+                },
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = 0;

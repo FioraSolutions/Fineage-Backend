@@ -265,7 +265,7 @@ public class CharacterSelectionTests
         now = now.AddSeconds(1);
         Assert.True(service.CreateHuman("hero", "Bron", HumanClasses.Mystic).Ok);
 
-        var server = new NetLoginServer(service, clock: () => now);
+        var server = new NetLoginServer(service, TimeProvider.System, clock: () => now);
         await using var link = await NetLink.OpenAsync(server);
         await link.AutoAuthAsync("hero", "pass1234");
 

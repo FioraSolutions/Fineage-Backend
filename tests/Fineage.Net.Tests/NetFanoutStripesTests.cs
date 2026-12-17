@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -20,8 +21,10 @@ public sealed class NetFanoutStripesTests
         await b.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
         using var serverB = listener.AcceptTcpClient();
 
-        await using var connA = new NetConnection(serverA, 4);
-        await using var connB = new NetConnection(serverB, 4);
+        await using var sessionA = NetServerTestPeer.OpenAuthenticated(serverA, inboxCapacity: 4);
+        await using var sessionB = NetServerTestPeer.OpenAuthenticated(serverB, inboxCapacity: 4);
+        NetConnection connA = sessionA.Connection;
+        NetConnection connB = sessionB.Connection;
         Assert.NotEqual(connA.ConnectionId, connB.ConnectionId);
 
         await using var stripes = new NetFanoutStripes(stripeCount: 4);
@@ -41,8 +44,10 @@ public sealed class NetFanoutStripesTests
         using var b = new TcpClient();
         await b.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
         using var serverB = listener.AcceptTcpClient();
-        await using var connA = new NetConnection(serverA, 4, endpoint: "fanout-admission");
-        await using var connB = new NetConnection(serverB, 4, endpoint: "fanout-admission");
+        await using var sessionA = NetServerTestPeer.OpenAuthenticated(serverA, endpoint: "fanout-admission", inboxCapacity: 4);
+        await using var sessionB = NetServerTestPeer.OpenAuthenticated(serverB, endpoint: "fanout-admission", inboxCapacity: 4);
+        NetConnection connA = sessionA.Connection;
+        NetConnection connB = sessionB.Connection;
         connA.BindPresence(1, 1);
         connB.BindPresence(2, 1);
         var handleA = new ConnectionHandle(1, 1, connA);

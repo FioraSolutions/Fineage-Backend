@@ -47,7 +47,7 @@ public sealed class LoginBanPunishmentTests
         var service = Service();
         Assert.True(service.Register("netban", "secret1").Ok);
         WriteBan("netban", "Login suspended by GM");
-        await using var link = await NetLink.OpenAsync(new NetLoginServer(service, clock: () => _now));
+        await using var link = await NetLink.OpenAsync(new NetLoginServer(service, TimeProvider.System, clock: () => _now));
         await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { Major = 1, Minor = 0, ClientName = "tests", FeatureFlags = ProtocolCapabilities.FeatureSession | ProtocolCapabilities.FeatureLobby }));
         Assert.Equal(NetOpcode.HelloAck, (await link.ExpectAsync(NetOpcode.HelloAck)).Opcode);
         await link.SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg { Account = "netban", Password = "secret1" }));

@@ -331,7 +331,7 @@ public class CharacterCreationTests
     {
         var service = Service();
         Assert.True(service.Register("hero", "pass1234").Ok);
-        var server = new NetLoginServer(service);
+        var server = new NetLoginServer(service, TimeProvider.System);
         await using var link = await NetLink.OpenAsync(server);
 
         await link.AutoAuthAsync("hero", "pass1234");

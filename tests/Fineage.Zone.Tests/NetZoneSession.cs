@@ -110,15 +110,23 @@ internal sealed class NetZoneHost : IAsyncDisposable
         var zone = new NetZoneServer(
             tokens,
             world,
+            TimeProvider.System,
             store,
             clock,
             presence,
             maxMessagesPerSecond: maxMessagesPerSecond,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds),
             adminCommands: adminCommands);
-        var server = new NetTcpServer();
+        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
         var serve = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 8, inboxCapacity: 64),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                zone.HandleAsync,
+                cts.Token,
+                maxConnections: 8,
+                inboxCapacity: 64,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
         // Production starts the persist workers from StartSimulation; the stand starts the same workers here, so
         // economy batches ride the worker queue and held replies answer from completions, exactly as on the live loop.

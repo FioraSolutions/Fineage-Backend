@@ -90,12 +90,20 @@ public sealed class NetZoneGuardTests
             var zone = new NetZoneServer(
                 tokens,
                 world,
+                TimeProvider.System,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
-            var server = new NetTcpServer();
+            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
 
             var serve = Task.Run(
-                () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 4, inboxCapacity: 64),
+                () => server.RunAsync(
+                    "127.0.0.1",
+                    0,
+                    zone.HandleAsync,
+                    cts.Token,
+                    maxConnections: 4,
+                    inboxCapacity: 64,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity),
                 cts.Token);
             int port = 0;
             for (int i = 0; i < 200 && port == 0; i++)
