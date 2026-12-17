@@ -92,6 +92,7 @@ public static class ZoneAcceptance
             await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "selftest" }));
             await link.ExpectAsync(NetOpcode.HelloAck);
 
+            // Out-of-order EnterWorld / Move before auth are enforced by ProtocolStateGate (see NetZoneBoundaryTests).
             await link.SendAsync(NetOpcode.ZoneAuth, NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = "not-a-token" }));
             var rejected = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult));
             Require(!rejected.Ok, "a bad token must not authenticate");

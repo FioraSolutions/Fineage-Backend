@@ -211,9 +211,12 @@ sealed partial class SessionLifecyclePacketHandler
                 parsed.CharacterId));
         if (!conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.CharacterSelected))
         {
-            const string violation = "Zone auth completed in an unexpected session state.";
-            await _reject(conn, "protocol_state", violation, ct).ConfigureAwait(false);
-            await conn.EndSessionForProtocolViolationAfterFlushAsync(violation, ct).ConfigureAwait(false);
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Zone auth completed in an unexpected session state.",
+                ct).ConfigureAwait(false);
             return default;
         }
         Console.WriteLine(
@@ -244,17 +247,27 @@ sealed partial class SessionLifecyclePacketHandler
 
         if (!conn.SessionState.TryTransition(ProtocolSessionState.InWorld, ProtocolSessionState.LeavingWorld))
         {
-            await conn.SendAsync(
-                NetOpcode.RestartResponse,
-                NetCodec.EncodeRestartResponse(new RestartResponseMsg { Ok = false, Code = "protocol_state" }),
-                ct: ct).ConfigureAwait(false);
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Restart requested outside the in-world session state.",
+                ct).ConfigureAwait(false);
             return;
         }
 
         await LeaveAsync(zoneSession, self, registeredObjectId, conn).ConfigureAwait(false);
         zoneSession.ReturnToLobby();
-        if (!conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.Authenticated))
-            conn.SessionState.SetState(ProtocolSessionState.Authenticated);
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.Connected))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Restart finished in an unexpected session state.",
+                ct).ConfigureAwait(false);
+            return;
+        }
 
         LobbyCharacterRow[] rows = _world.RosterAfterRestart(zoneSession);
         await conn.SendAsync(

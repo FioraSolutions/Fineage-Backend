@@ -17,8 +17,12 @@ sealed partial class SessionLifecyclePacketHandler
         RequireHello(conn);
         if (!conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.EnteringWorld))
         {
-            await _reject(conn, "protocol_state", "Enter world is not allowed in the current session state.", ct)
-                .ConfigureAwait(false);
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world is not allowed in the current session state.",
+                ct).ConfigureAwait(false);
             return;
         }
 
@@ -37,16 +41,45 @@ sealed partial class SessionLifecyclePacketHandler
             Console.Error.WriteLine(
                 $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}: {reason}");
             if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
-                conn.SessionState.SetState(ProtocolSessionState.CharacterSelected);
+            {
+                await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                    conn,
+                    _reject,
+                    "protocol_state",
+                    "Enter world failed and the session state could not be restored.",
+                    ct).ConfigureAwait(false);
+                return;
+            }
+
             await _reject(conn, "enter_failed", reason, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (!zoneSession.InWorld)
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world completed without an in-world character binding.",
+                ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.InWorld))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world completed in an unexpected session state.",
+                ct).ConfigureAwait(false);
             return;
         }
 
         var burst = await EnterEncoder.EncodeAndDispatchAsync(snapshot, ct).ConfigureAwait(false);
 
         Console.WriteLine($"[ZONE] enter ok account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name} obj={zoneSession.ObjectId}");
-        if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.InWorld))
-            conn.SessionState.SetState(ProtocolSessionState.InWorld);
         await NetFrame.SendAsync(conn, _presence, burst, ct).ConfigureAwait(false);
         // Quest marks and journal effects fan out through the world, so they follow the burst instead of overtaking it.
         await _world.OnSimulationAsync(zoneSession, "enter-tutorial", () =>

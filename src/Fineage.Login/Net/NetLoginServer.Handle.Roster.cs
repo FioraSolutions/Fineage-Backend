@@ -104,7 +104,15 @@ public sealed partial class NetLoginServer
             }),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
-        conn.SessionState.TryTransition(ProtocolSessionState.Authenticated, ProtocolSessionState.CharacterSelected);
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.Authenticated, ProtocolSessionState.CharacterSelected))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                RejectAsync,
+                "protocol_state",
+                "Character select completed in an unexpected session state.",
+                ct).ConfigureAwait(false);
+        }
     }
 
     async Task OnDeleteAsync(NetConnection conn, string? account, PacketEnvelope envelope, CancellationToken ct)

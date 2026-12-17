@@ -41,6 +41,21 @@ public sealed class NetLoginGuardTests
     }
 
     [Fact]
+    public async Task Unknown_opcode_after_Hello_is_unknown_opcode_rejected_and_disconnects()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var link = await LoginLink.OpenAsync(maxMessagesPerSecond: 120, idleSeconds: 1800);
+        await link.HelloAsync(timeout.Token);
+
+        await link.SendAsync(0x0FFE, [], timeout.Token);
+        PacketEnvelope? last = await link.ReadAsync(timeout.Token);
+        Assert.NotNull(last);
+        Assert.Equal(NetOpcode.Reject, last!.Opcode);
+        Assert.Equal("unknown_opcode", NetCodec.DecodeReject(last.Payload).Code);
+        Assert.Null(await link.ReadAsync(timeout.Token, allowEndOfStream: true));
+    }
+
+    [Fact]
     public async Task Opcode_before_Hello_is_protocol_state_rejected_and_disconnects()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));

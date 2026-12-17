@@ -151,7 +151,7 @@ public static class ZoneProtocolOpcodePolicy
                 ProtocolSessionState.Connected,
                 ProtocolConnectedHelloPhase.RequireHelloIncomplete),
             [NetOpcode.ZoneAuth] = new(
-                ProtocolSessionState.Connected | ProtocolSessionState.Authenticated,
+                ProtocolSessionState.Connected,
                 ProtocolConnectedHelloPhase.RequireHelloComplete),
             [NetOpcode.EnterWorld] = new(ProtocolSessionState.CharacterSelected),
             [NetOpcode.RequestRestart] = new(ProtocolSessionState.InWorld),

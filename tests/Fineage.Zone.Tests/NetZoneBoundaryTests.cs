@@ -70,6 +70,34 @@ public sealed class NetZoneBoundaryTests
     }
 
     [Fact]
+    public async Task Move_immediately_after_RequestRestart_is_protocol_state_rejected_and_disconnects()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var link = await NetZoneLink.OpenAsync();
+        await link.HelloAsync(timeout.Token);
+        await link.AuthAsync("rstgate1", "RstGate", timeout.Token);
+        await link.EnterWorldAsync(timeout.Token);
+
+        await link.SendOnlyAsync(NetOpcode.RequestRestart, [], timeout.Token);
+        await link.SendOnlyAsync(
+            NetOpcode.MoveInput,
+            NetCodec.EncodeMoveInput(new MoveInputMsg { DestX = 2, DestY = 2, DestZ = 0 }),
+            timeout.Token);
+
+        string? moveReject = null;
+        while (true)
+        {
+            PacketEnvelope? envelope = await link.ReadAfterRejectAsync(timeout.Token);
+            if (envelope == null)
+                break;
+            if (envelope.Opcode == NetOpcode.Reject)
+                moveReject = NetCodec.DecodeReject(envelope.Payload).Code;
+        }
+
+        Assert.Equal("protocol_state", moveReject);
+    }
+
+    [Fact]
     public async Task An_unknown_opcode_is_refused_with_unknown_opcode_and_disconnects()
     {
         using var timeout = NetTestDeadline.Exchange();
@@ -180,15 +208,17 @@ public sealed class NetZoneBoundaryTests
             }
         }
 
-        async Task<PacketEnvelope> ExchangeAsync(ushort opcode, byte[] payload, CancellationToken ct)
-        {
-            await NetFraming.WriteAsync(_stream, new PacketEnvelope
+        public Task SendOnlyAsync(ushort opcode, byte[] payload, CancellationToken ct) =>
+            NetFraming.WriteAsync(_stream, new PacketEnvelope
             {
                 Opcode = opcode,
                 RequestSequence = unchecked(++_sequence),
                 Payload = payload
-            }, ct).ConfigureAwait(false);
+            }, ct);
 
+        async Task<PacketEnvelope> ExchangeAsync(ushort opcode, byte[] payload, CancellationToken ct)
+        {
+            await SendOnlyAsync(opcode, payload, ct).ConfigureAwait(false);
             return Assert.IsType<PacketEnvelope>(await NetFraming.ReadAsync(_stream, ct).ConfigureAwait(false));
         }
 

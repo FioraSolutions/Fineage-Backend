@@ -106,7 +106,17 @@ public sealed class NetConnection : IAsyncDisposable
     internal bool IsOutboundDrained => _mailbox.IsDrained;
 
     public ChannelReader<PacketEnvelope> Inbox => _inbox.Reader;
-    public bool HelloCompleted { get; set; }
+    public bool HelloCompleted
+    {
+        get => SessionState.HelloCompleted;
+        set
+        {
+            if (value)
+                SessionState.MarkHelloCompleted();
+            else if (SessionState.HelloCompleted)
+                throw new InvalidOperationException("HelloCompleted cannot be cleared once set.");
+        }
+    }
     public uint FeatureFlags { get; set; }
 
     /// <summary>SEC-9 / #1314 explicit protocol session state for opcode admission.</summary>

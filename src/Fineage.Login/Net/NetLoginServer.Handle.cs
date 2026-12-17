@@ -155,9 +155,12 @@ public sealed partial class NetLoginServer
                 SecurityEvent.AuthSuccess(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, result.Value));
             if (!conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.Authenticated))
             {
-                const string violation = "Login auth completed in an unexpected session state.";
-                await RejectAsync(conn, "protocol_state", violation, ct).ConfigureAwait(false);
-                await conn.EndSessionForProtocolViolationAfterFlushAsync(violation, ct).ConfigureAwait(false);
+                await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                    conn,
+                    RejectAsync,
+                    "protocol_state",
+                    "Login auth completed in an unexpected session state.",
+                    ct).ConfigureAwait(false);
                 return null;
             }
         }

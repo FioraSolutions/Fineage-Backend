@@ -18,7 +18,20 @@ public static class ProtocolStateGate
         TryAdmit(
             endpoint,
             opcode,
-            new ProtocolAdmissionContext(conn.SessionState.Current, conn.HelloCompleted),
+            conn.SessionState.Snapshot(),
+            out code,
+            out message);
+
+    public static bool TryAdmit(
+        ProtocolEndpoint endpoint,
+        ushort opcode,
+        ProtocolSessionSnapshot session,
+        out string code,
+        out string message) =>
+        TryAdmit(
+            endpoint,
+            opcode,
+            new ProtocolAdmissionContext(session.State, session.HelloCompleted),
             out code,
             out message);
 
@@ -82,7 +95,7 @@ public static class ProtocolStateGate
         {
             ProtocolConnectedHelloPhase.RequireHelloIncomplete => !helloCompleted,
             ProtocolConnectedHelloPhase.RequireHelloComplete => helloCompleted,
-            _ => true,
+            _ => false,
         };
     }
 }
