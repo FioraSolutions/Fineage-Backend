@@ -45,38 +45,36 @@ public sealed class BoundedKeyedLimiter
         if (window <= TimeSpan.Zero)
             throw new ArgumentOutOfRangeException(nameof(window));
 
-        for (int i = 0; i < limits.Length; i++)
-        {
-            if (string.IsNullOrEmpty(limits[i].Key))
-                throw new ArgumentException("bounded_keyed_limiter_empty_key", nameof(limits));
-            if (limits[i].Limit < 1)
-                throw new ArgumentOutOfRangeException(nameof(limits));
-        }
+        long windowMs = (long)window.TotalMilliseconds;
+        WindowLimit[] merged = MergeLimits(limits);
 
         long nowMs = time.GetUtcNow().ToUnixTimeMilliseconds();
-        long windowMs = (long)window.TotalMilliseconds;
 
         lock (_sync)
         {
-            EvictExpiredWindows(nowMs, windowMs);
+            EvictExpiredWindows(nowMs);
+            var protectedKeys = new HashSet<string>(merged.Length, StringComparer.Ordinal);
+            var plans = new WindowPlan[merged.Length];
             int newKeysNeeded = 0;
-            var plans = new WindowPlan[limits.Length];
-            for (int i = 0; i < limits.Length; i++)
+            for (int i = 0; i < merged.Length; i++)
             {
-                WindowLimit rule = limits[i];
+                WindowLimit rule = merged[i];
+                protectedKeys.Add(rule.Key);
                 if (!_windows.TryGetValue(rule.Key, out WindowEntry? entry))
                 {
                     newKeysNeeded++;
-                    plans[i] = new WindowPlan(rule.Key, nowMs, 1, IsNewKey: true);
+                    plans[i] = new WindowPlan(rule.Key, nowMs, 1, windowMs, IsNewKey: true);
                     continue;
                 }
 
                 long start = entry.WindowStartMs;
                 int count = entry.Count;
-                if (nowMs - start >= windowMs)
+                long durationMs = entry.WindowDurationMs;
+                if (nowMs - start >= durationMs)
                 {
                     start = nowMs;
                     count = 1;
+                    durationMs = windowMs;
                 }
                 else if (count >= rule.Limit)
                 {
@@ -87,36 +85,65 @@ public sealed class BoundedKeyedLimiter
                     count++;
                 }
 
-                plans[i] = new WindowPlan(rule.Key, start, count, IsNewKey: false);
+                plans[i] = new WindowPlan(rule.Key, start, count, durationMs, IsNewKey: false);
+            }
+
+            if (_entries.Count + _windows.Count + newKeysNeeded > _capacity
+                && !EnsureWindowCapacity(protectedKeys, nowMs))
+            {
+                return false;
             }
 
             if (_entries.Count + _windows.Count + newKeysNeeded > _capacity)
-            {
-                if (!EnsureWindowCapacity(nowMs, windowMs))
-                    return false;
-                if (_entries.Count + _windows.Count + newKeysNeeded > _capacity)
-                    return false;
-            }
+                return false;
 
             for (int i = 0; i < plans.Length; i++)
             {
                 WindowPlan plan = plans[i];
-                if (plan.IsNewKey)
+                if (plan.IsNewKey || !_windows.ContainsKey(plan.Key))
                 {
-                    _windows[plan.Key] = new WindowEntry(plan.WindowStartMs, plan.Count);
+                    _windows[plan.Key] = new WindowEntry(plan.WindowStartMs, plan.Count, plan.WindowDurationMs);
                     continue;
                 }
 
                 WindowEntry live = _windows[plan.Key];
                 live.WindowStartMs = plan.WindowStartMs;
                 live.Count = plan.Count;
+                live.WindowDurationMs = plan.WindowDurationMs;
             }
 
             return true;
         }
     }
 
-    readonly record struct WindowPlan(string Key, long WindowStartMs, int Count, bool IsNewKey);
+    static WindowLimit[] MergeLimits(ReadOnlySpan<WindowLimit> limits)
+    {
+        var map = new Dictionary<string, int>(limits.Length, StringComparer.Ordinal);
+        for (int i = 0; i < limits.Length; i++)
+        {
+            WindowLimit rule = limits[i];
+            if (string.IsNullOrEmpty(rule.Key))
+                throw new ArgumentException("bounded_keyed_limiter_empty_key", nameof(limits));
+            if (rule.Limit < 1)
+                throw new ArgumentOutOfRangeException(nameof(limits));
+
+            if (map.TryGetValue(rule.Key, out int existing))
+                map[rule.Key] = Math.Min(existing, rule.Limit);
+            else
+                map[rule.Key] = rule.Limit;
+        }
+
+        var merged = new WindowLimit[map.Count];
+        int n = 0;
+        foreach (KeyValuePair<string, int> pair in map)
+        {
+            merged[n++] = new WindowLimit(pair.Key, pair.Value);
+        }
+
+        return merged;
+    }
+
+    readonly record struct WindowPlan(string Key, long WindowStartMs, int Count, long WindowDurationMs, bool IsNewKey);
 
     public bool TryConsume(TimeProvider time, string key, int limit, TimeSpan window)
     {
@@ -133,18 +160,20 @@ public sealed class BoundedKeyedLimiter
 
         lock (_sync)
         {
-            EvictExpiredWindows(nowMs, windowMs);
+            EvictExpiredWindows(nowMs);
             if (!_windows.TryGetValue(key, out WindowEntry? entry))
             {
-                if (!EnsureWindowCapacity(nowMs, windowMs))
+                var protectedKeys = new HashSet<string>(StringComparer.Ordinal) { key };
+                if (!EnsureWindowCapacity(protectedKeys, nowMs))
                     return false;
-                _windows[key] = new WindowEntry(nowMs, 1);
+                _windows[key] = new WindowEntry(nowMs, 1, windowMs);
                 return true;
             }
 
-            if (nowMs - entry.WindowStartMs >= windowMs)
+            if (nowMs - entry.WindowStartMs >= entry.WindowDurationMs)
             {
                 entry.WindowStartMs = nowMs;
+                entry.WindowDurationMs = windowMs;
                 entry.Count = 1;
                 return true;
             }
@@ -202,23 +231,24 @@ public sealed class BoundedKeyedLimiter
         }
     }
 
-    bool EnsureWindowCapacity(long nowMs, long windowMs)
+    bool EnsureWindowCapacity(HashSet<string> protectedKeys, long nowMs)
     {
-        if (_entries.Count + _windows.Count < _capacity)
-            return true;
-        EvictExpiredWindows(nowMs, windowMs);
-        if (_entries.Count + _windows.Count < _capacity)
-            return true;
-        EvictOldestWindow();
-        return _entries.Count + _windows.Count < _capacity;
+        EvictExpiredWindows(nowMs);
+        while (_entries.Count + _windows.Count >= _capacity)
+        {
+            if (!EvictOldestWindow(protectedKeys))
+                return false;
+        }
+
+        return true;
     }
 
-    void EvictExpiredWindows(long nowMs, long windowMs)
+    void EvictExpiredWindows(long nowMs)
     {
         List<string>? expired = null;
         foreach (KeyValuePair<string, WindowEntry> pair in _windows)
         {
-            if (nowMs - pair.Value.WindowStartMs < windowMs)
+            if (nowMs - pair.Value.WindowStartMs < pair.Value.WindowDurationMs)
                 continue;
             expired ??= [];
             expired.Add(pair.Key);
@@ -230,20 +260,25 @@ public sealed class BoundedKeyedLimiter
             _windows.Remove(key);
     }
 
-    void EvictOldestWindow()
+    bool EvictOldestWindow(HashSet<string> protectedKeys)
     {
         string? oldestKey = null;
         long oldestStart = long.MaxValue;
         foreach (KeyValuePair<string, WindowEntry> pair in _windows)
         {
+            if (protectedKeys.Contains(pair.Key))
+                continue;
             if (pair.Value.WindowStartMs >= oldestStart)
                 continue;
             oldestStart = pair.Value.WindowStartMs;
             oldestKey = pair.Key;
         }
 
-        if (oldestKey != null)
-            _windows.Remove(oldestKey);
+        if (oldestKey == null)
+            return false;
+
+        _windows.Remove(oldestKey);
+        return true;
     }
 
     sealed class Entry
@@ -251,10 +286,11 @@ public sealed class BoundedKeyedLimiter
         public int Occupancy;
     }
 
-    sealed class WindowEntry(long windowStartMs, int count)
+    sealed class WindowEntry(long windowStartMs, int count, long windowDurationMs)
     {
         public long WindowStartMs = windowStartMs;
         public int Count = count;
+        public long WindowDurationMs = windowDurationMs;
     }
 }
 

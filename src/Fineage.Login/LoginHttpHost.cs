@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Fineage.Accounts;
@@ -97,6 +98,8 @@ public sealed class LoginHttpHost : IAsyncDisposable
             options.KnownProxies.Clear();
             foreach (System.Net.IPNetwork network in security.TrustedProxyNetworks)
                 options.KnownIPNetworks.Add(network);
+            if (security.TrustedProxyNetworks.Count > 0)
+                options.ForwardLimit = security.ForwardedForLimit;
         });
         builder.Services.AddSingleton(time);
         builder.Services.AddSingleton(new BoundedKeyedLimiter(LoginHttpRegistrationLimits.KeyStoreCapacity));
@@ -132,32 +135,9 @@ public sealed class LoginHttpHost : IAsyncDisposable
             await next().ConfigureAwait(false);
         });
 
-        app.Use(async (ctx, next) =>
-        {
-            if (IsMutatingAuthEndpoint(ctx.Request))
-            {
-                string? origin = ctx.Request.Headers.Origin;
-                if (!securityState.Current.IsOriginAllowed(origin))
-                {
-                    await WriteJsonAsync(ctx, StatusCodes.Status403Forbidden, new AuthErrBody(false, "origin_not_allowed"))
-                        .ConfigureAwait(false);
-                    return;
-                }
-
-                if (origin != null)
-                    ctx.Response.Headers.AccessControlAllowOrigin = origin;
-                ctx.Response.Headers.Vary = "Origin";
-            }
-
-            if (HttpMethods.IsOptions(ctx.Request.Method)
-                && IsMutatingAuthEndpointPath(ctx.Request.Path))
-            {
-                ctx.Response.StatusCode = StatusCodes.Status204NoContent;
-                return;
-            }
-
-            await next().ConfigureAwait(false);
-        });
+        app.Use(NormalizeMutatingAuthPathMiddleware());
+        app.UseRouting();
+        app.Use(MutatingAuthOriginMiddleware(securityState));
 
         app.MapGet("/api/status", async (HttpContext http, CancellationToken token) =>
         {
@@ -183,16 +163,9 @@ public sealed class LoginHttpHost : IAsyncDisposable
         });
         app.MapGet("/health/live", () => Report(board.Liveness()));
         app.MapGet("/health/ready", () => Report(board.Readiness()));
-        app.MapPost("/api/auth/register", (HttpRequest request, HttpContext http, CancellationToken token) =>
-            HandleRegisterAsync(
-                request,
-                http,
-                registrationLimiter,
-                clock,
-                token,
-                (user, email, password) => service.RegisterLanding(user, email, password)));
-        app.MapPost("/api/auth/login", (HttpRequest request, CancellationToken token) =>
-            HandleAsync(request, token, (user, _, password) => service.LoginLanding(user, password), successStatus: 200));
+
+        MapMutatingAuthRegister(app, "/api/auth/register", registrationLimiter, clock, service);
+        MapMutatingAuthRegister(app, "/api/auth/login", registrationLimiter, clock, service, login: true);
 
         try
         {
@@ -233,13 +206,113 @@ public sealed class LoginHttpHost : IAsyncDisposable
         return limiter.TryConsumeAll(time, rules, LoginHttpRegistrationLimits.Window);
     }
 
-    static bool IsMutatingAuthEndpoint(HttpRequest request) =>
-        IsMutatingAuthEndpointPath(request.Path)
-        && (HttpMethods.IsPost(request.Method) || HttpMethods.IsOptions(request.Method));
+    static void MapMutatingAuthRegister(
+        WebApplication app,
+        string path,
+        BoundedKeyedLimiter registrationLimiter,
+        TimeProvider clock,
+        LoginService service,
+        bool login = false)
+    {
+        MapMutatingAuthPost(app, path, login, registrationLimiter, clock, service);
+        MapMutatingAuthOptions(app, path);
+    }
 
-    static bool IsMutatingAuthEndpointPath(PathString path) =>
-        path.Equals("/api/auth/register", StringComparison.OrdinalIgnoreCase)
-        || path.Equals("/api/auth/login", StringComparison.OrdinalIgnoreCase);
+    static void MapMutatingAuthPost(
+        WebApplication app,
+        string path,
+        bool login,
+        BoundedKeyedLimiter registrationLimiter,
+        TimeProvider clock,
+        LoginService service)
+    {
+        if (login)
+        {
+            app.MapPost(path, (HttpRequest request, CancellationToken token) =>
+                    HandleAsync(request, token, (user, _, password) => service.LoginLanding(user, password), successStatus: 200))
+                .WithMetadata(new LandingMutatingAuthEndpoint());
+            return;
+        }
+
+        app.MapPost(path, (HttpRequest request, HttpContext http, CancellationToken token) =>
+                HandleRegisterAsync(
+                    request,
+                    http,
+                    registrationLimiter,
+                    clock,
+                    token,
+                    service.RegisterLanding))
+            .WithMetadata(new LandingMutatingAuthEndpoint());
+    }
+
+    static void MapMutatingAuthOptions(WebApplication app, string path) =>
+        app.MapMethods(path, [HttpMethods.Options], () => Results.StatusCode(StatusCodes.Status204NoContent))
+            .WithMetadata(new LandingMutatingAuthEndpoint());
+
+    static Func<RequestDelegate, RequestDelegate> NormalizeMutatingAuthPathMiddleware() =>
+        next => async http =>
+        {
+            string? raw = http.Request.Path.Value;
+            if (raw != null && raw.Length > 1 && raw.EndsWith('/'))
+            {
+                string trimmed = raw.TrimEnd('/');
+                if (IsMutatingAuthCanonicalPath(trimmed))
+                    http.Request.Path = trimmed;
+            }
+
+            await next(http).ConfigureAwait(false);
+        };
+
+    static bool IsMutatingAuthCanonicalPath(string path) =>
+        path.Equals("/api/auth/register", StringComparison.Ordinal)
+        || path.Equals("/api/auth/login", StringComparison.Ordinal);
+
+    static Func<RequestDelegate, RequestDelegate> MutatingAuthOriginMiddleware(LoginHttpSecurityState securityState) =>
+        next => async http =>
+        {
+            Endpoint? endpoint = http.GetEndpoint();
+            if (endpoint?.Metadata.GetMetadata<LandingMutatingAuthEndpoint>() is null)
+            {
+                await next(http).ConfigureAwait(false);
+                return;
+            }
+
+            string? origin = http.Request.Headers.Origin;
+            bool allowed = securityState.Current.IsOriginAllowed(origin);
+
+            if (HttpMethods.IsOptions(http.Request.Method))
+            {
+                if (!allowed)
+                {
+                    await WriteJsonAsync(http, StatusCodes.Status403Forbidden, new AuthErrBody(false, "origin_not_allowed"))
+                        .ConfigureAwait(false);
+                    return;
+                }
+
+                WriteCorsHeaders(http, origin);
+                http.Response.StatusCode = StatusCodes.Status204NoContent;
+                return;
+            }
+
+            if (!allowed)
+            {
+                await WriteJsonAsync(http, StatusCodes.Status403Forbidden, new AuthErrBody(false, "origin_not_allowed"))
+                    .ConfigureAwait(false);
+                return;
+            }
+
+            WriteCorsHeaders(http, origin);
+            await next(http).ConfigureAwait(false);
+        };
+
+    static void WriteCorsHeaders(HttpContext ctx, string? origin)
+    {
+        if (origin != null)
+            ctx.Response.Headers.AccessControlAllowOrigin = origin;
+        ctx.Response.Headers.AccessControlAllowMethods = "POST, OPTIONS";
+        ctx.Response.Headers.AccessControlAllowHeaders = "Content-Type";
+        ctx.Response.Headers.Vary = "Origin";
+    }
 
     static async Task<IResult> HandleRegisterAsync(
         HttpRequest request,

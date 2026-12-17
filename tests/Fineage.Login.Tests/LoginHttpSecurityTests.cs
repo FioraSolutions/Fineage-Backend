@@ -179,6 +179,163 @@ public sealed class LoginHttpSecurityTests
     }
 
     [Fact]
+    public async Task Percent_encoded_register_path_still_requires_allowed_origin()
+    {
+        await using var host = await Start(LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]));
+        using var evil = Client(host, origin: "https://evil.example");
+        AuthCall blocked = await Post(evil, "/api/auth/%72egister", new
+        {
+            username = "enc_evil",
+            email = "enc_evil@example.com",
+            password = "password123"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.Status);
+
+        using var good = Client(host);
+        AuthCall ok = await Post(good, "/api/auth/%72egister", new
+        {
+            username = "enc_ok",
+            email = "enc_ok@example.com",
+            password = "password123"
+        });
+        Assert.Equal(HttpStatusCode.Created, ok.Status);
+    }
+
+    [Fact]
+    public async Task Trailing_slash_path_still_requires_allowed_origin()
+    {
+        await using var host = await Start(LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]));
+        using var evil = Client(host, origin: "https://evil.example");
+        AuthCall blocked = await Post(evil, "/api/auth/register/", new
+        {
+            username = "slash_evil",
+            email = "slash_evil@example.com",
+            password = "password123"
+        });
+        Assert.Equal(HttpStatusCode.Forbidden, blocked.Status);
+
+        using var good = Client(host);
+        AuthCall ok = await Post(good, "/api/auth/register/", new
+        {
+            username = "slash_ok",
+            email = "slash_ok@example.com",
+            password = "password123"
+        });
+        Assert.Equal(HttpStatusCode.Created, ok.Status);
+    }
+
+    [Fact]
+    public async Task Missing_or_null_origin_on_register_is_rejected()
+    {
+        await using var host = await Start(LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]));
+        using var client = new HttpClient { BaseAddress = new Uri(host.BaseUrl + "/") };
+
+        using var noOrigin = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        {
+            Content = new StringContent("""{"username":"no_origin","email":"no@example.com","password":"password123"}""", Encoding.UTF8, "application/json")
+        };
+        using HttpResponseMessage missing = await client.SendAsync(noOrigin);
+        Assert.Equal(HttpStatusCode.Forbidden, missing.StatusCode);
+
+        using var nullOrigin = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
+        {
+            Content = new StringContent("""{"username":"null_origin","email":"null@example.com","password":"password123"}""", Encoding.UTF8, "application/json")
+        };
+        nullOrigin.Headers.TryAddWithoutValidation("Origin", "null");
+        using HttpResponseMessage literalNull = await client.SendAsync(nullOrigin);
+        Assert.Equal(HttpStatusCode.Forbidden, literalNull.StatusCode);
+    }
+
+    [Fact]
+    public async Task Options_preflight_returns_cors_headers_for_allowed_origin_only()
+    {
+        await using var host = await Start(LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]));
+        string allowed = new Uri(host.BaseUrl).GetLeftPart(UriPartial.Authority);
+        using var client = new HttpClient { BaseAddress = new Uri(host.BaseUrl + "/") };
+
+        using var ok = new HttpRequestMessage(HttpMethod.Options, "/api/auth/register");
+        ok.Headers.TryAddWithoutValidation("Origin", allowed);
+        ok.Headers.TryAddWithoutValidation("Access-Control-Request-Method", "POST");
+        ok.Headers.TryAddWithoutValidation("Access-Control-Request-Headers", "content-type");
+        using HttpResponseMessage allowedResponse = await client.SendAsync(ok);
+        Assert.Equal(HttpStatusCode.NoContent, allowedResponse.StatusCode);
+        Assert.Equal(allowed, allowedResponse.Headers.GetValues("Access-Control-Allow-Origin").Single());
+        Assert.Equal("POST, OPTIONS", allowedResponse.Headers.GetValues("Access-Control-Allow-Methods").Single());
+        Assert.Equal("Content-Type", allowedResponse.Headers.GetValues("Access-Control-Allow-Headers").Single());
+        Assert.Contains("Origin", allowedResponse.Headers.GetValues("Vary").Single(), StringComparison.OrdinalIgnoreCase);
+
+        using var bad = new HttpRequestMessage(HttpMethod.Options, "/api/auth/register");
+        bad.Headers.TryAddWithoutValidation("Origin", "https://evil.example");
+        using HttpResponseMessage denied = await client.SendAsync(bad);
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+    }
+
+    [Fact]
+    public async Task Two_hop_forwarded_for_chain_uses_client_ip_for_registration_limit()
+    {
+        await using var host = await Start(LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["http://127.0.0.1"]));
+        using var client = Client(host);
+        const string clientIp = "203.0.113.88";
+        string chain = $"{clientIp}, 10.0.0.5";
+
+        for (int i = 0; i < LoginHttpRegistrationLimits.MaxRegistrationsPerIp; i++)
+        {
+            AuthCall call = await Post(client, "/api/auth/register", new
+            {
+                username = $"chain_{i}",
+                email = $"chain{i}@example.com",
+                password = "password123"
+            }, forwardedFor: chain);
+            Assert.Equal(HttpStatusCode.Created, call.Status);
+        }
+
+        AuthCall blocked = await Post(client, "/api/auth/register", new
+        {
+            username = "chain_blocked",
+            email = "chainblocked@example.com",
+            password = "password123"
+        }, forwardedFor: chain);
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.Status);
+    }
+
+    [Fact]
+    public async Task Ipv6_subnet_registration_limit_applies_under_forwarded_headers()
+    {
+        await using var host = await Start(LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["http://127.0.0.1"]));
+        using var client = Client(host);
+
+        for (int i = 0; i < LoginHttpRegistrationLimits.MaxRegistrationsPerSubnet; i++)
+        {
+            string addr = $"2001:db8:1234::{i + 1:X}";
+            AuthCall call = await Post(client, "/api/auth/register", new
+            {
+                username = $"v6subnet_{i}",
+                email = $"v6subnet{i}@example.com",
+                password = "password123"
+            }, forwardedFor: addr);
+            Assert.Equal(HttpStatusCode.Created, call.Status);
+        }
+
+        AuthCall blocked = await Post(client, "/api/auth/register", new
+        {
+            username = "v6subnet_blocked",
+            email = "v6blocked@example.com",
+            password = "password123"
+        }, forwardedFor: "2001:db8:1234::ab");
+        Assert.Equal(HttpStatusCode.TooManyRequests, blocked.Status);
+    }
+
+    [Fact]
+    public void Allowed_origin_config_rejects_invalid_authorities()
+    {
+        Assert.Throws<ArgumentException>(() => LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["null"]));
+        Assert.Throws<ArgumentException>(() => LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["https://*/*.evil"]));
+        Assert.Throws<ArgumentException>(() => LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["https://evil.example/landing"]));
+        Assert.Throws<ArgumentException>(() => LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["https://evil.example?x=1"]));
+        Assert.Throws<ArgumentException>(() => LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["https://evil.example/"]));
+    }
+
+    [Fact]
     public async Task Mutating_request_with_disallowed_origin_is_rejected()
     {
         await using var host = await Start(LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]));

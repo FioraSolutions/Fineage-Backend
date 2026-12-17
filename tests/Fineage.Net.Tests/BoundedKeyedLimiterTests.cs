@@ -50,6 +50,53 @@ public sealed class BoundedKeyedLimiterTests
     }
 
     [Fact]
+    public void TryConsumeAll_at_capacity_does_not_drop_existing_planned_keys()
+    {
+        var clock = new FakeTimeProvider();
+        var limiter = new BoundedKeyedLimiter(capacity: 2);
+        TimeSpan window = TimeSpan.FromMinutes(5);
+        Assert.True(limiter.TryConsume(clock, "keep", limit: 10, window));
+        Assert.True(limiter.TryConsume(clock, "evict-me", limit: 10, window));
+        var rules = new[]
+        {
+            new BoundedKeyedLimiter.WindowLimit("keep", 10),
+            new BoundedKeyedLimiter.WindowLimit("fresh", 10),
+        };
+        Assert.True(limiter.TryConsumeAll(clock, rules, window));
+        Assert.Equal(2, limiter.KeyCount);
+        Assert.True(limiter.TryConsume(clock, "keep", limit: 10, window));
+        Assert.True(limiter.TryConsume(clock, "fresh", limit: 10, window));
+    }
+
+    [Fact]
+    public void TryConsumeAll_merges_duplicate_keys_to_strictest_limit()
+    {
+        var clock = new FakeTimeProvider();
+        var limiter = new BoundedKeyedLimiter(8);
+        TimeSpan window = TimeSpan.FromMinutes(1);
+        var rules = new[]
+        {
+            new BoundedKeyedLimiter.WindowLimit("dup", 3),
+            new BoundedKeyedLimiter.WindowLimit("dup", 1),
+        };
+        Assert.True(limiter.TryConsumeAll(clock, rules, window));
+        Assert.False(limiter.TryConsumeAll(clock, rules, window));
+    }
+
+    [Fact]
+    public void Expired_windows_use_per_entry_duration_not_global_ttl()
+    {
+        var clock = new FakeTimeProvider();
+        var limiter = new BoundedKeyedLimiter(8);
+        Assert.True(limiter.TryConsume(clock, "short", limit: 1, TimeSpan.FromSeconds(10)));
+        Assert.True(limiter.TryConsume(clock, "long", limit: 1, TimeSpan.FromMinutes(10)));
+        clock.Advance(TimeSpan.FromSeconds(11));
+        Assert.True(limiter.TryConsume(clock, "short", limit: 1, TimeSpan.FromSeconds(10)));
+        Assert.True(limiter.TryConsume(clock, "long", limit: 2, TimeSpan.FromMinutes(10)));
+        Assert.False(limiter.TryConsume(clock, "long", limit: 2, TimeSpan.FromMinutes(10)));
+    }
+
+    [Fact]
     public void Ten_thousand_acquire_release_cycles_leave_zero_keys()
     {
         var limiter = new BoundedKeyedLimiter(64);

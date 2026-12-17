@@ -54,7 +54,7 @@ public sealed class NetOnlineCountTests
             new LoginService(loginStore, host.Handoff, WorldStatePunishments.Gate(loginStore)),
             IPAddress.Loopback,
             0,
-            LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),
+            LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["http://127.0.0.1"]),
             TimeProvider.System,
             zoneStatus: probe);
         using var client = new HttpClient { BaseAddress = new Uri(http.BaseUrl + "/"), Timeout = TimeSpan.FromSeconds(5) };
