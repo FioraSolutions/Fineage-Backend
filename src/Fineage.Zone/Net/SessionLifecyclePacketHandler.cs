@@ -124,6 +124,22 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
+        if (status == ZoneTicketConsumeStatus.SessionLeaseDenied)
+        {
+            Console.Error.WriteLine($"[ZONE] auth rejected session_lease_denied account={auth.Account}");
+            await conn.SendAsync(
+                NetOpcode.ZoneAuthResult,
+                NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
+                {
+                    Ok = false,
+                    Code = "session_lease_denied",
+                    Message = "Another live session holds this account."
+                }),
+                envelope.RequestSequence,
+                ct).ConfigureAwait(false);
+            return default;
+        }
+
         if (status == ZoneTicketConsumeStatus.Expired)
         {
             Console.Error.WriteLine($"[ZONE] auth rejected handoff_expired account={auth.Account}");
@@ -157,13 +173,15 @@ sealed partial class SessionLifecyclePacketHandler
         }
 
         await _world.LeaveAsync(zoneSession, ct).ConfigureAwait(false);
-        zoneSession.Bind(
+        zoneSession.BindAuth(
             parsed.CharacterId,
             parsed.Account,
             parsed.CharacterName,
             parsed.ClassId,
+            parsed.SessionFence,
             parsed.Race,
             parsed.Sex);
+        await _world.SupersedeAccountSessionAsync(zoneSession, parsed.SessionFence, ct).ConfigureAwait(false);
         var entityId = _ids.AllocateOrGet(parsed.CharacterId);
 
         await conn.SendAsync(

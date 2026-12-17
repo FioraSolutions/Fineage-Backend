@@ -1,6 +1,7 @@
 using Fineage.Game.Services;
 using Fineage.Accounts;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Interest;
@@ -106,7 +107,7 @@ public sealed class NetTeleportFanoutTests
         var ticket = login.Play("gate", "secret1", "Rook", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
         Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, [new StoredItem(57, 50_000, -1)]));
-        Assert.True(store.TrySavePresence(ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));
 
         var map = new SpawnMapDefinition(
             SpawnCatalog.DefaultMapId,

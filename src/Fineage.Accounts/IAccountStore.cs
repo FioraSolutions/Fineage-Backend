@@ -107,7 +107,14 @@ public interface IAccountStore
     IReadOnlyList<WorldStateImport> ListWorldStateImports();
 
     /// <summary>Writes the last world position. When <paramref name="lastAccess"/> is set and later than the stored value, updates last played.</summary>
-    bool TrySavePresence(string account, int characterId, int x, int y, int z, DateTimeOffset? lastAccess);
+    bool TrySavePresence(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        int x,
+        int y,
+        int z,
+        DateTimeOffset? lastAccess);
 
     /// <summary>Writes current HP/MP after zone play. Maxima are unchanged.</summary>
     bool TrySaveVitals(string account, int characterId, int hp, int mp, int cp);
@@ -265,17 +272,23 @@ public interface IAccountStore
         IReadOnlyList<CharacterDeletedEvent> events);
 
     /// <summary>
-    /// A live-session lease on the character (Mobius keeps a character offline while its delete is armed). A delete
-    /// refuses while the lease is fresh, so a character in a zone is never removed under its own session. The store
-    /// stamps and compares the lease on its own clock (Postgres on the database clock), so callers cannot disagree.
+    /// Captures the account session lease with a monotonic fencing generation. Handoff tickets use
+    /// <see cref="AccountSessionLeaseCaptureMode.HandoffTicket"/>; contention tests use
+    /// <see cref="AccountSessionLeaseCaptureMode.Exclusive"/>.
     /// </summary>
-    bool TryClaimCharacterSession(string account, int characterId, string owner);
+    AccountSessionLeaseAcquireStatus TryAcquireAccountSessionLease(
+        string account,
+        int characterId,
+        string zoneId,
+        Guid sessionId,
+        AccountSessionLeaseCaptureMode mode,
+        out AccountSessionFence fence);
 
-    /// <summary>Refreshes the lease while the session lives. False when the lease is gone (another owner, or a delete).</summary>
-    bool TryRefreshCharacterSession(string account, int characterId, string owner);
+    /// <summary>Refreshes the lease while the session lives. False when the fence is stale.</summary>
+    bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence);
 
-    /// <summary>Drops the lease on leave, so the character can be deleted again.</summary>
-    bool TryReleaseCharacterSession(string account, int characterId, string owner);
+    /// <summary>Drops the lease on leave when the fence still matches.</summary>
+    bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence);
 
     /// <summary>
     /// Whether a live session currently holds the character: its lease exists and has not run past
@@ -285,10 +298,10 @@ public interface IAccountStore
     bool IsCharacterInSession(int characterId);
 
     /// <summary>
-    /// Drops every lease held by <paramref name="owners"/>. A zone calls this once at start with its own id: after a
-    /// restart it holds nobody in the world, so any lease in its name is a leftover of the process that died.
+    /// Drops every lease for the given zone ids. A zone calls this once at start with its own id: after a restart it
+    /// holds nobody in the world, so any lease in its name is a leftover of the process that died.
     /// </summary>
-    int ReleaseSessionLeases(IReadOnlyList<string> owners);
+    int ReleaseSessionLeases(IReadOnlyList<string> zoneIds);
     /// <summary>Every stored pet row, ordered by control object id (startup state audit, #984).</summary>
     IReadOnlyList<StoredPet> ListAllPets();
 

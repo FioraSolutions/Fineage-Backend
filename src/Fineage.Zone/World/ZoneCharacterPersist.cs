@@ -60,9 +60,12 @@ sealed class ZoneCharacterPersist
         return copy;
     }
 
-    public void SavePresence(string account, int characterId, int x, int y, int z, DateTimeOffset? lastAccess) =>
-        Write(nameof(SavePresence), Character, characterId, account, economic: false,
-            store => store.TrySavePresence(account, characterId, x, y, z, lastAccess));
+    public void SavePresence(ZoneSession session, int x, int y, int z, DateTimeOffset? lastAccess)
+    {
+        session.SessionFence.RequireValid(nameof(SavePresence));
+        Write(nameof(SavePresence), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySavePresence(session.Account, session.ObjectId, session.SessionFence, x, y, z, lastAccess));
+    }
 
     public void SaveVitals(string account, int characterId, int hp, int mp, int cp) =>
         Write(nameof(SaveVitals), Character, characterId, account, economic: false,

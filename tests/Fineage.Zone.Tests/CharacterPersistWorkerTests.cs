@@ -4,6 +4,8 @@ using Fineage.Accounts;
 using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Protocol.Telemetry;
+using Fineage.Testing;
+using Fineage.Zone;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -20,12 +22,13 @@ public sealed class CharacterPersistWorkerTests
         var warnings = new List<string>();
         var worker = new CharacterPersistWorker(counting.Proxy, warnings.Add, warnings.Add);
         var persist = new ZoneCharacterPersist(counting.Proxy, worker);
+        var session = BoundSession(created, store);
         worker.Start();
         worker.PauseForTests();
 
-        persist.SavePresence(created.Account, created.Id, 1, 2, 3, null);
-        persist.SavePresence(created.Account, created.Id, 4, 5, 6, null);
-        persist.SavePresence(created.Account, created.Id, 7, 8, 9, null);
+        persist.SavePresence(session, 1, 2, 3, null);
+        persist.SavePresence(session, 4, 5, 6, null);
+        persist.SavePresence(session, 7, 8, 9, null);
         Assert.Equal(1, worker.PendingCount);
         Assert.Equal(0, counting.PresenceWrites);
         Assert.NotEqual(7, store.FindById(created.Account, created.Id)!.X);
@@ -79,13 +82,14 @@ public sealed class CharacterPersistWorkerTests
         var persist = new ZoneCharacterPersist(flaky.Proxy, worker);
         worker.Start();
 
-        persist.SavePresence(created.Account, created.Id, 1, 2, 3, null);
+        var session = BoundSession(created, store);
+        persist.SavePresence(session, 1, 2, 3, null);
         var until = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
         while (flaky.Attempts < 1 && Stopwatch.GetTimestamp() < until)
             Thread.Sleep(5);
         Assert.True(flaky.Attempts >= 1, "the store failure was not attempted");
 
-        persist.SavePresence(created.Account, created.Id, 7, 8, 9, null);
+        persist.SavePresence(session, 7, 8, 9, null);
         flaky.FailuresLeft = 0;
         Assert.True(worker.Drain(TimeSpan.FromSeconds(5)));
         worker.Stop();
@@ -111,7 +115,7 @@ public sealed class CharacterPersistWorkerTests
         var persist = new ZoneCharacterPersist(store, worker);
         worker.Start();
         worker.PauseForTests();
-        persist.SavePresence(created.Account, created.Id, 4, 5, 6, null);
+        persist.SavePresence(BoundSession(created, store), 4, 5, 6, null);
         Thread.Sleep(40);
 
         Assert.Equal(1, worker.PendingCount);
@@ -170,6 +174,14 @@ public sealed class CharacterPersistWorkerTests
         Assert.Contains("commands.flush_dirty_inventory", stages);
         Assert.Contains("commands.fanout_seal", stages);
         Assert.Contains("commands.reply_completion", stages);
+    }
+
+    static ZoneSession BoundSession(CharacterRecord created, MemoryAccountStore store)
+    {
+        AccountSessionFence fence = AccountSessionLeaseTestKit.AcquireLease(store, created.Account, created.Id);
+        var session = new ZoneSession();
+        session.BindAuth(created.Id, created.Account, created.Name, created.ClassId, fence);
+        return session;
     }
 
     static CharacterRecord Character(MemoryAccountStore store, string account, string name)

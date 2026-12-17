@@ -3,6 +3,7 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Protocol;
+using Fineage.Testing;
 using Fineage.Testing.Postgres;
 using Xunit;
 
@@ -121,7 +122,7 @@ public class PostgresNormalizedStoreTests
         int characterId = created.Value!.Id;
         int swordOid = created.Value.Items!.Single(item => item.ItemId == 2369).ObjectId;
 
-        Assert.True(store.TrySavePresence(account, characterId, 100, 200, 300, DateTimeOffset.UtcNow));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, account, characterId, 100, 200, 300, DateTimeOffset.UtcNow));
 
         using var conn = db.OpenConnection();
         using (var cmd = conn.CreateCommand())
@@ -152,7 +153,7 @@ public class PostgresNormalizedStoreTests
         }
 
         // Presence hot-path must not wipe items.
-        Assert.True(store.TrySavePresence(account, characterId, 101, 201, 301, null));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, account, characterId, 101, 201, 301, null));
         using (var cmd = conn.CreateCommand())
         {
             cmd.CommandText = "SELECT COUNT(*) FROM character_items WHERE character_id = @id";
@@ -379,14 +380,14 @@ public class PostgresNormalizedStoreTests
         int characterId = created.Value!.Id;
 
         // A live session holds the character: the delete is refused and nothing is removed or queued.
-        Assert.True(store.TryClaimCharacterSession(account, characterId, "zone-1"));
+        AccountSessionFence fence = AccountSessionLeaseTestKit.AcquireLease(store, account, characterId);
         Assert.False(store.TryHardDelete(account, characterId));
         Assert.NotNull(store.FindById(account, characterId));
         // Scoped to this character: the database is shared with other runs.
         Assert.DoesNotContain(store.ListCharacterDeletedEvents(), e => e.CharacterId == characterId);
 
         // End the session and delete: the outbox event is written in the delete transaction and outlives the row.
-        Assert.True(store.TryReleaseCharacterSession(account, characterId, "zone-1"));
+        Assert.True(store.TryReleaseAccountSessionLease(account, characterId, fence));
         Assert.True(store.TryHardDelete(account, characterId));
         CharacterDeletedEvent deleted = Assert.Single(
             store.ListCharacterDeletedEvents(), e => e.CharacterId == characterId);

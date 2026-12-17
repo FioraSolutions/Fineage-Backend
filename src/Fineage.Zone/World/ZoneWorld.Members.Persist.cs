@@ -81,7 +81,7 @@ public sealed partial class ZoneWorld
         else if (_pendingPresenceAccess.TryGetValue(session.ObjectId, out var known))
             access = known;
 
-        _persist.SavePresence(session.Account, session.ObjectId, x, y, z, access);
+        _persist.SavePresence(session, x, y, z, access);
     }
 
     PlayerInventory LoadInventory(ZoneSession session, CharacterRecord? stored = null)

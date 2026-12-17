@@ -1,6 +1,7 @@
 using Fineage.Game;
 using Fineage.Accounts;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Interest;
@@ -180,7 +181,7 @@ internal sealed class WorldBench : IDisposable
             characterId = existing.Id;
             if (items is { Length: > 0 })
                 Assert.True(Store.TryReplaceItems(acct, characterId, items));
-            Assert.True(Store.TrySavePresence(acct, characterId, x, y, z, null));
+            Assert.True(AccountSessionLeaseTestKit.SavePresence(Store, acct, characterId, x, y, z, null));
         }
         else
         {

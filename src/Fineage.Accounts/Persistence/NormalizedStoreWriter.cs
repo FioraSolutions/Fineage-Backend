@@ -340,19 +340,23 @@ static partial class NormalizedStoreWriter
             character.BlockAllKnown ? character.BlockAll : null);
     }
 
-    public static void UpdatePresence(
+    public static bool UpdatePresence(
         NpgsqlConnection conn,
         int characterId,
+        AccountSessionFence fence,
         int x,
         int y,
         int z,
         DateTimeOffset? lastAccess)
     {
+        if (!fence.IsValid)
+            return false;
         using var cmd = conn.CreateCommand();
+        string fenceSql = CharacterFenceSql;
         if (lastAccess is { } access)
         {
             cmd.CommandText =
-                """
+                $"""
                 UPDATE characters
                 SET has_position = true, x = @x, y = @y, z = @z,
                     last_access = CASE
@@ -360,17 +364,17 @@ static partial class NormalizedStoreWriter
                         ELSE last_access
                     END,
                     updated_at = now()
-                WHERE id = @id
+                WHERE id = @id{fenceSql}
                 """;
             cmd.Parameters.AddWithValue("access", access.UtcDateTime);
         }
         else
         {
             cmd.CommandText =
-                """
+                $"""
                 UPDATE characters
                 SET has_position = true, x = @x, y = @y, z = @z, updated_at = now()
-                WHERE id = @id
+                WHERE id = @id{fenceSql}
                 """;
         }
 
@@ -378,7 +382,8 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("x", x);
         cmd.Parameters.AddWithValue("y", y);
         cmd.Parameters.AddWithValue("z", z);
-        cmd.ExecuteNonQuery();
+        AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
     }
 
     public static void UpdateVitals(NpgsqlConnection conn, int characterId, int hp, int mp, int cp)

@@ -207,12 +207,19 @@ public sealed partial class MemoryAccountStore
         undo.Add(() => replace(account, characterId, prior));
     }
 
-    public bool TrySavePresence(string account, int characterId, int x, int y, int z, DateTimeOffset? lastAccess)
+    public bool TrySavePresence(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        int x,
+        int y,
+        int z,
+        DateTimeOffset? lastAccess)
     {
         using (EnterStore())
         {
             var character = FindCharacter(account, characterId);
-            if (character == null)
+            if (character == null || !CharacterFenceMatches(character, fence))
                 return false;
             character.HasPosition = true;
             character.X = x;

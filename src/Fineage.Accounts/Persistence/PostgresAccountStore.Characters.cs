@@ -211,10 +211,17 @@ public sealed partial class PostgresAccountStore
         tx.Commit();
     }
 
-    public bool TrySavePresence(string account, int characterId, int x, int y, int z, DateTimeOffset? lastAccess) =>
+    public bool TrySavePresence(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        int x,
+        int y,
+        int z,
+        DateTimeOffset? lastAccess) =>
         RunSilent(
-            () => _inner.TrySavePresence(account, characterId, x, y, z, lastAccess),
-            conn => NormalizedStoreWriter.UpdatePresence(conn, characterId, x, y, z, lastAccess));
+            () => _inner.TrySavePresence(account, characterId, fence, x, y, z, lastAccess),
+            conn => NormalizedStoreWriter.UpdatePresence(conn, characterId, fence, x, y, z, lastAccess));
 
     public bool TrySaveVitals(string account, int characterId, int hp, int mp, int cp) =>
         RunSilent(
@@ -518,24 +525,40 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
-    public bool TryClaimCharacterSession(string account, int characterId, string owner)
+    public AccountSessionLeaseAcquireStatus TryAcquireAccountSessionLease(
+          string account,
+          int characterId,
+          string zoneId,
+          Guid sessionId,
+          AccountSessionLeaseCaptureMode mode,
+          out AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();
-        return NormalizedStoreWriter.TryClaimCharacterSession(conn, account, characterId, owner);
+        using var tx = conn.BeginTransaction();
+        long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
+        var status = NormalizedStoreWriter.TryAcquireAccountSessionLease(
+            conn, tx, account, characterId, zoneId, sessionId, mode, nowUnixMs, out fence);
+        tx.Commit();
+        if (status == AccountSessionLeaseAcquireStatus.Acquired)
+            _inner.TryAcquireAccountSessionLease(account, characterId, zoneId, sessionId, mode, out _);
+        return status;
     }
 
     /// <inheritdoc />
-    public bool TryRefreshCharacterSession(string account, int characterId, string owner)
+    public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();
-        return NormalizedStoreWriter.TryRefreshCharacterSession(conn, account, characterId, owner);
+        return NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
     }
 
     /// <inheritdoc />
-    public bool TryReleaseCharacterSession(string account, int characterId, string owner)
+    public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();
-        return NormalizedStoreWriter.TryReleaseCharacterSession(conn, account, characterId, owner);
+        bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
+        if (released)
+            _inner.TryReleaseAccountSessionLease(account, characterId, fence);
+        return released;
     }
 
     /// <inheritdoc />
@@ -546,17 +569,16 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
-    public int ReleaseSessionLeases(IReadOnlyList<string> owners)
+    public int ReleaseSessionLeases(IReadOnlyList<string> zoneIds)
     {
-        ArgumentNullException.ThrowIfNull(owners);
-        if (owners.Count == 0)
+        ArgumentNullException.ThrowIfNull(zoneIds);
+        if (zoneIds.Count == 0)
             return 0;
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            using var tx = conn.BeginTransaction();
-            int released = NormalizedStoreWriter.ReleaseSessionLeases(conn, owners);
-            tx.Commit();
+            int released = NormalizedStoreWriter.ReleaseAccountSessionLeasesForZones(conn, zoneIds);
+            _inner.ReleaseSessionLeases(zoneIds);
             return released;
         }
     }

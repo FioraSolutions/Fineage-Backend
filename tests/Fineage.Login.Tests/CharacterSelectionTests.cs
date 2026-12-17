@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Protocol;
@@ -58,7 +59,7 @@ public class CharacterSelectionTests
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, () => now);
         var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        Assert.True(store.TrySavePresence("alice", created.CharacterId, -70000, 250000, -3000, now.AddMinutes(1)));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, "alice", created.CharacterId, -70000, 250000, -3000, now.AddMinutes(1)));
 
         var roster = service.List("alice").Value!;
         var row = Assert.Single(LobbyWire.ToSummaries(roster, now.AddMinutes(1)));
@@ -231,7 +232,7 @@ public class CharacterSelectionTests
         var service = Service(store, () => now, deleteAfterDays: 7);
         var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
         Assert.True(service.Delete("alice", characterId: created.CharacterId).Ok);
-        Assert.True(store.TrySavePresence("alice", created.CharacterId, 1, 2, 3, now));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, "alice", created.CharacterId, 1, 2, 3, now));
 
         var reloaded = MemoryAccountStore.FromSnapshot(store.ExportSnapshot()).FindById("alice", created.CharacterId);
         Assert.NotNull(reloaded);

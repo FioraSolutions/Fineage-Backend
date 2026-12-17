@@ -2,6 +2,7 @@ using System.Reflection;
 using Fineage.Accounts;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
+using Fineage.Testing;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -206,7 +207,7 @@ public sealed class CharacterDeleteLedgerTests
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("lease", "Lease", 0, 0, 0, out var created));
         int id = created!.Id;
 
-        Assert.True(store.TryClaimCharacterSession("lease", id, "zone-2"));
+        AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-2");
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store);
         bench.World.SessionOwner = "zone-1";
         bench.World.ReleaseCrashedSessionLeasesForTests();
@@ -232,7 +233,7 @@ public sealed class CharacterDeleteLedgerTests
         DateTimeOffset start = DateTimeOffset.FromUnixTimeMilliseconds(NowUnixMs());
         store.Clock = () => start;
 
-        Assert.True(store.TryClaimCharacterSession("lease", id, "zone-1"));
+        AccountSessionFence zone1 = AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-1");
         store.Clock = () => start.AddMilliseconds(CharacterSessionLease.LengthMs - 1);
         Assert.True(store.IsCharacterInSession(id));
         store.Clock = () => start.AddMilliseconds(CharacterSessionLease.LengthMs);
@@ -240,15 +241,17 @@ public sealed class CharacterDeleteLedgerTests
 
         // A refresh moves the deadline; without one it passes.
         store.Clock = () => start.AddMilliseconds(30_000);
-        Assert.True(store.TryRefreshCharacterSession("lease", id, "zone-1"));
+        Assert.True(store.TryRefreshAccountSessionLease("lease", zone1));
         store.Clock = () => start.AddMilliseconds(CharacterSessionLease.LengthMs + 1_000);
         Assert.True(store.IsCharacterInSession(id));
 
-        // A different owner cannot take a fresh lease, and cannot refresh ours.
-        Assert.False(store.TryClaimCharacterSession("lease", id, "zone-2"));
-        Assert.False(store.TryRefreshCharacterSession("lease", id, "zone-2"));
-        Assert.True(store.TryReleaseCharacterSession("lease", id, "zone-1"));
-        Assert.True(store.TryClaimCharacterSession("lease", id, "zone-2"));
+        // A different zone cannot take a fresh lease, and cannot refresh ours.
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.HeldByOtherZone,
+            store.TryAcquireAccountSessionLease("lease", id, "zone-2", Guid.NewGuid(), AccountSessionLeaseCaptureMode.HandoffTicket, out _));
+        Assert.False(store.TryRefreshAccountSessionLease("lease", new AccountSessionFence(Guid.NewGuid(), zone1.Generation)));
+        Assert.True(store.TryReleaseAccountSessionLease("lease", id, zone1));
+        AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-2");
     }
 
     /// <summary>
