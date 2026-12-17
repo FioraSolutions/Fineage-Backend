@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Fineage.Zone.Tests;
 
-[Collection("Zone pipeline OTEL telemetry")]
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class NetOnlineTelemetryTests
 {

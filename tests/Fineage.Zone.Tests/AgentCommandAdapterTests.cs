@@ -16,6 +16,7 @@ namespace Fineage.Zone.Tests;
 /// <see cref="CommandSource.Ai"/>. Validation, rate limits, and the durable economy path
 /// are the same as for a player.
 /// </summary>
+[Collection("Zone simulation perf")]
 public sealed class AgentCommandAdapterTests
 {
     const int Adena = 57;

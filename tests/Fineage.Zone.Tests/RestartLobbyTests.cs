@@ -9,6 +9,7 @@ namespace Fineage.Zone.Tests;
 /// <summary>
 /// RequestRestart persists the character, keeps the account on the connection, and sends the lobby roster.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 public sealed class RestartLobbyTests
 {
     [Fact]

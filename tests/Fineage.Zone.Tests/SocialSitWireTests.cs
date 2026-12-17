@@ -12,6 +12,7 @@ namespace Fineage.Zone.Tests;
 /// <c>RunCombatTickAsync</c>, so on the live server a stand never cleared logical sitting and every move, social and
 /// re-sit was refused for the rest of the session.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class SocialSitWireTests
 {

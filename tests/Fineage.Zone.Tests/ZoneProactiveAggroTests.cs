@@ -223,11 +223,12 @@ public sealed class ZoneProactiveAggroTests
 
     static async Task<(ZoneWorld World, ZoneEntity Player)> EnterWithMobAsync(int offsetX, GeoEngine? geo = null)
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         // No geo means "see-through" (GeoEngine.Empty), not "whatever data/geodata this machine has": with the retail
         // geodata present the elf spawn sits behind a hill, the LOS check rejects the target and the test flips.
         geo ??= GeoEngine.Empty;
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("kaboo", "passpass1234").Ok);
         var created = login.CreateHuman("kaboo", "Elf", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -235,7 +236,7 @@ public sealed class ZoneProactiveAggroTests
         static SpawnCatalog EmptyMap() =>
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { ["kaboo"] = new("kaboo", true, []) });
 
-        async Task<ZoneEntity> ProbePositionAsync()
+        async Task<(int X, int Y, int Z)> ProbePositionAsync()
         {
             var ticket = login.Play("kaboo", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
@@ -248,11 +249,14 @@ public sealed class ZoneProactiveAggroTests
                 ledgerJournal: new MemoryLedgerJournal(),
                 geo: geo
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+            world.SessionOwner = zoneId;
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
-            return player;
+            var pos = (player.X, player.Y, player.Z);
+            await world.LeaveAsync(session, CancellationToken.None);
+            return pos;
         }
 
         var anchor = await ProbePositionAsync();
@@ -284,8 +288,9 @@ public sealed class ZoneProactiveAggroTests
             ledgerJournal: new MemoryLedgerJournal(),
             geo: geo
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        fight.SessionOwner = zoneId;
         var fightSession = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, fight.SessionOwner, play.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, zoneId, play.Value!, DateTimeOffset.UtcNow);
         Assert.True(await fight.TryEnterAsync(fightSession, CancellationToken.None));
         Assert.True(fight.TryGetLivePlayer(fightSession, out var player));
         return (fight, player);
