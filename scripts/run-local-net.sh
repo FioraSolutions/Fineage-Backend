@@ -20,9 +20,9 @@ export FINEAGE_ZONE_BOUNDS="${FINEAGE_ZONE_BOUNDS-}"
 export FINEAGE_ZONE_AOI_CELL="${FINEAGE_ZONE_AOI_CELL:-3000}"
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-fineage-backend}"
 # Non-loopback binds refuse DefaultSecret; local SoT binds 0.0.0.0 so set the shared secret.
-export FINEAGE_HANDOFF_SECRET="${FINEAGE_HANDOFF_SECRET:-FineageLoginHandoffV1}"
 # Local playtest: GM chat (//gmshop, //setlevel, …) for allowlisted login accounts in data/admin-characters.json (local-gm).
-export FINEAGE_ENV=development
+export FINEAGE_ENV="${FINEAGE_ENV:-development}"
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-local}"
 export FINEAGE_ZONE_ADMIN="${FINEAGE_ZONE_ADMIN:-1}"
 export FINEAGE_ZONE_OUTBOUND_QUEUE="${FINEAGE_ZONE_OUTBOUND_QUEUE:-512}"
 # Do not export DOTNET_GCDynamicAdaptationMode=0 here — Zone keeps DATAS unless a perf run measures otherwise (#867).

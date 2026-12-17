@@ -14,13 +14,68 @@ public static class WorldStatePunishments
         if (document == null)
             return null;
         string where = $"database world_state system='{PunishmentStateJson.System}' revision={document.Revision}";
-        if (document.SchemaVersion != PunishmentStateJson.SchemaVersion)
+        return ParsePunishmentDocument(document.SchemaVersion, document.Json, where);
+    }
+
+    public static PunishmentSnapshot RequireLoad(IAccountStore accounts)
+    {
+        PunishmentSnapshot? snapshot = Load(accounts);
+        if (snapshot != null)
+            return snapshot;
+        throw new InvalidOperationException(
+            $"punishment state is missing: no world_state row for system='{PunishmentStateJson.System}'");
+    }
+
+    public static void SeedEmptyIfMissing(IAccountStore accounts)
+    {
+        ArgumentNullException.ThrowIfNull(accounts);
+        accounts.SeedEmptyPunishmentIfMissing();
+    }
+
+    public static WorldStateDocument EmptyDocument(long revision) =>
+        new(
+            PunishmentStateJson.System,
+            PunishmentStateJson.SchemaVersion,
+            revision,
+            JsonSerializer.Serialize(new PunishmentSnapshot { Rows = [] }, PunishmentStateJson.Options));
+
+    public static AccountBanGate Gate(IAccountStore accounts) => new(() => RequireLoad(accounts));
+
+    public static PunishmentSnapshot? ParsePunishmentDocument(int schemaVersion, string json, string where)
+    {
+        if (schemaVersion != PunishmentStateJson.SchemaVersion)
             throw new InvalidOperationException(
-                $"punishment state at {where} has schema version {document.SchemaVersion}; this build reads {PunishmentStateJson.SchemaVersion}");
+                $"punishment state at {where} has schema version {schemaVersion}; this build reads {PunishmentStateJson.SchemaVersion}");
+        using (var document = JsonDocument.Parse(json))
+        {
+            JsonElement rowsProp = default;
+            bool foundRows = false;
+            foreach (var property in document.RootElement.EnumerateObject())
+            {
+                if (!property.Name.Equals("rows", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                rowsProp = property.Value;
+                foundRows = true;
+                break;
+            }
+
+            if (!foundRows)
+            {
+                throw new InvalidOperationException(
+                    $"punishment state at {where} is missing Rows; world_state system='{PunishmentStateJson.System}'");
+            }
+
+            if (rowsProp.ValueKind == JsonValueKind.Null)
+            {
+                throw new InvalidOperationException(
+                    $"punishment state at {where} has null Rows; world_state system='{PunishmentStateJson.System}'");
+            }
+        }
+
         PunishmentSnapshot? snapshot;
         try
         {
-            snapshot = JsonSerializer.Deserialize<PunishmentSnapshot>(document.Json, PunishmentStateJson.Options);
+            snapshot = JsonSerializer.Deserialize<PunishmentSnapshot>(json, PunishmentStateJson.Options);
         }
         catch (JsonException ex)
         {
@@ -29,9 +84,13 @@ public static class WorldStatePunishments
 
         if (snapshot == null)
             throw new InvalidOperationException($"punishment state at {where} is null");
-        snapshot.Rows ??= [];
+        if (snapshot.Rows == null)
+        {
+            throw new InvalidOperationException(
+                $"punishment state at {where} has null Rows; world_state system='{PunishmentStateJson.System}'");
+        }
+
         return snapshot;
     }
 
-    public static AccountBanGate Gate(IAccountStore accounts) => new(() => Load(accounts));
 }

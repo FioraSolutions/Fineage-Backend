@@ -15,18 +15,16 @@ public static class LoginAcceptance
 {
     public static async Task<AcceptanceResult> RunAsync()
     {
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-        var fighter = await RunFighterOverNetAsync(tokens).ConfigureAwait(false);
-        var mystic = RunMystic(tokens);
-        if (!tokens.TryValidate(fighter.Token, DateTimeOffset.UtcNow, out var fighterClaims))
-            throw new InvalidOperationException("fighter handoff token did not validate");
-        if (fighterClaims.CharacterName != "HumanOne" || fighterClaims.ClassId != HumanClasses.Fighter)
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var fighter = await RunFighterOverNetAsync(store, handoff).ConfigureAwait(false);
+        var mystic = RunMystic(store, handoff);
+        if (fighter.CharacterName != "HumanOne" || fighter.ClassId != HumanClasses.Fighter)
             throw new InvalidOperationException("fighter claims mismatch");
-        if (fighter.ZoneHost != ZoneHandoff.Host || fighter.ZonePort != ZoneHandoff.Port)
+        if (fighter.ZoneHost != ZoneHandoff.AdvertiseHost)
+            throw new InvalidOperationException("fighter zone host mismatch");
+        if (fighter.ZonePort != ZoneHandoff.AdvertisePort)
             throw new InvalidOperationException("fighter zone endpoint mismatch");
-        if (!tokens.TryValidate(mystic.Token, DateTimeOffset.UtcNow, out var mysticClaims) ||
-            mysticClaims.ClassId != HumanClasses.Mystic)
-            throw new InvalidOperationException("mystic handoff token did not validate");
 
         var zoneAuth = mystic.ToZoneAuth();
         if (zoneAuth.Account != mystic.Account || zoneAuth.Password != mystic.Token)
@@ -59,18 +57,18 @@ public static class LoginAcceptance
         output.WriteLine($"ZONE_AUTH account={account} password={token}");
     }
 
-    static HandoffTicket RunMystic(HandoffTokens tokens)
+    static HandoffTicket RunMystic(IAccountStore store, IHandoffStore handoff)
     {
-        var service = new LoginService(MemoryAccountStore.InMemory(), tokens);
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
         var result = service.Play("selftest2", "pass1234", "HumanTwo", HumanClasses.Mystic);
         if (!result.Ok || result.Value == null)
             throw new InvalidOperationException($"mystic play failed: {result.Code} {result.Message}");
         return result.Value;
     }
 
-    static async Task<HandoffMsg> RunFighterOverNetAsync(HandoffTokens tokens)
+    static async Task<HandoffMsg> RunFighterOverNetAsync(IAccountStore store, IHandoffStore handoff)
     {
-        var service = new LoginService(MemoryAccountStore.InMemory(), tokens);
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
         // Net has no Register opcode: the lobby authenticates existing accounts only, so the
         // selftest account is seeded directly in the store before the socket opens.
         if (!service.Register("selftest", "pass1234").Ok)

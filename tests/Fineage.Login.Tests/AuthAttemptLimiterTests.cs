@@ -31,8 +31,8 @@ public sealed class AuthAttemptLimiterTests
     public void LoginService_rate_limits_after_repeated_bad_passwords()
     {
         var store = MemoryAccountStore.InMemory();
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-        var service = new LoginService(store, tokens, authAttempts: new AuthAttemptLimiter(maxFailures: 3));
+        var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var service = new LoginService(store, tokens, WorldStatePunishments.Gate(store), authAttempts: new AuthAttemptLimiter(maxFailures: 3));
         Assert.True(service.Register("bob", "pass1234").Ok);
 
         for (int i = 0; i < 3; i++)

@@ -3,6 +3,7 @@ using Fineage.Accounts;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Zone.Net;
+using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
@@ -52,8 +53,9 @@ public sealed class NetZoneGuardTests
         await using var link = await ZoneLink.OpenAsync(maxMessagesPerSecond: 120, idleSeconds: 1);
 
         await link.HelloAsync(timeout.Token);
+        await link.AuthAsync(timeout.Token);
 
-        // No further frames: the watchdog cancels the read loop and the socket closes. A shorter
+        // No further frames after transport auth: idle watchdog cancels the read loop and the socket closes. A shorter
         // read deadline than the test budget keeps a hung watchdog from reading as a clean EOF.
         using var readDeadline = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         Assert.Null(await link.ReadAsync(readDeadline.Token, allowEndOfStream: true));
@@ -66,31 +68,36 @@ public sealed class NetZoneGuardTests
         readonly TcpClient _client;
         readonly NetworkStream _stream;
         readonly Task _serve;
+        readonly MemoryAccountStore _store;
         uint _sequence;
 
-        ZoneLink(CancellationTokenSource cts, TcpClient client, NetworkStream stream, Task serve)
+        ZoneLink(CancellationTokenSource cts, TcpClient client, NetworkStream stream, Task serve, MemoryAccountStore store)
         {
             _cts = cts;
             _client = client;
             _stream = stream;
             _serve = serve;
+            _store = store;
         }
 
         public static async Task<ZoneLink> OpenAsync(int maxMessagesPerSecond, int idleSeconds)
         {
             var cts = new CancellationTokenSource();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var store = MemoryAccountStore.InMemory();
+            var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
-            accounts: MemoryAccountStore.InMemory(),
+            accounts: store,
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+            world.StartSimulation(cts.Token);
             var zone = new NetZoneServer(
-                tokens,
+                handoff,
                 world,
                 TimeProvider.System,
+                store,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
             var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
@@ -116,7 +123,7 @@ public sealed class NetZoneGuardTests
 
             var client = new TcpClient();
             await client.ConnectAsync("127.0.0.1", port, cts.Token);
-            return new ZoneLink(cts, client, client.GetStream(), serve);
+            return new ZoneLink(cts, client, client.GetStream(), serve, store);
         }
 
         public async Task HelloAsync(CancellationToken ct)
@@ -124,6 +131,31 @@ public sealed class NetZoneGuardTests
             await SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "guard" }), ct);
             PacketEnvelope ack = Assert.IsType<PacketEnvelope>(await ReadAsync(ct));
             Assert.Equal(NetOpcode.HelloAck, ack.Opcode);
+        }
+
+        public async Task AuthAsync(CancellationToken ct)
+        {
+            const string account = "guardzone";
+            Assert.Equal(AddAccountStatus.Created, _store.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(
+                CreateCharacterStatus.Ok,
+                _store.TryAddCharacter(
+                    account,
+                    "Guard",
+                    HumanClasses.Fighter,
+                    HumanClasses.RaceHuman,
+                    HumanClasses.SexMale,
+                    out var created));
+            string token = ZoneTickets.IssueToken();
+            _store.IssueZoneTicket(created!, token, DateTimeOffset.UtcNow, ZoneIdentity.Resolve());
+            await SendAsync(
+                NetOpcode.ZoneAuth,
+                NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = token }),
+                ct);
+
+            PacketEnvelope result = Assert.IsType<PacketEnvelope>(await ReadAsync(ct));
+            Assert.Equal(NetOpcode.ZoneAuthResult, result.Opcode);
+            Assert.True(NetCodec.DecodeZoneAuthResult(result.Payload).Ok);
         }
 
         /// <summary>False once the listener has closed the socket, so a flooding loop can stop cleanly.</summary>

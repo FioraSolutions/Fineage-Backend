@@ -34,32 +34,15 @@ sealed class ZoneHost : IAsyncDisposable
     /// and failed on a dev box with them installed. Keep this host geo-free; geo behavior is
     /// covered by the dedicated geo tests.
     /// </summary>
-    public static ZoneHost StartNet(HandoffTokens tokens, ZoneWorld? world = null, IAccountStore? accounts = null)
+    public static ZoneHost StartNet(IHandoffStore handoff, ZoneWorld world, IAccountStore accounts)
     {
+        ArgumentNullException.ThrowIfNull(handoff);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(accounts);
         var cts = new CancellationTokenSource();
-        // Loopback selftest only: Cedric 5-gremlin hall. Program.cs always hosts the full enabled datapack.
-        // Production parity defaults are explicit constants here; this host never reads the environment.
-        var deployment = FineageEnvironment.Resolve();
-        string? dataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
-            ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
-        if (dataDir == null)
-            throw new InvalidOperationException("data directory not found; cannot load admin allowlist");
-        ZoneAdminPolicy adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment, dataDir, adminEnvText: "0");
-        var created = world ?? new ZoneWorld(
-            LoadTestCombatSettings.FromEnvironment(),
-            expertisePenalty: true,
-            trainerSpLearn: true,
-            adminPolicy,
-            aoi: new SingleCellAoi(),
-            accounts: accounts,
-            includeEnabledMaps: false,
-            activeMapId: SpawnCatalog.SmokeMapId,
-            geo: Geo.GeoEngine.Empty,
-            ledgerJournal: new MemoryLedgerJournal()
-);
-        created.StartSimulation(cts.Token);
+        world.StartSimulation(cts.Token);
         var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
-        var netZone = new NetZoneServer(tokens, created, TimeProvider.System, accounts);
+        var netZone = new NetZoneServer(handoff, world, TimeProvider.System, accounts);
         _ = server.RunAsync(
             "127.0.0.1",
             0,

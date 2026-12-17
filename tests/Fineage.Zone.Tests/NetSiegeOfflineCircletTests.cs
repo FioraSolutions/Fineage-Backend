@@ -21,7 +21,7 @@ public sealed class NetSiegeOfflineCircletTests
     {
         int circlet = SiegeProtocol.CircletItemIds[Gludio];
         var store = MemoryAccountStore.InMemory();
-        var auth = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var auth = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         Assert.True(auth.Register("leader", "secret1").Ok);
         Assert.True(auth.Register("offline", "secret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 40));

@@ -5,7 +5,6 @@
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet" PATH="$DOTNET_ROOT:$PATH"
 export FINEAGE_DATABASE_URL="Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage"
-export FINEAGE_HANDOFF_SECRET=FineageLoginHandoffV1
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=loadbot
 export FINEAGE_LOGIN_LOADTEST_PASSWORD=loadtest-pass-v1
 export FINEAGE_LOGIN_METRICS_PORT=9464

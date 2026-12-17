@@ -247,24 +247,7 @@ string host = bindAddress.Equals(IPAddress.Any) ? "0.0.0.0" : bindDisplay;
 int maxConnections = ZoneNetSettings.MaxConnections;
 int outboundQueue = ZoneNetSettings.OutboundQueue;
 int maxMsgPerSec = ZoneNetSettings.MaxMessagesPerSecond;
-MemoryHandoffStore handoffStore;
-try
-{
-    handoffStore = MemoryHandoffStore.FromEnvironment(
-        allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
-}
-catch (InvalidOperationException ex)
-{
-    Console.Error.WriteLine($"[ZONE] {ex.Message}");
-    Environment.ExitCode = 1;
-    return;
-}
-
-if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-    IPAddress.IsLoopback(bindAddress))
-{
-    Console.WriteLine("[ZONE] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
-}
+var handoffStore = ZoneTicketStore.ForEnvironment(accounts);
 
 string worldLabel = includeEnabledMaps ? "whole world (all enabled spawn maps)" : "single spawn map";
 Console.WriteLine($"[ZONE] world {storeLabel} {worldLabel} (maxConn={maxConnections} outboundQ={outboundQueue} aoi={ZoneAoiSettings.DescribeEffective()} npcs={world.NpcObjectIds.Count})");

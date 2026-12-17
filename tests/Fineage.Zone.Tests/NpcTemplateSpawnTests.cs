@@ -230,7 +230,8 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal((info.X, info.Y, info.Z), (presence.X, presence.Y, presence.Z));
         Assert.Equal(info.Heading, presence.Heading);
         Assert.False(presence.Attackable);
-        var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
+        var store = MemoryAccountStore.InMemory();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var ticket = login.Play("merchant", "secret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
         session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);

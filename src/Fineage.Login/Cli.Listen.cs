@@ -63,17 +63,7 @@ public static partial class Cli
             return false;
         }
 
-        MemoryHandoffStore handoff;
-        try
-        {
-            handoff = MemoryHandoffStore.FromEnvironment(
-                allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
-        }
-        catch (InvalidOperationException ex)
-        {
-            error.WriteLine($"[LOGIN] {ex.Message}");
-            return false;
-        }
+        var handoff = ZoneTicketStore.ForEnvironment(accounts);
 
         // #996: the zone's punishments in the shared database, not a punishments.json beside the zone.
         var accountBans = WorldStatePunishments.Gate(accounts);
@@ -87,10 +77,10 @@ public static partial class Cli
 
         var service = new LoginService(
             accounts,
-            handoff.Tokens,
+            handoff,
+            accountBans,
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
-            accountBans: accountBans,
             ledger: ledger,
             ledgerIds: ledgerIds);
         LoginHttpHost? http = null;
@@ -164,12 +154,6 @@ public static partial class Cli
             }
 
             error.WriteLine($"[LOGIN] http {httpPort} failed ({ex.Message}); continuing with Net only");
-        }
-
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-            IPAddress.IsLoopback(bindAddress))
-        {
-            output.WriteLine("[LOGIN] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
         }
 
         output.WriteLine(

@@ -11,10 +11,11 @@ public sealed class LoginBanPunishmentTests
 {
     readonly DateTimeOffset _now = DateTimeOffset.Parse("2026-06-01T12:00:00Z");
     readonly MemoryAccountStore _store = MemoryAccountStore.InMemory();
-    long _revision;
+    long _revision = 1;
 
     // #996: login reads the punishments the zone committed to the shared store, not a punishments.json file.
-    LoginService Service() => new(_store, new HandoffTokens(HandoffTokens.DefaultSecret), () => _now, accountBans: WorldStatePunishments.Gate(_store));
+    LoginService Service() =>
+        new(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store), () => _now);
 
     void WriteBans(params PunishmentRow[] rows)
     {

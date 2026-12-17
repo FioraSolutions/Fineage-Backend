@@ -58,6 +58,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
                 store.SyncAllocationCountersFromDatabase();
             store.HydrateWeddingFromNormalized();
             store.HydrateCursedWeaponsFromNormalized();
+            WorldStatePunishments.SeedEmptyIfMissing(store);
             return store;
         }
         catch

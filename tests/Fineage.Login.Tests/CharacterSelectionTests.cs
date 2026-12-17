@@ -298,7 +298,8 @@ public class CharacterSelectionTests
         await link.SendAsync(NetOpcode.SelectCharacter, NetCodec.EncodeSelectCharacter(new NetSelectCharacterMsg { Slot = 1 }));
         var handoff = NetCodec.DecodeHandoff(await link.ExpectPayloadAsync(NetOpcode.Handoff));
         Assert.Equal("Bron", handoff.CharacterName);
-        Assert.StartsWith("fa1.", handoff.Token);
+        Assert.DoesNotContain("fa1.", handoff.Token, StringComparison.Ordinal);
+        Assert.Equal(32, ZoneTickets.HashToken(handoff.Token).Length);
     }
 
     [Fact]
@@ -316,8 +317,11 @@ public class CharacterSelectionTests
         Assert.Equal(12, reloaded.Mp);
     }
 
-    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), clock, deleteAfterDays: deleteAfterDays);
+    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), clock, deleteAfterDays: deleteAfterDays);
+    }
 
     /// <summary>Pre-slot select payload: the wire carried only id and name.</summary>
     public sealed class OldSelectMsg

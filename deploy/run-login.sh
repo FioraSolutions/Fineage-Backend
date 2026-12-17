@@ -15,11 +15,6 @@ if [[ -f "$ROOT/fineage.env" ]]; then
   set +a
 fi
 
-if [[ -z "${FINEAGE_HANDOFF_SECRET:-}" && -f "$ROOT/handoff.secret" ]]; then
-  export FINEAGE_HANDOFF_SECRET
-  FINEAGE_HANDOFF_SECRET="$(tr -d '\n\r' < "$ROOT/handoff.secret")"
-fi
-
 STATE_DIR="${FINEAGE_STATE_DIR:-$ROOT/data}"
 HTTP_PORT="${FINEAGE_LOGIN_HTTP_PORT:-5080}"
 BIND="${FINEAGE_BIND:-0.0.0.0}"

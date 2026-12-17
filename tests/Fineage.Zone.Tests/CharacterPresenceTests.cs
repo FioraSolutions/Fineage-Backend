@@ -13,7 +13,7 @@ public sealed class CharacterPresenceTests
     public async Task Enter_saves_last_access_and_leave_keeps_the_moved_position()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
@@ -53,7 +53,7 @@ public sealed class CharacterPresenceTests
     public async Task Enter_while_already_online_stores_the_previous_session_first()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
@@ -84,7 +84,7 @@ public sealed class CharacterPresenceTests
     public async Task Hosted_leave_waits_until_the_snapshot_is_readable()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var ticket = login.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,

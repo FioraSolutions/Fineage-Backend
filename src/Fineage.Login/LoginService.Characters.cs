@@ -215,7 +215,7 @@ public sealed partial class LoginService
         if (!_store.TrySetLastAccess(account, character.Id, now))
             return LoginResult<HandoffTicket>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
 
-        return LoginResult<HandoffTicket>.Success(_tokens.Issue(character, now));
+        return LoginResult<HandoffTicket>.Success(_handoff.Issue(character, now));
     }
 
     public LoginResult<CharacterDeleteOutcome> Delete(string account, int slot = -1, int characterId = 0)

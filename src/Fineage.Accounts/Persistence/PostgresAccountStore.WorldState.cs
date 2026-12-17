@@ -111,6 +111,12 @@ public sealed partial class PostgresAccountStore
         cmd.Parameters.Add(new NpgsqlParameter("payload", NpgsqlDbType.Jsonb) { Value = document.Json });
     }
 
+    public void SeedEmptyPunishmentIfMissing()
+    {
+        using var conn = _dataSource.OpenConnection();
+        NormalizedStoreWriter.SeedPunishmentRowIfMissing(conn);
+    }
+
     static List<WorldStateDocument> ReadDocuments(NpgsqlCommand cmd)
     {
         using var reader = cmd.ExecuteReader();

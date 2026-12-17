@@ -49,8 +49,9 @@ public sealed class NetOnlineCountTests
             TextWriter.Null);
         Assert.NotNull(zoneStatus);
         var probe = new HttpZoneStatusSource(new Uri(zoneStatus.Url), TimeSpan.FromSeconds(2));
+        var loginStore = MemoryAccountStore.InMemory();
         await using var http = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), host.Tokens),
+            new LoginService(loginStore, host.Handoff, WorldStatePunishments.Gate(loginStore)),
             IPAddress.Loopback,
             0,
             zoneStatus: probe);

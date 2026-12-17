@@ -15,6 +15,7 @@ namespace Fineage.Zone.Net;
 sealed partial class SessionLifecyclePacketHandler
 {
     readonly IHandoffStore _handoff;
+    readonly IAccountStore _accounts;
     readonly ZoneWorld _world;
     readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
@@ -25,6 +26,7 @@ sealed partial class SessionLifecyclePacketHandler
 
     public SessionLifecyclePacketHandler(
         IHandoffStore handoff,
+        IAccountStore accounts,
         ZoneWorld world,
         EntityIdMap ids,
         NetPresenceHub presence,
@@ -34,6 +36,7 @@ sealed partial class SessionLifecyclePacketHandler
         Func<ZoneEntity, int> playerSpawnMAtkSpd)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
+        _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
@@ -104,8 +107,24 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        var status = _handoff.TryConsume(auth.Token, _clock(), out var parsed);
-        if (status == HandoffTokens.ValidateStatus.Expired)
+        var status = _handoff.TryConsume(auth.Token, auth.Account, _clock(), out var parsed);
+        if (status == ZoneTicketConsumeStatus.AccountBanned)
+        {
+            Console.Error.WriteLine($"[ZONE] auth rejected account_banned account={auth.Account}");
+            await conn.SendAsync(
+                NetOpcode.ZoneAuthResult,
+                NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
+                {
+                    Ok = false,
+                    Code = "account_banned",
+                    Message = "This account is banned from login."
+                }),
+                envelope.RequestSequence,
+                ct).ConfigureAwait(false);
+            return default;
+        }
+
+        if (status == ZoneTicketConsumeStatus.Expired)
         {
             Console.Error.WriteLine($"[ZONE] auth rejected handoff_expired account={auth.Account}");
             await conn.SendAsync(
@@ -121,8 +140,7 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        if (status != HandoffTokens.ValidateStatus.Ok ||
-            !string.Equals(parsed.Account, auth.Account, StringComparison.OrdinalIgnoreCase))
+        if (status != ZoneTicketConsumeStatus.Ok || parsed == null)
         {
             Console.Error.WriteLine($"[ZONE] auth rejected invalid_credentials status={status} account={auth.Account}");
             await conn.SendAsync(
@@ -139,7 +157,13 @@ sealed partial class SessionLifecyclePacketHandler
         }
 
         await _world.LeaveAsync(zoneSession, ct).ConfigureAwait(false);
-        zoneSession.Bind(parsed.CharacterId, parsed.Account, parsed.CharacterName, parsed.ClassId, parsed.Race, parsed.Sex);
+        zoneSession.Bind(
+            parsed.CharacterId,
+            parsed.Account,
+            parsed.CharacterName,
+            parsed.ClassId,
+            parsed.Race,
+            parsed.Sex);
         var entityId = _ids.AllocateOrGet(parsed.CharacterId);
 
         await conn.SendAsync(
@@ -154,7 +178,8 @@ sealed partial class SessionLifecyclePacketHandler
             ct).ConfigureAwait(false);
 
         conn.MarkTransportAuthenticated();
-        Console.WriteLine($"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
+        Console.WriteLine(
+            $"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
         return entityId;
     }
 
