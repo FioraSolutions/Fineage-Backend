@@ -64,7 +64,7 @@ public sealed class GeoEngineTests
         Assert.InRange(z, TalkingIsland.SpawnZ - 300, TalkingIsland.SpawnZ + 300);
     }
 
-    static string? FindGeoDir()
+    internal static string? FindGeoDir()
     {
         var d = new DirectoryInfo(AppContext.BaseDirectory);
         while (d != null)
@@ -153,5 +153,78 @@ public sealed class GeoEngineTests
         geo.MoveCheck(8, 40, 96, 400, 40, 96, out bool blocked, open);
         Assert.False(blocked);
         Assert.Single(geo.FindPath(8, 40, 96, 400, 40, 96, open)!);
+    }
+
+    [Fact]
+    public void Spawn_resolve_lifts_dwarf_training_gremlins_onto_walkable_deck()
+    {
+        string? dir = FindGeoDir();
+        if (dir == null || !File.Exists(Path.Combine(dir, "23_12.l2j")))
+            return;
+        var geo = GeoEngine.LoadDirectory(dir);
+        foreach (var (x, y) in new[] { (107977, -173699), (108390, -173771), (108753, -174932) })
+        {
+            int datapackZ = -304;
+            int resolved = geo.ResolveSpawnZ(x, y, datapackZ);
+            Assert.True(resolved is >= -520 and <= -380,
+                $"at {x},{y}: resolved={resolved} (datapack Z must be territory maxZ, not minZ)");
+        }
+    }
+
+    [Fact]
+    public void GetSpawnHeight_matches_mobius_next_lower_probe()
+    {
+        var geo = MultiLayerTrainingFloorGeo();
+        int raw = -604;
+        Assert.Equal(-584, geo.GetSpawnHeight(24, 8, raw));
+        Assert.Equal(-504, geo.ResolveSpawnZ(24, 8, raw));
+        Assert.InRange(geo.ResolveSpawnZ(24, 8, -304), -415, -395);
+    }
+
+    /// <summary>Dwarf training deck (-504) over mine floor (-584), datapack minZ -604.</summary>
+    static GeoEngine MultiLayerTrainingFloorGeo()
+    {
+        static short PackL2j(int h) => (short)(((h << 1) & 0xFFF0) | (GeoEngine.All & 0x0F));
+        using var ms = new MemoryStream();
+        using var bw = new BinaryWriter(ms);
+        for (int bx = 0; bx < 256; bx++)
+            for (int by = 0; by < 256; by++)
+            {
+                if (bx == 0 && by == 0)
+                {
+                    bw.Write((byte)2);
+                    for (int cell = 0; cell < 64; cell++)
+                    {
+                        if (cell == 8)
+                        {
+                            bw.Write((byte)2);
+                            bw.Write(PackL2j(-504));
+                            bw.Write(PackL2j(-404));
+                        }
+                        else
+                        {
+                            bw.Write((byte)1);
+                            bw.Write(PackL2j(-584));
+                        }
+                    }
+                }
+                else
+                {
+                    bw.Write((byte)0);
+                    bw.Write((short)-584);
+                }
+            }
+
+        var geo = new GeoEngine();
+        geo.SetRegion(20, 18, GeoEngine.Region.ParseL2j(ms.ToArray()));
+        return geo;
+    }
+
+    [Fact]
+    public void ResolveSpawnZ_keeps_upper_bridge_deck_when_datapack_z_is_on_that_deck()
+    {
+        var geo = MultiLayerTrainingFloorGeo();
+        Assert.InRange(geo.ResolveSpawnZ(24, 8, -390), -415, -395);
+        Assert.Equal(-504, geo.ResolveSpawnZ(24, 8, -510));
     }
 }

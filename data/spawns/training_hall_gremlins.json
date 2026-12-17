@@ -658,7 +658,7 @@
       "npcId": 18342,
       "x": 107977,
       "y": -173699,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -668,7 +668,7 @@
       "npcId": 18342,
       "x": 108390,
       "y": -173771,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -678,7 +678,7 @@
       "npcId": 18342,
       "x": 108753,
       "y": -174932,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -688,7 +688,7 @@
       "npcId": 18342,
       "x": 109600,
       "y": -174218,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -698,7 +698,7 @@
       "npcId": 18342,
       "x": 108737,
       "y": -173918,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -708,7 +708,7 @@
       "npcId": 18342,
       "x": 108602,
       "y": -174503,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -718,7 +718,7 @@
       "npcId": 18342,
       "x": 109221,
       "y": -173805,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -728,7 +728,7 @@
       "npcId": 18342,
       "x": 108518,
       "y": -174725,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -738,7 +738,7 @@
       "npcId": 18342,
       "x": 107938,
       "y": -173383,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -748,7 +748,7 @@
       "npcId": 18342,
       "x": 109032,
       "y": -173231,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -758,7 +758,7 @@
       "npcId": 18342,
       "x": 107827,
       "y": -173594,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -768,7 +768,7 @@
       "npcId": 18342,
       "x": 109393,
       "y": -174482,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -778,7 +778,7 @@
       "npcId": 18342,
       "x": 109127,
       "y": -174268,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -788,7 +788,7 @@
       "npcId": 18342,
       "x": 108792,
       "y": -174160,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
@@ -798,7 +798,7 @@
       "npcId": 18342,
       "x": 108963,
       "y": -173991,
-      "z": -604,
+      "z": -304,
       "heading": 0,
       "respawnDelaySeconds": 15,
       "respawnRandomSeconds": 0
