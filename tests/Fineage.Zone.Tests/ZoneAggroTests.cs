@@ -130,13 +130,16 @@ public sealed class ZoneAggroTests
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        probeWorld.SessionOwner = zoneId;
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probeWorld.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await probeWorld.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probeWorld.TryGetLivePlayer(session, out var player));
+        int px = player.X, py = player.Y, pz = player.Z;
+        await probeWorld.LeaveAsync(session, CancellationToken.None);
 
         var mob = new SpawnNpcDefinition(
-            9_100_010, 20001, "Gremlin", player.X + 50, player.Y, player.Z, 0,
+            9_100_010, 20001, "Gremlin", px + 50, py, pz, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
         var catalog = Map(mob);
         var ticket2 = login.Play("fresh", "passpass1234", created.Value.Name, HumanClasses.Fighter);
@@ -149,8 +152,9 @@ public sealed class ZoneAggroTests
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        world2.SessionOwner = zoneId;
         var session2 = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session2, store, world2.SessionOwner, ticket2.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session2, store, zoneId, ticket2.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world2.TryEnterAsync(session2, CancellationToken.None));
         await world2.RunCombatTickAsync(CancellationToken.None);
         Assert.True(world2.TryGetEntityById(9_100_010, out var spawned));
