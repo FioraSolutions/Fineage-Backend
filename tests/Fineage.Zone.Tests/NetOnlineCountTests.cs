@@ -50,7 +50,7 @@ public sealed class NetOnlineCountTests
         Assert.NotNull(zoneStatus);
         var probe = new HttpZoneStatusSource(new Uri(zoneStatus.Url), TimeSpan.FromSeconds(2));
         await using var http = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), host.Tokens),
+            new LoginService(MemoryAccountStore.InMemory(), host.Tokens, LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
             zoneStatus: probe);

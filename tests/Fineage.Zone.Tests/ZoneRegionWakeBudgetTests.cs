@@ -33,7 +33,7 @@ public sealed class ZoneRegionWakeBudgetTests
             }
 
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register("wake", "pass1234").Ok);
             var created = login.CreateHuman("wake", "Scout", HumanClasses.Fighter);
             Assert.True(created.Ok);

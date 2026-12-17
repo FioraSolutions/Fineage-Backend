@@ -85,7 +85,7 @@ public sealed class NetInventoryPersistTests
     /// </summary>
     static async Task<BenchPlayer> EnterExisting(WorldBench bench, int characterId, string account, string name)
     {
-        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), bench.Now);
+        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(bench.Now), clock: bench.Now);
         var play = login.Select(account, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         HandoffTicket ticket = play.Value!;

@@ -48,7 +48,7 @@ public sealed class ChSiegeRulesTests
     public void Start_siege_capture_and_persist_round_trip()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret)).Register("leader", "secret1").Ok);
+        Assert.True(new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System)).Register("leader", "secret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
             "leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 40));
         var clan = store.InsertClan(new ClanRecord(

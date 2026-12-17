@@ -11,7 +11,7 @@ public class ClanStoreTests
     public void Clans_round_trip_through_the_persisted_snapshot_and_block_deletion()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("leader", "secret1").Ok);
         Assert.True(service.Register("member", "secret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
@@ -51,7 +51,7 @@ public class ClanStoreTests
         Assert.Equal(LobbyProtocol.DeleteFailed, leaderDelete.Code);
         Assert.Contains("leader", leaderDelete.Message, StringComparison.OrdinalIgnoreCase);
 
-        var memberDelete = new LoginService(reloaded, new HandoffTokens(HandoffTokens.DefaultSecret))
+        var memberDelete = new LoginService(reloaded, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System))
             .Delete("member", characterId: member.Id);
         Assert.False(memberDelete.Ok);
         Assert.Contains("member", memberDelete.Message, StringComparison.OrdinalIgnoreCase);

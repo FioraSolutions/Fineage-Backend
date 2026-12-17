@@ -187,7 +187,7 @@ public class LoginHttpTests
     {
         var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, tokens);
+        var service = new LoginService(store, tokens, LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("carol", "secret1").Ok);
 
         await using var host = await LoginHttpHost.StartAsync(service, IPAddress.Loopback, 0);
@@ -206,16 +206,16 @@ public class LoginHttpTests
         Assert.Equal(HttpStatusCode.Created, created.Status);
 
         var json = store.ExportSnapshot();
-        var reloaded = new LoginService(MemoryAccountStore.FromSnapshot(json), tokens);
-        Assert.Equal("dave_1", reloaded.Login("dave_1", "password123").Value);
-        Assert.Equal("dave_1", reloaded.Login("dave@example.com", "password123").Value);
+        var reloaded = new LoginService(MemoryAccountStore.FromSnapshot(json), tokens, LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.Equal("dave_1", reloaded.Login("dave_1", "password123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("dave_1", reloaded.Login("dave@example.com", "password123", LoginCliPeer.Loopback).Value);
         Assert.Contains("dave@example.com", json);
         Assert.DoesNotContain("password123", json);
         Assert.DoesNotContain("secret1", json);
     }
 
     static Task<LoginHttpHost> Start() =>
-        LoginHttpHost.StartAsync(new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret)), IPAddress.Loopback, 0);
+        LoginHttpHost.StartAsync(new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System)), IPAddress.Loopback, 0);
 
     static HttpClient Client(LoginHttpHost host) =>
         new() { BaseAddress = new Uri(host.BaseUrl + "/") };

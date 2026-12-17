@@ -85,7 +85,7 @@ public sealed class MerchantShopBypassTests
     [InlineData(70558, 30558, "Buy 3055800", "ORC")]
     [InlineData(70516, 30516, "Buy 3051600", "DWARF")]
     public async Task Starting_merchant_buy_and_sell_accept_client_wire_bypass(
-        int objectId, int npcId, string buyCommand, string raceTag)
+        int objectId, int npcId, string buyCommand)
     {
         var catalog = NpcHtmlCatalog.LoadDefault();
         const string mapId = "shop_flat";

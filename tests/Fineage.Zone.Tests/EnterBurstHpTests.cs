@@ -45,7 +45,7 @@ public sealed class EnterBurstHpTests
         public MemoryAccountStore Store { get; }
         public NetZoneHost Host { get; }
 
-        LoginService Lobby => new(Store, _tokens);
+        LoginService Lobby => new(Store, _tokens, LoginServiceDependencies.Create(TimeProvider.System));
 
         public static async Task<Rig> StartAsync(LoadTestCombatSettings loadTestCombat)
         {

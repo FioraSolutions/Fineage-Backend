@@ -54,6 +54,7 @@ public sealed partial class NetZoneServer
     readonly NetKnownlistFanout _knownlist;
     readonly SessionLifecyclePacketHandler _session;
     readonly NetWorldEventPublisher _events;
+    readonly AuthThrottlePolicy _authThrottle;
 
     // Combat trace (Debug default): net.tx line per frame written to a client socket.
     static NetZoneServer() => Combat.NetPacketTrace.Install();
@@ -62,6 +63,7 @@ public sealed partial class NetZoneServer
         IHandoffStore handoff,
         ZoneWorld world,
         TimeProvider time,
+        AuthThrottlePolicy authThrottle,
         IAccountStore? accounts = null,
         Func<DateTimeOffset>? clock = null,
         NetPresenceHub? presence = null,
@@ -72,6 +74,7 @@ public sealed partial class NetZoneServer
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _world = world;
         _time = time ?? throw new ArgumentNullException(nameof(time));
+        _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
         // Character durable state is loaded by ZoneWorld.TryEnterAsync via the shared store.
         _ = accounts;
         _presence = presence ?? new NetPresenceHub();
@@ -110,7 +113,7 @@ public sealed partial class NetZoneServer
         _movement = new MovementPacketHandler(_world, RejectAsync, _knownlist);
         _characterActions = new CharacterActionPacketHandler(_world, RejectAsync);
         _session = new SessionLifecyclePacketHandler(
-            _handoff, _world, _ids, _presence, _clock, PlayerSpawnPAtkSpd, RejectAsync, PlayerSpawnMAtkSpd);
+            _handoff, _world, _ids, _presence, _clock, PlayerSpawnPAtkSpd, RejectAsync, PlayerSpawnMAtkSpd, _authThrottle);
         _events = new NetWorldEventPublisher(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
     }
@@ -126,6 +129,7 @@ public sealed partial class NetZoneServer
         HandoffTokens tokens,
         ZoneWorld world,
         TimeProvider time,
+        AuthThrottlePolicy authThrottle,
         IAccountStore? accounts = null,
         Func<DateTimeOffset>? clock = null,
         NetPresenceHub? presence = null,
@@ -136,6 +140,7 @@ public sealed partial class NetZoneServer
             new MemoryHandoffStore(tokens),
             world,
             time,
+            authThrottle,
             accounts,
             clock,
             presence,

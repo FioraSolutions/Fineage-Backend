@@ -25,7 +25,8 @@ public sealed class ClientSetTimeWireTests
             () => kit.Now,
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
-            _ => 0);
+            _ => 0,
+            ZoneTestAuth.Policy());
 
         var snapshot = handler.CommitEnterForTest(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);

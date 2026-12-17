@@ -62,7 +62,8 @@ public sealed class OperationIdempotencyTests
         var login = new LoginService(
             store,
             host.Tokens,
-            () => clock.Now,
+            LoginServiceDependencies.Create(() => clock.Now),
+            clock: () => clock.Now,
             create: new CharacterCreateOptions { StartingAdena = 1_000 });
         Assert.True(login.Register("idem", "pass1234").Ok);
         LoginResult<CharacterRecord> created = login.CreateHuman("idem", "IdemHero", HumanClasses.Fighter);

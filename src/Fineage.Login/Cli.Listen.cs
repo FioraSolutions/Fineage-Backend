@@ -88,6 +88,7 @@ public static partial class Cli
         var service = new LoginService(
             accounts,
             handoff.Tokens,
+            LoginServiceDependencies.Create(TimeProvider.System),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
             accountBans: accountBans,

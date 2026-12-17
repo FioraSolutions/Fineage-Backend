@@ -87,11 +87,7 @@ public sealed class NetZoneGuardTests
             accounts: MemoryAccountStore.InMemory(),
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-            var zone = new NetZoneServer(
-                tokens,
-                world,
-                TimeProvider.System,
-                maxMessagesPerSecond: maxMessagesPerSecond,
+            var zone = new NetZoneServer(tokens, world, TimeProvider.System, new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System), maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
             var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
 

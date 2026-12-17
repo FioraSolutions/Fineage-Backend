@@ -107,11 +107,7 @@ internal sealed class NetZoneHost : IAsyncDisposable
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();
-        var zone = new NetZoneServer(
-            tokens,
-            world,
-            TimeProvider.System,
-            store,
+        var zone = new NetZoneServer(tokens, world, TimeProvider.System, new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System), store,
             clock,
             presence,
             maxMessagesPerSecond: maxMessagesPerSecond,
@@ -227,7 +223,8 @@ internal sealed class NetZoneSession : IAsyncDisposable
     /// <summary>Handoff ticket for a throwaway in-memory human on the host's store.</summary>
     public HandoffTicket Ticket(string account, string name, Func<DateTimeOffset>? clock = null)
     {
-        var login = new LoginService(Store, Tokens, clock);
+        Func<DateTimeOffset> wall = clock ?? (() => DateTimeOffset.UtcNow);
+        var login = new LoginService(Store, Tokens, LoginServiceDependencies.Create(wall), clock: wall);
         if (!_registered)
         {
             login.Register(account, "pass1234");
@@ -235,7 +232,8 @@ internal sealed class NetZoneSession : IAsyncDisposable
             _registered = true;
         }
 
-        var play = new LoginService(Store, Tokens, clock).Play(account, "pass1234", name, HumanClasses.Fighter);
+        var play = new LoginService(Store, Tokens, LoginServiceDependencies.Create(wall), clock: wall)
+            .Play(account, "pass1234", name, HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null);
         return play.Value!;
     }

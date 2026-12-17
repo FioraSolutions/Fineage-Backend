@@ -44,7 +44,7 @@ public sealed class NetConnectionGuardRequirementsTests
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var settings = TcpConnectionAdmissionSettings.ProductionListen;
         var server = new NetTcpServer(clock, settings) { Endpoint = "login" };
-        var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
+        var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
         var lobby = new NetLoginServer(service, TimeProvider.System);
         int port = await StartLoginAsync(server, lobby, clock, cts.Token);
 

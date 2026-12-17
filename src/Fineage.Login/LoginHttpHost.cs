@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -97,7 +98,11 @@ public sealed class LoginHttpHost : IAsyncDisposable
         app.MapPost("/api/auth/register", (HttpRequest request, CancellationToken token) =>
             HandleAsync(request, token, (user, email, password) => service.RegisterLanding(user, email, password), successStatus: 201));
         app.MapPost("/api/auth/login", (HttpRequest request, CancellationToken token) =>
-            HandleAsync(request, token, (user, _, password) => service.LoginLanding(user, password), successStatus: 200));
+            HandleAsync(
+                request,
+                token,
+                (user, _, password) => service.LoginLanding(user, password, HttpPeer(request)),
+                successStatus: 200));
 
         try
         {
@@ -193,7 +198,7 @@ public sealed class LoginHttpHost : IAsyncDisposable
         {
             "username_taken" or "email_taken" => 409,
             "invalid_credentials" => 401,
-            "rate_limited" => 429,
+            "rate_limited" or "server_busy" => 429,
             _ => 400
         };
         string code = string.IsNullOrEmpty(result.Code) ? "invalid_body" : result.Code;
@@ -205,4 +210,12 @@ public sealed class LoginHttpHost : IAsyncDisposable
 
     static IResult Err(int status, string code) =>
         Results.Json(new AuthErrBody(false, code), statusCode: status);
+
+    static IPEndPoint HttpPeer(HttpRequest request)
+    {
+        IPAddress? address = request.HttpContext.Connection.RemoteIpAddress;
+        if (address == null)
+            throw new InvalidOperationException("login_http_remote_ip_missing");
+        return new IPEndPoint(address, 0);
+    }
 }

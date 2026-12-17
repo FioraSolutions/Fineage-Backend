@@ -1,3 +1,4 @@
+using System.Net;
 using Fineage.Accounts;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
@@ -22,6 +23,7 @@ sealed partial class SessionLifecyclePacketHandler
     readonly Func<ZoneEntity, int> _playerSpawnPAtkSpd;
     readonly Func<ZoneEntity, int> _playerSpawnMAtkSpd;
     readonly Func<NetConnection, string, string, CancellationToken, Task> _reject;
+    readonly AuthThrottlePolicy _authThrottle;
 
     public SessionLifecyclePacketHandler(
         IHandoffStore handoff,
@@ -31,7 +33,8 @@ sealed partial class SessionLifecyclePacketHandler
         Func<DateTimeOffset> clock,
         Func<ZoneEntity, int> playerSpawnPAtkSpd,
         Func<NetConnection, string, string, CancellationToken, Task> reject,
-        Func<ZoneEntity, int> playerSpawnMAtkSpd)
+        Func<ZoneEntity, int> playerSpawnMAtkSpd,
+        AuthThrottlePolicy authThrottle)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _world = world ?? throw new ArgumentNullException(nameof(world));
@@ -41,6 +44,7 @@ sealed partial class SessionLifecyclePacketHandler
         _playerSpawnPAtkSpd = playerSpawnPAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnPAtkSpd));
         _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnMAtkSpd));
         _reject = reject ?? throw new ArgumentNullException(nameof(reject));
+        _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
     }
 
     public async Task OnHelloAsync(NetConnection conn, PacketEnvelope envelope, CancellationToken ct)
@@ -93,6 +97,25 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
+        string accountKey = auth.Account.Trim();
+        EndPoint remote = conn.PeerAddress ?? throw new InvalidOperationException("zone_auth_peer_address_missing");
+        if (await _authThrottle.EvaluateBeforeAttemptAsync(remote, accountKey, ct).ConfigureAwait(false) ==
+            AuthThrottleVerdict.Reject)
+        {
+            await conn.SendAsync(
+                NetOpcode.ZoneAuthResult,
+                NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
+                {
+                    Ok = false,
+                    Code = "rate_limited",
+                    Message = "Too many failed logins. Try again later."
+                }),
+                envelope.RequestSequence,
+                ct).ConfigureAwait(false);
+            conn.EndTransportAfterAuthFailure("zone_auth_rate_limited");
+            return default;
+        }
+
         // A restart keeps the account on this connection. A ticket for a different account is not a new login.
         if (!string.IsNullOrEmpty(zoneSession.Account)
             && !string.Equals(zoneSession.Account, auth.Account, StringComparison.OrdinalIgnoreCase))
@@ -108,6 +131,7 @@ sealed partial class SessionLifecyclePacketHandler
         if (status == HandoffTokens.ValidateStatus.Expired)
         {
             Console.Error.WriteLine($"[ZONE] auth rejected handoff_expired account={auth.Account}");
+            _authThrottle.RegisterFailure(remote, accountKey);
             await conn.SendAsync(
                 NetOpcode.ZoneAuthResult,
                 NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
@@ -118,6 +142,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            conn.EndTransportAfterAuthFailure("zone_auth_handoff_expired");
             return default;
         }
 
@@ -125,6 +150,7 @@ sealed partial class SessionLifecyclePacketHandler
             !string.Equals(parsed.Account, auth.Account, StringComparison.OrdinalIgnoreCase))
         {
             Console.Error.WriteLine($"[ZONE] auth rejected invalid_credentials status={status} account={auth.Account}");
+            _authThrottle.RegisterFailure(remote, accountKey);
             await conn.SendAsync(
                 NetOpcode.ZoneAuthResult,
                 NetCodec.EncodeZoneAuthResult(new ZoneAuthResultMsg
@@ -135,6 +161,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            conn.EndTransportAfterAuthFailure("zone_auth_invalid_credentials");
             return default;
         }
 
@@ -153,6 +180,7 @@ sealed partial class SessionLifecyclePacketHandler
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
 
+        _authThrottle.RegisterSuccess(remote, parsed.Account);
         conn.MarkTransportAuthenticated();
         Console.WriteLine($"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
         return entityId;

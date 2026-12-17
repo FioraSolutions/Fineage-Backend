@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
 using Fineage.Net.Contract;
@@ -44,6 +45,8 @@ public sealed class NetConnection : IAsyncDisposable
     string? _peerLabel;
 
     public ulong ConnectionId { get; } = (ulong)Interlocked.Increment(ref _nextConnectionId);
+
+    public EndPoint? PeerAddress => _client.Client.RemoteEndPoint;
 
     public NetConnection(
         TcpClient client,
@@ -330,12 +333,15 @@ public sealed class NetConnection : IAsyncDisposable
                 $"pre_auth_bytes_exceeded limit={_admissionSettings.PreAuthenticationMaxBytes} observed={total}");
     }
 
-    internal void FailProtocol(string reason)
+    internal void FailProtocol(string reason) => EndTransportAfterAuthFailure(reason);
+
+    /// <summary>Closes the transport after a failed login or zone authentication attempt.</summary>
+    public void EndTransportAfterAuthFailure(string reason)
     {
         if (!TryBeginClose())
             return;
 
-        NetHostLog.Error($"protocol_rejected {Describe()}: {reason}. Closing the connection.");
+        NetHostLog.Error($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();

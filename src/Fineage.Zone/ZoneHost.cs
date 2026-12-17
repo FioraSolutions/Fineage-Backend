@@ -59,7 +59,12 @@ sealed class ZoneHost : IAsyncDisposable
 );
         created.StartSimulation(cts.Token);
         var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
-        var netZone = new NetZoneServer(tokens, created, TimeProvider.System, accounts);
+        var netZone = new NetZoneServer(
+            tokens,
+            created,
+            TimeProvider.System,
+            new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
+            accounts);
         _ = server.RunAsync(
             "127.0.0.1",
             0,

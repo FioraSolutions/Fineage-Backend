@@ -104,6 +104,7 @@ public sealed class NetZoneBoundaryTests
                 new HandoffTokens(HandoffTokens.DefaultSecret),
                 new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate),
                 TimeProvider.System,
+                ZoneTestAuth.Policy(),
                 store);
             var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
             var serve = Task.Run(
@@ -143,7 +144,7 @@ public sealed class NetZoneBoundaryTests
         /// <summary>Handoff auth for a throwaway in-memory character, so handler-level paths are reachable.</summary>
         public async Task AuthAsync(string account, string name, CancellationToken ct)
         {
-            var login = new LoginService(_store, new HandoffTokens(HandoffTokens.DefaultSecret));
+            var login = new LoginService(_store, new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register(account, "pass1234").Ok);
             var created = login.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok);

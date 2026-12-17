@@ -314,7 +314,7 @@ public sealed partial class LoginService
     public LoginResult<HandoffTicket> Play(string account, string password, string name, int classId)
     {
         LoginResult<string> session = _store.AccountExists(account)
-            ? Login(account, password)
+            ? Login(account, password, LoginCliPeer.Loopback)
             : Register(account, password);
         if (!session.Ok || session.Value == null)
             return session.Forward<HandoffTicket>();

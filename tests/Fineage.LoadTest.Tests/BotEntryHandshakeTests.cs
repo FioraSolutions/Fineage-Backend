@@ -113,7 +113,7 @@ public sealed class BotEntryHandshakeTests
         {
             var store = MemoryAccountStore.InMemory();
             var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-            var service = new LoginService(store, tokens, create: create);
+            var service = new LoginService(store, tokens, LoginServiceDependencies.Create(TimeProvider.System), create: create);
             Assert.True(service.Register(Account, Password).Ok);
             int zonePort = UnusedPort();
             var server = new NetLoginServer(service, TimeProvider.System, zonePort: zonePort);

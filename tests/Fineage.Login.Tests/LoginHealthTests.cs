@@ -19,7 +19,7 @@ public sealed class LoginHealthTests
         var board = new HealthBoard();
         board.AddReadyProbe("database", () => new HealthCheck("database", databaseUp, databaseUp ? "reachable" : "no connection within 3s"));
         await using var host = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret)),
+            new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
             zoneStatus: UnavailableZoneStatus.Instance,

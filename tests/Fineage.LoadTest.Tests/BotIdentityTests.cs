@@ -184,7 +184,7 @@ public sealed class BotIdentityTests
         {
             var store = MemoryAccountStore.InMemory();
             var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-            var service = new LoginService(store, tokens, create: new CharacterCreateOptions());
+            var service = new LoginService(store, tokens, LoginServiceDependencies.Create(TimeProvider.System), create: new CharacterCreateOptions());
             foreach (string account in accounts)
                 Assert.True(service.Register(account, Password).Ok, $"failed to register {account}");
 

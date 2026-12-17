@@ -33,8 +33,9 @@ public sealed partial class NetLoginServer
                         break;
                     case NetOpcode.Auth:
                         account = await OnAuthAsync(conn, envelope, ct).ConfigureAwait(false) ?? account;
-                        if (conn.TransportAuthenticated)
-                            idle.Touch();
+                        if (!conn.TransportAuthenticated)
+                            return;
+                        idle.Touch();
                         break;
                     case NetOpcode.ListCharacters:
                         await OnListAsync(conn, account, ct).ConfigureAwait(false);
@@ -109,7 +110,9 @@ public sealed partial class NetLoginServer
                 result = _service.Register(auth.Account, auth.Password);
         }
         else
-            result = _service.Login(auth.Account, auth.Password);
+            result = await _service
+                .LoginAsync(auth.Account, auth.Password, conn.PeerAddress ?? throw new InvalidOperationException("login_peer_address_missing"), ct)
+                .ConfigureAwait(false);
 
         if (result.Ok && result.Value != null)
             _service.RememberLanguage(result.Value, auth.Language);
@@ -129,9 +132,11 @@ public sealed partial class NetLoginServer
         if (result.Ok && result.Value != null)
         {
             conn.MarkTransportAuthenticated();
+            return result.Value;
         }
 
-        return result.Ok ? result.Value : null;
+        conn.EndTransportAfterAuthFailure($"auth_failed code={result.Code}");
+        return null;
     }
 
     async Task OnListAsync(NetConnection conn, string? account, CancellationToken ct)
