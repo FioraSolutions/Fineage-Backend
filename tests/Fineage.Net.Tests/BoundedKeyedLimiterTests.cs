@@ -1,4 +1,5 @@
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -34,6 +35,18 @@ public sealed class BoundedKeyedLimiterTests
         Assert.NotNull(fourth);
         second!.Dispose();
         fourth!.Dispose();
+    }
+
+    [Fact]
+    public void Fixed_window_limit_blocks_after_max_events()
+    {
+        var clock = new FakeTimeProvider();
+        var limiter = new BoundedKeyedLimiter(64);
+        Assert.True(limiter.TryConsume(clock, "alpha", limit: 2, TimeSpan.FromMinutes(1)));
+        Assert.True(limiter.TryConsume(clock, "alpha", limit: 2, TimeSpan.FromMinutes(1)));
+        Assert.False(limiter.TryConsume(clock, "alpha", limit: 2, TimeSpan.FromMinutes(1)));
+        clock.Advance(TimeSpan.FromMinutes(1));
+        Assert.True(limiter.TryConsume(clock, "alpha", limit: 2, TimeSpan.FromMinutes(1)));
     }
 
     [Fact]

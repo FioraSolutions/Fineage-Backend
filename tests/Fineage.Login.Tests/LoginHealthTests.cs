@@ -23,6 +23,8 @@ public sealed class LoginHealthTests
             new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)),
             IPAddress.Loopback,
             0,
+            LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),
+            TimeProvider.System,
             zoneStatus: UnavailableZoneStatus.Instance,
             health: board);
         using var client = new HttpClient { BaseAddress = new Uri(host.BaseUrl + "/") };

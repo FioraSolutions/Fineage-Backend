@@ -140,10 +140,10 @@ public class LoginHttpTests
 
         await AssertError(client, "/api/auth/register",
             Body(new { username = "taken", email = "fresh@example.com", password = "password123" }),
-            HttpStatusCode.Conflict, "username_taken");
+            HttpStatusCode.BadRequest, LoginHttpHost.RegistrationRejectedCode);
         await AssertError(client, "/api/auth/register",
             Body(new { username = "fresh", email = "Taken@Example.com", password = "password123" }),
-            HttpStatusCode.Conflict, "email_taken");
+            HttpStatusCode.BadRequest, LoginHttpHost.RegistrationRejectedCode);
     }
 
     [Fact]
@@ -190,7 +190,12 @@ public class LoginHttpTests
         var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
         Assert.True(service.Register("carol", "secret1").Ok);
 
-        await using var host = await LoginHttpHost.StartAsync(service, IPAddress.Loopback, 0);
+        await using var host = await LoginHttpHost.StartAsync(
+            service,
+            IPAddress.Loopback,
+            0,
+            LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),
+            TimeProvider.System);
         using var client = Client(host);
 
         var tcpLogin = await Post(client, "/api/auth/login", new { username = "Carol", password = "secret1" });
@@ -219,10 +224,18 @@ public class LoginHttpTests
         LoginHttpHost.StartAsync(
             new LoginService(MemoryAccountStore.InMemory(), new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()), WorldStatePunishments.Gate(MemoryAccountStore.InMemory())),
             IPAddress.Loopback,
-            0);
+            0,
+            LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),
+            TimeProvider.System);
 
-    static HttpClient Client(LoginHttpHost host) =>
-        new() { BaseAddress = new Uri(host.BaseUrl + "/") };
+    static HttpClient Client(LoginHttpHost host)
+    {
+        var client = new HttpClient { BaseAddress = new Uri(host.BaseUrl + "/") };
+        client.DefaultRequestHeaders.TryAddWithoutValidation(
+            "Origin",
+            new Uri(host.BaseUrl).GetLeftPart(UriPartial.Authority));
+        return client;
+    }
 
     static async Task<AuthCall> Post(HttpClient client, string path, object body) =>
         await Send(client, path, Body(body));
