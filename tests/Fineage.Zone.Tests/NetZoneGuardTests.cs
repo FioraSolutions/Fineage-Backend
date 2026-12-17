@@ -14,6 +14,7 @@ namespace Fineage.Zone.Tests;
 /// Read-loop guards the Net zone listener inherited from the retired V2 transport: a client that stops
 /// talking and a client that floods both lose the connection instead of holding a slot forever.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class NetZoneGuardTests
 {
@@ -70,15 +71,17 @@ public sealed class NetZoneGuardTests
         readonly NetworkStream _stream;
         readonly Task _serve;
         readonly MemoryAccountStore _store;
+        readonly ZoneWorld _world;
         uint _sequence;
 
-        ZoneLink(CancellationTokenSource cts, TcpClient client, NetworkStream stream, Task serve, MemoryAccountStore store)
+        ZoneLink(CancellationTokenSource cts, TcpClient client, NetworkStream stream, Task serve, MemoryAccountStore store, ZoneWorld world)
         {
             _cts = cts;
             _client = client;
             _stream = stream;
             _serve = serve;
             _store = store;
+            _world = world;
         }
 
         public static async Task<ZoneLink> OpenAsync(int maxMessagesPerSecond, int idleSeconds)
@@ -125,7 +128,7 @@ public sealed class NetZoneGuardTests
 
             var client = new TcpClient();
             await client.ConnectAsync("127.0.0.1", port, cts.Token);
-            return new ZoneLink(cts, client, client.GetStream(), serve, store);
+            return new ZoneLink(cts, client, client.GetStream(), serve, store, world);
         }
 
         public async Task HelloAsync(CancellationToken ct)
@@ -204,6 +207,7 @@ public sealed class NetZoneGuardTests
             try { await _serve.WaitAsync(TimeSpan.FromSeconds(2)); } catch { /* ignore */ }
             try { _client.Dispose(); } catch { /* ignore */ }
             _cts.Dispose();
+            await Task.Run(() => _world.ShutdownGracefully()).ConfigureAwait(false);
         }
     }
 }

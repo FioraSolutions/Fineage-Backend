@@ -28,6 +28,7 @@ namespace Fineage.Zone.Tests;
 /// #1219 cleanup removes (TrySetPlayerDead, KillPlayerByNpcForTest).
 /// </para>
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class EnterBurstHpTests
 {

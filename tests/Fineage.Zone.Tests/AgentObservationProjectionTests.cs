@@ -14,6 +14,7 @@ namespace Fineage.Zone.Tests;
 /// AI-004: observation projection through the real Zone knownlist / request path.
 /// Visibility is the player knownlist (AOI + instance + non-GM hide), not a second algorithm.
 /// </summary>
+[Collection("Zone simulation perf")]
 public sealed class AgentObservationProjectionTests
 {
     readonly ITestOutputHelper _output;

@@ -11,6 +11,7 @@ namespace Fineage.Zone.Tests;
 /// polygon; the world clock only moves through <see cref="NetMoveVisibilityRig.AdvanceAsync"/>.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(NetLoopbackWireCollection))]
 public sealed class NetPvpPkWireTests
 {
     const int X = 49000, Y = 50000, Z = -3000;

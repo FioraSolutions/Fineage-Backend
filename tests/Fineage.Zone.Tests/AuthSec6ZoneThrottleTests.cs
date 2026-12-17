@@ -10,6 +10,7 @@ namespace Fineage.Zone.Tests;
 /// <summary>
 /// ZoneAuth uses the same <see cref="AuthThrottlePolicy"/> as Login (see <c>SessionLifecyclePacketHandler.OnAuthAsync</c>).
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 public sealed class AuthSec6ZoneThrottleTests
 {
     [Fact]

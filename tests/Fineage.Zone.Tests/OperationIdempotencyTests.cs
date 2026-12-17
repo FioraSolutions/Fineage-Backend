@@ -22,6 +22,7 @@ namespace Fineage.Zone.Tests;
 /// and post one ledger move. A retry with a fresh sequence / new connection is not safely deduplicable
 /// without inventing a client key; that blocker is documented in docs/trust-and-admin.md.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class OperationIdempotencyTests
 {
