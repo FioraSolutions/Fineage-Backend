@@ -39,8 +39,9 @@ public sealed class GuardTownAiTests
     [Fact]
     public async Task Guard_aggroes_karma_player_not_innocent()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("gpk", "passpass1234").Ok);
         var created = login.CreateHuman("gpk", "PkBait", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -48,6 +49,7 @@ public sealed class GuardTownAiTests
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
             var ticket = login.Play("gpk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+            ZoneHandoffTestKit.ReassertZoneId(zoneId);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
@@ -86,8 +88,9 @@ public sealed class GuardTownAiTests
         Environment.SetEnvironmentVariable(ZoneNpcSettings.GuardAttackAggroMobVariable, "true");
         try
         {
+            using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register("gmob", "passpass1234").Ok);
             var created = login.CreateHuman("gmob", "MobWatch", HumanClasses.Fighter);
             Assert.True(created.Ok);
@@ -95,6 +98,7 @@ public sealed class GuardTownAiTests
             async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
             {
                 var ticket = login.Play("gmob", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+                ZoneHandoffTestKit.ReassertZoneId(zoneId);
                 var world = new ZoneWorld(
                     loadTestCombat: LoadTestCombatSettings.Disabled,
                     expertisePenalty: true,
@@ -131,8 +135,9 @@ public sealed class GuardTownAiTests
     [Fact]
     public async Task Damaging_one_guard_alerts_nearby_guards()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("ghelp", "passpass1234").Ok);
         var created = login.CreateHuman("ghelp", "Rogue", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -140,6 +145,7 @@ public sealed class GuardTownAiTests
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
             var ticket = login.Play("ghelp", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+            ZoneHandoffTestKit.ReassertZoneId(zoneId);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,

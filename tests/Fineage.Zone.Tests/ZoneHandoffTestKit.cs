@@ -2,6 +2,7 @@ using Fineage.Accounts;
 using Fineage.Login;
 using Fineage.Testing;
 using Fineage.Zone;
+using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -9,6 +10,25 @@ namespace Fineage.Zone.Tests;
 /// <summary>SEC-4 test helper: zone sessions entered in tests must hold a valid account session fence.</summary>
 static class ZoneHandoffTestKit
 {
+    /// <summary>
+    /// Pin <c>FINEAGE_ZONE_ID</c> for the test scope so parallel tests cannot desync ticket issue from consume.
+    /// </summary>
+    public static IDisposable PinZoneId(out string zoneId)
+    {
+        zoneId = Guid.NewGuid().ToString("N");
+        string? prev = Environment.GetEnvironmentVariable(ZoneWorld.SessionOwnerVariable);
+        Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, zoneId);
+        return new PinZoneIdScope(prev);
+    }
+
+    public static void ReassertZoneId(string zoneId) =>
+        Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, zoneId);
+
+    sealed class PinZoneIdScope(string? previous) : IDisposable
+    {
+        public void Dispose() =>
+            Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, previous);
+    }
     public static void BindSessionWithLease(
         ZoneSession session,
         IAccountStore store,
