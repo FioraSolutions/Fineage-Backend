@@ -85,14 +85,14 @@ static partial class NormalizedStoreWriter
         using var tx = conn.BeginTransaction();
         long nowUnixMs = ReadDatabaseUnixMs(conn, tx);
 
-        string outcome;
-        string rowAccount;
-        int characterId;
-        string characterName;
-        int classId;
-        int race;
-        int sex;
-        long expiresUnix;
+        string? outcome = null;
+        string rowAccount = "";
+        int characterId = 0;
+        string characterName = "";
+        int classId = 0;
+        int race = 0;
+        int sex = 0;
+        long expiresUnix = 0;
 
         using (var cmd = conn.CreateCommand())
         {
@@ -113,44 +113,50 @@ static partial class NormalizedStoreWriter
             cmd.Parameters.AddWithValue("account", loginAccount);
             cmd.Parameters.AddWithValue("zone_id", validZoneId);
             using var reader = cmd.ExecuteReader();
-            if (!reader.Read())
+            if (reader.Read())
             {
-                tx.Rollback();
-                return ZoneTicketConsumeStatus.Invalid;
+                outcome = reader.GetString(0);
+                if (outcome == "ok")
+                {
+                    rowAccount = reader.GetString(1);
+                    characterId = reader.GetInt32(2);
+                    characterName = reader.GetString(3);
+                    classId = reader.GetInt32(4);
+                    race = reader.GetInt32(5);
+                    sex = reader.GetInt32(6);
+                    expiresUnix = reader.GetInt64(7);
+                }
             }
+        }
 
-            outcome = reader.GetString(0);
-            if (outcome == "invalid")
-            {
-                tx.Rollback();
-                return ZoneTicketConsumeStatus.Invalid;
-            }
+        if (outcome == null)
+        {
+            tx.Rollback();
+            return ZoneTicketConsumeStatus.Invalid;
+        }
 
-            if (outcome == "expired")
-            {
-                tx.Rollback();
-                return ZoneTicketConsumeStatus.Expired;
-            }
+        if (outcome == "invalid")
+        {
+            tx.Rollback();
+            return ZoneTicketConsumeStatus.Invalid;
+        }
 
-            if (outcome == "account_banned")
-            {
-                tx.Rollback();
-                return ZoneTicketConsumeStatus.AccountBanned;
-            }
+        if (outcome == "expired")
+        {
+            tx.Rollback();
+            return ZoneTicketConsumeStatus.Expired;
+        }
 
-            if (outcome != "ok")
-            {
-                tx.Rollback();
-                throw new InvalidOperationException($"fineage_consume_zone_ticket returned unknown outcome '{outcome}'");
-            }
+        if (outcome == "account_banned")
+        {
+            tx.Rollback();
+            return ZoneTicketConsumeStatus.AccountBanned;
+        }
 
-            rowAccount = reader.GetString(1);
-            characterId = reader.GetInt32(2);
-            characterName = reader.GetString(3);
-            classId = reader.GetInt32(4);
-            race = reader.GetInt32(5);
-            sex = reader.GetInt32(6);
-            expiresUnix = reader.GetInt64(7);
+        if (outcome != "ok")
+        {
+            tx.Rollback();
+            throw new InvalidOperationException($"fineage_consume_zone_ticket returned unknown outcome '{outcome}'");
         }
 
         Guid sessionId = Guid.NewGuid();
