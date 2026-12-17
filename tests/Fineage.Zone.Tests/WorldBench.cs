@@ -76,6 +76,7 @@ internal sealed class WorldBench : IDisposable
         Ledger = ledgerJournal ?? new Fineage.Game.Economy.MemoryLedgerJournal();
         Journal = journal ?? Ledger;
         Now = clock ?? (() => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000));
+        Store.Clock = Now;
         IRegionExecutor resolvedExecutor = regionExecutor ??
             (combatRandom != null || dropRandom != null
                 ? SequentialRegionExecutor.Instance

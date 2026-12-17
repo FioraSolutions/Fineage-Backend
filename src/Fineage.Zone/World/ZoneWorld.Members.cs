@@ -337,6 +337,13 @@ public sealed partial class ZoneWorld
     void CompleteCharacterLogoutPersist(int objectId, ZoneSession session)
     {
         FlushCharacterSnapshots(objectId);
+        if (_accounts != null
+            && session.SessionFence.IsValid
+            && _accounts.TryGetActiveSessionFence(session.Account, objectId, out AccountSessionFence active)
+            && active.IsValid
+            && (active.SessionId != session.SessionFence.SessionId
+                || active.Generation != session.SessionFence.Generation))
+            return;
         ReleaseCharacterSession(session);
     }
 }

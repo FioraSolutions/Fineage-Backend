@@ -529,6 +529,10 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
+    public bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence) =>
+        _inner.TryGetActiveSessionFence(account, characterId, out fence);
+
+    /// <inheritdoc />
     public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();

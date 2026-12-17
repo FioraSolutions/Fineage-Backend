@@ -99,7 +99,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
     }
 
     static ZoneSession Relog(BenchPlayer player) =>
-        ZoneHandoffTestKit.NewRelogSession(player, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.NewRelogSession(player, player.Store.Clock());
 
     /// <summary>Holds every economy commit after <see cref="Armed"/> until <see cref="Release"/>.</summary>
     sealed class GatedEconomyStore

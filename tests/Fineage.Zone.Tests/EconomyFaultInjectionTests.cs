@@ -80,7 +80,7 @@ public sealed class EconomyFaultInjectionTests
     public async Task Postgres_failure_restores_dirty_without_partial_store_write()
     {
         var store = new FailingAccountStore();
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Store, store: store.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 7, -1)]);
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 3, CancellationToken.None));
         Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
@@ -197,11 +197,12 @@ public sealed class EconomyFaultInjectionTests
     sealed class FailingAccountStore
     {
         public IAccountStore Store { get; }
+        public MemoryAccountStore Inner { get; } = MemoryAccountStore.InMemory();
 
         public FailingAccountStore()
         {
             var proxy = DispatchProxy.Create<IAccountStore, Proxy>()!;
-            ((Proxy)(object)proxy).Init(MemoryAccountStore.InMemory());
+            ((Proxy)(object)proxy).Init(Inner);
             Store = proxy;
         }
 

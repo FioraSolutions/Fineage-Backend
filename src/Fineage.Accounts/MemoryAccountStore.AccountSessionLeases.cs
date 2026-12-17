@@ -81,6 +81,20 @@ public sealed partial class MemoryAccountStore
         }
     }
 
+    public bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence)
+    {
+        fence = default;
+        string loginAccount = AccountLoginNames.Require(account);
+        using (EnterStore())
+        {
+            if (!_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? row)
+                || row.CharacterId != characterId)
+                return false;
+            fence = new AccountSessionFence(row.SessionId, row.Generation);
+            return fence.IsValid;
+        }
+    }
+
     public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
         if (!fence.IsValid)

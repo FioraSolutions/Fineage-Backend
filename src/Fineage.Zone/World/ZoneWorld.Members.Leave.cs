@@ -50,13 +50,23 @@ public sealed partial class ZoneWorld
     /// </summary>
     void RequireValidSessionLease(ZoneSession session)
     {
-        if (_accounts == null || session.ObjectId <= 0)
+        if (_accounts == null)
+            return;
+        if (session.ObjectId <= 0)
             throw new InvalidOperationException($"session lease missing for character {session.ObjectId}");
         if (!session.HasValidSessionFence)
             throw new InvalidOperationException($"session fence missing for account {session.Account}");
-        if (!_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
-            throw new InvalidOperationException(
-                $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
+        if (_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+            return;
+        if (_accounts.TryGetActiveSessionFence(session.Account, session.ObjectId, out AccountSessionFence active)
+            && active.IsValid
+            && active.SessionId == session.SessionFence.SessionId
+            && active.Generation == session.SessionFence.Generation
+            && _accounts.TryRefreshAccountSessionLease(session.Account, active))
+            return;
+
+        throw new InvalidOperationException(
+            $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
     }
 
     /// <summary>Keeps the lease fresh while the session lives; a stale fence is not refreshed.</summary>

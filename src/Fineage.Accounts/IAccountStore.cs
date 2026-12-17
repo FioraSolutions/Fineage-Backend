@@ -287,6 +287,12 @@ public interface IAccountStore
     /// <summary>Refreshes the lease while the session lives. False when the fence is stale.</summary>
     bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence);
 
+    /// <summary>
+    /// The account session fence when a lease exists and is bound to <paramref name="characterId"/>; false when the
+    /// character is not the leased one.
+    /// </summary>
+    bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence);
+
     /// <summary>Drops the lease on leave when the fence still matches.</summary>
     bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence);
 

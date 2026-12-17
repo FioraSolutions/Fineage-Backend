@@ -401,7 +401,7 @@ public sealed partial class ZoneWorld
         _dirtyWarehouses.Clear();
         _dirtyFreight.Clear();
         _dirtyOfflineBags.Clear();
-        stolen.Bags = BagsOf(stolen);
+        SyncStolenSessionFences(stolen);
         stolen.WorldState = _worldState.Steal();
         // Taken with the bags, under the economy lock: the rows up to here are exactly the moves these bags show.
         stolen.LedgerThrough = _ledger.Position;
@@ -428,6 +428,39 @@ public sealed partial class ZoneWorld
             // Dirty again in the same lock hold, so a reply check never sees the change as neither dirty nor in flight.
             EndInFlightLocked(stolen);
         }
+    }
+
+    /// <summary>
+    /// Batches are stolen on the simulation thread but applied later; the account lease is canonical in the store.
+    /// </summary>
+    void SyncStolenSessionFences(EconomyPersistBatch stolen)
+    {
+        if (_accounts == null)
+            return;
+        foreach (var (_, session, _) in stolen.Inventories)
+            SyncSessionFenceFromStore(session);
+        foreach (var (_, player) in stolen.Warehouses)
+        {
+            if (player.Session != null)
+                SyncSessionFenceFromStore(player.Session);
+        }
+
+        foreach (var (_, player) in stolen.Freight)
+        {
+            if (player.Session != null)
+                SyncSessionFenceFromStore(player.Session);
+        }
+
+        stolen.Bags = BagsOf(stolen);
+    }
+
+    void SyncSessionFenceFromStore(ZoneSession session)
+    {
+        if (_accounts == null || !session.HasValidSessionFence)
+            return;
+        // Only refresh the heartbeat for this session's own fence. A newer handoff on the same account must not
+        // rewrite another live session object's fence — that made a superseded logout release the new lease (#1309).
+        _accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence);
     }
 
     static List<EconomyBagWrite> BagsOf(EconomyPersistBatch stolen)

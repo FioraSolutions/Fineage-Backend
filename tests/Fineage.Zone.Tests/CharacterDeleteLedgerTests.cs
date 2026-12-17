@@ -203,6 +203,7 @@ public sealed class CharacterDeleteLedgerTests
     public void Boot_lease_recovery_only_drops_this_zones_own_leases()
     {
         var store = MemoryAccountStore.InMemory();
+        store.Clock = () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
         Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("lease", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("lease", "Lease", 0, 0, 0, out var created));
         int id = created!.Id;
@@ -406,6 +407,14 @@ public sealed class CharacterDeleteLedgerTests
             protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
             {
                 ArgumentNullException.ThrowIfNull(targetMethod);
+                if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
+                {
+                    var bags = (IReadOnlyList<EconomyBagWrite>)args![1]!;
+                    var worldState = (IReadOnlyList<WorldStateDocument>?)args[2];
+                    _owner.Inner.CommitEconomy([], bags, worldState);
+                    return null;
+                }
+
                 if (targetMethod.Name == nameof(IAccountStore.CommitCharacterDeletedClosures))
                 {
                     var entries = (IReadOnlyList<LedgerEntry>)args![0]!;

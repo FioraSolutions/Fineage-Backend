@@ -75,7 +75,7 @@ public sealed class EconomyPersistWorkerTests
     public async Task Step_answers_its_own_replies_while_an_unrelated_logout_batch_is_in_flight()
     {
         var gate = new BlockingAccountStore { Armed = false };
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         bench.World.StartEconomyPersistForTests();
         var player = await bench.EnterAsync();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));

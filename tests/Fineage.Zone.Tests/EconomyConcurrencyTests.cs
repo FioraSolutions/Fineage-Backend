@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Login;
 using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
@@ -81,13 +82,20 @@ public sealed class EconomyConcurrencyTests
     /// <summary>A reconnect through the running loop (the bench's enter reads the entity off the turn).</summary>
     static async Task<BenchPlayer> ReenterAsync(WorldBench bench, BenchPlayer left)
     {
-        var ticket = left.Ticket;
-        var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, ticket, bench.Now(), ticket.Race, ticket.Sex);
+        ZoneSession session = ZoneHandoffTestKit.NewRelogSession(left, bench.Now());
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
         ZoneEntity? player = null;
         bench.World.RunStepForTest(() => Assert.True(bench.World.TryGetLivePlayer(session, out player)));
+        HandoffTicket ticket = playTicket(bench, left);
         return new BenchPlayer(bench.World, left.Store, session, player!, ticket);
+    }
+
+    static HandoffTicket playTicket(WorldBench bench, BenchPlayer left)
+    {
+        var login = new LoginService(left.Store, new ZoneTicketStore(left.Store, bench.World.SessionOwner), WorldStatePunishments.Gate(left.Store), bench.Now);
+        var play = login.Select(left.Ticket.Account, left.ObjectId);
+        Assert.True(play.Ok && play.Value != null, play.Message);
+        return play.Value!;
     }
 
     [Fact]

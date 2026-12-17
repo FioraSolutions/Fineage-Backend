@@ -139,6 +139,7 @@ public sealed partial class ZoneWorld
         SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
         try
         {
+            SyncSessionFenceFromStore(session);
             RequireValidSessionLease(session);
         }
         catch (InvalidOperationException ex)
