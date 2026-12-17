@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
 using Fineage.Protocol;
@@ -82,7 +83,7 @@ public sealed class EconomyConcurrencyTests
     {
         var ticket = left.Ticket;
         var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId, ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, ticket, bench.Now(), ticket.Race, ticket.Sex);
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
         ZoneEntity? player = null;
         bench.World.RunStepForTest(() => Assert.True(bench.World.TryGetLivePlayer(session, out player)));

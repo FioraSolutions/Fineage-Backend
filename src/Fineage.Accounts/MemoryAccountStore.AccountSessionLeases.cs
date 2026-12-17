@@ -152,6 +152,9 @@ public sealed partial class MemoryAccountStore
     bool CharacterFenceMatches(CharacterDto character, AccountSessionFence fence) =>
         character.SessionId == fence.SessionId && character.SessionGeneration == fence.Generation;
 
+    bool CharacterWriteAllowed(CharacterDto? character, AccountSessionFence fence) =>
+        character != null && (!fence.IsValid || CharacterFenceMatches(character, fence));
+
     void MirrorCharacterFence(
         string account,
         int characterId,

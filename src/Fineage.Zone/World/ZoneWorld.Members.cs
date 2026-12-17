@@ -307,6 +307,8 @@ public sealed partial class ZoneWorld
         var session = snapshot.Session;
         var entity = snapshot.Entity;
 
+        DropSupersededSessionFenceForLogoutFlush(session);
+
         // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
         // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
         using (_economyLock.Enter())
@@ -319,15 +321,22 @@ public sealed partial class ZoneWorld
                 _dirtyFreight[session.ObjectId] = entity;
         }
 
+        DropSupersededSessionFenceForLogoutFlush(session);
         TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
 
         SaveVitals(session, entity);
         SaveQuestProgress(session, entity);
         SaveEffects(session, entity);
         SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
-        // This is the last write of the session, so the live-session lease ends here, by character id: the detach may
-        // already have taken the entity out of the world map, and a second hook in the leave chain would be a second
-        // place that owns the same fact. After it the character is offline and a delete is allowed again.
+    }
+
+    /// <summary>
+    /// Drains queued character snapshots, then drops the account session lease. Lease release must follow the flush so
+    /// background persist workers still hold a valid <see cref="AccountSessionFence"/>.
+    /// </summary>
+    void CompleteCharacterLogoutPersist(int objectId, ZoneSession session)
+    {
+        FlushCharacterSnapshots(objectId);
         ReleaseCharacterSession(session);
     }
 }

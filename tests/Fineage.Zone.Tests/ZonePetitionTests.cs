@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Login;
@@ -17,7 +18,7 @@ public sealed class ZonePetitionTests
         var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         world.PetitionRequireOnlineGm = false;
         var session = new ZoneSession();
-        session.Bind(characterId, account, name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);
@@ -39,7 +40,7 @@ public sealed class ZonePetitionTests
         var b = login.CreateHuman("petition", "GmHelper", HumanClasses.Fighter).Value!;
         var (world, s1, p1) = await Enter(store, a.Id, "petition", "Petitioner");
         var s2 = new ZoneSession();
-        s2.Bind(b.Id, "petition", "GmHelper", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, b.Id, "petition", "GmHelper", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(s2, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(s2, out var gm));
 

@@ -354,8 +354,8 @@ public sealed partial class ZoneWorld
                 {
                     PersistUnlinkSnapshot(unlinked);
                     // Logout writes the pending snapshots, skipping backoff, so the leave does not return while they
-                    // are still only queued. A failure is logged with the character id and stays pending.
-                    FlushCharacterSnapshots(session.ObjectId);
+                    // are still only queued. The lease is released only after that flush (SEC-4 fencing).
+                    CompleteCharacterLogoutPersist(session.ObjectId, session);
                 }
                 finally
                 {

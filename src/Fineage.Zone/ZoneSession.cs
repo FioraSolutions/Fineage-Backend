@@ -29,6 +29,9 @@ public sealed class ZoneSession
             throw new ArgumentException("session fence is invalid", nameof(fence));
         SessionFence = fence;
     }
+
+    /// <summary>Logout after a handoff takeover: durable writes use the offline fence path (store default fence).</summary>
+    internal void ClearSessionFenceForEvictFlush() => SessionFence = default;
     public ushort LastPacketId { get; set; }
     internal bool FailureRecorded { get; set; }
     public bool InWorld { get; internal set; }

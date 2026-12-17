@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
@@ -64,7 +65,7 @@ public sealed class EconomyFaultInjectionTests
         Assert.Equal(CreateCharacterStatus.Ok,
             gate.Store.TryAddCharacter("busy", "Busy", 0, 0, 0, out var created, [new StoredItem(Adena, 1, -1)]));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "busy", "Busy", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "busy", "Busy", 0);
         bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
         var flush = Task.Run(() => Assert.True(bench.World.FlushDirtyInventoriesForTests()));
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "first batch did not reach CommitEconomy");

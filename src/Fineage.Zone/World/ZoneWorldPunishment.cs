@@ -177,7 +177,11 @@ public sealed partial class ZoneWorld : IPunishmentSink
         ZoneLog.Info(logLine);
         TryDetachPlayer(session, capturePersist: true, out _, out var snapshot);
         if (snapshot.HasValue)
+        {
             PersistUnlinkSnapshot(snapshot.Value);
+            CompleteCharacterLogoutPersist(session.ObjectId, session);
+        }
+
         session.InWorld = false;
         session.ChatBannedUntilUnixMs = 0;
         _chat.Left(objectId);

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Zone.Combat;
@@ -246,7 +247,7 @@ public sealed class ZoneProactiveAggroTests
                 geo: geo
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
-            session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return player;
@@ -282,7 +283,7 @@ public sealed class ZoneProactiveAggroTests
             geo: geo
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var fightSession = new ZoneSession();
-        fightSession.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, fight.SessionOwner, play.Value!, DateTimeOffset.UtcNow);
         Assert.True(await fight.TryEnterAsync(fightSession, CancellationToken.None));
         Assert.True(fight.TryGetLivePlayer(fightSession, out var player));
         return (fight, player);

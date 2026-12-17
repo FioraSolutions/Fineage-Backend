@@ -61,13 +61,13 @@ public interface IAccountStore
         int? maxCharacters = null);
 
     /// <summary>Replaces the saved bag. An empty list is a real save; it does not mean "grant the kit".</summary>
-    bool TryReplaceItems(string account, int characterId, IReadOnlyList<StoredItem> items);
+    bool TryReplaceItems(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items);
 
     /// <summary>Replaces the private warehouse. An empty list is an empty warehouse.</summary>
-    bool TryReplaceWarehouse(string account, int characterId, IReadOnlyList<StoredItem> items);
+    bool TryReplaceWarehouse(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items);
 
     /// <summary>Replaces freight packages stored for this character.</summary>
-    bool TryReplaceFreight(string account, int characterId, IReadOnlyList<StoredItem> items);
+    bool TryReplaceFreight(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items);
 
     /// <summary>
     /// Inserts <paramref name="entries"/> and applies every bag in <paramref name="bags"/> in one transaction.
@@ -117,41 +117,41 @@ public interface IAccountStore
         DateTimeOffset? lastAccess);
 
     /// <summary>Writes current HP/MP after zone play. Maxima are unchanged.</summary>
-    bool TrySaveVitals(string account, int characterId, int hp, int mp, int cp);
+    bool TrySaveVitals(string account, int characterId, AccountSessionFence fence, int hp, int mp, int cp);
 
     /// <summary>Writes level, experience, SP, and the vitals that a level change may have raised.</summary>
-    bool TrySaveProgress(string account, int characterId, int level, long exp, int sp, int maxHp, int hp, int maxMp, int mp, int maxCp, int cp);
+    bool TrySaveProgress(string account, int characterId, AccountSessionFence fence, int level, long exp, int sp, int maxHp, int hp, int maxMp, int mp, int maxCp, int cp);
 
     /// <summary>Writes the class after a class transfer (Mobius setClassId / setBaseClass).</summary>
-    bool TrySaveClass(string account, int characterId, int classId);
+    bool TrySaveClass(string account, int characterId, AccountSessionFence fence, int classId);
 
     /// <summary>Writes subclass slots, the active class index, base class and noblesse (Mobius character_subclasses).</summary>
-    bool TrySaveClassState(string account, int characterId, CharacterClassState state);
+    bool TrySaveClassState(string account, int characterId, AccountSessionFence fence, CharacterClassState state);
 
     /// <summary>
     /// Writes the Death Penalty level (Mobius <c>characters.death_penalty_level</c>, <c>Player.java:337</c>). It
     /// outlives the session, so the zone writes it the moment a death rolls it up.
     /// </summary>
-    bool TrySaveDeathPenalty(string account, int characterId, int level);
+    bool TrySaveDeathPenalty(string account, int characterId, AccountSessionFence fence, int level);
 
     /// <summary>
     /// Writes the three henna dye slot ids (Mobius <c>character_hennas</c> / player henna array).
     /// </summary>
-    bool TrySaveHenna(string account, int characterId, int dye1, int dye2, int dye3);
+    bool TrySaveHenna(string account, int characterId, AccountSessionFence fence, int dye1, int dye2, int dye3);
 
     /// <summary>
     /// Writes karma / PK / PvP kill counters (Mobius <c>characters.karma|pkkills|pvpkills</c>).
     /// </summary>
-    bool TrySaveKarmaPk(string account, int characterId, int karma, int pkKills, int pvpKills);
+    bool TrySaveKarmaPk(string account, int characterId, AccountSessionFence fence, int karma, int pkKills, int pvpKills);
 
     /// <summary>Replace the character's known craft recipe list ids (Mobius recipe book).</summary>
-    bool TryReplaceKnownRecipes(string account, int characterId, IReadOnlyList<int> recipeIds);
+    bool TryReplaceKnownRecipes(string account, int characterId, AccountSessionFence fence, IReadOnlyList<int> recipeIds);
 
     /// <summary>Replace the character's friend list (Mobius character_friends relation=0).</summary>
-    bool TryReplaceFriends(string account, int characterId, IReadOnlyList<StoredSocial> friends);
+    bool TryReplaceFriends(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSocial> friends);
 
     /// <summary>Replace the character's block list + block-all flag (Mobius relation=1 / blockAll).</summary>
-    bool TryReplaceBlocked(string account, int characterId, IReadOnlyList<StoredSocial> blocked, bool blockAll);
+    bool TryReplaceBlocked(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSocial> blocked, bool blockAll);
 
     /// <summary>Global character lookup by id (names are unique across accounts).</summary>
     CharacterRecord? FindByCharacterId(int characterId);
@@ -160,19 +160,19 @@ public interface IAccountStore
     CharacterRecord? FindByCharacterName(string name);
 
     /// <summary>Replaces the character's quest rows. An empty list is a real save.</summary>
-    bool TryReplaceQuests(string account, int characterId, IReadOnlyList<QuestSaveRow> quests);
+    bool TryReplaceQuests(string account, int characterId, AccountSessionFence fence, IReadOnlyList<QuestSaveRow> quests);
 
     /// <summary>Replaces the character's hotbar (Mobius character_shortcuts). An empty list is a real save.</summary>
-    bool TryReplaceShortcuts(string account, int characterId, IReadOnlyList<StoredShortcut> shortcuts);
+    bool TryReplaceShortcuts(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredShortcut> shortcuts);
 
     /// <summary>Replaces the character's macros (Mobius character_macroses). An empty list is a real save.</summary>
-    bool TryReplaceMacros(string account, int characterId, IReadOnlyList<StoredMacro> macros);
+    bool TryReplaceMacros(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredMacro> macros);
 
     /// <summary>Replaces the character's learned skills (Mobius character_skills). An empty list is a real save.</summary>
-    bool TryReplaceLearnedSkills(string account, int characterId, IReadOnlyList<StoredSkill> skills);
+    bool TryReplaceLearnedSkills(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSkill> skills);
 
     /// <summary>Replaces active effects (Mobius character_skills_save). An empty list clears stored buffs.</summary>
-    bool TryReplaceEffects(string account, int characterId, IReadOnlyList<StoredEffect> effects);
+    bool TryReplaceEffects(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredEffect> effects);
 
     bool TrySetLastAccess(string account, int characterId, DateTimeOffset when);
 
@@ -321,7 +321,7 @@ public interface IAccountStore
     bool PetNameExists(string name, int npcId, int exceptControlObjectId);
 
     /// <summary>Writes the character title (Mobius <c>RequestGiveNickName</c> / <c>setTitle</c>).</summary>
-    bool TrySetCharacterTitle(string account, int characterId, string title);
+    bool TrySetCharacterTitle(string account, int characterId, AccountSessionFence fence, string title);
 
     /// <summary>Next couple id this store will assign (Mobius <c>CoupleManager</c> sequence).</summary>
     int NextWeddingCoupleId { get; }

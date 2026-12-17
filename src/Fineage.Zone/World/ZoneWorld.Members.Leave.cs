@@ -88,6 +88,21 @@ public sealed partial class ZoneWorld
         ReleaseCharacterSession(session.Account, session.ObjectId, session.SessionFence);
 
     /// <summary>
+    /// Handoff takeover can bump the lease while this logout snapshot is still flushing; economy and vitals then use
+    /// the offline fence path so the evicted session's last durable state still lands.
+    /// </summary>
+    void DropSupersededSessionFenceForLogoutFlush(ZoneSession session)
+    {
+        if (_accounts == null
+            || !session.HasValidSessionFence
+            || _accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+            return;
+        ZoneLog.Warn(
+            $"session fence superseded at logout flush character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
+        session.ClearSessionFenceForEvictFlush();
+    }
+
+    /// <summary>
     /// This zone's id (<c>FINEAGE_ZONE_ID</c>). Start-up recovery drops leases under this id because a fresh process
     /// holds nobody in the world.
     /// </summary>
@@ -98,7 +113,16 @@ public sealed partial class ZoneWorld
     static string ResolveSessionOwner()
     {
         string? configured = Environment.GetEnvironmentVariable(SessionOwnerVariable);
-        return string.IsNullOrWhiteSpace(configured) ? "zone-1" : configured.Trim();
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured.Trim();
+        try
+        {
+            return ZoneIdentity.Resolve();
+        }
+        catch (InvalidOperationException)
+        {
+            return "zone-1";
+        }
     }
 
     bool PersistInventoryNow(ZoneSession session, PlayerInventory inventory)

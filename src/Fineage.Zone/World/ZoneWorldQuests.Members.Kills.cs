@@ -216,7 +216,7 @@ public sealed partial class ZoneWorld
     internal const int KillRewardMessageId = 95;
 
     void SaveQuestProgress(ZoneSession session, ZoneEntity entity) =>
-        _persist.SaveQuestProgress(session.Account, session.ObjectId, entity);
+        _persist.SaveQuestProgress(session, entity);
 
     bool TryPlayer(ZoneSession session, out ZoneEntity player)
     {

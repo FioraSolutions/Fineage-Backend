@@ -386,44 +386,60 @@ static partial class NormalizedStoreWriter
         return cmd.ExecuteNonQuery() == 1;
     }
 
-    public static void UpdateVitals(NpgsqlConnection conn, int characterId, int hp, int mp, int cp)
+    public static bool UpdateVitals(NpgsqlConnection conn, int characterId, AccountSessionFence fence, int hp, int mp, int cp)
     {
         using var cmd = conn.CreateCommand();
+        string fenceSql = OptionalCharacterFenceSql(fence);
         cmd.CommandText =
-            """
+            $"""
             UPDATE characters SET hp = @hp, mp = @mp, cp = @cp, updated_at = now()
-            WHERE id = @id
+            WHERE id = @id{fenceSql}
             """;
         cmd.Parameters.AddWithValue("id", characterId);
         cmd.Parameters.AddWithValue("hp", hp);
         cmd.Parameters.AddWithValue("mp", mp);
         cmd.Parameters.AddWithValue("cp", cp);
-        cmd.ExecuteNonQuery();
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
     }
 
-    public static void UpdateClass(NpgsqlConnection conn, int characterId, int classId)
+    public static bool UpdateClass(NpgsqlConnection conn, int characterId, AccountSessionFence fence, int classId)
     {
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "UPDATE characters SET class_id = @classId, updated_at = now() WHERE id = @id";
+        string fenceSql = OptionalCharacterFenceSql(fence);
+        cmd.CommandText = $"UPDATE characters SET class_id = @classId, updated_at = now() WHERE id = @id{fenceSql}";
         cmd.Parameters.AddWithValue("id", characterId);
         cmd.Parameters.AddWithValue("classId", classId);
-        cmd.ExecuteNonQuery();
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
     }
 
     /// <summary>Mobius <c>characters.death_penalty_level</c> (<c>Player.java:337</c>).</summary>
-    public static void UpdateDeathPenalty(NpgsqlConnection conn, int characterId, int level)
+    public static bool UpdateDeathPenalty(NpgsqlConnection conn, int characterId, AccountSessionFence fence, int level)
     {
         using var cmd = conn.CreateCommand();
-        cmd.CommandText = "UPDATE characters SET death_penalty_level = @level, updated_at = now() WHERE id = @id";
+        string fenceSql = OptionalCharacterFenceSql(fence);
+        cmd.CommandText = $"UPDATE characters SET death_penalty_level = @level, updated_at = now() WHERE id = @id{fenceSql}";
         cmd.Parameters.AddWithValue("id", characterId);
         cmd.Parameters.AddWithValue("level", level);
-        cmd.ExecuteNonQuery();
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
     }
 
     /// <summary>Mobius henna dye slots (three tattoos).</summary>
     /// <summary>Block G1 <c>character_class_state</c>: subclass slots, active index, base class, noblesse.</summary>
-    public static void UpsertClassState(NpgsqlConnection conn, NpgsqlTransaction? tx, int characterId, CharacterClassState state)
+    public static bool UpsertClassState(
+        NpgsqlConnection conn,
+        NpgsqlTransaction? tx,
+        int characterId,
+        AccountSessionFence fence,
+        CharacterClassState state)
     {
+        if (!TryBeginCharacterWrite(conn, tx, characterId, fence))
+            return false;
         using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
         cmd.CommandText =
@@ -442,44 +458,52 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("noble", state.Noble);
         cmd.Parameters.AddWithValue("payload", state.ToJson());
         cmd.ExecuteNonQuery();
+        return true;
     }
 
-    public static void UpdateHenna(NpgsqlConnection conn, int characterId, int dye1, int dye2, int dye3)
+    public static bool UpdateHenna(NpgsqlConnection conn, int characterId, AccountSessionFence fence, int dye1, int dye2, int dye3)
     {
         using var cmd = conn.CreateCommand();
+        string fenceSql = OptionalCharacterFenceSql(fence);
         cmd.CommandText =
-            """
+            $"""
             UPDATE characters
             SET henna_dye1 = @d1, henna_dye2 = @d2, henna_dye3 = @d3, updated_at = now()
-            WHERE id = @id
+            WHERE id = @id{fenceSql}
             """;
         cmd.Parameters.AddWithValue("id", characterId);
         cmd.Parameters.AddWithValue("d1", Math.Max(0, dye1));
         cmd.Parameters.AddWithValue("d2", Math.Max(0, dye2));
         cmd.Parameters.AddWithValue("d3", Math.Max(0, dye3));
-        cmd.ExecuteNonQuery();
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
     }
 
     /// <summary>Mobius <c>characters.karma|pkkills|pvpkills</c>.</summary>
-    public static void UpdateKarmaPk(NpgsqlConnection conn, int characterId, int karma, int pkKills, int pvpKills)
+    public static bool UpdateKarmaPk(NpgsqlConnection conn, int characterId, AccountSessionFence fence, int karma, int pkKills, int pvpKills)
     {
         using var cmd = conn.CreateCommand();
+        string fenceSql = OptionalCharacterFenceSql(fence);
         cmd.CommandText =
-            """
+            $"""
             UPDATE characters
             SET karma = @karma, pk_kills = @pk, pvp_kills = @pvp, updated_at = now()
-            WHERE id = @id
+            WHERE id = @id{fenceSql}
             """;
         cmd.Parameters.AddWithValue("id", characterId);
         cmd.Parameters.AddWithValue("karma", Math.Max(0, karma));
         cmd.Parameters.AddWithValue("pk", Math.Max(0, pkKills));
         cmd.Parameters.AddWithValue("pvp", Math.Max(0, pvpKills));
-        cmd.ExecuteNonQuery();
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
     }
 
-    public static void UpdateProgress(
+    public static bool UpdateProgress(
         NpgsqlConnection conn,
         int characterId,
+        AccountSessionFence fence,
         int level,
         long exp,
         int sp,
@@ -491,14 +515,15 @@ static partial class NormalizedStoreWriter
         int cp)
     {
         using var cmd = conn.CreateCommand();
+        string fenceSql = OptionalCharacterFenceSql(fence);
         cmd.CommandText =
-            """
+            $"""
             UPDATE characters
             SET level = @level, exp = @exp, sp = @sp,
                 max_hp = @maxHp, hp = @hp, max_mp = @maxMp, mp = @mp,
                 max_cp = @maxCp, cp = @cp,
                 updated_at = now()
-            WHERE id = @id
+            WHERE id = @id{fenceSql}
             """;
         cmd.Parameters.AddWithValue("id", characterId);
         cmd.Parameters.AddWithValue("level", level);
@@ -510,6 +535,20 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("mp", mp);
         cmd.Parameters.AddWithValue("maxCp", maxCp);
         cmd.Parameters.AddWithValue("cp", cp);
-        cmd.ExecuteNonQuery();
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
+    }
+
+    public static bool UpdateCharacterTitle(NpgsqlConnection conn, int characterId, AccountSessionFence fence, string title)
+    {
+        using var cmd = conn.CreateCommand();
+        string fenceSql = OptionalCharacterFenceSql(fence);
+        cmd.CommandText = $"UPDATE characters SET title = @title, updated_at = now() WHERE id = @id{fenceSql}";
+        cmd.Parameters.AddWithValue("id", characterId);
+        cmd.Parameters.AddWithValue("title", title);
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
+        return cmd.ExecuteNonQuery() == 1;
     }
 }

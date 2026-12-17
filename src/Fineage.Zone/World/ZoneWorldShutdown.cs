@@ -68,6 +68,7 @@ public sealed partial class ZoneWorld : IDisposable
                     continue;
 
                 PersistUnlinkSnapshot(snapshot.Value);
+                CompleteCharacterLogoutPersist(session.ObjectId, session);
                 ZoneLog.LeaveWorld(session);
             }
 

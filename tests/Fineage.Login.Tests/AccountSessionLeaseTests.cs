@@ -73,6 +73,31 @@ public sealed class AccountSessionLeaseTests
     }
 
     [Fact]
+    public void Second_handoff_takeover_blocks_stale_inventory_progress_and_adena_writes()
+    {
+        var (store, hero) = Seed();
+        string zone = ZoneIdentity.Resolve();
+        var handoff = new ZoneTicketStore(store, zone);
+        var now = DateTimeOffset.UnixEpoch.AddHours(1);
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(handoff.Issue(hero, now).Token, hero.Account, now, out var first));
+        AccountSessionFence stale = first!.SessionFence;
+
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(handoff.Issue(hero, now.AddSeconds(5)).Token, hero.Account, now.AddSeconds(5), out var second));
+        Assert.True(second!.SessionFence.Generation > stale.Generation);
+
+        var cheatedItems = new[] { new StoredItem(57, 9_999_999, -1) };
+        Assert.False(store.TryReplaceItems(hero.Account, hero.Id, stale, cheatedItems));
+        Assert.False(store.TrySaveProgress(hero.Account, hero.Id, stale, 99, 888_888, 777, 1, 1, 1, 1, 1, 1));
+        Assert.True(store.TryReplaceItems(hero.Account, hero.Id, second.SessionFence, cheatedItems));
+        Assert.True(store.TrySaveProgress(hero.Account, hero.Id, second.SessionFence, 99, 888_888, 777, 1, 1, 1, 1, 1, 1));
+
+        var saved = store.FindById(hero.Account, hero.Id)!;
+        Assert.Equal(99, saved.Level);
+        Assert.Equal(888_888, saved.Exp);
+        Assert.Equal(9_999_999, saved.Items!.Single(i => i.ItemId == 57).Count);
+    }
+
+    [Fact]
     public void Fresh_lease_on_another_zone_denies_ticket_consume()
     {
         var (store, hero) = Seed();

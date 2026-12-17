@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Zone.World;
 using Xunit;
@@ -17,7 +18,7 @@ public sealed class EconomyPersistWorkerTests
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "loadbot", "Bot", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
         bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
 
         int simThread = Environment.CurrentManagedThreadId;
@@ -49,7 +50,7 @@ public sealed class EconomyPersistWorkerTests
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "loadbot", "Bot", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
         bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
 
         var commit = Task.Run(() => bench.World.CommitEconomyOffStepForTests(session.ObjectId));
@@ -80,7 +81,7 @@ public sealed class EconomyPersistWorkerTests
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var leaver = new ZoneSession();
-        leaver.Bind(created!.Id, "loadbot", "Bot", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(leaver, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
         bench.World.StageDeferredInventoryForTest(leaver, new PlayerInventory(bench.Game.Items));
 
         gate.Armed = true;

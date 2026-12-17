@@ -203,8 +203,7 @@ public class PostgresNormalizedStoreTests
             var created = service.CreateHuman(account, "Bar" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
-            Assert.True(store.TryReplaceShortcuts(account, characterId,
-            [
+            Assert.True(store.TryReplaceShortcuts(account, characterId, default, [
                 new StoredShortcut(0, 0, StoredShortcut.TypeSkill, 3, 1),
                 new StoredShortcut(2, 1, StoredShortcut.TypeAction, 2, 0)
             ]));
@@ -239,8 +238,7 @@ public class PostgresNormalizedStoreTests
             var created = service.CreateHuman(account, "Ct" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
-            Assert.True(store.TryReplaceItems(account, characterId,
-            [
+            Assert.True(store.TryReplaceItems(account, characterId, default, [
                 new StoredItem(MonsterRaceProtocol.TicketItemId, 1, -1, EnchantLevel: 15, ObjectId: 880_100, CustomType1: 4,
                     CustomType2: 100)
             ]));
@@ -270,8 +268,7 @@ public class PostgresNormalizedStoreTests
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
             // Simulate Zone hot-path inventory write: SQL rows change, store_snapshot stays stale.
-            Assert.True(store.TryReplaceItems(account, characterId,
-            [
+            Assert.True(store.TryReplaceItems(account, characterId, default, [
                 new StoredItem(57, 100, EquippedSlot: -1)
             ]));
         }
@@ -308,14 +305,13 @@ public class PostgresNormalizedStoreTests
         Assert.True(created.Ok, created.Message);
         int characterId = created.Value!.Id;
 
-        Assert.True(store.TryReplaceItems(account, characterId,
-        [
+        Assert.True(store.TryReplaceItems(account, characterId, default, [
             new StoredItem(57, 42, EquippedSlot: -1)
         ]));
 
         // Login mutation that still emits AfterSaveSnapshot (friends JSON mirror) must not
         // UpsertFromSnapshot and wipe the Zone hot-path inventory SoT.
-        Assert.True(store.TryReplaceFriends(account, characterId, []));
+        Assert.True(store.TryReplaceFriends(account, characterId, default, []));
 
         var row = store.FindById(account, characterId);
         Assert.NotNull(row);
@@ -339,7 +335,7 @@ public class PostgresNormalizedStoreTests
             var created = service.CreateHuman(account, "Dl" + suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             characterId = created.Value!.Id;
-            Assert.True(store.TryReplaceShortcuts(account, characterId, [
+            Assert.True(store.TryReplaceShortcuts(account, characterId, default, [
                 new StoredShortcut(0, 0, StoredShortcut.TypeItem, 57, 1)
             ]));
             Assert.True(store.SavePet(new StoredPet(

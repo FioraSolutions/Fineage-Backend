@@ -40,6 +40,14 @@ sealed class ZoneCharacterPersist
         return true;
     }
 
+    static void RequireSessionFence(ZoneSession session, string operation)
+    {
+        // Invalid fence: offline/admin path, or a superseded session's final evict flush (see PersistUnlinkSnapshot).
+        if (!session.SessionFence.IsValid)
+            return;
+        session.SessionFence.RequireValid(operation);
+    }
+
     static T[] Copy<T>(IReadOnlyList<T> rows)
     {
         var copy = new T[rows.Count];
@@ -62,18 +70,20 @@ sealed class ZoneCharacterPersist
 
     public void SavePresence(ZoneSession session, int x, int y, int z, DateTimeOffset? lastAccess)
     {
-        session.SessionFence.RequireValid(nameof(SavePresence));
+        RequireSessionFence(session, nameof(SavePresence));
         Write(nameof(SavePresence), Character, session.ObjectId, session.Account, economic: false,
             store => store.TrySavePresence(session.Account, session.ObjectId, session.SessionFence, x, y, z, lastAccess));
     }
 
-    public void SaveVitals(string account, int characterId, int hp, int mp, int cp) =>
-        Write(nameof(SaveVitals), Character, characterId, account, economic: false,
-            store => store.TrySaveVitals(account, characterId, hp, mp, cp));
+    public void SaveVitals(ZoneSession session, int hp, int mp, int cp)
+    {
+        RequireSessionFence(session, nameof(SaveVitals));
+        Write(nameof(SaveVitals), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySaveVitals(session.Account, session.ObjectId, session.SessionFence, hp, mp, cp));
+    }
 
     public void SaveProgress(
-        string account,
-        int characterId,
+        ZoneSession session,
         int level,
         long exp,
         int sp,
@@ -82,9 +92,12 @@ sealed class ZoneCharacterPersist
         int maxMp,
         int mp,
         int maxCp,
-        int cp) =>
-        Write(nameof(SaveProgress), Character, characterId, account, economic: false,
-            store => store.TrySaveProgress(account, characterId, level, exp, sp, maxHp, hp, maxMp, mp, maxCp, cp));
+        int cp)
+    {
+        RequireSessionFence(session, nameof(SaveProgress));
+        Write(nameof(SaveProgress), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySaveProgress(session.Account, session.ObjectId, session.SessionFence, level, exp, sp, maxHp, hp, maxMp, mp, maxCp, cp));
+    }
 
     public StoredPet? FindPet(int controlObjectId) => _accounts?.FindPet(controlObjectId);
 
@@ -101,108 +114,146 @@ sealed class ZoneCharacterPersist
     public bool PetNameExists(string name, int npcId, int exceptControlObjectId) =>
         _accounts?.PetNameExists(name, npcId, exceptControlObjectId) ?? false;
 
-    public void SaveClass(string account, int characterId, int classId) =>
-        Write(nameof(SaveClass), Character, characterId, account, economic: false,
-            store => store.TrySaveClass(account, characterId, classId));
-
-    public void SaveClassState(string account, int characterId, CharacterClassState state)
+    public void SaveClass(ZoneSession session, int classId)
     {
+        RequireSessionFence(session, nameof(SaveClass));
+        Write(nameof(SaveClass), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySaveClass(session.Account, session.ObjectId, session.SessionFence, classId));
+    }
+
+    public void SaveClassState(ZoneSession session, CharacterClassState state)
+    {
+        RequireSessionFence(session, nameof(SaveClassState));
         var snapshot = state.Clone();
-        Write(nameof(SaveClassState), Character, characterId, account, economic: false,
-            store => store.TrySaveClassState(account, characterId, snapshot));
+        Write(nameof(SaveClassState), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySaveClassState(session.Account, session.ObjectId, session.SessionFence, snapshot));
     }
 
-    public void SaveDeathPenalty(string account, int characterId, int level) =>
-        Write(nameof(SaveDeathPenalty), Character, characterId, account, economic: false,
-            store => store.TrySaveDeathPenalty(account, characterId, level));
-
-    public void SaveHenna(string account, int characterId, int dye1, int dye2, int dye3) =>
-        Write(nameof(SaveHenna), Character, characterId, account, economic: false,
-            store => store.TrySaveHenna(account, characterId, dye1, dye2, dye3));
-
-    public void SaveKarmaPk(string account, int characterId, int karma, int pkKills, int pvpKills) =>
-        Write(nameof(SaveKarmaPk), Character, characterId, account, economic: false,
-            store => store.TrySaveKarmaPk(account, characterId, karma, pkKills, pvpKills));
-
-    public bool ReplaceItems(string account, int characterId, IReadOnlyList<StoredItem> items) =>
-        Write(nameof(ReplaceItems), Character, characterId, account, economic: true,
-            store => store.TryReplaceItems(account, characterId, items));
-
-    public bool ReplaceWarehouse(string account, int characterId, IReadOnlyList<StoredItem> items) =>
-        Write(nameof(ReplaceWarehouse), Character, characterId, account, economic: true,
-            store => store.TryReplaceWarehouse(account, characterId, items));
-
-    public bool ReplaceFreight(string account, int characterId, IReadOnlyList<StoredItem> items) =>
-        Write(nameof(ReplaceFreight), Character, characterId, account, economic: true,
-            store => store.TryReplaceFreight(account, characterId, items));
-
-    public void ReplaceQuests(string account, int characterId, IReadOnlyList<QuestSaveRow> quests)
+    public void SaveDeathPenalty(ZoneSession session, int level)
     {
+        RequireSessionFence(session, nameof(SaveDeathPenalty));
+        Write(nameof(SaveDeathPenalty), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySaveDeathPenalty(session.Account, session.ObjectId, session.SessionFence, level));
+    }
+
+    public void SaveHenna(ZoneSession session, int dye1, int dye2, int dye3)
+    {
+        RequireSessionFence(session, nameof(SaveHenna));
+        Write(nameof(SaveHenna), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySaveHenna(session.Account, session.ObjectId, session.SessionFence, dye1, dye2, dye3));
+    }
+
+    public void SaveKarmaPk(ZoneSession session, int karma, int pkKills, int pvpKills)
+    {
+        RequireSessionFence(session, nameof(SaveKarmaPk));
+        Write(nameof(SaveKarmaPk), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TrySaveKarmaPk(session.Account, session.ObjectId, session.SessionFence, karma, pkKills, pvpKills));
+    }
+
+    public bool ReplaceItems(ZoneSession session, IReadOnlyList<StoredItem> items)
+    {
+        RequireSessionFence(session, nameof(ReplaceItems));
+        return Write(nameof(ReplaceItems), Character, session.ObjectId, session.Account, economic: true,
+            store => store.TryReplaceItems(session.Account, session.ObjectId, session.SessionFence, items));
+    }
+
+    public bool ReplaceWarehouse(ZoneSession session, IReadOnlyList<StoredItem> items)
+    {
+        RequireSessionFence(session, nameof(ReplaceWarehouse));
+        return Write(nameof(ReplaceWarehouse), Character, session.ObjectId, session.Account, economic: true,
+            store => store.TryReplaceWarehouse(session.Account, session.ObjectId, session.SessionFence, items));
+    }
+
+    public bool ReplaceFreight(ZoneSession session, IReadOnlyList<StoredItem> items)
+    {
+        RequireSessionFence(session, nameof(ReplaceFreight));
+        return Write(nameof(ReplaceFreight), Character, session.ObjectId, session.Account, economic: true,
+            store => store.TryReplaceFreight(session.Account, session.ObjectId, session.SessionFence, items));
+    }
+
+    public void ReplaceQuests(ZoneSession session, IReadOnlyList<QuestSaveRow> quests)
+    {
+        RequireSessionFence(session, nameof(ReplaceQuests));
         var copy = CopyQuests(quests);
-        Write(nameof(ReplaceQuests), Character, characterId, account, economic: false,
-            store => store.TryReplaceQuests(account, characterId, copy));
+        Write(nameof(ReplaceQuests), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceQuests(session.Account, session.ObjectId, session.SessionFence, copy));
     }
 
-    public void ReplaceLearnedSkills(string account, int characterId, IReadOnlyList<StoredSkill> skills)
+    public void ReplaceLearnedSkills(ZoneSession session, IReadOnlyList<StoredSkill> skills)
     {
+        RequireSessionFence(session, nameof(ReplaceLearnedSkills));
         var copy = Copy(skills);
-        Write(nameof(ReplaceLearnedSkills), Character, characterId, account, economic: false,
-            store => store.TryReplaceLearnedSkills(account, characterId, copy));
+        Write(nameof(ReplaceLearnedSkills), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceLearnedSkills(session.Account, session.ObjectId, session.SessionFence, copy));
     }
 
-    public void ReplaceKnownRecipes(string account, int characterId, IReadOnlyList<int> recipeIds)
+    public void ReplaceKnownRecipes(ZoneSession session, IReadOnlyList<int> recipeIds)
     {
+        RequireSessionFence(session, nameof(ReplaceKnownRecipes));
         var copy = Copy(recipeIds);
-        Write(nameof(ReplaceKnownRecipes), Character, characterId, account, economic: false,
-            store => store.TryReplaceKnownRecipes(account, characterId, copy));
+        Write(nameof(ReplaceKnownRecipes), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceKnownRecipes(session.Account, session.ObjectId, session.SessionFence, copy));
     }
 
     public void ReplaceFriends(string account, int characterId, IReadOnlyList<StoredSocial> friends)
     {
         var copy = Copy(friends);
         Write(nameof(ReplaceFriends), Character, characterId, account, economic: false,
-            store => store.TryReplaceFriends(account, characterId, copy));
+            store => store.TryReplaceFriends(account, characterId, default, copy));
     }
 
-    public void ReplaceBlocked(string account, int characterId, IReadOnlyList<StoredSocial> blocked, bool blockAll)
+    public void ReplaceFriends(ZoneSession session, IReadOnlyList<StoredSocial> friends) =>
+        ReplaceFriends(session, session.SessionFence, friends);
+
+    public void ReplaceFriends(ZoneSession session, AccountSessionFence fence, IReadOnlyList<StoredSocial> friends)
     {
+        var copy = Copy(friends);
+        Write(nameof(ReplaceFriends), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceFriends(session.Account, session.ObjectId, fence, copy));
+    }
+
+    public void ReplaceBlocked(ZoneSession session, IReadOnlyList<StoredSocial> blocked, bool blockAll)
+    {
+        RequireSessionFence(session, nameof(ReplaceBlocked));
         var copy = Copy(blocked);
-        Write(nameof(ReplaceBlocked), Character, characterId, account, economic: false,
-            store => store.TryReplaceBlocked(account, characterId, copy, blockAll));
+        Write(nameof(ReplaceBlocked), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceBlocked(session.Account, session.ObjectId, session.SessionFence, copy, blockAll));
     }
 
-    public bool ReplaceShortcuts(string account, int characterId, IReadOnlyList<StoredShortcut> shortcuts)
+    public bool ReplaceShortcuts(ZoneSession session, IReadOnlyList<StoredShortcut> shortcuts)
     {
+        RequireSessionFence(session, nameof(ReplaceShortcuts));
         var copy = Copy(shortcuts);
-        return Write(nameof(ReplaceShortcuts), Character, characterId, account, economic: false,
-            store => store.TryReplaceShortcuts(account, characterId, copy));
+        return Write(nameof(ReplaceShortcuts), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceShortcuts(session.Account, session.ObjectId, session.SessionFence, copy));
     }
 
-    public bool ReplaceMacros(string account, int characterId, IReadOnlyList<StoredMacro> macros)
+    public bool ReplaceMacros(ZoneSession session, IReadOnlyList<StoredMacro> macros)
     {
+        RequireSessionFence(session, nameof(ReplaceMacros));
         var copy = Copy(macros);
-        return Write(nameof(ReplaceMacros), Character, characterId, account, economic: false,
-            store => store.TryReplaceMacros(account, characterId, copy));
+        return Write(nameof(ReplaceMacros), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceMacros(session.Account, session.ObjectId, session.SessionFence, copy));
     }
 
-    public void ReplaceEffects(string account, int characterId, IReadOnlyList<StoredEffect> effects)
+    public void ReplaceEffects(ZoneSession session, IReadOnlyList<StoredEffect> effects)
     {
+        RequireSessionFence(session, nameof(ReplaceEffects));
         var copy = Copy(effects);
-        Write(nameof(ReplaceEffects), Character, characterId, account, economic: false,
-            store => store.TryReplaceEffects(account, characterId, copy));
+        Write(nameof(ReplaceEffects), Character, session.ObjectId, session.Account, economic: false,
+            store => store.TryReplaceEffects(session.Account, session.ObjectId, session.SessionFence, copy));
     }
 
-    public bool ReplaceItemsFromInventory(string account, int characterId, PlayerInventory inventory) =>
-        ReplaceItems(account, characterId, CharacterInventory.Rows(inventory));
+    public bool ReplaceItemsFromInventory(ZoneSession session, PlayerInventory inventory) =>
+        ReplaceItems(session, CharacterInventory.Rows(inventory));
 
-    public void SaveQuestProgress(string account, int characterId, ZoneEntity entity)
+    public void SaveQuestProgress(ZoneSession session, ZoneEntity entity)
     {
         if (_accounts == null)
             return;
-        ReplaceQuests(account, characterId, entity.Quests.Save());
+        ReplaceQuests(session, entity.Quests.Save());
         SaveProgress(
-            account,
-            characterId,
+            session,
             entity.Level,
             entity.Exp,
             entity.Sp,

@@ -73,8 +73,8 @@ public sealed class CharacterDeleteLedgerTests
         await first.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(first.World.FlushDirtyInventoriesForTests());
         Assert.True(first.World.DrainEconomyPersistForTests());
-        Assert.True(first.Store.TryReplaceWarehouse(account, id, [new StoredItem(Adena, 9, -1)]));
-        Assert.True(first.Store.TryReplaceFreight(account, id, [new StoredItem(Adena, 4, -1)]));
+        Assert.True(first.Store.TryReplaceWarehouse(account, id, default, [new StoredItem(Adena, 9, -1)]));
+        Assert.True(first.Store.TryReplaceFreight(account, id, default, [new StoredItem(Adena, 4, -1)]));
 
         Assert.True(first.Store.TryHardDelete(account, id));
 

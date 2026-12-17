@@ -56,9 +56,9 @@ public sealed class CharacterPersistWorkerTests
         worker.Start();
         worker.PauseForTests();
 
-        persist.SaveVitals(created.Account, created.Id, hp: 11, mp: 22, cp: 33);
-        persist.SaveProgress(created.Account, created.Id, level: 4, exp: 50, sp: 6,
-            maxHp: 400, hp: 90, maxMp: 200, mp: 80, maxCp: 100, cp: 70);
+        ZoneSession session = BoundSession(created, store);
+        persist.SaveVitals(session, 11, 22, 33);
+        persist.SaveProgress(session, 4, 50, 6, 400, 90, 200, 80, 100, 70);
 
         worker.ResumeForTests();
         worker.Drain(TimeSpan.FromSeconds(5));

@@ -90,7 +90,7 @@ public sealed class ZonePvpKarmaTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var who = kit.Create(classId: 54, race: 4);
         var (session, player) = await kit.EnterAsync(who);
-        Assert.True(kit.Store.TrySaveKarmaPk(session.Account, player.ObjectId, 1500, 2, 3));
+        Assert.True(kit.Store.TrySaveKarmaPk(session.Account, player.ObjectId, default, 1500, 2, 3));
 
         var kit2 = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", store: kit.Store);
         var (_, again) = await kit2.EnterAsync(who);

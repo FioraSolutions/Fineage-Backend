@@ -438,6 +438,7 @@ public sealed partial class ZoneWorld
             byId[objectId] = new EconomyBagWrite(session.Account, objectId)
             {
                 Inventory = CharacterInventory.Rows(inventory),
+                SessionFence = session.SessionFence,
             };
         }
 
@@ -445,14 +446,18 @@ public sealed partial class ZoneWorld
         {
             if (player.Session == null || player.Warehouse == null)
                 continue;
-            BagFor(byId, player.Session.Account, objectId).Warehouse = WarehouseRows(player.Warehouse);
+            var warehouseBag = BagFor(byId, player.Session.Account, objectId);
+            warehouseBag.Warehouse = WarehouseRows(player.Warehouse);
+            warehouseBag.SessionFence = player.Session.SessionFence;
         }
 
         foreach (var (objectId, player) in stolen.Freight)
         {
             if (player.Session == null || player.Freight == null)
                 continue;
-            BagFor(byId, player.Session.Account, objectId).Freight = WarehouseRows(player.Freight);
+            var freightBag = BagFor(byId, player.Session.Account, objectId);
+            freightBag.Freight = WarehouseRows(player.Freight);
+            freightBag.SessionFence = player.Session.SessionFence;
         }
 
         foreach (var extra in stolen.OfflineBags)

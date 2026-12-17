@@ -9,15 +9,16 @@ public static class AccountSessionLeaseTestKit
         IAccountStore store,
         string account,
         int characterId,
-        string zoneId = "zone-1",
+        string? zoneId = null,
         AccountSessionLeaseCaptureMode mode = AccountSessionLeaseCaptureMode.HandoffTicket)
     {
+        string zone = zoneId ?? ZoneIdentity.Resolve();
         Assert.Equal(
             AccountSessionLeaseAcquireStatus.Acquired,
             store.TryAcquireAccountSessionLease(
                 account,
                 characterId,
-                zoneId,
+                zone,
                 Guid.NewGuid(),
                 mode,
                 out AccountSessionFence fence));
@@ -32,6 +33,6 @@ public static class AccountSessionLeaseTestKit
         int y,
         int z,
         DateTimeOffset? lastAccess = null,
-        string zoneId = "zone-1") =>
+        string? zoneId = null) =>
         store.TrySavePresence(account, characterId, AcquireLease(store, account, characterId, zoneId), x, y, z, lastAccess);
 }

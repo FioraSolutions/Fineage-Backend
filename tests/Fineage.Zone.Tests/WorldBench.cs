@@ -167,7 +167,7 @@ internal sealed class WorldBench : IDisposable
         string acct = account ?? "bench" + _n;
         string who = name ?? "Hero" + _n;
 
-        var login = new LoginService(Store, new ZoneTicketStore(Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(Store), Now);
+        var login = new LoginService(Store, new ZoneTicketStore(Store, World.SessionOwner), WorldStatePunishments.Gate(Store), Now);
         if (!Store.AccountExists(acct))
             Assert.True(login.Register(acct, "pass1234").Ok);
 
@@ -180,8 +180,8 @@ internal sealed class WorldBench : IDisposable
             // Re-entry of a character that already logged out: keep whatever it persisted.
             characterId = existing.Id;
             if (items is { Length: > 0 })
-                Assert.True(Store.TryReplaceItems(acct, characterId, items));
-            Assert.True(AccountSessionLeaseTestKit.SavePresence(Store, acct, characterId, x, y, z, null));
+                Assert.True(Store.TryReplaceItems(acct, characterId, default, items));
+            Assert.True(Store.TrySavePresence(acct, characterId, default, x, y, z, null));
         }
         else
         {
@@ -199,14 +199,14 @@ internal sealed class WorldBench : IDisposable
         }
 
         if (quests != null)
-            Assert.True(Store.TryReplaceQuests(acct, characterId, quests));
+            Assert.True(Store.TryReplaceQuests(acct, characterId, default, quests));
 
         var play = login.Select(acct, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         HandoffTicket ticket = play.Value!;
 
         var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId, ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket, Now(), ticket.Race, ticket.Sex);
         Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(World.TryGetLivePlayer(session, out var player));
         if (clearRecorder)

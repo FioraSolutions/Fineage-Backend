@@ -322,6 +322,31 @@ static partial class NormalizedStoreWriter
     public static string CharacterFenceSql =>
         " AND session_id = @session_id AND session_generation = @session_generation";
 
+    /// <summary>Locks the character row when the fence is valid; only verifies existence when it is not.</summary>
+    public static bool TryBeginCharacterWrite(
+        NpgsqlConnection conn,
+        NpgsqlTransaction? tx,
+        int characterId,
+        AccountSessionFence fence)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.Parameters.AddWithValue("id", characterId);
+        if (fence.IsValid)
+        {
+            cmd.CommandText = $"SELECT 1 FROM characters WHERE id = @id{CharacterFenceSql} FOR UPDATE";
+            AddFenceParameters(cmd, fence);
+        }
+        else
+            cmd.CommandText = "SELECT 1 FROM characters WHERE id = @id FOR UPDATE";
+
+        using var reader = cmd.ExecuteReader();
+        return reader.Read();
+    }
+
+    public static string OptionalCharacterFenceSql(AccountSessionFence fence) =>
+        fence.IsValid ? CharacterFenceSql : "";
+
     public static void AddFenceParameters(NpgsqlCommand cmd, AccountSessionFence fence)
     {
         cmd.Parameters.AddWithValue("session_id", fence.SessionId);
