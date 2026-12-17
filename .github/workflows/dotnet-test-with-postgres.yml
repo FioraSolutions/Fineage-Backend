@@ -33,9 +33,11 @@ jobs:
         run: |
           chmod +x scripts/ci-start-postgres-tls.sh scripts/postgres-generate-tls.sh
           eval "$(./scripts/ci-start-postgres-tls.sh)"
-          echo "FINEAGE_DATABASE_SSL_ROOT_CERT=$FINEAGE_DATABASE_SSL_ROOT_CERT" >>"$GITHUB_ENV"
-          echo "FINEAGE_DATABASE_URL=$FINEAGE_DATABASE_URL" >>"$GITHUB_ENV"
-          echo "FINEAGE_DATABASE_MIGRATE_URL=$FINEAGE_DATABASE_MIGRATE_URL" >>"$GITHUB_ENV"
+          {
+            echo "FINEAGE_DATABASE_SSL_ROOT_CERT=$FINEAGE_DATABASE_SSL_ROOT_CERT"
+            echo "FINEAGE_DATABASE_URL=$FINEAGE_DATABASE_URL"
+            echo "FINEAGE_DATABASE_MIGRATE_URL=$FINEAGE_DATABASE_MIGRATE_URL"
+          } >>"$GITHUB_ENV"
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
