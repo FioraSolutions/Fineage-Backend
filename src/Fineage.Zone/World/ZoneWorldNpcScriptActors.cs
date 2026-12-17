@@ -152,14 +152,14 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Mobius <c>NpcTemplate.canTeach(ClassId)</c> for the healer trainers: the player's class chain must
     /// contain a healer second-class (Bishop 16 / Prophet 17, Elven Elder 30, Shillien Elder 43) or a healer
-    /// third-class (Cardinal 97, Eva's Saint 105, Shillien Saint 111). Outside that scope the trainer answers
+    /// third-class (Cardinal 97, Eva's Saint 105, Shillien Saint 112). Outside that scope the trainer answers
     /// with the {id}-noteach page. (Fineage npcs.json carries no teach-info table; the chain is the scope.)
     /// </summary>
     bool HealerTrainerCanTeach(ZoneEntity player)
     {
         foreach (int classId in HealerClassChain(player.ClassId))
         {
-            if (classId is 16 or 17 or 30 or 43 or 97 or 105 or 111)
+            if (classId is 16 or 17 or 30 or 43 or 97 or 105 or 112)
                 return true;
         }
         return false;

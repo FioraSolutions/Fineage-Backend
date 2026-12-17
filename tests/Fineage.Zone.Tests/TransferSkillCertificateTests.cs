@@ -8,64 +8,81 @@ namespace Fineage.Zone.Tests;
 
 public sealed class TransferSkillCertificateTests
 {
-    [Fact]
-    public async Task Pomander_consumes_ledger_and_grants_transfer_skill_to_known_skills()
-    {
-        const int BishopClass = 16;
-        const int Pomander = 15307;
-        const int Recharge = 1013;
-        const int RechargeLevel = 32;
+    const int PomanderCardinal = 15307;
+    const int PomanderEvaSaint = 15308;
+    const int PomanderShillienSaint = 15309;
 
+    const int RechargeCardinal = 1013;
+    const int RechargeCardinalLevel = 32;
+    const int SkillEvaSaint = 1018;
+    const int SkillEvaSaintLevel = 3;
+    const int SkillShillienSaint = 1020;
+    const int SkillShillienSaintLevel = 27;
+
+    [Theory]
+    [InlineData(16, PomanderCardinal, RechargeCardinal, RechargeCardinalLevel)]
+    [InlineData(30, PomanderEvaSaint, SkillEvaSaint, SkillEvaSaintLevel)]
+    [InlineData(43, PomanderShillienSaint, SkillShillienSaint, SkillShillienSaintLevel)]
+    [InlineData(0, PomanderCardinal, RechargeCardinal, RechargeCardinalLevel)]
+    public async Task Second_class_and_non_healer_cannot_acquire_transfer_via_protocol_or_pomander(
+        int classId, int pomander, int skillId, int skillLevel)
+    {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
-        player.ClassId = BishopClass;
+        player.ClassId = classId;
         player.Level = 76;
         player.KnownSkills.Clear();
         player.LearnedSkills.Clear();
 
-        Assert.Null(await kit.World.TryGiveItemAsync(session, Pomander, 1, default));
-        var pomander = player.Inventory!.Items.First(i => i.ItemId == Pomander);
+        Assert.Null(await kit.World.TryGiveItemAsync(session, pomander, 1, default));
+        var stack = player.Inventory!.Items.First(i => i.ItemId == pomander);
 
-        Assert.Null(await kit.World.TryUseItemAsync(session, pomander.ObjectId, default));
+        Assert.Equal("bad_request", await kit.World.TryAcquireSkillAsync(
+            session, skillId, skillLevel, ZoneWorld.AcquireSkillTypeTransfer, informing: false, default));
+        Assert.False(player.KnownSkills.ContainsKey(skillId));
 
-        Assert.True(player.KnownSkills.TryGetValue(Recharge, out int lvl));
-        Assert.Equal(RechargeLevel, lvl);
-        Assert.Equal(0, player.Inventory.CountOf(Pomander));
-
-        var learn = Assert.Single(
-            kit.Ledger.Entries,
-            e => e.Transaction.Kind == LedgerTxKind.TrainerSkillLearn && e.Transaction.Reference == Recharge);
-        Assert.NotNull(learn.Transaction);
+        var rec = kit.Record();
+        Assert.Null(await kit.World.TryUseItemAsync(session, stack.ObjectId, default));
+        Assert.False(player.KnownSkills.ContainsKey(skillId));
+        Assert.Equal(1, player.Inventory.CountOf(pomander));
+        var sys = Assert.IsType<SystemMessageMsg>(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Single()[1]);
+        Assert.Equal(129, sys.Id);
     }
 
-    [Fact]
-    public async Task Acquire_transfer_skill_consumes_matching_pomander()
+    [Theory]
+    [InlineData(TransferSkills.CardinalClassId, PomanderCardinal, RechargeCardinal, RechargeCardinalLevel)]
+    [InlineData(TransferSkills.EvaSaintClassId, PomanderEvaSaint, SkillEvaSaint, SkillEvaSaintLevel)]
+    [InlineData(TransferSkills.ShillienSaintClassId, PomanderShillienSaint, SkillShillienSaint, SkillShillienSaintLevel)]
+    public async Task Third_class_healer_acquires_transfer_via_protocol_and_pomander(
+        int classId, int pomander, int skillId, int skillLevel)
     {
-        const int CardinalClass = 97;
-        const int Pomander = 15307;
-        const int Recharge = 1013;
-        const int RechargeLevel = 32;
-
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
-        player.ClassId = CardinalClass;
+        player.ClassId = classId;
         player.Level = 76;
         player.KnownSkills.Clear();
         player.LearnedSkills.Clear();
 
-        Assert.Null(await kit.World.TryGiveItemAsync(session, Pomander, 1, default));
+        Assert.Null(await kit.World.TryGiveItemAsync(session, pomander, 1, default));
         Assert.Null(await kit.World.TryAcquireSkillAsync(
-            session, Recharge, RechargeLevel, ZoneWorld.AcquireSkillTypeTransfer, informing: false, default));
+            session, skillId, skillLevel, ZoneWorld.AcquireSkillTypeTransfer, informing: false, default));
 
-        Assert.Equal(RechargeLevel, player.KnownSkills[Recharge]);
-        Assert.Equal(0, player.Inventory!.CountOf(Pomander));
+        Assert.Equal(skillLevel, player.KnownSkills[skillId]);
+        Assert.Equal(0, player.Inventory!.CountOf(pomander));
+
+        player.KnownSkills.Clear();
+        player.LearnedSkills.Clear();
+        Assert.Null(await kit.World.TryGiveItemAsync(session, pomander, 1, default));
+        var stack = player.Inventory.Items.First(i => i.ItemId == pomander);
+        Assert.Null(await kit.World.TryUseItemAsync(session, stack.ObjectId, default));
+        Assert.Equal(skillLevel, player.KnownSkills[skillId]);
+        Assert.Equal(0, player.Inventory.CountOf(pomander));
     }
 
     [Fact]
     public async Task Pomander_use_with_no_transfer_skill_left_refuses_with_sysmsg_129()
     {
-        const int CardinalClass = 97;
-        const int Pomander = 15307;
+        const int CardinalClass = TransferSkills.CardinalClassId;
 
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
@@ -80,12 +97,12 @@ public sealed class TransferSkillCertificateTests
             player.KnownSkills[row.SkillId] = row.Level;
         }
 
-        Assert.Null(await kit.World.TryGiveItemAsync(session, Pomander, 1, default));
-        var pomander = player.Inventory!.Items.First(i => i.ItemId == Pomander);
+        Assert.Null(await kit.World.TryGiveItemAsync(session, PomanderCardinal, 1, default));
+        var pomander = player.Inventory!.Items.First(i => i.ItemId == PomanderCardinal);
         var rec = kit.Record();
         Assert.Null(await kit.World.TryUseItemAsync(session, pomander.ObjectId, default));
         var sys = Assert.IsType<SystemMessageMsg>(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Single()[1]);
         Assert.Equal(129, sys.Id);
-        Assert.Equal(1, player.Inventory.CountOf(Pomander));
+        Assert.Equal(1, player.Inventory.CountOf(PomanderCardinal));
     }
 }

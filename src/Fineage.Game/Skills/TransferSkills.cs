@@ -5,6 +5,16 @@ namespace Fineage.Game.Skills;
 /// <summary>Mobius <c>SkillTreeData.getTransferSkillTree</c> / <c>getAvailableTransferSkills</c>.</summary>
 public static class TransferSkills
 {
+    /// <summary>Mobius third-class healers that may learn Holy Pomander transfer skills (Cardinal, Eva's Saint, Shillien Saint).</summary>
+    public const int CardinalClassId = 97;
+    public const int EvaSaintClassId = 105;
+    /// <summary>Fineage <c>classes.json</c> id (Mobius CT0 lists 111; our catalog uses 112 for Shillien Saint).</summary>
+    public const int ShillienSaintClassId = 112;
+
+    /// <summary>Only these classes may learn or hold transfer skills via certificate or <c>AcquireSkillType.TRANSFER</c>.</summary>
+    public static bool IsThirdClassTransferHealer(int classId) =>
+        classId is CardinalClassId or EvaSaintClassId or ShillienSaintClassId;
+
     /// <summary>
     /// Transfer trees are keyed on the second-class healer id (16 Bishop, 30 Elven Elder, 43 Shillien Elder).
     /// Third-class saints use their parent's tree (Mobius <c>playerClass.level() == 3 → getParent()</c>).
@@ -45,6 +55,8 @@ public static class TransferSkills
         int level,
         IReadOnlyDictionary<int, int> known)
     {
+        if (!IsThirdClassTransferHealer(classId))
+            return [];
         int treeClassId = ResolveTreeClassId(classes, classId);
         var tree = trees.FindClass(treeClassId);
         if (tree == null)
@@ -72,6 +84,8 @@ public static class TransferSkills
         int certificateItemId,
         IReadOnlyDictionary<int, int> known)
     {
+        if (!IsThirdClassTransferHealer(classId))
+            return null;
         if (!trees.TryCertificateClass(certificateItemId, out int certClass))
             return null;
         int treeClassId = ResolveTreeClassId(classes, classId);

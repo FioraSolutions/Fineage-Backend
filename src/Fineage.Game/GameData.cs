@@ -78,9 +78,7 @@ public sealed partial class GameData
         var skills = SkillCatalog.Load(Path.Combine(dataDirectory, SkillCatalog.FileName));
         var skillTrees = SkillTreeCatalog.Load(Path.Combine(dataDirectory, SkillTreeCatalog.FileName));
         var transferPath = Path.Combine(dataDirectory, TransferSkillTreeCatalog.FileName);
-        var transferSkillTrees = File.Exists(transferPath)
-            ? TransferSkillTreeCatalog.Load(transferPath)
-            : TransferSkillTreeCatalog.Empty;
+        var transferSkillTrees = TransferSkillTreeCatalog.Load(transferPath);
         var skillEnchants = LoadSkillEnchants(Path.Combine(dataDirectory, SkillEnchantCatalog.FileName));
         var recipes = RecipeCatalog.Load(Path.Combine(dataDirectory, RecipeCatalog.FileName));
         var whitelistPath = Path.Combine(dataDirectory, InterludeSkillWhitelist.FileName);

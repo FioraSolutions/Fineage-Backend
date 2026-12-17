@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Game.Shops;
 using Fineage.Game.Skills;
 using Fineage.Protocol;
@@ -45,11 +46,13 @@ public sealed class HealerTrainerSkillTransferTests
         session.HtmlActions.RecordPage(HtmlActionScope.NpcHtml, HealerNpcObjectId, html);
     }
 
-    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> CardinalAtTrainerAsync(long adena = 20_000_000)
+    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> ThirdClassHealerAtTrainerAsync(
+        int classId,
+        long adena = 20_000_000)
     {
         var kit = TrainerKit();
         var (_, session, player) = await EnterAtTrainerAsync(kit);
-        player.ClassId = 97;
+        player.ClassId = classId;
         player.Level = 76;
         player.KnownSkills.Clear();
         player.LearnedSkills.Clear();
@@ -58,6 +61,9 @@ public sealed class HealerTrainerSkillTransferTests
             player.Inventory!.Add(ShopTrade.AdenaItemId, (int)adena);
         return (kit, session, player);
     }
+
+    static Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> CardinalAtTrainerAsync(long adena = 20_000_000) =>
+        ThirdClassHealerAtTrainerAsync(TransferSkills.CardinalClassId, adena);
 
     [Fact]
     public async Task SkillTransferLearn_refuses_wrong_class_with_noteach_page()
@@ -127,11 +133,14 @@ public sealed class HealerTrainerSkillTransferTests
         Assert.Contains("not enough Adena", sys.Text, StringComparison.OrdinalIgnoreCase);
     }
 
-    [Fact]
-    public async Task SkillTransferCleanse_refuses_while_holy_pomander_remains_in_bag()
+    [Theory]
+    [InlineData(15307)]
+    [InlineData(15308)]
+    [InlineData(15309)]
+    public async Task SkillTransferCleanse_refuses_while_any_holy_pomander_remains_in_bag(int pomanderItemId)
     {
         var (kit, session, player) = await CardinalAtTrainerAsync();
-        Assert.Null(await kit.World.TryGiveItemAsync(session, 15307, 1, default));
+        Assert.Null(await kit.World.TryGiveItemAsync(session, pomanderItemId, 1, default));
         player.LearnedSkills[1013] = 32;
         var rec = kit.Record();
         PrimeTransferMainMenu(session);
@@ -157,6 +166,98 @@ public sealed class HealerTrainerSkillTransferTests
         Assert.Equal(1, player.Inventory.CountOf(15307));
         Assert.Equal(adenaBefore - ZoneWorld.FeeDeleteTransferSkills, player.Inventory.CountOf(ShopTrade.AdenaItemId));
         Assert.DoesNotContain(rec.Html(), h => h.Html.Contains("use all your Holy Pomanders", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Theory]
+    [InlineData(TransferSkills.CardinalClassId, 15307)]
+    [InlineData(TransferSkills.EvaSaintClassId, 15308)]
+    [InlineData(TransferSkills.ShillienSaintClassId, 15309)]
+    public async Task SkillTransferCleanse_refunds_correct_pomander_for_each_third_class(int classId, int pomanderId)
+    {
+        const int transferSkill = 1013;
+        var (kit, session, player) = await ThirdClassHealerAtTrainerAsync(classId);
+        if (classId != TransferSkills.CardinalClassId)
+        {
+            int treeClassId = TransferSkills.ResolveTreeClassId(kit.Game.Classes, classId);
+            var tree = kit.Game.TransferSkillTrees.FindClass(treeClassId);
+            Assert.NotNull(tree);
+            var row = tree.Skills[0];
+            player.LearnedSkills[row.SkillId] = row.Level;
+            player.KnownSkills[row.SkillId] = row.Level;
+        }
+        else
+        {
+            player.LearnedSkills[transferSkill] = 32;
+            player.KnownSkills[transferSkill] = 32;
+        }
+
+        PrimeTransferMainMenu(session);
+        Assert.Null(await kit.World.TryBypassAsync(session, HealerNpcObjectId,
+            "bypass -h Quest HealerTrainer SkillTransferCleanse", default));
+        Assert.Equal(1, player.Inventory!.CountOf(pomanderId));
+    }
+
+    [Fact]
+    public async Task SkillTransferCleanse_after_partial_tree_refunds_one_pomander_per_removed_skill()
+    {
+        var (kit, session, player) = await CardinalAtTrainerAsync();
+        player.LearnedSkills[1013] = 32;
+        player.KnownSkills[1013] = 32;
+        PrimeTransferMainMenu(session);
+        Assert.Null(await kit.World.TryBypassAsync(session, HealerNpcObjectId,
+            "bypass -h Quest HealerTrainer SkillTransferCleanse", default));
+        Assert.Equal(1, player.Inventory!.CountOf(15307));
+        Assert.False(player.KnownSkills.ContainsKey(1013));
+    }
+
+    [Fact]
+    public async Task SkillTransferCleanse_second_attempt_shows_no_skills_page()
+    {
+        var (kit, session, player) = await CardinalAtTrainerAsync();
+        player.LearnedSkills[1013] = 32;
+        player.KnownSkills[1013] = 32;
+        PrimeTransferMainMenu(session);
+        Assert.Null(await kit.World.TryBypassAsync(session, HealerNpcObjectId,
+            "bypass -h Quest HealerTrainer SkillTransferCleanse", default));
+        var rec = kit.Record();
+        Assert.Null(await kit.World.TryBypassAsync(session, HealerNpcObjectId,
+            "bypass -h Quest HealerTrainer SkillTransferCleanse", default));
+        Assert.Contains("Do not fret", rec.LastHtml()!.Html, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task SkillTransferCleanse_leaves_foreign_transfer_skill_on_other_classes_tree()
+    {
+        const int evaTransferSkill = 1018;
+        var (kit, session, player) = await CardinalAtTrainerAsync();
+        player.LearnedSkills[1013] = 32;
+        player.KnownSkills[1013] = 32;
+        player.LearnedSkills[evaTransferSkill] = 3;
+        player.KnownSkills[evaTransferSkill] = 3;
+        PrimeTransferMainMenu(session);
+        Assert.Null(await kit.World.TryBypassAsync(session, HealerNpcObjectId,
+            "bypass -h Quest HealerTrainer SkillTransferCleanse", default));
+        Assert.False(player.KnownSkills.ContainsKey(1013));
+        Assert.True(player.KnownSkills.ContainsKey(evaTransferSkill));
+        Assert.Equal(1, player.Inventory!.CountOf(15307));
+    }
+
+    [Fact]
+    public async Task SkillTransferCleanse_posts_ledger_for_adena_fee_and_pomander_refund()
+    {
+        const int Recharge = 1013;
+        var (kit, session, player) = await CardinalAtTrainerAsync();
+        player.LearnedSkills[Recharge] = 32;
+        player.KnownSkills[Recharge] = 32;
+        int ledgerBefore = kit.Ledger.Entries.Count;
+        PrimeTransferMainMenu(session);
+        Assert.Null(await kit.World.TryBypassAsync(session, HealerNpcObjectId,
+            "bypass -h Quest HealerTrainer SkillTransferCleanse", default));
+        var newEntries = kit.Ledger.Entries.Skip(ledgerBefore).Select(e => e.Transaction).ToList();
+        var bag = LedgerAccount.Inventory(player.ObjectId);
+        var cleanse = Assert.Single(newEntries, t => t.Kind == LedgerTxKind.TrainerSkillLearn && t.Reference == 15307);
+        Assert.Contains(cleanse.Postings, p => p.Account == bag && p.ItemId == ShopTrade.AdenaItemId && p.Amount < 0);
+        Assert.Contains(cleanse.Postings, p => p.Account == bag && p.ItemId == 15307 && p.Amount > 0);
     }
 
     static void MarkAllTransferSkillsLearned(GameData game, ZoneEntity player)

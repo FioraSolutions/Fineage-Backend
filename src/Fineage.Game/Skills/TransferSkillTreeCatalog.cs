@@ -52,7 +52,8 @@ public sealed class TransferSkillTreeCatalog
         }
     }
 
-    public static TransferSkillTreeCatalog Empty { get; } = Parse("{\"trees\":[],\"certificates\":[]}", "empty");
+    /// <summary>Explicit test / in-memory builder catalog only — not used by <see cref="Load"/>.</summary>
+    public static TransferSkillTreeCatalog Empty { get; } = new([], new Dictionary<int, int>());
 
     public static TransferSkillTreeCatalog Parse(string json, string? source = null)
     {
@@ -61,13 +62,8 @@ public sealed class TransferSkillTreeCatalog
         var file = JsonSerializer.Deserialize<FileDto>(json, JsonOptions)
             ?? throw new InvalidDataException($"{where} was empty.");
 
-        var certMap = new Dictionary<int, int>();
-        foreach (var row in file.Certificates ?? [])
-        {
-            if (row.ItemId <= 0 || row.ClassId < 0)
-                throw new InvalidDataException($"{where} has a bad certificate row.");
-            certMap[row.ItemId] = row.ClassId;
-        }
+        if (file.Certificates is not { Count: > 0 })
+            throw new InvalidDataException($"{where} requires a non-empty certificates section.");
 
         var trees = new List<TransferClassTree>();
         var seenClass = new HashSet<int>();
@@ -87,17 +83,46 @@ public sealed class TransferSkillTreeCatalog
                 if (skill.CertificateItemId <= 0 || skill.Count <= 0)
                     throw new InvalidDataException($"{where} class {tree.ClassId} skill {skill.SkillId} has no certificate.");
                 if (!seenSkill.Add((skill.SkillId, skill.Level)))
-                    continue;
+                    throw new InvalidDataException(
+                        $"{where} class {tree.ClassId} repeats skill {skill.SkillId} level {skill.Level}.");
                 entries.Add(new TransferSkillEntry(
                     skill.SkillId,
                     skill.Level,
                     skill.GetLevel,
                     skill.CertificateItemId,
                     skill.Count));
-                certMap.TryAdd(skill.CertificateItemId, tree.ClassId);
             }
 
             trees.Add(new TransferClassTree(tree.ClassId, entries));
+        }
+
+        var treeByClass = new Dictionary<int, TransferClassTree>(trees.Count);
+        foreach (var tree in trees)
+            treeByClass.Add(tree.ClassId, tree);
+
+        var certMap = new Dictionary<int, int>();
+        foreach (var row in file.Certificates)
+        {
+            if (row.ItemId <= 0 || row.ClassId < 0)
+                throw new InvalidDataException($"{where} has a bad certificate row.");
+            if (!certMap.TryAdd(row.ItemId, row.ClassId))
+                throw new InvalidDataException($"{where} repeats certificate itemId {row.ItemId}.");
+            if (!treeByClass.ContainsKey(row.ClassId))
+                throw new InvalidDataException(
+                    $"{where} certificate {row.ItemId} references unknown transfer tree class {row.ClassId}.");
+        }
+
+        foreach (var tree in trees)
+        {
+            foreach (var skill in tree.Skills)
+            {
+                if (!certMap.TryGetValue(skill.CertificateItemId, out int certClass)
+                    || certClass != tree.ClassId)
+                {
+                    throw new InvalidDataException(
+                        $"{where} class {tree.ClassId} skill {skill.SkillId} certificate {skill.CertificateItemId} does not match certificates section.");
+                }
+            }
         }
 
         return new TransferSkillTreeCatalog(trees, certMap);

@@ -67,6 +67,8 @@ public sealed partial class ZoneWorld
 
     TransferSkillEntry? FindTransferSkillRow(ZoneEntity player, int skillId, int level)
     {
+        if (!TransferSkills.IsThirdClassTransferHealer(player.ClassId))
+            return null;
         int treeClassId = TransferSkills.ResolveTreeClassId(_game.Classes, player.ClassId);
         var entry = TransferSkills.FindEntry(_game.TransferSkillTrees, treeClassId, skillId, level);
         if (entry == null)
@@ -87,6 +89,9 @@ public sealed partial class ZoneWorld
         int consumeObjectId,
         int expectedCertificateId)
     {
+        if (!TransferSkills.IsThirdClassTransferHealer(player.ClassId))
+            return "bad_request";
+
         if (row.GetLevel > player.Level)
         {
             Notice(session, SkillLevelRequirementMessageId, "You do not meet the skill level requirements.");
@@ -219,7 +224,7 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        if (PlayerCarriesHolyPomander(player.ClassId, inventory))
+        if (PlayerCarriesAnyHolyPomander(inventory))
             return SendHealerTrainerPage(session, player, npc, "cleanse-no_skills.htm");
 
         int treeClassId = TransferSkills.ResolveTreeClassId(_game.Classes, player.ClassId);
@@ -303,18 +308,17 @@ public sealed partial class ZoneWorld
         });
     }
 
-    static bool PlayerCarriesHolyPomander(int classId, Fineage.Game.PlayerInventory inventory)
-    {
-        int itemId = HolyPomanderForThirdClass(classId);
-        return itemId > 0 && inventory.CountOf(itemId) > 0;
-    }
+    static bool PlayerCarriesAnyHolyPomander(Fineage.Game.PlayerInventory inventory) =>
+        inventory.CountOf(HolyPomanderCardinal) > 0
+        || inventory.CountOf(HolyPomanderEvaSaint) > 0
+        || inventory.CountOf(HolyPomanderShillienSaint) > 0;
 
     static int HolyPomanderForThirdClass(int classId) =>
         classId switch
         {
             97 => HolyPomanderCardinal,
             105 => HolyPomanderEvaSaint,
-            111 => HolyPomanderShillienSaint,
+            112 => HolyPomanderShillienSaint,
             _ => 0
         };
 }
