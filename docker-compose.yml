@@ -18,7 +18,7 @@ services:
       -c ssl_cert_file=/tls/server.crt
       -c ssl_key_file=/tls/server.key
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fineage -d fineage"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fineage -d fineage"]
       interval: 3s
       timeout: 3s
       retries: 20

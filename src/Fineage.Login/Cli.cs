@@ -1,3 +1,4 @@
+using System.Text;
 using Fineage.Accounts;
 using Fineage.Net.Host;
 using Npgsql;
@@ -166,13 +167,23 @@ public static partial class Cli
         catch (MigrationException ex)
         {
             error.WriteLine("migration check failed: " + ex.Message);
+            WriteExceptionChain(error, ex);
             return 1;
         }
         catch (Exception ex)
         {
-            error.WriteLine("migrate failed: " + ex.Message);
+            error.WriteLine("migrate failed:");
+            WriteExceptionChain(error, ex);
             return 1;
         }
+    }
+
+    static void WriteExceptionChain(TextWriter error, Exception ex)
+    {
+        var chain = new StringBuilder();
+        for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            chain.Append("  ").Append(cur.GetType().FullName).Append(": ").AppendLine(cur.Message);
+        error.Write(chain);
     }
 
     static void ReportPlan(MigrationRunner runner, MigrationPlan plan, TextWriter output, TextWriter error)

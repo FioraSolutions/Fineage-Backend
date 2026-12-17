@@ -42,30 +42,28 @@ docker run -d --name "$container" \
       -c ssl_key_file=/var/lib/postgresql/tls/server.key
   ' >/dev/null
 
-for _ in $(seq 1 60); do
-  if docker exec "$container" pg_isready -U "$pg_user" -d "$pg_db" -h 127.0.0.1 >/dev/null 2>&1; then
-    ssl_root="$tls_dir/ca.crt"
-    db_url="Host=127.0.0.1;Port=5432;Database=${pg_db};Username=${pg_user};Password=${pg_password};SSL Mode=VerifyFull;Root Certificate=${ssl_root}"
-    migrate_url="$db_url"
+if ! bash "$root/scripts/postgres-wait-tcp.sh" \
+  --host 127.0.0.1 --port 5432 \
+  --user "$pg_user" --password "$pg_password" --database "$pg_db" \
+  --image postgres:16-alpine --container "$container" --timeout 60; then
+  echo "PostgreSQL with TLS did not become ready in time" >&2
+  exit 1
+fi
 
-    if [[ "$write_github_env" -eq 1 ]]; then
-      if [[ -z "${GITHUB_ENV:-}" ]]; then
-        echo "ci-start-postgres-tls.sh: --write-github-env requires GITHUB_ENV" >&2
-        exit 1
-      fi
-      ci_github_env_set FINEAGE_DATABASE_SSL_ROOT_CERT "$ssl_root"
-      ci_github_env_set FINEAGE_DATABASE_URL "$db_url"
-      ci_github_env_set FINEAGE_DATABASE_MIGRATE_URL "$migrate_url"
-    else
-      echo "FINEAGE_DATABASE_SSL_ROOT_CERT=$ssl_root"
-      echo "FINEAGE_DATABASE_URL=$db_url"
-      echo "FINEAGE_DATABASE_MIGRATE_URL=$migrate_url"
-    fi
-    exit 0
+ssl_root="$tls_dir/ca.crt"
+db_url="Host=127.0.0.1;Port=5432;Database=${pg_db};Username=${pg_user};Password=${pg_password};SSL Mode=VerifyFull;Root Certificate=${ssl_root}"
+migrate_url="$db_url"
+
+if [[ "$write_github_env" -eq 1 ]]; then
+  if [[ -z "${GITHUB_ENV:-}" ]]; then
+    echo "ci-start-postgres-tls.sh: --write-github-env requires GITHUB_ENV" >&2
+    exit 1
   fi
-  sleep 1
-done
-
-echo "PostgreSQL with TLS did not become ready in time" >&2
-docker logs "$container" >&2 || true
-exit 1
+  ci_github_env_set FINEAGE_DATABASE_SSL_ROOT_CERT "$ssl_root"
+  ci_github_env_set FINEAGE_DATABASE_URL "$db_url"
+  ci_github_env_set FINEAGE_DATABASE_MIGRATE_URL "$migrate_url"
+else
+  echo "FINEAGE_DATABASE_SSL_ROOT_CERT=$ssl_root"
+  echo "FINEAGE_DATABASE_URL=$db_url"
+  echo "FINEAGE_DATABASE_MIGRATE_URL=$migrate_url"
+fi
