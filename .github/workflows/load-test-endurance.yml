@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  POSTGRES_PASSWORD: ${{ format('ci-pg-%s-%s-%s', github.run_id, github.run_attempt, github.sha) }}
+  POSTGRES_PASSWORD: ${{ format('ci-pg-{0}-{1}-{2}', github.run_id, github.run_attempt, github.sha) }}
   FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX: loadbot
   FINEAGE_LOGIN_METRICS_PORT: 9464
   FINEAGE_ZONE_METRICS_PORT: 9465
@@ -47,7 +47,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: fineage
-          POSTGRES_PASSWORD: ${{ format('ci-pg-%s-%s-%s', github.run_id, github.run_attempt, github.sha) }}
+          POSTGRES_PASSWORD: ${{ format('ci-pg-{0}-{1}-{2}', github.run_id, github.run_attempt, github.sha) }}
           POSTGRES_DB: fineage
         ports:
           - 5432:5432
