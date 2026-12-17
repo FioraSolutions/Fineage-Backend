@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol;
@@ -26,7 +27,10 @@ public sealed partial class NetZoneServer
             {
                 if (!rate.TryConsume())
                 {
-                    await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token)
+                    string? rateAccount = zoneSession.Bound ? zoneSession.Account : null;
+                    SecurityEventLog.Write(
+                        SecurityEvent.MessageRateLimited(SecurityEventSurfaces.ZoneTcp, conn.RemoteEndPoint, rateAccount));
+                    await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token, rateAccount)
                         .ConfigureAwait(false);
                     break;
                 }
@@ -437,7 +441,12 @@ public sealed partial class NetZoneServer
                             await _movement.OnStopMoveAsync(conn, zoneSession, self, envelope, ct).ConfigureAwait(false);
                             break;
                         default:
-                            await RejectAsync(conn, "unknown_opcode", NetOpcodeTable.DescribeUnknown(envelope.Opcode), ct)
+                            await RejectAsync(
+                                    conn,
+                                    "unknown_opcode",
+                                    NetOpcodeTable.DescribeUnknown(envelope.Opcode),
+                                    ct,
+                                    zoneSession.Bound ? zoneSession.Account : null)
                                 .ConfigureAwait(false);
                             break;
                     }
@@ -450,12 +459,24 @@ public sealed partial class NetZoneServer
                 {
                     ZoneLog.Warn(
                         $"command refused session={zoneSession.WireSessionId} opcode={NetOpcodeTable.Format(envelope.Opcode)}: {ex.Reason}");
-                    await RejectAsync(conn, "ingress_refused", ex.Reason, ct).ConfigureAwait(false);
+                    await RejectAsync(
+                            conn,
+                            "ingress_refused",
+                            ex.Reason,
+                            ct,
+                            zoneSession.Bound ? zoneSession.Account : null)
+                        .ConfigureAwait(false);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     ZoneLog.Info($"handler_error session={zoneSession.WireSessionId} opcode={NetOpcodeTable.Format(envelope.Opcode)}: {ex}");
-                    await RejectAsync(conn, "handler_error", "An internal error occurred.", ct).ConfigureAwait(false);
+                    await RejectAsync(
+                            conn,
+                            "handler_error",
+                            "An internal error occurred.",
+                            ct,
+                            zoneSession.Bound ? zoneSession.Account : null)
+                        .ConfigureAwait(false);
                 }
             }
         }
@@ -469,9 +490,14 @@ public sealed partial class NetZoneServer
     /// The one way a zone handler refuses a client packet: the reject counter, a log line with the code and reason,
     /// and the <c>Reject</c> frame the client shows. A rejection is never only a counter.
     /// </summary>
-    static Task RejectAsync(NetConnection conn, string code, string message, CancellationToken ct)
+    static Task RejectAsync(NetConnection conn, string code, string message, CancellationToken ct) =>
+        RejectAsync(conn, code, message, ct, account: null);
+
+    static Task RejectAsync(NetConnection conn, string code, string message, CancellationToken ct, string? account)
     {
         NetTelemetry.PacketRejected("zone");
+        SecurityEventLog.Write(
+            SecurityEvent.ProtocolRejected(SecurityEventSurfaces.ZoneTcp, conn.RemoteEndPoint, account, code));
         ZoneLog.Warn($"reject conn={conn.ConnectionId} code={code}: {message}");
         return conn.SendAsync(NetOpcode.Reject, NetCodec.EncodeReject(new NetReject { Code = code, Message = message }), ct: ct);
     }

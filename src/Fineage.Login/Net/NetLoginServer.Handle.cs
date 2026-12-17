@@ -1,6 +1,7 @@
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 
 namespace Fineage.Login.Net;
 
@@ -18,7 +19,10 @@ public sealed partial class NetLoginServer
         {
             if (!rate.TryConsume())
             {
-                await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token).ConfigureAwait(false);
+                SecurityEventLog.Write(
+                    SecurityEvent.MessageRateLimited(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, account));
+                await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token, account)
+                    .ConfigureAwait(false);
                 break;
             }
 
@@ -52,7 +56,12 @@ public sealed partial class NetLoginServer
                         await OnRestoreAsync(conn, account, envelope, ct).ConfigureAwait(false);
                         break;
                     default:
-                        await RejectAsync(conn, "unknown_opcode", NetOpcodeTable.DescribeUnknown(envelope.Opcode), ct)
+                        await RejectAsync(
+                                conn,
+                                "unknown_opcode",
+                                NetOpcodeTable.DescribeUnknown(envelope.Opcode),
+                                ct,
+                                account)
                             .ConfigureAwait(false);
                         break;
                 }
@@ -64,7 +73,8 @@ public sealed partial class NetLoginServer
                     "Information",
                     "log",
                     ("message", $"handler_error opcode={NetOpcodeTable.Format(envelope.Opcode)}: {ex}"));
-                await RejectAsync(conn, "handler_error", "An internal error occurred.", ct).ConfigureAwait(false);
+                await RejectAsync(conn, "handler_error", "An internal error occurred.", ct, account)
+                    .ConfigureAwait(false);
             }
         }
     }
@@ -114,6 +124,9 @@ public sealed partial class NetLoginServer
         if (result.Ok && result.Value != null)
             _service.RememberLanguage(result.Value, auth.Language);
 
+        if (result.Ok && result.Value != null)
+            conn.MarkTransportAuthenticated();
+
         await conn.SendAsync(
             NetOpcode.AuthResult,
             NetCodec.EncodeAuthResult(new AuthResultMsg
@@ -128,7 +141,26 @@ public sealed partial class NetLoginServer
 
         if (result.Ok && result.Value != null)
         {
-            conn.MarkTransportAuthenticated();
+            SecurityEventLog.Write(
+                SecurityEvent.AuthSuccess(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, result.Value));
+        }
+        else if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.AuthRefused(
+                    SecurityEventSurfaces.LoginTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    result.Code));
+        }
+        else
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.AuthFailure(
+                    SecurityEventSurfaces.LoginTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    result.Code));
         }
 
         return result.Ok ? result.Value : null;
@@ -139,14 +171,14 @@ public sealed partial class NetLoginServer
         RequireHello(conn);
         if (account == null)
         {
-            await RejectAsync(conn, "auth_required", "Login required.", ct).ConfigureAwait(false);
+            await RejectAsync(conn, "auth_required", "Login required.", ct, account).ConfigureAwait(false);
             return;
         }
 
         var list = _service.List(account);
         if (!list.Ok)
         {
-            await RejectAsync(conn, list.Code, list.Message, ct).ConfigureAwait(false);
+            await RejectAsync(conn, list.Code, list.Message, ct, account).ConfigureAwait(false);
             return;
         }
 
@@ -162,9 +194,14 @@ public sealed partial class NetLoginServer
             throw new InvalidOperationException("hello_required");
     }
 
-    static Task RejectAsync(NetConnection conn, string code, string message, CancellationToken ct)
+    static Task RejectAsync(NetConnection conn, string code, string message, CancellationToken ct) =>
+        RejectAsync(conn, code, message, ct, account: null);
+
+    static Task RejectAsync(NetConnection conn, string code, string message, CancellationToken ct, string? account)
     {
         NetTelemetry.PacketRejected("login");
+        SecurityEventLog.Write(
+            SecurityEvent.ProtocolRejected(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, account, code));
         return conn.SendAsync(NetOpcode.Reject, NetCodec.EncodeReject(new RejectMsg { Code = code, Message = message }), ct: ct);
     }
 }

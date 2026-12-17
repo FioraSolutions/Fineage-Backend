@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
+using Fineage.Accounts.Security;
 using Fineage.Net.Contract;
 using Fineage.Protocol.Telemetry;
 
@@ -45,6 +47,8 @@ public sealed class NetConnection : IAsyncDisposable
 
     public ulong ConnectionId { get; } = (ulong)Interlocked.Increment(ref _nextConnectionId);
 
+    public EndPoint? RemoteEndPoint { get; }
+
     public NetConnection(
         TcpClient client,
         int inboxCapacity,
@@ -59,6 +63,15 @@ public sealed class NetConnection : IAsyncDisposable
         _preAuthGuard = preAuthenticationGuard;
         _client = client;
         _endpoint = endpoint;
+        try
+        {
+            RemoteEndPoint = client.Client.RemoteEndPoint;
+        }
+        catch (SocketException)
+        {
+            RemoteEndPoint = null;
+        }
+
         _stream = client.GetStream();
         // Wait (not DropOldest): trade/inventory/auth commands must not silently lose earlier
         // frames while later ones still run. Full inbox applies TCP backpressure via the read loop.
@@ -313,6 +326,12 @@ public sealed class NetConnection : IAsyncDisposable
             return;
 
         NetHostLog.Error($"pre_auth_rejected {Describe()}: {reason}. Closing the connection.");
+        if (RemoteEndPoint != null)
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.PreAuthRejected(SecurityEventSurfaces.NetHost, RemoteEndPoint, $"{_endpoint}:{reason}"));
+        }
+
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();
