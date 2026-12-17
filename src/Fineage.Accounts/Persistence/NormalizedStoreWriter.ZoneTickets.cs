@@ -120,6 +120,30 @@ static partial class NormalizedStoreWriter
             }
 
             outcome = reader.GetString(0);
+            if (outcome == "invalid")
+            {
+                tx.Rollback();
+                return ZoneTicketConsumeStatus.Invalid;
+            }
+
+            if (outcome == "expired")
+            {
+                tx.Rollback();
+                return ZoneTicketConsumeStatus.Expired;
+            }
+
+            if (outcome == "account_banned")
+            {
+                tx.Rollback();
+                return ZoneTicketConsumeStatus.AccountBanned;
+            }
+
+            if (outcome != "ok")
+            {
+                tx.Rollback();
+                throw new InvalidOperationException($"fineage_consume_zone_ticket returned unknown outcome '{outcome}'");
+            }
+
             rowAccount = reader.GetString(1);
             characterId = reader.GetInt32(2);
             characterName = reader.GetString(3);
@@ -128,27 +152,6 @@ static partial class NormalizedStoreWriter
             sex = reader.GetInt32(6);
             expiresUnix = reader.GetInt64(7);
         }
-
-        if (outcome == "invalid")
-        {
-            tx.Rollback();
-            return ZoneTicketConsumeStatus.Invalid;
-        }
-
-        if (outcome == "expired")
-        {
-            tx.Rollback();
-            return ZoneTicketConsumeStatus.Expired;
-        }
-
-        if (outcome == "account_banned")
-        {
-            tx.Rollback();
-            return ZoneTicketConsumeStatus.AccountBanned;
-        }
-
-        if (outcome != "ok")
-            throw new InvalidOperationException($"fineage_consume_zone_ticket returned unknown outcome '{outcome}'");
 
         Guid sessionId = Guid.NewGuid();
         var acquire = TryAcquireAccountSessionLease(
