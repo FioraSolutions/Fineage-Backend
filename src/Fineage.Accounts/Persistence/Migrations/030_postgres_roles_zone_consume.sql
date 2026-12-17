@@ -189,6 +189,31 @@ BEGIN
         $create$,
         v_schema);
 
+    -- Schema owner: migrations and SECURITY DEFINER function owner.
+    GRANT fineage_migrate TO CURRENT_USER;
+    EXECUTE format('GRANT ALL ON SCHEMA %I TO fineage_migrate', v_schema);
+    EXECUTE format('GRANT USAGE ON SCHEMA %I TO fineage_login, fineage_zone', v_schema);
+    EXECUTE format('GRANT ALL ON ALL TABLES IN SCHEMA %I TO fineage_migrate', v_schema);
+    EXECUTE format('GRANT ALL ON ALL SEQUENCES IN SCHEMA %I TO fineage_migrate', v_schema);
+    EXECUTE format('GRANT ALL ON ALL FUNCTIONS IN SCHEMA %I TO fineage_migrate', v_schema);
+
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO fineage_login', v_schema);
+    EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO fineage_zone', v_schema);
+    EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO fineage_login, fineage_zone', v_schema);
+
+    -- Narrow zone privileges after broad table grants (bulk GRANT must not restore zone_tickets / full accounts).
+    EXECUTE format('REVOKE ALL ON TABLE %I.zone_tickets FROM PUBLIC, fineage_zone', v_schema);
+    EXECUTE format('REVOKE ALL ON TABLE %I.accounts FROM PUBLIC, fineage_zone', v_schema);
+    EXECUTE format('GRANT SELECT (name, email, language), UPDATE (language) ON TABLE %I.accounts TO fineage_zone', v_schema);
+    EXECUTE format('GRANT SELECT, INSERT, DELETE ON TABLE %I.zone_tickets TO fineage_login', v_schema);
+    EXECUTE format('GRANT ALL ON TABLE %I.accounts TO fineage_login', v_schema);
+
+    EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA %I GRANT ALL ON TABLES TO fineage_migrate', v_schema);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA %I GRANT ALL ON SEQUENCES TO fineage_migrate', v_schema);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fineage_login', v_schema);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fineage_zone', v_schema);
+    EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO fineage_login, fineage_zone', v_schema);
+
     EXECUTE format(
         'ALTER FUNCTION %I.fineage_consume_zone_ticket(bytea, text, text) OWNER TO fineage_migrate',
         v_schema);
@@ -200,31 +225,6 @@ BEGIN
         v_schema);
 END;
 $fineage_sec12$;
-
--- Schema owner: migrations and SECURITY DEFINER function owner.
-GRANT fineage_migrate TO CURRENT_USER;
-GRANT ALL ON SCHEMA public TO fineage_migrate;
-GRANT ALL ON ALL TABLES IN SCHEMA public TO fineage_migrate;
-GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO fineage_migrate;
-GRANT ALL ON ALL FUNCTIONS IN SCHEMA public TO fineage_migrate;
-
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO fineage_login;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO fineage_zone;
-GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO fineage_login, fineage_zone;
-
--- Narrow zone privileges after broad table grants (bulk GRANT must not restore zone_tickets / full accounts).
-REVOKE ALL ON TABLE zone_tickets FROM PUBLIC, fineage_zone;
-REVOKE ALL ON TABLE accounts FROM PUBLIC, fineage_zone;
-GRANT SELECT (name, email, language), UPDATE (language) ON accounts TO fineage_zone;
-GRANT SELECT, INSERT, DELETE ON TABLE zone_tickets TO fineage_login;
-REVOKE ALL ON TABLE accounts FROM PUBLIC;
-GRANT ALL ON TABLE accounts TO fineage_login;
-
-ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA public GRANT ALL ON TABLES TO fineage_migrate;
-ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA public GRANT ALL ON SEQUENCES TO fineage_migrate;
-ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fineage_login;
-ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO fineage_zone;
-ALTER DEFAULT PRIVILEGES FOR ROLE fineage_migrate IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO fineage_login, fineage_zone;
 
 -- Local bootstrap superuser may still connect during migration to provision role passwords.
 DO $$
