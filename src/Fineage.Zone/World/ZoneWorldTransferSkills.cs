@@ -31,10 +31,6 @@ public sealed partial class ZoneWorld
         return LearnTransferSkillFromItem(session, player, item);
     }
 
-    /// <summary>Test hook for certificate ids that are not in <c>skill-transfer-trees.json</c>.</summary>
-    internal string? RefuseUnknownTransferCertificateForTest(ZoneSession session, int certificateItemId) =>
-        RefuseUnknownTransferCertificate(session, certificateItemId, session.ObjectId);
-
     string? RefuseUnknownTransferCertificate(ZoneSession session, int certificateItemId, int playerObjectId)
     {
         ZoneLog.Warn($"transfer certificate unknown itemId={certificateItemId} object={playerObjectId}");
