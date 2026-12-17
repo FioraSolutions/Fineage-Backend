@@ -20,10 +20,7 @@ public sealed class PetitionPacketHandler
     }
 
     public async Task OnPetitionAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
-    {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-        var net = NetCodec.DecodePetitionRequest(envelope.Payload);
+    {        var net = NetCodec.DecodePetitionRequest(envelope.Payload);
         string? error = await _world.TryPetitionAsync(zoneSession, new PetitionRequestMsg
         {
             Content = net.Content ?? "",
@@ -34,10 +31,7 @@ public sealed class PetitionPacketHandler
     }
 
     public async Task OnCancelAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
-    {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-        string? error = await _world.TryPetitionCancelAsync(zoneSession, ct).ConfigureAwait(false);
+    {        string? error = await _world.TryPetitionCancelAsync(zoneSession, ct).ConfigureAwait(false);
         if (error != null)
             await _reject(conn, error, "Petition cancel failed.", ct).ConfigureAwait(false);
     }

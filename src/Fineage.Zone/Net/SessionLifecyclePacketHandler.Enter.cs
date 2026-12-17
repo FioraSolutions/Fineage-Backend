@@ -15,10 +15,10 @@ sealed partial class SessionLifecyclePacketHandler
         NetConnection conn, ZoneSession zoneSession, EntityId self, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound)
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.EnteringWorld))
         {
-            Console.Error.WriteLine("[ZONE] enter rejected auth_required (no handoff bind)");
-            await _reject(conn, "auth_required", "Auth with a handoff token first.", ct).ConfigureAwait(false);
+            await _reject(conn, "protocol_state", "Enter world is not allowed in the current session state.", ct)
+                .ConfigureAwait(false);
             return;
         }
 
@@ -36,6 +36,8 @@ sealed partial class SessionLifecyclePacketHandler
             string reason = zoneSession.EnterRefusal ?? "Could not enter world.";
             Console.Error.WriteLine(
                 $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}: {reason}");
+            if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
+                conn.SessionState.SetState(ProtocolSessionState.CharacterSelected);
             await _reject(conn, "enter_failed", reason, ct).ConfigureAwait(false);
             return;
         }
@@ -43,6 +45,8 @@ sealed partial class SessionLifecyclePacketHandler
         var burst = await EnterEncoder.EncodeAndDispatchAsync(snapshot, ct).ConfigureAwait(false);
 
         Console.WriteLine($"[ZONE] enter ok account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name} obj={zoneSession.ObjectId}");
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.InWorld))
+            conn.SessionState.SetState(ProtocolSessionState.InWorld);
         await NetFrame.SendAsync(conn, _presence, burst, ct).ConfigureAwait(false);
         // Quest marks and journal effects fan out through the world, so they follow the burst instead of overtaking it.
         await _world.OnSimulationAsync(zoneSession, "enter-tutorial", () =>

@@ -209,6 +209,13 @@ sealed partial class SessionLifecyclePacketHandler
                 conn.RemoteEndPoint,
                 parsed.Account,
                 parsed.CharacterId));
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.CharacterSelected))
+        {
+            const string violation = "Zone auth completed in an unexpected session state.";
+            await _reject(conn, "protocol_state", violation, ct).ConfigureAwait(false);
+            await conn.EndSessionForProtocolViolationAfterFlushAsync(violation, ct).ConfigureAwait(false);
+            return default;
+        }
         Console.WriteLine(
             $"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
         return entityId;
@@ -235,8 +242,19 @@ sealed partial class SessionLifecyclePacketHandler
             return;
         }
 
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.InWorld, ProtocolSessionState.LeavingWorld))
+        {
+            await conn.SendAsync(
+                NetOpcode.RestartResponse,
+                NetCodec.EncodeRestartResponse(new RestartResponseMsg { Ok = false, Code = "protocol_state" }),
+                ct: ct).ConfigureAwait(false);
+            return;
+        }
+
         await LeaveAsync(zoneSession, self, registeredObjectId, conn).ConfigureAwait(false);
         zoneSession.ReturnToLobby();
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.Authenticated))
+            conn.SessionState.SetState(ProtocolSessionState.Authenticated);
 
         LobbyCharacterRow[] rows = _world.RosterAfterRestart(zoneSession);
         await conn.SendAsync(

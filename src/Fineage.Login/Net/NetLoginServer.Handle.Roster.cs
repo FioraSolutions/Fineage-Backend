@@ -104,6 +104,7 @@ public sealed partial class NetLoginServer
             }),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
+        conn.SessionState.TryTransition(ProtocolSessionState.Authenticated, ProtocolSessionState.CharacterSelected);
     }
 
     async Task OnDeleteAsync(NetConnection conn, string? account, PacketEnvelope envelope, CancellationToken ct)

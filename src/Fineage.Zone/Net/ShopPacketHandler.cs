@@ -27,11 +27,6 @@ public sealed class ShopPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var buy = NetCodec.DecodeRequestBuyItem(envelope.Payload);
         var items = (buy.Items ?? [])
@@ -52,11 +47,6 @@ public sealed class ShopPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var sell = NetCodec.DecodeRequestSellItem(envelope.Payload);
         var items = (sell.Items ?? [])
@@ -77,11 +67,6 @@ public sealed class ShopPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var choose = NetCodec.DecodeRequestMultiSellChoose(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -100,11 +85,6 @@ public sealed class ShopPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var preview = NetCodec.DecodeRequestPreviewItem(envelope.Payload);
         string? error = await _world.ExecuteAsync(

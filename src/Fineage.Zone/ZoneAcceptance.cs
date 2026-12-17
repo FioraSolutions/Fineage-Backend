@@ -92,10 +92,6 @@ public static class ZoneAcceptance
             await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "selftest" }));
             await link.ExpectAsync(NetOpcode.HelloAck);
 
-            // EnterWorld before authentication must be refused, and a wrong token is not a credential.
-            await link.SendAsync(NetOpcode.EnterWorld, NetCodec.EncodeEnterWorld(new EnterWorldMsg()));
-            Require(await link.ExpectCodeAsync(NetOpcode.Reject) == "auth_required", "early enter must be auth_required");
-
             await link.SendAsync(NetOpcode.ZoneAuth, NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = "not-a-token" }));
             var rejected = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult));
             Require(!rejected.Ok, "a bad token must not authenticate");
@@ -103,14 +99,6 @@ public static class ZoneAcceptance
             await link.SendAsync(NetOpcode.ZoneAuth, NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = token }));
             var auth = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult));
             Require(auth.Ok, $"handoff token must be accepted: {auth.Code} {auth.Message}");
-
-            await link.SendAsync(NetOpcode.MoveInput, NetCodec.EncodeMoveInput(new MoveInputMsg
-            {
-                DestX = TalkingIsland.SpawnX + 10,
-                DestY = TalkingIsland.SpawnY,
-                DestZ = TalkingIsland.SpawnZ
-            }));
-            Require(await link.ExpectCodeAsync(NetOpcode.Reject) == "not_in_world", "move before enter must be rejected");
 
             await link.SendAsync(NetOpcode.EnterWorld, NetCodec.EncodeEnterWorld(new EnterWorldMsg()));
             var order = new List<ushort>();

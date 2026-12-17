@@ -34,11 +34,6 @@ public sealed class MovementPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var move = NetCodec.DecodeMoveInput(envelope.Payload);
         var command = new MoveCommand(move.DestX, move.DestY, move.DestZ);
@@ -85,9 +80,6 @@ public sealed class MovementPacketHandler
         PacketEnvelope envelope,
         CancellationToken ct)
     {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         var vp = NetCodec.DecodeValidatePosition(envelope.Payload);
         string? drift = await _world.ExecuteAsync(zoneSession, new ValidatePositionCommand(vp.X, vp.Y, vp.Z), ct)
             .ConfigureAwait(false);
@@ -118,9 +110,6 @@ public sealed class MovementPacketHandler
         CancellationToken ct)
     {
         // Authoritative stop: correct to current session position.
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         await _world.ExecuteAsync(zoneSession, new StopMoveCommand(), ct).ConfigureAwait(false);
         await conn.SendAsync(
             NetOpcode.PositionCorrection,

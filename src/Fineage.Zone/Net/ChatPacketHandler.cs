@@ -27,11 +27,6 @@ public sealed class ChatPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var say = NetCodec.DecodeSay(envelope.Payload);
         string? error = await _world

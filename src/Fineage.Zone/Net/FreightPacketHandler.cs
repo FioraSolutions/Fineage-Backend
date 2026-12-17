@@ -25,11 +25,6 @@ public sealed class FreightPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodePackageSendableListRequest(envelope.Payload);
         string? error = await _world.TryPackageSendableListAsync(zoneSession, req.RecipientObjectId, ct).ConfigureAwait(false);
@@ -44,11 +39,6 @@ public sealed class FreightPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodePackageSendRequest(envelope.Payload);
         var lines = (req.Lines ?? [])

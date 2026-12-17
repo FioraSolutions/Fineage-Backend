@@ -15,11 +15,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeSiegeListRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new SiegeListCommand(request.CastleId), ct).ConfigureAwait(false);
@@ -35,11 +30,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeSiegeRegisterRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -63,11 +53,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeSiegeDefenderAnswerRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -91,11 +76,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         if (!_adminCommands)
         {

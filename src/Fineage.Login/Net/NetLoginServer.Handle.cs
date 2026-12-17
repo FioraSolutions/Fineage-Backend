@@ -30,6 +30,13 @@ public sealed partial class NetLoginServer
                 idle.Touch();
             try
             {
+                if (!ProtocolStateGate.TryAdmit(ProtocolEndpoint.Login, envelope.Opcode, conn, out string gateCode, out string gateMessage))
+                {
+                    await RejectAsync(conn, gateCode, gateMessage, idle.Token).ConfigureAwait(false);
+                    await conn.EndSessionForProtocolViolationAfterFlushAsync(gateMessage, idle.Token).ConfigureAwait(false);
+                    break;
+                }
+
                 switch (envelope.Opcode)
                 {
                     case NetOpcode.Hello:
@@ -63,6 +70,9 @@ public sealed partial class NetLoginServer
                                 ct,
                                 account)
                             .ConfigureAwait(false);
+                        await conn.EndSessionForProtocolViolationAfterFlushAsync(
+                            NetOpcodeTable.DescribeUnknown(envelope.Opcode),
+                            idle.Token).ConfigureAwait(false);
                         break;
                 }
             }
@@ -143,6 +153,13 @@ public sealed partial class NetLoginServer
         {
             SecurityEventLog.Write(
                 SecurityEvent.AuthSuccess(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, result.Value));
+            if (!conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.Authenticated))
+            {
+                const string violation = "Login auth completed in an unexpected session state.";
+                await RejectAsync(conn, "protocol_state", violation, ct).ConfigureAwait(false);
+                await conn.EndSessionForProtocolViolationAfterFlushAsync(violation, ct).ConfigureAwait(false);
+                return null;
+            }
         }
         else if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
         {
