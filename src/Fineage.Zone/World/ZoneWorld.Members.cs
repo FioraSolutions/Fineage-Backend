@@ -336,14 +336,29 @@ public sealed partial class ZoneWorld
     /// </summary>
     void CompleteCharacterLogoutPersist(int objectId, ZoneSession session)
     {
-        FlushCharacterSnapshots(objectId);
         if (_accounts != null
             && session.SessionFence.IsValid
             && _accounts.TryGetActiveSessionFence(session.Account, objectId, out AccountSessionFence active)
             && active.IsValid
             && (active.SessionId != session.SessionFence.SessionId
                 || active.Generation != session.SessionFence.Generation))
+        {
+            _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "session superseded");
             return;
+        }
+
+        if (!FlushCharacterSnapshots(objectId))
+        {
+            DropSupersededSessionFenceForLogoutFlush(session);
+            session.ClearSessionFenceForEvictFlush();
+            if (!FlushCharacterSnapshots(objectId))
+            {
+                ZoneLog.Warn(
+                    $"logout snapshot flush incomplete character={objectId} account={session.Account}");
+                _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "logout flush abandoned");
+            }
+        }
+
         ReleaseCharacterSession(session);
     }
 }

@@ -85,10 +85,22 @@ fineage_persist_run_secrets() {
   chmod 600 "$file"
 }
 
+# Stable serialization for comparing persisted secret fields before/after migration.
+fineage_run_secrets_snapshot() {
+  printf '%q\n%q\n%q\n%q\n%q\n%q\n%q' \
+    "${FINEAGE_HANDOFF_SECRET:-}" \
+    "${FINEAGE_LOGIN_LOADTEST_PASSWORD:-}" \
+    "${FINEAGE_SECURITY_LOG_IP_KEY:-}" \
+    "${POSTGRES_PASSWORD:-}" \
+    "${FINEAGE_DATABASE_URL:-}" \
+    "${FINEAGE_DATABASE_MIGRATE_URL:-}" \
+    "${FINEAGE_DATABASE_SSL_ROOT_CERT:-}"
+}
+
 # Load secrets written by run-local-net.sh so run-load-test.sh shares the same stack credentials.
 fineage_load_or_ensure_run_secrets() {
   local root="${1:-.}"
-  local file
+  local file before after
   file="$(fineage_run_secrets_file "$root")"
   if [[ -f "$file" ]]; then
     # shellcheck disable=SC1090
@@ -96,6 +108,13 @@ fineage_load_or_ensure_run_secrets() {
     source "$file"
     set +a
     fineage_sync_postgres_password_from_database_url
+    before="$(fineage_run_secrets_snapshot)"
+    fineage_ensure_run_secrets
+    fineage_ensure_database_url "$root"
+    after="$(fineage_run_secrets_snapshot)"
+    if [[ "$before" != "$after" ]]; then
+      fineage_persist_run_secrets "$root"
+    fi
     return
   fi
   fineage_ensure_run_secrets
