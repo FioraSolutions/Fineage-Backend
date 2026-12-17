@@ -77,6 +77,27 @@ public sealed class PostgresConnectionStringTests
     }
 
     [Fact]
+    public void ResolveMigrate_follows_runtime_search_path_when_env_migrate_targets_public()
+    {
+        string? previousMigrate = Environment.GetEnvironmentVariable(PostgresConnectionStrings.MigrateUrlEnv);
+        try
+        {
+            Environment.SetEnvironmentVariable(
+                PostgresConnectionStrings.MigrateUrlEnv,
+                "Host=127.0.0.1;Database=fineage;Username=fineage;Password=x;SSL Mode=VerifyFull;Root Certificate=" + SampleCa);
+            string runtime =
+                "Host=127.0.0.1;Database=fineage;Username=fineage;Password=x;SSL Mode=VerifyFull;Root Certificate="
+                + SampleCa
+                + ";Search Path=fineage_test_20260101120000_abcd1234";
+            Assert.Equal(runtime, PostgresConnectionStrings.ResolveMigrate(null, runtime));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(PostgresConnectionStrings.MigrateUrlEnv, previousMigrate);
+        }
+    }
+
+    [Fact]
     public void Ssl_root_cert_env_is_honored_when_url_omits_root_certificate()
     {
         string? previous = Environment.GetEnvironmentVariable(PostgresConnectionStrings.SslRootCertEnv);

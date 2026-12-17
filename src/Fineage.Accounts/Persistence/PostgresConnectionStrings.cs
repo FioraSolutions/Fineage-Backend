@@ -27,16 +27,48 @@ public static class PostgresConnectionStrings
         AccountStoreFactory.ResolveConnectionString(explicitUrl);
 
     /// <summary>
-    /// Migration URL: explicit argument, then <see cref="MigrateUrlEnv"/>, then runtime URL (same user may own schema in dev).
+    /// Migration URL: explicit argument, then <see cref="MigrateUrlEnv"/> when it targets the same
+    /// <c>search_path</c> as <paramref name="runtimeConnectionString"/>, then that runtime URL
+    /// (isolated test schemas), then <see cref="ResolveRuntime"/>.
     /// </summary>
-    public static string ResolveMigrate(string? explicitUrl = null)
+    public static string ResolveMigrate(string? explicitUrl = null, string? runtimeConnectionString = null)
     {
         if (!string.IsNullOrWhiteSpace(explicitUrl))
             return explicitUrl.Trim();
+
         string? env = Environment.GetEnvironmentVariable(MigrateUrlEnv);
+        if (!string.IsNullOrWhiteSpace(env)
+            && !MigrateEnvTargetsDifferentSearchPath(env.Trim(), runtimeConnectionString))
+        {
+            return env.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(runtimeConnectionString))
+            return runtimeConnectionString.Trim();
+
         if (!string.IsNullOrWhiteSpace(env))
             return env.Trim();
+
         return ResolveRuntime();
+    }
+
+    static bool MigrateEnvTargetsDifferentSearchPath(string migrateEnvUrl, string? runtimeConnectionString)
+    {
+        if (string.IsNullOrWhiteSpace(runtimeConnectionString))
+            return false;
+
+        string runtimePath = EffectiveSearchPath(new NpgsqlConnectionStringBuilder(runtimeConnectionString));
+        if (string.IsNullOrWhiteSpace(runtimePath))
+            return false;
+
+        string migratePath = EffectiveSearchPath(new NpgsqlConnectionStringBuilder(migrateEnvUrl));
+        return !runtimePath.Equals(migratePath, StringComparison.Ordinal);
+    }
+
+    static string EffectiveSearchPath(NpgsqlConnectionStringBuilder builder)
+    {
+        string? path = builder.SearchPath;
+        return string.IsNullOrWhiteSpace(path) ? "public" : path.Trim();
     }
 
     public static NpgsqlDataSource CreateDataSource(string connectionString)

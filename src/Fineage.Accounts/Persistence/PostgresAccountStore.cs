@@ -29,7 +29,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     public static PostgresAccountStore Open(string connectionString, string? migrateConnectionString = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
-        string migrateUrl = PostgresConnectionStrings.ResolveMigrate(migrateConnectionString);
+        string migrateUrl = PostgresConnectionStrings.ResolveMigrate(migrateConnectionString, connectionString);
         ApplyMigrations(migrateUrl);
         var dataSource = PostgresConnectionStrings.CreateDataSource(connectionString);
         try
