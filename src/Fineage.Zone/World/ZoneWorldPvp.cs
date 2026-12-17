@@ -232,8 +232,7 @@ public sealed partial class ZoneWorld
         if (player.Session == null)
             return;
         _persist.SaveKarmaPk(
-            player.Session.Account,
-            player.ObjectId,
+            player.Session,
             player.Karma,
             player.PkKills,
             player.PvpKills);

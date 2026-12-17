@@ -40,7 +40,7 @@ public class CharacterInventoryTests
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
-        Assert.True(store.TryReplaceItems("alice", created.Value!.CharacterId, [new StoredItem(57, 40, -1)]));
+        Assert.True(store.TryReplaceItems("alice", created.Value!.CharacterId, default, [new StoredItem(57, 40, -1)]));
 
         var again = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
         Assert.True(again.Ok, again.Message);
@@ -77,8 +77,7 @@ public class CharacterInventoryTests
         var created = service.Play("alice", "secret1", "Racer", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         int cid = created.Value!.CharacterId;
-        Assert.True(store.TryReplaceItems("alice", cid,
-        [
+        Assert.True(store.TryReplaceItems("alice", cid, default, [
             new StoredItem(MonsterRaceProtocol.TicketItemId, 1, -1, EnchantLevel: 42, ObjectId: 900_001, CustomType1: 3,
                 CustomType2: 10)
         ]));

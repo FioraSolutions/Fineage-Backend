@@ -231,7 +231,7 @@ public sealed partial class ZoneWorld
         // Mobius broadcastUserInfo: peers see the new class.
         FanoutCharInfoPeers(player);
 
-        _persist.SaveClass(session.Account, session.ObjectId, change.ClassId);
+        _persist.SaveClass(session, change.ClassId);
         if (trackBase || player.SubClassActive)
             SaveClassState(session, player);
         SaveQuestProgress(session, player);

@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
 using Fineage.Zone.Persistence;
@@ -25,7 +26,7 @@ public sealed class StoredStateAuditTests
         Assert.Equal(CreateCharacterStatus.Ok, bench.Store.TryAddCharacter("ghost", "Ghost", 0, 0, 0, out var created,
             [new StoredItem(Adena, 10, -1, ObjectId: 0), new StoredItem(RemovedId, 1, -1, ObjectId: 0)]));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "ghost", "Ghost", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, bench.Store, bench.World.SessionOwner, created!.Id, "ghost", "Ghost", 0);
 
         Assert.False(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.NotNull(session.EnterRefusal);
@@ -47,9 +48,9 @@ public sealed class StoredStateAuditTests
         Assert.True(bench.World.DrainEconomyPersistForTests());
         string account = player.Ticket.Account;
         int id = player.ObjectId;
-        Assert.True(bench.Store.TryReplaceLearnedSkills(account, id, [new StoredSkill(RemovedId, 1)]));
-        Assert.True(bench.Store.TryReplaceEffects(account, id, [new StoredEffect(RemovedId + 1, 1, 30)]));
-        Assert.True(bench.Store.TryReplaceKnownRecipes(account, id, [RemovedId + 2]));
+        Assert.True(bench.Store.TryReplaceLearnedSkills(account, id, default, [new StoredSkill(RemovedId, 1)]));
+        Assert.True(bench.Store.TryReplaceEffects(account, id, default, [new StoredEffect(RemovedId + 1, 1, 30)]));
+        Assert.True(bench.Store.TryReplaceKnownRecipes(account, id, default, [RemovedId + 2]));
 
         var issues = StoredStateAudit.References(bench.Store.FindById(account, id)!, bench.Game, Fineage.Game.HennaCatalog.LoadDefault());
         Assert.Contains(issues, issue => issue.Container == "learned-skill" && issue.Id == RemovedId);
@@ -58,7 +59,8 @@ public sealed class StoredStateAuditTests
         Assert.All(issues, issue => Assert.Equal(StoredStateIssue.MissingReference, issue.Code));
 
         var again = new ZoneSession();
-        again.Bind(id, account, player.Session.Name, player.Session.ClassId);
+        ZoneHandoffTestKit.BindSessionFromFreshSelect(
+            again, bench.Store, bench.World.SessionOwner, account, id, bench.Now());
         Assert.False(await bench.World.TryEnterAsync(again, CancellationToken.None));
         Assert.Contains($"id={RemovedId}", again.EnterRefusal);
         Assert.Contains("learned-skill", again.EnterRefusal);
@@ -125,7 +127,7 @@ public sealed class StoredStateAuditTests
         Assert.True(first.World.DrainEconomyPersistForTests());
         var rows = store.Inner.FindByCharacterId(player.ObjectId)!.Items!
             .Select(row => row.ItemId == Adena ? row with { Count = row.Count + 1_000 } : row).ToList();
-        Assert.True(store.Inner.TryReplaceItems(player.Ticket.Account, player.ObjectId, rows));
+        Assert.True(store.Inner.TryReplaceItems(player.Ticket.Account, player.ObjectId, default, rows));
 
         var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var report = second.World.AuditStoredState();
@@ -162,7 +164,7 @@ public sealed class StoredStateAuditTests
         Assert.True(first.World.ReconcileEconomyAndLog(phase, _ => "log").Ok);
         var rows = store.Inner.FindByCharacterId(player.ObjectId)!.Items!
             .Select(row => row.ItemId == Adena ? row with { Count = row.Count + 1_000 } : row).ToList();
-        Assert.True(store.Inner.TryReplaceItems(player.Ticket.Account, player.ObjectId, rows));
+        Assert.True(store.Inner.TryReplaceItems(player.Ticket.Account, player.ObjectId, default, rows));
         var tampered = first.World.ReconcileEconomyAndLog(phase, _ => "log");
         Assert.Contains(tampered.Violations, v => v.Code == EconomyReconcileViolation.StoreDivergence);
 

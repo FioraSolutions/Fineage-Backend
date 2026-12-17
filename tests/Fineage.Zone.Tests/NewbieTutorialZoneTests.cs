@@ -202,8 +202,7 @@ public sealed class NewbieTutorialZoneTests
         BenchPlayer first = await bench.EnterAsync("relogin", "Relogin", level: 5, quests: [Tutorial()]);
         await bench.World.LeaveAsync(first.Session, CancellationToken.None);
         int storedHp = Math.Max(1, first.Player.MaxHp / 4);
-        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId,
-            hp: storedHp, mp: first.Player.MaxMp, cp: 0));
+        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId, default, storedHp, first.Player.MaxMp, 0));
 
         bench.Rec.Calls.Clear();
         BenchPlayer again = await bench.EnterAsync("relogin", "Relogin", clearRecorder: false);

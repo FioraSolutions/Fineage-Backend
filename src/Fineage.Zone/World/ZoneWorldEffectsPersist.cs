@@ -53,7 +53,7 @@ public sealed partial class ZoneWorld
             storedSkillIds.Add(skillId);
         }
 
-        _persist.ReplaceEffects(session.Account, session.ObjectId, rows);
+        _persist.ReplaceEffects(session, rows);
     }
 
     /// <summary>

@@ -412,6 +412,65 @@ internal sealed class EconomyPersistService
         }
     }
 
+    /// <summary>
+    /// Logout commits may run after a handoff bumped the lease; those use the offline fence path. Other batches keep
+    /// fail-closed fencing and throw so the batch is restored and retried after the store matches again.
+    /// </summary>
+    List<EconomyBagWrite> ResolveBagsForApply(ulong batchId, IReadOnlyList<EconomyBagWrite> bags)
+    {
+        if (_store == null || bags.Count == 0)
+            return bags.ToList();
+        if (!_pending.TryGetValue(batchId, out PendingBatch? pending))
+            return bags.ToList();
+
+        int? logoutCharacterId = pending.DiscardWithoutPublish;
+        var resolved = new List<EconomyBagWrite>(bags.Count);
+        foreach (EconomyBagWrite bag in bags)
+        {
+            AccountSessionFence fence = bag.SessionFence;
+            if (!fence.IsValid
+                || !_store.TryRefreshAccountSessionLease(bag.Account, fence))
+            {
+                if (logoutCharacterId == bag.CharacterId)
+                {
+                    fence = default;
+                }
+                else if (_store.TryGetActiveSessionFence(bag.Account, bag.CharacterId, out AccountSessionFence active)
+                         && active.IsValid
+                         && _store.TryRefreshAccountSessionLease(bag.Account, active))
+                {
+                    fence = active;
+                }
+                else if (!_store.TryGetActiveSessionFence(bag.Account, bag.CharacterId, out _))
+                {
+                    // Lease gone (leave completed, or start-up recovery cleared a crashed zone's rows): evict flush path.
+                    fence = default;
+                }
+                else
+                {
+                    throw new InvalidOperationException(
+                        $"item replace failed character={bag.CharacterId} account={bag.Account} items={bag.Inventory?.Count ?? 0}");
+                }
+            }
+
+            if (fence.Equals(bag.SessionFence))
+            {
+                resolved.Add(bag);
+                continue;
+            }
+
+            resolved.Add(new EconomyBagWrite(bag.Account, bag.CharacterId)
+            {
+                Inventory = bag.Inventory,
+                Warehouse = bag.Warehouse,
+                Freight = bag.Freight,
+                SessionFence = fence,
+            });
+        }
+
+        return resolved;
+    }
+
     bool Apply(EconomyPersistWork work)
     {
         long started = Stopwatch.GetTimestamp();
@@ -426,9 +485,10 @@ internal sealed class EconomyPersistService
                 return false;
             }
 
+            IReadOnlyList<EconomyBagWrite> bags = ResolveBagsForApply(work.BatchId, work.Batch.Bags);
             _journal.CommitThrough(
                 work.Batch.LedgerThrough,
-                entries => _store.CommitEconomy(entries, work.Batch.Bags, work.Batch.WorldState));
+                entries => _store.CommitEconomy(entries, bags, work.Batch.WorldState));
             FineageTelemetry.EconomyPersistBatches.Add(1, new KeyValuePair<string, object?>("result", "written"));
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,

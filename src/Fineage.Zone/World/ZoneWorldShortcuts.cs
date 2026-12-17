@@ -66,7 +66,7 @@ public sealed partial class ZoneWorld
             return;
         try
         {
-            if (!_persist.ReplaceShortcuts(session.Account, session.ObjectId, rows))
+            if (!_persist.ReplaceShortcuts(session, rows))
                 ZoneLog.Warn(
                     $"shortcut persist refused account={session.Account} char={session.ObjectId} count={rows.Count}");
         }

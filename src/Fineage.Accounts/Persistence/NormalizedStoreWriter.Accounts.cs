@@ -182,7 +182,7 @@ static partial class NormalizedStoreWriter
                 : null);
         if (ch.TryGetProperty("classState", out var classState) && classState.ValueKind == JsonValueKind.Object
             && CharacterClassState.FromJson(classState.GetRawText()) is { } state)
-            UpsertClassState(conn, tx, id, state);
+            UpsertClassState(conn, tx, id, default, state);
     }
 
     static List<StoredEffect>? ReadEffects(JsonElement character)

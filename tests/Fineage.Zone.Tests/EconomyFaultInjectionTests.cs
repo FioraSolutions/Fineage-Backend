@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
@@ -64,7 +65,7 @@ public sealed class EconomyFaultInjectionTests
         Assert.Equal(CreateCharacterStatus.Ok,
             gate.Store.TryAddCharacter("busy", "Busy", 0, 0, 0, out var created, [new StoredItem(Adena, 1, -1)]));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "busy", "Busy", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "busy", "Busy", 0);
         bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
         var flush = Task.Run(() => Assert.True(bench.World.FlushDirtyInventoriesForTests()));
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "first batch did not reach CommitEconomy");
@@ -79,7 +80,7 @@ public sealed class EconomyFaultInjectionTests
     public async Task Postgres_failure_restores_dirty_without_partial_store_write()
     {
         var store = new FailingAccountStore();
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Store);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Store, store: store.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 7, -1)]);
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 3, CancellationToken.None));
         Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
@@ -196,11 +197,12 @@ public sealed class EconomyFaultInjectionTests
     sealed class FailingAccountStore
     {
         public IAccountStore Store { get; }
+        public MemoryAccountStore Inner { get; } = MemoryAccountStore.InMemory();
 
         public FailingAccountStore()
         {
             var proxy = DispatchProxy.Create<IAccountStore, Proxy>()!;
-            ((Proxy)(object)proxy).Init(MemoryAccountStore.InMemory());
+            ((Proxy)(object)proxy).Init(Inner);
             Store = proxy;
         }
 

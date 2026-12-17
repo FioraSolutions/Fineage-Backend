@@ -1,7 +1,7 @@
 namespace Fineage.Accounts;
 
 /// <summary>
-/// How long a character's live-session lease (<see cref="IAccountStore.TryClaimCharacterSession"/>) stays fresh without a
+/// How long a character's live-session lease (<see cref="IAccountStore.TryAcquireAccountSessionLease"/>) stays fresh without a
 /// heartbeat from the zone that holds it.
 /// <para>
 /// The lease is what keeps a delete from removing a character under its own session, exactly as Mobius deletes only an

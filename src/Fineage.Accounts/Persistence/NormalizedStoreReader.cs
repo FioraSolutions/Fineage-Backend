@@ -87,20 +87,8 @@ static partial class NormalizedStoreReader
     /// Whether a character's lease is still fresh, judged on the database clock that stamps it.
     /// See <see cref="IAccountStore.IsCharacterInSession"/>.
     /// </summary>
-    public static bool IsCharacterInSession(NpgsqlConnection conn, int characterId)
-    {
-        ArgumentNullException.ThrowIfNull(conn);
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            """
-            SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint - session_heartbeat_ms < @lease
-            FROM characters
-            WHERE id = @id AND session_owner IS NOT NULL
-            """;
-        cmd.Parameters.AddWithValue("id", characterId);
-        cmd.Parameters.AddWithValue("lease", CharacterSessionLease.LengthMs);
-        return cmd.ExecuteScalar() is bool live && live;
-    }
+    public static bool IsCharacterInSession(NpgsqlConnection conn, int characterId) =>
+        NormalizedStoreWriter.IsCharacterInSession(conn, tx: null, characterId);
 
     public static IReadOnlyList<CharacterRecord> ListByAccount(NpgsqlConnection conn, string account)
     {

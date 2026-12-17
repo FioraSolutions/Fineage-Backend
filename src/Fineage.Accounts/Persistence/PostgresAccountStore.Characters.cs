@@ -130,38 +130,44 @@ public sealed partial class PostgresAccountStore
         return status;
     }
 
-    public bool TryReplaceItems(string account, int characterId, IReadOnlyList<StoredItem> items) =>
+    public bool TryReplaceItems(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
         RunSilent(
-            () => _inner.TryReplaceItems(account, characterId, items),
-            conn =>
-            {
-                var record = _inner.FindById(account, characterId)
-                    ?? throw new InvalidOperationException($"Character {characterId} missing after item replace.");
-                EnsureCharacterRow(conn, record);
-                NormalizedStoreWriter.ReplaceInventoryOnly(conn, characterId, record.Items ?? []);
-            });
+            () => _inner.TryReplaceItems(account, characterId, fence, items),
+            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Items ?? []));
 
-    public bool TryReplaceWarehouse(string account, int characterId, IReadOnlyList<StoredItem> items) =>
+    public bool TryReplaceWarehouse(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
         RunSilent(
-            () => _inner.TryReplaceWarehouse(account, characterId, items),
-            conn =>
-            {
-                var record = _inner.FindById(account, characterId)
-                    ?? throw new InvalidOperationException($"Character {characterId} missing after warehouse replace.");
-                EnsureCharacterRow(conn, record);
-                NormalizedStoreWriter.ReplaceWarehouseOnly(conn, characterId, record.Warehouse ?? []);
-            });
+            () => _inner.TryReplaceWarehouse(account, characterId, fence, items),
+            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Warehouse ?? [], warehouse: true));
 
-    public bool TryReplaceFreight(string account, int characterId, IReadOnlyList<StoredItem> items) =>
+    public bool TryReplaceFreight(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
         RunSilent(
-            () => _inner.TryReplaceFreight(account, characterId, items),
-            conn =>
-            {
-                var record = _inner.FindById(account, characterId)
-                    ?? throw new InvalidOperationException($"Character {characterId} missing after freight replace.");
-                EnsureCharacterRow(conn, record);
-                NormalizedStoreWriter.ReplaceFreightOnly(conn, characterId, record.Freight ?? []);
-            });
+            () => _inner.TryReplaceFreight(account, characterId, fence, items),
+            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Freight ?? [], freight: true));
+
+    bool ReplaceItemsSql(
+        NpgsqlConnection conn,
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        Func<CharacterRecord, IReadOnlyList<StoredItem>> rows,
+        bool warehouse = false,
+        bool freight = false)
+    {
+        var record = _inner.FindById(account, characterId)
+            ?? throw new InvalidOperationException($"Character {characterId} missing after item replace.");
+        if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, null, characterId, fence))
+            return false;
+        EnsureCharacterRow(conn, record);
+        var items = rows(record);
+        if (freight)
+            NormalizedStoreWriter.ReplaceFreightOnly(conn, characterId, items);
+        else if (warehouse)
+            NormalizedStoreWriter.ReplaceWarehouseOnly(conn, characterId, items);
+        else
+            NormalizedStoreWriter.ReplaceInventoryOnly(conn, characterId, items);
+        return true;
+    }
 
     public void CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
@@ -186,6 +192,14 @@ public sealed partial class PostgresAccountStore
             PostgresLedgerJournal.Write(conn, tx, entries);
         foreach (var bag in bags)
         {
+            bool touches = bag.Inventory != null || bag.Warehouse != null || bag.Freight != null;
+            if (touches
+                && !NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, bag.CharacterId, bag.SessionFence))
+            {
+                throw new InvalidOperationException(
+                    $"session fence rejected economy commit character={bag.CharacterId} account={bag.Account}");
+            }
+
             if (bag.Inventory != null)
             {
                 CharacterInventory.Validate(bag.Inventory);
@@ -211,111 +225,98 @@ public sealed partial class PostgresAccountStore
         tx.Commit();
     }
 
-    public bool TrySavePresence(string account, int characterId, int x, int y, int z, DateTimeOffset? lastAccess) =>
+    public bool TrySavePresence(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        int x,
+        int y,
+        int z,
+        DateTimeOffset? lastAccess) =>
         RunSilent(
-            () => _inner.TrySavePresence(account, characterId, x, y, z, lastAccess),
-            conn => NormalizedStoreWriter.UpdatePresence(conn, characterId, x, y, z, lastAccess));
+            () => _inner.TrySavePresence(account, characterId, fence, x, y, z, lastAccess),
+            conn => NormalizedStoreWriter.UpdatePresence(conn, characterId, fence, x, y, z, lastAccess));
 
-    public bool TrySaveVitals(string account, int characterId, int hp, int mp, int cp) =>
+    public bool TrySaveVitals(string account, int characterId, AccountSessionFence fence, int hp, int mp, int cp) =>
         RunSilent(
-            () => _inner.TrySaveVitals(account, characterId, hp, mp, cp),
-            conn => NormalizedStoreWriter.UpdateVitals(conn, characterId, hp, mp, cp));
+            () => _inner.TrySaveVitals(account, characterId, fence, hp, mp, cp),
+            conn => NormalizedStoreWriter.UpdateVitals(conn, characterId, fence, hp, mp, cp));
 
-    public bool TrySaveProgress(string account, int characterId, int level, long exp, int sp, int maxHp, int hp, int maxMp, int mp, int maxCp, int cp) =>
+    public bool TrySaveProgress(string account, int characterId, AccountSessionFence fence, int level, long exp, int sp, int maxHp, int hp, int maxMp, int mp, int maxCp, int cp) =>
         RunSilent(
-            () => _inner.TrySaveProgress(account, characterId, level, exp, sp, maxHp, hp, maxMp, mp, maxCp, cp),
-            conn => NormalizedStoreWriter.UpdateProgress(conn, characterId, level, exp, sp, maxHp, hp, maxMp, mp, maxCp, cp));
+            () => _inner.TrySaveProgress(account, characterId, fence, level, exp, sp, maxHp, hp, maxMp, mp, maxCp, cp),
+            conn => NormalizedStoreWriter.UpdateProgress(conn, characterId, fence, level, exp, sp, maxHp, hp, maxMp, mp, maxCp, cp));
 
-    public bool TrySaveClass(string account, int characterId, int classId) =>
+    public bool TrySaveClass(string account, int characterId, AccountSessionFence fence, int classId) =>
         RunSilent(
-            () => _inner.TrySaveClass(account, characterId, classId),
-            conn => NormalizedStoreWriter.UpdateClass(conn, characterId, classId));
+            () => _inner.TrySaveClass(account, characterId, fence, classId),
+            conn => NormalizedStoreWriter.UpdateClass(conn, characterId, fence, classId));
 
-    public bool TrySaveDeathPenalty(string account, int characterId, int level) =>
+    public bool TrySaveDeathPenalty(string account, int characterId, AccountSessionFence fence, int level) =>
         RunSilent(
-            () => _inner.TrySaveDeathPenalty(account, characterId, level),
-            conn => NormalizedStoreWriter.UpdateDeathPenalty(conn, characterId, level));
+            () => _inner.TrySaveDeathPenalty(account, characterId, fence, level),
+            conn => NormalizedStoreWriter.UpdateDeathPenalty(conn, characterId, fence, level));
 
-    public bool TrySaveClassState(string account, int characterId, CharacterClassState state) =>
+    public bool TrySaveClassState(string account, int characterId, AccountSessionFence fence, CharacterClassState state) =>
         RunSilent(
-            () => _inner.TrySaveClassState(account, characterId, state),
-            conn => NormalizedStoreWriter.UpsertClassState(conn, null, characterId, state));
+            () => _inner.TrySaveClassState(account, characterId, fence, state),
+            conn => NormalizedStoreWriter.UpsertClassState(conn, null, characterId, fence, state));
 
-    public bool TrySaveHenna(string account, int characterId, int dye1, int dye2, int dye3) =>
+    public bool TrySaveHenna(string account, int characterId, AccountSessionFence fence, int dye1, int dye2, int dye3) =>
         RunSilent(
-            () => _inner.TrySaveHenna(account, characterId, dye1, dye2, dye3),
-            conn => NormalizedStoreWriter.UpdateHenna(conn, characterId, dye1, dye2, dye3));
+            () => _inner.TrySaveHenna(account, characterId, fence, dye1, dye2, dye3),
+            conn => NormalizedStoreWriter.UpdateHenna(conn, characterId, fence, dye1, dye2, dye3));
 
-    public bool TrySaveKarmaPk(string account, int characterId, int karma, int pkKills, int pvpKills) =>
+    public bool TrySaveKarmaPk(string account, int characterId, AccountSessionFence fence, int karma, int pkKills, int pvpKills) =>
         RunSilent(
-            () => _inner.TrySaveKarmaPk(account, characterId, karma, pkKills, pvpKills),
-            conn => NormalizedStoreWriter.UpdateKarmaPk(conn, characterId, karma, pkKills, pvpKills));
+            () => _inner.TrySaveKarmaPk(account, characterId, fence, karma, pkKills, pvpKills),
+            conn => NormalizedStoreWriter.UpdateKarmaPk(conn, characterId, fence, karma, pkKills, pvpKills));
 
-    public bool TryReplaceQuests(string account, int characterId, IReadOnlyList<QuestSaveRow> quests) =>
+    public bool TryReplaceQuests(string account, int characterId, AccountSessionFence fence, IReadOnlyList<QuestSaveRow> quests) =>
         RunSilent(
-            () => _inner.TryReplaceQuests(account, characterId, quests),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceQuests(conn, tx, characterId, quests);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceQuests(account, characterId, fence, quests),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceQuests(c, t, id, quests)));
 
-    public bool TryReplaceLearnedSkills(string account, int characterId, IReadOnlyList<StoredSkill> skills) =>
+    public bool TryReplaceLearnedSkills(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSkill> skills) =>
         RunSilent(
-            () => _inner.TryReplaceLearnedSkills(account, characterId, skills),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceLearnedSkills(conn, tx, characterId, skills);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceLearnedSkills(account, characterId, fence, skills),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceLearnedSkills(c, t, id, skills)));
 
-    public bool TryReplaceEffects(string account, int characterId, IReadOnlyList<StoredEffect> effects) =>
+    public bool TryReplaceEffects(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredEffect> effects) =>
         RunSilent(
-            () => _inner.TryReplaceEffects(account, characterId, effects),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceEffects(conn, tx, characterId, effects);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceEffects(account, characterId, fence, effects),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceEffects(c, t, id, effects)));
 
-    public bool TryReplaceKnownRecipes(string account, int characterId, IReadOnlyList<int> recipeIds) =>
+    public bool TryReplaceKnownRecipes(string account, int characterId, AccountSessionFence fence, IReadOnlyList<int> recipeIds) =>
         RunSilent(
-            () => _inner.TryReplaceKnownRecipes(account, characterId, recipeIds),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceKnownRecipes(conn, tx, characterId, recipeIds);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceKnownRecipes(account, characterId, fence, recipeIds),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceKnownRecipes(c, t, id, recipeIds)));
 
-    public bool TryReplaceFriends(string account, int characterId, IReadOnlyList<StoredSocial> friends) =>
+    public bool TryReplaceFriends(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSocial> friends) =>
         RunSilent(
-            () => _inner.TryReplaceFriends(account, characterId, friends),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceFriends(conn, tx, characterId, friends);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceFriends(account, characterId, fence, friends),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceFriends(c, t, id, friends)));
 
-    public bool TryReplaceBlocked(string account, int characterId, IReadOnlyList<StoredSocial> blocked, bool blockAll) =>
+    public bool TryReplaceBlocked(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSocial> blocked, bool blockAll) =>
         RunSilent(
-            () => _inner.TryReplaceBlocked(account, characterId, blocked, blockAll),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceBlocked(conn, tx, characterId, blocked, blockAll);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceBlocked(account, characterId, fence, blocked, blockAll),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceBlocked(c, t, id, blocked, blockAll)));
+
+    bool ReplaceChildRows(
+        NpgsqlConnection conn,
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        Action<NpgsqlConnection, NpgsqlTransaction, int> write)
+    {
+        using var tx = conn.BeginTransaction();
+        if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, characterId, fence))
+            return false;
+        EnsureCharacterRow(conn, account, characterId, tx);
+        write(conn, tx, characterId);
+        tx.Commit();
+        return true;
+    }
 
     /// <summary>
     /// Every character as the normalized tables hold it. <see cref="CommitEconomy"/> writes only those tables, so the
@@ -376,27 +377,15 @@ public sealed partial class PostgresAccountStore
     public CharacterRecord? FindByCharacterName(string name) =>
         _inner.FindByCharacterName(name);
 
-    public bool TryReplaceShortcuts(string account, int characterId, IReadOnlyList<StoredShortcut> shortcuts) =>
+    public bool TryReplaceShortcuts(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredShortcut> shortcuts) =>
         RunSilent(
-            () => _inner.TryReplaceShortcuts(account, characterId, shortcuts),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceShortcuts(conn, tx, characterId, shortcuts);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceShortcuts(account, characterId, fence, shortcuts),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceShortcuts(c, t, id, shortcuts)));
 
-    public bool TryReplaceMacros(string account, int characterId, IReadOnlyList<StoredMacro> macros) =>
+    public bool TryReplaceMacros(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredMacro> macros) =>
         RunSilent(
-            () => _inner.TryReplaceMacros(account, characterId, macros),
-            conn =>
-            {
-                using var tx = conn.BeginTransaction();
-                EnsureCharacterRow(conn, account, characterId, tx);
-                NormalizedStoreWriter.ReplaceMacros(conn, tx, characterId, macros);
-                tx.Commit();
-            });
+            () => _inner.TryReplaceMacros(account, characterId, fence, macros),
+            conn => ReplaceChildRows(conn, account, characterId, fence, (c, t, id) => NormalizedStoreWriter.ReplaceMacros(c, t, id, macros)));
 
     public bool TrySetLastAccess(string account, int characterId, DateTimeOffset when) =>
         _inner.TrySetLastAccess(account, characterId, when);
@@ -411,6 +400,7 @@ public sealed partial class PostgresAccountStore
                     throw new InvalidOperationException(
                         $"Character {characterId} for account '{account}' is missing from normalized characters.");
                 tx.Commit();
+                return true;
             });
 
     public bool TryClearDeletion(string account, int characterId) =>
@@ -423,6 +413,7 @@ public sealed partial class PostgresAccountStore
                     throw new InvalidOperationException(
                         $"Character {characterId} for account '{account}' is missing from normalized characters.");
                 tx.Commit();
+                return true;
             });
 
     /// <summary>
@@ -518,24 +509,44 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
-    public bool TryClaimCharacterSession(string account, int characterId, string owner)
+    public AccountSessionLeaseAcquireStatus TryAcquireAccountSessionLease(
+          string account,
+          int characterId,
+          string zoneId,
+          Guid sessionId,
+          AccountSessionLeaseCaptureMode mode,
+          out AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();
-        return NormalizedStoreWriter.TryClaimCharacterSession(conn, account, characterId, owner);
+        using var tx = conn.BeginTransaction();
+        long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
+        var status = NormalizedStoreWriter.TryAcquireAccountSessionLease(
+            conn, tx, account, characterId, zoneId, sessionId, mode, nowUnixMs, out fence);
+        tx.Commit();
+        if (status == AccountSessionLeaseAcquireStatus.Acquired)
+            _inner.TryAcquireAccountSessionLease(account, characterId, zoneId, sessionId, mode, out _);
+        return status;
     }
 
     /// <inheritdoc />
-    public bool TryRefreshCharacterSession(string account, int characterId, string owner)
+    public bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence) =>
+        _inner.TryGetActiveSessionFence(account, characterId, out fence);
+
+    /// <inheritdoc />
+    public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();
-        return NormalizedStoreWriter.TryRefreshCharacterSession(conn, account, characterId, owner);
+        return NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
     }
 
     /// <inheritdoc />
-    public bool TryReleaseCharacterSession(string account, int characterId, string owner)
+    public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();
-        return NormalizedStoreWriter.TryReleaseCharacterSession(conn, account, characterId, owner);
+        bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
+        if (released)
+            _inner.TryReleaseAccountSessionLease(account, characterId, fence);
+        return released;
     }
 
     /// <inheritdoc />
@@ -546,17 +557,16 @@ public sealed partial class PostgresAccountStore
     }
 
     /// <inheritdoc />
-    public int ReleaseSessionLeases(IReadOnlyList<string> owners)
+    public int ReleaseSessionLeases(IReadOnlyList<string> zoneIds)
     {
-        ArgumentNullException.ThrowIfNull(owners);
-        if (owners.Count == 0)
+        ArgumentNullException.ThrowIfNull(zoneIds);
+        if (zoneIds.Count == 0)
             return 0;
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            using var tx = conn.BeginTransaction();
-            int released = NormalizedStoreWriter.ReleaseSessionLeases(conn, owners);
-            tx.Commit();
+            int released = NormalizedStoreWriter.ReleaseAccountSessionLeasesForZones(conn, zoneIds);
+            _inner.ReleaseSessionLeases(zoneIds);
             return released;
         }
     }

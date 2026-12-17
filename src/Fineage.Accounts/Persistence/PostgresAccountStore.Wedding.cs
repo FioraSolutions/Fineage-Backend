@@ -16,12 +16,17 @@ public sealed partial class PostgresAccountStore
                 using var tx = conn.BeginTransaction();
                 NormalizedStoreWriter.SaveWeddingCouples(conn, tx, couples, nextCoupleId);
                 tx.Commit();
+                return true;
             });
 
     public bool PurgeWeddingCouplesForCharacter(int characterId) =>
         RunSilent(
             () => _inner.PurgeWeddingCouplesForCharacter(characterId),
-            conn => NormalizedStoreWriter.PurgeWeddingCouplesForCharacter(conn, null, characterId));
+            conn =>
+            {
+                NormalizedStoreWriter.PurgeWeddingCouplesForCharacter(conn, null, characterId);
+                return true;
+            });
 
     void HydrateWeddingFromNormalized()
     {

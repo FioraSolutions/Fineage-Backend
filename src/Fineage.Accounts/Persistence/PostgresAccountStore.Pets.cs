@@ -25,7 +25,13 @@ public sealed partial class PostgresAccountStore
     }
 
     public bool SavePet(StoredPet pet) =>
-        RunSilent(() => _inner.SavePet(pet), conn => NormalizedStoreWriter.UpsertPet(conn, null, pet));
+        RunSilent(
+            () => _inner.SavePet(pet),
+            conn =>
+            {
+                NormalizedStoreWriter.UpsertPet(conn, null, pet);
+                return true;
+            });
 
     public bool DeletePet(int controlObjectId) =>
         RunSilent(() =>
@@ -38,6 +44,7 @@ public sealed partial class PostgresAccountStore
             cmd.CommandText = "DELETE FROM pets WHERE control_object_id = @id";
             cmd.Parameters.AddWithValue("id", controlObjectId);
             cmd.ExecuteNonQuery();
+            return true;
         });
 
     public bool PetNameExists(string name, int npcId, int exceptControlObjectId)
