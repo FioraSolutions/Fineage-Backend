@@ -97,9 +97,11 @@ public sealed partial class MemoryAccountStore
         public int HennaDye3 { get; set; }
         public List<StoredEffectDto>? Effects { get; set; }
         public CharacterClassState? ClassState { get; set; }
-        /// <summary>Process holding this character in a live session, and its last heartbeat (Mobius keeps it offline).</summary>
+        /// <summary>Zone id of the active session lease row (diagnostics and boot recovery).</summary>
         public string? SessionOwner { get; set; }
         public long SessionHeartbeatMs { get; set; }
+        public Guid SessionId { get; set; }
+        public long SessionGeneration { get; set; }
     }
 
     sealed class StoredSocialDto

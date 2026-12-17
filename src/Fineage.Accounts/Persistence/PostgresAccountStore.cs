@@ -199,7 +199,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         upsert.ExecuteNonQuery();
     }
 
-    bool RunSilent(Func<bool> mutation, Action<NpgsqlConnection> sql)
+    bool RunSilent(Func<bool> mutation, Func<NpgsqlConnection, bool> sql)
     {
         bool previous = _inner.EmitSnapshots;
         _inner.EmitSnapshots = false;
@@ -218,7 +218,8 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            sql(conn);
+            if (!sql(conn))
+                return false;
         }
 
         return true;

@@ -3,6 +3,7 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Shops;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
@@ -71,8 +72,8 @@ public sealed class OperationIdempotencyTests
         LoginResult<HandoffTicket> play = login.Play("idem", "pass1234", "IdemHero", HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null, play.Code);
         HandoffTicket ticket = play.Value!;
-        Assert.True(store.TrySavePresence(
-            ticket.Account, ticket.CharacterId, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ, null));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(
+            store, ticket.Account, ticket.CharacterId, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ, null));
 
         await using NetZoneSession session = await host.ConnectAsync();
         await session.HelloAsync(ct);

@@ -89,55 +89,6 @@ public sealed partial class MemoryAccountStore
     }
 
     /// <inheritdoc />
-    public bool TryClaimCharacterSession(string account, int characterId, string owner)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(owner);
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            long now = NowUnixMs();
-            if (character.SessionOwner is { } held && held != owner
-                && now - character.SessionHeartbeatMs < CharacterSessionLease.LengthMs)
-                return false;
-            character.SessionOwner = owner;
-            character.SessionHeartbeatMs = now;
-            Save();
-            return true;
-        }
-    }
-
-    /// <inheritdoc />
-    public bool TryRefreshCharacterSession(string account, int characterId, string owner)
-    {
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null || character.SessionOwner != owner)
-                return false;
-            character.SessionHeartbeatMs = NowUnixMs();
-            Save();
-            return true;
-        }
-    }
-
-    /// <inheritdoc />
-    public bool TryReleaseCharacterSession(string account, int characterId, string owner)
-    {
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null || character.SessionOwner != owner)
-                return false;
-            character.SessionOwner = null;
-            character.SessionHeartbeatMs = 0;
-            Save();
-            return true;
-        }
-    }
-
-    /// <inheritdoc />
     public bool IsCharacterInSession(int characterId)
     {
         using (EnterStore())
@@ -147,14 +98,11 @@ public sealed partial class MemoryAccountStore
     bool IsCharacterInSessionLocked(int characterId)
     {
         long now = NowUnixMs();
-        foreach (var account in _data.Accounts)
+        foreach (AccountSessionLeaseRow lease in _accountSessionLeases.Values)
         {
-            foreach (var character in account.Characters)
-            {
-                if (character.Id != characterId || character.SessionOwner == null)
-                    continue;
-                return now - character.SessionHeartbeatMs < CharacterSessionLease.LengthMs;
-            }
+            if (lease.CharacterId != characterId)
+                continue;
+            return now - lease.HeartbeatMs < CharacterSessionLease.LengthMs;
         }
 
         return false;
@@ -166,29 +114,7 @@ public sealed partial class MemoryAccountStore
     long NowUnixMs() => Clock().ToUnixTimeMilliseconds();
 
     /// <inheritdoc />
-    public int ReleaseSessionLeases(IReadOnlyList<string> owners)
-    {
-        ArgumentNullException.ThrowIfNull(owners);
-        if (owners.Count == 0)
-            return 0;
-        var drop = owners.ToHashSet(StringComparer.Ordinal);
-        using (EnterStore())
-        {
-            int released = 0;
-            foreach (var character in _data.Accounts.SelectMany(account => account.Characters))
-            {
-                if (character.SessionOwner == null || !drop.Contains(character.SessionOwner))
-                    continue;
-                character.SessionOwner = null;
-                character.SessionHeartbeatMs = 0;
-                released++;
-            }
-
-            if (released > 0)
-                Save();
-            return released;
-        }
-    }
+    public int ReleaseSessionLeases(IReadOnlyList<string> zoneIds) => ReleaseAccountSessionLeasesForZones(zoneIds);
 
 
     public CharacterRecord? FindById(string account, int characterId)

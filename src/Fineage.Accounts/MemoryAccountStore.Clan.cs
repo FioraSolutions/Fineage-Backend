@@ -464,16 +464,6 @@ public sealed partial class MemoryAccountStore
         DecoCurtains = hall.DecoCurtains
     };
 
-    public bool TrySetCharacterTitle(string account, int characterId, string title)
-    {
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.Title = title ?? "";
-            Save();
-            return true;
-        }
-    }
+    public bool TrySetCharacterTitle(string account, int characterId, AccountSessionFence fence, string title) =>
+        TryMutateCharacter(account, characterId, fence, character => character.Title = title ?? "");
 }

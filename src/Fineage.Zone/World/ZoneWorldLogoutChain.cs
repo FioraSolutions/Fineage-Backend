@@ -146,7 +146,7 @@ public sealed partial class ZoneWorld
                 foreach (var (snapshot, _) in evicted)
                     PersistUnlinkSnapshot(snapshot);
                 foreach (var (snapshot, _) in evicted)
-                    FlushCharacterSnapshots(snapshot.Session.ObjectId);
+                    CompleteCharacterLogoutPersist(snapshot.Session.ObjectId, snapshot.Session);
             }).ConfigureAwait(false);
         }
         finally

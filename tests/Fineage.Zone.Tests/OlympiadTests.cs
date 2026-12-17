@@ -1,5 +1,6 @@
 using Fineage.Zone.Persistence;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Protocol;
 using Fineage.Zone.Olympiad;
@@ -319,8 +320,8 @@ public class OlympiadTests
             olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5, BattleMillis = 60_000 },
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-        var left = await Enter(world, "ann", ann);
-        var right = await Enter(world, "bea", bea);
+        var left = await Enter(world, store, "ann", ann);
+        var right = await Enter(world, store, "bea", bea);
         Assert.True(world.GrantNoblesse(ann.Id));
         Assert.True(world.GrantNoblesse(bea.Id));
         Assert.Null(await world.TryOlympiadRegisterAsync(left, new OlympiadRegisterRequestMsg { Classed = 1 }, CancellationToken.None));
@@ -381,8 +382,8 @@ public class OlympiadTests
         olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 120 },
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-        var left = await Enter(world, "ann", ann);
-        var right = await Enter(world, "bea", bea);
+        var left = await Enter(world, store, "ann", ann);
+        var right = await Enter(world, store, "bea", bea);
         int stayX = right.X;
         world.GrantNoblesse(ann.Id);
         world.GrantNoblesse(bea.Id);
@@ -398,10 +399,10 @@ public class OlympiadTests
         Assert.Equal(stayX, right.X);
     }
 
-    static async Task<ZoneSession> Enter(ZoneWorld world, string account, CharacterRecord character)
+    static async Task<ZoneSession> Enter(ZoneWorld world, MemoryAccountStore store, string account, CharacterRecord character)
     {
         var session = new ZoneSession();
-        session.Bind(character.Id, account, character.Name, character.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, character.Id, account, character.Name, character.ClassId);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         return session;
     }

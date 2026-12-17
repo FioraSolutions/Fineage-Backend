@@ -20,7 +20,9 @@ public sealed class ZonePvpKarmaTests
         const int x = 49000;
         const int y = 50000;
         const int z = -3000;
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        // Wind Strike is magic: a failed Mobius magic-success roll can resist (0 damage) while still flagging PvP.
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: new AlwaysLandCombatRandom());
         var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, x: x, y: y, z: z);
         var (_, victim) = await kit.EnterAsync(classId: 10, race: 0, x: x + 40, y: y, z: z);
         int hp = victim.CurHp;
@@ -90,12 +92,20 @@ public sealed class ZonePvpKarmaTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var who = kit.Create(classId: 54, race: 4);
         var (session, player) = await kit.EnterAsync(who);
-        Assert.True(kit.Store.TrySaveKarmaPk(session.Account, player.ObjectId, 1500, 2, 3));
+        Assert.True(kit.Store.TrySaveKarmaPk(session.Account, player.ObjectId, default, 1500, 2, 3));
 
         var kit2 = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", store: kit.Store);
         var (_, again) = await kit2.EnterAsync(who);
         Assert.Equal(1500, again.Karma);
         Assert.Equal(2, again.PkKills);
         Assert.Equal(3, again.PvpKills);
+    }
+
+    /// <summary>Combat rolls always succeed so magic damage and PvP assertions are not RNG-flaky.</summary>
+    sealed class AlwaysLandCombatRandom : Random
+    {
+        public override int Next(int maxValue) => 0;
+
+        public override int Next(int minValue, int maxValue) => minValue;
     }
 }

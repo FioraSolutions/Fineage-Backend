@@ -101,7 +101,8 @@ public sealed class PunishmentTests : IDisposable
 
         var record = target.SavedRecord();
         var retry = new Fineage.Zone.ZoneSession();
-        retry.Bind(record.Id, target.Ticket.Account, record.Name, record.ClassId, record.Race, record.Sex);
+        ZoneHandoffTestKit.BindSessionFromFreshSelect(
+            retry, bench.Store, bench.World.SessionOwner, target.Ticket.Account, record.Id, bench.Now(), record.Race, record.Sex);
         Assert.False(await bench.World.TryEnterAsync(retry, CancellationToken.None));
 
         string auditPath = Path.Combine(_stateDir, "gm-audit.jsonl");

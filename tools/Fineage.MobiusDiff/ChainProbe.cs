@@ -62,27 +62,26 @@ public static class ChainProbe
             if (status != CreateCharacterStatus.Ok || character == null)
                 throw new InvalidOperationException(
                     $"{scene.Id}: could not create actor '{actor.Key}' ({status}).");
+            AccountSessionFence fence = AcquireSessionLease(store, account, character.Id, worlds.World);
             if (actor.Sp > 0)
-                store.TrySaveProgress(account, character.Id, actor.Level, character.Exp, actor.Sp,
+                store.TrySaveProgress(account, character.Id, fence, actor.Level, character.Exp, actor.Sp,
                     character.MaxHp, character.Hp, character.MaxMp, character.Mp, character.MaxCp, character.Cp);
             if (actor.LearnedSkills.Count > 0)
             {
-                store.TryReplaceLearnedSkills(account, character.Id,
-                    actor.LearnedSkills.Select(p => new StoredSkill(int.Parse(p.Key, CultureInfo.InvariantCulture), p.Value)).ToList());
+                store.TryReplaceLearnedSkills(account, character.Id, fence, actor.LearnedSkills.Select(p => new StoredSkill(int.Parse(p.Key, CultureInfo.InvariantCulture), p.Value)).ToList());
             }
             if (actor.KnownRecipes.Count > 0)
-                store.TryReplaceKnownRecipes(account, character.Id, actor.KnownRecipes);
+                store.TryReplaceKnownRecipes(account, character.Id, fence, actor.KnownRecipes);
             if (actor.Quests.Count > 0)
             {
-                store.TryReplaceQuests(account, character.Id,
-                    actor.Quests.Select(q => new QuestSaveRow(
+                store.TryReplaceQuests(account, character.Id, fence, actor.Quests.Select(q => new QuestSaveRow(
                         int.Parse(q.Key, CultureInfo.InvariantCulture),
                         (int)QuestPhase.Started,
                         [new QuestSaveVar("cond", q.Value.ToString(CultureInfo.InvariantCulture))])).ToList());
             }
             if (actor.Subclass is { } sub)
             {
-                store.TrySaveClassState(account, character.Id, new CharacterClassState
+                store.TrySaveClassState(account, character.Id, fence, new CharacterClassState
                 {
                     BaseClassId = actor.ClassId,
                     ClassIndex = 0,
@@ -95,7 +94,7 @@ public static class ChainProbe
                 worlds.World.GrantNoblesse(character.Id);
 
             var session = new ZoneSession();
-            session.Bind(character.Id, account, name, character.ClassId, actor.Race);
+            session.BindAuth(character.Id, account, name, character.ClassId, fence, actor.Race);
             if (!await worlds.EnterAsync(session, cancellationToken))
                 throw new InvalidOperationException($"{scene.Id}: actor '{actor.Key}' could not enter the world.");
             if (!worlds.World.TryGetLivePlayer(session, out var live))
@@ -108,6 +107,25 @@ public static class ChainProbe
             rows.AddRange(await RunStepAsync(scene, worlds, step, players, entities, recorder, store, cancellationToken));
 
         return rows;
+    }
+
+    internal static AccountSessionFence AcquireSessionLease(
+        MemoryAccountStore store,
+        string account,
+        int characterId,
+        ZoneWorld world)
+    {
+        AccountSessionLeaseAcquireStatus status = store.TryAcquireAccountSessionLease(
+            account,
+            characterId,
+            world.SessionOwner,
+            Guid.NewGuid(),
+            AccountSessionLeaseCaptureMode.Exclusive,
+            out AccountSessionFence fence);
+        if (status != AccountSessionLeaseAcquireStatus.Acquired)
+            throw new InvalidOperationException(
+                $"could not acquire session lease account={account} character={characterId} zone={world.SessionOwner}: {status}");
+        return fence;
     }
 
     static async Task<IReadOnlyList<ChainDiffRow>> RunStepAsync(

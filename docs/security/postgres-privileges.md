@@ -10,7 +10,7 @@ Fineage shares one PostgreSQL database between Login and Zone. Production must u
 | `fineage_login` | Login runtime: accounts (full), characters, `zone_tickets` insert/prune, ledger, world state |
 | `fineage_zone` | Zone runtime: gameplay tables; **no** direct DML on `zone_tickets`; **no** read of `accounts.password_hash` / `password_salt` / `iterations` |
 
-Migration `029_postgres_roles_zone_consume.sql` creates roles and grants. Set passwords outside the migration (fail-closed: roles cannot log in until provisioned).
+Migration `030_postgres_roles_zone_consume.sql` creates roles and grants. Set passwords outside the migration (fail-closed: roles cannot log in until provisioned).
 
 Bootstrap on empty clusters:
 

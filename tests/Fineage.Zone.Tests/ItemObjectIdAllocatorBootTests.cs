@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Zone.Drops;
@@ -56,7 +57,7 @@ public sealed class ItemObjectIdAllocatorBootTests
         Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
 
         var session = new ZoneSession();
-        session.Bind(1, "boot", "Killer", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, 1, "boot", "Killer", 0);
         Assert.Equal(CreateCharacterStatus.Ok,
             store.TryAddCharacter("boot", "Killer", classId: 0, race: 0, sex: 0, out _, level: 1));
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

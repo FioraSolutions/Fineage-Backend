@@ -337,7 +337,7 @@ public sealed class ZoneDeathRulesTests
         var (session, player) = await kit.EnterAsync();
         Assert.Equal(0, player.DeathPenaltyLevel);
 
-        Assert.True(kit.Store.TrySaveDeathPenalty(session.Account, session.ObjectId, 7));
+        Assert.True(kit.Store.TrySaveDeathPenalty(session.Account, session.ObjectId, default, 7));
         Assert.True(await kit.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(kit.World.TryGetLivePlayer(session, out var again));
         Assert.Equal(7, again.DeathPenaltyLevel);

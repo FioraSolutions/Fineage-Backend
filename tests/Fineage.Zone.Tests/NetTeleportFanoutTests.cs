@@ -1,6 +1,7 @@
 using Fineage.Game.Services;
 using Fineage.Accounts;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Interest;
@@ -105,8 +106,8 @@ public sealed class NetTeleportFanoutTests
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
         var ticket = login.Play("gate", "secret1", "Rook", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
-        Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, [new StoredItem(57, 50_000, -1)]));
-        Assert.True(store.TrySavePresence(ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));
+        Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, [new StoredItem(57, 50_000, -1)]));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));
 
         var map = new SpawnMapDefinition(
             SpawnCatalog.DefaultMapId,
@@ -127,7 +128,7 @@ public sealed class NetTeleportFanoutTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         var session = new ZoneSession();
-        session.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         return (world, session);
     }

@@ -160,6 +160,6 @@ public sealed partial class ZoneWorld
     {
         if (entity.Kind != ZoneEntityKind.Player)
             return;
-        _persist.SaveVitals(session.Account, session.ObjectId, entity.CurHp, entity.CurMp, entity.CurCp);
+        _persist.SaveVitals(session, entity.CurHp, entity.CurMp, entity.CurCp);
     }
 }

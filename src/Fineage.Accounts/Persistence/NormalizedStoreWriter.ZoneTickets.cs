@@ -82,45 +82,98 @@ static partial class NormalizedStoreWriter
             return ZoneTicketConsumeStatus.Invalid;
 
         string validZoneId = ZoneTicketIds.Require(zoneId);
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            """
-            SELECT outcome,
-                   account_id,
-                   character_id,
-                   character_name,
-                   class_id,
-                   race,
-                   sex,
-                   expires_unix
-            FROM fineage_consume_zone_ticket(@hash, @account, @zone_id)
-            """;
-        cmd.Parameters.AddWithValue("hash", tokenHash);
-        cmd.Parameters.AddWithValue("account", loginAccount);
-        cmd.Parameters.AddWithValue("zone_id", validZoneId);
-        using var reader = cmd.ExecuteReader();
-        if (!reader.Read())
-            return ZoneTicketConsumeStatus.Invalid;
+        using var tx = conn.BeginTransaction();
+        long nowUnixMs = ReadDatabaseUnixMs(conn, tx);
 
-        string outcome = reader.GetString(0);
+        string outcome;
+        string rowAccount;
+        int characterId;
+        string characterName;
+        int classId;
+        int race;
+        int sex;
+        long expiresUnix;
+
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.Transaction = tx;
+            cmd.CommandText =
+                """
+                SELECT outcome,
+                       account_id,
+                       character_id,
+                       character_name,
+                       class_id,
+                       race,
+                       sex,
+                       expires_unix
+                FROM fineage_consume_zone_ticket(@hash, @account, @zone_id)
+                """;
+            cmd.Parameters.AddWithValue("hash", tokenHash);
+            cmd.Parameters.AddWithValue("account", loginAccount);
+            cmd.Parameters.AddWithValue("zone_id", validZoneId);
+            using var reader = cmd.ExecuteReader();
+            if (!reader.Read())
+            {
+                tx.Rollback();
+                return ZoneTicketConsumeStatus.Invalid;
+            }
+
+            outcome = reader.GetString(0);
+            rowAccount = reader.GetString(1);
+            characterId = reader.GetInt32(2);
+            characterName = reader.GetString(3);
+            classId = reader.GetInt32(4);
+            race = reader.GetInt32(5);
+            sex = reader.GetInt32(6);
+            expiresUnix = reader.GetInt64(7);
+        }
+
         if (outcome == "invalid")
+        {
+            tx.Rollback();
             return ZoneTicketConsumeStatus.Invalid;
+        }
+
         if (outcome == "expired")
+        {
+            tx.Rollback();
             return ZoneTicketConsumeStatus.Expired;
+        }
+
         if (outcome == "account_banned")
+        {
+            tx.Rollback();
             return ZoneTicketConsumeStatus.AccountBanned;
+        }
+
         if (outcome != "ok")
             throw new InvalidOperationException($"fineage_consume_zone_ticket returned unknown outcome '{outcome}'");
 
-        string rowAccount = reader.GetString(1);
-        int characterId = reader.GetInt32(2);
-        string characterName = reader.GetString(3);
-        int classId = reader.GetInt32(4);
-        int race = reader.GetInt32(5);
-        int sex = reader.GetInt32(6);
-        long expiresUnix = reader.GetInt64(7);
-        reader.Close();
+        Guid sessionId = Guid.NewGuid();
+        var acquire = TryAcquireAccountSessionLease(
+            conn,
+            tx,
+            loginAccount,
+            characterId,
+            validZoneId,
+            sessionId,
+            AccountSessionLeaseCaptureMode.HandoffTicket,
+            nowUnixMs,
+            out AccountSessionFence fence);
+        if (acquire == AccountSessionLeaseAcquireStatus.HeldByOtherZone)
+        {
+            tx.Rollback();
+            return ZoneTicketConsumeStatus.SessionLeaseDenied;
+        }
 
+        if (acquire != AccountSessionLeaseAcquireStatus.Acquired)
+        {
+            tx.Rollback();
+            return ZoneTicketConsumeStatus.SessionLeaseDenied;
+        }
+
+        tx.Commit();
         consumed = new ConsumedZoneTicket(
             rowAccount,
             characterId,
@@ -128,7 +181,17 @@ static partial class NormalizedStoreWriter
             classId,
             race,
             sex,
-            expiresUnix);
+            expiresUnix,
+            fence);
         return ZoneTicketConsumeStatus.Ok;
+    }
+
+    public static long ReadDatabaseUnixMs(NpgsqlConnection conn, NpgsqlTransaction tx)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText =
+            "SELECT floor(extract(epoch FROM clock_timestamp()) * 1000)::bigint";
+        return Convert.ToInt64(cmd.ExecuteScalar());
     }
 }
