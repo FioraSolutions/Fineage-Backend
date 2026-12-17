@@ -20,14 +20,16 @@ public sealed class CommunityBoardPacketHandler
     }
 
     public async Task OnShowBoardAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
-    {        _ = NetCodec.DecodeShowBoardRequest(envelope.Payload);
+    {
+        _ = NetCodec.DecodeShowBoardRequest(envelope.Payload);
         string? error = await _world.TryShowBoardAsync(zoneSession, ct).ConfigureAwait(false);
         if (error != null)
             await _reject(conn, error, "Community board open failed.", ct).ConfigureAwait(false);
     }
 
     public async Task OnBBSwriteAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
-    {        var net = NetCodec.DecodeBBSwrite(envelope.Payload);
+    {
+        var net = NetCodec.DecodeBBSwrite(envelope.Payload);
         string? error = await _world.TryBBSwriteAsync(zoneSession, new BBSwriteMsg
         {
             Url = net.Url ?? "",
