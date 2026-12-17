@@ -23,6 +23,7 @@ export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-fineage-backend}"
 # Local playtest: GM chat (//gmshop, //setlevel, …) for allowlisted chars in data/admin-characters.json (KuK).
 # Local playtest is development: the wildcard allowlist stays usable here.
 export FINEAGE_ENV="${FINEAGE_ENV:-development}"
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-local}"
 export FINEAGE_ZONE_ADMIN="${FINEAGE_ZONE_ADMIN:-1}"
 export FINEAGE_ZONE_OUTBOUND_QUEUE="${FINEAGE_ZONE_OUTBOUND_QUEUE:-512}"
 # Do not export DOTNET_GCDynamicAdaptationMode=0 here — Zone keeps DATAS unless a perf run measures otherwise (#867).
@@ -155,6 +156,8 @@ ensure_postgres() {
     echo "docker not found; PostgreSQL is required on 127.0.0.1:5432 (docker compose up -d postgres)" >&2
     return 1
   fi
+  # TLS-mounted postgres requires generated certs before compose binds ./docker/postgres/tls.
+  fineage_ensure_postgres_tls "$ROOT"
   # Don't hang forever if Docker Desktop is wedged.
   if command -v timeout >/dev/null 2>&1; then
     timeout 30 docker compose -f "$ROOT/docker-compose.yml" up -d postgres >/dev/null \
