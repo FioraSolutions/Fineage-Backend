@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fineage.Accounts.Security;
 using Fineage.Protocol;
 using Fineage.Zone.Punishment;
 using Fineage.Zone.Security;
@@ -96,6 +97,14 @@ public sealed partial class ZoneWorld
         try
         {
             _gmAudit.Append(record);
+            SecurityEventLog.Write(
+                SecurityEvent.AdminAction(
+                    SecurityEventSurfaces.ZoneAdmin,
+                    session.Account,
+                    whoId,
+                    action,
+                    target ?? "",
+                    result ?? "ok"));
         }
         catch (Exception ex)
         {

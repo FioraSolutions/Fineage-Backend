@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol;
@@ -83,6 +84,12 @@ sealed partial class SessionLifecyclePacketHandler
         // handoff inside the same connection, so refuse it the way the retired V2 listener did.
         if (zoneSession.Bound)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    zoneSession.Account,
+                    "already_authenticated"));
             Console.Error.WriteLine($"[ZONE] auth rejected already_authenticated account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}");
             await _reject(conn, "already_authenticated", "This session already completed zone auth.", ct)
                 .ConfigureAwait(false);
@@ -110,6 +117,12 @@ sealed partial class SessionLifecyclePacketHandler
         var status = _handoff.TryConsume(auth.Token, auth.Account, _clock(), out var parsed);
         if (status == ZoneTicketConsumeStatus.AccountBanned)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    "account_banned"));
             Console.Error.WriteLine($"[ZONE] auth rejected account_banned account={auth.Account}");
             await conn.SendAsync(
                 NetOpcode.ZoneAuthResult,
@@ -126,6 +139,12 @@ sealed partial class SessionLifecyclePacketHandler
 
         if (status == ZoneTicketConsumeStatus.Expired)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    "handoff_expired"));
             Console.Error.WriteLine($"[ZONE] auth rejected handoff_expired account={auth.Account}");
             await conn.SendAsync(
                 NetOpcode.ZoneAuthResult,
@@ -142,6 +161,12 @@ sealed partial class SessionLifecyclePacketHandler
 
         if (status != ZoneTicketConsumeStatus.Ok || parsed == null)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.HandoffRejected(
+                    SecurityEventSurfaces.ZoneTcp,
+                    conn.RemoteEndPoint,
+                    auth.Account,
+                    status.ToString()));
             Console.Error.WriteLine($"[ZONE] auth rejected invalid_credentials status={status} account={auth.Account}");
             await conn.SendAsync(
                 NetOpcode.ZoneAuthResult,
@@ -164,6 +189,12 @@ sealed partial class SessionLifecyclePacketHandler
             parsed.ClassId,
             parsed.Race,
             parsed.Sex);
+        SecurityEventLog.Write(
+            SecurityEvent.HandoffConsumed(
+                SecurityEventSurfaces.ZoneTcp,
+                conn.RemoteEndPoint,
+                parsed.Account,
+                parsed.CharacterId));
         var entityId = _ids.AllocateOrGet(parsed.CharacterId);
 
         await conn.SendAsync(

@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Net.Host;
 using Fineage.Protocol.Health;
 
@@ -228,8 +229,8 @@ public sealed class LoginHttpHost : IAsyncDisposable
     {
         if (login)
         {
-            app.MapPost(path, (HttpRequest request, CancellationToken token) =>
-                    HandleAsync(request, token, (user, _, password) => service.LoginLanding(user, password), successStatus: 200))
+            app.MapPost(path, (HttpRequest request, HttpContext http, CancellationToken token) =>
+                    HandleLoginAsync(request, http, token, service))
                 .WithMetadata(new LandingMutatingAuthEndpoint());
             return;
         }
@@ -340,16 +341,22 @@ public sealed class LoginHttpHost : IAsyncDisposable
             if (LandingAuth.RegisterPasswordError(password, user, mail) is { } passwordError)
                 return Err(400, passwordError);
             if (!TryAllowRegistration(http, registrationLimiter, clock))
+            {
+                LogIngressRateLimited(http, "registration");
                 return RateLimited();
-            return FromRegister(call(username, email, password));
+            }
+
+            LoginResult<string> registered = call(username, email, password);
+            LogLandingAuth(http, user, registered);
+            return FromRegister(registered);
         }
     }
 
-    static async Task<IResult> HandleAsync(
+    static async Task<IResult> HandleLoginAsync(
         HttpRequest request,
+        HttpContext http,
         CancellationToken ct,
-        Func<string?, string?, string?, LoginResult<string>> call,
-        int successStatus)
+        LoginService service)
     {
         BodyRead read = await ReadObjectAsync(request, ct).ConfigureAwait(false);
         if (read.TooLarge)
@@ -362,8 +369,44 @@ public sealed class LoginHttpHost : IAsyncDisposable
             string? username = Field(read.Document.RootElement, "username");
             string? email = Field(read.Document.RootElement, "email");
             string? password = Field(read.Document.RootElement, "password");
-            return From(call(username, email, password), successStatus);
+            LoginResult<string> result = service.LoginLanding(username ?? email, password);
+            LogLandingAuth(http, username ?? email, result);
+            return From(result, successStatus: StatusCodes.Status200OK);
         }
+    }
+
+    static void LogLandingAuth(HttpContext http, string? identifier, LoginResult<string> result)
+    {
+        EndPoint? client = ClientEndPoint(http);
+        if (result.Ok && result.Value != null)
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.AuthSuccess(SecurityEventSurfaces.LoginHttp, client, result.Value));
+            return;
+        }
+
+        if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.AuthRefused(SecurityEventSurfaces.LoginHttp, client, identifier, result.Code));
+            return;
+        }
+
+        SecurityEventLog.Write(
+            SecurityEvent.AuthFailure(SecurityEventSurfaces.LoginHttp, client, identifier, result.Code));
+    }
+
+    static void LogIngressRateLimited(HttpContext http, string limiter)
+    {
+        EndPoint? client = ClientEndPoint(http);
+        SecurityEventLog.Write(
+            SecurityEvent.IngressRateLimited(SecurityEventSurfaces.LoginHttp, client, limiter, "rate_limited"));
+    }
+
+    static EndPoint? ClientEndPoint(HttpContext http)
+    {
+        IPAddress? address = http.Connection.RemoteIpAddress;
+        return address == null ? null : new IPEndPoint(address, 0);
     }
 
     static async Task<BodyRead> ReadObjectAsync(HttpRequest request, CancellationToken ct)

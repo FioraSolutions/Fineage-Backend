@@ -14,6 +14,10 @@ fineage_ensure_run_secrets() {
     FINEAGE_LOGIN_LOADTEST_PASSWORD="$(openssl rand -base64 24 | tr -d $'\n')"
     export FINEAGE_LOGIN_LOADTEST_PASSWORD
   fi
+  if [[ -z "${FINEAGE_SECURITY_LOG_IP_KEY:-}" ]]; then
+    FINEAGE_SECURITY_LOG_IP_KEY="$(openssl rand -base64 32 | tr -d $'\n')"
+    export FINEAGE_SECURITY_LOG_IP_KEY
+  fi
 }
 
 fineage_sync_postgres_password_from_database_url() {
@@ -50,6 +54,7 @@ fineage_persist_run_secrets() {
   {
     printf 'FINEAGE_HANDOFF_SECRET=%q\n' "$FINEAGE_HANDOFF_SECRET"
     printf 'FINEAGE_LOGIN_LOADTEST_PASSWORD=%q\n' "$FINEAGE_LOGIN_LOADTEST_PASSWORD"
+    printf 'FINEAGE_SECURITY_LOG_IP_KEY=%q\n' "$FINEAGE_SECURITY_LOG_IP_KEY"
     printf 'POSTGRES_PASSWORD=%q\n' "${POSTGRES_PASSWORD:-}"
     printf 'FINEAGE_DATABASE_URL=%q\n' "$FINEAGE_DATABASE_URL"
   } >"$file"

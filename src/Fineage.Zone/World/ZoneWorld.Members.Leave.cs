@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Game;
 
 namespace Fineage.Zone.World;
@@ -55,7 +56,15 @@ public sealed partial class ZoneWorld
         if (_accounts == null || session.ObjectId <= 0)
             return;
         if (!_accounts.TryClaimCharacterSession(session.Account, session.ObjectId, SessionOwner))
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.SessionLeaseRefused(
+                    SecurityEventSurfaces.ZoneAdmin,
+                    session.Account,
+                    session.ObjectId,
+                    SessionOwner));
             ZoneLog.Warn($"session lease refused character={session.ObjectId} account={session.Account} zone={SessionOwner}");
+        }
     }
 
     /// <summary>Keeps the lease fresh while the session lives; a lease that is gone is not re-taken on a tick.</summary>

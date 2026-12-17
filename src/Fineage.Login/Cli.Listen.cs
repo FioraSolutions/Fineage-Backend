@@ -5,6 +5,7 @@ using Fineage.Net.Host;
 using Fineage.Protocol.Health;
 using Fineage.Protocol.Telemetry;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Game;
 using Fineage.Game.Economy;
 
@@ -55,6 +56,7 @@ public static partial class Cli
         try
         {
             _ = FineageEnvironment.Resolve();
+            SecurityEventLog.EnsureConfigured();
             LoginLoadTestSettings.RefuseIfMisconfiguredForProduction();
         }
         catch (InvalidOperationException ex)
