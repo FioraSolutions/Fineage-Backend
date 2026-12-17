@@ -12,6 +12,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 [Trait("Category", "Integration")]
@@ -232,7 +234,7 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal(info.Heading, presence.Heading);
         Assert.False(presence.Attackable);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("merchant", "secret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);

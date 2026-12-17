@@ -80,6 +80,9 @@ public static class ZoneAcceptance
 
     static async Task PlayAsync(int port, string account, string token, int characterId, string name)
     {
+        // Failed zone auth closes the TCP session (SEC-6); prove rejection on a throwaway connection, then play on a fresh one.
+        await AssertBadHandoffRejectedAsync(port, account).ConfigureAwait(false);
+
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
         await using var conn = new NetClientConnection(client, inboxCapacity: 256);
@@ -90,15 +93,10 @@ public static class ZoneAcceptance
             var link = new NetLink(conn);
 
             await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "selftest" }));
-            await link.ExpectAsync(NetOpcode.HelloAck);
-
-            // Out-of-order EnterWorld / Move before auth are enforced by ProtocolStateGate (see NetZoneBoundaryTests).
-            await link.SendAsync(NetOpcode.ZoneAuth, NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = "not-a-token" }));
-            var rejected = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult));
-            Require(!rejected.Ok, "a bad token must not authenticate");
+            await link.ExpectAsync(NetOpcode.HelloAck, cts.Token);
 
             await link.SendAsync(NetOpcode.ZoneAuth, NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = token }));
-            var auth = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult));
+            var auth = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult, cts.Token));
             Require(auth.Ok, $"handoff token must be accepted: {auth.Code} {auth.Message}");
 
             await link.SendAsync(NetOpcode.EnterWorld, NetCodec.EncodeEnterWorld(new EnterWorldMsg()));
@@ -190,12 +188,38 @@ public static class ZoneAcceptance
             MoveStateMsg ack;
             while (true)
             {
-                ack = NetCodec.DecodeMoveState((await link.ExpectNextAsync(NetOpcode.MoveState).ConfigureAwait(false)).Payload);
+                ack = NetCodec.DecodeMoveState((await link.ExpectNextAsync(NetOpcode.MoveState, cts.Token).ConfigureAwait(false)).Payload);
                 if (ack.EntityValue == self.EntityValue)
                     break;
             }
             Require(ack.DestX == destX && ack.DestY == destY,
                 $"move ack mismatch want={destX},{destY} got={ack.DestX},{ack.DestY}");
+        }
+        finally
+        {
+            try { await cts.CancelAsync(); } catch { /* ignore */ }
+            try { await read.ConfigureAwait(false); } catch { /* shutdown */ }
+        }
+    }
+
+    static async Task AssertBadHandoffRejectedAsync(int port, string account)
+    {
+        using var client = new TcpClient();
+        await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
+        await using var conn = new NetClientConnection(client, inboxCapacity: 256);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        Task read = conn.RunReadLoopAsync(cts.Token);
+        try
+        {
+            var link = new NetLink(conn);
+            await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "selftest" }));
+            await link.ExpectAsync(NetOpcode.HelloAck, cts.Token);
+            await link.SendAsync(
+                NetOpcode.ZoneAuth,
+                NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = "not-a-token" }));
+            var rejected = NetCodec.DecodeZoneAuthResult(
+                await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult, cts.Token).ConfigureAwait(false));
+            Require(!rejected.Ok, "a bad token must not authenticate");
         }
         finally
         {
@@ -243,9 +267,9 @@ public static class ZoneAcceptance
         public async Task<PacketEnvelope> NextAsync(CancellationToken ct = default) =>
             await conn.Inbox.ReadAsync(ct).ConfigureAwait(false);
 
-        public async Task<PacketEnvelope> ExpectAsync(ushort expected)
+        public async Task<PacketEnvelope> ExpectAsync(ushort expected, CancellationToken ct = default)
         {
-            PacketEnvelope envelope = await NextAsync().ConfigureAwait(false);
+            PacketEnvelope envelope = await NextAsync(ct).ConfigureAwait(false);
             Require(envelope.Opcode == expected,
                 $"expected opcode 0x{expected:X4}, got 0x{envelope.Opcode:X4}");
             return envelope;
@@ -256,11 +280,11 @@ public static class ZoneAcceptance
         /// status frames that have nothing to do with the request being asserted, and their timing is load
         /// dependent, so a strict next-frame match turns those into flakes.
         /// </summary>
-        public async Task<PacketEnvelope> ExpectNextAsync(ushort expected)
+        public async Task<PacketEnvelope> ExpectNextAsync(ushort expected, CancellationToken ct = default)
         {
             while (true)
             {
-                PacketEnvelope envelope = await NextAsync().ConfigureAwait(false);
+                PacketEnvelope envelope = await NextAsync(ct).ConfigureAwait(false);
                 if (envelope.Opcode == expected)
                     return envelope;
 
@@ -274,8 +298,8 @@ public static class ZoneAcceptance
             }
         }
 
-        public async Task<byte[]> ExpectPayloadAsync(ushort expected) =>
-            (await ExpectAsync(expected).ConfigureAwait(false)).Payload;
+        public async Task<byte[]> ExpectPayloadAsync(ushort expected, CancellationToken ct = default) =>
+            (await ExpectAsync(expected, ct).ConfigureAwait(false)).Payload;
 
         public async Task<string> ExpectCodeAsync(ushort expected) =>
             NetCodec.DecodeReject((await ExpectPayloadAsync(expected).ConfigureAwait(false))).Code;

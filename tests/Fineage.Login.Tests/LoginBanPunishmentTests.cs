@@ -1,10 +1,12 @@
 using System.Text.Json;
 using Fineage.Game.Punishment;
 using Fineage.Login.Net;
+using Fineage.Net.Host;
 using Fineage.Net.Contract;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Login;
 namespace Fineage.Login.Tests;
 
 public sealed class LoginBanPunishmentTests
@@ -15,7 +17,11 @@ public sealed class LoginBanPunishmentTests
 
     // #996: login reads the punishments the zone committed to the shared store, not a punishments.json file.
     LoginService Service() =>
-        new(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store), () => _now);
+        new(
+            _store,
+            new ZoneTicketStore(_store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(_store),
+            LoginServiceDependencies.Create(() => _now));
 
     void WriteBans(params PunishmentRow[] rows)
     {
@@ -33,14 +39,14 @@ public sealed class LoginBanPunishmentTests
     {
         var service = Service();
         Assert.True(service.Register("banned", "secret1").Ok);
-        Assert.True(service.Login("banned", "secret1").Ok);
+        Assert.True(service.Login("banned", "secret1", LoginCliPeer.Loopback).Ok);
         WriteBan("banned", "Policy violation");
-        var refused = service.Login("banned", "secret1");
+        var refused = service.Login("banned", "secret1", LoginCliPeer.Loopback);
         Assert.False(refused.Ok);
         Assert.Equal("account_banned", refused.Code);
         Assert.Equal("Policy violation", refused.Message);
         WriteBans();
-        Assert.True(service.Login("banned", "secret1").Ok);
+        Assert.True(service.Login("banned", "secret1", LoginCliPeer.Loopback).Ok);
     }
     [Fact]
     public async Task Net_auth_returns_account_banned_message()
@@ -65,7 +71,7 @@ public sealed class LoginBanPunishmentTests
         Assert.True(service.Register("someone", "secret1").Ok);
         _store.CommitEconomy([], [], [new WorldStateDocument(PunishmentStateJson.System, 2, ++_revision, "{\"schemaVersion\":2,\"Rows\":[]}")]);
 
-        var failed = Assert.Throws<InvalidOperationException>(() => service.Login("someone", "secret1"));
+        var failed = Assert.Throws<InvalidOperationException>(() => service.Login("someone", "secret1", LoginCliPeer.Loopback));
         Assert.Contains("world_state system='punishment'", failed.Message);
         Assert.Contains("schema version 2", failed.Message);
     }

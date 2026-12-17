@@ -7,6 +7,8 @@ using Fineage.Login;
 using Fineage.Testing;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public sealed class LoginHttpSecurityTests
@@ -356,7 +358,8 @@ public sealed class LoginHttpSecurityTests
             new LoginService(
                 MemoryAccountStore.InMemory(),
                 new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()),
-                WorldStatePunishments.Gate(MemoryAccountStore.InMemory())),
+                WorldStatePunishments.Gate(MemoryAccountStore.InMemory()),
+                LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
             security,

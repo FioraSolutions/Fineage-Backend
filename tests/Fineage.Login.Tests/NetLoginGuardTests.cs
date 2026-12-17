@@ -108,7 +108,7 @@ public sealed class NetLoginGuardTests
             var service = new LoginService(
                 store,
                 new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-                WorldStatePunishments.Gate(store));
+                WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(service.Register("guard", "guard").Ok);
             var lobby = new NetLoginServer(
                 service,

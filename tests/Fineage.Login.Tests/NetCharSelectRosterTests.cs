@@ -5,6 +5,8 @@ using Fineage.Net.Contract;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public class NetCharSelectRosterTests
@@ -13,7 +15,7 @@ public class NetCharSelectRosterTests
     public void Net_roster_summary_includes_paperdoll_cp_and_roundtrips_codec()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("netroster", "pass1234").Ok);
         var created = service.CreateHuman("netroster", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

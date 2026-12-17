@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Net.Host;
 using Npgsql;
 
 namespace Fineage.Login;
@@ -78,6 +79,7 @@ public static partial class Cli
             accounts,
             handoff,
             WorldStatePunishments.Gate(accounts),
+            LoginServiceDependencies.Create(TimeProvider.System),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment());
         switch (cmd)
@@ -88,7 +90,7 @@ public static partial class Cli
                     : Usage(error);
             case "login":
                 return rest.Count == 3
-                    ? PrintSession(output, error, service.Login(rest[1], rest[2]), "login ok")
+                    ? PrintSession(output, error, service.Login(rest[1], rest[2], LoginCliPeer.Loopback), "login ok")
                     : Usage(error);
             case "create":
                 return rest.Count == 5
@@ -187,7 +189,9 @@ public static partial class Cli
 
     static int Create(TextWriter output, TextWriter error, LoginService service, string account, string password, string name, string archetype)
     {
-        var session = service.AccountExists(account) ? service.Login(account, password) : service.Register(account, password);
+        var session = service.AccountExists(account)
+            ? service.Login(account, password, LoginCliPeer.Loopback)
+            : service.Register(account, password);
         if (!session.Ok || session.Value == null)
             return Fail(error, session.Code, session.Message);
         if (!HumanClasses.TryParseArchetype(archetype, out int classId))
@@ -201,7 +205,7 @@ public static partial class Cli
 
     static int Select(TextWriter output, TextWriter error, LoginService service, string account, string password, string name)
     {
-        var session = service.Login(account, password);
+        var session = service.Login(account, password, LoginCliPeer.Loopback);
         if (!session.Ok || session.Value == null)
             return Fail(error, session.Code, session.Message);
         var ticket = service.Select(session.Value, 0, name);

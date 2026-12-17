@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Net.Host;
 using Microsoft.Extensions.Logging;
 using Xunit;
 
@@ -7,11 +8,15 @@ namespace Fineage.Login.Tests;
 /// <summary>SEC-13 (#1318) behavioral contracts for normalization and log redaction.</summary>
 public sealed class Sec13SurfaceAuditTests
 {
-    static LoginService NewService(IAccountStore? store = null) =>
-        new(
-            store ?? MemoryAccountStore.InMemory(),
-            new ZoneTicketStore(store ?? MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()),
-            WorldStatePunishments.Gate(store ?? MemoryAccountStore.InMemory()));
+    static LoginService NewService(IAccountStore? store = null)
+    {
+        var resolved = store ?? MemoryAccountStore.InMemory();
+        return new LoginService(
+            resolved,
+            new ZoneTicketStore(resolved, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(resolved),
+            LoginServiceDependencies.Create(TimeProvider.System));
+    }
 
     [Fact]
     public void Landing_username_is_ascii_only_and_lowercased()
@@ -37,7 +42,7 @@ public sealed class Sec13SurfaceAuditTests
     {
         var service = NewService();
         Assert.True(service.Register("trimme", "pass1").Ok);
-        var login = service.Login("  trimme  ", "pass1");
+        var login = service.Login("  trimme  ", "pass1", LoginCliPeer.Loopback);
         Assert.True(login.Ok, login.Message);
         Assert.Equal("trimme", login.Value);
     }
@@ -47,7 +52,7 @@ public sealed class Sec13SurfaceAuditTests
     {
         var service = NewService();
         Assert.True(service.RegisterLanding("httpuser", null, "password12").Ok);
-        var login = service.LoginLanding("HTTPUSER", "password12");
+        var login = service.LoginLanding("HTTPUSER", "password12", LoginCliPeer.Loopback);
         Assert.True(login.Ok, login.Message);
         Assert.Equal("httpuser", login.Value);
     }

@@ -8,6 +8,8 @@ using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -20,7 +22,11 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
     {
         var store = MemoryAccountStore.InMemory();
         string zoneId = ZoneIdentity.Resolve();
-        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store));
+        var login = new LoginService(
+            store,
+            new ZoneTicketStore(store, zoneId),
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("sleep", "pass1234").Ok);
         var created = login.CreateHuman("sleep", "Scout", HumanClasses.Fighter);
         Assert.True(created.Ok);

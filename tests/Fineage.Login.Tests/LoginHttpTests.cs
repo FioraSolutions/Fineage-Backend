@@ -5,6 +5,9 @@ using System.Text.Json;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
+using Fineage.Login;
 namespace Fineage.Login.Tests;
 
 public class LoginHttpTests
@@ -187,7 +190,7 @@ public class LoginHttpTests
     {
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("carol", "secret1").Ok);
 
         await using var host = await LoginHttpHost.StartAsync(
@@ -212,9 +215,9 @@ public class LoginHttpTests
 
         var json = store.ExportSnapshot();
         var reloadedStore = MemoryAccountStore.FromSnapshot(json);
-        var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore));
-        Assert.Equal("dave_1", reloaded.Login("dave_1", "password123").Value);
-        Assert.Equal("dave_1", reloaded.Login("dave@example.com", "password123").Value);
+        var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.Equal("dave_1", reloaded.Login("dave_1", "password123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("dave_1", reloaded.Login("dave@example.com", "password123", LoginCliPeer.Loopback).Value);
         Assert.Contains("dave@example.com", json);
         Assert.DoesNotContain("password123", json);
         Assert.DoesNotContain("secret1", json);
@@ -222,7 +225,11 @@ public class LoginHttpTests
 
     static Task<LoginHttpHost> Start() =>
         LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()), WorldStatePunishments.Gate(MemoryAccountStore.InMemory())),
+            new LoginService(
+                MemoryAccountStore.InMemory(),
+                new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(MemoryAccountStore.InMemory()),
+                LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
             LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),

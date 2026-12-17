@@ -10,6 +10,8 @@ using Fineage.Protocol;
 using Fineage.Zone.Net;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius RequestAutoSoulShot: auto recharge after each discharge, spiritshot / blessed spiritshot M.Atk.</summary>
@@ -18,7 +20,7 @@ public sealed class ZoneAutoShotTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("shots", "pass1234").Ok);
         var created = login.CreateHuman("shots", "Shooter", HumanClasses.Fighter);
         var ticket = login.Play("shots", "pass1234", created.Value!.Name, HumanClasses.Fighter);

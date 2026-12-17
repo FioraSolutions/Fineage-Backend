@@ -7,6 +7,8 @@ using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius MacroList: make / delete persist and restore on enter (#927).</summary>
@@ -26,7 +28,7 @@ public sealed class ZoneMacroTests
     static (MemoryAccountStore Store, int CharacterId) NewCharacter()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("macro", "pass1234").Ok);
         var created = login.CreateHuman("macro", "MacroHero", HumanClasses.Fighter);
         return (store, created.Value!.Id);

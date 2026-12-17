@@ -7,6 +7,8 @@ using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 /// <summary>Opaque Login→Zone handoff tickets (SEC-3 #1308).</summary>
@@ -121,7 +123,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "ht" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "H" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -152,7 +154,7 @@ public sealed class HandoffConsumeTests
         string token;
         using (var store = db.OpenStore())
         {
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register(account, "secret1").Ok);
             var created = login.CreateHuman(account, "R" + db.Suffix, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
@@ -175,7 +177,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htz" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "Z" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -251,7 +253,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htb" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "B" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -300,7 +302,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htp" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "P" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -340,7 +342,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htw" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "W" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -402,7 +404,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "hts" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "S" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -441,7 +443,7 @@ public sealed class HandoffConsumeTests
         using var db = PostgresTestSchema.Create();
         string account = "htd" + db.Suffix;
         using var store = db.OpenStore();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register(account, "secret1").Ok);
         var created = login.CreateHuman(account, "D" + db.Suffix, HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

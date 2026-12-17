@@ -13,6 +13,8 @@ using Fineage.Zone.World;
 using Xunit;
 using PlayerStatsMsg = Fineage.Net.Contract.PlayerStatsMsg;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -45,7 +47,7 @@ public sealed class EnterBurstHpTests
         public MemoryAccountStore Store { get; }
         public NetZoneHost Host { get; }
 
-        LoginService Lobby => new(Store, _handoff, WorldStatePunishments.Gate(Store));
+        LoginService Lobby => new(Store, _handoff, WorldStatePunishments.Gate(Store), LoginServiceDependencies.Create(TimeProvider.System));
 
         public static async Task<Rig> StartAsync(LoadTestCombatSettings loadTestCombat)
         {

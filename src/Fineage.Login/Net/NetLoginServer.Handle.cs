@@ -129,7 +129,13 @@ public sealed partial class NetLoginServer
                 result = _service.Register(auth.Account, auth.Password);
         }
         else
-            result = _service.Login(auth.Account, auth.Password);
+            result = await _service
+                .LoginAsync(
+                    auth.Account,
+                    auth.Password,
+                    conn.RemoteEndPoint ?? throw new InvalidOperationException("login_peer_address_missing"),
+                    ct)
+                .ConfigureAwait(false);
 
         if (result.Ok && result.Value != null)
             _service.RememberLanguage(result.Value, auth.Language);
@@ -163,8 +169,11 @@ public sealed partial class NetLoginServer
                     ct).ConfigureAwait(false);
                 return null;
             }
+
+            return result.Value;
         }
-        else if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
+
+        if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
         {
             SecurityEventLog.Write(
                 SecurityEvent.AuthRefused(
@@ -183,7 +192,9 @@ public sealed partial class NetLoginServer
                     result.Code));
         }
 
-        return result.Ok ? result.Value : null;
+        await conn.EndTransportAfterAuthFailureAfterFlushAsync($"auth_failed code={result.Code}", ct)
+            .ConfigureAwait(false);
+        return null;
     }
 
     async Task OnListAsync(NetConnection conn, string? account, CancellationToken ct)

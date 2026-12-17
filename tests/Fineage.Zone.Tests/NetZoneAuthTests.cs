@@ -4,6 +4,8 @@ using Fineage.Login;
 using Fineage.Net.Contract;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -121,7 +123,7 @@ public sealed class NetZoneAuthTests
         using var timeout = NetTestDeadline.Exchange();
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("hero", "pass1234").Ok);
         var created = login.CreateHuman("hero", "HeroReal", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

@@ -48,7 +48,7 @@ public sealed class NetConnectionGuardRequirementsTests
         var service = new LoginService(
             store,
             new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-            WorldStatePunishments.Gate(store));
+            WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var lobby = new NetLoginServer(service, TimeProvider.System);
         int port = await StartLoginAsync(server, lobby, clock, cts.Token);
 

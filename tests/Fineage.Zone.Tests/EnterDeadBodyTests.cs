@@ -109,5 +109,6 @@ public sealed class EnterDeadBodyTests
         () => kit.Now,
         _ => 0,
         (_, _, _, _) => Task.CompletedTask,
-        _ => 0);
+        _ => 0,
+        ZoneTestAuth.Policy());
 }

@@ -1,8 +1,10 @@
+using System.Net;
 using System.Text.RegularExpressions;
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Punishment;
+using Fineage.Net.Host;
 using Fineage.Protocol;
 
 namespace Fineage.Login;
@@ -12,14 +14,15 @@ public sealed partial class LoginService
     readonly IAccountStore _store;
     readonly IHandoffStore _handoff;
     readonly GameData _game;
-    readonly Func<DateTimeOffset> _clock;
+    readonly TimeProvider _time;
     readonly int _deleteAfterDays;
     readonly CharacterCreateOptions _create;
     readonly Action<string> _warn;
     readonly ClassCatalog _classes;
     readonly IReadOnlySet<int> _allowedClasses;
     readonly IReadOnlySet<int> _allowedRaces;
-    readonly AuthAttemptLimiter _authAttempts;
+    readonly AuthThrottlePolicy _authThrottle;
+    readonly KdfBudget _kdfBudget;
     readonly AccountBanGate _accountBans;
     readonly EconomyLedger? _ledger;
     readonly LedgerTxSequence? _ledgerIds;
@@ -28,19 +31,22 @@ public sealed partial class LoginService
         IAccountStore store,
         IHandoffStore handoff,
         AccountBanGate accountBans,
-        Func<DateTimeOffset>? clock = null,
+        LoginServiceDependencies auth,
         GameData? game = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
         Action<string>? warn = null,
-        AuthAttemptLimiter? authAttempts = null,
         EconomyLedger? ledger = null,
         LedgerTxSequence? ledgerIds = null)
     {
         _store = store;
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
+        ArgumentNullException.ThrowIfNull(auth);
+        _authThrottle = auth.AuthThrottle;
+        _kdfBudget = auth.KdfBudget;
+        _time = auth.Time;
+        _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
         _game = game ?? GameData.LoadDefault();
-        _clock = clock ?? (() => DateTimeOffset.UtcNow);
         _deleteAfterDays = deleteAfterDays ?? CharacterRules.DefaultDeleteAfterDays;
         if (_deleteAfterDays < 0)
             throw new ArgumentOutOfRangeException(nameof(deleteAfterDays));
@@ -49,8 +55,6 @@ public sealed partial class LoginService
         _classes = _game.Classes ?? throw new InvalidOperationException("Class templates were not loaded.");
         _allowedClasses = _create.AllowedClasses ?? _classes.BaseClassIdSet;
         _allowedRaces = _create.AllowedRaces ?? _classes.BaseRaceSet;
-        _authAttempts = authAttempts ?? new AuthAttemptLimiter(clock: _clock);
-        _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
         _ledger = ledger;
@@ -105,7 +109,9 @@ public sealed partial class LoginService
         if (!NameRules.IsPassword(password))
             return LoginResult<string>.Fail("invalid_password", "Password must be 4-64 characters.");
 
-        var (hash, salt, iterations) = PasswordHasher.Hash(password);
+        if (!TryHashPassword(password, out var hash, out var salt, out var iterations, out LoginResult<string>? hashBusy))
+            return hashBusy!;
+
         if (_store.TryAddAccount(account.Trim(), hash, salt, iterations, email: null) != AddAccountStatus.Created)
             return LoginResult<string>.Fail("account_exists", "That account is already registered.");
         if (!_store.TryGetCredential(account, out var cred))
@@ -126,7 +132,9 @@ public sealed partial class LoginService
         if (LandingAuth.RegisterPasswordError(password, user, mail) is { } passwordError)
             return LoginResult<string>.Fail(passwordError, "Password was rejected.");
 
-        var (hash, salt, iterations) = PasswordHasher.Hash(password!);
+        if (!TryHashPassword(password!, out var hash, out var salt, out var iterations, out LoginResult<string>? busy))
+            return busy!;
+
         string? storedEmail = mail.Length == 0 ? null : mail;
         var status = _store.TryAddAccount(user, hash, salt, iterations, storedEmail);
         return status switch
@@ -138,37 +146,90 @@ public sealed partial class LoginService
         };
     }
 
-    public LoginResult<string> Login(string account, string password)
+    public LoginResult<string> Login(string account, string password, EndPoint remote) =>
+        LoginAsync(account, password, remote).GetAwaiter().GetResult();
+
+    public async Task<LoginResult<string>> LoginAsync(string account, string password, EndPoint remote, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(account))
             return LoginResult<string>.Fail("invalid_credentials", "Unknown account or password.");
 
-        if (_authAttempts.IsLocked(account, out _))
+        string throttleKey = ResolveAccountThrottleKey(account);
+        AuthThrottleVerdict throttle = await _authThrottle
+            .EvaluateBeforeAttemptAsync(remote, throttleKey, cancellationToken)
+            .ConfigureAwait(false);
+        if (throttle == AuthThrottleVerdict.Reject)
             return LoginResult<string>.Fail("rate_limited", "Too many failed logins. Try again later.");
 
-        bool found = _store.TryGetCredential(account, out var cred) ||
-                     _store.TryGetCredentialByEmail(account, out cred);
-        if (!found || !PasswordHasher.Verify(password, cred.PasswordHash, cred.PasswordSalt, cred.Iterations))
+        if (!_kdfBudget.TryAcquire(out KdfBudget.KdfBudgetLease? kdfLease))
+            return LoginResult<string>.Fail("server_busy", "Login is temporarily overloaded. Try again.");
+
+        using (kdfLease)
         {
-            _authAttempts.RegisterFailure(account);
-            return LoginResult<string>.Fail("invalid_credentials", "Unknown account or password.");
+            bool found = _store.TryGetCredential(account, out var cred) ||
+                         _store.TryGetCredentialByEmail(account, out cred);
+            throttleKey = found ? cred.AccountName : throttleKey;
+            if (!found || !PasswordHasher.Verify(password, cred.PasswordHash, cred.PasswordSalt, cred.Iterations))
+            {
+                _authThrottle.RegisterFailure(remote, throttleKey);
+                return LoginResult<string>.Fail("invalid_credentials", "Unknown account or password.");
+            }
+
+            _authThrottle.RegisterSuccess(remote, cred.AccountName);
+            long nowUnixMs = _time.GetUtcNow().ToUnixTimeMilliseconds();
+            if (_accountBans.IsAccountLoginBanned(cred.AccountName, nowUnixMs, out string banMessage))
+                return LoginResult<string>.Fail("account_banned", banMessage);
+
+            return LoginResult<string>.Success(cred.AccountName);
+        }
+    }
+
+    bool TryHashPassword(
+        string password,
+        out string hash,
+        out string salt,
+        out int iterations,
+        out LoginResult<string>? busy)
+    {
+        hash = salt = "";
+        iterations = 0;
+        busy = null;
+        if (!_kdfBudget.TryAcquire(out KdfBudget.KdfBudgetLease? lease))
+        {
+            busy = LoginResult<string>.Fail("server_busy", "Login is temporarily overloaded. Try again.");
+            return false;
         }
 
-        _authAttempts.RegisterSuccess(cred.AccountName);
-        long nowUnixMs = _clock().ToUnixTimeMilliseconds();
-        if (_accountBans.IsAccountLoginBanned(cred.AccountName, nowUnixMs, out string banMessage))
-            return LoginResult<string>.Fail("account_banned", banMessage);
-
-        return LoginResult<string>.Success(cred.AccountName);
+        using (lease)
+        {
+            (hash, salt, iterations) = PasswordHasher.Hash(password);
+            return true;
+        }
     }
 
     /// <summary>Landing HTTP login. The identifier is a username or an email address.</summary>
-    public LoginResult<string> LoginLanding(string? usernameOrEmail, string? password)
+    public LoginResult<string> LoginLanding(string? usernameOrEmail, string? password, EndPoint remote) =>
+        LoginLandingAsync(usernameOrEmail, password, remote).GetAwaiter().GetResult();
+
+    public async Task<LoginResult<string>> LoginLandingAsync(
+        string? usernameOrEmail,
+        string? password,
+        EndPoint remote,
+        CancellationToken cancellationToken = default)
     {
         if (LandingAuth.LoginIdError(usernameOrEmail, out string id) is { } idError)
             return LoginResult<string>.Fail(idError, "Username or email was rejected.");
         if (LandingAuth.LoginPasswordError(password) is { } passwordError)
             return LoginResult<string>.Fail(passwordError, "Password was rejected.");
-        return Login(id, password!);
+        return await LoginAsync(id, password!, remote, cancellationToken).ConfigureAwait(false);
+    }
+
+    string ResolveAccountThrottleKey(string accountInput)
+    {
+        if (_store.TryGetCredential(accountInput, out var cred))
+            return cred.AccountName;
+        if (_store.TryGetCredentialByEmail(accountInput, out cred))
+            return cred.AccountName;
+        return accountInput.Trim().ToLowerInvariant();
     }
 }

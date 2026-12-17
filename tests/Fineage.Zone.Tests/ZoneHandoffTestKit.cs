@@ -81,7 +81,7 @@ static class ZoneHandoffTestKit
         int sex = 0)
     {
         var handoff = new ZoneTicketStore(store, zoneId);
-        var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store), () => now);
+        var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
         var play = login.Select(account, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         BindSessionFromHandoff(session, store, zoneId, play.Value!, now, race, sex);

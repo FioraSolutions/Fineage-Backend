@@ -10,6 +10,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius <c>AttackableAI.thinkActive</c>: per-template <c>aggroRange</c>, 2D + |dz| cap, geo LOS.</summary>
@@ -225,7 +227,7 @@ public sealed class ZoneProactiveAggroTests
         // geodata present the elf spawn sits behind a hill, the LOS check rejects the target and the test flips.
         geo ??= GeoEngine.Empty;
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("kaboo", "pass1234").Ok);
         var created = login.CreateHuman("kaboo", "Elf", HumanClasses.Fighter);
         Assert.True(created.Ok);

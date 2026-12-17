@@ -11,6 +11,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -64,7 +66,7 @@ public sealed class OperationIdempotencyTests
             store,
             host.Handoff,
             WorldStatePunishments.Gate(store),
-            () => clock.Now,
+            LoginServiceDependencies.Create(() => clock.Now),
             create: new CharacterCreateOptions { StartingAdena = 1_000 });
         Assert.True(login.Register("idem", "pass1234").Ok);
         LoginResult<CharacterRecord> created = login.CreateHuman("idem", "IdemHero", HumanClasses.Fighter);

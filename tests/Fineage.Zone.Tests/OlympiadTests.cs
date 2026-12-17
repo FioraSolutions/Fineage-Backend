@@ -8,6 +8,8 @@ using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 public class OlympiadTests
@@ -304,8 +306,8 @@ public class OlympiadTests
     public async Task World_ports_the_pair_and_report_pays_the_pass_then_sends_them_home()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)).Register("ann", "secret1").Ok);
-        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)).Register("bea", "secret2").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System)).Register("ann", "secret1").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System)).Register("bea", "secret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("ann", "Ann", HumanClasses.Fighter, 0, 0, out var ann));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("bea", "Bea", HumanClasses.Fighter, 0, 0, out var bea));
         Assert.NotNull(ann);
@@ -365,7 +367,7 @@ public class OlympiadTests
     public async Task Disconnect_during_the_countdown_defaults_the_noble()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("ann", "secret1").Ok);
         Assert.True(login.Register("bea", "secret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("ann", "Ann", HumanClasses.Fighter, 0, 0, out var ann));

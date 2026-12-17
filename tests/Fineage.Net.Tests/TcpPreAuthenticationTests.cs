@@ -192,7 +192,7 @@ public sealed class TcpPreAuthenticationTests
         var service = new LoginService(
             store,
             new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-            WorldStatePunishments.Gate(store));
+            WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("alice", "secret").Ok);
         var lobby = new NetLoginServer(
             service,

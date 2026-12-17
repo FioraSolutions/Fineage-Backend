@@ -24,7 +24,8 @@ public sealed class EnterBurstGoldenTests
             () => kit.Now,
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
-            _ => 0);
+            _ => 0,
+            ZoneTestAuth.Policy());
 
         var frames = EnterEncoder.EncodeAndDispatch(handler.CommitEnterForTest(
             session, EntityId.FromObjectId(entrant.ObjectId, 1), entrant));
@@ -59,7 +60,8 @@ public sealed class EnterBurstGoldenTests
             () => kit.Now,
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
-            _ => 0);
+            _ => 0,
+            ZoneTestAuth.Policy());
 
         var snapshot = handler.CommitEnterForTest(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);

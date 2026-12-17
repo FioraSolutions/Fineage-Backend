@@ -7,6 +7,8 @@ using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 /// <summary>#989: Login liveness vs readiness.</summary>
@@ -20,7 +22,7 @@ public sealed class LoginHealthTests
         board.AddReadyProbe("database", () => new HealthCheck("database", databaseUp, databaseUp ? "reachable" : "no connection within 3s"));
         var store = MemoryAccountStore.InMemory();
         await using var host = await LoginHttpHost.StartAsync(
-            new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store)),
+            new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
             LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),

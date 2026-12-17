@@ -195,6 +195,7 @@ public class NetLobbyDeleteTests
                 store,
                 new ZoneTicketStore(store, ZoneIdentity.Resolve()),
                 WorldStatePunishments.Gate(store),
+                LoginServiceDependencies.Create(() => Now),
                 deleteAfterDays: deleteAfterDays);
             var server = new NetLoginServer(service, TimeProvider.System, clock: () => Now);
 

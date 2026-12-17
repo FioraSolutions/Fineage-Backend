@@ -3,6 +3,9 @@ using Fineage.Protocol;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
+using Fineage.Login;
 namespace Fineage.Login.Tests;
 
 public class LoginServiceTests
@@ -10,7 +13,7 @@ public class LoginServiceTests
     static LoginService NewService(IAccountStore? store = null, DateTimeOffset? now = null)
     {
         store ??= MemoryAccountStore.InMemory();
-        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), () => now ?? DateTimeOffset.UnixEpoch);
+        return new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now ?? DateTimeOffset.UnixEpoch));
     }
 
     [Fact]
@@ -19,7 +22,7 @@ public class LoginServiceTests
         var now = DateTimeOffset.UnixEpoch.AddHours(1);
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), () => now);
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
         var result = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
 
         Assert.True(result.Ok, result.Message);
@@ -60,7 +63,7 @@ public class LoginServiceTests
         Assert.False(again.Ok);
         Assert.Equal("account_exists", again.Code);
 
-        var login = service.Login("alice", "nope");
+        var login = service.Login("alice", "nope", LoginCliPeer.Loopback);
         Assert.False(login.Ok);
         Assert.Equal("invalid_credentials", login.Code);
 
@@ -82,7 +85,7 @@ public class LoginServiceTests
         Assert.Equal("a@example.com", canonical);
 
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
 
         var missing = service.RegisterLanding("NoMail", null, "password123");
         Assert.True(missing.Ok, missing.Message);
@@ -99,10 +102,10 @@ public class LoginServiceTests
 
         var withMail = service.RegisterLanding("has_mail", "Has@Example.com", "password123");
         Assert.True(withMail.Ok, withMail.Message);
-        Assert.Equal("has_mail", service.Login("HAS_MAIL", "password123").Value);
-        Assert.Equal("has_mail", service.Login("has@example.com", "password123").Value);
-        Assert.Equal("nomail", service.Login("nomail", "password123").Value);
-        Assert.Equal("invalid_credentials", service.Login("missing@example.com", "password123").Code);
+        Assert.Equal("has_mail", service.Login("HAS_MAIL", "password123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("has_mail", service.Login("has@example.com", "password123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("nomail", service.Login("nomail", "password123", LoginCliPeer.Loopback).Value);
+        Assert.Equal("invalid_credentials", service.Login("missing@example.com", "password123", LoginCliPeer.Loopback).Code);
         Assert.Equal("email_taken", service.RegisterLanding("other", "has@example.com", "password123").Code);
 
         using var doc = JsonDocument.Parse(store.ExportSnapshot());
@@ -168,7 +171,7 @@ public class LoginServiceTests
         var now = DateTimeOffset.UnixEpoch.AddHours(5);
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), () => now);
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
         var ticket = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
 
         Assert.Equal(now.ToUnixTimeSeconds() + (long)ZoneTickets.TicketTtl.TotalSeconds, ticket.ExpiresUnixSeconds);
@@ -180,16 +183,16 @@ public class LoginServiceTests
     {
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Ok);
 
         string json = store.ExportSnapshot();
         Assert.DoesNotContain("secret1", json);
 
         var reloadedStore = MemoryAccountStore.FromSnapshot(json);
-        var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore));
-        Assert.True(reloaded.Login("alice", "secret1").Ok);
-        Assert.False(reloaded.Login("alice", "secret2").Ok);
+        var reloaded = new LoginService(reloadedStore, handoff, WorldStatePunishments.Gate(reloadedStore), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(reloaded.Login("alice", "secret1", LoginCliPeer.Loopback).Ok);
+        Assert.False(reloaded.Login("alice", "secret2", LoginCliPeer.Loopback).Ok);
         var listed = reloaded.List("alice");
         Assert.True(listed.Ok);
         Assert.Equal("Aria", listed.Value![0].Name);

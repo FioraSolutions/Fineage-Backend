@@ -7,6 +7,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 [Collection("Zone tick budget env")]
@@ -34,7 +36,7 @@ public sealed class ZoneRegionWakeBudgetTests
             }
 
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register("wake", "pass1234").Ok);
             var created = login.CreateHuman("wake", "Scout", HumanClasses.Fighter);
             Assert.True(created.Ok);

@@ -90,6 +90,7 @@ public static partial class Cli
             accounts,
             handoff,
             accountBans,
+            LoginServiceDependencies.Create(TimeProvider.System),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
             ledger: ledger,

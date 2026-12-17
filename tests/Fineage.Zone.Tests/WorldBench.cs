@@ -11,6 +11,8 @@ using Fineage.Zone.Punishment;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -184,7 +186,11 @@ internal sealed class WorldBench : IDisposable
         string acct = account ?? "bench" + _n;
         string who = name ?? "Hero" + _n;
 
-        var login = new LoginService(Store, new ZoneTicketStore(Store, World.SessionOwner), WorldStatePunishments.Gate(Store), Now);
+        var login = new LoginService(
+            Store,
+            new ZoneTicketStore(Store, World.SessionOwner),
+            WorldStatePunishments.Gate(Store),
+            LoginServiceDependencies.Create(Now));
         if (!Store.AccountExists(acct))
             Assert.True(login.Register(acct, "pass1234").Ok);
 

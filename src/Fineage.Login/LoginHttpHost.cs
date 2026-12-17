@@ -369,7 +369,10 @@ public sealed class LoginHttpHost : IAsyncDisposable
             string? username = Field(read.Document.RootElement, "username");
             string? email = Field(read.Document.RootElement, "email");
             string? password = Field(read.Document.RootElement, "password");
-            LoginResult<string> result = service.LoginLanding(username ?? email, password);
+            EndPoint remote = ClientEndPoint(http) ?? throw new InvalidOperationException("login_http_remote_ip_missing");
+            LoginResult<string> result = await service
+                .LoginLandingAsync(username ?? email, password, remote, ct)
+                .ConfigureAwait(false);
             LogLandingAuth(http, username ?? email, result);
             return From(result, successStatus: StatusCodes.Status200OK);
         }
@@ -468,7 +471,8 @@ public sealed class LoginHttpHost : IAsyncDisposable
         int status = result.Code switch
         {
             "invalid_credentials" => StatusCodes.Status401Unauthorized,
-            "rate_limited" => StatusCodes.Status429TooManyRequests,
+            "rate_limited" or "server_busy" => StatusCodes.Status429TooManyRequests,
+            "username_taken" or "email_taken" => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest
         };
         string code = string.IsNullOrEmpty(result.Code) ? "invalid_body" : result.Code;

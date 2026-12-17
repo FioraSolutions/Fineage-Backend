@@ -7,6 +7,8 @@ using Fineage.Protocol;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public sealed class LoginStatusTests
@@ -16,7 +18,11 @@ public sealed class LoginStatusTests
     {
         var zone = new MutableZone();
         await using var host = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()), WorldStatePunishments.Gate(MemoryAccountStore.InMemory())),
+            new LoginService(
+                MemoryAccountStore.InMemory(),
+                new ZoneTicketStore(MemoryAccountStore.InMemory(), ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(MemoryAccountStore.InMemory()),
+                LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
             LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),

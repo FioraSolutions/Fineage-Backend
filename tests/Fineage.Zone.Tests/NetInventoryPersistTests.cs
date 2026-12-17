@@ -7,6 +7,8 @@ using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -86,7 +88,7 @@ public sealed class NetInventoryPersistTests
     /// </summary>
     static async Task<BenchPlayer> EnterExisting(WorldBench bench, int characterId, string account, string name)
     {
-        var login = new LoginService(bench.Store, new ZoneTicketStore(bench.Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(bench.Store), bench.Now);
+        var login = new LoginService(bench.Store, new ZoneTicketStore(bench.Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(bench.Store), LoginServiceDependencies.Create(bench.Now));
         var play = login.Select(account, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         HandoffTicket ticket = play.Value!;

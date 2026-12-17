@@ -42,7 +42,12 @@ sealed class ZoneHost : IAsyncDisposable
         var cts = new CancellationTokenSource();
         world.StartSimulation(cts.Token);
         var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
-        var netZone = new NetZoneServer(handoff, world, TimeProvider.System, accounts);
+        var netZone = new NetZoneServer(
+            handoff,
+            world,
+            TimeProvider.System,
+            new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
+            accounts);
         _ = server.RunAsync(
             "127.0.0.1",
             0,

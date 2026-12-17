@@ -2,6 +2,8 @@ using Fineage.Accounts;
 using Fineage.Login.Net;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public sealed class ZoneHandoffEndpointTests
@@ -19,7 +21,7 @@ public sealed class ZoneHandoffEndpointTests
             var service = new LoginService(
                 store,
                 new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-                WorldStatePunishments.Gate(store));
+                WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             var server = new NetLoginServer(service, TimeProvider.System);
             int advertised = Assert.IsType<int>(
                 typeof(NetLoginServer).GetField("_zonePort", System.Reflection.BindingFlags.Instance |

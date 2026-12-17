@@ -7,6 +7,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius <c>Guard</c>: karma scan, optional aggressive-monster scan, and 500-range ally hate on damage.</summary>
@@ -38,7 +40,7 @@ public sealed class GuardTownAiTests
     public async Task Guard_aggroes_karma_player_not_innocent()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("gpk", "pass1234").Ok);
         var created = login.CreateHuman("gpk", "PkBait", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -85,7 +87,7 @@ public sealed class GuardTownAiTests
         try
         {
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register("gmob", "pass1234").Ok);
             var created = login.CreateHuman("gmob", "MobWatch", HumanClasses.Fighter);
             Assert.True(created.Ok);
@@ -130,7 +132,7 @@ public sealed class GuardTownAiTests
     public async Task Damaging_one_guard_alerts_nearby_guards()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("ghelp", "pass1234").Ok);
         var created = login.CreateHuman("ghelp", "Rogue", HumanClasses.Fighter);
         Assert.True(created.Ok);

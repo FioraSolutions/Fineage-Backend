@@ -98,6 +98,7 @@ public sealed class NetZoneGuardTests
                 handoff,
                 world,
                 TimeProvider.System,
+                new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
                 store,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));

@@ -92,7 +92,11 @@ public sealed class EconomyConcurrencyTests
 
     static HandoffTicket playTicket(WorldBench bench, BenchPlayer left)
     {
-        var login = new LoginService(left.Store, new ZoneTicketStore(left.Store, bench.World.SessionOwner), WorldStatePunishments.Gate(left.Store), bench.Now);
+        var login = new LoginService(
+            left.Store,
+            new ZoneTicketStore(left.Store, bench.World.SessionOwner),
+            WorldStatePunishments.Gate(left.Store),
+            LoginServiceDependencies.Create(bench.Now));
         var play = login.Select(left.Ticket.Account, left.ObjectId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         return play.Value!;

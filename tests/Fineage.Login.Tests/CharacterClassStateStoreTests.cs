@@ -2,6 +2,8 @@ using Fineage.Accounts;
 using Fineage.Login;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 /// <summary>Block G1: the subclass / noblesse class state survives the memory snapshot (the Postgres mirror input).</summary>
@@ -11,7 +13,7 @@ public sealed class CharacterClassStateStoreTests
     public void Class_state_round_trips_through_the_snapshot()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("subs", "secret1").Ok);
         var created = login.CreateHuman("subs", "Subber", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

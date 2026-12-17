@@ -128,6 +128,7 @@ public sealed class CharacterCreateAllowEnvTests
             store,
             new ZoneTicketStore(store, ZoneIdentity.Resolve()),
             WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(TimeProvider.System),
             create: new CharacterCreateOptions
             {
                 AllowedRaces = fromEnv.AllowedRaces,

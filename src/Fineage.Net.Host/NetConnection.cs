@@ -389,6 +389,35 @@ public sealed class NetConnection : IAsyncDisposable
         _stream.Dispose();
     }
 
+    /// <summary>
+    /// Waits for the outbound pump to ship an auth result (or reject) queued before
+    /// <see cref="EndTransportAfterAuthFailure"/>.
+    /// </summary>
+    public async Task EndTransportAfterAuthFailureAfterFlushAsync(string reason, CancellationToken ct)
+    {
+        WakePump();
+        var deadline = Stopwatch.StartNew();
+        while (!IsOutboundDrained && deadline.Elapsed < TimeSpan.FromSeconds(2))
+            await Task.Delay(5, ct).ConfigureAwait(false);
+        EndTransportAfterAuthFailure(reason);
+    }
+
+    /// <summary>Closes the transport after a failed login or zone authentication attempt.</summary>
+    public void EndTransportAfterAuthFailure(string reason)
+    {
+        if (!TryBeginClose())
+            return;
+
+        if (reason.Contains("invalid_credentials", StringComparison.OrdinalIgnoreCase))
+            NetHostLog.Information($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
+        else
+            NetHostLog.Warn($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
+        _mailbox.Close();
+        _inbox.Writer.TryComplete();
+        WakePump();
+        _stream.Dispose();
+    }
+
     internal void FailOutbound(string reason)
     {
         if (!TryBeginClose())

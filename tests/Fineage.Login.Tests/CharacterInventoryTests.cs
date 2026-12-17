@@ -4,6 +4,8 @@ using Fineage.Protocol;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public class CharacterInventoryTests
@@ -12,7 +14,7 @@ public class CharacterInventoryTests
     public void Create_stores_the_starter_kit_once()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("alice", "secret1").Ok);
 
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
@@ -37,7 +39,7 @@ public class CharacterInventoryTests
     public void Existing_character_is_not_given_a_second_kit()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         Assert.True(store.TryReplaceItems("alice", created.Value!.CharacterId, default, [new StoredItem(57, 40, -1)]));
@@ -55,7 +57,7 @@ public class CharacterInventoryTests
     public void Kit_roundtrips_through_the_persisted_snapshot()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var created = service.Play("alice", "secret1", "MageOne", HumanClasses.Mystic);
         Assert.True(created.Ok, created.Message);
 
@@ -72,7 +74,7 @@ public class CharacterInventoryTests
     public void Item_custom_types_roundtrip_through_memory_snapshot()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("alice", "secret1").Ok);
         var created = service.Play("alice", "secret1", "Racer", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);

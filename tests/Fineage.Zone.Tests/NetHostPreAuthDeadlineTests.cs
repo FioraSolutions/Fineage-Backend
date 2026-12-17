@@ -28,7 +28,7 @@ public sealed class NetHostPreAuthDeadlineTests
             ledgerJournal: new Fineage.Game.Economy.MemoryLedgerJournal(),
             adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         world.StartSimulation(cts.Token);
-        var zone = new NetZoneServer(handoff, world, clock, store);
+        var zone = new NetZoneServer(handoff, world, clock, new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock), store);
         int port = await StartZoneAsync(server, zone, clock, cts.Token);
 
         using var client = new TcpClient();

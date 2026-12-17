@@ -116,7 +116,12 @@ public sealed class BotEntryHandshakeTests
         {
             var store = MemoryAccountStore.InMemory();
             var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-            var service = new LoginService(store, tokens, WorldStatePunishments.Gate(store), create: create);
+            var service = new LoginService(
+                store,
+                tokens,
+                WorldStatePunishments.Gate(store),
+                LoginServiceDependencies.Create(TimeProvider.System),
+                create: create);
             Assert.True(service.Register(Account, Password).Ok);
             int zonePort = UnusedPort();
             var server = new NetLoginServer(service, TimeProvider.System, zonePort: zonePort);

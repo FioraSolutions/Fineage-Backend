@@ -3,6 +3,8 @@ using Fineage.Login;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public class StoredItemObjectIdTests
@@ -11,7 +13,7 @@ public class StoredItemObjectIdTests
     public void Create_assigns_durable_object_ids_and_restore_keeps_them()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("alice", "secret1").Ok);
 
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
@@ -31,7 +33,7 @@ public class StoredItemObjectIdTests
     public void Replace_items_without_object_id_allocates_once()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store));
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(service.Register("alice", "secret1").Ok);
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok);
