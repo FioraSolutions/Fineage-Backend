@@ -11,6 +11,12 @@ services:
       - "127.0.0.1:5432:5432"
     volumes:
       - fineage_pg:/var/lib/postgresql/data
+      - ./docker/postgres/tls:/tls:ro
+    command: >
+      postgres
+      -c ssl=on
+      -c ssl_cert_file=/tls/server.crt
+      -c ssl_key_file=/tls/server.key
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U fineage -d fineage"]
       interval: 3s

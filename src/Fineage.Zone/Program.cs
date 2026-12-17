@@ -64,7 +64,9 @@ string stateDir = Arg(args, "--state-dir")
 PostgresAccountStore accounts;
 try
 {
-    accounts = AccountStoreFactory.Open(Arg(args, "--database"));
+    string databaseUrl = PostgresConnectionStrings.ResolveRuntime(Arg(args, "--database"));
+    PostgresConnectionStrings.EnsureProcessRole(databaseUrl, PostgresConnectionStrings.ProcessRole.Zone);
+    accounts = AccountStoreFactory.Open(databaseUrl);
 }
 catch (Exception ex)
 {

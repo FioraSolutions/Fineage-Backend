@@ -135,8 +135,9 @@ public static partial class Cli
         try
         {
             MigrationRunner runner = MigrationRunner.CreateDefault();
-            using var conn = new NpgsqlConnection(AccountStoreFactory.ResolveConnectionString(databaseUrl));
-            conn.Open();
+            string migrateUrl = PostgresConnectionStrings.ResolveMigrate(databaseUrl);
+            PostgresConnectionStrings.EnsureProcessRole(migrateUrl, PostgresConnectionStrings.ProcessRole.Migrate);
+            using var conn = PostgresConnectionStrings.OpenMigrationConnection(migrateUrl);
             var database = new NpgsqlMigrationDatabase(conn);
 
             if (planOnly)

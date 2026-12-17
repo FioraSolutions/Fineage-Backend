@@ -26,13 +26,14 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         _inner.AfterSaveSnapshot = WriteSnapshotBackup;
     }
 
-    public static PostgresAccountStore Open(string connectionString)
+    public static PostgresAccountStore Open(string connectionString, string? migrateConnectionString = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
-        var dataSource = NpgsqlDataSource.Create(connectionString);
+        string migrateUrl = PostgresConnectionStrings.ResolveMigrate(migrateConnectionString, connectionString);
+        ApplyMigrations(migrateUrl);
+        var dataSource = PostgresConnectionStrings.CreateDataSource(connectionString);
         try
         {
-            ApplyMigrations(dataSource);
             // Normalized tables are the character-domain SoT (FindById reads SQL). Reprojecting
             // from store_snapshot on every Open would let a stale Login/Zone JSON wipe live rows
             // (Claude B9).
@@ -149,12 +150,12 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         return new PersistGuard(_persistGate, entered);
     }
 
-    static void ApplyMigrations(NpgsqlDataSource dataSource)
+    static void ApplyMigrations(string migrateConnectionString)
     {
         // Boot uses the same runner as `Fineage.Login migrate`; checksums and pending plans are
         // validated before anything is written. See docs/operations/migrations.md.
         MigrationRunner runner = MigrationRunner.CreateDefault();
-        using var conn = dataSource.OpenConnection();
+        using var conn = PostgresConnectionStrings.OpenMigrationConnection(migrateConnectionString);
         runner.Apply(new NpgsqlMigrationDatabase(conn));
     }
 

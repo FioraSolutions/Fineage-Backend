@@ -328,9 +328,11 @@ public sealed class PostgresTestSchema : IDisposable
         string url = AccountStoreFactory.ResolveConnectionString();
         try
         {
-            using var conn = new NpgsqlConnection(url);
+            var builder = new NpgsqlConnectionStringBuilder(url);
+            PostgresConnectionStrings.EnforceTlsPolicy(builder);
+            using var conn = new NpgsqlConnection(builder.ConnectionString);
             conn.Open();
-            return url;
+            return builder.ConnectionString;
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
