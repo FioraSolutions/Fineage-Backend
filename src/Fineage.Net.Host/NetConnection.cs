@@ -333,7 +333,17 @@ public sealed class NetConnection : IAsyncDisposable
                 $"pre_auth_bytes_exceeded limit={_admissionSettings.PreAuthenticationMaxBytes} observed={total}");
     }
 
-    internal void FailProtocol(string reason) => EndTransportAfterAuthFailure(reason);
+    internal void FailProtocol(string reason)
+    {
+        if (!TryBeginClose())
+            return;
+
+        NetHostLog.Error($"protocol_rejected {Describe()}: {reason}. Closing the connection.");
+        _mailbox.Close();
+        _inbox.Writer.TryComplete();
+        WakePump();
+        _stream.Dispose();
+    }
 
     /// <summary>Closes the transport after a failed login or zone authentication attempt.</summary>
     public void EndTransportAfterAuthFailure(string reason)
@@ -341,7 +351,10 @@ public sealed class NetConnection : IAsyncDisposable
         if (!TryBeginClose())
             return;
 
-        NetHostLog.Error($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
+        if (reason.Contains("invalid_credentials", StringComparison.OrdinalIgnoreCase))
+            NetHostLog.Information($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
+        else
+            NetHostLog.Warn($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();

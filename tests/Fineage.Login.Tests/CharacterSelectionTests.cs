@@ -321,7 +321,6 @@ public class CharacterSelectionTests
             store ?? MemoryAccountStore.InMemory(),
             new HandoffTokens(HandoffTokens.DefaultSecret),
             LoginServiceDependencies.Create(clock ?? (() => DateTimeOffset.UtcNow)),
-            clock,
             deleteAfterDays: deleteAfterDays);
 
     /// <summary>Pre-slot select payload: the wire carried only id and name.</summary>

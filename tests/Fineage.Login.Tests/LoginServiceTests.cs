@@ -13,8 +13,7 @@ public class LoginServiceTests
         return new LoginService(
             store ?? MemoryAccountStore.InMemory(),
             new HandoffTokens(HandoffTokens.DefaultSecret),
-            LoginServiceDependencies.Create(clock),
-            clock);
+            LoginServiceDependencies.Create(clock));
     }
 
     [Fact]
@@ -175,8 +174,7 @@ public class LoginServiceTests
         var service = new LoginService(
             MemoryAccountStore.InMemory(),
             tokens,
-            LoginServiceDependencies.Create(() => now),
-            clock: () => now);
+            LoginServiceDependencies.Create(() => now));
         var ticket = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
 
         Assert.Equal(now.ToUnixTimeSeconds() + 90, ticket.ExpiresUnixSeconds);

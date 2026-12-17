@@ -14,7 +14,7 @@ public sealed partial class LoginService
     readonly IAccountStore _store;
     readonly HandoffTokens _tokens;
     readonly GameData _game;
-    readonly Func<DateTimeOffset> _clock;
+    readonly TimeProvider _time;
     readonly int _deleteAfterDays;
     readonly CharacterCreateOptions _create;
     readonly Action<string> _warn;
@@ -31,7 +31,6 @@ public sealed partial class LoginService
         IAccountStore store,
         HandoffTokens tokens,
         LoginServiceDependencies auth,
-        Func<DateTimeOffset>? clock = null,
         GameData? game = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
@@ -46,7 +45,7 @@ public sealed partial class LoginService
         _authThrottle = auth.AuthThrottle;
         _kdfBudget = auth.KdfBudget;
         _game = game ?? GameData.LoadDefault();
-        _clock = clock ?? (() => auth.Time.GetUtcNow());
+        _time = auth.Time;
         _deleteAfterDays = deleteAfterDays ?? CharacterRules.DefaultDeleteAfterDays;
         if (_deleteAfterDays < 0)
             throw new ArgumentOutOfRangeException(nameof(deleteAfterDays));
@@ -110,7 +109,9 @@ public sealed partial class LoginService
         if (!NameRules.IsPassword(password))
             return LoginResult<string>.Fail("invalid_password", "Password must be 4-64 characters.");
 
-        var (hash, salt, iterations) = PasswordHasher.Hash(password);
+        if (!TryHashPassword(password, out var hash, out var salt, out var iterations, out LoginResult<string>? hashBusy))
+            return hashBusy!;
+
         if (_store.TryAddAccount(account.Trim(), hash, salt, iterations, email: null) != AddAccountStatus.Created)
             return LoginResult<string>.Fail("account_exists", "That account is already registered.");
         if (!_store.TryGetCredential(account, out var cred))
@@ -131,7 +132,9 @@ public sealed partial class LoginService
         if (LandingAuth.RegisterPasswordError(password, user, mail) is { } passwordError)
             return LoginResult<string>.Fail(passwordError, "Password was rejected.");
 
-        var (hash, salt, iterations) = PasswordHasher.Hash(password!);
+        if (!TryHashPassword(password!, out var hash, out var salt, out var iterations, out LoginResult<string>? busy))
+            return busy!;
+
         string? storedEmail = mail.Length == 0 ? null : mail;
         var status = _store.TryAddAccount(user, hash, salt, iterations, storedEmail);
         return status switch
@@ -161,7 +164,7 @@ public sealed partial class LoginService
         if (!_kdfBudget.TryAcquire(out KdfBudget.KdfBudgetLease? kdfLease))
             return LoginResult<string>.Fail("server_busy", "Login is temporarily overloaded. Try again.");
 
-        try
+        using (kdfLease)
         {
             bool found = _store.TryGetCredential(account, out var cred) ||
                          _store.TryGetCredentialByEmail(account, out cred);
@@ -173,15 +176,34 @@ public sealed partial class LoginService
             }
 
             _authThrottle.RegisterSuccess(remote, cred.AccountName);
-            long nowUnixMs = _clock().ToUnixTimeMilliseconds();
+            long nowUnixMs = _time.GetUtcNow().ToUnixTimeMilliseconds();
             if (_accountBans.IsAccountLoginBanned(cred.AccountName, nowUnixMs, out string banMessage))
                 return LoginResult<string>.Fail("account_banned", banMessage);
 
             return LoginResult<string>.Success(cred.AccountName);
         }
-        finally
+    }
+
+    bool TryHashPassword(
+        string password,
+        out string hash,
+        out string salt,
+        out int iterations,
+        out LoginResult<string>? busy)
+    {
+        hash = salt = "";
+        iterations = 0;
+        busy = null;
+        if (!_kdfBudget.TryAcquire(out KdfBudget.KdfBudgetLease? lease))
         {
-            kdfLease?.Dispose();
+            busy = LoginResult<string>.Fail("server_busy", "Login is temporarily overloaded. Try again.");
+            return false;
+        }
+
+        using (lease)
+        {
+            (hash, salt, iterations) = PasswordHasher.Hash(password);
+            return true;
         }
     }
 
@@ -208,6 +230,6 @@ public sealed partial class LoginService
             return cred.AccountName;
         if (_store.TryGetCredentialByEmail(accountInput, out cred))
             return cred.AccountName;
-        return accountInput.Trim();
+        return accountInput.Trim().ToLowerInvariant();
     }
 }

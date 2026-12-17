@@ -18,7 +18,6 @@ public sealed class LoginBanPunishmentTests
         _store,
         new HandoffTokens(HandoffTokens.DefaultSecret),
         LoginServiceDependencies.Create(() => _now),
-        clock: () => _now,
         accountBans: WorldStatePunishments.Gate(_store));
 
     void WriteBans(params PunishmentRow[] rows)

@@ -4,19 +4,19 @@ namespace Fineage.Net.Host;
 
 /// <summary>
 /// Progressive authentication throttling on IP, subnet, and IP+account keys using a shared
-/// <see cref="BoundedKeyedLruCache{TValue}"/>. Does not lock out an account globally: another IP may still log in.
+/// <see cref="BoundedKeyedTable{TValue}"/>. Does not lock out an account globally: another IP may still log in.
 /// </summary>
 public sealed class AuthThrottlePolicy
 {
     readonly AuthThrottleSettings _settings;
     readonly TimeProvider _time;
-    readonly BoundedKeyedLruCache<ThrottleState> _states;
+    readonly BoundedKeyedTable<ThrottleState> _states;
 
     public AuthThrottlePolicy(AuthThrottleSettings settings, TimeProvider time)
     {
         _settings = settings ?? throw new ArgumentNullException(nameof(settings));
         _time = time ?? throw new ArgumentNullException(nameof(time));
-        _states = new BoundedKeyedLruCache<ThrottleState>(_settings.KeyStoreCapacity);
+        _states = new BoundedKeyedTable<ThrottleState>(_settings.KeyStoreCapacity);
     }
 
     public int KeyCount => _states.KeyCount;
@@ -44,7 +44,8 @@ public sealed class AuthThrottlePolicy
         delay = Max(delay, DelayForKey(subnetKey, nowMs));
         delay = Max(delay, DelayForKey(ipAccountKey, nowMs));
 
-        if (IsRejected(ipKey, nowMs) || IsRejected(subnetKey, nowMs) || IsRejected(ipAccountKey, nowMs))
+        // Hard reject only on IP+account so a shared NAT is not locked out by other tenants' failures.
+        if (IsRejected(ipAccountKey, nowMs))
             return AuthThrottleVerdict.Reject;
 
         if (delay > TimeSpan.Zero)
@@ -78,6 +79,9 @@ public sealed class AuthThrottlePolicy
 
         string ipAccountKey = ComposeIpAccountKey(ipKey, accountThrottleKey.Trim());
         _states.Remove(ipAccountKey);
+        // Successful auth from this IP eases shared NAT / subnet counters so neighbors are not stuck.
+        _states.Remove(ipKey);
+        _states.Remove(subnetKey);
     }
 
     static string ComposeIpAccountKey(string ipKey, string accountThrottleKey) =>

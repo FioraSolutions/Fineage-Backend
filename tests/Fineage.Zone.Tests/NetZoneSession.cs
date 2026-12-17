@@ -224,7 +224,7 @@ internal sealed class NetZoneSession : IAsyncDisposable
     public HandoffTicket Ticket(string account, string name, Func<DateTimeOffset>? clock = null)
     {
         Func<DateTimeOffset> wall = clock ?? (() => DateTimeOffset.UtcNow);
-        var login = new LoginService(Store, Tokens, LoginServiceDependencies.Create(wall), clock: wall);
+        var login = new LoginService(Store, Tokens, LoginServiceDependencies.Create(wall));
         if (!_registered)
         {
             login.Register(account, "pass1234");
@@ -232,7 +232,7 @@ internal sealed class NetZoneSession : IAsyncDisposable
             _registered = true;
         }
 
-        var play = new LoginService(Store, Tokens, LoginServiceDependencies.Create(wall), clock: wall)
+        var play = new LoginService(Store, Tokens, LoginServiceDependencies.Create(wall))
             .Play(account, "pass1234", name, HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null);
         return play.Value!;

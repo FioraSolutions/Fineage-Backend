@@ -95,14 +95,10 @@ public sealed class LoginHttpHost : IAsyncDisposable
         });
         app.MapGet("/health/live", () => Report(board.Liveness()));
         app.MapGet("/health/ready", () => Report(board.Readiness()));
-        app.MapPost("/api/auth/register", (HttpRequest request, CancellationToken token) =>
-            HandleAsync(request, token, (user, email, password) => service.RegisterLanding(user, email, password), successStatus: 201));
-        app.MapPost("/api/auth/login", (HttpRequest request, CancellationToken token) =>
-            HandleAsync(
-                request,
-                token,
-                (user, _, password) => service.LoginLanding(user, password, HttpPeer(request)),
-                successStatus: 200));
+        app.MapPost("/api/auth/register", async (HttpRequest request, CancellationToken token) =>
+            await HandleRegisterAsync(request, token, service).ConfigureAwait(false));
+        app.MapPost("/api/auth/login", async (HttpRequest request, CancellationToken token) =>
+            await HandleLoginAsync(request, token, service).ConfigureAwait(false));
 
         try
         {
@@ -138,11 +134,7 @@ public sealed class LoginHttpHost : IAsyncDisposable
         return $"http://{host}:{port}";
     }
 
-    static async Task<IResult> HandleAsync(
-        HttpRequest request,
-        CancellationToken ct,
-        Func<string?, string?, string?, LoginResult<string>> call,
-        int successStatus)
+    static async Task<IResult> HandleRegisterAsync(HttpRequest request, CancellationToken ct, LoginService service)
     {
         JsonDocument? doc = await ReadObjectAsync(request, ct).ConfigureAwait(false);
         if (doc == null)
@@ -153,7 +145,25 @@ public sealed class LoginHttpHost : IAsyncDisposable
             string? username = Field(doc.RootElement, "username");
             string? email = Field(doc.RootElement, "email");
             string? password = Field(doc.RootElement, "password");
-            return From(call(username, email, password), successStatus);
+            LoginResult<string> result = service.RegisterLanding(username, email, password);
+            return From(result, successStatus: 201);
+        }
+    }
+
+    static async Task<IResult> HandleLoginAsync(HttpRequest request, CancellationToken ct, LoginService service)
+    {
+        JsonDocument? doc = await ReadObjectAsync(request, ct).ConfigureAwait(false);
+        if (doc == null)
+            return Err(400, "invalid_body");
+
+        using (doc)
+        {
+            string? username = Field(doc.RootElement, "username");
+            string? password = Field(doc.RootElement, "password");
+            LoginResult<string> result = await service
+                .LoginLandingAsync(username, password, HttpPeer(request), ct)
+                .ConfigureAwait(false);
+            return From(result, successStatus: 200);
         }
     }
 

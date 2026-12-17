@@ -23,7 +23,7 @@ public sealed class LoginServiceDependencies
             time);
 
     public static LoginServiceDependencies Create(Func<DateTimeOffset> clock) =>
-        Create(new FuncTimeProvider(clock));
+        Create(new FuncTimeProvider(clock ?? throw new ArgumentNullException(nameof(clock))));
 
     sealed class FuncTimeProvider(Func<DateTimeOffset> clock) : TimeProvider
     {

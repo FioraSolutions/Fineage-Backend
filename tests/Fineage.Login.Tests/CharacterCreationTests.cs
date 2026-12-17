@@ -370,7 +370,6 @@ public class CharacterCreationTests
             store ?? MemoryAccountStore.InMemory(),
             new HandoffTokens(HandoffTokens.DefaultSecret),
             LoginServiceDependencies.Create(clock ?? (() => DateTimeOffset.UtcNow)),
-            clock,
             deleteAfterDays: deleteAfterDays,
             create: create,
             warn: warn);

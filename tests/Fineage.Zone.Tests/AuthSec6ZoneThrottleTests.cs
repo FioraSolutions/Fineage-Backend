@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
+using Fineage.Accounts;
+using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Xunit;
 
@@ -21,5 +23,25 @@ public sealed class AuthSec6ZoneThrottleTests
 
         var verdict = await throttle.EvaluateBeforeAttemptAsync(remote, "zone-account", default);
         Assert.Equal(AuthThrottleVerdict.Reject, verdict);
+    }
+
+    [Fact]
+    public async Task Zone_auth_invalid_credentials_closes_tcp_connection()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await NetZoneHost.WithSessionAsync(async session =>
+        {
+            await session.HelloAsync(timeout.Token);
+            HandoffTicket ticket = session.Ticket("hero", "HeroOne");
+
+            string code = await session.RefusalCodeAsync(
+                NetOpcode.ZoneAuth,
+                NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = "hero", Token = ticket.Token + "x" }),
+                timeout.Token);
+            Assert.Equal("invalid_credentials", code);
+
+            PacketEnvelope? afterClose = await NetFraming.ReadAsync(session.Stream, timeout.Token);
+            Assert.Null(afterClose);
+        });
     }
 }

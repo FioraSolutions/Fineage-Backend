@@ -23,8 +23,7 @@ public sealed class LoginHandoffTtlEnvTests
             var service = new LoginService(
                 MemoryAccountStore.InMemory(),
                 tokens,
-                LoginServiceDependencies.Create(() => now),
-                clock: () => now);
+                LoginServiceDependencies.Create(() => now));
             var ticket = service.Play("bob", "secret1", "Bob", HumanClasses.Fighter).Value!;
             Assert.Equal(now.ToUnixTimeSeconds() + 120, ticket.ExpiresUnixSeconds);
         }

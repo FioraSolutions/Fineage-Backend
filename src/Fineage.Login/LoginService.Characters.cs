@@ -61,7 +61,7 @@ public sealed partial class LoginService
         if (kit.Any(i => i.ObjectId < firstItemId || i.ObjectId >= firstItemId + StarterKitIdBlock))
             throw new InvalidOperationException(
                 $"Starter kit for class {classId} needs more than {StarterKitIdBlock} item ids; raise StarterKitIdBlock.");
-        var now = _clock();
+        var now = _time.GetUtcNow();
         int level = Math.Max(1, _create.StartingLevel);
         int sp = Math.Max(0, _create.StartingSp);
         var status = _store.TryAddCharacter(
@@ -125,7 +125,7 @@ public sealed partial class LoginService
             return null;
         try
         {
-            var result = StarterKitLedger.RecordCreateGrant(_ledger, _ledgerIds, characterId, classId, inventory, _clock().ToUnixTimeMilliseconds());
+            var result = StarterKitLedger.RecordCreateGrant(_ledger, _ledgerIds, characterId, classId, inventory, _time.GetUtcNow().ToUnixTimeMilliseconds());
             if (!result.Ok)
                 return $"Starter kit ledger grant rejected: {result.Rejection}.";
         }
@@ -194,7 +194,7 @@ public sealed partial class LoginService
     {
         if (!_store.AccountExists(account))
             return LoginResult<IReadOnlyList<CharacterRecord>>.Fail("auth_required", "Login required.");
-        return LoginResult<IReadOnlyList<CharacterRecord>>.Success(_store.List(account, _clock()));
+        return LoginResult<IReadOnlyList<CharacterRecord>>.Success(_store.List(account, _time.GetUtcNow()));
     }
 
     /// <summary>Id when <paramref name="characterId"/> is positive, otherwise name, otherwise slot. Slot −1 means unspecified.</summary>
@@ -205,7 +205,7 @@ public sealed partial class LoginService
         if (characterId <= 0 && string.IsNullOrWhiteSpace(name) && slot < 0)
             return LoginResult<HandoffTicket>.Fail("bad_request", "Character id, name, or slot is required.");
 
-        var now = _clock();
+        var now = _time.GetUtcNow();
         var character = Resolve(account, characterId, name, slot, now);
         if (character == null)
             return LoginResult<HandoffTicket>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
@@ -223,7 +223,7 @@ public sealed partial class LoginService
         if (!_store.AccountExists(account))
             return LoginResult<CharacterDeleteOutcome>.Fail("auth_required", "Login required.");
 
-        var now = _clock();
+        var now = _time.GetUtcNow();
         var character = Resolve(account, characterId, name: null, slot, now);
         if (character == null)
             return LoginResult<CharacterDeleteOutcome>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
@@ -257,7 +257,7 @@ public sealed partial class LoginService
         if (!_store.AccountExists(account))
             return LoginResult<IReadOnlyList<CharacterRecord>>.Fail("auth_required", "Login required.");
 
-        var now = _clock();
+        var now = _time.GetUtcNow();
         var character = Resolve(account, characterId, name: null, slot, now);
         if (character == null)
             return LoginResult<IReadOnlyList<CharacterRecord>>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");

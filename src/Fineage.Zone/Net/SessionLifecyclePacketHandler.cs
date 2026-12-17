@@ -97,7 +97,7 @@ sealed partial class SessionLifecyclePacketHandler
             return default;
         }
 
-        string accountKey = auth.Account.Trim();
+        string accountKey = auth.Account.Trim().ToLowerInvariant();
         EndPoint remote = conn.PeerAddress ?? throw new InvalidOperationException("zone_auth_peer_address_missing");
         if (await _authThrottle.EvaluateBeforeAttemptAsync(remote, accountKey, ct).ConfigureAwait(false) ==
             AuthThrottleVerdict.Reject)
