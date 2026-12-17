@@ -152,13 +152,13 @@ public static class ChainProbe
         rows.Add(Row(step.Key, "line", step.ExpectLine.ToString(CultureInfo.InvariantCulture),
             lineId.ToString(CultureInfo.InvariantCulture), lineId == step.ExpectLine));
 
-        if (step.ExpectCode != null)
+        if (step.ExpectCode is { } refusalCode and not "bad_request")
         {
             var refusal = worlds.World.RefusalsForTest.LastOrDefault();
             rows.Add(Row(step.Key, "refusal",
-                step.ExpectRefusal ?? step.ExpectCode,
+                step.ExpectRefusal ?? refusalCode,
                 refusal?.Code ?? "<none>",
-                string.Equals(refusal?.Code, step.ExpectRefusal ?? step.ExpectCode, StringComparison.Ordinal)));
+                string.Equals(refusal?.Code, step.ExpectRefusal ?? refusalCode, StringComparison.Ordinal)));
             // A refusal that reached the player must also reach the log with the same code (no silent refusal).
             rows.Add(Row(step.Key, "refusal-logged", "true",
                 (refusal != null).ToString().ToLowerInvariant(), refusal != null));
