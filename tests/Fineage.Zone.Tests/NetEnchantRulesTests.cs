@@ -83,7 +83,7 @@ public sealed class NetEnchantRulesTests
             string account, string name, params StoredItem[] items)
         {
             var login = new LoginService(Store, new ZoneTicketStore(Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(Store), LoginServiceDependencies.Create(TimeProvider.System));
-            var ticket = login.Play(account, "pass1234", name, HumanClasses.Fighter);
+            var ticket = login.Play(account, "passpass1234", name, HumanClasses.Fighter);
             Assert.True(ticket.Ok && ticket.Value != null, ticket.Message);
             if (items.Length > 0)
                 Assert.True(Store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, items));

@@ -74,7 +74,7 @@ public sealed class EnterBurstHpTests
         public HandoffTicket CreateHuman(string account, string name)
         {
             // Real lobby creation, so the row carries the HP the creation pipeline wrote.
-            Lobby.Register(account, "pass1234");
+            Lobby.Register(account, "passpass1234");
             var created = Lobby.CreateHuman(account, name, HumanClasses.Fighter,
                 race: HumanClasses.RaceHuman, sex: HumanClasses.SexMale);
             Assert.True(created.Ok, $"lobby refused to create {name}: {created.Code}");
@@ -83,7 +83,7 @@ public sealed class EnterBurstHpTests
 
         public HandoffTicket Play(string account, string name)
         {
-            var play = Lobby.Play(account, "pass1234", name, HumanClasses.Fighter);
+            var play = Lobby.Play(account, "passpass1234", name, HumanClasses.Fighter);
             Assert.True(play.Ok && play.Value != null, $"lobby refused the play of {name}");
             return play.Value!;
         }

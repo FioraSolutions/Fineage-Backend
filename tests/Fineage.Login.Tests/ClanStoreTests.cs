@@ -14,8 +14,8 @@ public class ClanStoreTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("leader", "secret1").Ok);
-        Assert.True(service.Register("member", "secret1").Ok);
+        Assert.True(service.Register("leader", "secretsecret1").Ok);
+        Assert.True(service.Register("member", "secretsecret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
             "leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 10));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(

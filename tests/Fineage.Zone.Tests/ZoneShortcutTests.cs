@@ -33,7 +33,7 @@ public sealed class ZoneShortcutTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("bar", "pass1234").Ok);
+        Assert.True(login.Register("bar", "passpass1234").Ok);
         var created = login.CreateHuman("bar", "Hotbar", HumanClasses.Fighter);
         return (store, created.Value!.Id);
     }

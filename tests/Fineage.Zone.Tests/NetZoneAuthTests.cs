@@ -124,7 +124,7 @@ public sealed class NetZoneAuthTests
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("hero", "pass1234").Ok);
+        Assert.True(login.Register("hero", "passpass1234").Ok);
         var created = login.CreateHuman("hero", "HeroReal", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         var issued = handoff.Issue(created.Value!, DateTimeOffset.UtcNow);

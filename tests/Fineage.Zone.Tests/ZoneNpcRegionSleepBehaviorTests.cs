@@ -27,10 +27,10 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             new ZoneTicketStore(store, zoneId),
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("sleep", "pass1234").Ok);
+        Assert.True(login.Register("sleep", "passpass1234").Ok);
         var created = login.CreateHuman("sleep", "Scout", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("sleep", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("sleep", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         Assert.True(ticket.Ok, ticket.Message);
         var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {

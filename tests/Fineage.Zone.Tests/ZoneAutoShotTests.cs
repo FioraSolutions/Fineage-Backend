@@ -21,9 +21,9 @@ public sealed class ZoneAutoShotTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("shots", "pass1234").Ok);
+        Assert.True(login.Register("shots", "passpass1234").Ok);
         var created = login.CreateHuman("shots", "Shooter", HumanClasses.Fighter);
-        var ticket = login.Play("shots", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("shots", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,

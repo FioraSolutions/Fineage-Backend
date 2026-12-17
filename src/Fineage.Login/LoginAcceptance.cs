@@ -60,7 +60,7 @@ public static class LoginAcceptance
     static HandoffTicket RunMystic(IAccountStore store, IHandoffStore handoff)
     {
         var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var result = service.Play("selftest2", "pass1234", "HumanTwo", HumanClasses.Mystic);
+        var result = service.Play("selftest2", "passpass1234", "HumanTwo", HumanClasses.Mystic);
         if (!result.Ok || result.Value == null)
             throw new InvalidOperationException($"mystic play failed: {result.Code} {result.Message}");
         return result.Value;
@@ -71,7 +71,7 @@ public static class LoginAcceptance
         var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         // Net has no Register opcode: the lobby authenticates existing accounts only, so the
         // selftest account is seeded directly in the store before the socket opens.
-        if (!service.Register("selftest", "pass1234").Ok)
+        if (!service.Register("selftest", "passpass1234").Ok)
             throw new InvalidOperationException("selftest account could not be registered");
         var server = new NetLoginServer(service, TimeProvider.System);
         var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -124,7 +124,7 @@ public static class LoginAcceptance
                 await link.SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg
                 {
                     Account = "selftest",
-                    Password = "pass1234"
+                    Password = "passpass1234"
                 })).ConfigureAwait(false);
                 if (!NetCodec.DecodeAuthResult(await link.ExpectAsync(NetOpcode.AuthResult).ConfigureAwait(false)).Ok)
                     throw new InvalidOperationException("selftest auth was rejected");

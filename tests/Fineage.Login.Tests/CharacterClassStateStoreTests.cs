@@ -14,7 +14,7 @@ public sealed class CharacterClassStateStoreTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("subs", "secret1").Ok);
+        Assert.True(login.Register("subs", "secretsecret1").Ok);
         var created = login.CreateHuman("subs", "Subber", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         int id = created.Value!.Id;

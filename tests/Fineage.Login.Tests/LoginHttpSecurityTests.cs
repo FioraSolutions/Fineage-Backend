@@ -50,7 +50,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "taken_user",
             email = "taken@example.com",
-            password = "password123"
+            password = "securepass123"
         });
         Assert.Equal(HttpStatusCode.Created, seed.Status);
 
@@ -58,13 +58,13 @@ public sealed class LoginHttpSecurityTests
         {
             username = "taken_user",
             email = "fresh1@example.com",
-            password = "password123"
+            password = "securepass123"
         });
         AuthCall byEmail = await Post(client, "/api/auth/register", new
         {
             username = "fresh2",
             email = "Taken@Example.com",
-            password = "password123"
+            password = "securepass123"
         });
 
         Assert.Equal(byUser.Status, byEmail.Status);
@@ -85,7 +85,7 @@ public sealed class LoginHttpSecurityTests
             {
                 username = $"ip_user_{i}",
                 email = $"ip{i}@example.com",
-                password = "password123"
+                password = "securepass123"
             }, forwardedFor: "203.0.113.10");
             Assert.Equal(HttpStatusCode.Created, call.Status);
         }
@@ -94,7 +94,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "ip_user_blocked",
             email = "blocked@example.com",
-            password = "password123"
+            password = "securepass123"
         }, forwardedFor: "203.0.113.10");
         Assert.Equal(HttpStatusCode.TooManyRequests, limitedIp.Status);
         Assert.Equal("rate_limited", limitedIp.Body.GetProperty("error").GetString());
@@ -105,7 +105,7 @@ public sealed class LoginHttpSecurityTests
             {
                 username = $"subnet_user_{i}",
                 email = $"subnet{i}@example.com",
-                password = "password123"
+                password = "securepass123"
             }, forwardedFor: $"10.0.0.{i + 1}");
             Assert.Equal(HttpStatusCode.Created, call.Status);
         }
@@ -114,7 +114,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "subnet_blocked",
             email = "subnetblocked@example.com",
-            password = "password123"
+            password = "securepass123"
         }, forwardedFor: "10.0.0.99");
         Assert.Equal(HttpStatusCode.TooManyRequests, limitedSubnet.Status);
     }
@@ -131,7 +131,7 @@ public sealed class LoginHttpSecurityTests
             {
                 username = $"xff_ignore_{i}",
                 email = $"xff{i}@example.com",
-                password = "password123"
+                password = "securepass123"
             }, forwardedFor: $"198.51.100.{i + 1}");
             Assert.Equal(HttpStatusCode.Created, call.Status);
         }
@@ -140,7 +140,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "xff_ignore_blocked",
             email = "xffblocked@example.com",
-            password = "password123"
+            password = "securepass123"
         }, forwardedFor: "198.51.100.250");
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.Status);
     }
@@ -158,7 +158,7 @@ public sealed class LoginHttpSecurityTests
             {
                 username = $"trusted_{i}",
                 email = $"trusted{i}@example.com",
-                password = "password123"
+                password = "securepass123"
             }, forwardedFor: clientIp);
             Assert.Equal(HttpStatusCode.Created, call.Status);
         }
@@ -167,7 +167,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "trusted_blocked",
             email = "trustedblocked@example.com",
-            password = "password123"
+            password = "securepass123"
         }, forwardedFor: clientIp);
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.Status);
 
@@ -175,7 +175,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "trusted_other_ip",
             email = "trustedother@example.com",
-            password = "password123"
+            password = "securepass123"
         }, forwardedFor: "203.0.113.45");
         Assert.Equal(HttpStatusCode.Created, otherIp.Status);
     }
@@ -189,7 +189,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "enc_evil",
             email = "enc_evil@example.com",
-            password = "password123"
+            password = "securepass123"
         });
         Assert.Equal(HttpStatusCode.Forbidden, blocked.Status);
 
@@ -198,7 +198,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "enc_ok",
             email = "enc_ok@example.com",
-            password = "password123"
+            password = "securepass123"
         });
         Assert.Equal(HttpStatusCode.Created, ok.Status);
     }
@@ -212,7 +212,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "slash_evil",
             email = "slash_evil@example.com",
-            password = "password123"
+            password = "securepass123"
         });
         Assert.Equal(HttpStatusCode.Forbidden, blocked.Status);
 
@@ -221,7 +221,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "slash_ok",
             email = "slash_ok@example.com",
-            password = "password123"
+            password = "securepass123"
         });
         Assert.Equal(HttpStatusCode.Created, ok.Status);
     }
@@ -234,14 +234,14 @@ public sealed class LoginHttpSecurityTests
 
         using var noOrigin = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
         {
-            Content = new StringContent("""{"username":"no_origin","email":"no@example.com","password":"password123"}""", Encoding.UTF8, "application/json")
+            Content = new StringContent("""{"username":"no_origin","email":"no@example.com","password":"securepass123"}""", Encoding.UTF8, "application/json")
         };
         using HttpResponseMessage missing = await client.SendAsync(noOrigin);
         Assert.Equal(HttpStatusCode.Forbidden, missing.StatusCode);
 
         using var nullOrigin = new HttpRequestMessage(HttpMethod.Post, "/api/auth/register")
         {
-            Content = new StringContent("""{"username":"null_origin","email":"null@example.com","password":"password123"}""", Encoding.UTF8, "application/json")
+            Content = new StringContent("""{"username":"null_origin","email":"null@example.com","password":"securepass123"}""", Encoding.UTF8, "application/json")
         };
         nullOrigin.Headers.TryAddWithoutValidation("Origin", "null");
         using HttpResponseMessage literalNull = await client.SendAsync(nullOrigin);
@@ -286,7 +286,7 @@ public sealed class LoginHttpSecurityTests
             {
                 username = $"chain_{i}",
                 email = $"chain{i}@example.com",
-                password = "password123"
+                password = "securepass123"
             }, forwardedFor: chain);
             Assert.Equal(HttpStatusCode.Created, call.Status);
         }
@@ -295,7 +295,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "chain_blocked",
             email = "chainblocked@example.com",
-            password = "password123"
+            password = "securepass123"
         }, forwardedFor: chain);
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.Status);
     }
@@ -313,7 +313,7 @@ public sealed class LoginHttpSecurityTests
             {
                 username = $"v6subnet_{i}",
                 email = $"v6subnet{i}@example.com",
-                password = "password123"
+                password = "securepass123"
             }, forwardedFor: addr);
             Assert.Equal(HttpStatusCode.Created, call.Status);
         }
@@ -322,7 +322,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "v6subnet_blocked",
             email = "v6blocked@example.com",
-            password = "password123"
+            password = "securepass123"
         }, forwardedFor: "2001:db8:1234::ab");
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.Status);
     }
@@ -347,7 +347,7 @@ public sealed class LoginHttpSecurityTests
         {
             username = "origin_block",
             email = "origin@example.com",
-            password = "password123"
+            password = "securepass123"
         });
         Assert.Equal(HttpStatusCode.Forbidden, call.Status);
         Assert.Equal("origin_not_allowed", call.Body.GetProperty("error").GetString());

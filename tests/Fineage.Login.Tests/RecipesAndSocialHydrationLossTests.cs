@@ -31,7 +31,7 @@ public sealed class RecipesAndSocialHydrationLossTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             id = created.Value!.Id;
@@ -64,7 +64,7 @@ public sealed class RecipesAndSocialHydrationLossTests
         using (var store = db.OpenStore())
         {
             var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Register(account, "secret1").Ok);
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             id = created.Value!.Id;

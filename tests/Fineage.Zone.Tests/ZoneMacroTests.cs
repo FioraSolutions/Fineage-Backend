@@ -29,7 +29,7 @@ public sealed class ZoneMacroTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("macro", "pass1234").Ok);
+        Assert.True(login.Register("macro", "passpass1234").Ok);
         var created = login.CreateHuman("macro", "MacroHero", HumanClasses.Fighter);
         return (store, created.Value!.Id);
     }

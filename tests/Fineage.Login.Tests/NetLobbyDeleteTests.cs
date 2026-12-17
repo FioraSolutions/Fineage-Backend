@@ -207,7 +207,7 @@ public class NetLobbyDeleteTests
                              "deleteme", "deleteslot", "deletebad", "restoreme", "keepsboth"
                          })
                 {
-                    Assert.True(service.Register(account, "pass1234").Ok);
+                    Assert.True(service.Register(account, "passpass1234").Ok);
                     Assert.True(service.CreateHuman(account, $"{account}a", HumanClasses.Fighter).Ok);
                     Assert.True(service.CreateHuman(account, $"{account}b", HumanClasses.Mystic).Ok);
                 }
@@ -264,7 +264,7 @@ public class NetLobbyDeleteTests
             await SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg
             {
                 Account = account,
-                Password = "pass1234"
+                Password = "passpass1234"
             }));
 
             PacketEnvelope reply = await ReadAsync();

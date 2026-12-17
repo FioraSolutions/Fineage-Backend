@@ -106,7 +106,7 @@ public sealed class NetTeleportFanoutTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var ticket = login.Play("gate", "secret1", "Rook", HumanClasses.Fighter);
+        var ticket = login.Play("gate", "secretsecret1", "Rook", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
         Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, [new StoredItem(57, 50_000, -1)]));
         Assert.True(AccountSessionLeaseTestKit.SavePresence(store, ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));

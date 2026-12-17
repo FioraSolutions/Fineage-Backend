@@ -14,7 +14,7 @@ public class StoredItemObjectIdTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -34,7 +34,7 @@ public class StoredItemObjectIdTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok);
 

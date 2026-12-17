@@ -41,13 +41,13 @@ public sealed class GuardTownAiTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("gpk", "pass1234").Ok);
+        Assert.True(login.Register("gpk", "passpass1234").Ok);
         var created = login.CreateHuman("gpk", "PkBait", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
-            var ticket = login.Play("gpk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("gpk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
@@ -88,13 +88,13 @@ public sealed class GuardTownAiTests
         {
             var store = MemoryAccountStore.InMemory();
             var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(login.Register("gmob", "pass1234").Ok);
+            Assert.True(login.Register("gmob", "passpass1234").Ok);
             var created = login.CreateHuman("gmob", "MobWatch", HumanClasses.Fighter);
             Assert.True(created.Ok);
 
             async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
             {
-                var ticket = login.Play("gmob", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+                var ticket = login.Play("gmob", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
                 var world = new ZoneWorld(
                     loadTestCombat: LoadTestCombatSettings.Disabled,
                     expertisePenalty: true,
@@ -133,13 +133,13 @@ public sealed class GuardTownAiTests
     {
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("ghelp", "pass1234").Ok);
+        Assert.True(login.Register("ghelp", "passpass1234").Ok);
         var created = login.CreateHuman("ghelp", "Rogue", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
-            var ticket = login.Play("ghelp", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("ghelp", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,

@@ -64,7 +64,7 @@ public sealed class GrantLedgerTests
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var login = new LoginService(bench.Store, new ZoneTicketStore(bench.Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(bench.Store), LoginServiceDependencies.Create(bench.Now));
-        Assert.True(login.Register("grant", "secret1").Ok);
+        Assert.True(login.Register("grant", "secretsecret1").Ok);
         var created = login.CreateHuman("grant", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         Assert.Contains(created.Value!.Items!, item => item.ItemId == StarterWeapon);

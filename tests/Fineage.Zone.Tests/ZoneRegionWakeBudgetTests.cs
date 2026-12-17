@@ -37,10 +37,10 @@ public sealed class ZoneRegionWakeBudgetTests
 
             var store = MemoryAccountStore.InMemory();
             var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(login.Register("wake", "pass1234").Ok);
+            Assert.True(login.Register("wake", "passpass1234").Ok);
             var created = login.CreateHuman("wake", "Scout", HumanClasses.Fighter);
             Assert.True(created.Ok);
-            var ticket = login.Play("wake", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("wake", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 ["wake"] = new("wake", true, npcs)

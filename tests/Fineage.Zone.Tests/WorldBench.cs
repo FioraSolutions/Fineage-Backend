@@ -192,7 +192,7 @@ internal sealed class WorldBench : IDisposable
             WorldStatePunishments.Gate(Store),
             LoginServiceDependencies.Create(Now));
         if (!Store.AccountExists(acct))
-            Assert.True(login.Register(acct, "pass1234").Ok);
+            Assert.True(login.Register(acct, "passpass1234").Ok);
 
         // Created through the store rather than the lobby on purpose: the lobby refuses a race that does not match
         // the class, but equip-condition tests need such a character to prove the item rule itself denies the equip.

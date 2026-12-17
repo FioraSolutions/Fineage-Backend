@@ -24,6 +24,9 @@ public interface IAccountStore
 
     bool TryGetCredential(string account, out AccountCredential credential);
 
+    /// <summary>Replaces stored password material after verify (rehash-on-login).</summary>
+    bool TryUpdateAccountPassword(string account, string passwordHash, string passwordSalt, int iterations);
+
     /// <summary>
     /// The account's player language (<see cref="Fineage.Game.L10n.PlayerLocale.Default"/> when unset).
     /// Language is an account preference: every character on the account shares it, and the zone session copies it at enter.

@@ -106,8 +106,8 @@ public sealed partial class LoginService
     {
         if (!NameRules.IsAccountName(account))
             return LoginResult<string>.Fail("invalid_name", "Account name must be 3-16 letters or digits.");
-        if (!NameRules.IsPassword(password))
-            return LoginResult<string>.Fail("invalid_password", "Password must be 4-64 characters.");
+        if (PasswordPolicy.ValidateNewPassword(password, account.Trim()) is { } passwordError)
+            return LoginResult<string>.Fail(passwordError, "Password was rejected.");
 
         if (!TryHashPassword(password, out var hash, out var salt, out var iterations, out LoginResult<string>? hashBusy))
             return hashBusy!;
@@ -169,7 +169,17 @@ public sealed partial class LoginService
             bool found = _store.TryGetCredential(account, out var cred) ||
                          _store.TryGetCredentialByEmail(account, out cred);
             throttleKey = found ? cred.AccountName : throttleKey;
-            if (!found || !PasswordHasher.Verify(password, cred.PasswordHash, cred.PasswordSalt, cred.Iterations))
+
+            string verifyHash = found ? cred.PasswordHash : PasswordHasher.DummyPhc;
+            string verifySalt = found ? cred.PasswordSalt : "";
+            int verifyIterations = found ? cred.Iterations : 0;
+            if (!PasswordHasher.Verify(password, verifyHash, verifySalt, verifyIterations))
+            {
+                _authThrottle.RegisterFailure(remote, throttleKey);
+                return LoginResult<string>.Fail("invalid_credentials", "Unknown account or password.");
+            }
+
+            if (!found)
             {
                 _authThrottle.RegisterFailure(remote, throttleKey);
                 return LoginResult<string>.Fail("invalid_credentials", "Unknown account or password.");
@@ -179,6 +189,13 @@ public sealed partial class LoginService
             long nowUnixMs = _time.GetUtcNow().ToUnixTimeMilliseconds();
             if (_accountBans.IsAccountLoginBanned(cred.AccountName, nowUnixMs, out string banMessage))
                 return LoginResult<string>.Fail("account_banned", banMessage);
+
+            if (PasswordHasher.NeedsRehash(cred.PasswordHash, cred.PasswordSalt, cred.Iterations))
+            {
+                (string newHash, string newSalt, int newIterations) = PasswordHasher.Hash(password);
+                if (!_store.TryUpdateAccountPassword(cred.AccountName, newHash, newSalt, newIterations))
+                    _warn($"password rehash failed for account={cred.AccountName}");
+            }
 
             return LoginResult<string>.Success(cred.AccountName);
         }

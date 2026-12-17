@@ -19,7 +19,7 @@ public class CharSelectWeaponTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(service.Register("weapontest" + classId, "pass1234").Ok);
+        Assert.True(service.Register("weapontest" + classId, "passpass1234").Ok);
         int race = classId switch
         {
             53 => 4,

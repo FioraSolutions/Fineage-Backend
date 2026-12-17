@@ -228,7 +228,7 @@ public sealed class ZoneProactiveAggroTests
         geo ??= GeoEngine.Empty;
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        Assert.True(login.Register("kaboo", "pass1234").Ok);
+        Assert.True(login.Register("kaboo", "passpass1234").Ok);
         var created = login.CreateHuman("kaboo", "Elf", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
@@ -237,7 +237,7 @@ public sealed class ZoneProactiveAggroTests
 
         async Task<ZoneEntity> ProbePositionAsync()
         {
-            var ticket = login.Play("kaboo", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("kaboo", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
@@ -273,7 +273,7 @@ public sealed class ZoneProactiveAggroTests
             ["kaboo"] = new("kaboo", true, [mob])
         });
 
-        var play = login.Play("kaboo", "pass1234", created.Value.Name, HumanClasses.Fighter);
+        var play = login.Play("kaboo", "passpass1234", created.Value.Name, HumanClasses.Fighter);
         var fight = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
