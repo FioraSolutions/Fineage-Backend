@@ -25,12 +25,13 @@ public sealed class NetZoneGuardTests
 
         await link.HelloAsync(timeout.Token);
 
-        // Hello already used one slot in the three-per-second window. Every Say below answers
-        // (not_in_world before auth), so a read always unblocks; only the gate can say rate_limit.
+        // Hello already used one slot in the three-per-second window. Invalid zone-auth attempts stay
+        // on the wire as ordinary replies until the listener returns rate_limit.
         PacketEnvelope? last = null;
+        var badAuth = NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = "nobody", Token = "bad" });
         for (int i = 0; i < 8; i++)
         {
-            if (!await link.SendAsync(NetOpcode.Say, NetCodec.EncodeSay(new SayNetMsg { Text = "flood" }), timeout.Token))
+            if (!await link.SendAsync(NetOpcode.ZoneAuth, badAuth, timeout.Token))
                 break;
             last = await link.ReadAsync(timeout.Token);
             if (last is { Opcode: NetOpcode.Reject } reject &&

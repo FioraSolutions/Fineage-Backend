@@ -15,6 +15,11 @@ public sealed partial class GeoEngine
     const int TileZeroY = 18;
     const int TileSize = 32768;
 
+    /// <summary>Mobius CT0 Interlude <c>GeoEngine.SPAWN_Z_DELTA_LIMIT</c>.</summary>
+    public const int SpawnZDeltaLimit = 100;
+    /// <summary>Mobius CT0 Interlude <c>GeoEngine.SPAWN_HEIGHT_OFFSET</c> (classic GeoData used +100).</summary>
+    public const int SpawnHeightOffset = 20;
+
     // Mobius Cell NSWE bits.
     public const byte East = 1, West = 2, South = 4, North = 8, All = 15;
 
@@ -213,6 +218,35 @@ public sealed partial class GeoEngine
             return worldZ;
         r.Nearest(lx, ly, worldZ, out short h, out _);
         return h;
+    }
+
+    /// <summary>
+    /// Mobius CT0 <c>GeoEngine.getSpawnHeight</c>: next lower walkable layer under <paramref name="worldZ"/> + <see cref="SpawnHeightOffset"/>,
+    /// applied only when within <see cref="SpawnZDeltaLimit"/> of the datapack Z. Used by <c>L2Spawn.initializeNpcInstance</c> for non-flying NPCs.
+    /// </summary>
+    public int GetSpawnHeight(int worldX, int worldY, int worldZ)
+    {
+        var r = RegionAtGeo(GeoX(worldX), GeoY(worldY), out int lx, out int ly);
+        if (r == null)
+            return worldZ;
+        int nextLower = r.NextLower(lx, ly, worldZ + SpawnHeightOffset);
+        return Math.Abs(nextLower - worldZ) <= SpawnZDeltaLimit ? nextLower : worldZ;
+    }
+
+    /// <summary>
+    /// Mobius NPC spawn Z: <see cref="GetSpawnHeight"/> in <c>L2Spawn.initializeNpcInstance</c>, then
+    /// <see cref="GetHeight"/> on the first mover step (<c>moveToLocation</c> / geo snap). Datapack Z may be a
+    /// territory <c>minZ</c> under the walkable deck; this yields the steady-state layer before walking.
+    /// </summary>
+    public int ResolveSpawnZ(int worldX, int worldY, int worldZ)
+    {
+        if (!HasGeo(worldX, worldY))
+            return worldZ;
+        int packNearest = GetHeight(worldX, worldY, worldZ);
+        int snapped = GetSpawnHeight(worldX, worldY, worldZ);
+        return snapped != worldZ
+            ? GetHeight(worldX, worldY, snapped)
+            : packNearest;
     }
 
     internal bool CellAt(int gx, int gy, int z, out int h, out byte nswe)

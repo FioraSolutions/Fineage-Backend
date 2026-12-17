@@ -11,11 +11,6 @@ public sealed partial class WorldEventPacketHandler
     public async Task OnOlympiadStatusAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new OlympiadStatusCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -30,11 +25,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeOlympiadRegisterRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -48,11 +38,6 @@ public sealed partial class WorldEventPacketHandler
     public async Task OnOlympiadUnregisterAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new OlympiadUnregisterCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -62,11 +47,6 @@ public sealed partial class WorldEventPacketHandler
     public async Task OnOlympiadLeaveAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new OlympiadLeaveCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -80,11 +60,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeWriteHeroWords(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -102,11 +77,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         if (!_adminCommands)
         {

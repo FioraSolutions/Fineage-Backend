@@ -28,11 +28,6 @@ public sealed class FriendPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeFriendInvite(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -50,11 +45,6 @@ public sealed class FriendPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeFriendAnswer(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -68,11 +58,6 @@ public sealed class FriendPacketHandler
     public async Task OnListRequestAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new FriendListCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -86,11 +71,6 @@ public sealed class FriendPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeFriendDelete(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -108,11 +88,6 @@ public sealed class FriendPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeBlockRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(

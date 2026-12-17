@@ -30,11 +30,6 @@ public sealed class CharacterActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var revive = NetCodec.DecodeReviveRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new ReviveCommand(revive.Action), ct).ConfigureAwait(false);
@@ -55,11 +50,6 @@ public sealed class CharacterActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var bypass = NetCodec.DecodeBypassRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(

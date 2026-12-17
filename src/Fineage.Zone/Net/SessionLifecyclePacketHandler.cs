@@ -122,7 +122,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
-            conn.EndTransportAfterAuthFailure("zone_auth_rate_limited");
+            await conn.EndTransportAfterAuthFailureAfterFlushAsync("zone_auth_rate_limited", ct).ConfigureAwait(false);
             return default;
         }
 
@@ -180,7 +180,6 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
-            conn.EndTransportAfterAuthFailure("zone_auth_handoff_expired");
             return default;
         }
 
@@ -204,7 +203,8 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
-            conn.EndTransportAfterAuthFailure("zone_auth_invalid_credentials");
+            await conn.EndTransportAfterAuthFailureAfterFlushAsync("zone_auth_invalid_credentials", ct)
+                .ConfigureAwait(false);
             return default;
         }
 
@@ -236,6 +236,17 @@ sealed partial class SessionLifecyclePacketHandler
                 conn.RemoteEndPoint,
                 parsed.Account,
                 parsed.CharacterId));
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.CharacterSelected))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Zone auth completed in an unexpected session state.",
+                ct).ConfigureAwait(false);
+            return default;
+        }
+
         _authThrottle.RegisterSuccess(remote, parsed.Account);
         Console.WriteLine(
             $"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
@@ -263,8 +274,29 @@ sealed partial class SessionLifecyclePacketHandler
             return;
         }
 
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.InWorld, ProtocolSessionState.LeavingWorld))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Restart requested outside the in-world session state.",
+                ct).ConfigureAwait(false);
+            return;
+        }
+
         await LeaveAsync(zoneSession, self, registeredObjectId, conn).ConfigureAwait(false);
         zoneSession.ReturnToLobby();
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.Connected))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Restart finished in an unexpected session state.",
+                ct).ConfigureAwait(false);
+            return;
+        }
 
         LobbyCharacterRow[] rows = _world.RosterAfterRestart(zoneSession);
         await conn.SendAsync(

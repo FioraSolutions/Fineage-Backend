@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Fineage.Net.Tests" />
+    <InternalsVisibleTo Include="Fineage.Login" />
+    <InternalsVisibleTo Include="Fineage.Login.Tests" />
     <InternalsVisibleTo Include="Fineage.Zone" />
     <InternalsVisibleTo Include="Fineage.Zone.Tests" />
   </ItemGroup>

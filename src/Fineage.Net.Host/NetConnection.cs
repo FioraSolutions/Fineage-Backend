@@ -106,8 +106,21 @@ public sealed class NetConnection : IAsyncDisposable
     internal bool IsOutboundDrained => _mailbox.IsDrained;
 
     public ChannelReader<PacketEnvelope> Inbox => _inbox.Reader;
-    public bool HelloCompleted { get; set; }
+    public bool HelloCompleted
+    {
+        get => SessionState.HelloCompleted;
+        set
+        {
+            if (value)
+                SessionState.MarkHelloCompleted();
+            else if (SessionState.HelloCompleted)
+                throw new InvalidOperationException("HelloCompleted cannot be cleared once set.");
+        }
+    }
     public uint FeatureFlags { get; set; }
+
+    /// <summary>SEC-9 / #1314 explicit protocol session state for opcode admission.</summary>
+    public ProtocolSessionStateHolder SessionState { get; } = new();
 
     public bool TransportAuthenticated => Volatile.Read(ref _transportAuthenticated) != 0;
 
@@ -349,6 +362,21 @@ public sealed class NetConnection : IAsyncDisposable
                 $"pre_auth_bytes_exceeded limit={_admissionSettings.PreAuthenticationMaxBytes} observed={total}");
     }
 
+    /// <summary>Reject frame was sent; close the TCP session cleanly (#1314).</summary>
+    public void EndSessionForProtocolViolation(string reason) => FailProtocol(reason);
+
+    /// <summary>
+    /// Waits for the outbound pump to ship a reject (or other) frame queued before <see cref="EndSessionForProtocolViolation"/>.
+    /// </summary>
+    public async Task EndSessionForProtocolViolationAfterFlushAsync(string reason, CancellationToken ct)
+    {
+        WakePump();
+        var deadline = Stopwatch.StartNew();
+        while (!IsOutboundDrained && deadline.Elapsed < TimeSpan.FromSeconds(2))
+            await Task.Delay(5, ct).ConfigureAwait(false);
+        EndSessionForProtocolViolation(reason);
+    }
+
     internal void FailProtocol(string reason)
     {
         if (!TryBeginClose())
@@ -359,6 +387,19 @@ public sealed class NetConnection : IAsyncDisposable
         _inbox.Writer.TryComplete();
         WakePump();
         _stream.Dispose();
+    }
+
+    /// <summary>
+    /// Waits for the outbound pump to ship an auth result (or reject) queued before
+    /// <see cref="EndTransportAfterAuthFailure"/>.
+    /// </summary>
+    public async Task EndTransportAfterAuthFailureAfterFlushAsync(string reason, CancellationToken ct)
+    {
+        WakePump();
+        var deadline = Stopwatch.StartNew();
+        while (!IsOutboundDrained && deadline.Elapsed < TimeSpan.FromSeconds(2))
+            await Task.Delay(5, ct).ConfigureAwait(false);
+        EndTransportAfterAuthFailure(reason);
     }
 
     /// <summary>Closes the transport after a failed login or zone authentication attempt.</summary>

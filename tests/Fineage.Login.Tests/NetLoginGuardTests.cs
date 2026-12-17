@@ -20,8 +20,9 @@ public sealed class NetLoginGuardTests
         await using var link = await LoginLink.OpenAsync(maxMessagesPerSecond: 3, idleSeconds: 1800);
 
         await link.HelloAsync(timeout.Token);
+        await link.AuthAsync(timeout.Token);
 
-        // Hello already took one slot in the three-per-second window.
+        // Hello and Auth already took slots in the three-per-second window.
         PacketEnvelope? last = null;
         for (int i = 0; i < 8; i++)
         {
@@ -40,19 +41,33 @@ public sealed class NetLoginGuardTests
     }
 
     [Fact]
-    public async Task Handler_exception_is_rejected_without_leaking_the_message()
+    public async Task Unknown_opcode_after_Hello_is_unknown_opcode_rejected_and_disconnects()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        await using var link = await LoginLink.OpenAsync(maxMessagesPerSecond: 120, idleSeconds: 1800);
+        await link.HelloAsync(timeout.Token);
+
+        await link.SendAsync(0x0FFE, [], timeout.Token);
+        PacketEnvelope? last = await link.ReadAsync(timeout.Token);
+        Assert.NotNull(last);
+        Assert.Equal(NetOpcode.Reject, last!.Opcode);
+        Assert.Equal("unknown_opcode", NetCodec.DecodeReject(last.Payload).Code);
+        Assert.Null(await link.ReadAsync(timeout.Token, allowEndOfStream: true));
+    }
+
+    [Fact]
+    public async Task Opcode_before_Hello_is_protocol_state_rejected_and_disconnects()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         await using var link = await LoginLink.OpenAsync(maxMessagesPerSecond: 120, idleSeconds: 1800);
 
-        // ListCharacters before Hello: RequireHello throws; the client must see a generic reason, not ex.Message.
         await link.SendAsync(NetOpcode.ListCharacters, [], timeout.Token);
         PacketEnvelope? last = await link.ReadAsync(timeout.Token);
         Assert.NotNull(last);
         Assert.Equal(NetOpcode.Reject, last!.Opcode);
         RejectMsg reject = NetCodec.DecodeReject(last.Payload);
-        Assert.Equal("handler_error", reject.Code);
-        Assert.Equal("An internal error occurred.", reject.Message);
+        Assert.Equal("protocol_state", reject.Code);
+        Assert.Null(await link.ReadAsync(timeout.Token, allowEndOfStream: true));
     }
 
     [Fact]

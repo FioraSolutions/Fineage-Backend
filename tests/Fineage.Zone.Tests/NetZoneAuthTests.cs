@@ -16,28 +16,29 @@ namespace Fineage.Zone.Tests;
 public sealed class NetZoneAuthTests
 {
     [Fact]
-    public async Task Second_auth_on_the_same_session_is_refused_as_already_authenticated()
+    public async Task Second_auth_on_the_same_session_is_protocol_state_rejected_and_disconnects()
     {
         using var timeout = NetTestDeadline.Exchange();
-        await NetZoneHost.WithSessionAsync(async session =>
-        {
-            await session.HelloAsync(timeout.Token);
-            await session.AuthAsync("hero", "HeroOne", timeout.Token);
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthAsync("hero", "HeroOne", timeout.Token);
 
-            string code = await session.RefusalCodeAsync(
-                NetOpcode.ZoneAuth,
-                NetCodec.EncodeZoneAuth(new ZoneAuthMsg
-                {
-                    Account = "hero",
-                    Token = session.Ticket("hero", "HeroTwo").Token
-                }),
-                timeout.Token);
-            Assert.Equal("already_authenticated", code);
+        string code = await session.RefusalCodeAsync(
+            NetOpcode.ZoneAuth,
+            NetCodec.EncodeZoneAuth(new ZoneAuthMsg
+            {
+                Account = "hero",
+                Token = session.Ticket("hero", "HeroTwo").Token
+            }),
+            timeout.Token);
+        Assert.Equal("protocol_state", code);
 
-            // The first character is still the bound one: the refused second auth did not swap it.
-            await session.EnterWorldAsync(timeout.Token);
-            Assert.Equal("HeroOne", session.EnteredName);
-        });
+        await using var fresh = await host.ConnectAsync();
+        await fresh.HelloAsync(timeout.Token);
+        await fresh.AuthAsync("hero", "HeroOne", timeout.Token);
+        await fresh.EnterWorldAsync(timeout.Token);
+        Assert.Equal("HeroOne", fresh.EnteredName);
     }
 
     [Fact]
@@ -78,7 +79,7 @@ public sealed class NetZoneAuthTests
             NetOpcode.EnterWorld,
             NetCodec.EncodeEnterWorld(new EnterWorldMsg()),
             timeout.Token);
-        Assert.Equal("auth_required", enterCode);
+        Assert.Equal("protocol_state", enterCode);
     }
 
     [Fact]

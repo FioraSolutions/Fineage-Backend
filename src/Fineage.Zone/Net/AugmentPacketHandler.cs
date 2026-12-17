@@ -20,11 +20,6 @@ public sealed class AugmentPacketHandler
     public async Task OnConfirmTargetAsync(NetConnection conn, ZoneSession session, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!session.Bound || !session.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var msg = NetCodec.DecodeAugmentConfirmTarget(envelope.Payload);
         string? error = await _world.ExecuteAsync(session, new AugmentConfirmTargetCommand(msg.TargetObjectId), ct).ConfigureAwait(false);
@@ -35,11 +30,6 @@ public sealed class AugmentPacketHandler
     public async Task OnConfirmRefinerAsync(NetConnection conn, ZoneSession session, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!session.Bound || !session.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var msg = NetCodec.DecodeAugmentConfirmRefiner(envelope.Payload);
         string? error = await _world.ExecuteAsync(session, new AugmentConfirmRefinerCommand(msg.TargetObjectId, msg.RefinerObjectId), ct).ConfigureAwait(false);
@@ -50,11 +40,6 @@ public sealed class AugmentPacketHandler
     public async Task OnConfirmGemAsync(NetConnection conn, ZoneSession session, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!session.Bound || !session.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var msg = NetCodec.DecodeAugmentConfirmGem(envelope.Payload);
         string? error = await _world
@@ -67,11 +52,6 @@ public sealed class AugmentPacketHandler
     public async Task OnRefineAsync(NetConnection conn, ZoneSession session, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!session.Bound || !session.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var msg = NetCodec.DecodeAugmentRefine(envelope.Payload);
         string? error = await _world
@@ -84,11 +64,6 @@ public sealed class AugmentPacketHandler
     public async Task OnRefineCancelAsync(NetConnection conn, ZoneSession session, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!session.Bound || !session.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var msg = NetCodec.DecodeAugmentRefineCancel(envelope.Payload);
         string? error = await _world.ExecuteAsync(session, new AugmentRefineCancelCommand(msg.TargetObjectId), ct).ConfigureAwait(false);
@@ -99,11 +74,6 @@ public sealed class AugmentPacketHandler
     public async Task OnCancelWindowAsync(NetConnection conn, ZoneSession session, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!session.Bound || !session.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(session, new AugmentCancelWindowCommand(), ct).ConfigureAwait(false);
         if (error != null)

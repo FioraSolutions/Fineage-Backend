@@ -85,7 +85,7 @@ public class NetLobbyDeleteTests
     }
 
     [Fact]
-    public async Task Delete_without_auth_is_rejected()
+    public async Task Delete_without_auth_is_protocol_state_rejected()
     {
         await using var harness = await LobbyHarness.StartAsync(startWithTwoCharacters: true);
         await harness.HelloAsync();
@@ -95,7 +95,7 @@ public class NetLobbyDeleteTests
             NetCodec.EncodeDeleteCharacter(new DeleteCharacterMsg { CharacterId = 1 }));
 
         RejectMsg reject = await harness.ReadRejectAsync();
-        Assert.Equal("auth_required", reject.Code);
+        Assert.Equal("protocol_state", reject.Code);
     }
 
     [Fact]
