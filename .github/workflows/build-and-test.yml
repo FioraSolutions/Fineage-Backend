@@ -18,6 +18,7 @@ env:
   FAST_TEST_FILTER: 'Category!=Slow&Category!=Integration&Category!=Load&Category!=perf'
   FINEAGE_ENV: development
   FINEAGE_ZONE_ID: zone-ci
+  FINEAGE_SECURITY_LOG_IP_KEY: M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==
 
 jobs:
   fast-unit-tests:

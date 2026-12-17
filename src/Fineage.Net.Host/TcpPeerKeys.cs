@@ -6,6 +6,18 @@ namespace Fineage.Net.Host;
 /// <summary>Stable limiter keys for a accepted <see cref="TcpClient"/>.</summary>
 public static class TcpPeerKeys
 {
+    public static bool TryGetLimiterKeys(IPAddress? address, out string ipKey, out string subnetKey)
+    {
+        if (address == null)
+        {
+            ipKey = "";
+            subnetKey = "";
+            return false;
+        }
+
+        return TryGetLimiterKeys(new IPEndPoint(address, 0), out ipKey, out subnetKey);
+    }
+
     public static bool TryGetLimiterKeys(EndPoint remote, out string ipKey, out string subnetKey)
     {
         ipKey = "";

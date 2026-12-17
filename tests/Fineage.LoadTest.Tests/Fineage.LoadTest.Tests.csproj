@@ -6,16 +6,18 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="../Fineage.Testing.Postgres/Fineage.Testing.Postgres.csproj" />
     <ProjectReference Include="../../tools/Fineage.LoadTest/Fineage.LoadTest.csproj" />
     <ProjectReference Include="../../src/Fineage.Login/Fineage.Login.csproj" />
     <ProjectReference Include="../Fineage.Testing/Fineage.Testing.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Fixtures/**" CopyToOutputDirectory="PreserveNewest" />
+    <Using Include="Fineage.Testing.Postgres" />
   </ItemGroup>
 </Project>

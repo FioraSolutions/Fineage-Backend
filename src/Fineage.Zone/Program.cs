@@ -3,6 +3,7 @@ using Fineage.Game;
 using Fineage.Game.Mobius;
 using Fineage.Game.RequiredData;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Net.Host;
 using Fineage.Protocol;
 using Fineage.Protocol.Health;
@@ -175,6 +176,7 @@ ZoneAdminPolicy adminPolicy;
 try
 {
     var deployment = Fineage.Game.FineageEnvironment.Resolve();
+    SecurityEventLog.EnsureConfigured();
     LoadTestCombatSettings.RefuseIfMisconfiguredForProduction();
     string? adminDataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
         ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());

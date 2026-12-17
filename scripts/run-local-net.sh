@@ -4,14 +4,15 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib/run-secrets.sh
+source "$ROOT/scripts/lib/run-secrets.sh"
+fineage_load_or_ensure_run_secrets "$ROOT"
 if [[ -z "${DOTNET_ROOT:-}" && -d "${HOME}/.dotnet" ]]; then
   export DOTNET_ROOT="${HOME}/.dotnet"
   export PATH="${DOTNET_ROOT}:${PATH}"
 fi
 mkdir -p local-logs local-data
 CMD="${1:-start}"
-
-export FINEAGE_DATABASE_URL="${FINEAGE_DATABASE_URL:-Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage}"
 # Hosted default is every enabled spawn map. Leave INCLUDE unset (or 1). Pass FINEAGE_ZONE_MAPS /
 # FINEAGE_ZONE_BOUNDS only to shard a region; INCLUDE=0 is a single-map test escape hatch.
 export FINEAGE_ZONE_MAPS="${FINEAGE_ZONE_MAPS-}"
@@ -19,10 +20,9 @@ export FINEAGE_ZONE_BOUNDS="${FINEAGE_ZONE_BOUNDS-}"
 # Visibility must be spatial for ~34k NPCs (Zone defaults AOI_CELL to 3000 if unset).
 export FINEAGE_ZONE_AOI_CELL="${FINEAGE_ZONE_AOI_CELL:-3000}"
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-fineage-backend}"
-# Non-loopback binds refuse DefaultSecret; local SoT binds 0.0.0.0 so set the shared secret.
-# Local playtest: GM chat (//gmshop, //setlevel, …) for allowlisted login accounts in data/admin-characters.json (local-gm).
+# Local playtest: GM chat (//gmshop, //setlevel, …) for allowlisted chars in data/admin-characters.json (KuK).
+# Local playtest is development: the wildcard allowlist stays usable here.
 export FINEAGE_ENV="${FINEAGE_ENV:-development}"
-export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-local}"
 export FINEAGE_ZONE_ADMIN="${FINEAGE_ZONE_ADMIN:-1}"
 export FINEAGE_ZONE_OUTBOUND_QUEUE="${FINEAGE_ZONE_OUTBOUND_QUEUE:-512}"
 # Do not export DOTNET_GCDynamicAdaptationMode=0 here — Zone keeps DATAS unless a perf run measures otherwise (#867).

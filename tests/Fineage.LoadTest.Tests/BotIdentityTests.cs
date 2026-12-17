@@ -7,6 +7,7 @@ using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Host;
 using Fineage.Testing;
+using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.LoadTest.Tests;
@@ -18,7 +19,7 @@ namespace Fineage.LoadTest.Tests;
 /// </summary>
 public sealed class BotIdentityTests
 {
-    const string Password = "loadtest-pass-v1";
+    const string Password = HandoffTestSecrets.LoadTestPassword;
 
     [Fact]
     public void Independent_prefixes_get_distinct_character_names_for_the_same_bot()
@@ -149,6 +150,7 @@ public sealed class BotIdentityTests
         Name = "bot-identity",
         BotCount = 1,
         AccountPrefix = prefix,
+        Password = Password,
         LoginHost = IPAddress.Loopback.ToString(),
         LoginPort = loginPort,
         GatekeeperTravelShare = 0

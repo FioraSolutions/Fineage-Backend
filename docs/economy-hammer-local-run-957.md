@@ -4,9 +4,7 @@
 
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet" PATH="$DOTNET_ROOT:$PATH"
-export FINEAGE_DATABASE_URL="Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage"
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX=loadbot
-export FINEAGE_LOGIN_LOADTEST_PASSWORD=loadtest-pass-v1
 export FINEAGE_LOGIN_METRICS_PORT=9464
 export FINEAGE_ZONE_METRICS_PORT=9465
 export FINEAGE_LOADTEST_ECONOMY_HAMMER=1
@@ -14,9 +12,15 @@ export FINEAGE_LOADTEST_ECONOMY_HAMMER=1
 FINEAGE_BUILD_CONFIGURATION=Debug FINEAGE_GEODATA_REQUIRED=0 ./scripts/run-local-net.sh start
 ```
 
+Ephemeral `FINEAGE_LOGIN_LOADTEST_PASSWORD` and `FINEAGE_DATABASE_URL` are written to
+`local-data/local-run-secrets.env` on first start.
+
 ## Load test
 
 ```bash
+set -a
+source local-data/local-run-secrets.env
+set +a
 export FINEAGE_LOADTEST_ECONOMY_HAMMER=1
 dotnet run --project tools/Fineage.LoadTest/Fineage.LoadTest.csproj -c Debug -- run \
   --scenario tools/Fineage.LoadTest/scenarios/bots-economy-hammer.yaml \

@@ -17,7 +17,6 @@ trap cleanup EXIT
 PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 APP="$WORK/app"
 mkdir -p "$APP"
-
 cat > "$WORK/server.py" <<'PY'
 import http.server, os, sys
 app, port = sys.argv[1], int(sys.argv[2])

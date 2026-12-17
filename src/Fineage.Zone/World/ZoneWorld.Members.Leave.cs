@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Game;
 
 namespace Fineage.Zone.World;
@@ -65,6 +66,14 @@ public sealed partial class ZoneWorld
             && _accounts.TryRefreshAccountSessionLease(session.Account, active))
             return;
 
+        SecurityEventLog.Write(
+            SecurityEvent.SessionLeaseRefused(
+                SecurityEventSurfaces.ZoneAdmin,
+                session.Account,
+                session.ObjectId,
+                SessionOwner));
+        ZoneLog.Warn(
+            $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation} zone={SessionOwner}");
         throw new InvalidOperationException(
             $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
     }

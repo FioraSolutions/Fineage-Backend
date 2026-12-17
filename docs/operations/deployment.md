@@ -29,8 +29,19 @@ status **200** when `ok`, **503** otherwise. A probe that throws is a failed che
   current -> releases/<sha>                     switched with one rename(2) (atomic)
   login -> current/login   zone -> current/zone the paths the systemd units and run-*.sh already use
   data/ logs/ fineage.env handoff.secret         shared, outside every release
-  release-switch.sh run-login.sh run-zone.sh fetch-geodata.sh
+  release-switch.sh run-login.sh run-zone.sh handoff-secret.sh fetch-geodata.sh
 ```
+
+## Load-test and local secrets (SEC-1)
+
+Login→zone handoff uses opaque DB-backed tickets (SEC-3); there is no shared HMAC env var in production.
+
+Local scripts persist ephemeral values in `local-data/local-run-secrets.env` (`scripts/lib/run-secrets.sh`) so
+`run-local-net.sh` and `run-load-test.sh` share one load-test password and Postgres URL. CI uses
+`.github/scripts/write-ephemeral-loadtest-env.sh` (masked `GITHUB_ENV`). Do not commit real passwords in `fineage.env`.
+
+`deploy/handoff-secret.sh` validates a legacy `<app-root>/handoff.secret` file (mode, single line, ≥32 bytes) when
+operators still rotate that path during cleanup; Login and Zone no longer read it at runtime.
 
 The first health-gated deploy adopts the old in-place `login/` and `zone/` directories as `releases/legacy-<time>`,
 so it already has a release to roll back to. `FINEAGE_KEEP_RELEASES` (default 5) are kept; the current and the
@@ -42,13 +53,15 @@ previous release are never pruned.
 2. **Finalize**: rename `.partial` to `releases/<sha>`.
 3. **Preflight**: `releases/<sha>/login/Fineage.Login migrate --plan` (read-only; fails on tamper, unknown applied
    ids, unreachable database). Failure: exit 1, `current` untouched.
-4. **Switch** `current` to the new release (atomic), **restart** both units.
-5. **Gate**: within `FINEAGE_READY_TIMEOUT` (default 240 s) every URL in `FINEAGE_READY_URLS` (Login and Zone
+4. **Handoff secret**: `handoff-secret.sh` validates `<app-root>/handoff.secret` (present, ≥32 UTF-8 bytes). Failure: exit 1,
+   `current` untouched.
+5. **Switch** `current` to the new release (atomic), **restart** both units.
+6. **Gate**: within `FINEAGE_READY_TIMEOUT` (default 240 s) every URL in `FINEAGE_READY_URLS` (Login and Zone
    `/health/ready`) must answer 200, every port in `FINEAGE_READY_TCP_PORTS` (9106, 9777, 5080) must accept, and —
    when `FINEAGE_SMOKE_USER` / `FINEAGE_SMOKE_PASSWORD` are set in `fineage.env` — `POST /api/auth/login` with
    that test account must return 200.
-6. **Success**: prune old releases, exit 0 ("Deploy OK").
-7. **Failure**: print the last failing check and the unit logs, switch `current` back to the previous release,
+7. **Success**: prune old releases, exit 0 ("Deploy OK").
+8. **Failure**: print the last failing check and the unit logs, switch `current` back to the previous release,
    restart, wait for its readiness, exit 1 ("ROLLED BACK: production is on <previous>"). The failed release stays
    in `releases/` for inspection.
 
