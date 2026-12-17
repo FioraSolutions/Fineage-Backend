@@ -22,9 +22,6 @@ namespace Fineage.Zone.Tests;
 /// </summary>
 internal sealed class WorldBench : IDisposable
 {
-    readonly bool _zoneIdScoped;
-    readonly string? _zoneIdRestore;
-
     public WorldBench(
         LoadTestCombatSettings loadTestCombat,
         GameData? game = null,
@@ -76,13 +73,6 @@ internal sealed class WorldBench : IDisposable
         ZoneAdminPolicy? adminPolicy = null,
         string? zoneId = null)
     {
-        _zoneIdScoped = zoneId != null;
-        if (_zoneIdScoped)
-        {
-            _zoneIdRestore = Environment.GetEnvironmentVariable(ZoneWorld.SessionOwnerVariable);
-            Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, zoneId);
-        }
-
         Game = game ?? TestCatalogs.Game;
         // A restart test hands the previous bench's store in, so the new world loads what the old one committed.
         Store = store ?? MemoryAccountStore.InMemory();
@@ -142,18 +132,16 @@ internal sealed class WorldBench : IDisposable
             raidBossPoints: raidBossPoints,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
 );
+        if (zoneId != null)
+            World.SessionOwner = zoneId;
+
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersistForTests();
         DisposeTestOwnersAttribute.Own(this);
     }
 
-    public void Dispose()
-    {
-        if (_zoneIdScoped)
-            Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, _zoneIdRestore);
-        World.Dispose();
-    }
+    public void Dispose() => World.Dispose();
 
     public GameData Game { get; }
     public MemoryAccountStore Store { get; }

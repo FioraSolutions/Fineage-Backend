@@ -29,8 +29,9 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Idle_monster_walks_away_from_its_spawn()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("walk", "passpass1234").Ok);
         var created = login.CreateHuman("walk", "Walker", HumanClasses.Fighter);
         Assert.True(created.Ok);
@@ -38,6 +39,7 @@ public sealed class ZoneRandomWalkTests
         async Task<(ZoneWorld World, ZoneEntity Player)> Enter(SpawnCatalog spawns)
         {
             var ticket = login.Play("walk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+            ZoneHandoffTestKit.ReassertZoneId(zoneId);
             var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
@@ -65,6 +67,7 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
@@ -108,12 +111,14 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Monster_outside_the_player_view_does_not_walk()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("far", "passpass1234").Ok);
         var created = login.CreateHuman("far", "Farmer", HumanClasses.Fighter);
         Assert.True(created.Ok);
         var ticket = login.Play("far", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -137,6 +142,7 @@ public sealed class ZoneRandomWalkTests
             id, 20001, "Gremlin", player.X + 50_000, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -170,12 +176,14 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Minion_steps_toward_a_leader_that_ran_off()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("min", "passpass1234").Ok);
         var created = login.CreateHuman("min", "Miner", HumanClasses.Fighter);
         Assert.True(created.Ok);
         var ticket = login.Play("min", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -197,6 +205,7 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var minion = new SpawnNpcDefinition(9_200_021, 20001, "Minion", player.X + 120, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -231,12 +240,14 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Attack_timeout_sends_the_monster_home()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("tout", "passpass1234").Ok);
         var created = login.CreateHuman("tout", "Timer", HumanClasses.Fighter);
         Assert.True(created.Ok);
         var ticket = login.Play("tout", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var probe = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -257,6 +268,7 @@ public sealed class ZoneRandomWalkTests
         int id = 9_200_030;
         var mob = new SpawnNpcDefinition(id, 20001, "Gremlin", player.X + 80, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
