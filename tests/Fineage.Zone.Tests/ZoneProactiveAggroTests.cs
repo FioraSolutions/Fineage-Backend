@@ -236,7 +236,7 @@ public sealed class ZoneProactiveAggroTests
         static SpawnCatalog EmptyMap() =>
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { ["kaboo"] = new("kaboo", true, []) });
 
-        async Task<ZoneEntity> ProbePositionAsync()
+        async Task<(int X, int Y, int Z)> ProbePositionAsync()
         {
             var ticket = login.Play("kaboo", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var world = new ZoneWorld(
@@ -249,11 +249,14 @@ public sealed class ZoneProactiveAggroTests
                 ledgerJournal: new MemoryLedgerJournal(),
                 geo: geo
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+            world.SessionOwner = zoneId;
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
-            return player;
+            var pos = (player.X, player.Y, player.Z);
+            await world.LeaveAsync(session, CancellationToken.None);
+            return pos;
         }
 
         var anchor = await ProbePositionAsync();
@@ -285,8 +288,9 @@ public sealed class ZoneProactiveAggroTests
             ledgerJournal: new MemoryLedgerJournal(),
             geo: geo
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        fight.SessionOwner = zoneId;
         var fightSession = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, fight.SessionOwner, play.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, zoneId, play.Value!, DateTimeOffset.UtcNow);
         Assert.True(await fight.TryEnterAsync(fightSession, CancellationToken.None));
         Assert.True(fight.TryGetLivePlayer(fightSession, out var player));
         return (fight, player);
