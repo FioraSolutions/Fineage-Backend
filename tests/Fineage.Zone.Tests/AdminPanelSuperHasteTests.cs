@@ -1,5 +1,6 @@
 using Fineage.Protocol;
 using Fineage.Zone;
+using Fineage.Zone.Combat;
 using Fineage.Zone.Net;
 using Fineage.Zone.Security;
 using Fineage.Zone.World;
@@ -104,6 +105,58 @@ public sealed class AdminPanelSuperHasteTests
 
         Assert.Null(await gm.BypassAsync(0, "admin_superhaste 0"));
         Assert.DoesNotContain(gm.Player.Abnormals, a => a.Id == SuperHasteId);
+    }
+
+    /// <summary>
+    /// Mobius 07000-07099.xml:240-268 — runSpd PER +400% at level 4 (×5); PlayerStat caps at MaxRunSpeed 250.
+    /// </summary>
+    [Fact]
+    public async Task Superhaste_level_4_reaches_mobius_cap_and_fans_out_move_speed_on_the_wire()
+    {
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
+        float before = gm.Player.RunSpeed;
+        kit.Rec.Calls.Clear();
+
+        Assert.Null(await gm.BypassAsync(0, "admin_superhaste 4"));
+        Assert.Equal(4, Assert.Single(gm.Player.Abnormals, a => a.Id == SuperHasteId).SkillLevel);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.RunSpeed, 3);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.WalkSpeed, 3);
+        Assert.True(before * 5f > ZoneCombat.MaxRunSpeed, "level 4 mul must exceed the cap so the test proves folding happened");
+
+        var userInfos = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutUserInfo));
+        Assert.NotEmpty(userInfos);
+        var lastInfo = Assert.IsType<UserInfoMsg>(userInfos[^1][1]);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, lastInfo.RunSpeed, 3);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, lastInfo.WalkSpeed, 3);
+
+        var moveTypes = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType));
+        Assert.Contains(moveTypes, m => (int)m[1]! == gm.Player.ObjectId
+            && (float)m[3]! == ZoneCombat.MaxRunSpeed && (float)m[4]! == ZoneCombat.MaxRunSpeed);
+    }
+
+    [Fact]
+    public async Task Superhaste_level_4_shortens_travel_while_moving()
+    {
+        var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true,
+            clock: () => clock.Now);
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
+        float baseRun = gm.Player.RunSpeed;
+        int destX = gm.Player.X + 800;
+
+        Assert.Null(await kit.World.TryMoveAsync(gm.Session, destX, gm.Player.Y, gm.Player.Z, CancellationToken.None));
+        Assert.True(gm.Player.MoveActive);
+
+        Assert.Null(await gm.BypassAsync(0, "admin_superhaste 4"));
+        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.RunSpeed, 3);
+
+        int startX = gm.Player.X;
+        clock.Now = clock.Now.AddSeconds(1);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        int travelled = gm.Player.X - startX;
+        Assert.InRange(travelled, (int)(ZoneCombat.MaxRunSpeed - 40), (int)(ZoneCombat.MaxRunSpeed + 40));
+        Assert.True(travelled > baseRun + 50, $"buffed travel {travelled} should dominate unbuffed ~{baseRun}");
     }
 
     [Fact]

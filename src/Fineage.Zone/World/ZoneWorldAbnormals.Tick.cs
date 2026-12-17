@@ -167,10 +167,15 @@ public sealed partial class ZoneWorld
         bool speedChanged = RefreshRunSpeed(target);
         if (speedChanged)
             FanoutNetMoveType(target);
-        if ((statful || target.HasStatAbnormal) && target.Kind == ZoneEntityKind.Player && target.Session != null)
+        if (target.Kind == ZoneEntityKind.Player && target.Session != null)
         {
-            SelfUserInfo(target);
-            MarkStatsDirty(target); // #1230: the single stat-change path (BroadcastModifiedStats)
+            // Mobius Player.broadcastUserInfo on move-speed changes (UserInfo + CharInfo), not vitals-only sheets.
+            if (speedChanged)
+                BroadcastUserInfo(target);
+            else if (statful || target.HasStatAbnormal)
+                SelfUserInfo(target);
+            if (statful || target.HasStatAbnormal || speedChanged)
+                MarkStatsDirty(target); // #1230: the single stat-change path (BroadcastModifiedStats)
         }
         target.HasStatAbnormal = statful;
         var netWatchers = NetWatchersOf(target);
