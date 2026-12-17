@@ -189,13 +189,8 @@ sealed partial class SessionLifecyclePacketHandler
             parsed.ClassId,
             parsed.Race,
             parsed.Sex);
-        SecurityEventLog.Write(
-            SecurityEvent.HandoffConsumed(
-                SecurityEventSurfaces.ZoneTcp,
-                conn.RemoteEndPoint,
-                parsed.Account,
-                parsed.CharacterId));
         var entityId = _ids.AllocateOrGet(parsed.CharacterId);
+        conn.MarkTransportAuthenticated();
 
         await conn.SendAsync(
             NetOpcode.ZoneAuthResult,
@@ -208,7 +203,12 @@ sealed partial class SessionLifecyclePacketHandler
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
 
-        conn.MarkTransportAuthenticated();
+        SecurityEventLog.Write(
+            SecurityEvent.HandoffConsumed(
+                SecurityEventSurfaces.ZoneTcp,
+                conn.RemoteEndPoint,
+                parsed.Account,
+                parsed.CharacterId));
         Console.WriteLine(
             $"[ZONE] auth ok account={parsed.Account} char={parsed.CharacterId} name={parsed.CharacterName} entity={entityId.Value}");
         return entityId;

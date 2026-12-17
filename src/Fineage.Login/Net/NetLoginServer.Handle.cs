@@ -124,6 +124,9 @@ public sealed partial class NetLoginServer
         if (result.Ok && result.Value != null)
             _service.RememberLanguage(result.Value, auth.Language);
 
+        if (result.Ok && result.Value != null)
+            conn.MarkTransportAuthenticated();
+
         await conn.SendAsync(
             NetOpcode.AuthResult,
             NetCodec.EncodeAuthResult(new AuthResultMsg
@@ -140,7 +143,6 @@ public sealed partial class NetLoginServer
         {
             SecurityEventLog.Write(
                 SecurityEvent.AuthSuccess(SecurityEventSurfaces.LoginTcp, conn.RemoteEndPoint, result.Value));
-            conn.MarkTransportAuthenticated();
         }
         else if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
         {
