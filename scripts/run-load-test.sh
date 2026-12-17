@@ -16,8 +16,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 # shellcheck source=lib/run-secrets.sh
 source "$ROOT/scripts/lib/run-secrets.sh"
-fineage_ensure_run_secrets
-fineage_ensure_database_url
+fineage_load_or_ensure_run_secrets "$ROOT"
 export PATH="${HOME}/.dotnet:${PATH}"
 
 MODE="${1:-profile}"

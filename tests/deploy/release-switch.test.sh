@@ -18,6 +18,7 @@ PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); p
 APP="$WORK/app"
 mkdir -p "$APP"
 openssl rand -base64 48 | tr -d '\n' > "$APP/handoff.secret"
+chmod 600 "$APP/handoff.secret"
 
 cat > "$WORK/server.py" <<'PY'
 import http.server, os, sys
@@ -103,9 +104,11 @@ check "preflight failure leaves current alone" '[[ "$(readlink "$APP/current")" 
 
 # 6. A short handoff.secret never switches current (checked after preflight, before restart).
 printf 'too-short' > "$APP/handoff.secret"
+chmod 600 "$APP/handoff.secret"
 make_release "$APP/releases/r6.partial" ok 0
 if "$SWITCH" "$APP" r6 > "$WORK/out6" 2>&1; then echo "FAIL - short handoff secret reported success"; exit 1; fi
 check "short handoff leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "handoff secret check failed" "$WORK/out6"'
 openssl rand -base64 48 | tr -d '\n' > "$APP/handoff.secret"
+chmod 600 "$APP/handoff.secret"
 
 echo "release-switch: ${pass} checks passed"

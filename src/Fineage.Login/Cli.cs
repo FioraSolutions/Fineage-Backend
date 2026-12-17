@@ -72,7 +72,7 @@ public static partial class Cli
             return 1;
         }
 
-        // CLI one-shots stay developer-friendly; listen path enforces secret separately.
+        // Same fail-closed handoff secret as the listen path (FINEAGE_HANDOFF_SECRET, ≥32 UTF-8 bytes).
         var handoff = MemoryHandoffStore.FromEnvironment();
         var service = new LoginService(
             accounts,

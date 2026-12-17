@@ -1,9 +1,12 @@
 using Fineage.LoadTest;
-using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.LoadTest.Tests;
 
+[CollectionDefinition("Load test environment", DisableParallelization = true)]
+public sealed class LoadTestEnvironmentCollection;
+
+[Collection("Load test environment")]
 public sealed class LoadTestEnvironmentTests
 {
     [Fact]

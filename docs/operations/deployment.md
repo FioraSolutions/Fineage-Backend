@@ -39,8 +39,9 @@ Production Login and Zone share one HMAC key for login→zone handoff tokens. **
 for the process environment. Do not set `FINEAGE_HANDOFF_SECRET` in `fineage.env` (run scripts unset it so a stale env
 line cannot override the file).
 
-Local scripts and CI set `FINEAGE_HANDOFF_SECRET` in the environment directly (`scripts/lib/run-secrets.sh` generates
-ephemeral values). That path is for development and load tests, not production deploy.
+Local scripts persist ephemeral secrets in `local-data/local-run-secrets.env` (`scripts/lib/run-secrets.sh`) so
+`run-local-net.sh` and `run-load-test.sh` share one handoff key, load-test password, and Postgres URL. CI uses
+`.github/scripts/write-ephemeral-loadtest-env.sh` (masked `GITHUB_ENV`). Neither path is for production deploy.
 
 ### Server upgrade checklist (SEC-1, before the first deploy with fail-closed secrets)
 
