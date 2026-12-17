@@ -18,9 +18,30 @@ public sealed class LocalDevScriptTests
     }
 
     [Fact]
+    public void Run_local_net_exports_login_http_security_defaults_for_port_5080()
+    {
+        string script = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "run-local-net.sh"));
+        Assert.Equal(
+            "http://127.0.0.1:5080,http://localhost:5080",
+            DefaultExport(script, "FINEAGE_HTTP_ALLOWED_ORIGINS"));
+        Assert.Equal("127.0.0.0/8,::1/128", DefaultExport(script, "FINEAGE_HTTP_TRUSTED_PROXIES"));
+    }
+
+    [Fact]
+    public void Run_local_net_env_test_pins_http_and_zone_exports()
+    {
+        RunShellTest("tests/scripts/run-local-net-env.test.sh");
+    }
+
+    [Fact]
     public void Run_secrets_test_upgrades_legacy_local_run_secrets_env()
     {
-        string script = Path.Combine(RepoRoot(), "tests", "scripts", "run-secrets.test.sh");
+        RunShellTest("tests/scripts/run-secrets.test.sh");
+    }
+
+    static void RunShellTest(string relativePath)
+    {
+        string script = Path.Combine(RepoRoot(), relativePath);
         Assert.True(File.Exists(script), script);
 
         var start = new ProcessStartInfo("/bin/bash", script)
@@ -36,8 +57,8 @@ public sealed class LocalDevScriptTests
         string stderr = process.StandardError.ReadToEnd();
         process.WaitForExit(60_000);
 
-        Assert.True(process.ExitCode == 0, $"run-secrets.test.sh exited {process.ExitCode}\n{stdout}\n{stderr}");
-        Assert.Contains("run-secrets.test.sh: OK", stdout, StringComparison.Ordinal);
+        Assert.True(process.ExitCode == 0, $"{relativePath} exited {process.ExitCode}\n{stdout}\n{stderr}");
+        Assert.Contains(": OK", stdout, StringComparison.Ordinal);
     }
 
     /// <summary>The value of an <c>export NAME="${NAME:-default}"</c> in the run script.</summary>

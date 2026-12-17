@@ -24,6 +24,9 @@ export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-fineage-backend}"
 # Local playtest is development: the wildcard allowlist stays usable here.
 export FINEAGE_ENV="${FINEAGE_ENV:-development}"
 export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-local}"
+# Login HTTP (5080): browser Origin allowlist + loopback trusted proxies (no in-process TLS on local).
+export FINEAGE_HTTP_ALLOWED_ORIGINS="${FINEAGE_HTTP_ALLOWED_ORIGINS:-http://127.0.0.1:5080,http://localhost:5080}"
+export FINEAGE_HTTP_TRUSTED_PROXIES="${FINEAGE_HTTP_TRUSTED_PROXIES:-127.0.0.0/8,::1/128}"
 export FINEAGE_ZONE_ADMIN="${FINEAGE_ZONE_ADMIN:-1}"
 export FINEAGE_ZONE_OUTBOUND_QUEUE="${FINEAGE_ZONE_OUTBOUND_QUEUE:-512}"
 # Do not export DOTNET_GCDynamicAdaptationMode=0 here — Zone keeps DATAS unless a perf run measures otherwise (#867).
