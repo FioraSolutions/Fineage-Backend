@@ -91,7 +91,9 @@ while the published host port is not yet serving SQL, so host-side `Fineage.Logi
    (`docker run --network host psql -h 127.0.0.1 -p …`).
 
 `restore-drill.sh` calls it before the first migrate on each disposable container and
-`migrate_with_retry` re-runs the gate between attempts.
+`migrate_with_retry` re-runs the gate between attempts. Drill containers enable PostgreSQL
+TLS (`scripts/postgres-generate-tls.sh`) and use the same **VerifyFull** connection policy as
+CI and production (`SSL Mode=VerifyFull` + `Root Certificate=` / `FINEAGE_DATABASE_SSL_ROOT_CERT`).
 
 `scripts/restore-drill.sh` does the full disposable exercise:
 

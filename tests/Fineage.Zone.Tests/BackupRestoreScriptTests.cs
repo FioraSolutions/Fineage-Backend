@@ -60,6 +60,8 @@ public sealed class BackupRestoreScriptTests
         Assert.Contains("fineage_economy_reconcile_violations_total", drill, StringComparison.Ordinal);
         Assert.Contains("FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS", drill, StringComparison.Ordinal);
         Assert.Contains("RTO exceeded:", drill, StringComparison.Ordinal);
+        Assert.Contains("SSL Mode=VerifyFull", drill, StringComparison.Ordinal);
+        Assert.Contains("postgres-generate-tls.sh", drill, StringComparison.Ordinal);
     }
 
     static string RepoRoot()

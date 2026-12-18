@@ -127,9 +127,23 @@ trap cleanup EXIT
 
 need_cmd docker
 need_cmd python3
+need_cmd openssl
 docker info >/dev/null 2>&1 || die "Docker is not running"
 mkdir -p "$RUN_DIR" "$SOURCE_STATE" "$BACKUP_ROOT"
 export FINEAGE_BACKUP_ROOT="$BACKUP_ROOT"
+
+TLS_DIR="$RUN_DIR/pg-tls"
+bash "$ROOT/scripts/postgres-generate-tls.sh" "$TLS_DIR" >/dev/null
+chmod 755 "$TLS_DIR"
+chmod 644 "$TLS_DIR/ca.crt" "$TLS_DIR/server.crt"
+chmod 600 "$TLS_DIR/server.key"
+TLS_CA="$TLS_DIR/ca.crt"
+export FINEAGE_DATABASE_SSL_ROOT_CERT="$TLS_CA"
+
+drill_db_url() { # port
+  printf 'Host=127.0.0.1;Port=%s;Database=fineage;Username=fineage;Password=%s;SSL Mode=VerifyFull;Root Certificate=%s' \
+    "$1" "$DB_PASSWORD" "$TLS_CA"
+}
 
 if [[ "$SKIP_BUILD" != "1" ]]; then
   log "building Login, Zone and LoadTest ($CFG)"
@@ -146,7 +160,17 @@ LOADTEST_DLL="$ROOT/tools/Fineage.LoadTest/bin/$CFG/net10.0/Fineage.LoadTest.dll
 start_container() { # name
   docker run -d --name "$1" --label fineage.role=backup-restore-drill \
     -e POSTGRES_USER=fineage -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=fineage \
-    -p 127.0.0.1::5432 "$PG_IMAGE" >/dev/null
+    -v "$TLS_DIR:/tls:ro" \
+    -p 127.0.0.1::5432 "$PG_IMAGE" \
+    bash -ec '
+      install -d -o postgres -g postgres -m 0700 /var/lib/postgresql/tls
+      install -o postgres -g postgres -m 0600 /tls/server.key /var/lib/postgresql/tls/server.key
+      install -o postgres -g postgres -m 0644 /tls/server.crt /var/lib/postgresql/tls/server.crt
+      exec docker-entrypoint.sh postgres \
+        -c ssl=on \
+        -c ssl_cert_file=/var/lib/postgresql/tls/server.crt \
+        -c ssl_key_file=/var/lib/postgresql/tls/server.key
+    ' >/dev/null
   local port
   port="$(container_port "$1")"
   bash "$ROOT/scripts/postgres-wait-tcp.sh" \
@@ -181,7 +205,7 @@ migrate_with_retry() { # database_url logfile pg_container [migrate args...]
 log "creating throwaway source PostgreSQL ($SOURCE_CONTAINER)"
 start_container "$SOURCE_CONTAINER"
 SRC_PORT="$(container_port "$SOURCE_CONTAINER")"
-SRC_URL="Host=127.0.0.1;Port=$SRC_PORT;Database=fineage;Username=fineage;Password=$DB_PASSWORD"
+SRC_URL="$(drill_db_url "$SRC_PORT")"
 
 log "applying migrations and creating app-level fixture characters"
 migrate_with_retry "$SRC_URL" "$RUN_DIR/source-migrate.log" "$SOURCE_CONTAINER"
@@ -249,7 +273,7 @@ SIDECAR_SHA="$(sha256_file "$BACKUP_DIR/sidecar.tar.gz")"
 log "creating fresh restore target ($TARGET_CONTAINER)"
 start_container "$TARGET_CONTAINER"
 DST_PORT="$(container_port "$TARGET_CONTAINER")"
-DST_URL="Host=127.0.0.1;Port=$DST_PORT;Database=fineage;Username=fineage;Password=$DB_PASSWORD"
+DST_URL="$(drill_db_url "$DST_PORT")"
 T_RESTORE_START=$SECONDS
 FINEAGE_RESTORE_CONFIRM=disposable-only bash "$ROOT/scripts/backup-state.sh" restore \
   --backup-dir "$BACKUP_DIR" --pg-container "$TARGET_CONTAINER" --pg-user fineage --pg-db fineage \
