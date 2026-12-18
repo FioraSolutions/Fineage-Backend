@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
@@ -7,6 +8,8 @@ using Fineage.Zone.Net;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -79,14 +82,14 @@ public sealed class NetEnchantRulesTests
         public async Task<(ZoneSession Session, ZoneEntity Player)> EnterAsync(
             string account, string name, params StoredItem[] items)
         {
-            var login = new LoginService(Store, new HandoffTokens(HandoffTokens.DefaultSecret));
-            var ticket = login.Play(account, "pass1234", name, HumanClasses.Fighter);
+            var login = new LoginService(Store, new ZoneTicketStore(Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(Store), LoginServiceDependencies.Create(TimeProvider.System));
+            var ticket = login.Play(account, "passpass1234", name, HumanClasses.Fighter);
             Assert.True(ticket.Ok && ticket.Value != null, ticket.Message);
             if (items.Length > 0)
-                Assert.True(Store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, items));
+                Assert.True(Store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, items));
 
             var session = new ZoneSession();
-            session.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket.Value, DateTimeOffset.UtcNow);
             Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
             Assert.True(World.TryGetLivePlayer(session, out var player));
             Rec.Calls.Clear();

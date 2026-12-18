@@ -79,13 +79,13 @@ public sealed class MerchantShopBypassTests
 
     /// <summary>One merchant per starting race: client-wire bypass (verb + packet NpcObjectId) must open the shop.</summary>
     [Theory]
-    [InlineData(70135, 30135, "Buy 3013500", "DARK_ELF")] // Dark Elven Village
-    [InlineData(70147, 30147, "Buy 3014700", "ELF")]
-    [InlineData(70301, 30001, "Buy 3000100", "HUMAN")] // Talking Island
-    [InlineData(70558, 30558, "Buy 3055800", "ORC")]
-    [InlineData(70516, 30516, "Buy 3051600", "DWARF")]
+    [InlineData(70135, 30135, "Buy 3013500")] // Dark Elven Village
+    [InlineData(70147, 30147, "Buy 3014700")]
+    [InlineData(70301, 30001, "Buy 3000100")] // Talking Island
+    [InlineData(70558, 30558, "Buy 3055800")]
+    [InlineData(70516, 30516, "Buy 3051600")]
     public async Task Starting_merchant_buy_and_sell_accept_client_wire_bypass(
-        int objectId, int npcId, string buyCommand, string raceTag)
+        int objectId, int npcId, string buyCommand)
     {
         var catalog = NpcHtmlCatalog.LoadDefault();
         const string mapId = "shop_flat";

@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Geo;
@@ -81,7 +82,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
         await session.HelloAsync(Ct);
         string account = "mv" + n;
         var ticket = session.Ticket(account, "Mover" + n, Clock);
-        Assert.True(Store.TrySavePresence(account, ticket.CharacterId, x, y, z, null));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(Store, account, ticket.CharacterId, x, y, z, null));
         await session.AuthWithTicketAsync(account, ticket.Token, Ct);
         await session.EnterWorldAsync(Ct);
         Assert.NotEqual(0UL, session.EnteredEntityValue);

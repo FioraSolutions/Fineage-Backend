@@ -20,7 +20,7 @@ public class CharacterCreationTests
     public void Name_length_forbidden_fragment_charset_and_template()
     {
         var service = Service();
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         Assert.Equal(LobbyProtocol.NameTooLong, service.CreateHuman("alice", "", HumanClasses.Fighter).Code);
         Assert.Equal(LobbyProtocol.NameTooLong, service.CreateHuman("alice", "   ", HumanClasses.Fighter).Code);
@@ -35,7 +35,7 @@ public class CharacterCreationTests
         {
             NameTemplate = new Regex("^Z", RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(100))
         });
-        Assert.True(templated.Register("bob", "secret1").Ok);
+        Assert.True(templated.Register("bob", "secretsecret1").Ok);
         Assert.Equal(LobbyProtocol.InvalidName, templated.CreateHuman("bob", "Aria", HumanClasses.Fighter).Code);
         Assert.True(templated.CreateHuman("bob", "Zed", HumanClasses.Fighter).Ok);
     }
@@ -45,7 +45,7 @@ public class CharacterCreationTests
     {
         var warnings = new List<string>();
         var service = Service(warn: warnings.Add);
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         var male = service.CreateHuman("alice", "MaleOk", HumanClasses.Fighter, sex: HumanClasses.SexMale, hairStyle: 4, hairColor: 3, face: 2);
         Assert.True(male.Ok, male.Message);
@@ -72,14 +72,14 @@ public class CharacterCreationTests
     public void Cap_includes_pending_deletes_and_zero_is_unlimited()
     {
         var capped = Service(deleteAfterDays: 7);
-        Assert.True(capped.Register("alice", "secret1").Ok);
+        Assert.True(capped.Register("alice", "secretsecret1").Ok);
         for (int i = 0; i < 7; i++)
             Assert.True(capped.CreateHuman("alice", "Alt" + i, HumanClasses.Fighter).Ok);
         Assert.True(capped.Delete("alice", slot: 0).Ok);
         Assert.Equal(LobbyProtocol.CharacterLimit, capped.CreateHuman("alice", "Extra", HumanClasses.Mystic).Code);
 
         var open = Service(create: new CharacterCreateOptions { CharMaxNumber = 0 });
-        Assert.True(open.Register("bob", "secret1").Ok);
+        Assert.True(open.Register("bob", "secretsecret1").Ok);
         for (int i = 0; i < 8; i++)
             Assert.True(open.CreateHuman("bob", "Open" + i, HumanClasses.Fighter).Ok);
     }
@@ -89,8 +89,8 @@ public class CharacterCreationTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = Service(store);
-        Assert.True(service.Register("alice", "secret1").Ok);
-        Assert.True(service.Register("bob", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
+        Assert.True(service.Register("bob", "secretsecret1").Ok);
         Assert.True(service.CreateHuman("alice", "Aria", HumanClasses.Fighter).Ok);
         Assert.Equal(LobbyProtocol.NameTaken, service.CreateHuman("bob", "aria", HumanClasses.Mystic).Code);
 
@@ -111,7 +111,7 @@ public class CharacterCreationTests
     public void Non_base_class_and_disabled_race_fail_creation()
     {
         var service = Service();
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         Assert.Equal(LobbyProtocol.CreationFailed, service.CreateHuman("alice", "War", classId: 1).Code);
         Assert.Equal(LobbyProtocol.RaceNotSupported, service.CreateHuman("alice", "ElfF", classId: 18).Code);
         Assert.Equal(LobbyProtocol.ClassNotSupported, service.CreateHuman("alice", "Nope", classId: 200).Code);
@@ -124,7 +124,7 @@ public class CharacterCreationTests
             AllowedRaces = new HashSet<int> { 1 },
             AllowedClasses = new HashSet<int> { HumanClasses.Fighter, HumanClasses.Mystic }
         });
-        Assert.True(elvesOnly.Register("alice", "secret1").Ok);
+        Assert.True(elvesOnly.Register("alice", "secretsecret1").Ok);
         Assert.Equal(LobbyProtocol.CreationFailed, elvesOnly.CreateHuman("alice", "Human", HumanClasses.Fighter, race: 0).Code);
     }
 
@@ -134,7 +134,7 @@ public class CharacterCreationTests
         var now = DateTimeOffset.UnixEpoch.AddHours(2);
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, () => now, create: new CharacterCreateOptions { StartingAdena = 40, StartingSp = 0 });
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         var created = service.CreateHuman(
             "alice", "Aria", HumanClasses.Fighter, sex: HumanClasses.SexFemale, hairStyle: 6, hairColor: 1, face: 2);
@@ -181,7 +181,7 @@ public class CharacterCreationTests
         var catalog = ClassTemplates.Catalog;
         var service = Service(create: new CharacterCreateOptions { CharMaxNumber = 0 });
         Assert.True(catalog.CreationListMatchesBaseClasses(service.CreatableClassIds));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         foreach (int classId in catalog.BaseClassIds)
         {
@@ -213,7 +213,7 @@ public class CharacterCreationTests
         var expected = GameData.LoadDefault().StarterKits.ForClass(classId);
         Assert.False(expected.IsEmpty);
         var service = Service(create: new CharacterCreateOptions { CharMaxNumber = 0 });
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         var created = service.CreateHuman("alice", "R" + classId, classId, race: race);
         Assert.True(created.Ok, created.Message);
@@ -236,12 +236,15 @@ public class CharacterCreationTests
         var journal = new MemoryLedgerJournal();
         var ledger = new EconomyLedger(journal, StarterKitLedger.IdempotencyWallMilliseconds);
         var ids = new LedgerTxSequence();
+        var store = MemoryAccountStore.InMemory();
         var service = new LoginService(
-            MemoryAccountStore.InMemory(),
-            new HandoffTokens(HandoffTokens.DefaultSecret),
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(TimeProvider.System),
             ledger: ledger,
             ledgerIds: ids);
-        Assert.True(service.Register("grant", "secret1").Ok);
+        Assert.True(service.Register("grant", "secretsecret1").Ok);
         var created = service.CreateHuman("grant", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
 
@@ -256,7 +259,7 @@ public class CharacterCreationTests
     public void Non_human_starter_kits_match_mobius_initial_equipment()
     {
         var service = Service();
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         var orc = service.CreateHuman("alice", "OrcF", classId: 44, race: 3);
         Assert.True(orc.Ok, orc.Message);
@@ -272,7 +275,7 @@ public class CharacterCreationTests
     public void Every_playtest_starter_is_accepted_and_mismatched_pairs_are_rejected()
     {
         var service = Service(create: new CharacterCreateOptions { CharMaxNumber = 0 });
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         Assert.Equal(9, CharacterCreateOptions.PlaytestStarters.Length);
 
         foreach (var (classId, race) in CharacterCreateOptions.PlaytestStarters)
@@ -305,7 +308,7 @@ public class CharacterCreationTests
             AllowedRaces = new HashSet<int> { HumanClasses.RaceHuman },
             AllowedClasses = new HashSet<int> { HumanClasses.Fighter, HumanClasses.Mystic }
         });
-        Assert.True(humanOnly.Register("alice", "secret1").Ok);
+        Assert.True(humanOnly.Register("alice", "secretsecret1").Ok);
         Assert.Equal(LobbyProtocol.ClassNotSupported, humanOnly.CreateHuman("alice", "OrcF", classId: 44, race: 3).Code);
         Assert.Equal(LobbyProtocol.ClassNotSupported, humanOnly.CreateHuman("alice", "ElfF", classId: 18, race: 1).Code);
 
@@ -314,7 +317,7 @@ public class CharacterCreationTests
             AllowedRaces = new HashSet<int> { HumanClasses.RaceHuman },
             AllowedClasses = new HashSet<int> { HumanClasses.Fighter, HumanClasses.Mystic, 44 }
         });
-        Assert.True(humanRaces.Register("alice", "secret1").Ok);
+        Assert.True(humanRaces.Register("alice", "secretsecret1").Ok);
         Assert.Equal(LobbyProtocol.CreationFailed, humanRaces.CreateHuman("alice", "OrcRace", classId: 44, race: 3).Code);
     }
 
@@ -322,7 +325,7 @@ public class CharacterCreationTests
     public void Server_wide_toggle_rejects_create()
     {
         var service = Service(create: new CharacterCreateOptions { CreateAllowed = false });
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         Assert.Equal(LobbyProtocol.CreateNotAllowed, service.CreateHuman("alice", "Aria", HumanClasses.Fighter).Code);
     }
 
@@ -330,11 +333,11 @@ public class CharacterCreationTests
     public async Task Wire_create_returns_the_character_then_the_roster()
     {
         var service = Service();
-        Assert.True(service.Register("hero", "pass1234").Ok);
+        Assert.True(service.Register("hero", "passpass1234").Ok);
         var server = new NetLoginServer(service, TimeProvider.System);
         await using var link = await NetLink.OpenAsync(server);
 
-        await link.AutoAuthAsync("hero", "pass1234");
+        await link.AutoAuthAsync("hero", "passpass1234");
         await link.SendAsync(NetOpcode.CreateCharacter, NetCodec.EncodeCreateCharacter(new NetCreateCharacterMsg
         {
             Name = "Aria",
@@ -367,6 +370,16 @@ public class CharacterCreationTests
         Func<DateTimeOffset>? clock = null,
         int? deleteAfterDays = null,
         CharacterCreateOptions? create = null,
-        Action<string>? warn = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), clock, deleteAfterDays: deleteAfterDays, create: create, warn: warn);
+        Action<string>? warn = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(clock ?? (() => DateTimeOffset.UtcNow)),
+            deleteAfterDays: deleteAfterDays,
+            create: create,
+            warn: warn);
+    }
 }

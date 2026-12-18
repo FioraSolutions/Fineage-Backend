@@ -101,7 +101,7 @@ public sealed class TcpPreAuthenticationTests
         {
             Opcode = authenticate ? NetOpcode.ListCharacters : NetOpcode.Auth,
             RequestSequence = authenticate ? 3u : 2u,
-            Payload = authenticate ? Array.Empty<byte>() : NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secret", RegisterIfMissing = false })
+            Payload = authenticate ? Array.Empty<byte>() : NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secretsecret1", RegisterIfMissing = false })
         }).AsSpan(0, 4).ToArray();
 
         if (authenticate)
@@ -112,7 +112,7 @@ public sealed class TcpPreAuthenticationTests
             {
                 Opcode = NetOpcode.Auth,
                 RequestSequence = 2,
-                Payload = NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secret", RegisterIfMissing = false })
+                Payload = NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secretsecret1", RegisterIfMissing = false })
             }, cts.Token);
             _ = await NetFraming.ReadAsync(stream, cts.Token);
             byte[] listFrame = NetFraming.Encode(new PacketEnvelope
@@ -174,7 +174,7 @@ public sealed class TcpPreAuthenticationTests
         {
             Opcode = NetOpcode.Auth,
             RequestSequence = 2,
-            Payload = NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secret", RegisterIfMissing = false })
+            Payload = NetCodec.EncodeAuth(new AuthMsg { Account = "alice", Password = "secretsecret1", RegisterIfMissing = false })
         }, cts.Token);
         _ = await NetFraming.ReadAsync(stream, cts.Token);
 
@@ -201,8 +201,12 @@ public sealed class TcpPreAuthenticationTests
         CancellationToken ct,
         int idleSeconds = 1800)
     {
-        var service = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(service.Register("alice", "secret").Ok);
+        var store = MemoryAccountStore.InMemory();
+        var service = new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         var lobby = new NetLoginServer(
             service,
             clock,

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Fineage.Accounts.Security;
 
 namespace Fineage.Net.Host;
 
@@ -39,6 +40,11 @@ public sealed class TcpConnectionAdmission
         BoundedKeyedLimiterLease? ipLease = _limiter.TryAcquire(ipKey, _maxPerIp);
         if (ipLease == null)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.ConnectionAdmissionRejected(
+                    SecurityEventSurfaces.NetHost,
+                    remote,
+                    $"{endpoint}:ip_concurrency_limit"));
             client.Dispose();
             return null;
         }
@@ -46,6 +52,11 @@ public sealed class TcpConnectionAdmission
         BoundedKeyedLimiterLease? subnetLease = _limiter.TryAcquire(subnetKey, _maxPerSubnet);
         if (subnetLease == null)
         {
+            SecurityEventLog.Write(
+                SecurityEvent.ConnectionAdmissionRejected(
+                    SecurityEventSurfaces.NetHost,
+                    remote,
+                    $"{endpoint}:subnet_concurrency_limit"));
             ipLease.Dispose();
             client.Dispose();
             return null;

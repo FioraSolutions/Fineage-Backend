@@ -1,10 +1,13 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -85,13 +88,13 @@ public sealed class NetInventoryPersistTests
     /// </summary>
     static async Task<BenchPlayer> EnterExisting(WorldBench bench, int characterId, string account, string name)
     {
-        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), bench.Now);
+        var login = new LoginService(bench.Store, new ZoneTicketStore(bench.Store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(bench.Store), LoginServiceDependencies.Create(bench.Now));
         var play = login.Select(account, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         HandoffTicket ticket = play.Value!;
 
         var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId, ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, ticket, bench.Now(), ticket.Race, ticket.Sex);
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(bench.World.TryGetLivePlayer(session, out var player));
         bench.Rec.Calls.Clear();

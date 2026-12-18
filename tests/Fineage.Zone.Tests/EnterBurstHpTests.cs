@@ -13,6 +13,8 @@ using Fineage.Zone.World;
 using Xunit;
 using PlayerStatsMsg = Fineage.Net.Contract.PlayerStatsMsg;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
@@ -26,6 +28,7 @@ namespace Fineage.Zone.Tests;
 /// #1219 cleanup removes (TrySetPlayerDead, KillPlayerByNpcForTest).
 /// </para>
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class EnterBurstHpTests
 {
@@ -33,25 +36,25 @@ public sealed class EnterBurstHpTests
 
     sealed class Rig : IAsyncDisposable
     {
-        readonly HandoffTokens _tokens;
+        readonly IHandoffStore _handoff;
 
-        Rig(MemoryAccountStore store, NetZoneHost host, HandoffTokens tokens)
+        Rig(MemoryAccountStore store, NetZoneHost host, IHandoffStore handoff)
         {
             Store = store;
             Host = host;
-            _tokens = tokens;
+            _handoff = handoff;
         }
 
         public MemoryAccountStore Store { get; }
         public NetZoneHost Host { get; }
 
-        LoginService Lobby => new(Store, _tokens);
+        LoginService Lobby => new(Store, _handoff, WorldStatePunishments.Gate(Store), LoginServiceDependencies.Create(TimeProvider.System));
 
         public static async Task<Rig> StartAsync(LoadTestCombatSettings loadTestCombat)
         {
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+            var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
             var world = new ZoneWorld(
                 loadTestCombat,
                 expertisePenalty: true,
@@ -65,14 +68,14 @@ public sealed class EnterBurstHpTests
                 geo: GeoEngine.Empty,
                 ledgerJournal: new MemoryLedgerJournal(),
                 allowAmbientBoats: false, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
-            var host = await NetZoneHost.StartAsync(world, store, tokens);
-            return new Rig(store, host, tokens);
+            var host = await NetZoneHost.StartAsync(world, store, handoff);
+            return new Rig(store, host, handoff);
         }
 
         public HandoffTicket CreateHuman(string account, string name)
         {
             // Real lobby creation, so the row carries the HP the creation pipeline wrote.
-            Lobby.Register(account, "pass1234");
+            Lobby.Register(account, "passpass1234");
             var created = Lobby.CreateHuman(account, name, HumanClasses.Fighter,
                 race: HumanClasses.RaceHuman, sex: HumanClasses.SexMale);
             Assert.True(created.Ok, $"lobby refused to create {name}: {created.Code}");
@@ -81,7 +84,7 @@ public sealed class EnterBurstHpTests
 
         public HandoffTicket Play(string account, string name)
         {
-            var play = Lobby.Play(account, "pass1234", name, HumanClasses.Fighter);
+            var play = Lobby.Play(account, "passpass1234", name, HumanClasses.Fighter);
             Assert.True(play.Ok && play.Value != null, $"lobby refused the play of {name}");
             return play.Value!;
         }
@@ -171,7 +174,7 @@ public sealed class EnterBurstHpTests
 
         // A quarter bar is what the next login reads off the row.
         int storedHp = Math.Max(1, maxHp / 4);
-        Assert.True(rig.Store.TrySaveVitals(ticket.Account, ticket.CharacterId, storedHp, maxMp, 0));
+        Assert.True(rig.Store.TrySaveVitals(ticket.Account, ticket.CharacterId, default, storedHp, maxMp, 0));
 
         await using var second = await rig.EnterAsync(rig.Play(ticket.Account, ticket.CharacterName));
         Assert.Equal(storedHp, SpawnOf(second).CurHp);

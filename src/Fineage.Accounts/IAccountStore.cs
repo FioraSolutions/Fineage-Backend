@@ -24,6 +24,9 @@ public interface IAccountStore
 
     bool TryGetCredential(string account, out AccountCredential credential);
 
+    /// <summary>Replaces stored password material after verify (rehash-on-login).</summary>
+    bool TryUpdateAccountPassword(string account, string passwordHash, string passwordSalt, int iterations);
+
     /// <summary>
     /// The account's player language (<see cref="Fineage.Game.L10n.PlayerLocale.Default"/> when unset).
     /// Language is an account preference: every character on the account shares it, and the zone session copies it at enter.
@@ -61,13 +64,13 @@ public interface IAccountStore
         int? maxCharacters = null);
 
     /// <summary>Replaces the saved bag. An empty list is a real save; it does not mean "grant the kit".</summary>
-    bool TryReplaceItems(string account, int characterId, IReadOnlyList<StoredItem> items);
+    bool TryReplaceItems(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items);
 
     /// <summary>Replaces the private warehouse. An empty list is an empty warehouse.</summary>
-    bool TryReplaceWarehouse(string account, int characterId, IReadOnlyList<StoredItem> items);
+    bool TryReplaceWarehouse(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items);
 
     /// <summary>Replaces freight packages stored for this character.</summary>
-    bool TryReplaceFreight(string account, int characterId, IReadOnlyList<StoredItem> items);
+    bool TryReplaceFreight(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items);
 
     /// <summary>
     /// Inserts <paramref name="entries"/> and applies every bag in <paramref name="bags"/> in one transaction.
@@ -91,6 +94,12 @@ public interface IAccountStore
     WorldStateDocument? LoadWorldState(string system);
 
     /// <summary>
+    /// Inserts an empty punishment <c>world_state</c> row at revision 1 when that system has never been saved.
+    /// Safe under concurrency; at most one row is written.
+    /// </summary>
+    void SeedEmptyPunishmentIfMissing();
+
+    /// <summary>
     /// Writes <paramref name="document"/> and its import record in one transaction when the system has no saved
     /// document yet. False (nothing written) when it already has one: the caller decides whether that is the same
     /// import finishing or a second source of truth.
@@ -101,44 +110,51 @@ public interface IAccountStore
     IReadOnlyList<WorldStateImport> ListWorldStateImports();
 
     /// <summary>Writes the last world position. When <paramref name="lastAccess"/> is set and later than the stored value, updates last played.</summary>
-    bool TrySavePresence(string account, int characterId, int x, int y, int z, DateTimeOffset? lastAccess);
+    bool TrySavePresence(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        int x,
+        int y,
+        int z,
+        DateTimeOffset? lastAccess);
 
     /// <summary>Writes current HP/MP after zone play. Maxima are unchanged.</summary>
-    bool TrySaveVitals(string account, int characterId, int hp, int mp, int cp);
+    bool TrySaveVitals(string account, int characterId, AccountSessionFence fence, int hp, int mp, int cp);
 
     /// <summary>Writes level, experience, SP, and the vitals that a level change may have raised.</summary>
-    bool TrySaveProgress(string account, int characterId, int level, long exp, int sp, int maxHp, int hp, int maxMp, int mp, int maxCp, int cp);
+    bool TrySaveProgress(string account, int characterId, AccountSessionFence fence, int level, long exp, int sp, int maxHp, int hp, int maxMp, int mp, int maxCp, int cp);
 
     /// <summary>Writes the class after a class transfer (Mobius setClassId / setBaseClass).</summary>
-    bool TrySaveClass(string account, int characterId, int classId);
+    bool TrySaveClass(string account, int characterId, AccountSessionFence fence, int classId);
 
     /// <summary>Writes subclass slots, the active class index, base class and noblesse (Mobius character_subclasses).</summary>
-    bool TrySaveClassState(string account, int characterId, CharacterClassState state);
+    bool TrySaveClassState(string account, int characterId, AccountSessionFence fence, CharacterClassState state);
 
     /// <summary>
     /// Writes the Death Penalty level (Mobius <c>characters.death_penalty_level</c>, <c>Player.java:337</c>). It
     /// outlives the session, so the zone writes it the moment a death rolls it up.
     /// </summary>
-    bool TrySaveDeathPenalty(string account, int characterId, int level);
+    bool TrySaveDeathPenalty(string account, int characterId, AccountSessionFence fence, int level);
 
     /// <summary>
     /// Writes the three henna dye slot ids (Mobius <c>character_hennas</c> / player henna array).
     /// </summary>
-    bool TrySaveHenna(string account, int characterId, int dye1, int dye2, int dye3);
+    bool TrySaveHenna(string account, int characterId, AccountSessionFence fence, int dye1, int dye2, int dye3);
 
     /// <summary>
     /// Writes karma / PK / PvP kill counters (Mobius <c>characters.karma|pkkills|pvpkills</c>).
     /// </summary>
-    bool TrySaveKarmaPk(string account, int characterId, int karma, int pkKills, int pvpKills);
+    bool TrySaveKarmaPk(string account, int characterId, AccountSessionFence fence, int karma, int pkKills, int pvpKills);
 
     /// <summary>Replace the character's known craft recipe list ids (Mobius recipe book).</summary>
-    bool TryReplaceKnownRecipes(string account, int characterId, IReadOnlyList<int> recipeIds);
+    bool TryReplaceKnownRecipes(string account, int characterId, AccountSessionFence fence, IReadOnlyList<int> recipeIds);
 
     /// <summary>Replace the character's friend list (Mobius character_friends relation=0).</summary>
-    bool TryReplaceFriends(string account, int characterId, IReadOnlyList<StoredSocial> friends);
+    bool TryReplaceFriends(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSocial> friends);
 
     /// <summary>Replace the character's block list + block-all flag (Mobius relation=1 / blockAll).</summary>
-    bool TryReplaceBlocked(string account, int characterId, IReadOnlyList<StoredSocial> blocked, bool blockAll);
+    bool TryReplaceBlocked(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSocial> blocked, bool blockAll);
 
     /// <summary>Global character lookup by id (names are unique across accounts).</summary>
     CharacterRecord? FindByCharacterId(int characterId);
@@ -147,19 +163,19 @@ public interface IAccountStore
     CharacterRecord? FindByCharacterName(string name);
 
     /// <summary>Replaces the character's quest rows. An empty list is a real save.</summary>
-    bool TryReplaceQuests(string account, int characterId, IReadOnlyList<QuestSaveRow> quests);
+    bool TryReplaceQuests(string account, int characterId, AccountSessionFence fence, IReadOnlyList<QuestSaveRow> quests);
 
     /// <summary>Replaces the character's hotbar (Mobius character_shortcuts). An empty list is a real save.</summary>
-    bool TryReplaceShortcuts(string account, int characterId, IReadOnlyList<StoredShortcut> shortcuts);
+    bool TryReplaceShortcuts(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredShortcut> shortcuts);
 
     /// <summary>Replaces the character's macros (Mobius character_macroses). An empty list is a real save.</summary>
-    bool TryReplaceMacros(string account, int characterId, IReadOnlyList<StoredMacro> macros);
+    bool TryReplaceMacros(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredMacro> macros);
 
     /// <summary>Replaces the character's learned skills (Mobius character_skills). An empty list is a real save.</summary>
-    bool TryReplaceLearnedSkills(string account, int characterId, IReadOnlyList<StoredSkill> skills);
+    bool TryReplaceLearnedSkills(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredSkill> skills);
 
     /// <summary>Replaces active effects (Mobius character_skills_save). An empty list clears stored buffs.</summary>
-    bool TryReplaceEffects(string account, int characterId, IReadOnlyList<StoredEffect> effects);
+    bool TryReplaceEffects(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredEffect> effects);
 
     bool TrySetLastAccess(string account, int characterId, DateTimeOffset when);
 
@@ -259,17 +275,29 @@ public interface IAccountStore
         IReadOnlyList<CharacterDeletedEvent> events);
 
     /// <summary>
-    /// A live-session lease on the character (Mobius keeps a character offline while its delete is armed). A delete
-    /// refuses while the lease is fresh, so a character in a zone is never removed under its own session. The store
-    /// stamps and compares the lease on its own clock (Postgres on the database clock), so callers cannot disagree.
+    /// Captures the account session lease with a monotonic fencing generation. Handoff tickets use
+    /// <see cref="AccountSessionLeaseCaptureMode.HandoffTicket"/>; contention tests use
+    /// <see cref="AccountSessionLeaseCaptureMode.Exclusive"/>.
     /// </summary>
-    bool TryClaimCharacterSession(string account, int characterId, string owner);
+    AccountSessionLeaseAcquireStatus TryAcquireAccountSessionLease(
+        string account,
+        int characterId,
+        string zoneId,
+        Guid sessionId,
+        AccountSessionLeaseCaptureMode mode,
+        out AccountSessionFence fence);
 
-    /// <summary>Refreshes the lease while the session lives. False when the lease is gone (another owner, or a delete).</summary>
-    bool TryRefreshCharacterSession(string account, int characterId, string owner);
+    /// <summary>Refreshes the lease while the session lives. False when the fence is stale.</summary>
+    bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence);
 
-    /// <summary>Drops the lease on leave, so the character can be deleted again.</summary>
-    bool TryReleaseCharacterSession(string account, int characterId, string owner);
+    /// <summary>
+    /// The account session fence when a lease exists and is bound to <paramref name="characterId"/>; false when the
+    /// character is not the leased one.
+    /// </summary>
+    bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence);
+
+    /// <summary>Drops the lease on leave when the fence still matches.</summary>
+    bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence);
 
     /// <summary>
     /// Whether a live session currently holds the character: its lease exists and has not run past
@@ -279,10 +307,10 @@ public interface IAccountStore
     bool IsCharacterInSession(int characterId);
 
     /// <summary>
-    /// Drops every lease held by <paramref name="owners"/>. A zone calls this once at start with its own id: after a
-    /// restart it holds nobody in the world, so any lease in its name is a leftover of the process that died.
+    /// Drops every lease for the given zone ids. A zone calls this once at start with its own id: after a restart it
+    /// holds nobody in the world, so any lease in its name is a leftover of the process that died.
     /// </summary>
-    int ReleaseSessionLeases(IReadOnlyList<string> owners);
+    int ReleaseSessionLeases(IReadOnlyList<string> zoneIds);
     /// <summary>Every stored pet row, ordered by control object id (startup state audit, #984).</summary>
     IReadOnlyList<StoredPet> ListAllPets();
 
@@ -302,7 +330,7 @@ public interface IAccountStore
     bool PetNameExists(string name, int npcId, int exceptControlObjectId);
 
     /// <summary>Writes the character title (Mobius <c>RequestGiveNickName</c> / <c>setTitle</c>).</summary>
-    bool TrySetCharacterTitle(string account, int characterId, string title);
+    bool TrySetCharacterTitle(string account, int characterId, AccountSessionFence fence, string title);
 
     /// <summary>Next couple id this store will assign (Mobius <c>CoupleManager</c> sequence).</summary>
     int NextWeddingCoupleId { get; }
@@ -321,4 +349,21 @@ public interface IAccountStore
 
     /// <summary>Replaces persisted cursed weapon rows (one row per blade id).</summary>
     bool SaveCursedWeapons(IReadOnlyList<CursedWeaponRecord> rows);
+
+    /// <summary>
+    /// Inserts an opaque Login→Zone handoff ticket (SEC-3). Only the SHA-256 hash is stored; the plaintext
+    /// <paramref name="token"/> is returned to the client once via <see cref="HandoffTicket"/>.
+    /// </summary>
+    HandoffTicket IssueZoneTicket(CharacterRecord character, string token, DateTimeOffset now, string zoneId);
+
+    /// <summary>
+    /// Atomically consumes a ticket when <paramref name="token"/>, <paramref name="account"/>, and
+    /// <paramref name="zoneId"/> match an unexpired row. Wrong account or zone does not mark the ticket consumed.
+    /// </summary>
+    ZoneTicketConsumeStatus TryConsumeZoneTicket(
+        string token,
+        string account,
+        string zoneId,
+        DateTimeOffset now,
+        out ConsumedZoneTicket? consumed);
 }

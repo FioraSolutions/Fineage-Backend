@@ -9,7 +9,7 @@ namespace Fineage.Zone.Tests;
 /// Real loopback Net smoke for handshake, enter, move, and delivery. Functional AOI/move rules live in
 /// <see cref="NetMoveVisibilityMailboxTests"/> with stepped simulation and the recorder mailbox.
 /// </summary>
-[Collection(nameof(NetMoveVisibilityCollection))]
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class NetMoveVisibilityTests
 {

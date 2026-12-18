@@ -144,16 +144,35 @@ start_container() { # name
   docker run -d --name "$1" --label fineage.role=backup-restore-drill \
     -e POSTGRES_USER=fineage -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=fineage \
     -p 127.0.0.1::5432 "$PG_IMAGE" >/dev/null
-  local i
-  for i in $(seq 1 90); do
-    docker exec "$1" pg_isready -h 127.0.0.1 -U fineage -d fineage >/dev/null 2>&1 && return 0
-    sleep 1
-  done
-  docker logs "$1" >&2 || true
-  die "PostgreSQL container $1 did not become ready"
+  local port
+  port="$(container_port "$1")"
+  bash "$ROOT/scripts/postgres-wait-tcp.sh" \
+    --host 127.0.0.1 --port "$port" \
+    --user fineage --password "$DB_PASSWORD" --database fineage \
+    --image "$PG_IMAGE" --container "$1" --timeout 90 \
+    || die "PostgreSQL container $1 did not become TCP-ready on 127.0.0.1:$port"
 }
 
 container_port() { docker port "$1" 5432/tcp | sed 's/.*://'; }
+
+migrate_with_retry() { # database_url logfile pg_container
+  local url="$1" logfile="$2" pg_container="$3" attempt port
+  for attempt in 1 2 3 4 5; do
+    if FINEAGE_DATABASE_URL="$url" dotnet "$LOGIN_DLL" migrate >>"$logfile" 2>&1; then
+      return 0
+    fi
+    log "migrate attempt $attempt failed; waiting for postgres TCP and retrying (see $logfile)"
+    if docker ps --format '{{.Names}}' | grep -Fxq "$pg_container"; then
+      port="$(container_port "$pg_container")"
+      bash "$ROOT/scripts/postgres-wait-tcp.sh" \
+        --host 127.0.0.1 --port "$port" \
+        --user fineage --password "$DB_PASSWORD" --database fineage \
+        --image "$PG_IMAGE" --container "$pg_container" --timeout 30 || true
+    fi
+    sleep 2
+  done
+  die "migrate failed after 5 attempts (see $logfile)"
+}
 
 log "creating throwaway source PostgreSQL ($SOURCE_CONTAINER)"
 start_container "$SOURCE_CONTAINER"
@@ -161,7 +180,7 @@ SRC_PORT="$(container_port "$SOURCE_CONTAINER")"
 SRC_URL="Host=127.0.0.1;Port=$SRC_PORT;Database=fineage;Username=fineage;Password=$DB_PASSWORD"
 
 log "applying migrations and creating app-level fixture characters"
-FINEAGE_DATABASE_URL="$SRC_URL" dotnet "$LOGIN_DLL" migrate >/dev/null
+migrate_with_retry "$SRC_URL" "$RUN_DIR/source-migrate.log" "$SOURCE_CONTAINER"
 FINEAGE_DATABASE_URL="$SRC_URL" dotnet "$LOGIN_DLL" --database "$SRC_URL" create drillhero1 DrillPass123 DrillHeroOne fighter
 FINEAGE_DATABASE_URL="$SRC_URL" dotnet "$LOGIN_DLL" --database "$SRC_URL" create drillhero2 DrillPass123 DrillHeroTwo mystic
 
@@ -192,7 +211,7 @@ SRC_STATUS_PORT="$(free_port)"
 SRC_METRICS_PORT="$(free_port)"
 export FINEAGE_DATABASE_URL="$SRC_URL"
 export FINEAGE_ENV=development
-export FINEAGE_HANDOFF_SECRET="drill-$RUN_ID"
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_GEODATA_REQUIRED=0
 export FINEAGE_ZONE_REGION_WORKERS=0
@@ -268,7 +287,7 @@ LOGIN_PORT="$(free_port)"; HTTP_PORT="$(free_port)"; ZONE_PORT="$(free_port)"
 STATUS_PORT="$(free_port)"; LOGIN_METRICS="$(free_port)"; ZONE_METRICS="$(free_port)"
 export FINEAGE_DATABASE_URL="$DST_URL"
 export FINEAGE_ENV=development
-export FINEAGE_HANDOFF_SECRET="drill-$RUN_ID"
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_ZONE_PORT="$ZONE_PORT"
 export FINEAGE_NET_ZONE_PORT="$ZONE_PORT"

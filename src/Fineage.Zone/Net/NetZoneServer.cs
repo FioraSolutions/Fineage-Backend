@@ -15,6 +15,7 @@ namespace Fineage.Zone.Net;
 public sealed partial class NetZoneServer
 {
     readonly IHandoffStore _handoff;
+    readonly IAccountStore _accounts;
     readonly ZoneWorld _world;
     readonly TimeProvider _time;
     readonly EntityIdMap _ids = new();
@@ -54,6 +55,7 @@ public sealed partial class NetZoneServer
     readonly NetKnownlistFanout _knownlist;
     readonly SessionLifecyclePacketHandler _session;
     readonly NetWorldEventPublisher _events;
+    readonly AuthThrottlePolicy _authThrottle;
 
     // Combat trace (Debug default): net.tx line per frame written to a client socket.
     static NetZoneServer() => Combat.NetPacketTrace.Install();
@@ -62,7 +64,8 @@ public sealed partial class NetZoneServer
         IHandoffStore handoff,
         ZoneWorld world,
         TimeProvider time,
-        IAccountStore? accounts = null,
+        AuthThrottlePolicy authThrottle,
+        IAccountStore accounts,
         Func<DateTimeOffset>? clock = null,
         NetPresenceHub? presence = null,
         int? maxMessagesPerSecond = null,
@@ -70,10 +73,11 @@ public sealed partial class NetZoneServer
         bool? adminCommands = null)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
+        _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _world = world;
         _time = time ?? throw new ArgumentNullException(nameof(time));
+        _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
         // Character durable state is loaded by ZoneWorld.TryEnterAsync via the shared store.
-        _ = accounts;
         _presence = presence ?? new NetPresenceHub();
         // Auth handoff expiry and idle are real time, not simulation time: wall-only.
         _clock = clock ?? (() => Fineage.Zone.Time.SystemZoneTime.Instance.UtcNow);
@@ -110,7 +114,7 @@ public sealed partial class NetZoneServer
         _movement = new MovementPacketHandler(_world, RejectAsync, _knownlist);
         _characterActions = new CharacterActionPacketHandler(_world, RejectAsync);
         _session = new SessionLifecyclePacketHandler(
-            _handoff, _world, _ids, _presence, _clock, PlayerSpawnPAtkSpd, RejectAsync, PlayerSpawnMAtkSpd);
+            _handoff, _accounts, _world, _ids, _presence, _clock, PlayerSpawnPAtkSpd, RejectAsync, PlayerSpawnMAtkSpd, _authThrottle);
         _events = new NetWorldEventPublisher(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
     }
@@ -120,32 +124,6 @@ public sealed partial class NetZoneServer
 
     int PlayerSpawnMAtkSpd(ZoneEntity entity) =>
         entity.Kind == ZoneEntityKind.Player ? _world.PeerVisibleMAtkSpd(entity) : 0;
-
-    /// <summary>Tests and selftest: wraps <paramref name="tokens"/> in a consuming in-memory store.</summary>
-    public NetZoneServer(
-        HandoffTokens tokens,
-        ZoneWorld world,
-        TimeProvider time,
-        IAccountStore? accounts = null,
-        Func<DateTimeOffset>? clock = null,
-        NetPresenceHub? presence = null,
-        int? maxMessagesPerSecond = null,
-        TimeSpan? idleTimeout = null,
-        bool? adminCommands = null)
-        : this(
-            new MemoryHandoffStore(tokens),
-            world,
-            time,
-            accounts,
-            clock,
-            presence,
-            maxMessagesPerSecond,
-            idleTimeout,
-            adminCommands)
-    {
-    }
-
-
 
     internal static UserInfoNetMsg ToNetUserInfo(Fineage.Protocol.UserInfoMsg info) =>
         NetWorldEventPublisher.ToNetUserInfo(info);

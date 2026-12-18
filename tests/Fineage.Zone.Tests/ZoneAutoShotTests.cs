@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Inventory;
@@ -9,6 +10,8 @@ using Fineage.Protocol;
 using Fineage.Zone.Net;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius RequestAutoSoulShot: auto recharge after each discharge, spiritshot / blessed spiritshot M.Atk.</summary>
@@ -17,10 +20,10 @@ public sealed class ZoneAutoShotTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("shots", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("shots", "passpass1234").Ok);
         var created = login.CreateHuman("shots", "Shooter", HumanClasses.Fighter);
-        var ticket = login.Play("shots", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("shots", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
@@ -29,7 +32,7 @@ public sealed class ZoneAutoShotTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);

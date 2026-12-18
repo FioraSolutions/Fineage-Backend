@@ -28,11 +28,6 @@ public sealed class RecipePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeRecipeBookOpen(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -50,11 +45,6 @@ public sealed class RecipePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeRecipeMakeSelf(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -72,11 +62,6 @@ public sealed class RecipePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeRecipeBookDestroy(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -94,11 +79,6 @@ public sealed class RecipePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeSetRecipeShop(envelope.Payload);
         var items = (req.Items ?? []).Select(row => new RecipeShopRowMsg
@@ -121,11 +101,6 @@ public sealed class RecipePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeRecipeShopMakeInfo(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -148,11 +123,6 @@ public sealed class RecipePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeRecipeShopMakeItem(envelope.Payload);
         string? error = await _world.ExecuteAsync(

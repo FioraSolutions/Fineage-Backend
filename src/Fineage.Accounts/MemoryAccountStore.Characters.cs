@@ -96,54 +96,6 @@ public sealed partial class MemoryAccountStore
         }
     }
 
-    public bool TryReplaceItems(string account, int characterId, IReadOnlyList<StoredItem> items)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        CharacterInventory.Validate(items);
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            var release = ObjectIdSet(character.Items);
-            character.Items = CopyItemsAssigningIds(items, release);
-            Save();
-            return true;
-        }
-    }
-
-    public bool TryReplaceWarehouse(string account, int characterId, IReadOnlyList<StoredItem> items)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        CharacterInventory.Validate(items);
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            var release = ObjectIdSet(character.Warehouse);
-            character.Warehouse = CopyItemsAssigningIds(items, release);
-            Save();
-            return true;
-        }
-    }
-
-    public bool TryReplaceFreight(string account, int characterId, IReadOnlyList<StoredItem> items)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        CharacterInventory.Validate(items);
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            var release = ObjectIdSet(character.Freight);
-            character.Freight = CopyItemsAssigningIds(items, release);
-            Save();
-            return true;
-        }
-    }
-
     public void CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
         IReadOnlyList<EconomyBagWrite> bags,
@@ -169,9 +121,10 @@ public sealed partial class MemoryAccountStore
                 var current = FindById(bag.Account, bag.CharacterId)
                     ?? throw new InvalidOperationException(
                         $"item replace failed character={bag.CharacterId} account={bag.Account}: character missing");
-                ReplaceContainer(bag.Account, bag.CharacterId, bag.Inventory, current.Items, TryReplaceItems, undo);
-                ReplaceContainer(bag.Account, bag.CharacterId, bag.Warehouse, current.Warehouse, TryReplaceWarehouse, undo);
-                ReplaceContainer(bag.Account, bag.CharacterId, bag.Freight, current.Freight, TryReplaceFreight, undo);
+                AccountSessionFence fence = bag.SessionFence;
+                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Inventory, current.Items, TryReplaceItems, undo);
+                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Warehouse, current.Warehouse, TryReplaceWarehouse, undo);
+                ReplaceContainer(bag.Account, bag.CharacterId, fence, bag.Freight, current.Freight, TryReplaceFreight, undo);
             }
         }
         catch
@@ -193,28 +146,36 @@ public sealed partial class MemoryAccountStore
     void ReplaceContainer(
         string account,
         int characterId,
+        AccountSessionFence fence,
         IReadOnlyList<StoredItem>? next,
         IReadOnlyList<StoredItem>? previous,
-        Func<string, int, IReadOnlyList<StoredItem>, bool> replace,
+        Func<string, int, AccountSessionFence, IReadOnlyList<StoredItem>, bool> replace,
         List<Action> undo)
     {
         if (next == null)
             return;
         var prior = previous ?? [];
-        if (!replace(account, characterId, next))
+        if (!replace(account, characterId, fence, next))
             throw new InvalidOperationException(
                 $"item replace failed character={characterId} account={account} items={next.Count}");
-        undo.Add(() => replace(account, characterId, prior));
+        undo.Add(() => replace(account, characterId, fence, prior));
     }
 
-    public bool TrySavePresence(string account, int characterId, int x, int y, int z, DateTimeOffset? lastAccess)
+    public bool TrySavePresence(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        int x,
+        int y,
+        int z,
+        DateTimeOffset? lastAccess)
     {
         using (EnterStore())
         {
             var character = FindCharacter(account, characterId);
-            if (character == null)
+            if (!CharacterWriteAllowed(character, fence))
                 return false;
-            character.HasPosition = true;
+            character!.HasPosition = true;
             character.X = x;
             character.Y = y;
             character.Z = z;
@@ -225,117 +186,4 @@ public sealed partial class MemoryAccountStore
         }
     }
 
-    public bool TrySaveVitals(string account, int characterId, int hp, int mp, int cp)
-    {
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.Hp = hp;
-            character.Mp = mp;
-            character.Cp = cp;
-            Save();
-            return true;
-        }
-    }
-
-    public bool TrySaveProgress(string account, int characterId, int level, long exp, int sp, int maxHp, int hp, int maxMp, int mp, int maxCp, int cp)
-    {
-        if (level < 1 || exp < 0 || sp < 0 || maxHp < 0 || hp < 0 || maxMp < 0 || mp < 0 || maxCp < 0 || cp < 0)
-            return false;
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.Level = level;
-            character.Exp = exp;
-            character.Sp = sp;
-            character.MaxHp = maxHp;
-            character.Hp = hp;
-            character.MaxMp = maxMp;
-            character.Mp = mp;
-            character.MaxCp = maxCp;
-            character.Cp = cp;
-            Save();
-            return true;
-        }
-    }
-
-    public bool TrySaveClass(string account, int characterId, int classId)
-    {
-        if (classId < 0)
-            return false;
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.ClassId = classId;
-            Save();
-            return true;
-        }
-    }
-
-    public bool TrySaveClassState(string account, int characterId, CharacterClassState state)
-    {
-        ArgumentNullException.ThrowIfNull(state);
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.ClassState = state.Clone();
-            Save();
-            return true;
-        }
-    }
-
-    public bool TrySaveHenna(string account, int characterId, int dye1, int dye2, int dye3)
-    {
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.HennaDye1 = Math.Max(0, dye1);
-            character.HennaDye2 = Math.Max(0, dye2);
-            character.HennaDye3 = Math.Max(0, dye3);
-            Save();
-            return true;
-        }
-    }
-
-    public bool TrySaveDeathPenalty(string account, int characterId, int level)
-    {
-        if (level < 0)
-            return false;
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.DeathPenaltyLevel = level;
-            Save();
-            return true;
-        }
-    }
-
-    public bool TrySaveKarmaPk(string account, int characterId, int karma, int pkKills, int pvpKills)
-    {
-        if (karma < 0 || pkKills < 0 || pvpKills < 0)
-            return false;
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId);
-            if (character == null)
-                return false;
-            character.Karma = karma;
-            character.PkKills = pkKills;
-            character.PvpKills = pvpKills;
-            Save();
-            return true;
-        }
-    }
 }

@@ -31,7 +31,7 @@ public sealed partial class ZoneWorld
         var rows = entity.Macros.Values.OrderBy(m => m.Id).Select(CloneMacro).ToList();
         try
         {
-            if (!_persist.ReplaceMacros(session.Account, session.ObjectId, rows))
+            if (!_persist.ReplaceMacros(session, rows))
                 ZoneLog.Warn(
                     $"[macros] persist refused account={session.Account} char={session.ObjectId} count={rows.Count}");
         }

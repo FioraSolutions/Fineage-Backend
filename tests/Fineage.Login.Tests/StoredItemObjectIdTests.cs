@@ -3,6 +3,8 @@ using Fineage.Login;
 using Xunit;
 using Fineage.Accounts;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public class StoredItemObjectIdTests
@@ -11,8 +13,8 @@ public class StoredItemObjectIdTests
     public void Create_assigns_durable_object_ids_and_restore_keeps_them()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
 
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
@@ -31,18 +33,18 @@ public class StoredItemObjectIdTests
     public void Replace_items_without_object_id_allocates_once()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         var created = service.CreateHuman("alice", "Aria", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
-        Assert.True(store.TryReplaceItems("alice", created.Value!.Id, [new StoredItem(57, 40, -1)]));
+        Assert.True(store.TryReplaceItems("alice", created.Value!.Id, default, [new StoredItem(57, 40, -1)]));
         var again = store.FindById("alice", created.Value.Id)!;
         Assert.Single(again.Items!);
         Assert.True(again.Items![0].ObjectId >= PlayerInventory.FirstObjectId);
 
         int oid = again.Items[0].ObjectId;
-        Assert.True(store.TryReplaceItems("alice", created.Value.Id, [new StoredItem(57, 41, -1, 0, oid)]));
+        Assert.True(store.TryReplaceItems("alice", created.Value.Id, default, [new StoredItem(57, 41, -1, 0, oid)]));
         Assert.Equal(oid, store.FindById("alice", created.Value.Id)!.Items![0].ObjectId);
         Assert.Equal(41, store.FindById("alice", created.Value.Id)!.Items![0].Count);
     }

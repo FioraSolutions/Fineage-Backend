@@ -12,6 +12,7 @@ public sealed partial class PostgresAccountStore
                 using var tx = conn.BeginTransaction();
                 NormalizedStoreWriter.SaveCursedWeapons(conn, tx, rows);
                 tx.Commit();
+                return true;
             });
 
     void HydrateCursedWeaponsFromNormalized()

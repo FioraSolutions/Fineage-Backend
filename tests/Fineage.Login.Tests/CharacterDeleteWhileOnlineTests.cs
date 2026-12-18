@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Xunit;
 using LobbyProtocol = Fineage.Protocol.LobbyProtocol;
 
@@ -24,7 +25,7 @@ public sealed class CharacterDeleteWhileOnlineTests
         var (service, store, account, id) = Create();
 
         // The zone holds the character: the delete would remove rows under a live session.
-        Assert.True(store.TryClaimCharacterSession(account, id, "zone-1"));
+        AccountSessionLeaseTestKit.AcquireLease(store, account, id);
 
         var refused = service.Delete(account, characterId: id);
         Assert.False(refused.Ok);
@@ -37,10 +38,10 @@ public sealed class CharacterDeleteWhileOnlineTests
     public void The_same_character_is_deletable_once_its_session_ended()
     {
         var (service, store, account, id) = Create();
-        Assert.True(store.TryClaimCharacterSession(account, id, "zone-1"));
+        AccountSessionFence fence = AccountSessionLeaseTestKit.AcquireLease(store, account, id);
         Assert.False(service.Delete(account, characterId: id).Ok);
 
-        Assert.True(store.TryReleaseCharacterSession(account, id, "zone-1"));
+        Assert.True(store.TryReleaseAccountSessionLease(account, id, fence));
 
         var deleted = service.Delete(account, characterId: id);
         Assert.True(deleted.Ok, deleted.Message);
@@ -55,7 +56,7 @@ public sealed class CharacterDeleteWhileOnlineTests
         var (service, store, account, id) = Create();
         DateTimeOffset claimedAt = Now;
         store.Clock = () => claimedAt;
-        Assert.True(store.TryClaimCharacterSession(account, id, "zone-1"));
+        AccountSessionLeaseTestKit.AcquireLease(store, account, id);
 
         // The zone died without releasing it: the lease is past its length and a delete is allowed again.
         store.Clock = () => claimedAt.AddMilliseconds(CharacterSessionLease.LengthMs);
@@ -70,9 +71,13 @@ public sealed class CharacterDeleteWhileOnlineTests
         var store = MemoryAccountStore.InMemory();
         // One clock for the delete timer and the session lease, so the test's time is the store's time.
         store.Clock = () => Now;
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret), clock: () => Now);
+        var service = new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(() => Now));
         const string account = "online";
-        Assert.True(service.Register(account, "pass1234").Ok);
+        Assert.True(service.Register(account, "passpass1234").Ok);
         var created = service.CreateHuman(account, "Online", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         int id = store.List(account).Single().Id;

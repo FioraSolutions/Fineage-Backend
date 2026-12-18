@@ -23,11 +23,6 @@ public sealed class QuestPacketHandler
     public async Task OnListAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new QuestListCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -41,11 +36,6 @@ public sealed class QuestPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var abort = NetCodec.DecodeRequestQuestAbort(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new QuestAbortCommand(abort.QuestId), ct).ConfigureAwait(false);
@@ -61,11 +51,6 @@ public sealed class QuestPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         ushort opcode = envelope.Opcode;
         bool text = opcode is NetOpcode.RequestTutorialLinkHtml or NetOpcode.RequestTutorialPassCmdToServer;

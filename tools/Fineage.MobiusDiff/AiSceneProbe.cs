@@ -103,7 +103,9 @@ public static class AiSceneProbe
             foreach (var (playerSpec, character) in createdPlayers)
             {
                 var session = new ZoneSession();
-                session.Bind(character.Id, character.Account, character.Name, character.ClassId);
+                AccountSessionFence fence = ChainProbe.AcquireSessionLease(
+                    store, character.Account, character.Id, world);
+                session.BindAuth(character.Id, character.Account, character.Name, character.ClassId, fence);
                 if (!await world.TryEnterAsync(session, cancellationToken))
                     throw new InvalidOperationException(
                         $"{scene.Id}: player '{playerSpec.Key}' could not enter the world.");

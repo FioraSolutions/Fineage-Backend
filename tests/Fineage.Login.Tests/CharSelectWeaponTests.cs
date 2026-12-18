@@ -18,8 +18,8 @@ public class CharSelectWeaponTests
     public void LobbyWire_WeaponItemId_matches_equipped_RHand(int classId)
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(service.Register("weapontest" + classId, "pass1234").Ok);
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(service.Register("weapontest" + classId, "passpass1234").Ok);
         int race = classId switch
         {
             53 => 4,

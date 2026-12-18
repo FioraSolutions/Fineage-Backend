@@ -33,9 +33,13 @@ public class AccountStoreFactoryTests
     [Fact]
     public void UnreachableDatabase_FailsFastWithAnActionableMessage()
     {
+        string ca = Path.Combine(Path.GetTempPath(), "fineage-unreachable-ca-" + Guid.NewGuid().ToString("n") + ".crt");
+        File.WriteAllText(ca, "-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----\n");
         // Port 1 is never a Postgres listener; the failure must name Postgres and the env var.
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            AccountStoreFactory.Open("Host=127.0.0.1;Port=1;Database=fineage;Username=fineage;Password=secretpw;Timeout=1"));
+            AccountStoreFactory.Open(
+                "Host=127.0.0.1;Port=1;Database=fineage;Username=fineage;Password=secretpw;Timeout=1;SSL Mode=VerifyFull;Root Certificate=" +
+                ca));
 
         Assert.Contains("PostgreSQL", ex.Message, StringComparison.Ordinal);
         Assert.Contains(AccountStoreFactory.DatabaseUrlEnv, ex.Message, StringComparison.Ordinal);

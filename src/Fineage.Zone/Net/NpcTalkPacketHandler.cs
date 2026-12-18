@@ -28,11 +28,6 @@ public sealed class NpcTalkPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var talk = NetCodec.DecodeNpcTalk(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new NpcTalkCommand(talk.NpcObjectId), ct).ConfigureAwait(false);

@@ -14,7 +14,8 @@ public sealed class LoadScenario
     public int SpawnY { get; set; } = 41251;
     public int SpawnZ { get; set; } = -3440;
     public string AccountPrefix { get; set; } = "loadbot";
-    public string Password { get; set; } = "loadtest-pass-v1";
+    /// <summary>Set by <see cref="ScenarioLoader"/> from <see cref="LoadTestEnvironment.RequirePassword"/>; not a YAML default.</summary>
+    public string Password { get; set; } = "";
     public string LoginHost { get; set; } = "127.0.0.1";
     public int LoginPort { get; set; } = 9106;
     public int ZonePort { get; set; } = 9777;

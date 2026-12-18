@@ -7,6 +7,8 @@ using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 /// <summary>#989: Login liveness vs readiness.</summary>
@@ -18,10 +20,13 @@ public sealed class LoginHealthTests
         bool databaseUp = false;
         var board = new HealthBoard();
         board.AddReadyProbe("database", () => new HealthCheck("database", databaseUp, databaseUp ? "reachable" : "no connection within 3s"));
+        var store = MemoryAccountStore.InMemory();
         await using var host = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret)),
+            new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
+            LoginHttpSecuritySettings.DirectLoopbackHttp(["http://127.0.0.1"]),
+            TimeProvider.System,
             zoneStatus: UnavailableZoneStatus.Instance,
             health: board);
         using var client = new HttpClient { BaseAddress = new Uri(host.BaseUrl + "/") };
@@ -55,7 +60,10 @@ public sealed class LoginHealthTests
     public void Database_probe_names_an_unreachable_database()
     {
         // Port 1 on loopback refuses at once: the probe must fail with the reason, never pass or hang.
-        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=x;Password=x;Database=x;Timeout=2");
+        string ca = Path.Combine(Path.GetTempPath(), "fineage-health-ca-" + Guid.NewGuid().ToString("n") + ".crt");
+        File.WriteAllText(ca, "-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----\n");
+        using var dataSource = PostgresConnectionStrings.CreateDataSource(
+            "Host=127.0.0.1;Port=1;Username=x;Password=x;Database=x;Timeout=2;SSL Mode=VerifyFull;Root Certificate=" + ca);
         var check = PostgresAccountStore.CheckDatabase(dataSource, MigrationRunner.CreateDefault(), TimeSpan.FromSeconds(3));
         Assert.False(check.Ok);
         Assert.Equal("database", check.Name);

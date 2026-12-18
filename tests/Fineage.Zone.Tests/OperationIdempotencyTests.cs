@@ -3,12 +3,15 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Shops;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -19,6 +22,7 @@ namespace Fineage.Zone.Tests;
 /// and post one ledger move. A retry with a fresh sequence / new connection is not safely deduplicable
 /// without inventing a client key; that blocker is documented in docs/trust-and-admin.md.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class OperationIdempotencyTests
 {
@@ -61,17 +65,18 @@ public sealed class OperationIdempotencyTests
         await using var host = await NetZoneHost.StartAsync(world, store, clock: () => clock.Now);
         var login = new LoginService(
             store,
-            host.Tokens,
-            () => clock.Now,
+            host.Handoff,
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(() => clock.Now),
             create: new CharacterCreateOptions { StartingAdena = 1_000 });
-        Assert.True(login.Register("idem", "pass1234").Ok);
+        Assert.True(login.Register("idem", "passpass1234").Ok);
         LoginResult<CharacterRecord> created = login.CreateHuman("idem", "IdemHero", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Code);
-        LoginResult<HandoffTicket> play = login.Play("idem", "pass1234", "IdemHero", HumanClasses.Fighter);
+        LoginResult<HandoffTicket> play = login.Play("idem", "passpass1234", "IdemHero", HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null, play.Code);
         HandoffTicket ticket = play.Value!;
-        Assert.True(store.TrySavePresence(
-            ticket.Account, ticket.CharacterId, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ, null));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(
+            store, ticket.Account, ticket.CharacterId, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ, null));
 
         await using NetZoneSession session = await host.ConnectAsync();
         await session.HelloAsync(ct);

@@ -18,14 +18,16 @@ public sealed class ClientSetTimeWireTests
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
         var handler = new SessionLifecyclePacketHandler(
-            new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret)),
+            new ZoneTicketStore(kit.Store, ZoneIdentity.Resolve()),
+            kit.Store,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),
             () => kit.Now,
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
-            _ => 0);
+            _ => 0,
+            ZoneTestAuth.Policy());
 
         var snapshot = handler.CommitEnterForTest(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);

@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
@@ -6,6 +7,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -18,11 +21,17 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int playerX, int playerY, int playerZ, params SpawnNpcDefinition[] npcs)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("sleep", "pass1234").Ok);
+        string zoneId = ZoneIdentity.Resolve();
+        var login = new LoginService(
+            store,
+            new ZoneTicketStore(store, zoneId),
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("sleep", "passpass1234").Ok);
         var created = login.CreateHuman("sleep", "Scout", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("sleep", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("sleep", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        Assert.True(ticket.Ok, ticket.Message);
         var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["sleep"] = new("sleep", true, npcs)
@@ -38,8 +47,9 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             geo: GeoEngine.Empty,
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        world.SessionOwner = zoneId;
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         player.X = playerX;

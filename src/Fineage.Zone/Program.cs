@@ -3,6 +3,7 @@ using Fineage.Game;
 using Fineage.Game.Mobius;
 using Fineage.Game.RequiredData;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Net.Host;
 using Fineage.Protocol;
 using Fineage.Protocol.Health;
@@ -63,7 +64,9 @@ string stateDir = Arg(args, "--state-dir")
 PostgresAccountStore accounts;
 try
 {
-    accounts = AccountStoreFactory.Open(Arg(args, "--database"));
+    string databaseUrl = PostgresConnectionStrings.ResolveRuntime(Arg(args, "--database"));
+    PostgresConnectionStrings.EnsureProcessRole(databaseUrl, PostgresConnectionStrings.ProcessRole.Zone);
+    accounts = AccountStoreFactory.Open(databaseUrl);
 }
 catch (Exception ex)
 {
@@ -175,6 +178,7 @@ ZoneAdminPolicy adminPolicy;
 try
 {
     var deployment = Fineage.Game.FineageEnvironment.Resolve();
+    SecurityEventLog.EnsureConfigured();
     LoadTestCombatSettings.RefuseIfMisconfiguredForProduction();
     string? adminDataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
         ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
@@ -247,24 +251,7 @@ string host = bindAddress.Equals(IPAddress.Any) ? "0.0.0.0" : bindDisplay;
 int maxConnections = ZoneNetSettings.MaxConnections;
 int outboundQueue = ZoneNetSettings.OutboundQueue;
 int maxMsgPerSec = ZoneNetSettings.MaxMessagesPerSecond;
-MemoryHandoffStore handoffStore;
-try
-{
-    handoffStore = MemoryHandoffStore.FromEnvironment(
-        allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
-}
-catch (InvalidOperationException ex)
-{
-    Console.Error.WriteLine($"[ZONE] {ex.Message}");
-    Environment.ExitCode = 1;
-    return;
-}
-
-if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-    IPAddress.IsLoopback(bindAddress))
-{
-    Console.WriteLine("[ZONE] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
-}
+var handoffStore = ZoneTicketStore.ForEnvironment(accounts);
 
 string worldLabel = includeEnabledMaps ? "whole world (all enabled spawn maps)" : "single spawn map";
 Console.WriteLine($"[ZONE] world {storeLabel} {worldLabel} (maxConn={maxConnections} outboundQ={outboundQueue} aoi={ZoneAoiSettings.DescribeEffective()} npcs={world.NpcObjectIds.Count})");
@@ -279,7 +266,12 @@ Console.WriteLine("[ZONE] GM punishments are stored in database world_state 'pun
 if (adminCommands)
     Console.WriteLine("[ZONE] admin commands enabled (GiveItem, AdminCaptureCastle, AdminBossSchedule, AdminReportOlympiadResult, AdminKillPlayer).");
 
-var netZone = new NetZoneServer(handoffStore, world, TimeProvider.System, accounts);
+var netZone = new NetZoneServer(
+    handoffStore,
+    world,
+    TimeProvider.System,
+    new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
+    accounts);
 LoadTestCombatSettings loadTestTcpAdmission = LoadTestCombatSettings.FromEnvironment();
 TcpConnectionAdmissionSettings tcpAdmission = loadTestTcpAdmission.Enabled
     ? TcpConnectionAdmissionSettings.HighConnectionFanout

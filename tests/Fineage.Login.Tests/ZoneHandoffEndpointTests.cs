@@ -2,9 +2,10 @@ using Fineage.Accounts;
 using Fineage.Login.Net;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
-[Collection("Handoff environment")]
 public sealed class ZoneHandoffEndpointTests
 {
     [Fact]
@@ -16,7 +17,11 @@ public sealed class ZoneHandoffEndpointTests
         {
             Environment.SetEnvironmentVariable("FINEAGE_ZONE_PORT", "12345");
             Environment.SetEnvironmentVariable("FINEAGE_NET_ZONE_PORT", "23456");
-            var service = new LoginService(MemoryAccountStore.InMemory(), HandoffTokens.FromEnvironment(allowDefaultSecret: true));
+            var store = MemoryAccountStore.InMemory();
+            var service = new LoginService(
+                store,
+                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             var server = new NetLoginServer(service, TimeProvider.System);
             int advertised = Assert.IsType<int>(
                 typeof(NetLoginServer).GetField("_zonePort", System.Reflection.BindingFlags.Instance |

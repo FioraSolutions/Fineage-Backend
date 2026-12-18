@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Sockets;
 using System.Threading.Channels;
+using Fineage.Accounts.Security;
 using Fineage.Net.Contract;
 using Fineage.Protocol.Telemetry;
 
@@ -45,6 +47,8 @@ public sealed class NetConnection : IAsyncDisposable
 
     public ulong ConnectionId { get; } = (ulong)Interlocked.Increment(ref _nextConnectionId);
 
+    public EndPoint? RemoteEndPoint { get; }
+
     public NetConnection(
         TcpClient client,
         Stream stream,
@@ -63,6 +67,14 @@ public sealed class NetConnection : IAsyncDisposable
         _client = client;
         _stream = stream;
         _endpoint = endpoint;
+        try
+        {
+            RemoteEndPoint = client.Client.RemoteEndPoint;
+        }
+        catch (SocketException)
+        {
+            RemoteEndPoint = null;
+        }
         // Wait (not DropOldest): trade/inventory/auth commands must not silently lose earlier
         // frames while later ones still run. Full inbox applies TCP backpressure via the read loop.
         // Movement coalesce can land later as a separate inbound class.
@@ -96,8 +108,21 @@ public sealed class NetConnection : IAsyncDisposable
     internal bool IsOutboundDrained => _mailbox.IsDrained;
 
     public ChannelReader<PacketEnvelope> Inbox => _inbox.Reader;
-    public bool HelloCompleted { get; set; }
+    public bool HelloCompleted
+    {
+        get => SessionState.HelloCompleted;
+        set
+        {
+            if (value)
+                SessionState.MarkHelloCompleted();
+            else if (SessionState.HelloCompleted)
+                throw new InvalidOperationException("HelloCompleted cannot be cleared once set.");
+        }
+    }
     public uint FeatureFlags { get; set; }
+
+    /// <summary>SEC-9 / #1314 explicit protocol session state for opcode admission.</summary>
+    public ProtocolSessionStateHolder SessionState { get; } = new();
 
     public bool TransportAuthenticated => Volatile.Read(ref _transportAuthenticated) != 0;
 
@@ -316,6 +341,12 @@ public sealed class NetConnection : IAsyncDisposable
             return;
 
         NetHostLog.Error($"pre_auth_rejected {Describe()}: {reason}. Closing the connection.");
+        if (RemoteEndPoint != null)
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.PreAuthRejected(SecurityEventSurfaces.NetHost, RemoteEndPoint, $"{_endpoint}:{reason}"));
+        }
+
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();
@@ -333,12 +364,56 @@ public sealed class NetConnection : IAsyncDisposable
                 $"pre_auth_bytes_exceeded limit={_admissionSettings.PreAuthenticationMaxBytes} observed={total}");
     }
 
+    /// <summary>Reject frame was sent; close the TCP session cleanly (#1314).</summary>
+    public void EndSessionForProtocolViolation(string reason) => FailProtocol(reason);
+
+    /// <summary>
+    /// Waits for the outbound pump to ship a reject (or other) frame queued before <see cref="EndSessionForProtocolViolation"/>.
+    /// </summary>
+    public async Task EndSessionForProtocolViolationAfterFlushAsync(string reason, CancellationToken ct)
+    {
+        WakePump();
+        var deadline = Stopwatch.StartNew();
+        while (!IsOutboundDrained && deadline.Elapsed < TimeSpan.FromSeconds(2))
+            await Task.Delay(5, ct).ConfigureAwait(false);
+        EndSessionForProtocolViolation(reason);
+    }
+
     internal void FailProtocol(string reason)
     {
         if (!TryBeginClose())
             return;
 
         NetHostLog.Error($"protocol_rejected {Describe()}: {reason}. Closing the connection.");
+        _mailbox.Close();
+        _inbox.Writer.TryComplete();
+        WakePump();
+        _stream.Dispose();
+    }
+
+    /// <summary>
+    /// Waits for the outbound pump to ship an auth result (or reject) queued before
+    /// <see cref="EndTransportAfterAuthFailure"/>.
+    /// </summary>
+    public async Task EndTransportAfterAuthFailureAfterFlushAsync(string reason, CancellationToken ct)
+    {
+        WakePump();
+        var deadline = Stopwatch.StartNew();
+        while (!IsOutboundDrained && deadline.Elapsed < TimeSpan.FromSeconds(2))
+            await Task.Delay(5, ct).ConfigureAwait(false);
+        EndTransportAfterAuthFailure(reason);
+    }
+
+    /// <summary>Closes the transport after a failed login or zone authentication attempt.</summary>
+    public void EndTransportAfterAuthFailure(string reason)
+    {
+        if (!TryBeginClose())
+            return;
+
+        if (reason.Contains("invalid_credentials", StringComparison.OrdinalIgnoreCase))
+            NetHostLog.Information($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
+        else
+            NetHostLog.Warn($"auth_transport_closed {Describe()}: {reason}. Closing the connection.");
         _mailbox.Close();
         _inbox.Writer.TryComplete();
         WakePump();

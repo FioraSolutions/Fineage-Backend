@@ -14,11 +14,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new SevenSignsStatusCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -33,11 +28,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeSevenSignsActionRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -64,11 +54,6 @@ public sealed partial class WorldEventPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeDungeonEnterRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(

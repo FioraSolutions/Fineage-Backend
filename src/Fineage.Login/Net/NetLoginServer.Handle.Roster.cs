@@ -1,6 +1,7 @@
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 
 namespace Fineage.Login.Net;
 
@@ -11,7 +12,7 @@ public sealed partial class NetLoginServer
         RequireHello(conn);
         if (account == null)
         {
-            await RejectAsync(conn, "auth_required", "Login required.", ct).ConfigureAwait(false);
+            await RejectAsync(conn, "auth_required", "Login required.", ct, account).ConfigureAwait(false);
             return;
         }
 
@@ -67,7 +68,7 @@ public sealed partial class NetLoginServer
         RequireHello(conn);
         if (account == null)
         {
-            await RejectAsync(conn, "auth_required", "Login required.", ct).ConfigureAwait(false);
+            await RejectAsync(conn, "auth_required", "Login required.", ct, account).ConfigureAwait(false);
             return;
         }
 
@@ -75,11 +76,17 @@ public sealed partial class NetLoginServer
         var selected = _service.Select(account, req.CharacterId, req.Name, req.Slot);
         if (!selected.Ok)
         {
-            await RejectAsync(conn, selected.Code, selected.Message, ct).ConfigureAwait(false);
+            await RejectAsync(conn, selected.Code, selected.Message, ct, account).ConfigureAwait(false);
             return;
         }
 
         var ticket = selected.Value!;
+        SecurityEventLog.Write(
+            SecurityEvent.HandoffIssued(
+                SecurityEventSurfaces.LoginTcp,
+                conn.RemoteEndPoint,
+                ticket.Account,
+                ticket.CharacterId));
         await conn.SendAsync(
             NetOpcode.Handoff,
             NetCodec.EncodeHandoff(new HandoffMsg
@@ -97,6 +104,15 @@ public sealed partial class NetLoginServer
             }),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.Authenticated, ProtocolSessionState.CharacterSelected))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                RejectAsync,
+                "protocol_state",
+                "Character select completed in an unexpected session state.",
+                ct).ConfigureAwait(false);
+        }
     }
 
     async Task OnDeleteAsync(NetConnection conn, string? account, PacketEnvelope envelope, CancellationToken ct)
@@ -104,7 +120,7 @@ public sealed partial class NetLoginServer
         RequireHello(conn);
         if (account == null)
         {
-            await RejectAsync(conn, "auth_required", "Login required.", ct).ConfigureAwait(false);
+            await RejectAsync(conn, "auth_required", "Login required.", ct, account).ConfigureAwait(false);
             return;
         }
 
@@ -146,7 +162,7 @@ public sealed partial class NetLoginServer
         RequireHello(conn);
         if (account == null)
         {
-            await RejectAsync(conn, "auth_required", "Login required.", ct).ConfigureAwait(false);
+            await RejectAsync(conn, "auth_required", "Login required.", ct, account).ConfigureAwait(false);
             return;
         }
 
@@ -186,7 +202,7 @@ public sealed partial class NetLoginServer
     {
         var list = _service.List(account);
         if (!list.Ok)
-            return RejectAsync(conn, list.Code, list.Message, ct);
+            return RejectAsync(conn, list.Code, list.Message, ct, account);
 
         return conn.SendAsync(
             NetOpcode.CharacterRoster,

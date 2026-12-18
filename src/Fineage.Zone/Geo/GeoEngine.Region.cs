@@ -143,6 +143,42 @@ public sealed partial class GeoEngine
 
         static short Height(short packed) => (short)((short)(packed & 0xFFF0) >> 1);
 
+        /// <summary>Mobius getNextLowerZ: flat/complex → height when height ≤ z, else z; multilayer → highest layer &lt; z, else z.</summary>
+        internal int NextLower(int lx, int ly, int z)
+        {
+            int b = (lx >> 3) * RegionBlocks + (ly >> 3);
+            int off = _offset[b];
+            int cell = ((lx & 7) << 3) + (ly & 7);
+            switch (_type[b])
+            {
+                case Flat:
+                    return _arr[off] <= z ? _arr[off] : z;
+                case Complex:
+                    {
+                        int h = Height(_arr[off + cell]);
+                        return h <= z ? h : z;
+                    }
+                default:
+                    {
+                        int p = off;
+                        for (int i = 0; i < cell; i++)
+                            p += 1 + _arr[p];
+                        int layers = _arr[p++];
+                        int lower = int.MinValue;
+                        for (int l = 0; l < layers; l++)
+                        {
+                            int h = Height(_arr[p + l]);
+                            if (h == z)
+                                return h;
+                            if (h < z && h > lower)
+                                lower = h;
+                        }
+
+                        return lower == int.MinValue ? z : lower;
+                    }
+            }
+        }
+
         /// <summary>Mobius getNextHigherZ: flat/complex → max(height, z); multilayer → lowest layer ≥ z, else z.</summary>
         internal int NextHigher(int lx, int ly, int z)
         {

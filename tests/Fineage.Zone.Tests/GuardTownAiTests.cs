@@ -1,10 +1,13 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Zone;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -36,15 +39,17 @@ public sealed class GuardTownAiTests
     [Fact]
     public async Task Guard_aggroes_karma_player_not_innocent()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("gpk", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("gpk", "passpass1234").Ok);
         var created = login.CreateHuman("gpk", "PkBait", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
-            var ticket = login.Play("gpk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("gpk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+            ZoneHandoffTestKit.ReassertZoneId(zoneId);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
@@ -55,7 +60,7 @@ public sealed class GuardTownAiTests
                 ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
-            session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);
@@ -83,15 +88,17 @@ public sealed class GuardTownAiTests
         Environment.SetEnvironmentVariable(ZoneNpcSettings.GuardAttackAggroMobVariable, "true");
         try
         {
+            using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-            Assert.True(login.Register("gmob", "pass1234").Ok);
+            var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.True(login.Register("gmob", "passpass1234").Ok);
             var created = login.CreateHuman("gmob", "MobWatch", HumanClasses.Fighter);
             Assert.True(created.Ok);
 
             async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
             {
-                var ticket = login.Play("gmob", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+                var ticket = login.Play("gmob", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+                ZoneHandoffTestKit.ReassertZoneId(zoneId);
                 var world = new ZoneWorld(
                     loadTestCombat: LoadTestCombatSettings.Disabled,
                     expertisePenalty: true,
@@ -102,7 +109,7 @@ public sealed class GuardTownAiTests
                     ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
                 var session = new ZoneSession();
-                session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+                ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
                 Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
                 Assert.True(world.TryGetLivePlayer(session, out var player));
                 return (world, player);
@@ -128,15 +135,17 @@ public sealed class GuardTownAiTests
     [Fact]
     public async Task Damaging_one_guard_alerts_nearby_guards()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("ghelp", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("ghelp", "passpass1234").Ok);
         var created = login.CreateHuman("ghelp", "Rogue", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld world, ZoneEntity player)> EnterAsync(SpawnCatalog catalog)
         {
-            var ticket = login.Play("ghelp", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("ghelp", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+            ZoneHandoffTestKit.ReassertZoneId(zoneId);
             var world = new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
@@ -147,7 +156,7 @@ public sealed class GuardTownAiTests
                 ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
-            session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);

@@ -1,0 +1,101 @@
+using Fineage.Net.Contract;
+
+namespace Fineage.Net.Host;
+
+/// <summary>
+/// Single source of truth for whether a client opcode is allowed in the current session state (#1314).
+/// </summary>
+public readonly record struct ProtocolAdmissionContext(ProtocolSessionState State, bool HelloCompleted);
+
+public static class ProtocolStateGate
+{
+    public static bool TryAdmit(
+        ProtocolEndpoint endpoint,
+        ushort opcode,
+        NetConnection conn,
+        out string code,
+        out string message) =>
+        TryAdmit(
+            endpoint,
+            opcode,
+            conn.SessionState.Snapshot(),
+            out code,
+            out message);
+
+    public static bool TryAdmit(
+        ProtocolEndpoint endpoint,
+        ushort opcode,
+        ProtocolSessionSnapshot session,
+        out string code,
+        out string message) =>
+        TryAdmit(
+            endpoint,
+            opcode,
+            new ProtocolAdmissionContext(session.State, session.HelloCompleted),
+            out code,
+            out message);
+
+    public static bool TryAdmit(
+        ProtocolEndpoint endpoint,
+        ushort opcode,
+        in ProtocolAdmissionContext context,
+        out string code,
+        out string message)
+    {
+        if (!TryGetPolicy(endpoint, opcode, out ProtocolOpcodeAdmission admission))
+        {
+            code = "unknown_opcode";
+            message = NetOpcodeTable.DescribeUnknown(opcode);
+            return false;
+        }
+
+        if (!IsAllowedInState(admission, context.State, context.HelloCompleted))
+        {
+            code = "protocol_state";
+            message =
+                $"Opcode {NetOpcodeTable.Format(opcode)} is not allowed while session state is {context.State} "
+                + $"(helloCompleted={context.HelloCompleted}).";
+            return false;
+        }
+
+        code = "";
+        message = "";
+        return true;
+    }
+
+    public static IReadOnlyDictionary<ushort, ProtocolOpcodeAdmission> Admissions(ProtocolEndpoint endpoint) =>
+        endpoint switch
+        {
+            ProtocolEndpoint.Login => LoginProtocolOpcodePolicy.Admissions,
+            ProtocolEndpoint.Zone => ZoneProtocolOpcodePolicy.Admissions,
+            _ => throw new ArgumentOutOfRangeException(nameof(endpoint), endpoint, "Unknown protocol endpoint."),
+        };
+
+    static bool TryGetPolicy(ProtocolEndpoint endpoint, ushort opcode, out ProtocolOpcodeAdmission admission) =>
+        endpoint switch
+        {
+            ProtocolEndpoint.Login => LoginProtocolOpcodePolicy.TryGetAdmission(opcode, out admission),
+            ProtocolEndpoint.Zone => ZoneProtocolOpcodePolicy.TryGetAdmission(opcode, out admission),
+            _ => throw new ArgumentOutOfRangeException(nameof(endpoint), endpoint, "Unknown protocol endpoint."),
+        };
+
+    static bool IsAllowedInState(
+        ProtocolOpcodeAdmission admission,
+        ProtocolSessionState state,
+        bool helloCompleted)
+    {
+        if ((admission.States & state) == 0)
+            return false;
+
+        if (state != ProtocolSessionState.Connected
+            || admission.ConnectedHello == ProtocolConnectedHelloPhase.Irrelevant)
+            return true;
+
+        return admission.ConnectedHello switch
+        {
+            ProtocolConnectedHelloPhase.RequireHelloIncomplete => !helloCompleted,
+            ProtocolConnectedHelloPhase.RequireHelloComplete => helloCompleted,
+            _ => false,
+        };
+    }
+}

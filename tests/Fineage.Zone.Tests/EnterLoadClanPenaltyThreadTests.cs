@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -41,11 +42,6 @@ public sealed class EnterLoadClanPenaltyThreadTests
         }
     }
 
-    static ZoneSession Relog(BenchPlayer player)
-    {
-        var session = new ZoneSession();
-        session.Bind(player.Ticket.CharacterId, player.Ticket.Account, player.Ticket.CharacterName,
-            player.Ticket.ClassId, player.Ticket.Race, player.Ticket.Sex);
-        return session;
-    }
+    static ZoneSession Relog(BenchPlayer player) =>
+        ZoneHandoffTestKit.NewRelogSession(player, DateTimeOffset.UtcNow);
 }

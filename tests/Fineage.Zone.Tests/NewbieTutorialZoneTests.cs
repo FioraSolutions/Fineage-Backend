@@ -89,7 +89,9 @@ public sealed class NewbieTutorialZoneTests
     {
         // Mobius RequestTutorialClientEvent (retail 0x7E) → CE8 → ucMemo=1; UC switch no longer arms QT on enter.
         // Net: NetOpcode.RequestTutorialClientEvent 0x03FF, int event id 8 → TutorialScript.ClientEvent(8) → CE8 row.
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        // Same zone id for both worlds: restart clears the crashed lease row; a parallel test must not change FINEAGE_ZONE_ID mid-test.
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, zoneId: zoneId);
         BenchPlayer first = await bench.EnterAsync("ce8persist", "CeEighter", quests: [Tutorial()]);
         await RunWelcomeThroughPageTwoAsync(bench, first);
         Assert.Null(await bench.World.TryTutorialRequestAsync(first.Session, NetOpcode.RequestTutorialClientEvent, null, 8, CancellationToken.None));
@@ -108,7 +110,7 @@ public sealed class NewbieTutorialZoneTests
         Assert.Equal("1", relog.Player.Quests.Find(TutorialScript.QuestId)!.Get("ucMemo"));
         Assert.DoesNotContain(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
 
-        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store);
+        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store, zoneId: zoneId);
         BenchPlayer afterRestart = await restarted.EnterAsync("ce8persist", "CeEighter", clearRecorder: false);
         restarted.World.NetEnterWorldTutorial(afterRestart.Session);
         restarted.World.TickQuestTimersForTest(long.MaxValue / 4);
@@ -202,8 +204,7 @@ public sealed class NewbieTutorialZoneTests
         BenchPlayer first = await bench.EnterAsync("relogin", "Relogin", level: 5, quests: [Tutorial()]);
         await bench.World.LeaveAsync(first.Session, CancellationToken.None);
         int storedHp = Math.Max(1, first.Player.MaxHp / 4);
-        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId,
-            hp: storedHp, mp: first.Player.MaxMp, cp: 0));
+        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId, default, storedHp, first.Player.MaxMp, 0));
 
         bench.Rec.Calls.Clear();
         BenchPlayer again = await bench.EnterAsync("relogin", "Relogin", clearRecorder: false);

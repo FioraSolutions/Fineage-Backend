@@ -2,6 +2,8 @@ using Fineage.Accounts;
 using Fineage.Game.L10n;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 public sealed class PlayerLanguageTests
@@ -25,8 +27,8 @@ public sealed class PlayerLanguageTests
     public void RememberLanguage_ignores_an_omitted_tail()
     {
         var store = MemoryAccountStore.InMemory();
-        var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(service.Register("alice", "secret1").Ok);
+        var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         service.RememberLanguage("alice", "de");
         service.RememberLanguage("alice", null);
         Assert.Equal("de", store.GetLanguage("alice"));

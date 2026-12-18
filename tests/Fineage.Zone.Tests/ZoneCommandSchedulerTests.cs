@@ -165,7 +165,7 @@ public sealed class ZoneCommandSchedulerTests
     static ZoneSession Session(int objectId)
     {
         var session = new ZoneSession();
-        session.Bind(objectId, "load", "load", classId: 0);
+        session.Bind(objectId, "load", "load", 0);
         return session;
     }
 

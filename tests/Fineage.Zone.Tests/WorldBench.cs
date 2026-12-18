@@ -1,6 +1,7 @@
 using Fineage.Game;
 using Fineage.Accounts;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Interest;
@@ -9,6 +10,8 @@ using Fineage.Zone.Net;
 using Fineage.Zone.Punishment;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -67,7 +70,8 @@ internal sealed class WorldBench : IDisposable
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         IAccountStore? accounts = null,
         MemoryAccountStore? store = null,
-        ZoneAdminPolicy? adminPolicy = null)
+        ZoneAdminPolicy? adminPolicy = null,
+        string? zoneId = null)
     {
         Game = game ?? TestCatalogs.Game;
         // A restart test hands the previous bench's store in, so the new world loads what the old one committed.
@@ -75,6 +79,7 @@ internal sealed class WorldBench : IDisposable
         Ledger = ledgerJournal ?? new Fineage.Game.Economy.MemoryLedgerJournal();
         Journal = journal ?? Ledger;
         Now = clock ?? (() => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000));
+        Store.Clock = Now;
         IRegionExecutor resolvedExecutor = regionExecutor ??
             (combatRandom != null || dropRandom != null
                 ? SequentialRegionExecutor.Instance
@@ -127,6 +132,9 @@ internal sealed class WorldBench : IDisposable
             raidBossPoints: raidBossPoints,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
 );
+        if (zoneId != null)
+            World.SessionOwner = zoneId;
+
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersistForTests();
@@ -166,9 +174,13 @@ internal sealed class WorldBench : IDisposable
         string acct = account ?? "bench" + _n;
         string who = name ?? "Hero" + _n;
 
-        var login = new LoginService(Store, new HandoffTokens(HandoffTokens.DefaultSecret), Now);
+        var login = new LoginService(
+            Store,
+            new ZoneTicketStore(Store, World.SessionOwner),
+            WorldStatePunishments.Gate(Store),
+            LoginServiceDependencies.Create(Now));
         if (!Store.AccountExists(acct))
-            Assert.True(login.Register(acct, "pass1234").Ok);
+            Assert.True(login.Register(acct, "passpass1234").Ok);
 
         // Created through the store rather than the lobby on purpose: the lobby refuses a race that does not match
         // the class, but equip-condition tests need such a character to prove the item rule itself denies the equip.
@@ -179,8 +191,8 @@ internal sealed class WorldBench : IDisposable
             // Re-entry of a character that already logged out: keep whatever it persisted.
             characterId = existing.Id;
             if (items is { Length: > 0 })
-                Assert.True(Store.TryReplaceItems(acct, characterId, items));
-            Assert.True(Store.TrySavePresence(acct, characterId, x, y, z, null));
+                Assert.True(Store.TryReplaceItems(acct, characterId, default, items));
+            Assert.True(Store.TrySavePresence(acct, characterId, default, x, y, z, null));
         }
         else
         {
@@ -198,14 +210,14 @@ internal sealed class WorldBench : IDisposable
         }
 
         if (quests != null)
-            Assert.True(Store.TryReplaceQuests(acct, characterId, quests));
+            Assert.True(Store.TryReplaceQuests(acct, characterId, default, quests));
 
         var play = login.Select(acct, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);
         HandoffTicket ticket = play.Value!;
 
         var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId, ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket, Now(), ticket.Race, ticket.Sex);
         Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(World.TryGetLivePlayer(session, out var player));
         if (clearRecorder)

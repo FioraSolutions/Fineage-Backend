@@ -45,6 +45,15 @@ if [[ -f fineage.env ]]; then
   set +a
 fi
 
+case "${FINEAGE_ENV:-}" in
+  prod|production|live)
+    if [[ -z "${FINEAGE_ZONE_ID:-}" ]]; then
+      fail "FINEAGE_ZONE_ID is required when FINEAGE_ENV is production"
+      exit 1
+    fi
+    ;;
+esac
+
 RESTART="${FINEAGE_RESTART:-systemd}"
 LOGIN_UNIT="${FINEAGE_LOGIN_UNIT:-fineage-login}"
 ZONE_UNIT="${FINEAGE_ZONE_UNIT:-fineage-zone}"

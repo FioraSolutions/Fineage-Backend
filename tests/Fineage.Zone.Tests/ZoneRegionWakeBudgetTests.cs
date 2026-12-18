@@ -1,10 +1,13 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Game.Economy;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -33,11 +36,11 @@ public sealed class ZoneRegionWakeBudgetTests
             }
 
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-            Assert.True(login.Register("wake", "pass1234").Ok);
+            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.True(login.Register("wake", "passpass1234").Ok);
             var created = login.CreateHuman("wake", "Scout", HumanClasses.Fighter);
             Assert.True(created.Ok);
-            var ticket = login.Play("wake", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play("wake", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
             {
                 ["wake"] = new("wake", true, npcs)
@@ -53,7 +56,7 @@ public sealed class ZoneRegionWakeBudgetTests
                 ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
             var session = new ZoneSession();
-            session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             world.MovePlayerCoordsForTests(session, 10_000, 10_000, spawnZ);
             await world.RunCombatTickAsync(CancellationToken.None);

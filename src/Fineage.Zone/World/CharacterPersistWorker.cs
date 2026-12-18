@@ -14,9 +14,9 @@ namespace Fineage.Zone.World;
 /// <item>One queue per (domain, owner id). Different kinds stay in enqueue order. A newer snapshot of the
 /// same kind replaces an older one that has not started writing (coalesce). In-flight writes are not replaced.
 /// Memory stays bounded: at most one pending snapshot per owner and kind, plus the one write in flight.</item>
-/// <item>A failed write (thrown or <c>false</c>) stays pending. The latest snapshot of that kind is retried with
-/// capped exponential backoff. Nothing is dropped. Every failure is logged with the owner id, kind, attempt and
-/// exception.</item>
+/// <item>A failed write (thrown or <c>false</c>) stays pending and is retried with capped exponential backoff, except
+/// when the account session fence was lost or superseded (SEC-4): those snapshots are dropped and logged once so a
+/// disconnected character does not retry forever against a released lease.</item>
 /// <item>Logout and shutdown steal the pending snapshots and write them on the caller, skipping the backoff.
 /// A failure there is logged with the id and the snapshot stays pending while the process is still up.</item>
 /// <item>Currency, items, warehouse, freight and the economy ledger do not use this worker.</item>
@@ -167,12 +167,18 @@ sealed class CharacterPersistWorker
         return ok;
     }
 
-    public void Enqueue(string domain, int ownerId, string kind, string account, Func<IAccountStore, bool> apply)
+    public void Enqueue(
+        string domain,
+        int ownerId,
+        string kind,
+        string account,
+        AccountSessionFence fence,
+        Func<IAccountStore, AccountSessionFence, bool> apply)
     {
         ArgumentException.ThrowIfNullOrEmpty(domain);
         ArgumentException.ThrowIfNullOrEmpty(kind);
         ArgumentNullException.ThrowIfNull(apply);
-        var work = new PersistWork(domain, ownerId, kind, account ?? "", apply);
+        var work = new PersistWork(domain, ownerId, kind, account ?? "", fence, apply);
         lock (_gate)
         {
             work.Version = _nextVersion++;
@@ -399,12 +405,38 @@ sealed class CharacterPersistWorker
         {
             long started = Stopwatch.GetTimestamp();
             LastWriterThreadId = Environment.CurrentManagedThreadId;
-            bool accepted = work.Apply(_store);
+            (AccountSessionFence fence, bool superseded) = ResolveSnapshotFence(work);
+            if (superseded)
+            {
+                LogFenceDropped(work, "session superseded");
+                return true;
+            }
+
+            bool accepted = work.Apply(_store, fence);
+            if (!accepted && fence.IsValid)
+            {
+                (AccountSessionFence offline, bool offlineSuperseded) = ResolveSnapshotFence(work, allowOffline: true);
+                if (offlineSuperseded)
+                {
+                    LogFenceDropped(work, "session superseded");
+                    return true;
+                }
+
+                if (!offline.Equals(fence))
+                    accepted = work.Apply(_store, offline);
+            }
+
             FineageTelemetry.PersistWriteMilliseconds.Record(
                 Stopwatch.GetElapsedTime(started).TotalMilliseconds,
                 new KeyValuePair<string, object?>("kind", "snapshot"));
             if (!accepted)
             {
+                if (IsLikelyFenceRejection(work, fence))
+                {
+                    LogFenceDropped(work, "session lease lost");
+                    return true;
+                }
+
                 LogFailure(work, "store returned false");
                 return false;
             }
@@ -418,6 +450,60 @@ sealed class CharacterPersistWorker
             return false;
         }
     }
+
+    /// <summary>Drops every pending snapshot for this owner (logout evict / superseded session).</summary>
+    public void CancelOwner(string domain, int ownerId, string reason)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(domain);
+        if (ownerId <= 0)
+            return;
+        lock (_gate)
+        {
+            var key = (domain, ownerId);
+            if (!_pending.TryGetValue(key, out var queue))
+                return;
+            foreach (var work in queue)
+                _warn(
+                    $"persist snapshot dropped domain={work.Domain} character={work.OwnerId} kind={work.Kind} reason={reason}");
+            _pendingCount -= queue.Count;
+            _pending.Remove(key);
+            Monitor.PulseAll(_gate);
+        }
+    }
+
+    (AccountSessionFence Fence, bool Superseded) ResolveSnapshotFence(PersistWork work, bool allowOffline = false)
+    {
+        AccountSessionFence fence = work.Fence;
+        if (_store == null || !fence.IsValid)
+            return (fence, false);
+        if (_store.TryRefreshAccountSessionLease(work.Account, fence))
+            return (fence, false);
+        if (_store.TryGetActiveSessionFence(work.Account, work.OwnerId, out AccountSessionFence active)
+            && active.IsValid)
+        {
+            if (active.SessionId == fence.SessionId && active.Generation == fence.Generation
+                && _store.TryRefreshAccountSessionLease(work.Account, active))
+                return (active, false);
+            return (default, true);
+        }
+
+        return allowOffline ? (default, false) : (fence, false);
+    }
+
+    bool IsLikelyFenceRejection(PersistWork work, AccountSessionFence attempted)
+    {
+        if (_store == null)
+            return true;
+        if (attempted.IsValid && _store.TryRefreshAccountSessionLease(work.Account, attempted))
+            return false;
+        if (_store.TryGetActiveSessionFence(work.Account, work.OwnerId, out AccountSessionFence active) && active.IsValid)
+            return active.SessionId != attempted.SessionId || active.Generation != attempted.Generation;
+        return !attempted.IsValid || !_store.TryGetActiveSessionFence(work.Account, work.OwnerId, out _);
+    }
+
+    void LogFenceDropped(PersistWork work, string reason) =>
+        _warn(
+            $"persist snapshot dropped domain={work.Domain} character={work.OwnerId} kind={work.Kind} attempt={work.Attempts} reason={reason}");
 
     void RequeueFront(PersistWork work)
     {
@@ -575,16 +661,23 @@ sealed class CharacterPersistWorker
 
     static KeyValuePair<string, object?> Result(string result) => new("result", result);
 
-    sealed class PersistWork(string domain, int ownerId, string kind, string account, Func<IAccountStore, bool> apply)
+    sealed class PersistWork(
+        string domain,
+        int ownerId,
+        string kind,
+        string account,
+        AccountSessionFence fence,
+        Func<IAccountStore, AccountSessionFence, bool> apply)
     {
         public string Domain { get; } = domain;
         public int OwnerId { get; } = ownerId;
         public string Kind { get; } = kind;
         public string Account { get; } = account;
+        public AccountSessionFence Fence { get; } = fence;
         public long Version { get; set; }
         public int Attempts { get; set; }
         public long EnqueuedAt { get; set; }
         public long NotBefore { get; set; }
-        public Func<IAccountStore, bool> Apply { get; } = apply;
+        public Func<IAccountStore, AccountSessionFence, bool> Apply { get; } = apply;
     }
 }

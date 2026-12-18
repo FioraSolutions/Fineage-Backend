@@ -1,35 +1,13 @@
 {
   "id": "progression-noblesse",
-  "description": "Mobius Q247 (Possessor of a Precious Soul - 4) village-master noblesse certification. Before the gate quest the request is refused as noblesse_gate. With the gate at cond 2 but no active sub class it is refused as noblesse_subclass. With an active level-75 sub class it certifies: SP and adena are taken, tiara 7694 is granted and the noble flag is on. A second certification is refused as noblesse_already. Every refusal is coded, shown and journalled.",
+  "description": "Mobius Q247 (Possessor of a Precious Soul - 4) retail grant at Lady of the Lake (31745-05): setNoble, Noblesse Tiara 7694, give_exp_sp 93836 / 0 sp, SocialAction 3. Mobius CT0 has no village-master RequestNobless bypass — the request-nobless service intent is unknown (bad_request).",
   "category": "progression",
   "mobius": [
-    "data/quests/00247_possessorofaprecioussoul4/quest.json (31740-03, 31745-05)",
-    "java/org/l2jmobius/gameserver/model/actor/Player.java (setNoble)",
-    "java/org/l2jmobius/gameserver/model/actor/instance/VillageMaster.java"
+    "data/quests/00247_possessorofaprecioussoul4/quest.json (31745-05)",
+    "java/org/l2jmobius/gameserver/model/actor/Player.java (setNoble)"
   ],
   "seed": 982,
   "actors": [
-    {
-      "key": "unqualified",
-      "classId": 5,
-      "level": 76,
-      "race": 0,
-      "sp": 93837,
-      "items": [
-        { "itemId": 57, "count": 938360 }
-      ]
-    },
-    {
-      "key": "gated",
-      "classId": 5,
-      "level": 76,
-      "race": 0,
-      "sp": 93837,
-      "quests": { "247": 2 },
-      "items": [
-        { "itemId": 57, "count": 938360 }
-      ]
-    },
     {
       "key": "candidate",
       "classId": 5,
@@ -37,37 +15,10 @@
       "race": 0,
       "sp": 93837,
       "quests": { "247": 2 },
-      "subclass": { "index": 1, "classId": 8, "level": 75, "sp": 93837 },
-      "items": [
-        { "itemId": 57, "count": 938360 }
-      ]
+      "subclass": { "index": 1, "classId": 8, "level": 75, "sp": 93837 }
     }
   ],
   "steps": [
-    {
-      "key": "refuse-before-gate",
-      "actor": "unqualified",
-      "action": "bypass",
-      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "request-nobless" },
-      "expectCode": "noblesse_gate",
-      "expectLine": 0,
-      "expectRefusal": "noblesse_gate",
-      "expect": {
-        "noble": "false"
-      }
-    },
-    {
-      "key": "refuse-no-active-subclass",
-      "actor": "gated",
-      "action": "bypass",
-      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "request-nobless" },
-      "expectCode": "noblesse_subclass",
-      "expectLine": 0,
-      "expectRefusal": "noblesse_subclass",
-      "expect": {
-        "noble": "false"
-      }
-    },
     {
       "key": "activate-subclass",
       "actor": "candidate",
@@ -77,33 +28,31 @@
       "expectLine": 0,
       "expect": {
         "subclasses": "8",
-        "level": "75"
+        "level": "75",
+        "noble": "false"
       }
     },
     {
-      "key": "certify",
+      "key": "reject-request-nobless",
       "actor": "candidate",
       "action": "bypass",
       "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "request-nobless" },
+      "expectCode": "bad_request",
+      "expectLine": 0,
+      "expect": {
+        "noble": "false"
+      }
+    },
+    {
+      "key": "lady-grants-noble",
+      "actor": "candidate",
+      "action": "quest-event",
+      "args": { "npcId": "31745", "questId": "247", "event": "31745-05" },
       "expectCode": null,
-      "expectLine": 32,
+      "expectLine": 96,
       "expect": {
         "noble": "true",
-        "sp": "1",
-        "adena": "0",
         "count:7694": "1"
-      }
-    },
-    {
-      "key": "refuse-already-noble",
-      "actor": "candidate",
-      "action": "bypass",
-      "args": { "npcId": "30066", "npcType": "VillageMasterFighter", "intent": "request-nobless" },
-      "expectCode": "noblesse_already",
-      "expectLine": 0,
-      "expectRefusal": "noblesse_already",
-      "expect": {
-        "noble": "true"
       }
     }
   ],
@@ -112,11 +61,10 @@
     "kind": "mobius-rule-golden",
     "fineageOutputUsed": false,
     "fullServerVerified": false,
-    "blocker": "No headless Mobius CT0 GameServer/MySQL runtime; the gate (Q247 cond 2+), the certification costs (SP = give_exp_sp.sp, adena = 10x SP) and the tiara 7694 come from the committed Q247 dialog data exported from Mobius, and setNoble from Player.java.",
+    "blocker": "No headless Mobius CT0 GameServer/MySQL runtime; Q247 31745-05 dialog data (setNoble, tiara 7694, give_exp_sp) is committed from Mobius export, and setNoble from Player.java. Village-master RequestNobless does not exist in Mobius CT0 Java.",
     "sources": [
-      "data/quests/00247_possessorofaprecioussoul4/quest.json (Mobius Q247)",
+      "data/quests/00247_possessorofaprecioussoul4/quest.json (Mobius Q247 31745-05)",
       "Mobius CT0 Player.setNoble",
-      "src/Fineage.Game/Quests/NoblesseGrant.cs",
       "src/Fineage.Zone/World/ZoneWorldNoblesse.cs"
     ]
   }

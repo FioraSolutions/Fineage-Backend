@@ -230,7 +230,7 @@ DTO_TYPE = re.compile(r"(Dto|DTO|Snapshot|State|Json|Wire|Msg|Frame|Row|Net)$")
 def documented_seams() -> list[dict]:
     """Members whose own docstring calls them a test seam, kept only when the structure agrees.
 
-    The docstring alone is too noisy (`DefaultSecret is for tests/loopback only` sits next to a production
+    The docstring alone is too noisy (`FINEAGE_HANDOFF_SECRET is required` sits next to a production
     constructor). A documented seam is counted only when nothing in shipping code calls it — the docstring explains
     *why* a member exists, the absence of shipping callers proves it is test-only.
     """

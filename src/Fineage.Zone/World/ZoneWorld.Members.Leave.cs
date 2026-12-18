@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
 using Fineage.Game;
 
 namespace Fineage.Zone.World;
@@ -46,41 +47,83 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Takes the live-session lease on the character (see <see cref="IAccountStore.TryClaimCharacterSession"/>). The
-    /// delete path reads this lease in its own transaction, so while a session holds it the character cannot be deleted
-    /// underneath the world; the claim repeats after a reconnect and on a stale lease.
+    /// The account session lease is captured during zone auth (ticket consume). Enter verifies the fence is still valid.
     /// </summary>
-    void ClaimCharacterSession(ZoneSession session)
+    void RequireValidSessionLease(ZoneSession session)
     {
-        if (_accounts == null || session.ObjectId <= 0)
+        if (_accounts == null)
             return;
-        if (!_accounts.TryClaimCharacterSession(session.Account, session.ObjectId, SessionOwner))
-            ZoneLog.Warn($"session lease refused character={session.ObjectId} account={session.Account} zone={SessionOwner}");
+        if (session.ObjectId <= 0)
+            throw new InvalidOperationException($"session lease missing for character {session.ObjectId}");
+        if (!session.HasValidSessionFence)
+            throw new InvalidOperationException($"session fence missing for account {session.Account}");
+        if (_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+            return;
+        if (_accounts.TryGetActiveSessionFence(session.Account, session.ObjectId, out AccountSessionFence active)
+            && active.IsValid
+            && active.SessionId == session.SessionFence.SessionId
+            && active.Generation == session.SessionFence.Generation
+            && _accounts.TryRefreshAccountSessionLease(session.Account, active))
+            return;
+
+        SecurityEventLog.Write(
+            SecurityEvent.SessionLeaseRefused(
+                SecurityEventSurfaces.ZoneAdmin,
+                session.Account,
+                session.ObjectId,
+                SessionOwner));
+        ZoneLog.Warn(
+            $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation} zone={SessionOwner}");
+        throw new InvalidOperationException(
+            $"session fence rejected character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
     }
 
-    /// <summary>Keeps the lease fresh while the session lives; a lease that is gone is not re-taken on a tick.</summary>
+    /// <summary>Keeps the lease fresh while the session lives; a stale fence is not refreshed.</summary>
     void RefreshCharacterSession(ZoneSession session)
     {
-        if (_accounts == null || session.ObjectId <= 0)
+        if (_accounts == null || session.ObjectId <= 0 || !session.HasValidSessionFence)
             return;
-        _accounts.TryRefreshCharacterSession(session.Account, session.ObjectId, SessionOwner);
+        if (!_accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+            ZoneLog.Warn(
+                $"session lease refresh failed character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
     }
 
     /// <summary>
     /// Drops the lease when the session's last write landed, so a delete is allowed again. Takes the id, not the live
     /// entity: this runs on the logout lane after the detach, when the id map no longer holds the character.
     /// </summary>
-    void ReleaseCharacterSession(string account, int objectId)
+    void ReleaseCharacterSession(string account, int objectId, AccountSessionFence sessionFence)
     {
         if (_accounts == null || objectId <= 0)
             return;
-        _accounts.TryReleaseCharacterSession(account, objectId, SessionOwner);
+        if (!sessionFence.IsValid)
+            return;
+        if (!_accounts.TryReleaseAccountSessionLease(account, objectId, sessionFence))
+            ZoneLog.Warn(
+                $"session lease release failed character={objectId} account={account} generation={sessionFence.Generation}");
+    }
+
+    void ReleaseCharacterSession(ZoneSession session) =>
+        ReleaseCharacterSession(session.Account, session.ObjectId, session.SessionFence);
+
+    /// <summary>
+    /// Handoff takeover can bump the lease while this logout snapshot is still flushing; economy and vitals then use
+    /// the offline fence path so the evicted session's last durable state still lands.
+    /// </summary>
+    void DropSupersededSessionFenceForLogoutFlush(ZoneSession session)
+    {
+        if (_accounts == null
+            || !session.HasValidSessionFence
+            || _accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence))
+            return;
+        ZoneLog.Warn(
+            $"session fence superseded at logout flush character={session.ObjectId} account={session.Account} generation={session.SessionFence.Generation}");
+        session.ClearSessionFenceForEvictFlush();
     }
 
     /// <summary>
-    /// This zone's id in the session leases (<see cref="IAccountStore.TryClaimCharacterSession"/>), from
-    /// <c>FINEAGE_ZONE_ID</c>. Start-up recovery drops the leases under this same id, because a fresh process holds
-    /// nobody in the world. Two zones on one database must have different ids.
+    /// This zone's id (<c>FINEAGE_ZONE_ID</c>). Start-up recovery drops leases under this id because a fresh process
+    /// holds nobody in the world.
     /// </summary>
     internal string SessionOwner { get; set; } = ResolveSessionOwner();
 
@@ -89,7 +132,16 @@ public sealed partial class ZoneWorld
     static string ResolveSessionOwner()
     {
         string? configured = Environment.GetEnvironmentVariable(SessionOwnerVariable);
-        return string.IsNullOrWhiteSpace(configured) ? "zone-1" : configured.Trim();
+        if (!string.IsNullOrWhiteSpace(configured))
+            return configured.Trim();
+        try
+        {
+            return ZoneIdentity.Resolve();
+        }
+        catch (InvalidOperationException)
+        {
+            return "zone-1";
+        }
     }
 
     bool PersistInventoryNow(ZoneSession session, PlayerInventory inventory)

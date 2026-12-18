@@ -33,7 +33,7 @@ public static class AccountStoreFactory
         catch (Exception ex)
         {
             throw new InvalidOperationException(
-                $"PostgreSQL account store unavailable ({Describe(url)}). " +
+                $"PostgreSQL account store unavailable ({DescribeConnection(url)}). " +
                 $"Start it with `docker compose up -d postgres` or point {DatabaseUrlEnv} at a reachable database. " +
                 $"Underlying error: {ex.Message}",
                 ex);
@@ -41,7 +41,7 @@ public static class AccountStoreFactory
     }
 
     /// <summary>Connection string with the password removed, safe for logs.</summary>
-    static string Describe(string connectionString)
+    internal static string DescribeConnection(string connectionString)
     {
         var parts = connectionString.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var kept = new List<string>(parts.Length);

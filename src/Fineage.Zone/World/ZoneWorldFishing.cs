@@ -617,7 +617,7 @@ public sealed partial class ZoneWorld
 
         player.LearnedSkills[row.SkillId] = row.Level;
         RefreshKnownSkills(player);
-        _persist.ReplaceLearnedSkills(session.Account, session.ObjectId,
+        _persist.ReplaceLearnedSkills(session,
             player.LearnedSkills.Select(p => new Fineage.Accounts.StoredSkill(p.Key, p.Value)).ToList());
         NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
         string name = _game.Skills.Require(row.SkillId).Name;

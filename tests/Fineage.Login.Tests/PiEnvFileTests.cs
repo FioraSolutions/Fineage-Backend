@@ -40,7 +40,8 @@ public class PiEnvFileTests
         };
         psi.ArgumentList.Add("-c");
         // Same shape as the deploy scripts: set -a; source; set +a.
-        psi.ArgumentList.Add($"set -a; source '{example}'; set +a; printf '%s' \"$FINEAGE_DATABASE_URL\"");
+        psi.ArgumentList.Add(
+            $"set -a; source '{example}'; set +a; printf '%s|%s' \"$FINEAGE_DATABASE_URL\" \"$FINEAGE_DATABASE_MIGRATE_URL\"");
 
         using var process = Process.Start(psi);
         Assert.NotNull(process);
@@ -52,8 +53,18 @@ public class PiEnvFileTests
         if (process.ExitCode != 0 && stderr.Contains("No such file", StringComparison.OrdinalIgnoreCase))
             return;
 
-        Assert.Contains("Database=fineage", stdout, StringComparison.Ordinal);
-        Assert.Contains("Username=fineage", stdout, StringComparison.Ordinal);
-        Assert.Contains("Password=fineage", stdout, StringComparison.Ordinal);
+        string[] parts = stdout.Split('|', 2);
+        string runtimeUrl = parts[0];
+        string migrateUrl = parts.Length > 1 ? parts[1] : "";
+
+        Assert.Contains("Database=YOUR_DB_NAME", runtimeUrl, StringComparison.Ordinal);
+        Assert.Contains("Username=fineage_login", runtimeUrl, StringComparison.Ordinal);
+        Assert.Contains("Password=YOUR_LOGIN_DB_PASSWORD", runtimeUrl, StringComparison.Ordinal);
+        Assert.Contains("SSL Mode=VerifyFull", runtimeUrl, StringComparison.Ordinal);
+        Assert.Contains("Root Certificate=/etc/fineage/pg-ca.crt", runtimeUrl, StringComparison.Ordinal);
+
+        Assert.Contains("Username=fineage_migrate", migrateUrl, StringComparison.Ordinal);
+        Assert.Contains("Password=YOUR_MIGRATE_DB_PASSWORD", migrateUrl, StringComparison.Ordinal);
+        Assert.Contains("SSL Mode=VerifyFull", migrateUrl, StringComparison.Ordinal);
     }
 }

@@ -2,6 +2,7 @@ using System.Reflection;
 using Fineage.Accounts;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
+using Fineage.Testing;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -72,8 +73,8 @@ public sealed class CharacterDeleteLedgerTests
         await first.World.LeaveAsync(player.Session, CancellationToken.None);
         Assert.True(first.World.FlushDirtyInventoriesForTests());
         Assert.True(first.World.DrainEconomyPersistForTests());
-        Assert.True(first.Store.TryReplaceWarehouse(account, id, [new StoredItem(Adena, 9, -1)]));
-        Assert.True(first.Store.TryReplaceFreight(account, id, [new StoredItem(Adena, 4, -1)]));
+        Assert.True(first.Store.TryReplaceWarehouse(account, id, default, [new StoredItem(Adena, 9, -1)]));
+        Assert.True(first.Store.TryReplaceFreight(account, id, default, [new StoredItem(Adena, 4, -1)]));
 
         Assert.True(first.Store.TryHardDelete(account, id));
 
@@ -187,8 +188,11 @@ public sealed class CharacterDeleteLedgerTests
         Assert.False(bench.Store.TryHardDelete(account, id));
 
         // Restart: a new world with the same zone id holds nobody, so it drops that id's leftovers at once.
-        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store, clock: bench.Now);
-        restarted.World.SessionOwner = bench.World.SessionOwner;
+        using var restarted = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            store: bench.Store,
+            clock: bench.Now,
+            zoneId: bench.World.SessionOwner);
         restarted.World.ReleaseCrashedSessionLeasesForTests();
 
         Assert.False(bench.Store.IsCharacterInSession(id));
@@ -202,19 +206,23 @@ public sealed class CharacterDeleteLedgerTests
     public void Boot_lease_recovery_only_drops_this_zones_own_leases()
     {
         var store = MemoryAccountStore.InMemory();
+        store.Clock = () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000);
         Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("lease", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("lease", "Lease", 0, 0, 0, out var created));
         int id = created!.Id;
 
-        Assert.True(store.TryClaimCharacterSession("lease", id, "zone-2"));
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store);
-        bench.World.SessionOwner = "zone-1";
-        bench.World.ReleaseCrashedSessionLeasesForTests();
-        Assert.True(store.IsCharacterInSession(id));
+        AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-2");
+        using (var zone1 = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store, zoneId: "zone-1"))
+        {
+            zone1.World.ReleaseCrashedSessionLeasesForTests();
+            Assert.True(store.IsCharacterInSession(id));
+        }
 
-        bench.World.SessionOwner = "zone-2";
-        bench.World.ReleaseCrashedSessionLeasesForTests();
-        Assert.False(store.IsCharacterInSession(id));
+        using (var zone2 = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store, zoneId: "zone-2"))
+        {
+            zone2.World.ReleaseCrashedSessionLeasesForTests();
+            Assert.False(store.IsCharacterInSession(id));
+        }
     }
 
     /// <summary>
@@ -232,7 +240,7 @@ public sealed class CharacterDeleteLedgerTests
         DateTimeOffset start = DateTimeOffset.FromUnixTimeMilliseconds(NowUnixMs());
         store.Clock = () => start;
 
-        Assert.True(store.TryClaimCharacterSession("lease", id, "zone-1"));
+        AccountSessionFence zone1 = AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-1");
         store.Clock = () => start.AddMilliseconds(CharacterSessionLease.LengthMs - 1);
         Assert.True(store.IsCharacterInSession(id));
         store.Clock = () => start.AddMilliseconds(CharacterSessionLease.LengthMs);
@@ -240,15 +248,17 @@ public sealed class CharacterDeleteLedgerTests
 
         // A refresh moves the deadline; without one it passes.
         store.Clock = () => start.AddMilliseconds(30_000);
-        Assert.True(store.TryRefreshCharacterSession("lease", id, "zone-1"));
+        Assert.True(store.TryRefreshAccountSessionLease("lease", zone1));
         store.Clock = () => start.AddMilliseconds(CharacterSessionLease.LengthMs + 1_000);
         Assert.True(store.IsCharacterInSession(id));
 
-        // A different owner cannot take a fresh lease, and cannot refresh ours.
-        Assert.False(store.TryClaimCharacterSession("lease", id, "zone-2"));
-        Assert.False(store.TryRefreshCharacterSession("lease", id, "zone-2"));
-        Assert.True(store.TryReleaseCharacterSession("lease", id, "zone-1"));
-        Assert.True(store.TryClaimCharacterSession("lease", id, "zone-2"));
+        // A different zone cannot take a fresh lease, and cannot refresh ours.
+        Assert.Equal(
+            AccountSessionLeaseAcquireStatus.HeldByOtherZone,
+            store.TryAcquireAccountSessionLease("lease", id, "zone-2", Guid.NewGuid(), AccountSessionLeaseCaptureMode.HandoffTicket, out _));
+        Assert.False(store.TryRefreshAccountSessionLease("lease", new AccountSessionFence(Guid.NewGuid(), zone1.Generation)));
+        Assert.True(store.TryReleaseAccountSessionLease("lease", id, zone1));
+        AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-2");
     }
 
     /// <summary>
@@ -403,6 +413,14 @@ public sealed class CharacterDeleteLedgerTests
             protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
             {
                 ArgumentNullException.ThrowIfNull(targetMethod);
+                if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
+                {
+                    var bags = (IReadOnlyList<EconomyBagWrite>)args![1]!;
+                    var worldState = (IReadOnlyList<WorldStateDocument>?)args[2];
+                    _owner.Inner.CommitEconomy([], bags, worldState);
+                    return null;
+                }
+
                 if (targetMethod.Name == nameof(IAccountStore.CommitCharacterDeletedClosures))
                 {
                     var entries = (IReadOnlyList<LedgerEntry>)args![0]!;

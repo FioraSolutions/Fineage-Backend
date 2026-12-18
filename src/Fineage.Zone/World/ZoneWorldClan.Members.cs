@@ -46,7 +46,7 @@ public sealed partial class ZoneWorld
         if (targetEntity != null)
             ClearMemberTitle(targetEntity);
         else
-            _accounts?.TrySetCharacterTitle(targetMember.Account, targetMember.CharacterId, "");
+            _accounts?.TrySetCharacterTitle(targetMember.Account, targetMember.CharacterId, default, "");
         _clan.Unlink(targetObjectId);
         clan.CharPenaltyExpiryUnixMs = recruit;
         _clan.SetJoinExpiry(targetObjectId, join);

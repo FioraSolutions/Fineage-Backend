@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Net.Contract;
 using Fineage.Zone.Net;
@@ -10,6 +11,8 @@ using Fineage.Zone.Npcs;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -230,10 +233,11 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal((info.X, info.Y, info.Z), (presence.X, presence.Y, presence.Z));
         Assert.Equal(info.Heading, presence.Heading);
         Assert.False(presence.Attackable);
-        var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
-        var ticket = login.Play("merchant", "secret1", "Buyer", HumanClasses.Fighter).Value!;
+        var store = MemoryAccountStore.InMemory();
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var ticket = login.Play("merchant", "secretsecret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         // Non-attackable NPCs must still be selectable (talk / target frame); combat stays blocked.
         Assert.Null(await world.TrySelectTargetAsync(session, info.ObjectId, CancellationToken.None));

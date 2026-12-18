@@ -27,11 +27,6 @@ public sealed class InventoryActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var pickup = NetCodec.DecodePickupRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new PickupCommand(pickup.GroundObjectId), ct)
@@ -47,11 +42,6 @@ public sealed class InventoryActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new RequestItemListCommand(), ct).ConfigureAwait(false);
         if (error != null)
@@ -65,11 +55,6 @@ public sealed class InventoryActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var destroy = NetCodec.DecodeDestroyItemRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -88,11 +73,6 @@ public sealed class InventoryActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeCrystallizeItemRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -110,11 +90,6 @@ public sealed class InventoryActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var drop = NetCodec.DecodeDropItemRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -132,11 +107,6 @@ public sealed class InventoryActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var use = NetCodec.DecodeUseItem(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new UseItemCommand(use.ObjectId), ct).ConfigureAwait(false);
@@ -151,11 +121,6 @@ public sealed class InventoryActionPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var unequip = NetCodec.DecodeUnequipItem(envelope.Payload);
         string? error = await _world.ExecuteAsync(zoneSession, new UnequipItemCommand(unequip.PaperdollSlot), ct)
