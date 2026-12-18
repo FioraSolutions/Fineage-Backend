@@ -201,20 +201,10 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
 
     bool RunSilent(Func<bool> mutation, Func<NpgsqlConnection, bool> sql)
     {
-        bool previous = _inner.EmitSnapshots;
-        _inner.EmitSnapshots = false;
-        try
-        {
-            if (!mutation())
-                return false;
-        }
-        finally
-        {
-            _inner.EmitSnapshots = previous;
-        }
-
-        // Hot paths write normalized SQL only. Rewriting store_snapshot from this process's
-        // partial MemoryAccountStore would clobber the other process's backup JSON (Claude B9).
+        // Hot paths write normalized SQL first so Postgres is the sole authority for session
+        // fences and cross-process character state (e.g. characters created in Login after Zone
+        // started). Rewriting store_snapshot from this process's partial MemoryAccountStore
+        // would clobber the other process's backup JSON (Claude B9).
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
@@ -222,7 +212,19 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
                 return false;
         }
 
-        return true;
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        bool mutationOk;
+        try
+        {
+            mutationOk = mutation();
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
+
+        return mutationOk;
     }
 
     void SyncAllocationCountersFromDatabase()

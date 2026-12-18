@@ -137,7 +137,7 @@ def tut(event, ops, *, var_eq=None, var_below=None, **gates):
 
 # UC: enter world, level < 6 and onlyone == 0, switch (ucMemo).
 UC = {"maxLevel": 5}
-tut("UC", [set_var("ucMemo", 0), timer("QT", 10000), set_var("Ex", -2)], var_eq={"ucMemo": 0}, var_below={"onlyone": 1}, **UC)
+tut("UC", [set_var("ucMemo", 1), timer("QT", 10000), set_var("Ex", -2)], var_eq={"ucMemo": 0}, var_below={"onlyone": 1}, **UC)
 tut("UC", [qm(1), voice("tutorial_voice_006"), sound()], var_eq={"ucMemo": 1}, var_below={"onlyone": 1}, **UC)
 tut("UC", [qm(3), sound()], var_eq={"ucMemo": 2, "Ex": 2}, var_below={"onlyone": 1}, **UC)
 tut("UC", [qm(5), sound()], var_eq={"ucMemo": 2}, var_below={"onlyone": 1}, hasItem=BLUE_GEM, **UC)
@@ -154,7 +154,7 @@ tut("QT", [voice("tutorial_voice_008"), set_var("Ex", -5)], var_eq={"Ex": -4})
 
 # TE: tutorial page links (closing / paging).
 tut("TE0", [close_html()])
-tut("TE1", [close_html(), voice("tutorial_voice_006"), qm(1), sound(), timer("QT", 30000), set_var("Ex", -4)])
+tut("TE1", [close_html(), voice("tutorial_voice_006"), qm(1), sound(), timer("QT", 30000), set_var("Ex", -4), set_var("ucMemo", 1)])
 tut("TE2", [voice("tutorial_voice_003"), client_event(1), set_var("Ex", -5), page("tutorial_02.htm")])
 tut("TE3", [client_event(2), page("tutorial_03.htm")])
 tut("TE5", [client_event(8), page("tutorial_05.htm")])

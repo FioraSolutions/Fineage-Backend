@@ -49,7 +49,19 @@ public sealed partial class PostgresAccountStore
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            return NormalizedStoreWriter.TryConsumeZoneTicket(conn, hash, account, zoneId, out consumed);
+            var status = NormalizedStoreWriter.TryConsumeZoneTicket(conn, hash, account, zoneId, out consumed);
+            if (status == ZoneTicketConsumeStatus.Ok && consumed != null && consumed.SessionFence.IsValid)
+            {
+                long nowUnixMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                _inner.MirrorAccountSessionLease(
+                    consumed.Account,
+                    consumed.CharacterId,
+                    zoneId,
+                    consumed.SessionFence,
+                    nowUnixMs);
+            }
+
+            return status;
         }
     }
 }
