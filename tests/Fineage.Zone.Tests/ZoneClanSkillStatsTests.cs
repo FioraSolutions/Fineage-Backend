@@ -60,9 +60,9 @@ public sealed class ZoneClanSkillStatsTests
     [Fact]
     public async Task Clan_skill_book_survives_zone_restart_and_enter()
     {
-        using var _ = ZoneHandoffTestKit.PinZoneId(out _);
+        using var zonePin = ZoneHandoffTestKit.PinZoneId(out _);
         MemoryAccountStore store;
-        Character leaderTicket;
+        NetTestKit.Character leaderTicket;
         using (var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled))
         {
             store = kit.Store;
