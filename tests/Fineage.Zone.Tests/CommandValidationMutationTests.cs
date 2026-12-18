@@ -19,12 +19,12 @@ public sealed class CommandValidationMutationTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         var row = player.Inventory!.Add(Adena, 3);
-        string beforeHead = kit.World.LedgerForTests.Head;
+        string beforeHead = kit.World.Ledger.Head;
         int beforeCount = player.Inventory.CountOf(Adena);
 
         string? error = await kit.World.TryDestroyItemAsync(session, row.ObjectId, 99, CancellationToken.None);
         Assert.Equal("bad_request", error);
-        Assert.Equal(beforeHead, kit.World.LedgerForTests.Head);
+        Assert.Equal(beforeHead, kit.World.Ledger.Head);
         Assert.Equal(beforeCount, player.Inventory.CountOf(Adena));
     }
 
@@ -34,10 +34,10 @@ public sealed class CommandValidationMutationTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         player.Inventory!.Add(Adena, 10);
-        string beforeHead = kit.World.LedgerForTests.Head;
+        string beforeHead = kit.World.Ledger.Head;
 
         string? error = await kit.World.TryDestroyItemAsync(session, objectId: 9_999_999, count: 1, CancellationToken.None);
         Assert.Equal(InventoryProtocol.NotOwned, error);
-        Assert.Equal(beforeHead, kit.World.LedgerForTests.Head);
+        Assert.Equal(beforeHead, kit.World.Ledger.Head);
     }
 }
