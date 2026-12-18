@@ -27,7 +27,7 @@ public sealed class EconomyFaultInjectionTests
         var bag = LedgerAccount.Inventory(player.ObjectId);
         var shop = LedgerAccount.Of(SystemAccount.NpcShop);
         long tick = bench.Ledger.Entries[^1].Transaction.Id.Tick + 1;
-        Assert.True(bench.World.LedgerForTests.Submit(new LedgerTransaction(
+        Assert.True(bench.World.Ledger.Submit(new LedgerTransaction(
             new LedgerTxId(tick, 0),
             LedgerTxKind.Adjustment,
             0,
@@ -42,7 +42,7 @@ public sealed class EconomyFaultInjectionTests
         Assert.True(metrics.Snapshot().LedgerFlushFailures >= 1);
         Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
         Assert.Equal(5, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
-        EconomyInvariantChecker.AssertHold(bench.World.LedgerForTests);
+        EconomyInvariantChecker.AssertHold(bench.World.Ledger);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class EconomyFaultInjectionTests
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 50, CancellationToken.None));
         Assert.True(bench.World.FlushDirtyInventoriesForTests());
         Assert.True(bench.World.DrainEconomyPersistForTests());
-        EconomyInvariantChecker.AssertHold(bench.World.LedgerForTests);
+        EconomyInvariantChecker.AssertHold(bench.World.Ledger);
     }
 
     [Fact]
@@ -95,7 +95,7 @@ public sealed class EconomyFaultInjectionTests
         Assert.Matches(@"(?m)^fineage_ledger_flush_failures_total [1-9]", text);
         Assert.Matches(@"(?m)^fineage_economy_persist_failures_total\{reason=""[^""]+""\} [1-9]", text);
         Assert.Equal(7, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
-        EconomyInvariantChecker.AssertHold(bench.World.LedgerForTests);
+        EconomyInvariantChecker.AssertHold(bench.World.Ledger);
     }
 
     [Fact]

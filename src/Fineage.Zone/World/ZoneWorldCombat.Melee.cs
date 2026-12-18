@@ -231,7 +231,6 @@ public sealed partial class ZoneWorld
         }
 
         int dropNpcId = ChestDropNpcId(npcId, npc.ChestSpecialDrop);
-        LastDeathDropNpcIdForTest = dropNpcId;
         int lootOwner = raid
             ? RaidLootOwnerObjectId(npc, killer, id => _byId.TryGetValue(id, out var e) ? e : null, _party.Of)
             : killer?.ObjectId ?? 0;
@@ -309,8 +308,6 @@ public sealed partial class ZoneWorld
             NetBridge.FanoutEntityDespawn(netWatchers, objectId);
         }
     }
-
-    internal int LastDeathDropNpcIdForTest { get; private set; }
 
     internal void DamageNpcByForTest(ZoneEntity attacker, ZoneEntity target, int damage)
     {

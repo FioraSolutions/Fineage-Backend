@@ -1,3 +1,4 @@
+using Fineage.Accounts;
 using Fineage.Zone.Augmentation;
 using Fineage.Zone.CursedWeapons;
 using Fineage.Zone.Parity;
@@ -34,11 +35,19 @@ public sealed class ClientHeavyParityTests
         var catalog = CursedWeaponsCatalog.From([
             new CursedWeaponDefinition(8190, "Zariche", 3603, 301, 50, 1, 300, 3, 10)
         ]);
-        var manager = new CursedWeaponsManager(catalog);
-        Assert.True(manager.TryMarkOwnedForTest(8190, 42, endTimeUnixMs: 9_999_999));
+        var manager = new CursedWeaponsManager(catalog, restored:
+        [
+            new CursedWeaponRecord
+            {
+                ItemId = 8190,
+                Activated = true,
+                CharacterId = 42,
+                EndTimeUnixMs = 9_999_999,
+            },
+        ]);
         Assert.Contains(8190, manager.ActiveItemIds());
-        manager.ClearForTest();
-        Assert.Empty(manager.ActiveItemIds());
+        var empty = new CursedWeaponsManager(catalog);
+        Assert.Empty(empty.ActiveItemIds());
     }
 
     [Fact]

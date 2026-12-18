@@ -19,6 +19,6 @@ public sealed class RequiredLedgerJournalTests
     public void World_without_accounts_still_defaults_memory_journal_for_unit_tests()
     {
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        Assert.Equal(LedgerChain.Genesis, world.LedgerForTests.Head);
+        Assert.Equal(LedgerChain.Genesis, world.Ledger.Head);
     }
 }

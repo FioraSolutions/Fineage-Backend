@@ -22,6 +22,8 @@ namespace Fineage.Zone.Tests;
 /// </summary>
 internal sealed class WorldBench : IDisposable
 {
+    public MutableAppliedCommandReleaseObserver AppliedCommandRelease { get; } = new();
+
     public WorldBench(
         LoadTestCombatSettings loadTestCombat,
         GameData? game = null,
@@ -71,8 +73,10 @@ internal sealed class WorldBench : IDisposable
         IAccountStore? accounts = null,
         MemoryAccountStore? store = null,
         ZoneAdminPolicy? adminPolicy = null,
-        string? zoneId = null)
+        string? zoneId = null,
+        IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null)
     {
+        appliedCommandReleaseObserver ??= AppliedCommandRelease;
         Game = game ?? TestCatalogs.Game;
         // A restart test hands the previous bench's store in, so the new world loads what the old one committed.
         Store = store ?? MemoryAccountStore.InMemory();
@@ -130,7 +134,8 @@ internal sealed class WorldBench : IDisposable
             ledgerJournal: Journal,
             punishments: punishments,
             raidBossPoints: raidBossPoints,
-            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
+            appliedCommandReleaseObserver: appliedCommandReleaseObserver
 );
         if (zoneId != null)
             World.SessionOwner = zoneId;

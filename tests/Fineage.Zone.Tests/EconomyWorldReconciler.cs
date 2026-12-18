@@ -1,17 +1,18 @@
 using Fineage.Game.Economy;
+using Fineage.Zone.World;
 
-namespace Fineage.Zone.World;
+namespace Fineage.Zone.Tests;
 
 /// <summary>
 /// Ledger invariants plus world projections: ground stacks, character inventories online in the zone.
 /// </summary>
-public static class EconomyWorldReconciler
+internal static class EconomyWorldReconciler
 {
     public static IReadOnlyList<EconomyInvariantChecker.Violation> Check(ZoneWorld world)
     {
         ArgumentNullException.ThrowIfNull(world);
-        var issues = new List<EconomyInvariantChecker.Violation>(EconomyInvariantChecker.Check(world.LedgerForTests));
-        foreach (var (account, _) in world.LedgerForTests.NonEmptyAccounts())
+        var issues = new List<EconomyInvariantChecker.Violation>(EconomyInvariantChecker.Check(world.Ledger));
+        foreach (var (account, _) in world.Ledger.NonEmptyAccounts())
         {
             if (account.Container != LedgerContainer.Ground)
                 continue;
@@ -35,12 +36,12 @@ public static class EconomyWorldReconciler
             }
         }
 
-        foreach (var player in world.PlayersForTests())
+        foreach (var player in world.Players())
         {
             if (player.Inventory == null)
                 continue;
             var acct = LedgerAccount.Inventory(player.ObjectId);
-            var ledger = world.LedgerForTests.HoldingsOf(acct);
+            var ledger = world.Ledger.HoldingsOf(acct);
             var live = LedgerInventoryChange.HoldingsFrom(player.Inventory);
             if (!ledger.SameAs(live))
             {

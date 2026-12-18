@@ -152,7 +152,7 @@ public sealed class NetOlympiadArenaTests
         var t = Evening.AddSeconds(61);
         one.Player.CurHp = 10;
         one.Player.Hero = true;
-        bench.World.RefreshKnownSkillsForTest(one.Player);
+        bench.World.RefreshKnownSkills(one.Player);
         Assert.Equal(1, one.Player.KnownSkills[395]);
 
         t = t.AddSeconds(5);

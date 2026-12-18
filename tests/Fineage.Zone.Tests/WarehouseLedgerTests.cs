@@ -59,7 +59,7 @@ public sealed class WarehouseLedgerTests
                 Line(bag, Harvester, -1, piece), Line(store, Harvester, 1)
             }.Order(),
             Lines(deposit));
-        Assert.Null(bench.World.LedgerForTests.OwnerOf(piece));
+        Assert.Null(bench.World.Ledger.OwnerOf(piece));
 
         await OpenWarehouseAsync(actor, 1);
         Assert.Null(await actor.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawP"));
@@ -69,8 +69,8 @@ public sealed class WarehouseLedgerTests
         int back = actor.Player.Inventory.Items.Single(item => item.ItemId == Harvester).ObjectId;
         var withdraw = Only(bench, LedgerTxKind.WarehouseWithdraw);
         Assert.Equal([Line(bag, Harvester, 1, back), Line(store, Harvester, -1)], Lines(withdraw));
-        Assert.Equal(bag, bench.World.LedgerForTests.OwnerOf(back));
-        Assert.True(bench.World.LedgerForTests.HoldingsOf(store).SameAs(new LedgerHoldings().Add(Scroll, 3)));
+        Assert.Equal(bag, bench.World.Ledger.OwnerOf(back));
+        Assert.True(bench.World.Ledger.HoldingsOf(store).SameAs(new LedgerHoldings().Add(Scroll, 3)));
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public sealed class WarehouseLedgerTests
         Assert.Equal(
             new[] { Line(bag, Adena, 400), Line(vault, Adena, -400) }.Order(),
             Lines(Only(bench, LedgerTxKind.WarehouseWithdraw)));
-        Assert.Equal(600, bench.World.LedgerForTests.HoldingsOf(vault).CountOf(Adena));
+        Assert.Equal(600, bench.World.Ledger.HoldingsOf(vault).CountOf(Adena));
         Assert.Equal(600, bench.World.ClanWarehouseForTest(clanId)[Adena]);
     }
 
@@ -121,7 +121,7 @@ public sealed class WarehouseLedgerTests
         var storedRows = actor.Player.Warehouse!.Items.Select(item => (item.ObjectId, item.ItemId, item.Count)).ToArray();
         int collision = bench.World.NextItemObjectIdForTests;
         long tick = bench.Ledger.Entries.Count > 0 ? bench.Ledger.Entries[^1].Transaction.Id.Tick + 1 : 1;
-        Assert.True(bench.World.LedgerForTests.Submit(new LedgerTransaction(
+        Assert.True(bench.World.Ledger.Submit(new LedgerTransaction(
             new LedgerTxId(tick, 0), LedgerTxKind.Adjustment, 0, 0, 0,
             [new LedgerPosting(Fees, Harvester, -1), new LedgerPosting(LedgerAccount.Inventory(999_999), Harvester, 1, [collision])])).Ok);
 

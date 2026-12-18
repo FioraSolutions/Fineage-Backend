@@ -31,7 +31,7 @@ public sealed class NetManufactureTests
     static void GrantCraft(NetTestKit kit, ZoneEntity player)
     {
         player.LearnedSkills[RecipeCatalog.CreateDwarvenSkillId] = 1;
-        kit.World.RefreshKnownSkillsForTest(player);
+        kit.World.RefreshKnownSkills(player);
         player.KnownRecipes.Add(RecipeListId);
         player.CurMp = Math.Max(player.CurMp, 50);
     }

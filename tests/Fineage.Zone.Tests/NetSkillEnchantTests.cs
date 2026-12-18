@@ -75,7 +75,7 @@ public sealed class NetSkillEnchantTests
             Assert.Equal(102, player.KnownSkills[1]);
             Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutSkillList)));
             var progress = LedgerAccount.Progress(player.ObjectId);
-            Assert.Equal(player.Sp, kit.World.LedgerForTests.HoldingsOf(progress).CountOf(LedgerResourceIds.Sp));
+            Assert.Equal(player.Sp, kit.World.Ledger.HoldingsOf(progress).CountOf(LedgerResourceIds.Sp));
             Assert.Contains(kit.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.TrainerSkillEnchant);
         }
     }

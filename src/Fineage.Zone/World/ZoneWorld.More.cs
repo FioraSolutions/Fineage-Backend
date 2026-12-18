@@ -83,13 +83,6 @@ public sealed partial class ZoneWorld
             ApplyPlayerDeath(player, killer.ObjectId);
     }
 
-    /// <summary>Test hook: rebuild the book after a test mutates <see cref="ZoneEntity.LearnedSkills"/>.</summary>
-    internal void RefreshKnownSkillsForTest(ZoneEntity player)
-    {
-        using (_affinity.Step())
-            RefreshKnownSkills(player);
-    }
-
     /// <summary>Test hook: run Mobius <c>checkPlayerSkills</c> without going through a death.</summary>
     internal void DecreaseSkillsOnDelevelForTest(ZoneEntity player)
     {

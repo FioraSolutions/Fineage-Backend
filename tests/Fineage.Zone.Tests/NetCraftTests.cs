@@ -35,7 +35,7 @@ public sealed class NetCraftTests
         var (session, player) = await kit.EnterAsync(classId: 0);
         // Dwarven Create Item is not auto for fighters — grant level 1 for the test.
         player.LearnedSkills[RecipeCatalog.CreateDwarvenSkillId] = 1;
-        kit.World.RefreshKnownSkillsForTest(player);
+        kit.World.RefreshKnownSkills(player);
         Assert.True(player.KnownSkills.ContainsKey(RecipeCatalog.CreateDwarvenSkillId));
 
         player.Inventory!.Add(RecipeItemId, 1);
@@ -79,7 +79,7 @@ public sealed class NetCraftTests
         var (kit, _) = World();
         var (session, player) = await kit.EnterAsync(classId: 0);
         player.LearnedSkills[RecipeCatalog.CreateDwarvenSkillId] = 1;
-        kit.World.RefreshKnownSkillsForTest(player);
+        kit.World.RefreshKnownSkills(player);
         player.KnownRecipes.Add(RecipeListId);
         player.CurMp = 100;
 

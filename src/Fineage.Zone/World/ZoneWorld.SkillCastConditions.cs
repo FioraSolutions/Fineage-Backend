@@ -96,7 +96,7 @@ public sealed partial class ZoneWorld
     internal bool PlayerInsideMobiusZone(ZoneEntity player, int zoneId) =>
         zoneId > 0 && ZoneRules.ContainsId(zoneId, player.X, player.Y, player.Z);
 
-    internal bool InSiegeZoneForTests(ZoneEntity player) =>
+    internal bool InSiegeZone(ZoneEntity player) =>
         CastleAtEntity(player) > 0 || SiegeAreas.CastleAt(player.X, player.Y, player.Z) > 0;
 
     sealed class SkillCastCtx(ZoneWorld world, ZoneEntity player, ZoneEntity? target, int skillId, int skillLevel)
@@ -168,7 +168,7 @@ public sealed partial class ZoneWorld
         public override bool CanEscape() => false;
         public override bool CanResurrect() => world.CanResurrectForSkillCheck(player, target);
         public override bool CanCallPc() => false;
-        public override bool InSiegeZone() => world.InSiegeZoneForTests(player);
+        public override bool InSiegeZone() => world.InSiegeZone(player);
         public override bool RidingStrider => player.Mount is { } m && m.NpcId is 12526 or 12527 or 12528;
         public override bool Flying => player.Mount is { WyvernRent: true };
         public override bool Resting => player.Sitting;

@@ -147,7 +147,6 @@ public sealed class ZoneUnlockTests
         Assert.Equal(keys - 2, player.Inventory.CountOf(ThiefKey));
         Assert.True(box.CurHp <= 0);
         Assert.True(kit.World.TryGetEntityById(BoxId, out _));
-        Assert.Equal(BoxNpc, kit.World.LastDeathDropNpcIdForTest);
         Assert.True(kit.World.GroundItemCountForTest() >= 1, "successful Unlock should drop the chest's own table");
         Assert.Contains(rec.Of("FanoutSocialAction"), args =>
             args.Length >= 3 && Equals(args[1], player.ObjectId) && Equals(args[2], ZoneWorld.SocialChestOpenOk));
@@ -243,7 +242,6 @@ public sealed class ZoneUnlockTests
         kit.World.DamageNpcByForTest(player, box, 1);
 
         Assert.True(box.CurHp <= 0);
-        Assert.Equal(21801, kit.World.LastDeathDropNpcIdForTest);
         // Smash tables 21801–21822 are not in data/drops yet, so no ground loot is expected.
         Assert.Equal(0, kit.World.GroundItemCountForTest());
     }

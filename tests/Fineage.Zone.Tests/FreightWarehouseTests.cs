@@ -105,7 +105,7 @@ public sealed class FreightWarehouseTests
         var storedRows = receiver.Player.Freight!.Items.Select(item => (item.ObjectId, item.ItemId, item.Count)).ToArray();
         int collision = bench.World.NextItemObjectIdForTests;
         long tick = bench.Ledger.Entries.Count > 0 ? bench.Ledger.Entries[^1].Transaction.Id.Tick + 1 : 1;
-        Assert.True(bench.World.LedgerForTests.Submit(new LedgerTransaction(
+        Assert.True(bench.World.Ledger.Submit(new LedgerTransaction(
             new LedgerTxId(tick, 0), LedgerTxKind.Adjustment, 0, 0, 0,
             [new LedgerPosting(Fees, Harvester, -1), new LedgerPosting(LedgerAccount.Inventory(999_999), Harvester, 1, [collision])])).Ok);
 

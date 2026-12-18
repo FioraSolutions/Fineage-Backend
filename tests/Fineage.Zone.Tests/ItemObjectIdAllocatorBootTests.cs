@@ -43,17 +43,17 @@ public sealed class ItemObjectIdAllocatorBootTests
             dropRandom: new Random(MobiusDropTestSeed.DefaultSeed)
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
-        Assert.Equal(OwnedInstance, world.LedgerForTests.MaxInstanceId);
-        Assert.Equal(LedgerAccount.Inventory(keeper), world.LedgerForTests.OwnerOf(OwnedInstance));
+        Assert.Equal(OwnedInstance, world.Ledger.MaxInstanceId);
+        Assert.Equal(LedgerAccount.Inventory(keeper), world.Ledger.OwnerOf(OwnedInstance));
 
         // The highest id survives its owner's closure: the allocator floor never falls back to a spent id.
-        var closing = new LedgerMove(world.LedgerForTests, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0, keeper, 2);
+        var closing = new LedgerMove(world.Ledger, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0, keeper, 2);
         var bag = LedgerAccount.Inventory(keeper);
-        closing.Observe(bag, world.LedgerForTests.HoldingsOf(bag));
+        closing.Observe(bag, world.Ledger.HoldingsOf(bag));
         closing.Post(bag, Harvester, -1, [OwnedInstance]);
         closing.Post(LedgerAccount.Of(SystemAccount.Destroyed), Harvester, 1);
         Assert.True(closing.Commit(_ => new LedgerHoldings()).Ok);
-        Assert.Equal(OwnedInstance, world.LedgerForTests.MaxInstanceId);
+        Assert.Equal(OwnedInstance, world.Ledger.MaxInstanceId);
         Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
 
         var session = new ZoneSession();
@@ -97,12 +97,12 @@ public sealed class ItemObjectIdAllocatorBootTests
             ledgerJournal: journaled,
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed)
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        Assert.Equal(OwnedInstance, first.LedgerForTests.MaxInstanceId);
+        Assert.Equal(OwnedInstance, first.Ledger.MaxInstanceId);
 
         var bag = LedgerAccount.Inventory(keeper.Id);
-        var closing = new LedgerMove(first.LedgerForTests, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0,
+        var closing = new LedgerMove(first.Ledger, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0,
             keeper.Id, 2);
-        closing.Observe(bag, first.LedgerForTests.HoldingsOf(bag));
+        closing.Observe(bag, first.Ledger.HoldingsOf(bag));
         closing.Post(bag, Harvester, -1, [OwnedInstance]);
         closing.Post(LedgerAccount.Of(SystemAccount.Destroyed), Harvester, 1);
         Assert.True(closing.Commit(_ => new LedgerHoldings()).Ok);
@@ -120,7 +120,7 @@ public sealed class ItemObjectIdAllocatorBootTests
             ledgerJournal: journaled,
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed)
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        Assert.Equal(OwnedInstance, second.LedgerForTests.MaxInstanceId);
+        Assert.Equal(OwnedInstance, second.Ledger.MaxInstanceId);
         Assert.True(OwnedInstance < second.NextItemObjectIdForTests);
     }
 

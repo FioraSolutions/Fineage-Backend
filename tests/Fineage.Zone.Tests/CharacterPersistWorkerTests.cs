@@ -26,7 +26,7 @@ public sealed class CharacterPersistWorkerTests
         var persist = new ZoneCharacterPersist(counting.Proxy, worker);
         var session = BoundSession(created, store);
         worker.Start();
-        worker.PauseForTests();
+        worker.Pause();
 
         persist.SavePresence(session, 1, 2, 3, null);
         persist.SavePresence(session, 4, 5, 6, null);
@@ -35,7 +35,7 @@ public sealed class CharacterPersistWorkerTests
         Assert.Equal(0, counting.PresenceWrites);
         Assert.NotEqual(7, store.FindById(created.Account, created.Id)!.X);
 
-        worker.ResumeForTests();
+        worker.Resume();
         worker.Drain(TimeSpan.FromSeconds(5));
         worker.Stop();
 
@@ -56,13 +56,13 @@ public sealed class CharacterPersistWorkerTests
         var worker = new CharacterPersistWorker(store);
         var persist = new ZoneCharacterPersist(store, worker);
         worker.Start();
-        worker.PauseForTests();
+        worker.Pause();
 
         ZoneSession session = BoundSession(created, store);
         persist.SaveVitals(session, 11, 22, 33);
         persist.SaveProgress(session, 4, 50, 6, 400, 90, 200, 80, 100, 70);
 
-        worker.ResumeForTests();
+        worker.Resume();
         worker.Drain(TimeSpan.FromSeconds(5));
         worker.Stop();
 
@@ -116,7 +116,7 @@ public sealed class CharacterPersistWorkerTests
         var worker = new CharacterPersistWorker(store);
         var persist = new ZoneCharacterPersist(store, worker);
         worker.Start();
-        worker.PauseForTests();
+        worker.Pause();
         persist.SavePresence(BoundSession(created, store), 4, 5, 6, null);
         Thread.Sleep(40);
 
@@ -130,7 +130,7 @@ public sealed class CharacterPersistWorkerTests
         Assert.Contains("fineage_persist_pending 1\n", text, StringComparison.Ordinal);
         Assert.Contains("fineage_persist_oldest_age_ms ", text, StringComparison.Ordinal);
 
-        worker.ResumeForTests();
+        worker.Resume();
         worker.Stop();
         Assert.Equal(4, store.FindById(created.Account, created.Id)!.X);
         Assert.Equal(0, worker.PendingCount);

@@ -21,7 +21,7 @@ public sealed partial class ZoneWorld
     readonly ILedgerJournal _journal;
     readonly LedgerTxSequence _ledgerIds = new();
 
-    internal EconomyLedger LedgerForTests => _ledger;
+    internal EconomyLedger Ledger => _ledger;
 
     internal LedgerHoldings LedgerHoldingsForTests(LedgerAccount account)
     {
