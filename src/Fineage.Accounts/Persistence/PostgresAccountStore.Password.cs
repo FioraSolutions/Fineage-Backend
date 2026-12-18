@@ -45,6 +45,7 @@ public sealed partial class PostgresAccountStore
                 return false;
             }
 
+            NormalizedStoreWriter.RevokeAllDeviceTokens(conn, tx, account, DateTimeOffset.UtcNow);
             tx.Commit();
             return true;
         }

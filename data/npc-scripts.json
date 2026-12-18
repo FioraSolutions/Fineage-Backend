@@ -81,6 +81,12 @@
     { "id": "ShadowWeapons", "pipeline": "shadow_weapons", "status": "implemented", "mobiusRef": "custom/ShadowWeapons" },
     { "id": "SymbolMaker", "pipeline": "symbol_maker", "status": "implemented", "mobiusRef": "ai/others/SymbolMaker" },
     { "id": "TeleportToRaceTrack", "pipeline": "monster_race_teleport", "status": "implemented", "mobiusRef": "ai/others/TeleportToRaceTrack" },
-    { "id": "Wedding", "pipeline": "wedding", "status": "implemented", "mobiusRef": "ai/others/Wedding" }
+    { "id": "Wedding", "pipeline": "wedding", "status": "implemented", "mobiusRef": "ai/others/Wedding" },
+    { "id": "ToIVortex", "pipeline": "toi_vortex", "status": "implemented", "mobiusRef": "ai/areas/TowerOfInsolence/ToIVortex", "npcIds": [30949, 30950, 30951, 30952, 30953, 30954] },
+    { "id": "EchoCrystals", "pipeline": "echo_crystals", "status": "implemented", "mobiusRef": "custom/EchoCrystals", "npcIds": [31042, 31043] },
+    { "id": "ValakasTeleporters", "pipeline": "valakas_teleport", "status": "implemented", "mobiusRef": "ai/others/ValakasTeleporters", "npcIds": [31384, 31385, 31540, 31686, 31687, 31759] },
+    { "id": "PaganTeleporters", "pipeline": "pagan_teleport", "status": "implemented", "mobiusRef": "ai/areas/PaganTemple/PaganTeleporters", "npcIds": [32034, 32035, 32036, 32037, 32039, 32040] },
+    { "id": "Baium", "pipeline": "baium_entry", "status": "implemented", "mobiusRef": "ai/bosses/Baium", "npcIds": [31862], "note": "Angelic Vortex entry (blooded fabric + boss schedule). Combat AI remains outside this host." },
+    { "id": "Frintezza", "pipeline": "frintezza_entry", "status": "implemented", "mobiusRef": "ai/bosses/Frintezza", "npcIds": [32011], "note": "Imperial Tomb guide entry (command channel + scroll). Encounter combat AI remains outside this host." }
   ]
 }

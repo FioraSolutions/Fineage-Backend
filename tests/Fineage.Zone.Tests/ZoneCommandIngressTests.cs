@@ -22,7 +22,11 @@ public sealed class ZoneCommandIngressTests
         using var cts = new CancellationTokenSource();
         for (int i = 0; i < 10_000; i++)
             _ = kit.World.ExecuteAsync(session, new CancelTargetCommand(), cts.Token);
-        Assert.InRange(kit.World.SubmissionWakeCountForTest, 0, 1);
+        Assert.True(kit.World.CommandIngressQueuedDepth > 0);
+        int wakeCredits = 0;
+        while (kit.World.CommandIngress.WaitForSubmission(0, CancellationToken.None))
+            wakeCredits++;
+        Assert.InRange(wakeCredits, 0, 1);
     }
 
     [Fact]

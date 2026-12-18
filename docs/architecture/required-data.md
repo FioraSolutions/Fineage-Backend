@@ -60,8 +60,7 @@ themselves** leave dangling (Mobius points at an id it never defines). A row wit
 reason is rejected at parse; a listed key that is no longer referenced or is now defined is
 itself a violation, so the list cannot rot. Current rows: skill 3498, buylist
 `3198900@32007`, multisell 517, and npc-scripts `0`, `225_TestOfSearcher`, `IceFairySirra`
-(Mobius-dangling) plus `ToIVortex`, `EchoCrystals`, `ValakasTeleporters`, `Baium`,
-`Frintezza`, `PaganTeleporters` (Mobius scripts not ported yet, #919). The action that
+(Mobius-dangling). The action that
 needs one still refuses with a named error at runtime.
 
 ## Audit (2026-11-27)

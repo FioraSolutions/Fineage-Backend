@@ -17,7 +17,6 @@ src/Fineage.Zone/World/FanoutDispatcher.cs:BatchDelayForTest
 src/Fineage.Zone/World/FanoutDispatcher.cs:HoldWorkerBeforeReadForTest
 src/Fineage.Zone/World/ZoneCommandIngress.cs:BankedApplyMsForTest
 src/Fineage.Zone/World/ZoneCommandIngress.cs:ClockForTest
-src/Fineage.Zone/World/ZoneCommandIngress.cs:WakeSignalCountForTest
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:CommitEconomyOffStepForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:DrainEconomyPersistForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:EconomyPersistBlockingWaitForTests
@@ -68,7 +67,6 @@ src/Fineage.Zone/World/ZoneWorldCombat.Members.cs:NpcMeleeSwingForTest
 src/Fineage.Zone/World/ZoneWorldCombat.Members.cs:NpcRechargeShotsForTest
 src/Fineage.Zone/World/ZoneWorldCombat.More.cs:NpcPDefForTest
 src/Fineage.Zone/World/ZoneWorldCombat.cs:ProtectionBlessingRefusesForTest
-src/Fineage.Zone/World/ZoneWorldCommands.cs:SubmissionWakeCountForTest
 src/Fineage.Zone/World/ZoneWorldCubics.cs:CubicActionUsesMagicAtkForTests
 src/Fineage.Zone/World/ZoneWorldCubics.cs:SummonCubicForTest
 src/Fineage.Zone/World/ZoneWorldCubics.cs:TickCubicsForTest

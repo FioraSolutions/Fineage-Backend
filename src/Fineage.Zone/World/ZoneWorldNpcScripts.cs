@@ -36,6 +36,12 @@ public sealed partial class ZoneWorld
             "raid_boss_info" => RaidbossInfoBypass(session, player, npc, scriptEvent),
             "npc_location_info" => NpcLocationInfoBypass(session, player, npc, scriptEvent),
             "shadow_weapons" => ShadowWeaponsBypass(session, player, npc, scriptEvent),
+            "toi_vortex" => ToIVortexBypass(session, player, npc, scriptEvent),
+            "echo_crystals" => EchoCrystalsBypass(session, player, npc, scriptEvent),
+            "valakas_teleport" => ValakasTeleportersBypass(session, player, npc, scriptEvent),
+            "pagan_teleport" => PaganTeleportersBypass(session, player, npc, scriptEvent),
+            "baium_entry" => BaiumBypass(session, player, npc, scriptEvent),
+            "frintezza_entry" => FrintezzaBypass(session, player, npc, scriptEvent),
             "stub" => FinishStubScript(session, player, npc),
             _ => FinishUnhandledScriptPage(session, player, npc, scriptName, scriptEvent, $"unknown pipeline '{entry.Pipeline}'")
         };
