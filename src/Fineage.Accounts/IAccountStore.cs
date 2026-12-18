@@ -366,4 +366,33 @@ public interface IAccountStore
         string zoneId,
         DateTimeOffset now,
         out ConsumedZoneTicket? consumed);
+
+    /// <summary>
+    /// Creates or replaces the active device token row for <paramref name="deviceId"/>.
+    /// <paramref name="tokenHash"/> is the HMAC digest; plaintext tokens never reach the store.
+    /// </summary>
+    bool UpsertDeviceToken(
+        string account,
+        string deviceId,
+        string? deviceName,
+        byte[] tokenHash,
+        DateTimeOffset issuedAt,
+        DateTimeOffset expiresAt);
+
+    /// <summary>
+    /// Rotates the device token when <paramref name="presentedHash"/> matches the stored hash.
+    /// A match on <c>previous_token_hash</c> revokes the device and returns <see cref="DeviceTokenRotateStatus.ReplayRevoked"/>.
+    /// </summary>
+    DeviceTokenRotateStatus TryRotateDeviceToken(
+        string account,
+        string deviceId,
+        byte[] presentedHash,
+        byte[] newHash,
+        DateTimeOffset issuedAt,
+        DateTimeOffset expiresAt,
+        out DateTimeOffset expiresAtUtc);
+
+    bool RevokeDeviceToken(string account, string deviceId, DateTimeOffset now);
+
+    int RevokeAllDeviceTokens(string account, DateTimeOffset now);
 }

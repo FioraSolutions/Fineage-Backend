@@ -15,8 +15,9 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Enter_saves_last_access_and_leave_keeps_the_moved_position()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
@@ -57,11 +58,12 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Enter_while_already_online_stores_the_previous_session_first()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
         Func<DateTimeOffset> now = () => DateTimeOffset.UtcNow;
         var login = new LoginService(
             store,
-            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            new ZoneTicketStore(store, zoneId),
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(now));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
@@ -95,8 +97,9 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Hosted_leave_waits_until_the_snapshot_is_readable()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,

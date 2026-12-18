@@ -1,0 +1,97 @@
+{
+  "reference": "Mobius CT0 Interlude scripted area NPC bypass data (#919). Java sources under dist/game/data/scripts (ToIVortex, EchoCrystals, ValakasTeleporters, PaganTeleporters, Baium entry, Frintezza guide).",
+  "toIVortex": {
+    "npcIds": [30949, 30950, 30951, 30952, 30953, 30954],
+    "tradeAdena": 100000,
+    "stones": {
+      "GREEN": 4401,
+      "BLUE": 4402,
+      "RED": 4403
+    },
+    "floors": [
+      { "floor": 1, "x": 114356, "y": 13423, "z": -5096, "stoneItemId": 4401 },
+      { "floor": 2, "x": 114666, "y": 13380, "z": -3608, "stoneItemId": 4401 },
+      { "floor": 3, "x": 111982, "y": 16028, "z": -2120, "stoneItemId": 4401 },
+      { "floor": 4, "x": 114636, "y": 13413, "z": -640, "stoneItemId": 4402 },
+      { "floor": 5, "x": 114152, "y": 19902, "z": 928, "stoneItemId": 4402 },
+      { "floor": 6, "x": 117131, "y": 16044, "z": 1944, "stoneItemId": 4402 },
+      { "floor": 7, "x": 113026, "y": 17687, "z": 2952, "stoneItemId": 4403 },
+      { "floor": 8, "x": 115571, "y": 13723, "z": 3960, "stoneItemId": 4403 },
+      { "floor": 9, "x": 114649, "y": 14144, "z": 4976, "stoneItemId": 4403 },
+      { "floor": 10, "x": 118507, "y": 16605, "z": 5984, "stoneItemId": 4403 }
+    ]
+  },
+  "echoCrystals": {
+    "npcIds": [31042, 31043],
+    "costAdena": 200,
+    "scores": [
+      { "scoreItemId": 4410, "crystalItemId": 4411, "okPage": "01", "noAdenaPage": "02", "noScorePage": "03" },
+      { "scoreItemId": 4409, "crystalItemId": 4412, "okPage": "04", "noAdenaPage": "05", "noScorePage": "06" },
+      { "scoreItemId": 4408, "crystalItemId": 4413, "okPage": "07", "noAdenaPage": "08", "noScorePage": "09" },
+      { "scoreItemId": 4420, "crystalItemId": 4414, "okPage": "10", "noAdenaPage": "11", "noScorePage": "12" },
+      { "scoreItemId": 4421, "crystalItemId": 4415, "okPage": "13", "noAdenaPage": "14", "noScorePage": "15" },
+      { "scoreItemId": 4419, "crystalItemId": 4417, "okPage": "16", "noAdenaPage": "05", "noScorePage": "06" },
+      { "scoreItemId": 4418, "crystalItemId": 4416, "okPage": "17", "noAdenaPage": "05", "noScorePage": "06" }
+    ]
+  },
+  "valakasTeleporters": {
+    "npcIds": [31384, 31385, 31540, 31686, 31687, 31759],
+    "bossNpcId": 29028,
+    "floatingStoneItemId": 7267,
+    "maxLairPlayers": 200,
+    "hallOfFlames": { "x": 183813, "y": -115157, "z": -3303 },
+    "lairTeleport": { "x": 204328, "y": -111874, "z": 70, "spread": 600 },
+    "lairExit": { "x": 150037, "y": -57720, "z": -2976, "spread": 500 },
+    "doors": {
+      "OPEN_DOOR_1": 24210004,
+      "OPEN_DOOR_2": 24210005,
+      "OPEN_DOOR_3": 24210006
+    }
+  },
+  "paganTeleporters": {
+    "npcIds": [32034, 32035, 32036, 32037, 32039, 32040],
+    "mirrorNpcIds": [32039, 32040],
+    "visitorsMarkItemId": 8064,
+    "fadedVisitorsMarkItemId": 8065,
+    "pagansMarkItemId": 8067,
+    "doorCloseMs": 10000,
+    "doors": {
+      "roseGate": 19160001,
+      "innerGates": [19160010, 19160011]
+    },
+    "mirrorTeleports": {
+      "32039": { "x": -12766, "y": -35840, "z": -10856 },
+      "32040": { "x": 36640, "y": -51218, "z": 718 }
+    },
+    "talkPages": {
+      "32034": { "missingItem": "noItem.htm", "ok": "FadedMark.htm" },
+      "32035": { "ok": "FadedMark.htm" },
+      "32036": { "missingItem": "noMark.htm", "ok": "openDoor.htm" },
+      "32037": { "ok": "FadedMark.htm" }
+    }
+  },
+  "baiumEntry": {
+    "vortexNpcId": 31862,
+    "bossNpcId": 29020,
+    "bloodedFabricItemId": 4295,
+    "teleportIn": { "x": 114077, "y": 15882, "z": 10078 }
+  },
+  "frintezzaEntry": {
+    "guideNpcId": 32011,
+    "bossNpcId": 29045,
+    "scrollItemId": 8073,
+    "minLevel": 74,
+    "minParties": 4,
+    "maxParties": 5,
+    "entryRadius": 700,
+    "maxPlayersInside": 45,
+    "invadeLocations": [
+      { "x": 174102, "y": -76039, "z": -5105 },
+      { "x": 173235, "y": -76884, "z": -5105 },
+      { "x": 175003, "y": -76933, "z": -5105 },
+      { "x": 174196, "y": -76190, "z": -5105 },
+      { "x": 174013, "y": -76120, "z": -5105 },
+      { "x": 173263, "y": -75161, "z": -5105 }
+    ]
+  }
+}

@@ -124,30 +124,6 @@
         {
           "key": "IceFairySirra",
           "reason": "Mobius html/default/32029.htm links Script IceFairySirra; Mobius CT0 ships no IceFairySirra script."
-        },
-        {
-          "key": "ToIVortex",
-          "reason": "Mobius ai/areas/TowerOfInsolence/ToIVortex is not ported yet (scripted area/boss AI, #919); the bypass refuses with the 'not implemented' page and a named unknown-script log line."
-        },
-        {
-          "key": "EchoCrystals",
-          "reason": "Mobius custom/EchoCrystals is not ported yet (scripted area/boss AI, #919); the bypass refuses with the 'not implemented' page and a named unknown-script log line."
-        },
-        {
-          "key": "ValakasTeleporters",
-          "reason": "Mobius ai/others/ValakasTeleporters is not ported yet (scripted area/boss AI, #919); the bypass refuses with the 'not implemented' page and a named unknown-script log line."
-        },
-        {
-          "key": "Baium",
-          "reason": "Mobius ai/bosses/Baium is not ported yet (scripted area/boss AI, #919); the bypass refuses with the 'not implemented' page and a named unknown-script log line."
-        },
-        {
-          "key": "Frintezza",
-          "reason": "Mobius ai/bosses/Frintezza is not ported yet (scripted area/boss AI, #919); the bypass refuses with the 'not implemented' page and a named unknown-script log line."
-        },
-        {
-          "key": "PaganTeleporters",
-          "reason": "Mobius ai/areas/PaganTemple/PaganTeleporters is not ported yet (scripted area/boss AI, #919); the bypass refuses with the 'not implemented' page and a named unknown-script log line."
         }
       ]
     }
