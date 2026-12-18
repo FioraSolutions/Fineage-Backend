@@ -33,9 +33,9 @@ public sealed class CharacterDeleteLedgerTests
 
         string account = player.Ticket.Account;
         int id = player.ObjectId;
-        long destroyedBefore = first.World.LedgerForTests
+        long destroyedBefore = first.World.Ledger
             .HoldingsOf(LedgerAccount.Of(SystemAccount.Destroyed)).CountOf(Adena);
-        Assert.Equal(100, first.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(id)).CountOf(Adena));
+        Assert.Equal(100, first.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).CountOf(Adena));
 
         Assert.True(first.Store.TryHardDelete(account, id));
         Assert.Null(first.Store.FindById(account, id));
@@ -50,11 +50,11 @@ public sealed class CharacterDeleteLedgerTests
 
         var reconcile = second.World.ReconcileEconomy("delete-restart");
         Assert.Empty(reconcile.Violations);
-        Assert.True(second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
+        Assert.True(second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
         Assert.Empty(second.Store.ListCharacterDeletedEvents());
 
         // The value left through the destroyed sink in an explicit move, not by vanishing from the journal.
-        Assert.Equal(100, second.World.LedgerForTests
+        Assert.Equal(100, second.World.Ledger
             .HoldingsOf(LedgerAccount.Of(SystemAccount.Destroyed)).CountOf(Adena) - destroyedBefore);
         var closing = Assert.Single(second.Ledger.Entries, entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted);
         Assert.Equal(id, closing.Transaction.Reference);
@@ -85,7 +85,7 @@ public sealed class CharacterDeleteLedgerTests
                      LedgerAccount.Inventory(id), LedgerAccount.Warehouse(id), LedgerAccount.Freight(id)
                  })
         {
-            Assert.True(second.World.LedgerForTests.HoldingsOf(accountOf).IsEmpty, $"{accountOf} still holds value");
+            Assert.True(second.World.Ledger.HoldingsOf(accountOf).IsEmpty, $"{accountOf} still holds value");
         }
     }
 
@@ -101,13 +101,13 @@ public sealed class CharacterDeleteLedgerTests
         string account = player.Ticket.Account;
         int id = player.ObjectId;
         Assert.True(bench.Store.TryHardDelete(account, id));
-        Assert.False(bench.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
+        Assert.False(bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
 
         // No restart: the running world drains the outbox the delete wrote and closes the containers on its tick.
         Assert.Equal(1, bench.World.DrainCharacterDeletedOutboxForTests());
         Assert.Empty(bench.Store.ListCharacterDeletedEvents());
 
-        Assert.True(bench.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
+        Assert.True(bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
         Assert.Empty(bench.World.AuditStoredState().Errors);
         Assert.Empty(bench.World.ReconcileEconomy("delete-live-sweep").Violations);
     }
@@ -134,15 +134,15 @@ public sealed class CharacterDeleteLedgerTests
         var deleted = Assert.Single(bench.Store.ListCharacterDeletedEvents());
         bench.World.StageCharacterDeletedClosureForTests(deleted);
         bench.Ledger.Flush();
-        Assert.True(bench.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
-        long destroyedAfterCommit = bench.World.LedgerForTests
+        Assert.True(bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
+        long destroyedAfterCommit = bench.World.Ledger
             .HoldingsOf(LedgerAccount.Of(SystemAccount.Destroyed)).CountOf(Adena);
         int movesBefore = bench.Ledger.Entries.Count(entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted);
 
         // A restart drains the same queued event: it marks it and writes no second closing move.
         var second = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store, ledgerJournal: bench.Ledger);
         Assert.Empty(second.Store.ListCharacterDeletedEvents());
-        Assert.Equal(destroyedAfterCommit, second.World.LedgerForTests
+        Assert.Equal(destroyedAfterCommit, second.World.Ledger
             .HoldingsOf(LedgerAccount.Of(SystemAccount.Destroyed)).CountOf(Adena));
         Assert.Equal(movesBefore,
             second.Ledger.Entries.Count(entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted));
@@ -296,7 +296,7 @@ public sealed class CharacterDeleteLedgerTests
         Assert.Equal(id, closing.Transaction.Reference);
         Assert.Contains(closing.Transaction.Postings,
             posting => posting.Account == LedgerAccount.Of(SystemAccount.Destroyed) && posting.Amount == 30);
-        Assert.True(bench.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
+        Assert.True(bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
         Assert.Empty(bench.World.AuditStoredState().Errors);
     }
 

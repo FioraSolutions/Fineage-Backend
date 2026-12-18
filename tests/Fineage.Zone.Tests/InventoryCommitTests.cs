@@ -54,7 +54,7 @@ public sealed class InventoryCommitTests
         Assert.Equal(InventoryChange.Modify, worn.Change);
         Assert.Equal((int)PaperdollSlot.RHand, worn.EquippedSlot);
         AssertPersisted(buyer);
-        Assert.Equal(LedgerAccount.Inventory(buyer.ObjectId), bench.World.LedgerForTests.OwnerOf(sword));
+        Assert.Equal(LedgerAccount.Inventory(buyer.ObjectId), bench.World.Ledger.OwnerOf(sword));
 
         Assert.Null(await buyer.Unequip((int)PaperdollSlot.RHand));
         var bagged = AssertNextUpdate(bench, buyer, expectedCount: 4, expectedVersion: 5);
@@ -126,7 +126,7 @@ public sealed class InventoryCommitTests
     static void AssertLedgerMatchesBag(WorldBench bench, BenchPlayer player)
     {
         var bag = LedgerAccount.Inventory(player.ObjectId);
-        var holdings = bench.World.LedgerForTests.HoldingsOf(bag);
+        var holdings = bench.World.Ledger.HoldingsOf(bag);
         Assert.Equal(player.Inventory.CountOf(Adena), holdings.CountOf(Adena));
         Assert.Equal(player.Inventory.CountOf(Potion), holdings.CountOf(Potion));
         Assert.Equal(player.Inventory.CountOf(Sword), holdings.CountOf(Sword));

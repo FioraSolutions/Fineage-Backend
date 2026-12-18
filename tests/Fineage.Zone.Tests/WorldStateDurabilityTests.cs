@@ -337,7 +337,7 @@ public sealed class WorldStateDurabilityTests
         Assert.Equal(1, StoredTickets(store, player.ObjectId));
         var ticket = Assert.Single(store.Inner.FindByCharacterId(player.ObjectId)!.Items!, row => row.ItemId == LotteryProtocol.TicketItemId);
         Assert.NotNull(second.Board.Ticket(ticket.EnchantLevel));
-        Assert.Equal(1, second.Bench.World.LedgerForTests.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
+        Assert.Equal(1, second.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
         var report = second.Bench.World.AuditStoredState();
         Assert.DoesNotContain(report.Issues, issue => issue.Code.StartsWith("world-state", StringComparison.Ordinal));
     }
@@ -367,7 +367,7 @@ public sealed class WorldStateDurabilityTests
         store.FailCommits = false;
         var second = OpenLottery(store, durable);
         Assert.Empty(SavedTickets(store));
-        Assert.Equal(0, second.Bench.World.LedgerForTests.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
+        Assert.Equal(0, second.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
         Assert.DoesNotContain(second.Bench.World.AuditStoredState().Issues,
             issue => issue.Code.StartsWith("world-state", StringComparison.Ordinal));
 

@@ -85,7 +85,7 @@ public sealed class StoredStateAuditTests
         Assert.Empty(report.Errors);
         Assert.DoesNotContain(report.Issues, issue => issue.Owner.Contains($"character {player.ObjectId} ", StringComparison.Ordinal)
                                                       && issue.Container == "inventory");
-        Assert.Equal(150, second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Adena));
+        Assert.Equal(150, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Adena));
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class StoredStateAuditTests
         store.FailCommits = false;
         var report = second.World.AuditStoredState();
         Assert.Empty(report.Errors);
-        Assert.Equal(105, second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Adena));
+        Assert.Equal(105, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Adena));
     }
 
     [Fact]

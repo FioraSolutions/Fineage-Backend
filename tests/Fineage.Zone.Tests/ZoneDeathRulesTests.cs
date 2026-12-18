@@ -362,7 +362,7 @@ public sealed class ZoneDeathRulesTests
 
         // Skill 141 row 3 has getLevel 15, so a delevel to 19 is still nine levels inside the window.
         player.LearnedSkills[141] = 3;
-        kit.World.RefreshKnownSkillsForTest(player);
+        kit.World.RefreshKnownSkills(player);
 
         await KillPlayerAsync(kit, session, player);
 

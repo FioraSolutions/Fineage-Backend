@@ -148,29 +148,6 @@ public sealed class CursedWeaponsManager
         }
     }
 
-    /// <summary>Test hook: force blade active on a player without a drop roll.</summary>
-    public bool TryMarkOwnedForTest(int itemId, int ownerObjectId, long endTimeUnixMs)
-    {
-        lock (_gate)
-        {
-            if (!_byItemId.TryGetValue(itemId, out var runtime) || runtime.IsActive)
-                return false;
-            runtime.Activated = true;
-            runtime.OwnerObjectId = ownerObjectId;
-            runtime.EndTimeUnixMs = endTimeUnixMs;
-            return true;
-        }
-    }
-
-    public void ClearForTest()
-    {
-        lock (_gate)
-        {
-            foreach (var runtime in _byItemId.Values)
-                runtime.Reset();
-        }
-    }
-
     public static bool NpcExcludedFromDrop(string npcType) =>
         npcType is "Defender" or "Guard" or "GrandBoss" or "FeedableBeast" or "FortCommander";
 

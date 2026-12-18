@@ -32,8 +32,8 @@ public class LoginServiceTests
         Assert.Equal(HumanClasses.Fighter, ticket.ClassId);
         Assert.Equal(HumanClasses.RaceHuman, ticket.Race);
         Assert.Equal(HumanClasses.SexMale, ticket.Sex);
-        Assert.Equal(ZoneHandoff.Host, ticket.ZoneHost);
-        Assert.Equal(ZoneHandoff.Port, ticket.ZonePort);
+        Assert.Equal(ZoneHandoff.AdvertiseHost, ticket.ZoneHost);
+        Assert.Equal(ZoneHandoff.AdvertisePort, ticket.ZonePort);
         Assert.DoesNotContain('.', ticket.Token);
         Assert.Equal(ZoneTicketConsumeStatus.Ok, handoff.TryConsume(ticket.Token, "alice", now.AddSeconds(1), out var consumed));
         Assert.Equal(ticket.CharacterId, consumed!.CharacterId);

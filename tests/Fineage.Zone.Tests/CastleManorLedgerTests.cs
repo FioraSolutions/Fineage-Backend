@@ -54,7 +54,7 @@ public sealed class CastleManorLedgerTests
             withdraw.Postings.Select(p => Line(p.Account, p.ItemId, p.Amount, p.InstanceIds.ToArray())).Order());
         Assert.Equal(600_000, bench.World.Sieges.Find(Gludio)!.Treasury);
         Assert.Equal(bench.World.Sieges.Find(Gludio)!.Treasury,
-            bench.World.LedgerForTests.HoldingsOf(Vault).CountOf(Adena));
+            bench.World.Ledger.HoldingsOf(Vault).CountOf(Adena));
     }
 
     [Fact]

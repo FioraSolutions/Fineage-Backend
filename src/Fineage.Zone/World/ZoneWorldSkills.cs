@@ -73,7 +73,7 @@ public sealed partial class ZoneWorld
     /// Skill enchant: when EnchantSkill updates a learned level, that higher level lands here through
     /// <see cref="ZoneEntity.LearnedSkills"/> and is what <c>skill-passives.json</c> ValueAt uses.
     /// </summary>
-    void RefreshKnownSkills(ZoneEntity entity)
+    internal void RefreshKnownSkills(ZoneEntity entity)
     {
         entity.KnownSkills.Clear();
         foreach (var row in PlayerSkillBook.AutoSkills(_game.SkillTrees, _game.Skills, entity.ClassId, entity.Level, _game.Classes,

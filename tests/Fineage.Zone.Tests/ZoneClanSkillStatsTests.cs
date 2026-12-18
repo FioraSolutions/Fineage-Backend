@@ -93,7 +93,7 @@ public sealed class ZoneClanSkillStatsTests
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 40, Inventory = bag };
         bag.Equip(bag.Add(23));
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        world.RefreshKnownSkillsForTest(player);
+        world.RefreshKnownSkills(player);
         player.KnownSkills[142] = 1;
         int low = world.PlayerStats(player).PDef;
         player.KnownSkills[142] = 5; // stand-in for an enchanted / higher rank

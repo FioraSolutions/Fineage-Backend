@@ -66,7 +66,7 @@ public sealed class EconomyReconcileTests
         Assert.Null(await bench.World.TryPickupAsync(b.Session, piece, CancellationToken.None));
         var adena = a.Player.Inventory.Items.Single(item => item.ItemId == Adena);
         Assert.Null(await bench.World.TryDropItemAsync(a.Session, adena.ObjectId, 33, 10, 0, 0, CancellationToken.None));
-        int ground = bench.World.LedgerForTests.NonEmptyAccounts().Single(x => x.Account.Container == LedgerContainer.Ground).Account.OwnerId;
+        int ground = bench.World.Ledger.NonEmptyAccounts().Single(x => x.Account.Container == LedgerContainer.Ground).Account.OwnerId;
         return (a, b, ground);
     }
 
@@ -88,8 +88,8 @@ public sealed class EconomyReconcileTests
         var before = Reconciled(first, "before-restart");
         Assert.True(before.GroundStacks == 1 && before.LiveContainers >= 5, before.Summary);
         Assert.True(before.StoredOwners >= 2, before.Summary);
-        long aAdena = first.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena);
-        var bBag = first.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(b.ObjectId));
+        long aAdena = first.World.Ledger.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena);
+        var bBag = first.World.Ledger.HoldingsOf(LedgerAccount.Inventory(b.ObjectId));
 
         // Graceful restart: both players leave (their bags commit), the world stops, a new one boots on the same store.
         await first.World.LeaveAsync(a.Session, CancellationToken.None);
@@ -99,11 +99,11 @@ public sealed class EconomyReconcileTests
 
         var second = rig.Boot();
         var after = Reconciled(second, "after-restart");
-        Assert.Equal(aAdena, second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena));
-        Assert.True(second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(b.ObjectId)).SameAs(bBag));
-        Assert.Equal(4, second.World.LedgerForTests.HoldingsOf(LedgerAccount.Warehouse(a.ObjectId)).CountOf(Scroll));
+        Assert.Equal(aAdena, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena));
+        Assert.True(second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(b.ObjectId)).SameAs(bBag));
+        Assert.Equal(4, second.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(a.ObjectId)).CountOf(Scroll));
         // The ground does not survive a restart: its stack leaves through an explicit Expire, not a silent drop.
-        Assert.True(second.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(ground)).IsEmpty);
+        Assert.True(second.World.Ledger.HoldingsOf(LedgerAccount.Ground(ground)).IsEmpty);
         Assert.Equal(0, after.GroundStacks);
 
         // And the players come back with exactly what the ledger says.
@@ -135,7 +135,7 @@ public sealed class EconomyReconcileTests
         rig.Store.FailCommits = false;
         var second = rig.Boot();
         Reconciled(second, "after-crash");
-        Assert.Equal(committed, second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena));
+        Assert.Equal(committed, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena));
     }
 
     [Fact]
@@ -148,13 +148,13 @@ public sealed class EconomyReconcileTests
         Reconciled(first, "before");
         Assert.Null(await first.World.TryGiveItemAsync(a.Session, Adena, 5, CancellationToken.None));
         Assert.True(first.World.FlushDirtyInventoriesForTests());
-        long expected = first.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena);
+        long expected = first.World.Ledger.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena);
         // The worker committed (journal + bag in one transaction); the world dies before draining the completion.
         first.World.StopEconomyPersistForTests();
 
         var second = rig.Boot();
         Reconciled(second, "after-crash");
-        Assert.Equal(expected, second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena));
+        Assert.Equal(expected, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena));
     }
 
     /// <summary>

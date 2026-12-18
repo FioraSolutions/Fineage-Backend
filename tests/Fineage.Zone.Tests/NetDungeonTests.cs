@@ -210,7 +210,7 @@ public sealed class NetDungeonTests
         Assert.True(bench.World.DrainEconomyPersistForTests());
         Console.WriteLine("[diag] updates=" + bench.Rec.Of("FanoutInventoryUpdate").Count
             + " allCalls=" + string.Join(",", bench.Rec.Calls.Select(c => c.Method).Distinct())
-            + " pending=" + bench.World.LedgerForTests.PendingFlushCount
+            + " pending=" + bench.World.Ledger.PendingFlushCount
             + " adena=" + member.Inventory?.CountOf(DungeonProtocol.AdenaItemId)
             + " storeAdena=" + member.Store.FindById(member.Session.Account, member.Session.ObjectId)?.Items?
                 .Where(i => i.ItemId == DungeonProtocol.AdenaItemId).Sum(i => i.Count));

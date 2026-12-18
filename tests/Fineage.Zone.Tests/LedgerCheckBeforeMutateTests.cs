@@ -50,7 +50,7 @@ public sealed class LedgerCheckBeforeMutateTests
         BenchPlayer buyer = await bench.EnterAsync("buyer", "Buyer");
         await ShowMerchantAsync(buyer);
         int mintId = bench.World.NextItemObjectIdForTests;
-        ClaimInstance(bench.World.LedgerForTests, bench.Ledger, mintId, Blade, LedgerAccount.Inventory(999_999));
+        ClaimInstance(bench.World.Ledger, bench.Ledger, mintId, Blade, LedgerAccount.Inventory(999_999));
 
         var before = CharacterInventory.Rows(buyer.Player.Inventory!);
 
