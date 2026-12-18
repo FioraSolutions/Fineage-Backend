@@ -66,6 +66,7 @@ public sealed class BackupRestoreScriptTests
         int zoneIdAt = drill.IndexOf("export FINEAGE_ZONE_ID", StringComparison.Ordinal);
         int createAt = drill.IndexOf("create drillhero1", StringComparison.Ordinal);
         Assert.True(zoneIdAt >= 0 && createAt > zoneIdAt, "FINEAGE_ZONE_ID must be set before Login create");
+        Assert.Contains("fineage_ensure_run_secrets", drill, StringComparison.Ordinal);
     }
 
     static string RepoRoot()

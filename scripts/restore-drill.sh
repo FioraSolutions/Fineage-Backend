@@ -22,6 +22,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib/run-secrets.sh
+source "$ROOT/scripts/lib/run-secrets.sh"
+fineage_ensure_run_secrets
 BACKUP_ROOT="${FINEAGE_DRILL_BACKUP_ROOT:-$ROOT/local-backups/drill}"
 RUN_ROOT="${FINEAGE_DRILL_RUN_ROOT:-$ROOT/local-logs/backup-restore-drill}"
 CFG="${FINEAGE_BUILD_CONFIGURATION:-Debug}"
