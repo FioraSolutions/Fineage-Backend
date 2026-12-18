@@ -80,7 +80,7 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 |---|---|---|
 | `TransferDamageToObjectId` | `src/Fineage.Zone/World/ZoneEntity.Members.Combat.cs:60` | `IncomingDamageTests.cs:235`, `IncomingDamageTests.cs:262` |
 | `TestCombatFuncs` | `src/Fineage.Zone/World/ZoneEntity.Members.Combat.cs:63` | `IncomingDamageTests.cs:195`, `IncomingDamageTests.cs:211` |
-| `SessionOwner` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:128` | `WorldBench.cs:136`, `ZoneNpcRegionSleepBehaviorTests.cs:50` |
+| `SessionOwner` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:128` | `WorldBench.cs:136`, `ZoneAggroTests.cs:133` |
 | `EconomyReplyCarryBudget` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:20` | `EconomyReplyCarryTests.cs:55` |
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:59` |
@@ -339,7 +339,7 @@ only tests start is a hook chain, not production.
 | `BoatsForTests` | `src/Fineage.Zone/World/ZoneWorldBoats.cs:57` | 1: `NetBoatVehicleWireTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ReloadClansForTests` | `src/Fineage.Zone/World/ZoneWorldClan.cs:135` | 13: `AgitDecoInfoTests.cs`, `CastleManorLedgerTests.cs`, `HallEscapeTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `TryGetClanCreateExpiryForTests` | `src/Fineage.Zone/World/ZoneWorldClan.cs:159` | 1: `EnterLoadClanPenaltyThreadTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `ProtectionBlessingRefusesForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:260` | 1: `BlessingEffectTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
+| `ProtectionBlessingRefusesForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:264` | 1: `BlessingEffectTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `WieldsCursedWeaponForTest` | `src/Fineage.Zone/World/ZoneWorldCursedWeapons.cs:23` | 2: `CursedWeaponDropTests.cs`, `CursedWeaponsTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `CursedWeaponsForTest` | `src/Fineage.Zone/World/ZoneWorldCursedWeapons.cs:25` | 1: `CursedWeaponDropTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ActivateCursedWeaponForTest` | `src/Fineage.Zone/World/ZoneWorldCursedWeapons.cs:27` | 1: `CursedWeaponsTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |

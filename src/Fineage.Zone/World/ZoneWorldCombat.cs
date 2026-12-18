@@ -85,14 +85,18 @@ public sealed partial class ZoneWorld
                 // Mobius onEvtArrived -> doAttack: the first swing on arrival.
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = outcome.ReadyUnixMs;
+                RecordBehavioralAttack(session, session.SelectedTargetId);
                 return null;
             case AttackOutcomeKind.Swung:
+                RecordBehavioralAttack(session, session.SelectedTargetId);
+                intent.QueuedMove = null;
+                intent.AutoAttackTargetId = session.SelectedTargetId;
+                intent.NextAutoAttackUnixMs = 0;
+                return null;
             case AttackOutcomeKind.Waiting:
                 // A newer attack order replaces a move saved during this swing (latest click wins; Mobius keeps
                 // _savedMoveTo here, which made "click ground, then click the mob" run off at the swing end).
                 intent.QueuedMove = null;
-                // The next swing comes from the ready-to-act timer at the swing end (or the auto-attack stage once a
-                // cast is over), never from the request itself.
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
                 return null;

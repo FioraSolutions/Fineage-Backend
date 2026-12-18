@@ -16,4 +16,5 @@ public static class SecurityEventKinds
     public const string AdminAction = "admin_action";
     public const string SessionLeaseRefused = "session_lease_refused";
     public const string IngressRateLimited = "ingress_rate_limited";
+    public const string BehavioralRiskObserved = "behavioral_risk_observed";
 }

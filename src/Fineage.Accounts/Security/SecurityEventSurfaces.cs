@@ -7,4 +7,5 @@ public static class SecurityEventSurfaces
     public const string ZoneTcp = "zone_tcp";
     public const string ZoneAdmin = "zone_admin";
     public const string NetHost = "net_host";
+    public const string ZoneGameplay = "zone_gameplay";
 }

@@ -42,6 +42,8 @@ jobs:
             project: tests/Fineage.Net.Tests/Fineage.Net.Tests.csproj
           - id: login
             project: tests/Fineage.Login.Tests/Fineage.Login.Tests.csproj
+          - id: security-behavior
+            project: tests/Fineage.Security.Behavior.Tests/Fineage.Security.Behavior.Tests.csproj
           - id: zone
             project: tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj
           - id: mobiusdiff

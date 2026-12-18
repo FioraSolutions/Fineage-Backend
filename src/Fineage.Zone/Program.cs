@@ -227,6 +227,7 @@ try
     world.UseFishingChampionship(Fineage.Zone.Fishing.FishingChampionshipBoard.Open(worldState, loadedAtUnixMs));
     world.UseStoredMonsterRace(worldState, loadedAtUnixMs);
     world.UsePcCafe(new Fineage.Zone.PcCafe.PcCafePointsManager(new StoredPcCafeStore(worldState)));
+    world.UseBehavioralObservationFromEnvironment();
     liveWorld = world;
     health.Complete("world", $"catalogs, boot validation and world state loaded (npcs={world.NpcObjectIds.Count})");
     // #984: saved state vs data catalogs vs replayed ledger, before any player can enter.
