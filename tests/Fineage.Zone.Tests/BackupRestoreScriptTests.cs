@@ -62,6 +62,10 @@ public sealed class BackupRestoreScriptTests
         Assert.Contains("RTO exceeded:", drill, StringComparison.Ordinal);
         Assert.Contains("SSL Mode=VerifyFull", drill, StringComparison.Ordinal);
         Assert.Contains("postgres-generate-tls.sh", drill, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_ZONE_ID", drill, StringComparison.Ordinal);
+        int zoneIdAt = drill.IndexOf("export FINEAGE_ZONE_ID", StringComparison.Ordinal);
+        int createAt = drill.IndexOf("create drillhero1", StringComparison.Ordinal);
+        Assert.True(zoneIdAt >= 0 && createAt > zoneIdAt, "FINEAGE_ZONE_ID must be set before Login create");
     }
 
     static string RepoRoot()
