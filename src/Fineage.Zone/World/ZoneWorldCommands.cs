@@ -26,7 +26,6 @@ public sealed partial class ZoneWorld
     internal ZoneCommandIngress CommandIngress => _ingress;
     SimulationLog? _commandLog;
 
-    internal int SubmissionWakeCountForTest => _ingress.WakeSignalCountForTest;
     internal int CommandIngressQueuedDepth => _ingress.QueuedDepth;
 
     /// <summary>
