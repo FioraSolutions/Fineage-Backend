@@ -267,14 +267,45 @@ namespace Fineage.Net.Contract
                 return BitConverter.Int32BitsToSingle(bits);
             }
 
-            public string ReadString()
+            public string ReadString() => ReadString(int.MaxValue);
+
+            /// <summary>Reads a UTF-8 string capped at <paramref name="maxUtf8Bytes"/> before decoding.</summary>
+            public string ReadString(int maxUtf8Bytes)
             {
+                if (maxUtf8Bytes < 0)
+                    throw new ArgumentOutOfRangeException(nameof(maxUtf8Bytes));
                 ushort len = ReadUInt16();
+                if (len > maxUtf8Bytes)
+                    throw new InvalidOperationException($"{_packet}: string length {len} exceeds max {maxUtf8Bytes}");
                 if (_i + len > _span.Length)
                     throw Truncated(len);
                 string s = Utf8.GetString(_span.Slice(_i, len));
                 _i += len;
                 return s;
+            }
+
+            /// <summary>Reads a collection length (int32) and rejects negative or above <paramref name="maxCount"/> before allocating.</summary>
+            public int ReadInt32CollectionCount(int maxCount, string field)
+            {
+                if (maxCount < 0)
+                    throw new ArgumentOutOfRangeException(nameof(maxCount));
+                int n = ReadInt32();
+                if (n < 0)
+                    throw new InvalidOperationException($"{_packet}: {field} count {n} is negative");
+                if (n > maxCount)
+                    throw new InvalidOperationException($"{_packet}: {field} count {n} exceeds max {maxCount}");
+                return n;
+            }
+
+            /// <summary>Reads a collection length (uint16) and rejects above <paramref name="maxCount"/> before allocating.</summary>
+            public int ReadUInt16CollectionCount(int maxCount, string field)
+            {
+                if (maxCount < 0)
+                    throw new ArgumentOutOfRangeException(nameof(maxCount));
+                int n = ReadUInt16();
+                if (n > maxCount)
+                    throw new InvalidOperationException($"{_packet}: {field} count {n} exceeds max {maxCount}");
+                return n;
             }
 
             InvalidOperationException Truncated(int need) =>

@@ -20,6 +20,7 @@ public sealed partial class NetZoneServer
         // close instead of occupying a slot forever. Touch on every frame, gate on the fixed window.
         using var idle = new SessionIdleWatchdog(ct, _idleTimeout, _time);
         var rate = new MessageRateGate(_maxMessagesPerSecond);
+        var economyRate = new EconomyOpcodeRateGate();
 
         try
         {
@@ -31,6 +32,20 @@ public sealed partial class NetZoneServer
                     SecurityEventLog.Write(
                         SecurityEvent.MessageRateLimited(SecurityEventSurfaces.ZoneTcp, conn.RemoteEndPoint, rateAccount));
                     await RejectAsync(conn, "rate_limit", "Too many messages per second.", idle.Token, rateAccount)
+                        .ConfigureAwait(false);
+                    break;
+                }
+
+                if (zoneSession.Bound && economyRate.IsEconomyOpcode(envelope.Opcode) && !economyRate.TryConsume(envelope.Opcode))
+                {
+                    SecurityEventLog.Write(
+                        SecurityEvent.MessageRateLimited(SecurityEventSurfaces.ZoneTcp, conn.RemoteEndPoint, zoneSession.Account));
+                    await RejectAsync(
+                            conn,
+                            "rate_limit",
+                            "Too many economy commands per second.",
+                            idle.Token,
+                            zoneSession.Account)
                         .ConfigureAwait(false);
                     break;
                 }
