@@ -135,8 +135,8 @@ only tests start is a hook chain, not production.
 | `ClearForTest` | `src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:165` | 1: `ClientHeavyParityTests.cs` | production behaviour | (c) `public` reset of every cursed-weapon runtime → each test builds its own manager | M |
 | `PathForTests` | `src/Fineage.Zone/Punishment/GmAuditLog.cs:72` | — | production behaviour | (a) rename to `Path`: production prints it in the audit error log | M |
 | `ForcePeriodForTests` | `src/Fineage.Zone/SevenSigns/SevenSignsEngine.TestHooks.cs:6` | 1: `MercTicketTests.cs` | production behaviour | (a) the period comes from `ISevenSignsStore`; seed a store snapshot instead | M |
-| `PauseForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:212` | 1: `CharacterPersistWorkerTests.cs` | production behaviour | (b) worker port `IPersistWorker.Pause` | M |
-| `ResumeForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:214` | 1: `CharacterPersistWorkerTests.cs` | production behaviour | (b) worker port `IPersistWorker.Resume` | M |
+| `PauseForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:212` | 2: `CharacterPersistWorkerTests.cs`, `LeaveWorldSessionLeasePersistTests.cs` | production behaviour | (b) worker port `IPersistWorker.Pause` | M |
+| `ResumeForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:214` | 2: `CharacterPersistWorkerTests.cs`, `LeaveWorldSessionLeasePersistTests.cs` | production behaviour | (b) worker port `IPersistWorker.Resume` | M |
 | `HoldWorkerBeforeReadForTest` | `src/Fineage.Zone/World/FanoutDispatcher.cs:75` | 1: `FanoutDispatcherBackpressureTests.cs` | production behaviour | (b) test-only field read inside the dispatcher loop → an injected batch scheduler/backpressure policy | M |
 | `BatchDelayForTest` | `src/Fineage.Zone/World/FanoutDispatcher.cs:78` | 1: `FanoutDispatcherBackpressureTests.cs` | production behaviour | (b) test-only field read inside the dispatcher loop → the same scheduler port | M |
 | `PlayersForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:272` | — | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | M |
