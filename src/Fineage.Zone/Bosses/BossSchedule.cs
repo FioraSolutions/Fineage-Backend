@@ -178,6 +178,26 @@ public sealed partial class BossSchedule
         }
     }
 
+    /// <summary>Grand-boss entry scripts (#919) move schedule life without a kill roll.</summary>
+    public bool TrySetLifeStatus(int npcId, BossLifeStatus status)
+    {
+        lock (_gate)
+        {
+            if (!Catalog.TryGet(npcId, out _))
+                return false;
+            var state = _states[npcId];
+            state.Status = status;
+            if (status == BossLifeStatus.Alive)
+            {
+                state.RespawnUnixMs = 0;
+                state.Scheduled = false;
+            }
+
+            PersistSnapshot();
+            return true;
+        }
+    }
+
     public IReadOnlyList<BossView> Views()
     {
         lock (_gate)
