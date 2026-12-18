@@ -14,11 +14,11 @@ one PR per seam, not one PR per hook.
 
 | measure | value |
 |---|---|
-| declarations `*ForTest` / `*ForTests` in `src/` | **230** |
-| distinct hooks (file + name) | **227** |
-| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **227** |
-| referenced by at least one test or tool | 226 |
-| referenced by nothing (dead) | 1 |
+| declarations `*ForTest` / `*ForTests` in `src/` | **228** |
+| distinct hooks (file + name) | **225** |
+| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **225** |
+| referenced by at least one test or tool | 225 |
+| referenced by nothing (dead) | 0 |
 | reachable from production code (`dangerous`) | 15 |
 | test seams **without** `ForTest` in the name (below) | 14 |
 
@@ -26,7 +26,7 @@ The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, whic
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
 declaration count above is the real number, and the baseline freezes it.
 
-Of the 227, 15 are already on the production path (batch 1), 1 are dead (batch 0), and the remaining 211 are
+Of the 225, 15 are already on the production path (batch 1), 0 are dead (batch 0), and the remaining 210 are
 reached only from `tests/` and `tools/`.
 
 There was no baseline to compare against before this PR (`rg ForTests scripts/ .github/ tools/` finds
@@ -40,7 +40,7 @@ nothing), so there was no existing guard: this was the first one and it started 
 | `time` — time | 32 | the production clock or one simulation step: it substitutes «now», or runs a tick by hand | `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks |
 | `random` — randomness | 0 | a roll: crit, drop, skill success | the seam already exists: `IRegionRandom` / `SeededRegionRandom` (`src/Fineage.Zone/Simulation/RegionRandom.cs`) is seeded per (world seed, purpose, region), so thread it into the rolling subsystem instead of a settable field |
 | `persistence` — disk / durability | 23 | persistence: the snapshot worker, the durable economy commit, file writes | one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks |
-| `network` — network observation | 15 | fan-out and audience: who received a packet, what entered a frame | assert on the packets the fake `NetBridge` already records, instead of reading world indexes |
+| `network` — network observation | 13 | fan-out and audience: who received a packet, what entered a frame | assert on the packets the fake `NetBridge` already records, instead of reading world indexes |
 | `combat` — combat pipeline | 50 | damage, kills, swings, casts: a test-injected shortcut into the combat pipeline | drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that |
 | `fixture` — world fixture | 22 | state setup: spawn, placement, party, stats — what a player or the spawn system does in production | no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` |
 | `state` — domain state | 70 | reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence) | go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour |
@@ -119,7 +119,6 @@ only tests start is a hook chain, not production.
 
 | hook | file:line | called from another hook |
 |---|---|---|
-| `WakeSignalCountForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:559` | `SubmissionWakeCountForTest` |
 
 ## Full inventory, grouped by shunt
 
@@ -155,7 +154,7 @@ only tests start is a hook chain, not production.
 |---|---|---|---|---|---|
 | `PauseDrainerForTest` | `src/Fineage.Protocol/Telemetry/MetricsCollector.cs:310` | 1: `LockFreeTelemetryTests.cs` | time — the clock or one simulation step | (b) the metrics collector's drain loop → an injectable drainer/tick | S |
 | `ClockForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:59` | 1: `ZoneCommandSchedulerTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
-| `BankedApplyMsForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:570` | 1: `ZoneCommandSchedulerTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
+| `BankedApplyMsForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:568` | 1: `ZoneCommandSchedulerTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
 | `TickDotDamageForTest` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:128` | 1: `TargetDamagePipelineTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
 | `RunCombatTimersUntilForTest` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:213` | 4: `MeleeCadenceTimingTests.cs`, `MissAggroAndBowHitTimingTests.cs`, `NetMoveCancelsAttackTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | M |
 | `AdvanceBossesForTests` | `src/Fineage.Zone/World/ZoneWorldBosses.cs:113` | 1: `ZoneBossScheduleTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
@@ -216,20 +215,18 @@ only tests start is a hook chain, not production.
 | `NextItemObjectIdForTests` | `src/Fineage.Zone/World/ZoneWorldItemIds.cs:9` | 4: `FreightWarehouseTests.cs`, `ItemObjectIdAllocatorBootTests.cs`, `LedgerCheckBeforeMutateTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
 | `LedgerHoldingsForTests` | `src/Fineage.Zone/World/ZoneWorldLedger.cs:26` | 2: `GroundLedgerTests.cs`, `GroundStrictLedgerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
 
-### network observation (`network`) — 15
+### network observation (`network`) — 13
 
 **What they stand in for:** fan-out and audience: who received a packet, what entered a frame.
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `WakeSignalCountForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:559` | — | network — who received what | (c) the observable is «a submission wakes the loop»: wait on the completion, do not count semaphore credits | S |
 | `LegacyNetWatchersOfForTests` | `src/Fineage.Zone/World/ZoneWorld.Watchers.cs:258` | 1: `EntityWatcherIndexTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
 | `LegacyActorNetWatchersForTests` | `src/Fineage.Zone/World/ZoneWorld.Watchers.cs:275` | 1: `EntityWatcherIndexTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
 | `MovePlayerCoordsForTests` | `src/Fineage.Zone/World/ZoneWorld.Watchers.cs:295` | 4: `NetDeathBroadcastTests.cs`, `TargetDamagePipelineTests.cs`, `ZoneMicroRegionActivationTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | M |
 | `TeleportPlayerForTests` | `src/Fineage.Zone/World/ZoneWorld.Watchers.cs:312` | 6: `EntityWatcherIndexTests.cs`, `ReturnHomeClearsAggroTests.cs`, `ZoneNpcRegionSleepBehaviorTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | M |
 | `RefreshMovingKnownlistMidRunForTests` | `src/Fineage.Zone/World/ZoneWorld.Watchers.cs:333` | 1: `KnownlistReconcileBenchTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
 | `FanoutMoveSyncToNewWatchersForTests` | `src/Fineage.Zone/World/ZoneWorld.Watchers.cs:339` | 1: `ZoneConsistencyRegressionTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
-| `SubmissionWakeCountForTest` | `src/Fineage.Zone/World/ZoneWorldCommands.cs:29` | 1: `ZoneCommandIngressTests.cs` | network — who received what | (c) wraps the ingress hook; the observable is a woken submission | S |
 | `RequestNpcGeoPathForTest` | `src/Fineage.Zone/World/ZoneWorldNpcPathfinding.cs:739` | 3: `ZoneNoRouteCacheTests.cs`, `ZonePathPriorityTests.cs`, `ZonePathfindStarvationTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | M |
 | `RequestDelegationForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:402` | 1: `NetPledgeTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
 | `RefusalsForTest` | `src/Fineage.Zone/World/ZoneWorldRefusals.cs:38` | 1: `ChainProbe.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
@@ -413,7 +410,7 @@ varied group for last, split per domain.
 
 | # | batch | hooks | seam / mechanism | why this order |
 |---|---|---|---|---|
-| 0 | delete dead hooks | 1 | none — delete | no behaviour to preserve; shrinks the baseline first |
+| 0 | delete dead hooks | 0 | none — delete | no behaviour to preserve; shrinks the baseline first |
 | 1 | production behaviour under a test name | 15 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
 | 1b | name the unnamed seams | 14 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 | 2 | persistence and durability | 23 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port (`IDurableFileOps` / `OsDurableFileOps`, `AtomicJsonDurableWriter`) replacing the former static `AtomicJsonFile` callbacks | file-write port landed for atomic JSON (#1242 part 4, PR #1302); worker hooks remain in this batch |
@@ -421,7 +418,7 @@ varied group for last, split per domain.
 **Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
 
 | 3 | clock and tick | 32 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |
-| 4 | network observation | 15 | assert on recorded `NetBridge` packets | the fake already records packets; the hooks read world indexes instead |
+| 4 | network observation | 13 | assert on recorded `NetBridge` packets | the fake already records packets; the hooks read world indexes instead |
 | 5 | combat pipeline | 50 | drive `AttackRequest`/death/NPC think, or assert on `CombatTrace` | combat hooks are the bulk of the test-injected shortcuts and share one entry |
 | 6 | world fixtures | 22 | world builder in the test project | no production seam: test setup leaves `src/` entirely |
 | 7 | domain state — split per domain | 70 | real command/bypass entry per domain, or observable assertions | largest and most varied; a single PR for it would be unreviewable |
