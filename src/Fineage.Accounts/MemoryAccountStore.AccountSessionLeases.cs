@@ -144,11 +144,13 @@ public sealed partial class MemoryAccountStore
             long now = NowUnixMs();
             row.HeartbeatMs = now;
             var character = FindCharacter(loginAccount, row.CharacterId);
-            if (character == null)
-                return false;
-            character.SessionId = fence.SessionId;
-            character.SessionGeneration = fence.Generation;
-            character.SessionHeartbeatMs = now;
+            if (character != null)
+            {
+                character.SessionId = fence.SessionId;
+                character.SessionGeneration = fence.Generation;
+                character.SessionHeartbeatMs = now;
+            }
+
             Save();
             return true;
         }

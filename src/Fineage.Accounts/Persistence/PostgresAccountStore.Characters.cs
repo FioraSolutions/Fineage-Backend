@@ -537,8 +537,8 @@ public sealed partial class PostgresAccountStore
     {
         using var conn = _dataSource.OpenConnection();
         bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
-        if (refreshed)
-            _inner.TryRefreshAccountSessionLease(account, fence);
+        if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
+            refreshed = false;
         return refreshed;
     }
 

@@ -214,16 +214,17 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
 
         bool previous = _inner.EmitSnapshots;
         _inner.EmitSnapshots = false;
+        bool mutationOk;
         try
         {
-            mutation();
+            mutationOk = mutation();
         }
         finally
         {
             _inner.EmitSnapshots = previous;
         }
 
-        return true;
+        return mutationOk;
     }
 
     void SyncAllocationCountersFromDatabase()
