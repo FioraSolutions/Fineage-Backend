@@ -75,6 +75,24 @@ the same guarded commands, then cut over explicitly.
 
 ## Executable drill
 
+### PostgreSQL TCP readiness (#1329)
+
+The official `postgres:16-alpine` entrypoint runs a **temporary init server on a unix socket
+only**, then restarts and listens on TCP. Socket-only `pg_isready` inside the container can pass
+while the published host port is not yet serving SQL, so host-side `Fineage.Login migrate`
+(Npgsql over TCP) may fail with `Exception while reading from stream`.
+
+`scripts/postgres-wait-tcp.sh` is the shared gate used by the drill, CI Postgres startup, and
+`docker-compose` health semantics:
+
+1. Optional `--container`: wait until init finished (`PostgreSQL init process complete` and
+   `listening on IPv4 address`, or `Skipping initialization`).
+2. Host TCP port open plus **two** consecutive `SELECT 1` probes through the same path Npgsql uses
+   (`docker run --network host psql -h 127.0.0.1 -p …`).
+
+`restore-drill.sh` calls it before the first migrate on each disposable container and
+`migrate_with_retry` re-runs the gate between attempts.
+
 `scripts/restore-drill.sh` does the full disposable exercise:
 
 1. two throwaway `postgres:16-alpine` containers (source + fresh restore target);
