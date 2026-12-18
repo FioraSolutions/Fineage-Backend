@@ -63,7 +63,7 @@ public sealed class DebuffLandRateTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: game, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: game, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Null(world.PlayerDefenceTraits(player));
 
         bag.Equip(bag.Add(RingOfQueenAnt));

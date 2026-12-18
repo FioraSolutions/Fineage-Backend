@@ -19,14 +19,14 @@ public sealed class ZoneCommunityBoardTests
         MemoryAccountStore store, int characterId, string account, string name,
         CommunityBoardCatalog? board = null)
     {
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: board
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -77,14 +77,14 @@ public sealed class ZoneCommunityBoardTests
     {
         var (store, login) = NewStore();
         var a = login.CreateHuman("bbsboard", "Misser", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(),
             communityBoard: Pages(("other.html", "x"))
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, a.Id, "bbsboard", "Misser", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

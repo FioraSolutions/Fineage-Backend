@@ -45,7 +45,7 @@ public sealed class ZoneRegionWakeBudgetTests
             {
                 ["wake"] = new("wake", true, npcs)
             });
-            var world = new ZoneWorld(
+            var world = TestZoneWorld.Own(new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,
@@ -54,7 +54,7 @@ public sealed class ZoneRegionWakeBudgetTests
                 spawnCatalog: map,
                 activeMapId: "wake",
                 ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
             ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

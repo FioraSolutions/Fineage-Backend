@@ -40,7 +40,7 @@ public sealed class NetSiegeOfflineCircletTests
         Assert.True(store.TryReplaceItems("leader", leader.Id, default, [new StoredItem(SiegeProtocol.LordsCrownItemId, 1, -1, 0, 42_002)]));
 
         var ledger = new MemoryLedgerJournal();
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -50,7 +50,7 @@ public sealed class NetSiegeOfflineCircletTests
             clock: () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
             siege: SiegeSettings.Mobius,
             ledgerJournal: ledger
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.True(world.ReloadClansForTests());
         world.RemoveCircletsForTest(clan!.Id, Gludio);
 

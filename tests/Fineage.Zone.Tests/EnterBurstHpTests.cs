@@ -55,7 +55,7 @@ public sealed class EnterBurstHpTests
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
             var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-            var world = new ZoneWorld(
+            var world = TestZoneWorld.Own(new ZoneWorld(
                 loadTestCombat,
                 expertisePenalty: true,
                 trainerSpLearn: true,
@@ -67,7 +67,7 @@ public sealed class EnterBurstHpTests
                 }),
                 geo: GeoEngine.Empty,
                 ledgerJournal: new MemoryLedgerJournal(),
-                allowAmbientBoats: false, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+                allowAmbientBoats: false, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var host = await NetZoneHost.StartAsync(world, store, handoff);
             return new Rig(store, host, handoff);
         }

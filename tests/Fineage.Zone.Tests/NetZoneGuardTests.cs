@@ -89,13 +89,13 @@ public sealed class NetZoneGuardTests
             var cts = new CancellationTokenSource();
             var store = MemoryAccountStore.InMemory();
             var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-            var world = new ZoneWorld(
+            var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             world.StartSimulation(cts.Token);
             var zone = new NetZoneServer(
                 handoff,

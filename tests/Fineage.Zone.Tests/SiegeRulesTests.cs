@@ -218,7 +218,7 @@ public class SiegeRulesTests
             new CharacterClanState("leader", leader.Id, 0, 0, 0));
         Assert.NotNull(clan);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -226,7 +226,7 @@ public class SiegeRulesTests
         clock: () => Now,
         siege: SiegeSettings.Mobius,
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Null(world.Sieges.Register(
             new SiegeRequester(leader.Id),
             new SiegeClanInfo { Id = clan!.Id, Level = 4, LeaderId = leader.Id },
@@ -242,7 +242,7 @@ public class SiegeRulesTests
         Assert.Empty(store.ListSiegeClans());
 
         // Postgres restores the same graph from store_snapshot on boot.
-        var reloaded = new ZoneWorld(
+        var reloaded = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -250,7 +250,7 @@ public class SiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Equal(clan.Id, reloaded.Sieges.Find(1)!.OwnerClanId);
         Assert.Equal(clan.Id, reloaded.Sieges.CastleOwnedBy(clan.Id));
     }

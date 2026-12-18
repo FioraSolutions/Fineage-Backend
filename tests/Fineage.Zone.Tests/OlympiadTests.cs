@@ -313,7 +313,7 @@ public class OlympiadTests
         Assert.NotNull(ann);
         Assert.NotNull(bea);
         DateTimeOffset now = Evening;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -321,7 +321,7 @@ public class OlympiadTests
             clock: () => now,
             olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5, BattleMillis = 60_000 },
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var left = await Enter(world, store, "ann", ann);
         var right = await Enter(world, store, "bea", bea);
         Assert.True(world.GrantNoblesse(ann.Id));
@@ -375,7 +375,7 @@ public class OlympiadTests
         Assert.NotNull(ann);
         Assert.NotNull(bea);
         DateTimeOffset now = Evening;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -383,7 +383,7 @@ public class OlympiadTests
         clock: () => now,
         olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 120 },
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var left = await Enter(world, store, "ann", ann);
         var right = await Enter(world, store, "bea", bea);
         int stayX = right.X;
