@@ -245,6 +245,9 @@ public sealed class NpcHtmlTests
         // Lector 30001 is start NPC for Q258 Bring Wolf Pelts — Quest opens the gated list, not the empty stub.
         Assert.Contains("quest_talk:258", LastHtml(bench), StringComparison.Ordinal);
         Assert.Contains("Bring Wolf Pelts", LastHtml(bench), StringComparison.Ordinal);
+
+        // #1364: bare quest_talk links must pass html_action validation, not only bypass-prefixed verbs.
+        Assert.Null(await actor.BypassAsync(MerchantObjectId, "quest_talk:258"));
     }
 
     [Fact]
