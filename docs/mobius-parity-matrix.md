@@ -45,7 +45,7 @@ behavioural parity or production verification.
 | Level | ✅ verified | 🟡 partial | unverified / ❌ | n/a | Total |
 |-------|------------:|-----------:|----------------:|----:|------:|
 | Implemented | 104 | 2 | 0 | 3 | 109 |
-| Parity verified | 11 | 9 | 86 | 3 | 109 |
+| Parity verified | 11 | 11 | 84 | 3 | 109 |
 | Production verified | 0 | 0 | 106 | 3 | 109 |
 
 **Current claim:** 104 of 109 systems are implemented; 11 have full linked parity evidence (movement A/B #1051,
