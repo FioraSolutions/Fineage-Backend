@@ -133,7 +133,7 @@ public sealed class NetZoneBoundaryTests
             var store = MemoryAccountStore.InMemory();
             var zone = new NetZoneServer(
                 new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-                new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate),
+                TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)),
                 TimeProvider.System,
                 new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
                 store);

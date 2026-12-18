@@ -22,7 +22,7 @@ public sealed class HealerTrainerHtmlTests
     [Fact]
     public void Healer_trainers_serve_their_own_first_page_not_nothing_to_say()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         foreach (int npcId in SampleHealerTrainers)
         {
             string page = world.ReadNpcPage("en", "Trainer", npcId, 0);

@@ -29,13 +29,13 @@ public sealed class NetEnterWorldOrderTests
         var ticket = login.Play("wireorder", "passpass1234", "Orderly", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var zone = new NetZoneServer(tokens, world, TimeProvider.System, new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System), store);
         var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
         var host = Task.Run(

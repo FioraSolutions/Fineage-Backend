@@ -55,7 +55,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
         {
             [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [])
         });
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -67,7 +67,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
             activeMapId: mapId ?? SpawnCatalog.DefaultMapId,
             ledgerJournal: new MemoryLedgerJournal(),
             allowAmbientBoats: false
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var host = await NetZoneHost.StartAsync(world, store, clock: Clock);
         var driver = new ManualSimulationDriver(world, clock);
         rig = new NetMoveVisibilityRig(store, world, host, driver, clock, ct);

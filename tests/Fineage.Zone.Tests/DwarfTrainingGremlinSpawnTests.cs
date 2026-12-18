@@ -26,7 +26,7 @@ public sealed class DwarfTrainingGremlinSpawnTests
         Assert.Equal(DwarfGremlinHome.X, row.X);
         Assert.Equal(DwarfGremlinHome.DatapackZ, row.Z);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -34,7 +34,7 @@ public sealed class DwarfTrainingGremlinSpawnTests
             includeEnabledMaps: false,
             activeMapId: "training_hall_gremlins",
             geo: geo,
-            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         Assert.True(world.TryGetEntityById(row.ObjectId, out var npc));
         int expected = geo.ResolveSpawnZ(row.X, row.Y, row.Z);

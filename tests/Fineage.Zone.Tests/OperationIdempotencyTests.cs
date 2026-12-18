@@ -40,7 +40,7 @@ public sealed class OperationIdempotencyTests
         var store = MemoryAccountStore.InMemory();
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         var journal = new MemoryLedgerJournal();
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -60,7 +60,7 @@ public sealed class OperationIdempotencyTests
             {
                 ["merchant/30001.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Buy 1\">Buy</a></body></html>",
             })
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         await using var host = await NetZoneHost.StartAsync(world, store, clock: () => clock.Now);
         var login = new LoginService(

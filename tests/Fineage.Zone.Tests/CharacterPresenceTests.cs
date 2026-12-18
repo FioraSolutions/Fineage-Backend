@@ -18,14 +18,14 @@ public sealed class CharacterPresenceTests
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         accounts: store,
         spawnRandom: new Random(1),
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
@@ -65,14 +65,14 @@ public sealed class CharacterPresenceTests
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(now));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         accounts: store,
         spawnRandom: new Random(2),
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var first = new ZoneSession();
         var second = new ZoneSession();
@@ -98,14 +98,14 @@ public sealed class CharacterPresenceTests
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             spawnRandom: new Random(3),
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world.StartCharacterSnapshotsForTests();
         world.PauseCharacterSnapshotsForTests();
         try

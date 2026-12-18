@@ -307,7 +307,7 @@ public sealed class NetManorTests
         Assert.Equal(new ManorProductionSave(Gludio, 5018, 50, 50, 20, true), saved);
 
         // A fresh world on the same store reads the rows back.
-        var again = new ZoneWorld(
+        var again = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -317,7 +317,7 @@ public sealed class NetManorTests
         clock: bench.Now,
         manor: ManorSettings.Mobius,
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Equal(50, again.Manor.Product(Gludio, 5018, next: true)!.StartAmount);
 
         // Approved period: no edits.

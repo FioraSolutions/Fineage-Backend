@@ -116,7 +116,7 @@ public sealed class NetTeleportFanoutTests
             true,
             [new SpawnNpcDefinition(GateObjectId, 30006, "Roxxy", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Gatekeeper", "Teleporter",
                  Lethalable: true)]);
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -127,7 +127,7 @@ public sealed class NetTeleportFanoutTests
             teleportOffset: 0,
             ledgerJournal: new MemoryLedgerJournal(),
             html: NpcHtmlCatalog.LoadDefault()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value, DateTimeOffset.UtcNow);

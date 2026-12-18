@@ -50,7 +50,7 @@ public sealed class GuardTownAiTests
         {
             var ticket = login.Play("gpk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             ZoneHandoffTestKit.ReassertZoneId(zoneId);
-            var world = new ZoneWorld(
+            var world = TestZoneWorld.Own(new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,
@@ -58,7 +58,7 @@ public sealed class GuardTownAiTests
                 spawnCatalog: catalog,
                 activeMapId: "gpk",
                 ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
             ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -99,7 +99,7 @@ public sealed class GuardTownAiTests
             {
                 var ticket = login.Play("gmob", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
                 ZoneHandoffTestKit.ReassertZoneId(zoneId);
-                var world = new ZoneWorld(
+                var world = TestZoneWorld.Own(new ZoneWorld(
                     loadTestCombat: LoadTestCombatSettings.Disabled,
                     expertisePenalty: true,
                     trainerSpLearn: true,
@@ -107,7 +107,7 @@ public sealed class GuardTownAiTests
                     spawnCatalog: catalog,
                     activeMapId: "gmob",
                     ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
                 var session = new ZoneSession();
                 ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
                 Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
@@ -146,7 +146,7 @@ public sealed class GuardTownAiTests
         {
             var ticket = login.Play("ghelp", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             ZoneHandoffTestKit.ReassertZoneId(zoneId);
-            var world = new ZoneWorld(
+            var world = TestZoneWorld.Own(new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,
@@ -154,7 +154,7 @@ public sealed class GuardTownAiTests
                 spawnCatalog: catalog,
                 activeMapId: "ghelp",
                 ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
             ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
