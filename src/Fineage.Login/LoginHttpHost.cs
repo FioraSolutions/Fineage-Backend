@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -17,7 +18,13 @@ using Fineage.Protocol.Health;
 
 namespace Fineage.Login;
 
-public sealed record AuthOkBody(bool Ok, string Username, string Mode);
+public sealed record AuthOkBody(
+    bool Ok,
+    string Username,
+    string Mode,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeviceId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DeviceToken = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ExpiresAtUtc = null);
 
 public sealed record AuthErrBody(bool Ok, string Error);
 
@@ -167,6 +174,12 @@ public sealed class LoginHttpHost : IAsyncDisposable
 
         MapMutatingAuthRegister(app, "/api/auth/register", registrationLimiter, clock, service);
         MapMutatingAuthRegister(app, "/api/auth/login", registrationLimiter, clock, service, login: true);
+        MapMutatingAuthPost(app, "/api/auth/device/revoke", login: true, registrationLimiter, clock, service,
+            (request, http, token) => HandleRevokeDeviceAsync(request, http, token, service));
+        MapMutatingAuthOptions(app, "/api/auth/device/revoke");
+        MapMutatingAuthPost(app, "/api/auth/device/revoke-all", login: true, registrationLimiter, clock, service,
+            (request, http, token) => HandleRevokeAllDevicesAsync(request, http, token, service));
+        MapMutatingAuthOptions(app, "/api/auth/device/revoke-all");
 
         try
         {
@@ -219,18 +232,22 @@ public sealed class LoginHttpHost : IAsyncDisposable
         MapMutatingAuthOptions(app, path);
     }
 
+    delegate Task<IResult> MutatingAuthHandler(HttpRequest request, HttpContext http, CancellationToken token);
+
     static void MapMutatingAuthPost(
         WebApplication app,
         string path,
         bool login,
         BoundedKeyedLimiter registrationLimiter,
         TimeProvider clock,
-        LoginService service)
+        LoginService service,
+        MutatingAuthHandler? handler = null)
     {
         if (login)
         {
+            MutatingAuthHandler dispatch = handler ?? ((request, http, token) => HandleLoginAsync(request, http, token, service));
             app.MapPost(path, (HttpRequest request, HttpContext http, CancellationToken token) =>
-                    HandleLoginAsync(request, http, token, service))
+                    dispatch(request, http, token))
                 .WithMetadata(new LandingMutatingAuthEndpoint());
             return;
         }
@@ -266,7 +283,9 @@ public sealed class LoginHttpHost : IAsyncDisposable
 
     static bool IsMutatingAuthCanonicalPath(string path) =>
         path.Equals("/api/auth/register", StringComparison.Ordinal)
-        || path.Equals("/api/auth/login", StringComparison.Ordinal);
+        || path.Equals("/api/auth/login", StringComparison.Ordinal)
+        || path.Equals("/api/auth/device/revoke", StringComparison.Ordinal)
+        || path.Equals("/api/auth/device/revoke-all", StringComparison.Ordinal);
 
     static Func<RequestDelegate, RequestDelegate> MutatingAuthOriginMiddleware(LoginHttpSecurityState securityState) =>
         next => async http =>
@@ -369,13 +388,100 @@ public sealed class LoginHttpHost : IAsyncDisposable
             string? username = Field(read.Document.RootElement, "username");
             string? email = Field(read.Document.RootElement, "email");
             string? password = Field(read.Document.RootElement, "password");
+            string? deviceId = Field(read.Document.RootElement, "deviceId");
+            string? deviceName = Field(read.Document.RootElement, "deviceName");
+            string? deviceToken = Field(read.Document.RootElement, "deviceToken");
             EndPoint remote = ClientEndPoint(http) ?? throw new InvalidOperationException("login_http_remote_ip_missing");
-            LoginResult<string> result = await service
-                .LoginLandingAsync(username ?? email, password, remote, ct)
-                .ConfigureAwait(false);
+
+            LoginResult<HttpLoginSuccess> result;
+            if (!string.IsNullOrWhiteSpace(deviceToken))
+            {
+                result = await service
+                    .LoginLandingDeviceTokenAsync(username ?? email, deviceId, deviceToken, remote, ct)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                result = await service
+                    .LoginLandingPasswordAsync(username ?? email, password, deviceId, deviceName, remote, ct)
+                    .ConfigureAwait(false);
+            }
+
             LogLandingAuth(http, username ?? email, result);
-            return From(result, successStatus: StatusCodes.Status200OK);
+            return FromHttpLogin(result, successStatus: StatusCodes.Status200OK);
         }
+    }
+
+    static async Task<IResult> HandleRevokeDeviceAsync(
+        HttpRequest request,
+        HttpContext http,
+        CancellationToken ct,
+        LoginService service)
+    {
+        BodyRead read = await ReadObjectAsync(request, ct).ConfigureAwait(false);
+        if (read.TooLarge)
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (read.Document == null)
+            return Err(400, "invalid_body");
+
+        using (read.Document)
+        {
+            string? username = Field(read.Document.RootElement, "username");
+            string? email = Field(read.Document.RootElement, "email");
+            string? password = Field(read.Document.RootElement, "password");
+            string? deviceId = Field(read.Document.RootElement, "deviceId");
+            EndPoint remote = ClientEndPoint(http) ?? throw new InvalidOperationException("login_http_remote_ip_missing");
+            LoginResult<int> result = service.RevokeDeviceTokenLanding(username ?? email, password, deviceId, remote);
+            if (result.Ok)
+                return Results.Json(new { ok = true }, statusCode: StatusCodes.Status200OK);
+            return FromRevoke(result);
+        }
+    }
+
+    static async Task<IResult> HandleRevokeAllDevicesAsync(
+        HttpRequest request,
+        HttpContext http,
+        CancellationToken ct,
+        LoginService service)
+    {
+        BodyRead read = await ReadObjectAsync(request, ct).ConfigureAwait(false);
+        if (read.TooLarge)
+            return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (read.Document == null)
+            return Err(400, "invalid_body");
+
+        using (read.Document)
+        {
+            string? username = Field(read.Document.RootElement, "username");
+            string? email = Field(read.Document.RootElement, "email");
+            string? password = Field(read.Document.RootElement, "password");
+            EndPoint remote = ClientEndPoint(http) ?? throw new InvalidOperationException("login_http_remote_ip_missing");
+            LoginResult<int> result = service.RevokeAllDeviceTokensLanding(username ?? email, password, remote);
+            if (result.Ok)
+                return Results.Json(new { ok = true, revoked = result.Value }, statusCode: StatusCodes.Status200OK);
+            return FromRevoke(result);
+        }
+    }
+
+    static void LogLandingAuth(HttpContext http, string? identifier, LoginResult<HttpLoginSuccess> result)
+    {
+        EndPoint? client = ClientEndPoint(http);
+        if (result.Ok && result.Value != null)
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.AuthSuccess(SecurityEventSurfaces.LoginHttp, client, result.Value.Username));
+            return;
+        }
+
+        if (string.Equals(result.Code, "rate_limited", StringComparison.Ordinal))
+        {
+            SecurityEventLog.Write(
+                SecurityEvent.AuthRefused(SecurityEventSurfaces.LoginHttp, client, identifier, result.Code));
+            return;
+        }
+
+        SecurityEventLog.Write(
+            SecurityEvent.AuthFailure(SecurityEventSurfaces.LoginHttp, client, identifier, result.Code));
     }
 
     static void LogLandingAuth(HttpContext http, string? identifier, LoginResult<string> result)
@@ -468,15 +574,43 @@ public sealed class LoginHttpHost : IAsyncDisposable
     {
         if (result.Ok && result.Value != null)
             return Results.Json(new AuthOkBody(true, result.Value, LandingAuth.Mode), statusCode: successStatus);
-        int status = result.Code switch
+        return FromFailure(result.Code);
+    }
+
+    static IResult FromHttpLogin(LoginResult<HttpLoginSuccess> result, int successStatus)
+    {
+        if (result.Ok && result.Value != null)
+        {
+            DeviceTokenGrant? remember = result.Value.RememberDevice;
+            return Results.Json(
+                new AuthOkBody(
+                    true,
+                    result.Value.Username,
+                    LandingAuth.Mode,
+                    remember?.DeviceId,
+                    remember?.Token,
+                    remember?.ExpiresAtUtc.ToString("O")),
+                statusCode: successStatus);
+        }
+
+        return FromFailure(result.Code);
+    }
+
+    static IResult FromRevoke(LoginResult<int> result) => FromFailure(result.Code);
+
+    static IResult FromFailure(string? code)
+    {
+        int status = code switch
         {
             "invalid_credentials" => StatusCodes.Status401Unauthorized,
             "rate_limited" or "server_busy" => StatusCodes.Status429TooManyRequests,
             "username_taken" or "email_taken" => StatusCodes.Status409Conflict,
+            "device_token_expired" => StatusCodes.Status401Unauthorized,
+            "device_not_found" => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status400BadRequest
         };
-        string code = string.IsNullOrEmpty(result.Code) ? "invalid_body" : result.Code;
-        return Results.Json(new AuthErrBody(false, code), statusCode: status);
+        string error = string.IsNullOrEmpty(code) ? "invalid_body" : code;
+        return Results.Json(new AuthErrBody(false, error), statusCode: status);
     }
 
     static IResult Report(HealthReport report) =>
