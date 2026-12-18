@@ -144,7 +144,7 @@ only tests start is a hook chain, not production.
 | `InSiegeZoneForTests` | `src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:99` | — | production behaviour | (a) rename to `InSiegeZone`; its only caller is `SkillCastConditionContext` | M |
 | `LastDeathDropNpcIdForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:313` | 1: `ZoneUnlockTests.cs` | production behaviour | (a) assert on the ground item the drop path creates, not on the last npc id | M |
 | `BeforeEconomyReplyReleaseForTests` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:28` | 1: `EconomyAckAfterDurableTests.cs` | production behaviour | (b) the reservation release waits on the persist port; inject a port that signals when the batch is durable | M |
-| `LedgerForTests` | `src/Fineage.Zone/World/ZoneWorldLedger.cs:24` | 23: `CastleManorLedgerTests.cs`, `CharacterDeleteLedgerTests.cs`, `EconomyConcurrencyTests.cs` | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | L |
+| `LedgerForTests` | `src/Fineage.Zone/World/ZoneWorldLedger.cs:24` | 24: `CastleManorLedgerTests.cs`, `CharacterDeleteLedgerTests.cs`, `CommandValidationMutationTests.cs` | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | L |
 | `LastLedgerInvariantMessageForTests` | `src/Fineage.Zone/World/ZoneWorldLedgerInvariants.cs:33` | — | production behaviour | (a) `ZoneLog.Error` and the reconciler violation already carry it | M |
 
 ### time (`time`) — 32
