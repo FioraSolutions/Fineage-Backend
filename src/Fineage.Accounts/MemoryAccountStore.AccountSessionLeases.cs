@@ -81,6 +81,41 @@ public sealed partial class MemoryAccountStore
         }
     }
 
+    internal void MirrorAccountSessionLease(
+        string account,
+        int characterId,
+        string zoneId,
+        AccountSessionFence fence,
+        long heartbeatMs)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(zoneId);
+        if (!fence.IsValid)
+            throw new ArgumentException("session fence must be valid", nameof(fence));
+        string loginAccount = AccountLoginNames.Require(account);
+        string validZone = ZoneTicketIds.Require(zoneId);
+        using (EnterStore())
+        {
+            if (_accountSessionLeases.TryGetValue(loginAccount, out AccountSessionLeaseRow? existing)
+                && existing.CharacterId != characterId)
+            {
+                ClearCharacterFence(loginAccount, existing.CharacterId);
+            }
+
+            _accountSessionLeases[loginAccount] = new AccountSessionLeaseRow
+            {
+                Account = loginAccount,
+                CharacterId = characterId,
+                ZoneId = validZone,
+                SessionId = fence.SessionId,
+                Generation = fence.Generation,
+                HeartbeatMs = heartbeatMs,
+            };
+            if (FindCharacter(loginAccount, characterId) != null)
+                MirrorCharacterFence(loginAccount, characterId, validZone, fence.SessionId, fence.Generation, heartbeatMs);
+            Save();
+        }
+    }
+
     public bool TryGetActiveSessionFence(string account, int characterId, out AccountSessionFence fence)
     {
         fence = default;
@@ -109,11 +144,13 @@ public sealed partial class MemoryAccountStore
             long now = NowUnixMs();
             row.HeartbeatMs = now;
             var character = FindCharacter(loginAccount, row.CharacterId);
-            if (character == null)
-                return false;
-            character.SessionId = fence.SessionId;
-            character.SessionGeneration = fence.Generation;
-            character.SessionHeartbeatMs = now;
+            if (character != null)
+            {
+                character.SessionId = fence.SessionId;
+                character.SessionGeneration = fence.Generation;
+                character.SessionHeartbeatMs = now;
+            }
+
             Save();
             return true;
         }

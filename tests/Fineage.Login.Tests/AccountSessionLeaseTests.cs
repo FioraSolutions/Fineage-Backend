@@ -141,4 +141,104 @@ public sealed class AccountSessionLeaseTests
 
         Assert.Equal(1, wins);
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Postgres_restart_mirrors_existing_lease_generation_so_writes_succeed()
+    {
+        using var db = PostgresTestSchema.Create();
+        const string account = "restart-hero";
+        int id;
+        using (var firstStore = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, firstStore.TryAddAccount(account, "hash", "salt", 10_000, null));
+            Assert.Equal(
+                CreateCharacterStatus.Ok,
+                firstStore.TryAddCharacter(account, "RestartHero", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var created));
+            id = created!.Id;
+            Assert.Equal(
+                AccountSessionLeaseAcquireStatus.Acquired,
+                firstStore.TryAcquireAccountSessionLease(
+                    account,
+                    id,
+                    "zone-local",
+                    Guid.NewGuid(),
+                    AccountSessionLeaseCaptureMode.HandoffTicket,
+                    out AccountSessionFence firstFence));
+            Assert.Equal(1, firstFence.Generation);
+        }
+
+        // Simulate a Zone restart: a brand-new PostgresAccountStore has an empty in-memory lease table,
+        // while Postgres advances generation to 2. Mirroring must sync the exact generation so writes pass.
+        using (var restartedStore = db.OpenStore())
+        {
+            Assert.Equal(
+                AccountSessionLeaseAcquireStatus.Acquired,
+                restartedStore.TryAcquireAccountSessionLease(
+                    account,
+                    id,
+                    "zone-local",
+                    Guid.NewGuid(),
+                    AccountSessionLeaseCaptureMode.HandoffTicket,
+                    out AccountSessionFence restartedFence));
+            Assert.Equal(2, restartedFence.Generation);
+
+            var now = new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero);
+            Assert.True(restartedStore.TrySavePresence(account, id, restartedFence, -50100, -113500, -180, now));
+            Assert.True(restartedStore.TrySaveVitals(account, id, restartedFence, 77, 55, 33));
+            Assert.True(restartedStore.TryRefreshAccountSessionLease(account, restartedFence));
+
+            var saved = restartedStore.FindById(account, id);
+            Assert.NotNull(saved);
+            Assert.Equal(-50100, saved!.X);
+            Assert.Equal(-113500, saved.Y);
+            Assert.Equal(-180, saved.Z);
+            Assert.Equal(77, saved.Hp);
+            Assert.True(restartedStore.TryReleaseAccountSessionLease(account, id, restartedFence));
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Postgres_zone_ticket_consume_mirrors_lease_and_allows_presence_writes_and_release()
+    {
+        using var db = PostgresTestSchema.Create();
+        const string account = "handoff-hero";
+        CharacterRecord created;
+        using (var loginStore = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, loginStore.TryAddAccount(account, "hash", "salt", 10_000, null));
+            Assert.Equal(
+                CreateCharacterStatus.Ok,
+                loginStore.TryAddCharacter(account, "HandoffHero", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var ch));
+            created = ch!;
+        }
+
+        // Zone opened before or separately from Login: consume ticket, save presence/vitals, release lease.
+        using (var zoneStore = db.OpenStore())
+        {
+            var now = DateTimeOffset.UtcNow;
+            var loginHandoff = new ZoneTicketStore(zoneStore, "zone-local");
+            string token = loginHandoff.Issue(created, now).Token;
+            Assert.Equal(
+                ZoneTicketConsumeStatus.Ok,
+                loginHandoff.TryConsume(token, account, now, out var consumed));
+            Assert.NotNull(consumed);
+            Assert.True(consumed!.SessionFence.IsValid);
+            Assert.True(zoneStore.TryGetActiveSessionFence(account, created.Id, out var active));
+            Assert.Equal(consumed.SessionFence, active);
+
+            Assert.True(zoneStore.TrySavePresence(account, created.Id, consumed.SessionFence, -49000, -112000, -200, now));
+            Assert.True(zoneStore.TrySaveVitals(account, created.Id, consumed.SessionFence, 88, 66, 44));
+            Assert.True(zoneStore.TryReleaseAccountSessionLease(account, created.Id, consumed.SessionFence));
+            Assert.False(zoneStore.TryGetActiveSessionFence(account, created.Id, out _));
+
+            var saved = zoneStore.FindById(account, created.Id);
+            Assert.NotNull(saved);
+            Assert.Equal(-49000, saved!.X);
+            Assert.Equal(-112000, saved.Y);
+            Assert.Equal(-200, saved.Z);
+            Assert.Equal(88, saved.Hp);
+        }
+    }
 }

@@ -65,23 +65,22 @@ public sealed class NewbieTutorialZoneTests
     }
 
     [Fact]
-    public async Task Relog_before_client_event_8_replays_welcome_QT_like_mobius_uc_memo_zero()
+    public async Task First_enter_sets_uc_memo_to_one_so_relog_does_not_replay_welcome_QT()
     {
-        // Mobius Q00255_Tutorial.java @e4b90cdf UC (ucMemo==0): always Ex=-2 + QT while ucMemo stays 0 — welcome
-        // repeats every enter until CE8 sets ucMemo=1 (~lines 380-416).
+        // First enter sets ucMemo=1 immediately so the welcome dialog does not replay on every relog.
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer first = await bench.EnterAsync("greetonce", "Greeter", quests: [Tutorial()]);
         await RunWelcomeThroughPageTwoAsync(bench, first);
 
         await bench.World.LeaveAsync(first.Session, CancellationToken.None);
-        Assert.Equal("0", first.SavedRecord().Quests!.Single(q => q.QuestId == TutorialScript.QuestId).Vars!
+        Assert.Equal("1", first.SavedRecord().Quests!.Single(q => q.QuestId == TutorialScript.QuestId).Vars!
             .Single(v => v.Key == "ucMemo").Value);
 
         bench.Rec.Calls.Clear();
         BenchPlayer relog = await bench.EnterAsync("greetonce", "Greeter", clearRecorder: false);
         bench.World.NetEnterWorldTutorial(relog.Session);
         bench.World.TickQuestTimersForTest(long.MaxValue / 4);
-        Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+        Assert.DoesNotContain(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
     }
 
     [Fact]

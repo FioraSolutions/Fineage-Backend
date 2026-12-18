@@ -524,7 +524,7 @@ public sealed partial class PostgresAccountStore
             conn, tx, account, characterId, zoneId, sessionId, mode, nowUnixMs, out fence);
         tx.Commit();
         if (status == AccountSessionLeaseAcquireStatus.Acquired)
-            _inner.TryAcquireAccountSessionLease(account, characterId, zoneId, sessionId, mode, out _);
+            _inner.MirrorAccountSessionLease(account, characterId, zoneId, fence, nowUnixMs);
         return status;
     }
 
@@ -536,7 +536,10 @@ public sealed partial class PostgresAccountStore
     public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
         using var conn = _dataSource.OpenConnection();
-        return NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
+        bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
+        if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
+            refreshed = false;
+        return refreshed;
     }
 
     /// <inheritdoc />

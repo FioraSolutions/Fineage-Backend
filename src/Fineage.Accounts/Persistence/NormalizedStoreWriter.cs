@@ -349,10 +349,8 @@ static partial class NormalizedStoreWriter
         int z,
         DateTimeOffset? lastAccess)
     {
-        if (!fence.IsValid)
-            return false;
         using var cmd = conn.CreateCommand();
-        string fenceSql = CharacterFenceSql;
+        string fenceSql = OptionalCharacterFenceSql(fence);
         if (lastAccess is { } access)
         {
             cmd.CommandText =
@@ -382,7 +380,8 @@ static partial class NormalizedStoreWriter
         cmd.Parameters.AddWithValue("x", x);
         cmd.Parameters.AddWithValue("y", y);
         cmd.Parameters.AddWithValue("z", z);
-        AddFenceParameters(cmd, fence);
+        if (fence.IsValid)
+            AddFenceParameters(cmd, fence);
         return cmd.ExecuteNonQuery() == 1;
     }
 
