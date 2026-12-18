@@ -67,6 +67,9 @@ public sealed class BackupRestoreScriptTests
         int createAt = drill.IndexOf("create drillhero1", StringComparison.Ordinal);
         Assert.True(zoneIdAt >= 0 && createAt > zoneIdAt, "FINEAGE_ZONE_ID must be set before Login create");
         Assert.Contains("fineage_ensure_run_secrets", drill, StringComparison.Ordinal);
+        Assert.Contains("dump_loadtest_diagnostics", drill, StringComparison.Ordinal);
+        Assert.Contains("gatekeeperTravelShare: 0", drill, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_ZONE_LOADTEST_TELEPORT=1", drill, StringComparison.Ordinal);
     }
 
     static string RepoRoot()

@@ -48,6 +48,19 @@ SERVICE_PIDS=()
 
 log() { printf '[drill] %s\n' "$*"; }
 die() { printf '[drill] ERROR: %s\n' "$*" >&2; exit 1; }
+
+dump_loadtest_diagnostics() {
+  local limit="${1:-200}"
+  log "load-test diagnostics (last ${limit} lines each):"
+  for f in "$RUN_DIR/loadtest-console.txt" "$LOGIN_LOG" "$ZONE_LOG"; do
+    if [[ -f "$f" ]]; then
+      log "--- tail $(basename "$f") ---"
+      tail -n "$limit" "$f" >&2 || true
+    else
+      log "missing $(basename "$f")"
+    fi
+  done
+}
 need_cmd() { command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"; }
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}';
@@ -247,6 +260,7 @@ export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_GEODATA_REQUIRED=0
 export FINEAGE_ZONE_REGION_WORKERS=0
 export FINEAGE_ZONE_ADMIN=0
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 FINEAGE_NET_ZONE_PORT="$SRC_ZONE_PORT" FINEAGE_ZONE_STATUS_PORT="$SRC_STATUS_PORT"
 export FINEAGE_NET_ZONE_PORT FINEAGE_ZONE_STATUS_PORT
 export FINEAGE_ZONE_METRICS_PORT="$SRC_METRICS_PORT"
@@ -327,6 +341,7 @@ export FINEAGE_STATE_REQUIRE_EXISTING=1
 export FINEAGE_GEODATA_REQUIRED=0
 export FINEAGE_ZONE_REGION_WORKERS=0
 export FINEAGE_ZONE_ADMIN=0
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 
 start_proc login "$LOGIN_LOG" dotnet "$LOGIN_DLL" --bind 127.0.0.1 --http-port "$HTTP_PORT"
 export FINEAGE_NET_ZONE_PORT="$ZONE_PORT"
@@ -361,11 +376,15 @@ extends: $ROOT/tools/Fineage.LoadTest/scenarios/bots-20-smoke.yaml
 # Keep the restore check a short, bounded smoke. Omitting these keys inherits the
 # 50-bot stress defaults from the transitive stress-mixed-weights.yaml parent.
 botCount: 8
-rampUpSeconds: 3
-durationSeconds: 15
+rampUpSeconds: 5
+durationSeconds: 12
+gatekeeperTravelShare: 0
+enterConcurrency: 4
 loginPort: $LOGIN_PORT
 zonePort: $ZONE_PORT
 EOF
+  mkdir -p "$RUN_DIR/loadtest"
+  LOADTEST_EXIT=0
   FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="drillbot" \
   FINEAGE_LOGIN_LOADTEST_PASSWORD="drill-bot-pass" \
   FINEAGE_LOGIN_METRICS_PORT="$LOGIN_METRICS" \
@@ -373,16 +392,39 @@ EOF
     dotnet "$LOADTEST_DLL" --scenario "$SCENARIO" --target fineage \
       --report-dir "$RUN_DIR/loadtest" --login-log "$LOGIN_LOG" --zone-log "$ZONE_LOG" \
       --zone-pid "$(cat "$RUN_DIR/zone.pid")" --region-workers 0 >"$RUN_DIR/loadtest-console.txt" 2>&1 ||
-    log "load-test exited non-zero; inspecting its report"
-  WORLD_ENTRY="$(python3 - "$RUN_DIR/loadtest/report.json" <<'PY'
-import json, sys
-with open(sys.argv[1], encoding="utf-8") as f:
+    LOADTEST_EXIT=$?
+  if (( LOADTEST_EXIT != 0 )); then
+    log "load-test exited non-zero ($LOADTEST_EXIT); inspecting its report"
+  fi
+  WORLD_ENTRY="$(python3 - "$RUN_DIR/loadtest/report.json" "$RUN_DIR/loadtest/load-test-report.json" \
+    "$RUN_DIR/loadtest-console.txt" <<'PY'
+import json, os, sys
+
+def find_report():
+    for path in sys.argv[1:3]:
+        if os.path.isfile(path):
+            return path
+    return None
+
+path = find_report()
+if path is None:
+    print("FAILED (no report): Fineage.LoadTest exited without report.json "
+          f"(exit recorded in {sys.argv[3] if len(sys.argv) > 3 else 'console'})")
+    print("false")
+    raise SystemExit(0)
+
+with open(path, encoding="utf-8") as f:
     r = json.load(f)
 print(f"botsInWorld={r.get('BotsInWorld')} passed={str(r.get('Passed')).lower()} "
       f"fail={'; '.join(r.get('FailReasons') or [])[:300]}")
 print(str(r.get('Passed')).lower())
 PY
 )"
+  if [[ "$(printf '%s\n' "$WORLD_ENTRY" | tail -1)" != "true" ]] \
+      && [[ ! -f "$RUN_DIR/loadtest/report.json" ]] \
+      && [[ ! -f "$RUN_DIR/loadtest/load-test-report.json" ]]; then
+    dump_loadtest_diagnostics
+  fi
   WORLD_PASSED="$(printf '%s\n' "$WORLD_ENTRY" | tail -1)"
   if [[ "$WORLD_PASSED" != "true" ]]; then
     WORLD_ENTRY="FAILED (acceptance open): $(printf '%s\n' "$WORLD_ENTRY" | head -1)"

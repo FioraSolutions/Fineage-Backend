@@ -9,6 +9,23 @@ namespace Fineage.LoadTest.Tests;
 public sealed class HandshakeGateTests
 {
     [Fact]
+    public void Enter_phase_limit_allows_each_bot_a_full_handshake_on_slow_hosts()
+    {
+        var scenario = new LoadScenario
+        {
+            BotCount = 8,
+            RampUpSeconds = 3,
+            EnterConcurrency = 16
+        };
+
+        TimeSpan limit = LoadTestRunner.ResolveEnterPhaseLimit(scenario, 16);
+
+        Assert.True(limit.TotalSeconds >= 8 * FineageBotClient.DefaultHandshakeSeconds + 3);
+        Assert.True(limit.TotalSeconds > 60,
+            "8-bot drill smoke must not inherit the old 60s batch-only ceiling on default concurrency");
+    }
+
+    [Fact]
     public async Task Enter_phase_gate_returns_instead_of_waiting_for_a_stuck_handshake()
     {
         var stuck = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
