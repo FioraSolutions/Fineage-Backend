@@ -26,6 +26,7 @@ public sealed partial class LoginService
     readonly AccountBanGate _accountBans;
     readonly EconomyLedger? _ledger;
     readonly LedgerTxSequence? _ledgerIds;
+    readonly DeviceTokenPolicy _deviceTokens;
 
     public LoginService(
         IAccountStore store,
@@ -45,6 +46,7 @@ public sealed partial class LoginService
         _authThrottle = auth.AuthThrottle;
         _kdfBudget = auth.KdfBudget;
         _time = auth.Time;
+        _deviceTokens = auth.DeviceTokens;
         _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
         _game = game ?? GameData.LoadDefault();
         _deleteAfterDays = deleteAfterDays ?? CharacterRules.DefaultDeleteAfterDays;

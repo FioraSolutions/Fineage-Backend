@@ -18,6 +18,13 @@ fineage_ensure_run_secrets() {
     FINEAGE_SECURITY_LOG_IP_KEY="$(openssl rand -base64 32 | tr -d $'\n')"
     export FINEAGE_SECURITY_LOG_IP_KEY
   fi
+  if [[ -z "${FINEAGE_DEVICE_TOKEN_HASH_KEY:-}" ]]; then
+    FINEAGE_DEVICE_TOKEN_HASH_KEY="$(openssl rand -base64 32 | tr -d $'\n')"
+    export FINEAGE_DEVICE_TOKEN_HASH_KEY
+  fi
+  if [[ -z "${FINEAGE_DEVICE_TOKEN_TTL_DAYS:-}" ]]; then
+    export FINEAGE_DEVICE_TOKEN_TTL_DAYS=30
+  fi
 }
 
 fineage_sync_postgres_password_from_database_url() {
@@ -77,6 +84,8 @@ fineage_persist_run_secrets() {
     printf 'FINEAGE_HANDOFF_SECRET=%q\n' "$FINEAGE_HANDOFF_SECRET"
     printf 'FINEAGE_LOGIN_LOADTEST_PASSWORD=%q\n' "$FINEAGE_LOGIN_LOADTEST_PASSWORD"
     printf 'FINEAGE_SECURITY_LOG_IP_KEY=%q\n' "$FINEAGE_SECURITY_LOG_IP_KEY"
+    printf 'FINEAGE_DEVICE_TOKEN_HASH_KEY=%q\n' "$FINEAGE_DEVICE_TOKEN_HASH_KEY"
+    printf 'FINEAGE_DEVICE_TOKEN_TTL_DAYS=%q\n' "$FINEAGE_DEVICE_TOKEN_TTL_DAYS"
     printf 'POSTGRES_PASSWORD=%q\n' "${POSTGRES_PASSWORD:-}"
     printf 'FINEAGE_DATABASE_URL=%q\n' "$FINEAGE_DATABASE_URL"
     printf 'FINEAGE_DATABASE_MIGRATE_URL=%q\n' "${FINEAGE_DATABASE_MIGRATE_URL:-$FINEAGE_DATABASE_URL}"
