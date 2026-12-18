@@ -15,8 +15,9 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Enter_saves_last_access_and_leave_keeps_the_moved_position()
     {
+        using var _ = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
@@ -28,7 +29,7 @@ public sealed class CharacterPresenceTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
 
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.Contains(new ClassSpawn.Point(session.X, session.Y, session.Z), ClassTemplates.Points(HumanClasses.Fighter));
 
@@ -39,7 +40,7 @@ public sealed class CharacterPresenceTests
 
         await world.LeaveAsync(session, CancellationToken.None);
         ZoneHandoffTestKit.BindSessionFromFreshSelect(
-            session, store, world.SessionOwner, ticket.Account, ticket.CharacterId, DateTimeOffset.UtcNow);
+            session, store, zoneId, ticket.Account, ticket.CharacterId, DateTimeOffset.UtcNow);
         var saved = store.FindById(ticket.Account, ticket.CharacterId);
         Assert.NotNull(saved);
         Assert.True(saved.HasPosition);
@@ -57,11 +58,12 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Enter_while_already_online_stores_the_previous_session_first()
     {
+        using var _ = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
         Func<DateTimeOffset> now = () => DateTimeOffset.UtcNow;
         var login = new LoginService(
             store,
-            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            new ZoneTicketStore(store, zoneId),
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(now));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
@@ -76,14 +78,14 @@ public sealed class CharacterPresenceTests
 
         var first = new ZoneSession();
         var second = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(first, store, world.SessionOwner, ticket, now(), ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(first, store, zoneId, ticket, now(), ticket.Race, ticket.Sex);
 
         Assert.True(await world.TryEnterAsync(first, CancellationToken.None));
         int movedX = first.X + 50;
         Assert.Null(await world.TryMoveAsync(first, movedX, first.Y, first.Z, CancellationToken.None));
 
         ZoneHandoffTestKit.BindSessionFromFreshSelect(
-            second, store, world.SessionOwner, ticket.Account, ticket.CharacterId, now());
+            second, store, zoneId, ticket.Account, ticket.CharacterId, now());
         await world.SupersedeAccountSessionAsync(second, second.SessionFence, CancellationToken.None);
         Assert.True(await world.TryEnterAsync(second, CancellationToken.None));
         Assert.False(first.InWorld);
@@ -95,8 +97,9 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Hosted_leave_waits_until_the_snapshot_is_readable()
     {
+        using var _ = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         var world = new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
@@ -111,7 +114,7 @@ public sealed class CharacterPresenceTests
         try
         {
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             int movedX = session.X + 80;
             Assert.Null(await world.TryMoveAsync(session, movedX, session.Y, session.Z, CancellationToken.None));
@@ -129,7 +132,7 @@ public sealed class CharacterPresenceTests
             Assert.NotEqual(default, saved.LastAccess);
 
             ZoneHandoffTestKit.BindSessionFromFreshSelect(
-                session, store, world.SessionOwner, ticket.Account, ticket.CharacterId, DateTimeOffset.UtcNow);
+                session, store, zoneId, ticket.Account, ticket.CharacterId, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.Equal(movedX, session.X);
         }
