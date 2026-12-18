@@ -51,10 +51,12 @@ public sealed class LeaveWorldSessionLeasePersistTests
         var worker = new CharacterPersistWorker(alwaysReject, warnings.Add, errors.Add);
         var persist = new ZoneCharacterPersist(alwaysReject, worker);
         worker.Start();
+        worker.PauseForTests();
 
         persist.SavePresence(session, 9, 8, 7, null);
         Assert.True(store.TryReleaseAccountSessionLease(created.Account, created.Id, fence));
 
+        worker.ResumeForTests();
         Assert.True(worker.Drain(TimeSpan.FromSeconds(3)));
         worker.Stop();
 
