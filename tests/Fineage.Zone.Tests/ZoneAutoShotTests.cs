@@ -19,8 +19,9 @@ public sealed class ZoneAutoShotTests
 {
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("shots", "passpass1234").Ok);
         var created = login.CreateHuman("shots", "Shooter", HumanClasses.Fighter);
         var ticket = login.Play("shots", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
@@ -31,8 +32,9 @@ public sealed class ZoneAutoShotTests
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);
