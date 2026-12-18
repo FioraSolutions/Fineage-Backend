@@ -114,7 +114,4 @@ public sealed class BehavioralObservationPipeline : IBehavioralGameplayPublisher
 
         _observer.OnRiskObserved(observation.Value);
     }
-
-    /// <summary>Test hook: process one event on the caller thread without starting the worker.</summary>
-    internal void ProcessEventForTests(BehavioralGameplayEvent ev) => ProcessEvent(ev);
 }
