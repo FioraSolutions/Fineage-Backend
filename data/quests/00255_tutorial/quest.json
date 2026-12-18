@@ -23,7 +23,7 @@
         {
           "op": "set",
           "key": "ucMemo",
-          "value": "0"
+          "value": "1"
         },
         {
           "op": "start_timer",
@@ -666,6 +666,11 @@
           "op": "set",
           "key": "Ex",
           "value": "-4"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
         }
       ],
       "html": ""
