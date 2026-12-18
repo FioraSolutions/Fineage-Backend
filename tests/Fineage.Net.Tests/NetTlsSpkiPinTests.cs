@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using Fineage.Net.Host;
 using Xunit;
+using TlsCert = System.Security.Cryptography.X509Certificates.X509Certificate2;
 
 namespace Fineage.Net.Tests;
 
@@ -69,9 +70,9 @@ public sealed class NetTlsSpkiPinTests
     public async Task Pin_only_client_rejects_ca_chained_leaf_when_spki_not_pinned()
     {
         using RSA caKey = RSA.Create(2048);
-        using X509Certificate2 ca = CreateIssuer("pin-test-ca", caKey);
+        using TlsCert ca = CreateIssuer("pin-test-ca", caKey);
         using RSA leafKey = RSA.Create(2048);
-        using X509Certificate2 leaf = CreateChainedLeaf("pin-test-server", leafKey, ca, caKey);
+        using TlsCert leaf = CreateChainedLeaf("pin-test-server", leafKey, ca, caKey);
 
         string wrongPin = NetTlsSpki.ComputeSha256Pin(ca);
         Assert.NotEqual(wrongPin, NetTlsSpki.ComputeSha256Pin(leaf));
@@ -85,7 +86,7 @@ public sealed class NetTlsSpkiPinTests
             await NetTlsClient.ConnectAsync(client, "pin-test-server", pins, CancellationToken.None));
     }
 
-    static int StartTlsListener(X509Certificate2 serverCertificate)
+    static int StartTlsListener(TlsCert serverCertificate)
     {
         var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
@@ -103,23 +104,27 @@ public sealed class NetTlsSpkiPinTests
         return port;
     }
 
-    static X509Certificate2 CreateSelfSigned(string cn, RSA key)
+    static TlsCert CreateSelfSigned(string cn, RSA key)
     {
         var request = new CertificateRequest($"CN={cn}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1));
     }
 
-    static X509Certificate2 CreateIssuer(string cn, RSA key)
+    static TlsCert CreateIssuer(string cn, RSA key)
     {
         var request = new CertificateRequest($"CN={cn}", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, false, 0, true));
         return request.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(5));
     }
 
-    static X509Certificate2 CreateChainedLeaf(string cn, RSA leafKey, X509Certificate2 issuer, RSA issuerKey)
+    static TlsCert CreateChainedLeaf(string cn, RSA leafKey, TlsCert issuer, RSA issuerPrivateKey)
     {
         var request = new CertificateRequest($"CN={cn}", leafKey, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        return request.Create(issuer, DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(1), Guid.NewGuid().ToByteArray())
+        return request.Create(
+                issuer,
+                DateTimeOffset.UtcNow.AddDays(-1),
+                DateTimeOffset.UtcNow.AddYears(1),
+                Guid.NewGuid().ToByteArray())
             .CopyWithPrivateKey(leafKey);
     }
 }

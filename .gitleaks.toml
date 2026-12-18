@@ -10,6 +10,8 @@ description = "FINEAGE_SECURITY_LOG_IP_KEY CI fixture in workflow env blocks"
 paths = [
   '''^\.github/workflows/build-and-test\.yml$''',
   '''^\.github/workflows/dotnet-test-with-postgres\.yml$''',
+  # Loopback PKI helpers only; generic-api-key false-positives on X509Certificate2 in signatures.
+  '''^tests/Fineage\.Net\.Tests/NetTlsSpkiPinTests\.cs$''',
 ]
 regexTarget = "line"
 regexes = [
