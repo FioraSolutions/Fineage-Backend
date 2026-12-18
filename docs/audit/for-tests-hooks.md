@@ -134,8 +134,8 @@ only tests start is a hook chain, not production.
 | `ClearForTest` | `src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:165` | 1: `ClientHeavyParityTests.cs` | production behaviour | (c) `public` reset of every cursed-weapon runtime → each test builds its own manager | M |
 | `PathForTests` | `src/Fineage.Zone/Punishment/GmAuditLog.cs:72` | — | production behaviour | (a) rename to `Path`: production prints it in the audit error log | M |
 | `ForcePeriodForTests` | `src/Fineage.Zone/SevenSigns/SevenSignsEngine.TestHooks.cs:6` | 1: `MercTicketTests.cs` | production behaviour | (a) the period comes from `ISevenSignsStore`; seed a store snapshot instead | M |
-| `PauseForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:212` | 1: `CharacterPersistWorkerTests.cs` | production behaviour | (b) worker port `IPersistWorker.Pause` | M |
-| `ResumeForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:214` | 1: `CharacterPersistWorkerTests.cs` | production behaviour | (b) worker port `IPersistWorker.Resume` | M |
+| `PauseForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:212` | 2: `CharacterPersistWorkerTests.cs`, `LeaveWorldSessionLeasePersistTests.cs` | production behaviour | (b) worker port `IPersistWorker.Pause` | M |
+| `ResumeForTests` | `src/Fineage.Zone/World/CharacterPersistWorker.cs:214` | 2: `CharacterPersistWorkerTests.cs`, `LeaveWorldSessionLeasePersistTests.cs` | production behaviour | (b) worker port `IPersistWorker.Resume` | M |
 | `HoldWorkerBeforeReadForTest` | `src/Fineage.Zone/World/FanoutDispatcher.cs:75` | 1: `FanoutDispatcherBackpressureTests.cs` | production behaviour | (b) test-only field read inside the dispatcher loop → an injected batch scheduler/backpressure policy | M |
 | `BatchDelayForTest` | `src/Fineage.Zone/World/FanoutDispatcher.cs:78` | 1: `FanoutDispatcherBackpressureTests.cs` | production behaviour | (b) test-only field read inside the dispatcher loop → the same scheduler port | M |
 | `PlayersForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:272` | — | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | M |
@@ -143,7 +143,7 @@ only tests start is a hook chain, not production.
 | `InSiegeZoneForTests` | `src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:99` | — | production behaviour | (a) rename to `InSiegeZone`; its only caller is `SkillCastConditionContext` | M |
 | `LastDeathDropNpcIdForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:313` | 1: `ZoneUnlockTests.cs` | production behaviour | (a) assert on the ground item the drop path creates, not on the last npc id | M |
 | `BeforeEconomyReplyReleaseForTests` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:28` | 1: `EconomyAckAfterDurableTests.cs` | production behaviour | (b) the reservation release waits on the persist port; inject a port that signals when the batch is durable | M |
-| `LedgerForTests` | `src/Fineage.Zone/World/ZoneWorldLedger.cs:24` | 23: `CastleManorLedgerTests.cs`, `CharacterDeleteLedgerTests.cs`, `EconomyConcurrencyTests.cs` | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | L |
+| `LedgerForTests` | `src/Fineage.Zone/World/ZoneWorldLedger.cs:24` | 24: `CastleManorLedgerTests.cs`, `CharacterDeleteLedgerTests.cs`, `CommandValidationMutationTests.cs` | production behaviour | (c) `EconomyWorldReconciler` is only called from tests — move it to the test project | L |
 | `LastLedgerInvariantMessageForTests` | `src/Fineage.Zone/World/ZoneWorldLedgerInvariants.cs:33` | — | production behaviour | (a) `ZoneLog.Error` and the reconciler violation already carry it | M |
 
 ### time (`time`) — 32

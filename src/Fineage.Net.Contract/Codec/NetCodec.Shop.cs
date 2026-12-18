@@ -188,11 +188,10 @@ namespace Fineage.Net.Contract
 
         public static RequestBuyItemNetMsg DecodeRequestBuyItem(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
+            var r = new Reader(p, "RequestBuyItem");
             int npc = r.ReadInt32();
             int listId = r.ReadInt32();
-            int n = r.ReadInt32();
-            if (n < 0) n = 0;
+            int n = r.ReadInt32CollectionCount(NetCodecLimits.MaxShopRequestLines, "items");
             var items = new ShopCountNet[n];
             for (int i = 0; i < n; i++)
                 items[i] = new ShopCountNet { ItemId = r.ReadInt32(), Count = r.ReadInt32() };
@@ -214,10 +213,9 @@ namespace Fineage.Net.Contract
 
         public static RequestSellItemNetMsg DecodeRequestSellItem(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
+            var r = new Reader(p, "RequestSellItem");
             int npc = r.ReadInt32();
-            int n = r.ReadInt32();
-            if (n < 0) n = 0;
+            int n = r.ReadInt32CollectionCount(NetCodecLimits.MaxShopRequestLines, "items");
             var items = new ShopObjectCountNet[n];
             for (int i = 0; i < n; i++)
                 items[i] = new ShopObjectCountNet { ObjectId = r.ReadInt32(), Count = r.ReadInt32() };
@@ -256,11 +254,10 @@ namespace Fineage.Net.Contract
 
         public static RequestPreviewItemNetMsg DecodeRequestPreviewItem(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
+            var r = new Reader(p, "RequestPreviewItem");
             int npc = r.ReadInt32();
             int listId = r.ReadInt32();
-            int n = r.ReadInt32();
-            if (n < 0) n = 0;
+            int n = r.ReadInt32CollectionCount(NetCodecLimits.MaxPreviewItemIds, "itemIds");
             var ids = new int[n];
             for (int i = 0; i < n; i++)
                 ids[i] = r.ReadInt32();
