@@ -10,6 +10,7 @@ description = "FINEAGE_SECURITY_LOG_IP_KEY CI fixture in workflow env blocks"
 paths = [
   '''^\.github/workflows/build-and-test\.yml$''',
   '''^\.github/workflows/dotnet-test-with-postgres\.yml$''',
+  '''^\.github/workflows/backup-restore-drill\.yml$''',
 ]
 regexTarget = "line"
 regexes = [
