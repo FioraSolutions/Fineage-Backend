@@ -34,7 +34,8 @@ public sealed class AuthSec6ThrottleTests
         var deps = new LoginServiceDependencies(
             new AuthThrottlePolicy(settings, time),
             new KdfBudget(new KdfBudgetSettings(maxInFlight: 32)),
-            time);
+            time,
+            DeviceTokenPolicy.LoadRequiredFromEnvironment());
         var service = NewService(store, deps);
         Assert.True(service.Register("victim", "goodpass1234").Ok);
 
@@ -86,7 +87,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 3, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = NewService(store, new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(store, new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time, DeviceTokenPolicy.LoadRequiredFromEnvironment()));
 
         for (int i = 0; i < 3; i++)
         {
@@ -105,7 +106,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 3, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time, DeviceTokenPolicy.LoadRequiredFromEnvironment()));
 
         for (int i = 0; i < 3; i++)
         {
@@ -124,7 +125,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 100, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time, DeviceTokenPolicy.LoadRequiredFromEnvironment()));
         Assert.True(service.Register("victim", "goodpass1234").Ok);
         Assert.True(service.Register("neighbor", "otherpass123").Ok);
 
@@ -147,7 +148,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(256, 300, maxFailuresBeforeReject: 2, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time));
+        var service = NewService(MemoryAccountStore.InMemory(), new LoginServiceDependencies(throttle, new KdfBudget(KdfBudgetSettings.Standard), time, DeviceTokenPolicy.LoadRequiredFromEnvironment()));
         Assert.True(service.Register("good", "goodpass1234").Ok);
         Assert.True(service.Register("next", "otherpass123").Ok);
 
@@ -171,7 +172,7 @@ public sealed class AuthSec6ThrottleTests
         var throttle = new AuthThrottlePolicy(
             new AuthThrottleSettings(keyStoreCapacity: 16_384, 300, maxFailuresBeforeReject: 10_000, delayMillisecondsPerFailure: 0, maxDelayMilliseconds: 0),
             time);
-        var service = NewService(store, new LoginServiceDependencies(throttle, kdf, time));
+        var service = NewService(store, new LoginServiceDependencies(throttle, kdf, time, DeviceTokenPolicy.LoadRequiredFromEnvironment()));
         const int attemptCount = 32;
         for (int i = 0; i < attemptCount; i++)
             Assert.True(service.Register($"load{i}", "passpass1234").Ok);
