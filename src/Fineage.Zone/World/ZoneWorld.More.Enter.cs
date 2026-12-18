@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Fineage.Security.Behavior;
 using Fineage.Zone.Geo;
 using Fineage.Game;
 using Fineage.Game.Quests;
@@ -372,6 +373,7 @@ public sealed partial class ZoneWorld
         {
             EndLogoutSave(session.ObjectId, save!);
         }
+        RecordBehavioral(session, BehavioralGameplayEventKind.SessionLeave);
         ZoneLog.LeaveWorld(session);
         return projection;
     }
@@ -462,6 +464,7 @@ public sealed partial class ZoneWorld
         entity.Inventory?.EstablishCursor();
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         session.InWorld = true;
+        RecordBehavioral(session, BehavioralGameplayEventKind.SessionEnter);
         NoteInWorldPlayer(entity);
         _chat.Entered(entity.ObjectId, entity.Name);
         session.X = entity.X;

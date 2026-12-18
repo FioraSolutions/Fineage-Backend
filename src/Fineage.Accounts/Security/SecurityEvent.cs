@@ -95,6 +95,33 @@ public sealed class SecurityEvent
     public static SecurityEvent IngressRateLimited(string surface, EndPoint? client, string limiterKey, string reason) =>
         new(SecurityEventKinds.IngressRateLimited, surface, null, null, reason, client, $"limiter={limiterKey}");
 
+    public static SecurityEvent BehavioralRiskObserved(
+        int characterId,
+        int scoreVersion,
+        int featureVersion,
+        int eventSchemaVersion,
+        int score,
+        double confidence,
+        string activityContext,
+        string evidence)
+    {
+        if (characterId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(characterId));
+        if (string.IsNullOrWhiteSpace(activityContext))
+            throw new ArgumentException("Activity context is required.", nameof(activityContext));
+        if (string.IsNullOrWhiteSpace(evidence))
+            throw new ArgumentException("Evidence summary is required.", nameof(evidence));
+
+        return new(
+            SecurityEventKinds.BehavioralRiskObserved,
+            SecurityEventSurfaces.ZoneGameplay,
+            account: null,
+            characterId,
+            reason: $"score={score} confidence={confidence:F2} context={activityContext.Trim()}",
+            clientEndPoint: null,
+            detail: $"scoreVersion={scoreVersion} featureVersion={featureVersion} eventSchema={eventSchemaVersion} evidence={evidence.Trim()}");
+    }
+
     public (string Key, object? Value)[] ToLogFields(SecurityClientIpHasher ipHasher)
     {
         ArgumentNullException.ThrowIfNull(ipHasher);

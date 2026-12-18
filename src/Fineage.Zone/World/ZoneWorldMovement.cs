@@ -113,6 +113,7 @@ public sealed partial class ZoneWorld
         if (!entity.MoveActive)
             entity.Z = destZ;
         SyncSession(entity, session);
+        RecordBehavioralMove(session, destX, destY, destZ);
         return null;
     }
 

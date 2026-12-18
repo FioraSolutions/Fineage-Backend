@@ -49,6 +49,7 @@ public sealed partial class ZoneWorld : IDisposable
     public void Dispose()
     {
         StopPersistWorkers();
+        StopBehavioralObservation();
         _fanoutDispatcher.Dispose();
     }
 
