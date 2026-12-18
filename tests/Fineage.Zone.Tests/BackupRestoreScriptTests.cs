@@ -45,14 +45,21 @@ public sealed class BackupRestoreScriptTests
     }
 
     [Fact]
-    public void Drill_workflow_is_scheduled_and_manual_only()
+    public void Drill_workflow_runs_in_ci_with_rto_and_reconciler_checks()
     {
         string workflow = File.ReadAllText(
             Path.Combine(RepoRoot(), ".github", "workflows", "backup-restore-drill.yml"));
         Assert.Contains("schedule:", workflow, StringComparison.Ordinal);
         Assert.Contains("workflow_dispatch:", workflow, StringComparison.Ordinal);
+        Assert.Contains("pull_request:", workflow, StringComparison.Ordinal);
         Assert.Contains("restore-drill.sh", workflow, StringComparison.Ordinal);
         Assert.Contains("upload-artifact", workflow, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS", workflow, StringComparison.Ordinal);
+
+        string drill = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "restore-drill.sh"));
+        Assert.Contains("fineage_economy_reconcile_violations_total", drill, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS", drill, StringComparison.Ordinal);
+        Assert.Contains("RTO exceeded:", drill, StringComparison.Ordinal);
     }
 
     static string RepoRoot()

@@ -55,8 +55,8 @@ when older than `FINEAGE_BACKUP_RETENTION_DAYS` (default 14) or beyond
 ```
 
 `verify` re-hashes both archives, reruns `pg_restore --list` and compares the TOC, and
-requires the required table-data entries plus all eight sidecars. A checksum or TOC
-mismatch is a hard failure.
+requires the required table-data entries (`schema_migrations`, `characters`, `character_items`,
+`store_snapshot`, `economy_ledger`, `world_state`). A checksum or TOC mismatch is a hard failure.
 
 ## Restore safety
 
@@ -108,7 +108,13 @@ while the published host port is not yet serving SQL, so host-side `Fineage.Logi
 8. optional world entry through the existing `Fineage.LoadTest` bot smoke;
 9. the existing ledger invariant API must expose
    `fineage_ledger_invariant_violations_total`; the drill fails loudly if it is absent and
-   fails when the value is non-zero. It never infers zero from a missing metric.
+   fails when the value is non-zero. It never infers zero from a missing metric;
+10. the #955 economy reconciler must expose `fineage_economy_reconcile_*` on the restored
+    Zone; startup log must show `violations=0` and the summed
+    `fineage_economy_reconcile_violations_total` must be zero;
+11. restore start → restored Login+Zone listening must stay within
+    `FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS` (default **120** seconds on the disposable
+    fixture; CI sets the same).
 
 Run locally:
 
@@ -139,10 +145,19 @@ synthetic fixture; production RTO scales with database size and host I/O.
 | sidecars restored and loaded with `FINEAGE_STATE_REQUIRE_EXISTING=1` | 8/8 |
 | ledger invariant metric | present, `0` |
 
-**RPO:** 24 hours maximum with the nightly workflow (`0 3 * * *`), because there is no WAL
-archiving. A manual run before a risky change lowers it to the time since that run.
-**RTO:** 9 s to restored listeners and 10 s to the smoke/checkpoint on this fixture;
-production RTO must be re-measured on production-sized data.
+**RPO (target):** **24 hours** maximum with the nightly workflow (`0 3 * * *`), because there is
+no WAL archiving. A manual `backup-state.sh backup` before a risky change lowers RPO to the time
+since that run.
+
+**RTO (targets):**
+
+| scope | target | how it is checked |
+| --- | ---: | --- |
+| Disposable drill fixture (synthetic ~200 characters) | **120 s** restore start → Login+Zone listening | `restore-drill.sh` asserts `FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS` (default 120) |
+| Production recovery (operator contract) | **30 minutes** to restored Login+Zone against a fresh database and state directory | Re-measure on production-sized backups; the drill does not substitute for that |
+
+Measured on the 2026-11-27 fixture: backup 4 s, restore 1 s, listeners 9 s, smoke/checkpoint 10 s
+(well inside the 120 s drill budget).
 
 A repeated bounded smoke (8 bots, 3 s ramp-up, 15 s) reached the restored world but did not
 pass the load-test acceptance gates: `botsInWorld=3`, 5/8 disconnected, and the existing hard
@@ -155,17 +170,28 @@ the drill reports `PASS_WITH_OPEN_ACCEPTANCE` unless explicitly required, and
 `FINEAGE_DRILL_REQUIRE_SMOKE=1` / `require_world_entry=true` fails on this unresolved #1047
 oracle rather than disguising it as a backup success.
 
-## Invariant / reconciler boundary
+## Invariants after restore
 
-This drill integrates the existing `EconomyInvariantChecker` output that Zone already
-publishes (`fineage_ledger_invariant_violations_total` and the zone log). It does **not**
-implement or replace the #955/#984 world↔Postgres reconciler. If that API is missing the
-drill stops with a "blocking dependency" error; it never reports zero divergence without a
-metric. A successful backup/restore is not evidence that the reconciler exists.
+The drill reads production telemetry only (no test hooks in `src/`):
 
-## Scheduled CI
+- **Ledger:** `fineage_ledger_invariant_violations_total` must exist and be **0** (backed by
+  `EconomyInvariantChecker` on scrape).
+- **Reconciler (#955):** `fineage_economy_reconcile_runs_total` must exist; the sum of
+  `fineage_economy_reconcile_violations_total` must be **0**; startup log must include
+  `economy reconcile phase=startup` with `violations=0`. Missing metrics fail the drill
+  explicitly.
 
-`.github/workflows/backup-restore-drill.yml` runs nightly and via `workflow_dispatch`
-(heavy job, not on ordinary dev PRs). It builds Release, runs the same script, uploads
-`report.md`/`report.json` and logs as an artifact, and deletes the local database copy
-after upload. Set `require_world_entry` on a manual dispatch to gate on the bot smoke.
+## CI
+
+`.github/workflows/backup-restore-drill.yml` runs:
+
+- on **dev pull requests** that change backup scripts, `scripts/backup/`, or this doc;
+- nightly (`0 3 * * *`);
+- via **workflow_dispatch**.
+
+It builds Release, runs `restore-drill.sh` (RTO budget 120 s), uploads `report.md` /
+`report.json` and logs as an artifact, and deletes local backup copies after upload. Set
+`require_world_entry` on a manual dispatch to gate on the bot smoke (#1047 may still make
+that optional).
+
+Script index: [`scripts/backup/README.md`](../../scripts/backup/README.md).

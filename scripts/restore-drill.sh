@@ -5,9 +5,10 @@
 # characters/inventory through the existing Login CLI + SQL, starts Zone once to produce every
 # world-state sidecar, takes a real backup, restores into the fresh container, compares
 # characters/inventory, then starts Login+Zone against the restored database and sidecar
-# directory. World entry uses the existing Fineage.LoadTest bot smoke. The existing ledger
-# invariant is read from fineage_ledger_invariant_violations_total; if that API is absent the
-# drill fails explicitly instead of reporting a fake zero.
+# directory. World entry uses the existing Fineage.LoadTest bot smoke. Ledger invariants and the
+# #955 economy reconciler are read from Zone /metrics (and startup log); missing APIs fail the
+# drill explicitly instead of reporting a fake zero. RTO is asserted against
+# FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS.
 #
 # Environment:
 #   FINEAGE_DRILL_BACKUP_ROOT    default local-backups/drill
@@ -15,6 +16,7 @@
 #   FINEAGE_DRILL_KEEP=1         keep containers/run directory for debugging
 #   FINEAGE_DRILL_SKIP_BUILD=1   use already-built binaries
 #   FINEAGE_DRILL_SKIP_SMOKE=1   stop after DB/sidecar restore (world-entry acceptance stays open)
+#   FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS  max seconds restore→Login+Zone listening (default 120)
 #   FINEAGE_BUILD_CONFIGURATION  Debug (local, AGENTS) or Release (CI)
 set -euo pipefail
 
@@ -27,6 +29,7 @@ KEEP="${FINEAGE_DRILL_KEEP:-0}"
 SKIP_BUILD="${FINEAGE_DRILL_SKIP_BUILD:-0}"
 SKIP_SMOKE="${FINEAGE_DRILL_SKIP_SMOKE:-0}"
 REQUIRE_SMOKE="${FINEAGE_DRILL_REQUIRE_SMOKE:-0}"
+RTO_SERVICES_BUDGET="${FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS:-120}"
 PG_IMAGE="${FINEAGE_PG_IMAGE:-postgres:16-alpine}"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 SOURCE_CONTAINER="fineage-drill-src-$RUN_ID"
@@ -398,16 +401,44 @@ PY
 grep -q 'auditable economy ledger invariant' "$ZONE_LOG" &&
   die "zone log contains an existing ledger invariant violation" || true
 
+log "checking existing economy reconciler (#955) after restore boot"
+RECONCILE_VIOLATIONS="$(python3 - "$METRICS_TEXT" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+total = 0
+for line in text.splitlines():
+    if not line.startswith("fineage_economy_reconcile_violations_total"):
+        continue
+    m = re.search(r"\s+(\d+(?:\.\d+)?)(?:\s|$)", line)
+    if m:
+        total += int(float(m.group(1)))
+if not re.search(r"^fineage_economy_reconcile_runs_total", text, re.M):
+    raise SystemExit("blocking dependency: economy reconciler metrics missing "
+                     "(fineage_economy_reconcile_runs_total)")
+print(total)
+PY
+)" || die "economy reconciler check blocked/failed (see above); zero divergence was NOT claimed"
+[[ "$RECONCILE_VIOLATIONS" == "0" ]] || die "economy reconciler reports $RECONCILE_VIOLATIONS violation(s) on restored zone"
+grep -q 'economy reconcile violation' "$ZONE_LOG" &&
+  die "zone log contains an economy reconcile violation after restore" || true
+grep -q 'economy reconcile phase=startup' "$ZONE_LOG" ||
+  die "zone log has no startup economy reconcile (see $ZONE_LOG)"
+if ! grep 'economy reconcile phase=startup' "$ZONE_LOG" | tail -1 | grep -q 'violations=0'; then
+  die "startup economy reconcile did not report violations=0 (see $ZONE_LOG)"
+fi
+
 T_END=$SECONDS
+BACKUP_SECONDS=$((T_RESTORE_START - T_BACKUP_START))
+RESTORE_SECONDS=$((T_RESTORE_END - T_RESTORE_START))
+RTO_SERVICES_SECONDS=$((T_SERVICES_READY - T_RESTORE_START))
+RTO_WITH_SMOKE_SECONDS=$((T_SMOKE_END - T_RESTORE_START))
+(( RTO_SERVICES_SECONDS <= RTO_SERVICES_BUDGET )) ||
+  die "RTO exceeded: restored listeners in ${RTO_SERVICES_SECONDS}s (budget ${RTO_SERVICES_BUDGET}s; see docs/operations/backup-restore.md)"
 if [[ "$WORLD_ENTRY" == FAILED* || "$WORLD_ENTRY" == skipped* ]]; then
   RESULT="PASS_WITH_OPEN_ACCEPTANCE"
 else
   RESULT="PASS"
 fi
-BACKUP_SECONDS=$((T_RESTORE_START - T_BACKUP_START))
-RESTORE_SECONDS=$((T_RESTORE_END - T_RESTORE_START))
-RTO_SERVICES_SECONDS=$((T_SERVICES_READY - T_RESTORE_START))
-RTO_WITH_SMOKE_SECONDS=$((T_SMOKE_END - T_RESTORE_START))
 
 cat >"$RUN_DIR/report.md" <<EOF
 # Backup/restore drill report (#987)
@@ -423,6 +454,8 @@ cat >"$RUN_DIR/report.md" <<EOF
 - Restored world_state loaded with \`FINEAGE_STATE_REQUIRE_EXISTING=1\`
 - World entry: $WORLD_ENTRY
 - Existing ledger invariant metric: \`fineage_ledger_invariant_violations_total $INVARIANTS\`
+- Economy reconciler violations (all phases): $RECONCILE_VIOLATIONS
+- RTO services budget: ${RTO_SERVICES_BUDGET}s (met: $(( RTO_SERVICES_SECONDS <= RTO_SERVICES_BUDGET )) )
 
 ## Measured times (seconds)
 
@@ -449,6 +482,8 @@ cat >"$RUN_DIR/report.json" <<EOF
   "inventoryRows": $ITEM_COUNT,
   "worldEntry": "$WORLD_ENTRY",
   "ledgerInvariantViolations": $INVARIANTS,
+  "economyReconcileViolations": $RECONCILE_VIOLATIONS,
+  "rtoServicesBudgetSeconds": $RTO_SERVICES_BUDGET,
   "backupSeconds": $BACKUP_SECONDS,
   "restoreSeconds": $RESTORE_SECONDS,
   "rtoServicesSeconds": $RTO_SERVICES_SECONDS,
