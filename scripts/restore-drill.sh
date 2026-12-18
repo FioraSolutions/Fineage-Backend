@@ -155,10 +155,11 @@ start_container() { # name
 
 container_port() { docker port "$1" 5432/tcp | sed 's/.*://'; }
 
-migrate_with_retry() { # database_url logfile pg_container
+migrate_with_retry() { # database_url logfile pg_container [migrate args...]
   local url="$1" logfile="$2" pg_container="$3" attempt port
+  shift 3
   for attempt in 1 2 3 4 5; do
-    if FINEAGE_DATABASE_URL="$url" dotnet "$LOGIN_DLL" migrate >>"$logfile" 2>&1; then
+    if FINEAGE_DATABASE_URL="$url" dotnet "$LOGIN_DLL" migrate "$@" >>"$logfile" 2>&1; then
       return 0
     fi
     log "migrate attempt $attempt failed; waiting for postgres TCP and retrying (see $logfile)"
@@ -253,7 +254,7 @@ FINEAGE_RESTORE_CONFIRM=disposable-only bash "$ROOT/scripts/backup-state.sh" res
 T_RESTORE_END=$SECONDS
 
 log "checking restored migrations and database equality"
-FINEAGE_DATABASE_URL="$DST_URL" dotnet "$LOGIN_DLL" migrate --plan | tee "$RUN_DIR/migrate-plan.txt"
+migrate_with_retry "$DST_URL" "$RUN_DIR/migrate-plan.txt" "$TARGET_CONTAINER" --plan
 grep -q 'up to date' "$RUN_DIR/migrate-plan.txt" ||
   die "restored database still has pending migrations (see $RUN_DIR/migrate-plan.txt)"
 

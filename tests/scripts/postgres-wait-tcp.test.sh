@@ -14,6 +14,7 @@ grep -Fq 'SELECT 1' "$WAIT"
 grep -Fq -- '--network host' "$WAIT"
 grep -Fq 'postgres-wait-tcp.sh' "$DRILL"
 grep -Fq 'migrate_with_retry' "$DRILL"
+grep -Fq 'migrate_with_retry "$DST_URL" "$RUN_DIR/migrate-plan.txt"' "$DRILL"
 grep -Fq 'pg_isready -h 127.0.0.1' "$COMPOSE"
 grep -Fq 'postgres-wait-tcp.sh' "$CI_TLS"
 
