@@ -36,7 +36,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         {
             ["sleep"] = new("sleep", true, npcs)
         });
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -46,7 +46,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             activeMapId: "sleep",
             geo: GeoEngine.Empty,
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world.SessionOwner = zoneId;
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);

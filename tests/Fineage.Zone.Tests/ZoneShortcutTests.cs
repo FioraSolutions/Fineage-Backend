@@ -15,13 +15,13 @@ public sealed class ZoneShortcutTests
 {
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter(MemoryAccountStore store, int characterId, string account, string name)
     {
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));

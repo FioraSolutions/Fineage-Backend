@@ -49,7 +49,7 @@ public sealed class DayNightSpawnTests
         });
 
         var clock = new SteppedClock(ManualSimulationDriver.FixedStartUtc.AddMilliseconds(dayMs - refMs));
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -58,7 +58,7 @@ public sealed class DayNightSpawnTests
             gameTime: gameTime,
             spawnRandom: new Random(1),
             allowAmbientBoats: false
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         Assert.Contains(DayMobId, world.NpcObjectIds);
         Assert.DoesNotContain(NightMobId, world.NpcObjectIds);

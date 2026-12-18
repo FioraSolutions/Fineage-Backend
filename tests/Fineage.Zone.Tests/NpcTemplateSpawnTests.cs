@@ -166,7 +166,7 @@ public sealed class NpcTemplateSpawnTests
     [Fact]
     public void Unit_world_keeps_the_gremlin_smoke_set()
     {
-        var ids = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate).NpcObjectIds;
+        var ids = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)).NpcObjectIds;
         foreach (var gremlin in TalkingIsland.Gremlins)
             Assert.Contains(gremlin.ObjectId, ids);
         Assert.DoesNotContain(60013, ids);
@@ -183,8 +183,8 @@ public sealed class NpcTemplateSpawnTests
     [Fact]
     public void CreateWorld_defaults_to_all_enabled_maps()
     {
-        var baseline = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate).NpcObjectIds;
-        var enabled = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, includeEnabledMaps: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var baseline = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)).NpcObjectIds;
+        var enabled = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, includeEnabledMaps: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         // The world's own day/night, not one rebuilt from the process time zone (they differ on a non-UTC host).
         bool night = enabled.IsNight;
         int extra = TestCatalogs.Spawns.Maps.Values
@@ -209,7 +209,7 @@ public sealed class NpcTemplateSpawnTests
     [Fact]
     public async Task Merchant_NpcInfo_is_not_attackable_and_carries_the_title()
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var info = world.NpcInfoByTemplateForTests(30003);
         Assert.Equal("Silvia", info.Name);
         Assert.Equal("Trader", info.Title);

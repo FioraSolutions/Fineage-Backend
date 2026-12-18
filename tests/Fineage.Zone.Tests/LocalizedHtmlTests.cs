@@ -41,7 +41,7 @@ public sealed class LocalizedHtmlTests
         var catalog = LocalizationCatalog.FromTables(
             log,
             ("ru", new Dictionary<string, string> { ["html/merchant/30001.htm"] = "<html>ru-merchant</html>" }));
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, html: english, localization: catalog, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, html: english, localization: catalog, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var englishSession = new ZoneSession();
         englishSession.SetLanguage("en");

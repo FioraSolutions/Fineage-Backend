@@ -239,7 +239,7 @@ public sealed class ZoneProactiveAggroTests
         async Task<(int X, int Y, int Z)> ProbePositionAsync()
         {
             var ticket = login.Play("kaboo", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(
+            var world = TestZoneWorld.Own(new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,
@@ -248,7 +248,7 @@ public sealed class ZoneProactiveAggroTests
                 activeMapId: "kaboo",
                 ledgerJournal: new MemoryLedgerJournal(),
                 geo: geo
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             world.SessionOwner = zoneId;
             var session = new ZoneSession();
             ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
@@ -278,7 +278,7 @@ public sealed class ZoneProactiveAggroTests
         });
 
         var play = login.Play("kaboo", "passpass1234", created.Value.Name, HumanClasses.Fighter);
-        var fight = new ZoneWorld(
+        var fight = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -287,7 +287,7 @@ public sealed class ZoneProactiveAggroTests
             activeMapId: "kaboo",
             ledgerJournal: new MemoryLedgerJournal(),
             geo: geo
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         fight.SessionOwner = zoneId;
         var fightSession = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, zoneId, play.Value!, DateTimeOffset.UtcNow);

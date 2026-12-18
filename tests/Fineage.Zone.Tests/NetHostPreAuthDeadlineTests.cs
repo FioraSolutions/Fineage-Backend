@@ -20,13 +20,13 @@ public sealed class NetHostPreAuthDeadlineTests
         var server = new NetTcpServer(clock, settings) { Endpoint = "zone" };
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new Fineage.Game.Economy.MemoryLedgerJournal(),
-            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world.StartSimulation(cts.Token);
         var zone = new NetZoneServer(handoff, world, clock, new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock), store);
         int port = await StartZoneAsync(server, zone, clock, cts.Token);

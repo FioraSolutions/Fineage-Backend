@@ -65,7 +65,7 @@ public sealed class NetEnchantRulesTests
                 game = GameData.From(new ItemCatalog(templates), data.StarterKits);
             }
 
-            World = new ZoneWorld(
+            World = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -73,7 +73,7 @@ public sealed class NetEnchantRulesTests
             accounts: Store,
             enchantRandom: new UnitSamples(rolls),
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var (bridge, rec) = NetBridgeRecorder.Create();
             World.NetBridge = bridge;
             Rec = rec;

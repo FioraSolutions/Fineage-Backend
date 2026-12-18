@@ -46,7 +46,7 @@ public sealed class ZoneAggroTests
         async Task<(ZoneWorld, ZoneEntity)> Enter(SpawnCatalog spawns)
         {
             var ticket = login.Play("aggro", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(
+            var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -54,7 +54,7 @@ public sealed class ZoneAggroTests
             spawnCatalog: spawns,
             activeMapId: "aggro",
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
             world.SessionOwner = zoneId;
             ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
@@ -121,7 +121,7 @@ public sealed class ZoneAggroTests
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { ["fresh"] = new("fresh", true, npcs) });
 
         var ticket = login.Play("fresh", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probeWorld = new ZoneWorld(
+        var probeWorld = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -129,7 +129,7 @@ public sealed class ZoneAggroTests
         spawnCatalog: Map(),
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         probeWorld.SessionOwner = zoneId;
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
@@ -143,7 +143,7 @@ public sealed class ZoneAggroTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
         var catalog = Map(mob);
         var ticket2 = login.Play("fresh", "passpass1234", created.Value.Name, HumanClasses.Fighter);
-        var world2 = new ZoneWorld(
+        var world2 = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -151,7 +151,7 @@ public sealed class ZoneAggroTests
         spawnCatalog: catalog,
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world2.SessionOwner = zoneId;
         var session2 = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session2, store, zoneId, ticket2.Value!, DateTimeOffset.UtcNow);

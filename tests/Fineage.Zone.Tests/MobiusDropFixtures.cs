@@ -10,14 +10,14 @@ static class MobiusDropFixtures
 {
     public static ZoneWorld WorldForDropTests(IAoi? aoi = null, IAccountStore? accounts = null) =>
         aoi == null
-            ? new ZoneWorld(
+            ? TestZoneWorld.Own(new ZoneWorld(
                 LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,
                 spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 dropRandom: new Random(MobiusDropTestSeed.DefaultSeed),
-                accounts: accounts, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)
-            : new ZoneWorld(
+                accounts: accounts, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate))
+            : TestZoneWorld.Own(new ZoneWorld(
                 LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,
@@ -25,5 +25,5 @@ static class MobiusDropFixtures
                 spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 dropRandom: new Random(MobiusDropTestSeed.DefaultSeed),
                 accounts: accounts,
-                ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+                ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 }

@@ -21,7 +21,7 @@ public sealed class ZoneClanSkillStatsTests
         var bag = new PlayerInventory(GameData.LoadDefault().Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 1, Inventory = bag };
         bag.Equip(bag.Add(219));
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         int before = world.PlayerStats(player).PAtk;
 
         // Clan Might 376 L3 = pAtk ×1.06 (L1 ×1.03 truncates away on small bases).
@@ -92,7 +92,7 @@ public sealed class ZoneClanSkillStatsTests
         var bag = new PlayerInventory(GameData.LoadDefault().Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 40, Inventory = bag };
         bag.Equip(bag.Add(23));
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world.RefreshKnownSkillsForTest(player);
         player.KnownSkills[142] = 1;
         int low = world.PlayerStats(player).PDef;
