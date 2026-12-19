@@ -156,6 +156,7 @@ public sealed partial class ZoneWorld
         RegisterNpcPawn(entity);
         NoteNpcSpawned();
         AttachWalkingRoute(entity);
+        SyncRandomAnimationTrack(entity);
     }
 
     /// <summary>

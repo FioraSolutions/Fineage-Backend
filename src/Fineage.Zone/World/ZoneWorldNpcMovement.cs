@@ -423,5 +423,7 @@ public sealed partial class ZoneWorld
             TrackThink(npc);
             NetBridge?.FanoutKnownlistDiff(player.ObjectId, [npc.ObjectId], []);
         }
+
+        SyncRandomAnimationTrack(npc);
     }
 }

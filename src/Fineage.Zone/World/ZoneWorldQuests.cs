@@ -145,7 +145,7 @@ public sealed partial class ZoneWorld
         // Mobius NpcClick (interact click that opens the chat): MoveToPawn(player, npc, 100) before the chat window.
         // Bypass links (eventName != null) go through Npc.onBypassFeedback, which sends no turn.
         if (eventName == null)
-            FaceTalkersToEachOther(player, npc);
+            FaceTalkersToEachOther(player, npc, NowUnixMs());
 
         if (eventName == null && npc.NpcId == _weddingSettings.ManagerNpcId && _weddingSettings.AllowWedding)
             return WeddingNpcTalk(session, player, npc);
