@@ -41,7 +41,13 @@ sealed class ZoneHost : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(accounts);
         var cts = new CancellationTokenSource();
         world.StartSimulation(cts.Token);
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
+        TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+        TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+        var server = new NetTcpServer(
+            TimeProvider.System,
+            TcpConnectionAdmissionSettings.HighConnectionFanout,
+            netTls,
+            netTlsHandshakeDeadline);
         var netZone = new NetZoneServer(
             handoff,
             world,

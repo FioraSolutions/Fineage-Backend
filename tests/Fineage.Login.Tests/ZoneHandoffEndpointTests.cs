@@ -6,6 +6,7 @@ using Fineage.Net.Host;
 
 namespace Fineage.Login.Tests;
 
+[Collection("Zone handoff environment")]
 public sealed class ZoneHandoffEndpointTests
 {
     [Fact]

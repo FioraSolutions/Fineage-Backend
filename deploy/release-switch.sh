@@ -69,6 +69,81 @@ fail() { echo "[release] $*" >&2; }
 
 mkdir -p releases logs data
 
+require_net_tls_material() {
+  local cert key deadline pins
+  cert="${FINEAGE_NET_TLS_CERT_PATH:-}"
+  key="${FINEAGE_NET_TLS_KEY_PATH:-}"
+  deadline="${FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS:-}"
+  pins="${FINEAGE_NET_TLS_SPKI_PINS:-}"
+  if [[ -z "$cert" ]]; then
+    fail "FINEAGE_NET_TLS_CERT_PATH is not set; cannot switch release without Net TCP TLS certificate"
+    exit 1
+  fi
+  if [[ -z "$key" ]]; then
+    fail "FINEAGE_NET_TLS_KEY_PATH is not set; cannot switch release without Net TCP TLS private key"
+    exit 1
+  fi
+  if [[ ! -f "$cert" ]]; then
+    fail "Net TCP TLS certificate file missing at '$cert'"
+    exit 1
+  fi
+  if [[ ! -f "$key" ]]; then
+    fail "Net TCP TLS private key file missing at '$key'"
+    exit 1
+  fi
+  if [[ -z "$deadline" ]]; then
+    fail "FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS is not set; cannot switch release without Net TCP TLS handshake deadline"
+    exit 1
+  fi
+  if ! [[ "$deadline" =~ ^[1-9][0-9]*$ ]]; then
+    fail "FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS='$deadline' is not a positive millisecond count"
+    exit 1
+  fi
+  if (( deadline < 1 || deadline > 30000 )); then
+    fail "FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS='$deadline' must be in the range 1..30000"
+    exit 1
+  fi
+  if [[ -z "$pins" ]]; then
+    fail "FINEAGE_NET_TLS_SPKI_PINS is not set; cannot switch release without Net TCP TLS SPKI pins"
+    exit 1
+  fi
+  if ! command -v openssl >/dev/null 2>&1; then
+    fail "openssl is required to verify Net TCP TLS certificate/key pair and SPKI pin"
+    exit 1
+  fi
+  local cert_pub key_pub pin_from_cert pin_entry
+  cert_pub="$(openssl x509 -in "$cert" -pubkey -noout | openssl pkey -pubin -outform DER | openssl dgst -sha256 -binary | openssl base64)"
+  key_pub="$(openssl pkey -in "$key" -pubout -outform DER | openssl dgst -sha256 -binary | openssl base64)"
+  if [[ -z "$cert_pub" || -z "$key_pub" ]]; then
+    fail "could not read public key from Net TCP TLS certificate or private key"
+    exit 1
+  fi
+  if [[ "$cert_pub" != "$key_pub" ]]; then
+    fail "Net TCP TLS certificate and private key are not a matching pair"
+    exit 1
+  fi
+  pin_from_cert="$cert_pub"
+  local found_pin=0
+  IFS=',' read -ra PIN_ARRAY <<< "$pins"
+  for pin_entry in "${PIN_ARRAY[@]}"; do
+    pin_entry="${pin_entry//[[:space:]]/}"
+    [[ -z "$pin_entry" ]] && continue
+    if ! [[ "$pin_entry" =~ ^[A-Za-z0-9+/]{43}=$ ]]; then
+      fail "FINEAGE_NET_TLS_SPKI_PINS entry '$pin_entry' is not base64 SHA-256 SPKI (44 characters)"
+      exit 1
+    fi
+    if [[ "$pin_entry" == "$pin_from_cert" ]]; then
+      found_pin=1
+    fi
+  done
+  if (( found_pin == 0 )); then
+    fail "FINEAGE_NET_TLS_SPKI_PINS does not include the SPKI pin derived from the configured certificate"
+    exit 1
+  fi
+}
+
+require_net_tls_material
+
 # --- 1. one-time adoption of the old in-place layout -------------------------------------------------------
 # Before #989 login/ and zone/ were real directories replaced by rsync --delete. Keep them as the first
 # release so the very first health-gated deploy already has something to roll back to.

@@ -131,13 +131,19 @@ internal sealed class NetTestKit : IDisposable
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
         ZoneAdminPolicy? adminPolicy = null,
         bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
-        bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn)
+        bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
+        /// <summary>
+        /// When false (default), NetTestKit always uses <see cref="SequentialRegionExecutor"/> so parallel xUnit
+        /// cases are not affected by another test's <c>FINEAGE_ZONE_REGION_WORKERS</c>. Opt in only when exercising
+        /// that env wiring.
+        /// </summary>
+        bool honorRegionWorkersEnvironment = false)
     {
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
-            (combatRandom != null || dropRandom != null || spawnRandom != null
-                ? SequentialRegionExecutor.Instance
-                : ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));
+            (honorRegionWorkersEnvironment
+                ? ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers)
+                : SequentialRegionExecutor.Instance);
         World = new ZoneWorld(
             loadTestCombat: loadTestCombat,
             expertisePenalty: expertisePenalty,

@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -108,7 +109,7 @@ public sealed class TcpConnectionAdmissionTests
             prod.PreAuthenticationDeadline,
             prod.PreAuthenticationMaxBytes,
             prod.PartialFrameAssemblyDeadline);
-        return new NetTcpServer(TimeProvider.System, settings) { Endpoint = "test" };
+        return NetTcpTestServer.Create(TimeProvider.System, settings, endpoint: "test");
     }
 
     static async Task<int> StartEchoServerAsync(NetTcpServer server, CancellationToken ct)

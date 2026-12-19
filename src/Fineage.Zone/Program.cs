@@ -277,7 +277,9 @@ LoadTestCombatSettings loadTestTcpAdmission = LoadTestCombatSettings.FromEnviron
 TcpConnectionAdmissionSettings tcpAdmission = loadTestTcpAdmission.Enabled
     ? TcpConnectionAdmissionSettings.HighConnectionFanout
     : TcpConnectionAdmissionSettings.ProductionListen;
-var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission) { Endpoint = "zone" };
+TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission, netTls, netTlsHandshakeDeadline) { Endpoint = "zone" };
 Console.WriteLine($"[ZONE] net listen {bindDisplay}:{NetSettings.ZonePort} (PacketEnvelope)");
 Task netTask = netTcp.RunAsync(
     host,

@@ -2,6 +2,7 @@ using System.Net.Sockets;
 using Fineage.Login.Net;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 using Fineage.Accounts;
 
@@ -89,11 +90,11 @@ public sealed class NetLoginGuardTests
     {
         readonly CancellationTokenSource _cts;
         readonly TcpClient _client;
-        readonly NetworkStream _stream;
+        readonly Stream _stream;
         readonly Task _serve;
         uint _sequence;
 
-        LoginLink(CancellationTokenSource cts, TcpClient client, NetworkStream stream, Task serve)
+        LoginLink(CancellationTokenSource cts, TcpClient client, Stream stream, Task serve)
         {
             _cts = cts;
             _client = client;
@@ -115,7 +116,7 @@ public sealed class NetLoginGuardTests
                 TimeProvider.System,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
-            var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
+            var server = NetTcpTestServer.Create("login-guard");
 
             var serve = Task.Run(
                 () => server.RunAsync(
@@ -138,7 +139,8 @@ public sealed class NetLoginGuardTests
 
             var client = new TcpClient();
             await client.ConnectAsync("127.0.0.1", port, cts.Token);
-            return new LoginLink(cts, client, client.GetStream(), serve);
+            var ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
+            return new LoginLink(cts, client, ssl, serve);
         }
 
         public async Task HelloAsync(CancellationToken ct)

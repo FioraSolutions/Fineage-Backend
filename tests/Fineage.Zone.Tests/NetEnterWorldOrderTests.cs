@@ -6,6 +6,7 @@ using Fineage.Net.Host;
 using Fineage.Zone.Net;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -36,8 +37,13 @@ public sealed class NetEnterWorldOrderTests
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        var zone = new NetZoneServer(tokens, world, TimeProvider.System, new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System), store);
-        var server = new NetTcpServer(TimeProvider.System, TcpConnectionAdmissionSettings.HighConnectionFanout);
+        var zone = new NetZoneServer(
+            tokens,
+            world,
+            TimeProvider.System,
+            new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
+            store);
+        var server = NetTcpTestServer.Create("enter-world-order");
         var host = Task.Run(
             () => server.RunAsync(
                 "127.0.0.1",
@@ -60,7 +66,7 @@ public sealed class NetEnterWorldOrderTests
 
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, timeout.Token);
-        await using var stream = client.GetStream();
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, timeout.Token);
 
         await NetFraming.WriteAsync(stream, new PacketEnvelope
         {

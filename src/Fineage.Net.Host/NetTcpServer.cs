@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 
 namespace Fineage.Net.Host;
 
@@ -9,17 +11,42 @@ public sealed class NetTcpServer
     readonly TcpConnectionAdmission _admission;
     readonly TcpConnectionAdmissionSettings _admissionSettings;
     readonly TimeProvider _time;
+    readonly TcpServerTlsCredentials _tls;
+    readonly TimeSpan _handshakeDeadline;
 
     public int BoundPort { get; private set; }
 
     /// <summary>Telemetry <c>endpoint</c> tag for this listener (<c>login</c> or <c>zone</c>).</summary>
     public string Endpoint { get; init; } = "net";
 
-    public NetTcpServer(TimeProvider time, TcpConnectionAdmissionSettings admissionSettings)
+    public NetTcpServer(
+        TimeProvider time,
+        TcpConnectionAdmissionSettings admissionSettings,
+        TcpServerTlsCredentials tls)
+        : this(time, admissionSettings, tls, NetTcpTlsSettings.RequireHandshakeDeadline())
+    {
+    }
+
+    public NetTcpServer(
+        TimeProvider time,
+        TcpConnectionAdmissionSettings admissionSettings,
+        TcpServerTlsCredentials tls,
+        TimeSpan handshakeDeadline)
     {
         ArgumentNullException.ThrowIfNull(admissionSettings);
+        ArgumentNullException.ThrowIfNull(tls);
         _time = time;
         _admissionSettings = admissionSettings;
+        _tls = tls;
+        if (handshakeDeadline <= TimeSpan.Zero || handshakeDeadline > NetTcpTlsSettings.MaxHandshakeDeadline)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(handshakeDeadline),
+                handshakeDeadline,
+                $"Net TCP TLS handshake deadline must be within 1..{NetTcpTlsSettings.MaxHandshakeDeadline.TotalMilliseconds} ms.");
+        }
+
+        _handshakeDeadline = handshakeDeadline;
         _peerLimiter = new BoundedKeyedLimiter(admissionSettings.KeyStoreCapacity);
         _admission = new TcpConnectionAdmission(_peerLimiter, admissionSettings);
     }
@@ -92,6 +119,7 @@ public sealed class NetTcpServer
                 if (admitted == null)
                 {
                     NetTelemetry.ConnectionRejected(Endpoint);
+                    client.Dispose();
                     slots.Release();
                     continue;
                 }
@@ -126,21 +154,26 @@ public sealed class NetTcpServer
         SemaphoreSlim slots,
         InFlightConnections connections)
     {
-        NetTelemetry.ConnectionOpened(Endpoint);
         using var admissionLease = admitted;
         TcpClient liveClient = admissionLease.Client;
+        bool connectionOpened = false;
         NetServerSession? serverSession = null;
         Task<NetReadLoopCompletion>? readLoop = null;
+        SslStream? ssl = null;
         try
         {
+            ssl = await AuthenticateServerAsync(liveClient, acceptCancellation).ConfigureAwait(false);
             serverSession = NetServerSession.Open(
                 liveClient,
+                ssl,
                 _admissionSettings,
                 _time,
                 acceptCancellation,
                 inboxCapacity,
                 Endpoint,
                 outboundCapacity);
+            NetTelemetry.ConnectionOpened(Endpoint);
+            connectionOpened = true;
             readLoop = serverSession.RunReadLoopAsync();
             try
             {
@@ -154,8 +187,15 @@ public sealed class NetTcpServer
                 LogHandlerFailure(Endpoint, ex);
             }
         }
+        catch (Exception ex) when (ex is AuthenticationException or OperationCanceledException or IOException && serverSession == null)
+        {
+            ssl = null;
+        }
         catch (Exception ex)
         {
+            if (ssl != null)
+                await ssl.DisposeAsync().ConfigureAwait(false);
+
             NetHostLog.Error(
                 $"connection_task_failed endpoint={Endpoint}: {ex.GetType().Name} {ex.Message}");
         }
@@ -166,10 +206,46 @@ public sealed class NetTcpServer
                 NetReadLoopCompletion outcome = await serverSession.EndSessionAsync(readLoop).ConfigureAwait(false);
                 LogReadLoopOutcome(Endpoint, outcome);
             }
+            else if (ssl != null)
+            {
+                await ssl.DisposeAsync().ConfigureAwait(false);
+            }
 
-            NetTelemetry.ConnectionClosed(Endpoint);
+            if (connectionOpened)
+                NetTelemetry.ConnectionClosed(Endpoint);
+
             slots.Release();
             connections.Exit();
+        }
+    }
+
+    async Task<SslStream> AuthenticateServerAsync(TcpClient client, CancellationToken ct)
+    {
+        using var handshakeCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        handshakeCts.CancelAfter(_handshakeDeadline);
+
+        var network = client.GetStream();
+        var ssl = new SslStream(network, leaveInnerStreamOpen: false);
+        try
+        {
+            await ssl.AuthenticateAsServerAsync(_tls.ServerOptions, handshakeCts.Token).ConfigureAwait(false);
+            return ssl;
+        }
+        catch (Exception ex)
+        {
+            NetTelemetry.TlsHandshakeFailed(Endpoint);
+            NetHostLog.Information(
+                $"tls_handshake_failed endpoint={Endpoint}: {ex.GetType().Name} {ex.Message}");
+            ssl.Dispose();
+            switch (ex)
+            {
+                case AuthenticationException:
+                case OperationCanceledException:
+                case IOException:
+                    throw;
+                default:
+                    throw new AuthenticationException("Net TCP TLS handshake failed.", ex);
+            }
         }
     }
 

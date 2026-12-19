@@ -15,6 +15,7 @@ public static class NetServerTestPeer
         int outboundCapacity = NetConnection.DefaultOutboundCapacity) =>
         NetServerSession.Open(
             accepted,
+            accepted.GetStream(),
             settings ?? TcpConnectionAdmissionSettings.ProductionListen,
             time ?? TimeProvider.System,
             CancellationToken.None,

@@ -74,7 +74,8 @@ internal sealed class WorldBench : IDisposable
         MemoryAccountStore? store = null,
         ZoneAdminPolicy? adminPolicy = null,
         string? zoneId = null,
-        IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null)
+        IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
+        bool honorRegionWorkersEnvironment = false)
     {
         appliedCommandReleaseObserver ??= AppliedCommandRelease;
         Game = game ?? TestCatalogs.Game;
@@ -85,9 +86,9 @@ internal sealed class WorldBench : IDisposable
         Now = clock ?? (() => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000));
         Store.Clock = Now;
         IRegionExecutor resolvedExecutor = regionExecutor ??
-            (combatRandom != null || dropRandom != null
-                ? SequentialRegionExecutor.Instance
-                : ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));
+            (honorRegionWorkersEnvironment
+                ? ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers)
+                : SequentialRegionExecutor.Instance);
         World = new ZoneWorld(
             loadTestCombat: loadTestCombat,
             expertisePenalty: expertisePenalty,

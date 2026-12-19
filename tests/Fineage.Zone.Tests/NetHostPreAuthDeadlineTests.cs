@@ -17,7 +17,7 @@ public sealed class NetHostPreAuthDeadlineTests
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         TcpConnectionAdmissionSettings settings = TcpConnectionAdmissionSettings.ProductionListen;
-        var server = new NetTcpServer(clock, settings) { Endpoint = "zone" };
+        var server = NetTcpTestServer.Create(clock, settings, endpoint: "zone");
         var store = MemoryAccountStore.InMemory();
         var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var world = TestZoneWorld.Own(new ZoneWorld(
@@ -33,8 +33,9 @@ public sealed class NetHostPreAuthDeadlineTests
 
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await Task.Delay(50, cts.Token);
-        Task<int> read = client.GetStream().ReadAsync(new byte[1], cts.Token).AsTask();
+        Task<int> read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
         clock.Advance(settings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
         int bytes = await read;
         Assert.Equal(0, bytes);

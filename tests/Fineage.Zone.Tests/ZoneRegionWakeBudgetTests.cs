@@ -35,8 +35,9 @@ public sealed class ZoneRegionWakeBudgetTests
                               Lethalable: true);
             }
 
+            using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
             var store = MemoryAccountStore.InMemory();
-            var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register("wake", "passpass1234").Ok);
             var created = login.CreateHuman("wake", "Scout", HumanClasses.Fighter);
             Assert.True(created.Ok);
@@ -55,8 +56,9 @@ public sealed class ZoneRegionWakeBudgetTests
                 activeMapId: "wake",
                 ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+            ZoneHandoffTestKit.ReassertZoneId(zoneId);
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             world.MovePlayerCoordsForTests(session, 10_000, 10_000, spawnZ);
             await world.RunCombatTickAsync(CancellationToken.None);

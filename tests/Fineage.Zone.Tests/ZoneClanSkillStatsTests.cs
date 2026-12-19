@@ -1,3 +1,4 @@
+using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
@@ -59,15 +60,21 @@ public sealed class ZoneClanSkillStatsTests
     [Fact]
     public async Task Clan_skill_book_survives_zone_restart_and_enter()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        var leaderTicket = kit.Create(level: ClanCreateLevel);
-        var (session, entity) = await kit.EnterAsync(leaderTicket);
-        Assert.Null(await kit.World.TryClanCreateAsync(
-            session, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
-        Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 6));
-        Assert.True(kit.World.TrySetClanSkillForTest(entity.ClanId, ClanMight, 2));
+        using var zonePin = ZoneHandoffTestKit.PinZoneId(out _);
+        MemoryAccountStore store;
+        NetTestKit.Character leaderTicket;
+        using (var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled))
+        {
+            store = kit.Store;
+            leaderTicket = kit.Create(level: ClanCreateLevel);
+            var (session, entity) = await kit.EnterAsync(leaderTicket);
+            Assert.Null(await kit.World.TryClanCreateAsync(
+                session, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
+            Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 6));
+            Assert.True(kit.World.TrySetClanSkillForTest(entity.ClanId, ClanMight, 2));
+        }
 
-        var restarted = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
+        using var restarted = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: store);
         var (_, again) = await restarted.EnterAsync(leaderTicket);
         Assert.Equal(2, again.ClanSkills[ClanMight]);
     }

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using System.Text;
 using Fineage.Net.Contract;
@@ -18,12 +19,15 @@ public sealed class TcpPreAuthenticationTests
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
+        var server = NetTcpTestServer.Create(
+            clock,
+            TcpConnectionAdmissionSettings.ProductionListen,
+            endpoint: "login");
         int port = await StartLoginAsync(server, clock, cts.Token);
 
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
-        NetworkStream stream = client.GetStream();
+        await using SslStream stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await Task.Delay(50, cts.Token);
         var read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
 
@@ -37,12 +41,15 @@ public sealed class TcpPreAuthenticationTests
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
+        var server = NetTcpTestServer.Create(
+            clock,
+            TcpConnectionAdmissionSettings.ProductionListen,
+            endpoint: "login");
         int port = await StartLoginAsync(server, clock, cts.Token);
 
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
-        NetworkStream stream = client.GetStream();
+        await using SslStream stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         byte[] prefix = NetFraming.Encode(new PacketEnvelope
         {
             Opcode = NetOpcode.Hello,
@@ -74,12 +81,15 @@ public sealed class TcpPreAuthenticationTests
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
+        var server = NetTcpTestServer.Create(
+            clock,
+            TcpConnectionAdmissionSettings.ProductionListen,
+            endpoint: "login");
         int port = await StartLoginAsync(server, clock, cts.Token);
 
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
-        NetworkStream stream = client.GetStream();
+        await using SslStream stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
 
         byte[] helloFrame = NetFraming.Encode(new PacketEnvelope
         {
@@ -143,12 +153,15 @@ public sealed class TcpPreAuthenticationTests
     {
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        var server = new NetTcpServer(clock, TcpConnectionAdmissionSettings.ProductionListen) { Endpoint = "login" };
+        var server = NetTcpTestServer.Create(
+            clock,
+            TcpConnectionAdmissionSettings.ProductionListen,
+            endpoint: "login");
         int port = await StartLoginAsync(server, clock, cts.Token, idleSeconds: 120);
 
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
-        NetworkStream stream = client.GetStream();
+        await using SslStream stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await NetFraming.WriteAsync(stream, new PacketEnvelope
         {
             Opcode = NetOpcode.Hello,

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using System.IO;
 using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Host;
@@ -21,20 +22,30 @@ public sealed class NetConnectionGuardRequirementsTests
             CancellationToken.None,
             TcpConnectionAdmissionSettings.ProductionListen.PreAuthenticationDeadline,
             TimeProvider.System);
-        using var tcp = new TcpClient();
-        Assert.Throws<ArgumentNullException>(() =>
-            new NetConnection(tcp, 8, admissionSettings: null!, preAuth));
+        (TcpClient tcp, Stream stream) = ConnectedLoopbackClient();
+        using (tcp)
+        using (stream)
+        {
+            Assert.Throws<ArgumentNullException>(() =>
+                new NetConnection(tcp, stream, 8, admissionSettings: null!, preAuth));
+        }
     }
 
     [Fact]
     public void NetConnection_constructor_rejects_null_pre_auth_guard()
     {
-        Assert.Throws<ArgumentNullException>(() =>
-            new NetConnection(
-                new TcpClient(),
-                8,
-                TcpConnectionAdmissionSettings.ProductionListen,
-                preAuthenticationGuard: null!));
+        (TcpClient tcp, Stream stream) = ConnectedLoopbackClient();
+        using (tcp)
+        using (stream)
+        {
+            Assert.Throws<ArgumentNullException>(() =>
+                new NetConnection(
+                    tcp,
+                    stream,
+                    8,
+                    TcpConnectionAdmissionSettings.ProductionListen,
+                    preAuthenticationGuard: null!));
+        }
     }
 
     [Fact]
@@ -43,19 +54,21 @@ public sealed class NetConnectionGuardRequirementsTests
         var clock = new FakeTimeProvider();
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         var settings = TcpConnectionAdmissionSettings.ProductionListen;
-        var server = new NetTcpServer(clock, settings) { Endpoint = "login" };
+        var server = NetTcpTestServer.Create(clock, settings, endpoint: "login");
         var store = MemoryAccountStore.InMemory();
         var service = new LoginService(
             store,
             new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-            WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(TimeProvider.System));
         var lobby = new NetLoginServer(service, TimeProvider.System);
         int port = await StartLoginAsync(server, lobby, clock, cts.Token);
 
         using var client = new TcpClient();
         await client.ConnectAsync(IPAddress.Loopback, port, cts.Token);
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await Task.Delay(50, cts.Token);
-        var read = client.GetStream().ReadAsync(new byte[1], cts.Token).AsTask();
+        var read = stream.ReadAsync(new byte[1], cts.Token).AsTask();
         clock.Advance(settings.PreAuthenticationDeadline + TimeSpan.FromSeconds(1));
         int bytes = await read;
         Assert.Equal(0, bytes);
@@ -87,5 +100,16 @@ public sealed class NetConnectionGuardRequirementsTests
         }
 
         throw new InvalidOperationException("login net server did not bind");
+    }
+
+    static (TcpClient Client, Stream Stream) ConnectedLoopbackClient()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var client = new TcpClient();
+        client.Connect(((IPEndPoint)listener.LocalEndpoint).Address, ((IPEndPoint)listener.LocalEndpoint).Port);
+        listener.AcceptTcpClient().Dispose();
+        listener.Stop();
+        return (client, client.GetStream());
     }
 }

@@ -28,7 +28,7 @@ public sealed class NetConnection : IAsyncDisposable
     internal const int MaxBytesPerBatch = 64 * 1024;
 
     readonly TcpClient _client;
-    readonly NetworkStream _stream;
+    readonly Stream _stream;
     readonly Channel<PacketEnvelope> _inbox;
     readonly Channel<byte> _pumpWake;
     readonly OutboundMailbox _mailbox;
@@ -51,17 +51,21 @@ public sealed class NetConnection : IAsyncDisposable
 
     public NetConnection(
         TcpClient client,
+        Stream stream,
         int inboxCapacity,
         TcpConnectionAdmissionSettings admissionSettings,
         PreAuthenticationGuard preAuthenticationGuard,
         string endpoint = "net",
         int outboundCapacity = DefaultOutboundCapacity)
     {
+        ArgumentNullException.ThrowIfNull(client);
+        ArgumentNullException.ThrowIfNull(stream);
         ArgumentNullException.ThrowIfNull(admissionSettings);
         ArgumentNullException.ThrowIfNull(preAuthenticationGuard);
         _admissionSettings = admissionSettings;
         _preAuthGuard = preAuthenticationGuard;
         _client = client;
+        _stream = stream;
         _endpoint = endpoint;
         try
         {
@@ -71,8 +75,6 @@ public sealed class NetConnection : IAsyncDisposable
         {
             RemoteEndPoint = null;
         }
-
-        _stream = client.GetStream();
         // Wait (not DropOldest): trade/inventory/auth commands must not silently lose earlier
         // frames while later ones still run. Full inbox applies TCP backpressure via the read loop.
         // Movement coalesce can land later as a separate inbound class.
