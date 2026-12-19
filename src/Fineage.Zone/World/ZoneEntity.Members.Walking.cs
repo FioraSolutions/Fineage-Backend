@@ -17,5 +17,6 @@ sealed partial class ZoneEntity
     /// <summary>Mobius <c>Npc._lastSocialBroadcast</c> throttle for <see cref="NpcRandomAnimationRules.MinimumSocialIntervalMs"/>.</summary>
     public long LastSocialBroadcastMs { get; set; }
 
-    public bool RandomAnimationEnabled { get; set; } = true;
+  /// <summary>Set at materialize from <see cref="NpcRandomAnimationRules.ResolveTemplateEnabled"/>; false until then.</summary>
+    public bool RandomAnimationEnabled { get; set; }
 }

@@ -239,7 +239,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     void FaceTalkersToEachOther(ZoneEntity player, ZoneEntity npc, long now)
     {
-        StopNpcForTalk(npc);
+        BeginNpcTalkSession(player, npc);
         TryNpcTalkGreetingAnimation(npc, now);
         if (player.X != npc.X || player.Y != npc.Y)
             ApplyHeadingTurn(player, ZoneCombat.HeadingFrom(player.X, player.Y, npc.X, npc.Y));

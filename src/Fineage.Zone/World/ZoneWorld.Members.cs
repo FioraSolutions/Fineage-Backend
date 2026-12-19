@@ -246,6 +246,7 @@ public sealed partial class ZoneWorld
                 UntrackWatcher(other.ObjectId, session.ObjectId);
         }
 
+        EndNpcTalkSession(entity);
         NoteOlympiadDisconnect(entity);
         UnsummonOnLeave(entity);
         RemoveAllCubics(entity, broadcast: false);

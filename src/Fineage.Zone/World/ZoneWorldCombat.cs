@@ -467,6 +467,7 @@ public sealed partial class ZoneWorld
         // A new attack replaces AI_INTENTION_INTERACT.
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
+        EndNpcTalkSession(player);
         if (player.CastingUntilMs > NowUnixMs())
             return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
 

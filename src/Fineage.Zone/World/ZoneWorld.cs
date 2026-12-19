@@ -100,6 +100,8 @@ public sealed partial class ZoneWorld
     readonly IRegionRandom _serviceRandom;
     /// <summary>Hit/miss, crit and damage spread rolls (Mobius Rnd in Formulas).</summary>
     readonly IRegionRandom _combatRandom;
+    /// <summary>Idle social timing and wire ids — separate from combat rolls (Mobius uses its own task manager).</summary>
+    readonly IRegionRandom _npcAnimationRandom;
     /// <summary>Mobius GameTimeTaskManager (IG day / night for HitConditionBonus dark).</summary>
     readonly ZoneGameTime _gameTime;
     /// <summary>Buff/debuff combat stat funcs (Mobius skill &lt;for&gt;&lt;effect&gt;).</summary>
@@ -304,6 +306,7 @@ public sealed partial class ZoneWorld
         _armorSets = armorSets ?? ArmorSetCatalog.LoadDefault();
         _equipSkills = equipSkills ?? ItemEquipSkillCatalog.LoadDefault();
         _combatRandom = Streams(combatRandom, RandomPurpose.Combat);
+        _npcAnimationRandom = Streams(null, RandomPurpose.NpcAnimation);
         _gameTime = gameTime ?? ZoneGameTime.FromLocalMidnight(WallNow());
         _aoi = new RelocationTrackingAoi(aoi ?? new SingleCellAoi(), _byId.Relocated);
         _game = game ?? GameData.LoadDefault();

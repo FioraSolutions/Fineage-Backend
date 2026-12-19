@@ -212,6 +212,8 @@ public sealed partial class ZoneWorld
                 SendActionFailed(player);
             }
         }
+
+        TickNpcTalkSessions(now);
     }
 
     QuestActor QuestActorOf(ZoneEntity player, bool byPet = false) =>

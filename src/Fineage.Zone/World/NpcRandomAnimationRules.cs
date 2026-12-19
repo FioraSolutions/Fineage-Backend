@@ -1,18 +1,8 @@
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Npcs;
 
 namespace Fineage.Zone.World;
-
-file static class NpcRandomAnimationControl
-{
-    static readonly HashSet<string> ImmobilizeSlots = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "SLEEP", "STUN", "PARALYZE", "HOLD", "TURN_STONE"
-    };
-
-    internal static bool IsImmobilized(ZoneEntity entity) =>
-        entity.Fishing || entity.Abnormals.Any(a => a.Slot.Length > 0 && ImmobilizeSlots.Contains(a.Slot));
-}
 
 /// <summary>
 /// Mobius CT0 <c>RandomAnimationTaskManager</c> + <c>Npc.onRandomAnimation</c> eligibility
@@ -26,7 +16,7 @@ internal static class NpcRandomAnimationRules
     {
         if (npc.Kind != ZoneEntityKind.Npc || !npc.RandomAnimationEnabled || npc.IsBoat)
             return false;
-        if (npc.NpcType is "Door")
+        if (!NpcRandomAnimationCatalog.TypeAllowsRandomAnimation(npc.NpcType))
             return false;
         bool attackable = ZoneCombat.IsCombatNpcType(npc.NpcType);
         int max = attackable ? ZoneNpcSettings.MaxMonsterAnimation : ZoneNpcSettings.MaxNpcAnimation;
@@ -44,7 +34,7 @@ internal static class NpcRandomAnimationRules
             return false;
         if (npc.MoveActive)
             return false;
-        if (npc.CastingUntilMs > now || NpcRandomAnimationControl.IsImmobilized(npc))
+        if (npc.CastingUntilMs > now || ZoneWorld.IsImmobilized(npc))
             return false;
         return true;
     }
@@ -70,4 +60,8 @@ internal static class NpcRandomAnimationRules
         wire = new SocialActionId(id);
         return id is >= 1 and <= 8;
     }
+
+    /// <summary>Materialize-time flag from template + Mobius type overrides.</summary>
+    public static bool ResolveTemplateEnabled(NpcTemplate template) =>
+        NpcRandomAnimationCatalog.TypeAllowsRandomAnimation(template.Type) && template.RandomAnimation;
 }
