@@ -54,15 +54,14 @@ public sealed class NpcRandomAnimationAndTalkTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         _ = await kit.EnterAsync();
-        kit.World.StepSimulationRawForTests();
+        var driver = new ManualSimulationDriver(kit.World, clock);
 
         Assert.True(kit.World.TryGetEntityById(objectId, out var npc));
         kit.World.SyncRandomAnimationTrack(npc!);
-        npc.NextRandomAnimationMs = 0;
+        npc!.NextRandomAnimationMs = 0;
         npc.MoveActive = true;
 
-        clock.Now = clock.Now.AddSeconds(1.1);
-        kit.World.TickNpcRandomAnimationsForTests(clock.Now.ToUnixTimeMilliseconds());
+        driver.Step(6);
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutSocialAction)));
     }
 
@@ -85,16 +84,16 @@ public sealed class NpcRandomAnimationAndTalkTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
         _ = await kit.EnterAsync();
-        kit.World.StepSimulationRawForTests();
+        var driver = new ManualSimulationDriver(kit.World, clock);
 
         Assert.True(kit.World.TryGetEntityById(objectId, out var npc));
-        npc!.NextRandomAnimationMs = 0;
-        kit.World.SyncRandomAnimationTrack(npc);
+        kit.World.SyncRandomAnimationTrack(npc!);
         Assert.Equal(1, kit.World.ActiveSetCounts.RandomAnimation);
+        npc!.NextRandomAnimationMs = 0;
 
         long now = clock.Now.ToUnixTimeMilliseconds();
-        Assert.True(kit.World.CanNpcRandomAnimationForTests(npc, now));
-        kit.World.TryNpcIdleRandomSocialForTests(npc, now);
+        Assert.True(NpcRandomAnimationRules.CanPlay(npc, now));
+        driver.Step(6);
 
         var social = Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutSocialAction)));
         var actionId = (SocialActionId)social[2]!;

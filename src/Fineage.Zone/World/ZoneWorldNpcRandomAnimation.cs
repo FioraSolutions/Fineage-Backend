@@ -132,12 +132,4 @@ public sealed partial class ZoneWorld
             return;
         npc.WalkingSuspendedForTalk = false;
     }
-
-    internal bool CanNpcRandomAnimationForTests(ZoneEntity npc, long now) =>
-        NpcRandomAnimationRules.CanPlay(npc, now);
-
-    internal void TickNpcRandomAnimationsForTests(long now) => TickNpcRandomAnimations(now);
-
-    internal void TryNpcIdleRandomSocialForTests(ZoneEntity npc, long now) =>
-        TryNpcIdleRandomSocial(npc, now);
 }
