@@ -7,8 +7,10 @@ public sealed partial class GeoEngine
     /// axis-major <c>LinePointIterator</c> (one axis per step); each step chains <c>getNearestZ(cur, prevZ)</c> and
     /// refuses the step when the OUTGOING cell fails <c>checkNearestNsweAntiCornerCut(prev, computeNswe(prev, cur))</c>
     /// (the shared <see cref="AntiCornerCut"/>). There is no climb gate: Mobius checks NSWE only (ΔZ merely weights
-    /// A*, CellNodeBuffer.java:260). The final gate refuses the whole move at the origin when the chained Z misses
-    /// <c>nearestToZ</c>. Cells without geo are open (NullRegion: NSWE always passes, Z passes through).
+    /// A*, CellNodeBuffer.java:260). When the grid line reaches the destination XY but the client floor hint snaps to a
+    /// different multilayer Z than the walked <c>prevZ</c>, Mobius CT0 <c>GeoEngine.checkMove</c> (:917-927) still accepts
+    /// the segment at destination XY with path Z (legacy L2J <c>GeoData.moveCheck</c> rewinds to origin — not Interlude).
+    /// Cells without geo are open (NullRegion: NSWE always passes, Z passes through).
     /// <para>
     /// Closed doors are checked first, exactly as Mobius calls <c>checkIfDoorsBetween</c> (:441/:497) before walking
     /// cells, with Mobius's snapped Z values. Fineage has no fence data, so Mobius's <c>checkIfFenceBetween</c>
@@ -49,10 +51,7 @@ public sealed partial class GeoEngine
         }
 
         if (HasGeoPos(prevX, prevY) && prevZ != nearestToZ)
-        {
-            blocked = true;
-            return (ox, oy, nearestFromZ);
-        }
+            return (tx, ty, prevZ);
 
         return (tx, ty, nearestToZ);
     }
