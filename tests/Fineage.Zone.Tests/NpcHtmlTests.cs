@@ -416,6 +416,37 @@ public sealed class NpcHtmlTests
         Assert.Contains(actor.Player.ObjectId, (IReadOnlyList<int>)npcTurn[0]!);
     }
 
+    /// <summary>
+    /// Mobius dialog facing is one shot: after the talk window opens, moving the player must not rebroadcast NPC headings.
+    /// </summary>
+    [Fact]
+    public async Task Talk_does_not_rebroadcast_npc_heading_when_player_moves()
+    {
+        var catalog = SampleCatalog();
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            spawns: MerchantAt(Spawns.HumanStartX + 80, Spawns.HumanStartY, Spawns.HumanStartZ),
+            html: catalog,
+            bypasses: BypassRegistry.CreateDefault(catalog));
+        BenchPlayer actor = await bench.EnterAsync("walker", "Walker");
+        Assert.True(bench.World.TryGetEntityForTest(MerchantObjectId, out var npc));
+        npc!.Heading = 40_000;
+        bench.Rec.Calls.Clear();
+
+        Assert.Null(await actor.Talk(MerchantObjectId));
+
+        static int NpcHeadingCorrections(WorldBench b) =>
+            Bench(b, "FanoutPositionCorrection").Count(c => (int)c[1]! == MerchantObjectId);
+
+        Assert.Equal(1, NpcHeadingCorrections(bench));
+
+        actor.MoveTo(actor.Player.X + 240, actor.Player.Y + 120, actor.Player.Z);
+        for (int i = 0; i < 5; i++)
+            bench.World.RunStepForTest();
+
+        Assert.Equal(1, NpcHeadingCorrections(bench));
+    }
+
     static WorldBench Open()
     {
         var catalog = SampleCatalog();
