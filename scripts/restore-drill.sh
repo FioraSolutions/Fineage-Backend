@@ -251,6 +251,9 @@ UPDATE store_meta SET value_bigint = 10201 WHERE key = 'next_character_id';
 UPDATE store_meta SET value_bigint = 600000 WHERE key = 'next_item_object_id';
 SQL
 
+# shellcheck disable=SC1091
+source "$ROOT/scripts/ensure-dev-net-tls.sh"
+
 log "starting source Zone once to persist every world_state system"
 SRC_ZONE_PORT="$(free_port)"
 SRC_STATUS_PORT="$(free_port)"

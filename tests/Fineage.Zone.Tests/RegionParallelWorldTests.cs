@@ -195,7 +195,10 @@ public sealed class RegionParallelWorldTests
         try
         {
             Environment.SetEnvironmentVariable("FINEAGE_ZONE_REGION_WORKERS", "4");
-            var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: 1);
+            var kit = new NetTestKit(
+                loadTestCombat: LoadTestCombatSettings.Disabled,
+                simulationSeed: 1,
+                honorRegionWorkersEnvironment: true);
             Assert.IsType<ParallelRegionExecutor>(kit.World.SimulationTicks.Executor);
         }
         finally
