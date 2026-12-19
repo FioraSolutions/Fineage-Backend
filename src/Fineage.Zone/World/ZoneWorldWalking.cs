@@ -46,6 +46,9 @@ public sealed partial class ZoneWorld
                 SyncWalkingRouteTrack(npc);
                 continue;
             }
+            ResumeWalkingAfterTalkIfNeeded(npc);
+            if (npc.WalkingSuspendedForTalk)
+                continue;
             if (npc.CurHp <= 0 || npc.MoveActive)
                 continue;
             if (npc.AggroTargetId > 0 || npc.Chasing)

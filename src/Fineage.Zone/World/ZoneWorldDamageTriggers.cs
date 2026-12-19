@@ -237,11 +237,13 @@ public sealed partial class ZoneWorld
     /// Both headings are authoritative here and go out as StopRotation (PositionCorrection with heading), the same
     /// turn broadcast Bluff uses, so the talker and every watcher see both pawns turn.
     /// </summary>
-    void FaceTalkersToEachOther(ZoneEntity player, ZoneEntity npc)
+    void FaceTalkersToEachOther(ZoneEntity player, ZoneEntity npc, long now)
     {
+        BeginNpcTalkSession(player, npc);
+        TryNpcTalkGreetingAnimation(npc, now);
         if (player.X != npc.X || player.Y != npc.Y)
             ApplyHeadingTurn(player, ZoneCombat.HeadingFrom(player.X, player.Y, npc.X, npc.Y));
-        if (!npc.MoveActive && (player.X != npc.X || player.Y != npc.Y))
+        if (player.X != npc.X || player.Y != npc.Y)
             ApplyHeadingTurn(npc, ZoneCombat.HeadingFrom(npc.X, npc.Y, player.X, player.Y));
     }
 

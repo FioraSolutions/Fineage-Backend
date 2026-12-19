@@ -157,7 +157,11 @@ public sealed partial class ZoneWorld
         foreach (int id in _microRegionMembers)
         {
             if (_byId.TryGetValue(id, out var entity))
+            {
+                if (entity.Kind == ZoneEntityKind.Npc)
+                    SyncRandomAnimationTrack(entity);
                 QueueRegionWake(entity);
+            }
         }
     }
 
@@ -236,6 +240,7 @@ public sealed partial class ZoneWorld
             if (!_byId.TryGetValue(id, out var npc) || npc.Kind != ZoneEntityKind.Npc)
                 continue;
             ReleaseThink(npc, force: true);
+            SyncRandomAnimationTrack(npc);
             SleepNpc(npc);
         }
     }

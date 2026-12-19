@@ -88,6 +88,7 @@ public sealed class PlayerIntent
         ApproachAttempts = 0;
         PendingTalkNpcId = 0;
         PendingTalkAtUnixMs = 0;
+        ActiveTalkNpcObjectId = 0;
     }
 
     /// <summary>Mobius AI_INTENTION_PICK_UP after moveToPawn: ground item to pick up once the run arrives.</summary>
@@ -97,6 +98,9 @@ public sealed class PlayerIntent
     /// <summary>Mobius AI_INTENTION_INTERACT after moveToPawn: NPC to talk to once the run arrives.</summary>
     public int PendingTalkNpcId { get; set; }
     public long PendingTalkAtUnixMs { get; set; }
+
+    /// <summary>NPC whose chat window is open for this player (0 = none). Walking routes pause only for these sessions.</summary>
+    public int ActiveTalkNpcObjectId { get; set; }
 
     /// <summary>Mobius AI_INTENTION_CAST after moveToPawn: skill to fire once the server-driven approach arrives.</summary>
     public int PendingCastSkillId { get; set; }

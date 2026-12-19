@@ -89,7 +89,12 @@ public sealed record NpcTemplate(
     /// <summary>Mobius <c>stats int</c> (default 21). Folded into <see cref="MAtk"/>.</summary>
     int Int = 21,
     /// <summary>Mobius <c>stats men</c> (default 10). Folded into <see cref="MDef"/>.</summary>
-    int Men = 10);
+    int Men = 10,
+    /// <summary>
+    /// Mobius <c>NpcTemplate</c> <c>randomAnimation</c> stat (default true). Folded with
+    /// <see cref="NpcRandomAnimationCatalog.TypeAllowsRandomAnimation"/> at materialize.
+    /// </summary>
+    bool RandomAnimation = true);
 
 /// <summary>One active Mobius NPC AI attack skill (id + level from skillList).</summary>
 public readonly record struct NpcAiSkill(int SkillId, int Level);
@@ -311,7 +316,8 @@ public sealed class NpcCatalog
                 Math.Max(0, row.Lhand),
                 (row.Race ?? "").Trim().ToUpperInvariant(),
                 row.Int is > 0 ? row.Int.Value : DefaultInt,
-                row.Men is > 0 ? row.Men.Value : DefaultMen));
+                row.Men is > 0 ? row.Men.Value : DefaultMen,
+                row.RandomAnimation ?? true));
         }
 
         static IReadOnlyList<NpcAiSkill>? ParseAiSkills(List<AiSkillDto>? rows)
@@ -418,6 +424,8 @@ public sealed class NpcCatalog
         /// without it, so a missing transcription cannot silently read as lethalable.
         /// </summary>
         public bool? Lethalable { get; set; }
+        /// <summary>Mobius <c>randomAnimation</c> on the template stat set; omitted rows default true at load.</summary>
+        public bool? RandomAnimation { get; set; }
     }
 
     sealed class AiSkillDto
