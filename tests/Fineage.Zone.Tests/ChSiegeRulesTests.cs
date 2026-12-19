@@ -59,7 +59,7 @@ public sealed class ChSiegeRulesTests
             new CharacterClanState("leader", leader.Id, 0, 0, 0));
         Assert.NotNull(clan);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -67,7 +67,7 @@ public sealed class ChSiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var hall = world.ChSieges.Find(34)!;
         hall.NextSiegeUnixMs = NowMs + 7_200_000;
 
@@ -84,7 +84,7 @@ public sealed class ChSiegeRulesTests
         Assert.Equal(34, store.FindClan(clan.Id)!.Details?.HallId);
         Assert.Single(store.ListSiegableClanHalls(), row => row.Id == 34 && row.OwnerClanId == clan.Id);
 
-        var reloaded = new ZoneWorld(
+        var reloaded = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -92,7 +92,7 @@ public sealed class ChSiegeRulesTests
             clock: () => Now,
             siege: SiegeSettings.Mobius,
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Equal(clan.Id, reloaded.ChSieges.Find(34)!.OwnerClanId);
         var snapshot = MemoryAccountStore.FromSnapshot(store.ExportSnapshot());
         Assert.Equal(34, snapshot.FindClan(clan.Id)!.Details?.HallId);

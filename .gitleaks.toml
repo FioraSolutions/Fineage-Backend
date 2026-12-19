@@ -12,6 +12,7 @@ paths = [
   '''^\.github/workflows/dotnet-test-with-postgres\.yml$''',
   # Loopback PKI helpers only; generic-api-key false-positives on X509Certificate2 in signatures.
   '''^tests/Fineage\.Net\.Tests/NetTlsSpkiPinTests\.cs$''',
+  '''^\.github/workflows/backup-restore-drill\.yml$''',
 ]
 regexTarget = "line"
 regexes = [

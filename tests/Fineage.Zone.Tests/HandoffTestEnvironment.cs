@@ -18,5 +18,15 @@ static class HandoffTestEnvironment
                 SecurityEventConfiguration.IpKeyVariable,
                 Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
         }
+
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(DeviceTokenConfiguration.HashKeyVariable)))
+        {
+            Environment.SetEnvironmentVariable(
+                DeviceTokenConfiguration.HashKeyVariable,
+                Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+        }
+
+        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable(DeviceTokenConfiguration.TtlDaysVariable)))
+            Environment.SetEnvironmentVariable(DeviceTokenConfiguration.TtlDaysVariable, "30");
     }
 }

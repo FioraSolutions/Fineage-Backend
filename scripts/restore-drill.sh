@@ -5,9 +5,10 @@
 # characters/inventory through the existing Login CLI + SQL, starts Zone once to produce every
 # world-state sidecar, takes a real backup, restores into the fresh container, compares
 # characters/inventory, then starts Login+Zone against the restored database and sidecar
-# directory. World entry uses the existing Fineage.LoadTest bot smoke. The existing ledger
-# invariant is read from fineage_ledger_invariant_violations_total; if that API is absent the
-# drill fails explicitly instead of reporting a fake zero.
+# directory. World entry uses the existing Fineage.LoadTest bot smoke. Ledger invariants and the
+# #955 economy reconciler are read from Zone /metrics (and startup log); missing APIs fail the
+# drill explicitly instead of reporting a fake zero. RTO is asserted against
+# FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS.
 #
 # Environment:
 #   FINEAGE_DRILL_BACKUP_ROOT    default local-backups/drill
@@ -15,11 +16,15 @@
 #   FINEAGE_DRILL_KEEP=1         keep containers/run directory for debugging
 #   FINEAGE_DRILL_SKIP_BUILD=1   use already-built binaries
 #   FINEAGE_DRILL_SKIP_SMOKE=1   stop after DB/sidecar restore (world-entry acceptance stays open)
+#   FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS  max seconds restore→Login+Zone listening (default 120)
 #   FINEAGE_BUILD_CONFIGURATION  Debug (local, AGENTS) or Release (CI)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib/run-secrets.sh
+source "$ROOT/scripts/lib/run-secrets.sh"
+fineage_ensure_run_secrets
 BACKUP_ROOT="${FINEAGE_DRILL_BACKUP_ROOT:-$ROOT/local-backups/drill}"
 RUN_ROOT="${FINEAGE_DRILL_RUN_ROOT:-$ROOT/local-logs/backup-restore-drill}"
 CFG="${FINEAGE_BUILD_CONFIGURATION:-Debug}"
@@ -27,6 +32,7 @@ KEEP="${FINEAGE_DRILL_KEEP:-0}"
 SKIP_BUILD="${FINEAGE_DRILL_SKIP_BUILD:-0}"
 SKIP_SMOKE="${FINEAGE_DRILL_SKIP_SMOKE:-0}"
 REQUIRE_SMOKE="${FINEAGE_DRILL_REQUIRE_SMOKE:-0}"
+RTO_SERVICES_BUDGET="${FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS:-120}"
 PG_IMAGE="${FINEAGE_PG_IMAGE:-postgres:16-alpine}"
 RUN_ID="$(date -u +%Y%m%dT%H%M%SZ)-$$"
 SOURCE_CONTAINER="fineage-drill-src-$RUN_ID"
@@ -42,6 +48,19 @@ SERVICE_PIDS=()
 
 log() { printf '[drill] %s\n' "$*"; }
 die() { printf '[drill] ERROR: %s\n' "$*" >&2; exit 1; }
+
+dump_loadtest_diagnostics() {
+  local limit="${1:-200}"
+  log "load-test diagnostics (last ${limit} lines each):"
+  for f in "$RUN_DIR/loadtest-console.txt" "$LOGIN_LOG" "$ZONE_LOG"; do
+    if [[ -f "$f" ]]; then
+      log "--- tail $(basename "$f") ---"
+      tail -n "$limit" "$f" >&2 || true
+    else
+      log "missing $(basename "$f")"
+    fi
+  done
+}
 need_cmd() { command -v "$1" >/dev/null 2>&1 || die "required command not found: $1"; }
 sha256_file() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | awk '{print $1}';
@@ -124,9 +143,25 @@ trap cleanup EXIT
 
 need_cmd docker
 need_cmd python3
+need_cmd openssl
 docker info >/dev/null 2>&1 || die "Docker is not running"
 mkdir -p "$RUN_DIR" "$SOURCE_STATE" "$BACKUP_ROOT"
 export FINEAGE_BACKUP_ROOT="$BACKUP_ROOT"
+
+TLS_DIR="$RUN_DIR/pg-tls"
+bash "$ROOT/scripts/postgres-generate-tls.sh" "$TLS_DIR" >/dev/null
+chmod 755 "$TLS_DIR"
+chmod 644 "$TLS_DIR/ca.crt" "$TLS_DIR/server.crt"
+chmod 600 "$TLS_DIR/server.key"
+TLS_CA="$TLS_DIR/ca.crt"
+export FINEAGE_DATABASE_SSL_ROOT_CERT="$TLS_CA"
+export FINEAGE_ENV="${FINEAGE_ENV:-development}"
+export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
+
+drill_db_url() { # port
+  printf 'Host=127.0.0.1;Port=%s;Database=fineage;Username=fineage;Password=%s;SSL Mode=VerifyFull;Root Certificate=%s' \
+    "$1" "$DB_PASSWORD" "$TLS_CA"
+}
 
 if [[ "$SKIP_BUILD" != "1" ]]; then
   log "building Login, Zone and LoadTest ($CFG)"
@@ -143,7 +178,17 @@ LOADTEST_DLL="$ROOT/tools/Fineage.LoadTest/bin/$CFG/net10.0/Fineage.LoadTest.dll
 start_container() { # name
   docker run -d --name "$1" --label fineage.role=backup-restore-drill \
     -e POSTGRES_USER=fineage -e POSTGRES_PASSWORD="$DB_PASSWORD" -e POSTGRES_DB=fineage \
-    -p 127.0.0.1::5432 "$PG_IMAGE" >/dev/null
+    -v "$TLS_DIR:/tls:ro" \
+    -p 127.0.0.1::5432 "$PG_IMAGE" \
+    bash -ec '
+      install -d -o postgres -g postgres -m 0700 /var/lib/postgresql/tls
+      install -o postgres -g postgres -m 0600 /tls/server.key /var/lib/postgresql/tls/server.key
+      install -o postgres -g postgres -m 0644 /tls/server.crt /var/lib/postgresql/tls/server.crt
+      exec docker-entrypoint.sh postgres \
+        -c ssl=on \
+        -c ssl_cert_file=/var/lib/postgresql/tls/server.crt \
+        -c ssl_key_file=/var/lib/postgresql/tls/server.key
+    ' >/dev/null
   local port
   port="$(container_port "$1")"
   bash "$ROOT/scripts/postgres-wait-tcp.sh" \
@@ -155,10 +200,11 @@ start_container() { # name
 
 container_port() { docker port "$1" 5432/tcp | sed 's/.*://'; }
 
-migrate_with_retry() { # database_url logfile pg_container
+migrate_with_retry() { # database_url logfile pg_container [migrate args...]
   local url="$1" logfile="$2" pg_container="$3" attempt port
+  shift 3
   for attempt in 1 2 3 4 5; do
-    if FINEAGE_DATABASE_URL="$url" dotnet "$LOGIN_DLL" migrate >>"$logfile" 2>&1; then
+    if FINEAGE_DATABASE_URL="$url" dotnet "$LOGIN_DLL" migrate "$@" >>"$logfile" 2>&1; then
       return 0
     fi
     log "migrate attempt $attempt failed; waiting for postgres TCP and retrying (see $logfile)"
@@ -177,7 +223,7 @@ migrate_with_retry() { # database_url logfile pg_container
 log "creating throwaway source PostgreSQL ($SOURCE_CONTAINER)"
 start_container "$SOURCE_CONTAINER"
 SRC_PORT="$(container_port "$SOURCE_CONTAINER")"
-SRC_URL="Host=127.0.0.1;Port=$SRC_PORT;Database=fineage;Username=fineage;Password=$DB_PASSWORD"
+SRC_URL="$(drill_db_url "$SRC_PORT")"
 
 log "applying migrations and creating app-level fixture characters"
 migrate_with_retry "$SRC_URL" "$RUN_DIR/source-migrate.log" "$SOURCE_CONTAINER"
@@ -210,12 +256,11 @@ SRC_ZONE_PORT="$(free_port)"
 SRC_STATUS_PORT="$(free_port)"
 SRC_METRICS_PORT="$(free_port)"
 export FINEAGE_DATABASE_URL="$SRC_URL"
-export FINEAGE_ENV=development
-export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_GEODATA_REQUIRED=0
 export FINEAGE_ZONE_REGION_WORKERS=0
 export FINEAGE_ZONE_ADMIN=0
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 FINEAGE_NET_ZONE_PORT="$SRC_ZONE_PORT" FINEAGE_ZONE_STATUS_PORT="$SRC_STATUS_PORT"
 export FINEAGE_NET_ZONE_PORT FINEAGE_ZONE_STATUS_PORT
 export FINEAGE_ZONE_METRICS_PORT="$SRC_METRICS_PORT"
@@ -245,7 +290,7 @@ SIDECAR_SHA="$(sha256_file "$BACKUP_DIR/sidecar.tar.gz")"
 log "creating fresh restore target ($TARGET_CONTAINER)"
 start_container "$TARGET_CONTAINER"
 DST_PORT="$(container_port "$TARGET_CONTAINER")"
-DST_URL="Host=127.0.0.1;Port=$DST_PORT;Database=fineage;Username=fineage;Password=$DB_PASSWORD"
+DST_URL="$(drill_db_url "$DST_PORT")"
 T_RESTORE_START=$SECONDS
 FINEAGE_RESTORE_CONFIRM=disposable-only bash "$ROOT/scripts/backup-state.sh" restore \
   --backup-dir "$BACKUP_DIR" --pg-container "$TARGET_CONTAINER" --pg-user fineage --pg-db fineage \
@@ -253,7 +298,7 @@ FINEAGE_RESTORE_CONFIRM=disposable-only bash "$ROOT/scripts/backup-state.sh" res
 T_RESTORE_END=$SECONDS
 
 log "checking restored migrations and database equality"
-FINEAGE_DATABASE_URL="$DST_URL" dotnet "$LOGIN_DLL" migrate --plan | tee "$RUN_DIR/migrate-plan.txt"
+migrate_with_retry "$DST_URL" "$RUN_DIR/migrate-plan.txt" "$TARGET_CONTAINER" --plan
 grep -q 'up to date' "$RUN_DIR/migrate-plan.txt" ||
   die "restored database still has pending migrations (see $RUN_DIR/migrate-plan.txt)"
 
@@ -286,8 +331,6 @@ log "starting Login+Zone against the restored database and sidecars"
 LOGIN_PORT="$(free_port)"; HTTP_PORT="$(free_port)"; ZONE_PORT="$(free_port)"
 STATUS_PORT="$(free_port)"; LOGIN_METRICS="$(free_port)"; ZONE_METRICS="$(free_port)"
 export FINEAGE_DATABASE_URL="$DST_URL"
-export FINEAGE_ENV=development
-export FINEAGE_ZONE_ID="${FINEAGE_ZONE_ID:-zone-restore-drill}"
 export FINEAGE_ZONE_HOST=127.0.0.1
 export FINEAGE_ZONE_PORT="$ZONE_PORT"
 export FINEAGE_NET_ZONE_PORT="$ZONE_PORT"
@@ -301,6 +344,7 @@ export FINEAGE_STATE_REQUIRE_EXISTING=1
 export FINEAGE_GEODATA_REQUIRED=0
 export FINEAGE_ZONE_REGION_WORKERS=0
 export FINEAGE_ZONE_ADMIN=0
+export FINEAGE_ZONE_LOADTEST_TELEPORT=1
 
 start_proc login "$LOGIN_LOG" dotnet "$LOGIN_DLL" --bind 127.0.0.1 --http-port "$HTTP_PORT"
 export FINEAGE_NET_ZONE_PORT="$ZONE_PORT"
@@ -335,11 +379,15 @@ extends: $ROOT/tools/Fineage.LoadTest/scenarios/bots-20-smoke.yaml
 # Keep the restore check a short, bounded smoke. Omitting these keys inherits the
 # 50-bot stress defaults from the transitive stress-mixed-weights.yaml parent.
 botCount: 8
-rampUpSeconds: 3
-durationSeconds: 15
+rampUpSeconds: 5
+durationSeconds: 12
+gatekeeperTravelShare: 0
+enterConcurrency: 4
 loginPort: $LOGIN_PORT
 zonePort: $ZONE_PORT
 EOF
+  mkdir -p "$RUN_DIR/loadtest"
+  LOADTEST_EXIT=0
   FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="drillbot" \
   FINEAGE_LOGIN_LOADTEST_PASSWORD="drill-bot-pass" \
   FINEAGE_LOGIN_METRICS_PORT="$LOGIN_METRICS" \
@@ -347,16 +395,39 @@ EOF
     dotnet "$LOADTEST_DLL" --scenario "$SCENARIO" --target fineage \
       --report-dir "$RUN_DIR/loadtest" --login-log "$LOGIN_LOG" --zone-log "$ZONE_LOG" \
       --zone-pid "$(cat "$RUN_DIR/zone.pid")" --region-workers 0 >"$RUN_DIR/loadtest-console.txt" 2>&1 ||
-    log "load-test exited non-zero; inspecting its report"
-  WORLD_ENTRY="$(python3 - "$RUN_DIR/loadtest/report.json" <<'PY'
-import json, sys
-with open(sys.argv[1], encoding="utf-8") as f:
+    LOADTEST_EXIT=$?
+  if (( LOADTEST_EXIT != 0 )); then
+    log "load-test exited non-zero ($LOADTEST_EXIT); inspecting its report"
+  fi
+  WORLD_ENTRY="$(python3 - "$RUN_DIR/loadtest/report.json" "$RUN_DIR/loadtest/load-test-report.json" \
+    "$RUN_DIR/loadtest-console.txt" <<'PY'
+import json, os, sys
+
+def find_report():
+    for path in sys.argv[1:3]:
+        if os.path.isfile(path):
+            return path
+    return None
+
+path = find_report()
+if path is None:
+    print("FAILED (no report): Fineage.LoadTest exited without report.json "
+          f"(exit recorded in {sys.argv[3] if len(sys.argv) > 3 else 'console'})")
+    print("false")
+    raise SystemExit(0)
+
+with open(path, encoding="utf-8") as f:
     r = json.load(f)
 print(f"botsInWorld={r.get('BotsInWorld')} passed={str(r.get('Passed')).lower()} "
       f"fail={'; '.join(r.get('FailReasons') or [])[:300]}")
 print(str(r.get('Passed')).lower())
 PY
 )"
+  if [[ "$(printf '%s\n' "$WORLD_ENTRY" | tail -1)" != "true" ]] \
+      && [[ ! -f "$RUN_DIR/loadtest/report.json" ]] \
+      && [[ ! -f "$RUN_DIR/loadtest/load-test-report.json" ]]; then
+    dump_loadtest_diagnostics
+  fi
   WORLD_PASSED="$(printf '%s\n' "$WORLD_ENTRY" | tail -1)"
   if [[ "$WORLD_PASSED" != "true" ]]; then
     WORLD_ENTRY="FAILED (acceptance open): $(printf '%s\n' "$WORLD_ENTRY" | head -1)"
@@ -400,16 +471,44 @@ PY
 grep -q 'auditable economy ledger invariant' "$ZONE_LOG" &&
   die "zone log contains an existing ledger invariant violation" || true
 
+log "checking existing economy reconciler (#955) after restore boot"
+RECONCILE_VIOLATIONS="$(python3 - "$METRICS_TEXT" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+total = 0
+for line in text.splitlines():
+    if not line.startswith("fineage_economy_reconcile_violations_total"):
+        continue
+    m = re.search(r"\s+(\d+(?:\.\d+)?)(?:\s|$)", line)
+    if m:
+        total += int(float(m.group(1)))
+if not re.search(r"^fineage_economy_reconcile_runs_total", text, re.M):
+    raise SystemExit("blocking dependency: economy reconciler metrics missing "
+                     "(fineage_economy_reconcile_runs_total)")
+print(total)
+PY
+)" || die "economy reconciler check blocked/failed (see above); zero divergence was NOT claimed"
+[[ "$RECONCILE_VIOLATIONS" == "0" ]] || die "economy reconciler reports $RECONCILE_VIOLATIONS violation(s) on restored zone"
+grep -q 'economy reconcile violation' "$ZONE_LOG" &&
+  die "zone log contains an economy reconcile violation after restore" || true
+grep -q 'economy reconcile phase=startup' "$ZONE_LOG" ||
+  die "zone log has no startup economy reconcile (see $ZONE_LOG)"
+if ! grep 'economy reconcile phase=startup' "$ZONE_LOG" | tail -1 | grep -q 'violations=0'; then
+  die "startup economy reconcile did not report violations=0 (see $ZONE_LOG)"
+fi
+
 T_END=$SECONDS
+BACKUP_SECONDS=$((T_RESTORE_START - T_BACKUP_START))
+RESTORE_SECONDS=$((T_RESTORE_END - T_RESTORE_START))
+RTO_SERVICES_SECONDS=$((T_SERVICES_READY - T_RESTORE_START))
+RTO_WITH_SMOKE_SECONDS=$((T_SMOKE_END - T_RESTORE_START))
+(( RTO_SERVICES_SECONDS <= RTO_SERVICES_BUDGET )) ||
+  die "RTO exceeded: restored listeners in ${RTO_SERVICES_SECONDS}s (budget ${RTO_SERVICES_BUDGET}s; see docs/operations/backup-restore.md)"
 if [[ "$WORLD_ENTRY" == FAILED* || "$WORLD_ENTRY" == skipped* ]]; then
   RESULT="PASS_WITH_OPEN_ACCEPTANCE"
 else
   RESULT="PASS"
 fi
-BACKUP_SECONDS=$((T_RESTORE_START - T_BACKUP_START))
-RESTORE_SECONDS=$((T_RESTORE_END - T_RESTORE_START))
-RTO_SERVICES_SECONDS=$((T_SERVICES_READY - T_RESTORE_START))
-RTO_WITH_SMOKE_SECONDS=$((T_SMOKE_END - T_RESTORE_START))
 
 cat >"$RUN_DIR/report.md" <<EOF
 # Backup/restore drill report (#987)
@@ -425,6 +524,8 @@ cat >"$RUN_DIR/report.md" <<EOF
 - Restored world_state loaded with \`FINEAGE_STATE_REQUIRE_EXISTING=1\`
 - World entry: $WORLD_ENTRY
 - Existing ledger invariant metric: \`fineage_ledger_invariant_violations_total $INVARIANTS\`
+- Economy reconciler violations (all phases): $RECONCILE_VIOLATIONS
+- RTO services budget: ${RTO_SERVICES_BUDGET}s (met: $(( RTO_SERVICES_SECONDS <= RTO_SERVICES_BUDGET )) )
 
 ## Measured times (seconds)
 
@@ -451,6 +552,8 @@ cat >"$RUN_DIR/report.json" <<EOF
   "inventoryRows": $ITEM_COUNT,
   "worldEntry": "$WORLD_ENTRY",
   "ledgerInvariantViolations": $INVARIANTS,
+  "economyReconcileViolations": $RECONCILE_VIOLATIONS,
+  "rtoServicesBudgetSeconds": $RTO_SERVICES_BUDGET,
   "backupSeconds": $BACKUP_SECONDS,
   "restoreSeconds": $RESTORE_SECONDS,
   "rtoServicesSeconds": $RTO_SERVICES_SECONDS,

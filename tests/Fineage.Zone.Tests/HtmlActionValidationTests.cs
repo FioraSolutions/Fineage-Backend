@@ -66,6 +66,29 @@ public sealed class HtmlActionValidationTests
     }
 
     [Fact]
+    public void Bare_quest_talk_action_is_cached_and_validates()
+    {
+        var cache = new HtmlActionCache();
+        const int nakusinObjectId = 61_147;
+        string html =
+            "<html><body><a action=\"quest_talk:4\">Long Live the Pa'agrio Lord</a></body></html>";
+        cache.RecordPage(HtmlActionScope.NpcHtml, nakusinObjectId, html);
+
+        Assert.Equal(nakusinObjectId, cache.Validate("quest_talk:4"));
+        Assert.Equal(-1, cache.Validate("quest_talk:5"));
+    }
+
+    [Fact]
+    public void Bare_quest_event_action_is_cached_and_validates()
+    {
+        var cache = new HtmlActionCache();
+        string html = "<html><body><a action=\"quest_event:4:30578-03\">Say yes.</a></body></html>";
+        cache.RecordPage(HtmlActionScope.NpcHtml, 30578, html);
+
+        Assert.Equal(30578, cache.Validate("quest_event:4:30578-03"));
+    }
+
+    [Fact]
     public async Task Shown_bypass_passes_and_stale_link_is_dropped_after_a_newer_page()
     {
         var bench = Open();

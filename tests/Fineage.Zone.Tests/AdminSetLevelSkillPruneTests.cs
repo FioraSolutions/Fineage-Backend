@@ -32,7 +32,7 @@ public sealed class AdminSetLevelSkillPruneTests
             .SkillId;
         me.Player.LearnedSkills[BodyToMind] = 1;
         me.Player.LearnedSkills[passiveFromAnotherTree] = 1;
-        kit.World.RefreshKnownSkillsForTest(me.Player);
+        kit.World.RefreshKnownSkills(me.Player);
         Assert.True(me.Player.KnownSkills.ContainsKey(BodyToMind));
 
         Assert.Null(await me.BypassAsync(0, "admin_setlevel 70"));
@@ -51,7 +51,7 @@ public sealed class AdminSetLevelSkillPruneTests
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
         BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK", level: 40, classId: SpellsingerClass);
         me.Player.LearnedSkills[BodyToMind] = 1;
-        kit.World.RefreshKnownSkillsForTest(me.Player);
+        kit.World.RefreshKnownSkills(me.Player);
         Assert.True(me.Player.KnownSkills.ContainsKey(BodyToMind));
 
         Assert.Null(await me.BypassAsync(0, $"admin_setclass {KnightClass}"));

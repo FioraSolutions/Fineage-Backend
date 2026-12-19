@@ -19,12 +19,12 @@ public sealed class GroundBootExpireTests
         int groundId = bench.World.PlaceGroundForTest(player.Player, Adena, 7);
         bench.World.RemoveGroundForTest(groundId);
         Assert.Equal(0, bench.Ledger.Entries.Count(e => e.Transaction.Kind == LedgerTxKind.Expire));
-        Assert.False(bench.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
+        Assert.False(bench.World.Ledger.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
 
         var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var expire = Assert.Single(restarted.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.Expire);
         Assert.Equal(groundId, expire.Transaction.Reference);
-        Assert.True(restarted.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
+        Assert.True(restarted.World.Ledger.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
         Assert.Equal(0, bench.Ledger.Entries.Count(e => e.Transaction.Kind == LedgerTxKind.Adjustment));
     }
 
@@ -40,6 +40,6 @@ public sealed class GroundBootExpireTests
         var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var expire = Assert.Single(restarted.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.Expire);
         Assert.Equal(groundId, expire.Transaction.Reference);
-        Assert.True(restarted.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
+        Assert.True(restarted.World.Ledger.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
     }
 }

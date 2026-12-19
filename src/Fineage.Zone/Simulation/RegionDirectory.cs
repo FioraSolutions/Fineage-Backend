@@ -17,6 +17,8 @@ public enum ActiveSets
     Decaying = 1 << 4,
     NeedRegen = 1 << 5,
     WithAbnormals = 1 << 6,
+    /// <summary>Mobius <c>WalkingManager</c> routes: Folk/guard patrollers that never join <see cref="Thinking"/>.</summary>
+    Walking = 1 << 7,
 }
 
 /// <summary>What a region needs to know about an entity it owns.</summary>
@@ -47,7 +49,7 @@ public readonly record struct RegionTransfer(int ObjectId, RegionId From, Region
 public sealed class RegionContainer
 {
     internal const ActiveSets All = ActiveSets.Moving | ActiveSets.Thinking | ActiveSets.AiBusy | ActiveSets.PendingHit |
-                                    ActiveSets.Decaying | ActiveSets.NeedRegen | ActiveSets.WithAbnormals;
+                                    ActiveSets.Decaying | ActiveSets.NeedRegen | ActiveSets.WithAbnormals | ActiveSets.Walking;
     internal static readonly int SetCount = BitOperations.PopCount((uint)All);
 
     readonly Dictionary<int, long> _members = [];

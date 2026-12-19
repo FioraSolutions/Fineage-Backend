@@ -22,17 +22,30 @@ public sealed partial class ZoneWorld
         entity.WalkingForward = true;
         entity.WalkingWaitUntilMs = 0;
         entity.HomeSet = false;
+        SyncWalkingRouteTrack(entity);
         ZoneLog.Info($"[walking] npc={entity.ObjectId} npcId={entity.NpcId} route={route.Name}");
+    }
+
+    void SyncWalkingRouteTrack(ZoneEntity npc)
+    {
+        if (npc.Kind != ZoneEntityKind.Npc)
+            return;
+        Track(npc, ActiveSets.Walking, npc.WalkingRouteName != null);
     }
 
     void TickWalkingRoutes(long now)
     {
         if (WalkingRoutes.Count == 0)
             return;
-        foreach (int id in Active(ActiveSets.Thinking))
+        foreach (int id in Active(ActiveSets.Walking))
         {
-            if (!_byId.TryGetValue(id, out var npc) || npc.WalkingRouteName == null)
+            if (!_byId.TryGetValue(id, out var npc))
                 continue;
+            if (npc.WalkingRouteName == null)
+            {
+                SyncWalkingRouteTrack(npc);
+                continue;
+            }
             if (npc.CurHp <= 0 || npc.MoveActive)
                 continue;
             if (npc.AggroTargetId > 0 || npc.Chasing)
@@ -42,6 +55,7 @@ public sealed partial class ZoneWorld
             if (WalkingRoutes.GetByName(npc.WalkingRouteName) is not { } route)
             {
                 npc.WalkingRouteName = null;
+                SyncWalkingRouteTrack(npc);
                 continue;
             }
 
@@ -83,6 +97,7 @@ public sealed partial class ZoneWorld
         if (!route.Repeat && idx >= count - 1)
         {
             npc.WalkingRouteName = null;
+            SyncWalkingRouteTrack(npc);
             return;
         }
 

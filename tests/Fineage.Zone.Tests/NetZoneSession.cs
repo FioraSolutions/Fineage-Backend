@@ -99,12 +99,12 @@ internal sealed class NetZoneHost : IAsyncDisposable
     {
         store ??= MemoryAccountStore.InMemory();
         handoff ??= new ZoneTicketStore(store, ZoneIdentity.Resolve());
-        world ??= new ZoneWorld(
+        world ??= TestZoneWorld.Own(new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
-            ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+            ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();

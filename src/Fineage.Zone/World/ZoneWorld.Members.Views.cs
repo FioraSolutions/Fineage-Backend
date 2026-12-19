@@ -80,7 +80,7 @@ public sealed partial class ZoneWorld
         UnregisterLiveSession(objectId);
     }
 
-    List<ZoneEntity> Players() => new(_inWorldPlayers);
+    internal List<ZoneEntity> Players() => new(_inWorldPlayers);
 
     List<int> SortedExcept(HashSet<int> source, HashSet<int> other) => SortedDiff(source, other, shared: false);
 

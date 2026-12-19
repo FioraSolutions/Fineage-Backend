@@ -46,7 +46,7 @@ public sealed class ZoneConsistencyRegressionTests
         var bag = LedgerAccount.Inventory(player.ObjectId);
         var shop = LedgerAccount.Of(SystemAccount.NpcShop);
         long tick = bench.Ledger.Entries[^1].Transaction.Id.Tick + 1;
-        Assert.True(bench.World.LedgerForTests.Submit(new LedgerTransaction(
+        Assert.True(bench.World.Ledger.Submit(new LedgerTransaction(
             new LedgerTxId(tick, 0),
             LedgerTxKind.Adjustment,
             0,

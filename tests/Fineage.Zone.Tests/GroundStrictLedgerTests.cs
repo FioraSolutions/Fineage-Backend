@@ -28,6 +28,6 @@ public sealed class GroundStrictLedgerTests
         var (session, player) = await kit.EnterAsync();
         int groundId = kit.World.PlaceGroundForTest(player, Adena, 5);
         Assert.Null(await kit.World.TryPickupAsync(session, groundId, default));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
+        Assert.True(kit.World.Ledger.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
     }
 }

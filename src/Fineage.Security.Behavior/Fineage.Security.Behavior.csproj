@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Fineage.Security.Behavior</RootNamespace>
+    <Description>Server-side behavioral feature extraction and observe-only risk scoring (#1194).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fineage.Security.Behavior.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Fineage.Accounts\Fineage.Accounts.csproj" />
+  </ItemGroup>
+</Project>

@@ -183,8 +183,13 @@ public sealed class MercTicketTests
     static WorldBench OpenWithSealValidation(MutableClock? clock = null)
     {
         clock ??= new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var engine = new SevenSignsEngine(clock.Now);
-        engine.ForcePeriodForTests(SevenSignsPeriod.SealValidation);
+        var store = new Fineage.Zone.SevenSigns.MemorySevenSignsStore();
+        store.Save(new Fineage.Zone.SevenSigns.SevenSignsSnapshot
+        {
+            Period = (int)SevenSignsPeriod.SealValidation,
+            NextChangeUnixMs = clock.Now.AddDays(1).ToUnixTimeMilliseconds(),
+        });
+        var engine = new SevenSignsEngine(clock.Now, store: store);
         return new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, sevenSigns: engine, siege: SiegeSettings.Mobius);
     }
 

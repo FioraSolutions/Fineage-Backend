@@ -39,18 +39,37 @@ public sealed class BackupRestoreScriptTests
         string drill = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "restore-drill.sh"));
         Assert.Contains("postgres-wait-tcp.sh", drill, StringComparison.Ordinal);
         Assert.Contains("migrate_with_retry", drill, StringComparison.Ordinal);
+        Assert.Contains("migrate_with_retry \"$DST_URL\" \"$RUN_DIR/migrate-plan.txt\"", drill, StringComparison.Ordinal);
         Assert.DoesNotContain("migrate >/dev/null", drill, StringComparison.Ordinal);
+        Assert.DoesNotContain("pg_isready", drill, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Drill_workflow_is_scheduled_and_manual_only()
+    public void Drill_workflow_runs_in_ci_with_rto_and_reconciler_checks()
     {
         string workflow = File.ReadAllText(
             Path.Combine(RepoRoot(), ".github", "workflows", "backup-restore-drill.yml"));
         Assert.Contains("schedule:", workflow, StringComparison.Ordinal);
         Assert.Contains("workflow_dispatch:", workflow, StringComparison.Ordinal);
+        Assert.Contains("pull_request:", workflow, StringComparison.Ordinal);
         Assert.Contains("restore-drill.sh", workflow, StringComparison.Ordinal);
         Assert.Contains("upload-artifact", workflow, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS", workflow, StringComparison.Ordinal);
+
+        string drill = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "restore-drill.sh"));
+        Assert.Contains("fineage_economy_reconcile_violations_total", drill, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS", drill, StringComparison.Ordinal);
+        Assert.Contains("RTO exceeded:", drill, StringComparison.Ordinal);
+        Assert.Contains("SSL Mode=VerifyFull", drill, StringComparison.Ordinal);
+        Assert.Contains("postgres-generate-tls.sh", drill, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_ZONE_ID", drill, StringComparison.Ordinal);
+        int zoneIdAt = drill.IndexOf("export FINEAGE_ZONE_ID", StringComparison.Ordinal);
+        int createAt = drill.IndexOf("create drillhero1", StringComparison.Ordinal);
+        Assert.True(zoneIdAt >= 0 && createAt > zoneIdAt, "FINEAGE_ZONE_ID must be set before Login create");
+        Assert.Contains("fineage_ensure_run_secrets", drill, StringComparison.Ordinal);
+        Assert.Contains("dump_loadtest_diagnostics", drill, StringComparison.Ordinal);
+        Assert.Contains("gatekeeperTravelShare: 0", drill, StringComparison.Ordinal);
+        Assert.Contains("FINEAGE_ZONE_LOADTEST_TELEPORT=1", drill, StringComparison.Ordinal);
     }
 
     static string RepoRoot()

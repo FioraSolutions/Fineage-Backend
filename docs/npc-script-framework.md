@@ -11,6 +11,12 @@ Named Mobius `Quest/Script` bypasses and priority `ai/others` actors are catalog
 | Adventurer guild | `RaidbossInfo` | `raid_boss_info` (Mobius level HTML + radar via `BossCatalog`) |
 | Derby track | `TeleportToRaceTrack` | `monster_race_teleport` |
 | Catacombs/necropolis | `DungeonGatekeeper` | HTML `necro`/`cata`/`exit` → `DungeonAccess` / `TryDungeonAsync` (not Script bypass) |
+| Tower of Insolence vortex | `ToIVortex` | `toi_vortex` (`data/npc-script-area-actors.json`) |
+| Echo crystal exchange | `EchoCrystals` | `echo_crystals` |
+| Valakas teleports / doors | `ValakasTeleporters` | `valakas_teleport` |
+| Pagan Temple gates / mirrors | `PaganTeleporters` | `pagan_teleport` |
+| Baium vortex entry | `Baium` | `baium_entry` (combat AI separate) |
+| Frintezza tomb entry | `Frintezza` | `frintezza_entry` (encounter AI separate) |
 | Village masters | `*Change*`, `FirstClassTransferTalk` | `village_master` |
 | Clan / alliance | `ClanMaster`, `AllianceMaster` | `pledge` |
 

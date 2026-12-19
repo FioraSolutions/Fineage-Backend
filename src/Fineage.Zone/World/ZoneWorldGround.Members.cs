@@ -2,6 +2,7 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
 using Fineage.Protocol;
+using Fineage.Protocol.Security;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Drops;
 using Fineage.Zone.Party;
@@ -64,25 +65,17 @@ public sealed partial class ZoneWorld
     /// </summary>
     string? TryDestroyItem(ZoneSession session, int objectId, int count)
     {
+        CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: true);
+        if (!check.IsOk)
+        {
+            if (check.WireCode == "augmented")
+                ShotNotice(session, SysMsgAugmentedCannotDiscard, "The augmented item cannot be discarded.");
+            return FailValidation(session, "destroy_item", check);
+        }
+
         if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Inventory == null)
             return "world";
-        if (player.Dead)
-            return InventoryProtocol.Dead;
-        if (objectId <= 0 || count < 1)
-            return "bad_request";
-
-        var item = player.Inventory.Find(objectId);
-        if (item == null || item.IsEquipped)
-            return InventoryProtocol.NotOwned;
-        if (item.IsAugmented)
-        {
-            ShotNotice(session, SysMsgAugmentedCannotDiscard, "The augmented item cannot be discarded.");
-            return "augmented";
-        }
-        if (!item.Template.CanDropTradeStore)
-            return "bad_request"; // Mobius: quest items cannot be destroyed either
-        if (item.Count < count)
-            return "bad_request";
+        var item = player.Inventory.Find(objectId)!;
 
         var bag = LedgerAccount.Inventory(player.ObjectId);
         var move = BeginLedgerMove(LedgerTxKind.Destroy, player.ObjectId, 0);
@@ -99,31 +92,19 @@ public sealed partial class ZoneWorld
 
     string? TryDropItem(ZoneSession session, int objectId, int count, int x, int y, int z)
     {
-        if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Inventory == null)
-            return "world";
-        if (player.Dead)
-            return InventoryProtocol.Dead;
-        if (objectId <= 0 || count < 1)
-            return "bad_request";
-        if (player.Fishing)
+        CommandValidationResult check = ValidateInventoryItemMutation(session, objectId, count, allowWhileFishing: false);
+        if (!check.IsOk)
         {
-            // Mobius RequestDropItem: no dropping while fishing.
-            SelfLine(session, FishingProtocol.CannotWhileFishingDrop, "You cannot do that while fishing.");
-            return FishingProtocol.Busy;
+            if (check.WireCode == FishingProtocol.Busy)
+                SelfLine(session, FishingProtocol.CannotWhileFishingDrop, "You cannot do that while fishing.");
+            if (check.WireCode == "augmented")
+                ShotNotice(session, SysMsgAugmentedCannotDiscard, "The augmented item cannot be discarded.");
+            return FailValidation(session, "drop_item", check);
         }
 
-        var item = player.Inventory.Find(objectId);
-        if (item == null || item.IsEquipped)
-            return InventoryProtocol.NotOwned;
-        if (item.IsAugmented)
-        {
-            ShotNotice(session, SysMsgAugmentedCannotDiscard, "The augmented item cannot be discarded.");
-            return "augmented";
-        }
-        if (!item.Template.CanDropTradeStore)
-            return "bad_request"; // Mobius: quest items are not dropable
-        if (item.Count < count)
-            return "bad_request";
+        if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Inventory == null)
+            return "world";
+        var item = player.Inventory.Find(objectId)!;
 
         bool useCoords = x != 0 || y != 0 || z != 0;
         int dropX = useCoords ? x : player.X;

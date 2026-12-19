@@ -74,7 +74,7 @@ public sealed class EconomyWorldReconcilerTests
         AdoptBag(bench, player);
 
         const int orphanGround = 900_001;
-        var result = bench.World.LedgerForTests.Submit(new LedgerTransaction(
+        var result = bench.World.Ledger.Submit(new LedgerTransaction(
             new LedgerTxId(1, 90),
             LedgerTxKind.Drop,
             orphanGround,
@@ -100,7 +100,7 @@ public sealed class EconomyWorldReconcilerTests
         var bag = LedgerAccount.Inventory(player.ObjectId);
         var current = LedgerInventoryChange.HoldingsFrom(player.Inventory);
         var move = new LedgerMove(
-            bench.World.LedgerForTests, () => new LedgerTxId(1, 99), LedgerTxKind.Drop, 1, player.ObjectId, 0);
+            bench.World.Ledger, () => new LedgerTxId(1, 99), LedgerTxKind.Drop, 1, player.ObjectId, 0);
         move.Observe(bag, current);
     }
 }

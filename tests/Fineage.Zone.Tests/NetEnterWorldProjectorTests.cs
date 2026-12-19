@@ -48,14 +48,14 @@ public class NetEnterWorldProjectorTests
         Assert.Equal(1, ch.Race);
         Assert.Equal(25, ch.ClassId);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         game: game,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, ch.Id, ch.Account, ch.Name, ch.ClassId);
 

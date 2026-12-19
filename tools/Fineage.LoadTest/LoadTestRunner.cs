@@ -114,8 +114,7 @@ public sealed class LoadTestRunner
 
             // Each bot has its own handshake ceiling, but a wedged socket/read must never keep the whole run from
             // reaching the report writer. Bound the phase as a whole and fail the report instead of awaiting forever.
-            TimeSpan enterLimit = TimeSpan.FromSeconds(
-                Math.Max(30, scenario.RampUpSeconds) + 30.0 * (scenario.BotCount / Math.Max(1, concurrency) + 1));
+            TimeSpan enterLimit = ResolveEnterPhaseLimit(scenario, concurrency);
             var enterPhase = Task.WhenAll(enters);
             if (!await CompletesWithinAsync(enterPhase, enterLimit, ct))
             {
@@ -462,6 +461,19 @@ public sealed class LoadTestRunner
         var delay = Task.Delay(Timeout.InfiniteTimeSpan, timeoutCts.Token);
         var completed = await Task.WhenAny(task, delay);
         return completed == task;
+    }
+
+    internal static TimeSpan ResolveEnterPhaseLimit(LoadScenario scenario, int concurrency)
+    {
+        if (concurrency < 1)
+            throw new ArgumentOutOfRangeException(nameof(concurrency));
+
+        double batched = Math.Max(30, scenario.RampUpSeconds)
+            + 30.0 * (scenario.BotCount / (double)concurrency + 1);
+        // Each bot may spend up to HandshakeTimeout (30s) plus character create; cold CI and a freshly restored DB need
+        // headroom beyond the batch heuristic alone (backup-restore-drill #987).
+        double perBot = scenario.RampUpSeconds + scenario.BotCount * FineageBotClient.DefaultHandshakeSeconds + 45;
+        return TimeSpan.FromSeconds(Math.Max(batched, perBot));
     }
 
     static int ResolveEnterConcurrency(LoadScenario scenario)

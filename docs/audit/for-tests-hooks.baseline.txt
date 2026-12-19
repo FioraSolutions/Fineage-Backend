@@ -5,19 +5,10 @@ src/Fineage.Game/DeathRuleCatalog.cs:ForTest
 src/Fineage.Protocol/Telemetry/MetricsCollector.cs:PauseDrainerForTest
 src/Fineage.Protocol/Telemetry/MetricsCollector.cs:TelemetryBacklogSlotsForTest
 src/Fineage.Zone/Combat/AttackState.cs:ResetForTest
-src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:ClearForTest
-src/Fineage.Zone/CursedWeapons/CursedWeaponsManager.cs:TryMarkOwnedForTest
 src/Fineage.Zone/Net/SessionLifecyclePacketHandler.Enter.cs:CommitEnterForTest
-src/Fineage.Zone/Punishment/GmAuditLog.cs:PathForTests
 src/Fineage.Zone/RaidBossPoints/RaidBossPointsCatalog.cs:ForTests
-src/Fineage.Zone/SevenSigns/SevenSignsEngine.TestHooks.cs:ForcePeriodForTests
-src/Fineage.Zone/World/CharacterPersistWorker.cs:PauseForTests
-src/Fineage.Zone/World/CharacterPersistWorker.cs:ResumeForTests
-src/Fineage.Zone/World/FanoutDispatcher.cs:BatchDelayForTest
-src/Fineage.Zone/World/FanoutDispatcher.cs:HoldWorkerBeforeReadForTest
 src/Fineage.Zone/World/ZoneCommandIngress.cs:BankedApplyMsForTest
 src/Fineage.Zone/World/ZoneCommandIngress.cs:ClockForTest
-src/Fineage.Zone/World/ZoneCommandIngress.cs:WakeSignalCountForTest
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:CommitEconomyOffStepForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:DrainEconomyPersistForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:EconomyPersistBlockingWaitForTests
@@ -26,7 +17,6 @@ src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:EconomyPersistWriterThreadForT
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:FlushDirtyInventoriesForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:HasDeferredInventoryForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:PauseCharacterSnapshotsForTests
-src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:PlayersForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:ResumeCharacterSnapshotsForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:StageDeferredInventoryForTest
 src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:StartCharacterSnapshotsForTests
@@ -38,8 +28,6 @@ src/Fineage.Zone/World/ZoneWorld.Members.Views.cs:NpcInfoByTemplateForTests
 src/Fineage.Zone/World/ZoneWorld.Members.Views.cs:TrySetPlayerLevelForTests
 src/Fineage.Zone/World/ZoneWorld.More.cs:DecreaseSkillsOnDelevelForTest
 src/Fineage.Zone/World/ZoneWorld.More.cs:KillPlayerByNpcForTest
-src/Fineage.Zone/World/ZoneWorld.More.cs:RefreshKnownSkillsForTest
-src/Fineage.Zone/World/ZoneWorld.SkillCastConditions.cs:InSiegeZoneForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:FanoutMoveSyncToNewWatchersForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:LegacyActorNetWatchersForTests
 src/Fineage.Zone/World/ZoneWorld.Watchers.cs:LegacyNetWatchersOfForTests
@@ -63,12 +51,10 @@ src/Fineage.Zone/World/ZoneWorldClan.Persist.cs:TrySetClanSkillForTest
 src/Fineage.Zone/World/ZoneWorldClan.cs:ReloadClansForTests
 src/Fineage.Zone/World/ZoneWorldClan.cs:TryGetClanCreateExpiryForTests
 src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:DamageNpcByForTest
-src/Fineage.Zone/World/ZoneWorldCombat.Melee.cs:LastDeathDropNpcIdForTest
 src/Fineage.Zone/World/ZoneWorldCombat.Members.cs:NpcMeleeSwingForTest
 src/Fineage.Zone/World/ZoneWorldCombat.Members.cs:NpcRechargeShotsForTest
 src/Fineage.Zone/World/ZoneWorldCombat.More.cs:NpcPDefForTest
 src/Fineage.Zone/World/ZoneWorldCombat.cs:ProtectionBlessingRefusesForTest
-src/Fineage.Zone/World/ZoneWorldCommands.cs:SubmissionWakeCountForTest
 src/Fineage.Zone/World/ZoneWorldCubics.cs:CubicActionUsesMagicAtkForTests
 src/Fineage.Zone/World/ZoneWorldCubics.cs:SummonCubicForTest
 src/Fineage.Zone/World/ZoneWorldCubics.cs:TickCubicsForTest
@@ -85,7 +71,6 @@ src/Fineage.Zone/World/ZoneWorldDuels.cs:DuelCountForTest
 src/Fineage.Zone/World/ZoneWorldDuels.cs:DuelTargetRefusedForTest
 src/Fineage.Zone/World/ZoneWorldDuels.cs:RunDuelTickForTest
 src/Fineage.Zone/World/ZoneWorldDuels.cs:SkillDamagePlayerForTest
-src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:BeforeEconomyReplyReleaseForTests
 src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:CommitEconomyAsLogoutForTests
 src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:EconomyReservationsForTests
 src/Fineage.Zone/World/ZoneWorldFishing.cs:SetFishModeForTests
@@ -100,9 +85,7 @@ src/Fineage.Zone/World/ZoneWorldGroundLedger.cs:RemoveGroundForTest
 src/Fineage.Zone/World/ZoneWorldHerbs.cs:ExistsForTest
 src/Fineage.Zone/World/ZoneWorldHerbs.cs:PlaceGroundForTest
 src/Fineage.Zone/World/ZoneWorldItemIds.cs:NextItemObjectIdForTests
-src/Fineage.Zone/World/ZoneWorldLedger.cs:LedgerForTests
 src/Fineage.Zone/World/ZoneWorldLedger.cs:LedgerHoldingsForTests
-src/Fineage.Zone/World/ZoneWorldLedgerInvariants.cs:LastLedgerInvariantMessageForTests
 src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:IsLogoutSavePendingForTests
 src/Fineage.Zone/World/ZoneWorldLottery.cs:LotoForTest
 src/Fineage.Zone/World/ZoneWorldLottery.cs:TickLotteryForTests

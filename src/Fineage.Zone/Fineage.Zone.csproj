@@ -15,6 +15,7 @@
     <ProjectReference Include="..\Fineage.Game\Fineage.Game.csproj" />
     <ProjectReference Include="..\Fineage.Protocol\Fineage.Protocol.csproj" />
     <ProjectReference Include="..\Fineage.Accounts\Fineage.Accounts.csproj" />
+    <ProjectReference Include="..\Fineage.Security.Behavior\Fineage.Security.Behavior.csproj" />
     <ProjectReference Include="..\Fineage.Net.Contract\Fineage.Net.Contract.csproj" />
     <ProjectReference Include="..\Fineage.Net.Host\Fineage.Net.Host.csproj" />
   </ItemGroup>
@@ -86,6 +87,7 @@
     <Content Include="..\..\data\cursed-weapons.json" Link="data\cursed-weapons.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-ai-support.json" Link="data\npc-ai-support.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-scripts.json" Link="data\npc-scripts.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\npc-script-area-actors.json" Link="data\npc-script-area-actors.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-location-info.json" Link="data\npc-location-info.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\npc-minions.json" Link="data\npc-minions.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\herbs.json" Link="data\herbs.json" CopyToOutputDirectory="PreserveNewest" />

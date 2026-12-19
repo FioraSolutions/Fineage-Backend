@@ -25,7 +25,7 @@ public sealed class EconomyAckAfterDurableTests
         bench.World.StartEconomyPersistForTests();
         gate.Armed = true;
         bool logoutQueued = false;
-        bench.World.BeforeEconomyReplyReleaseForTests = () =>
+        bench.AppliedCommandRelease.Handler = _ =>
         {
             if (logoutQueued)
                 return;
@@ -72,7 +72,7 @@ public sealed class EconomyAckAfterDurableTests
         gate.Armed = true;
         gate.FailOnce = true;
         bool logoutQueued = false;
-        bench.World.BeforeEconomyReplyReleaseForTests = () =>
+        bench.AppliedCommandRelease.Handler = _ =>
         {
             if (logoutQueued)
                 return;

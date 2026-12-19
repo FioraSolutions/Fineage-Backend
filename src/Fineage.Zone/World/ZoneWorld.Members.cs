@@ -113,6 +113,7 @@ public sealed partial class ZoneWorld
         session.Y = entity.Y;
         session.Z = entity.Z;
         ReconcileKnownlist(entity, ack: null);
+        RecordBehavioralMove(session, move.DestX, move.DestY, move.DestZ);
         return null;
     }
 

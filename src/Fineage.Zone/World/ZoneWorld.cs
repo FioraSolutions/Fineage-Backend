@@ -145,6 +145,7 @@ public sealed partial class ZoneWorld
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
     readonly CharacterPersistWorker _snapshots;
+    readonly IAppliedCommandReleaseObserver? _appliedCommandReleaseObserver;
     EconomyPersistService? _economyPersist;
     /// <summary>
     /// Nesting depth of <see cref="WithDeferredInventoryPersist{T}"/>. While positive, <see cref="SaveInventory"/> /
@@ -268,9 +269,12 @@ public sealed partial class ZoneWorld
         PunishmentManager? punishments = null,
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
-        Fineage.Zone.Time.IZoneTime? time = null)
+        Fineage.Zone.Time.IZoneTime? time = null,
+        IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null)
     {
         ArgumentNullException.ThrowIfNull(adminPolicy);
+
+        _appliedCommandReleaseObserver = appliedCommandReleaseObserver;
 
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole
         // world alive when a caller drops it without disposing (the full Zone test suite creates hundreds).

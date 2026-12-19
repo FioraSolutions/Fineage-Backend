@@ -17,7 +17,7 @@ public sealed class PlayerLanguageTests
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("alice", "Aria", 0, 0, 0, out _));
         Assert.True(store.TrySetLanguage("alice", "ru"));
 
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, 1, "alice", "Aria", 0);
 

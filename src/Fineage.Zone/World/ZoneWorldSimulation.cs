@@ -197,7 +197,7 @@ public sealed partial class ZoneWorld
         _economyPersist?.DrainCompletions(this);
 
         long flushStart = Stopwatch.GetTimestamp();
-        BeforeEconomyReplyReleaseForTests?.Invoke();
+        _appliedCommandReleaseObserver?.BeforeEconomyCommitAndReplies(this);
         var taken = TakeAppliedWithCarried();
         bool committed = TryCommitDirtyEconomy(
             discardWithoutPublish: null, heldReplies: taken, out bool repliesHeld, out var own, out var onOtherCommit);

@@ -53,8 +53,8 @@ public sealed class GroundLedgerTests
         var pickup = Assert.Single(Moves(kit, LedgerTxKind.Pickup));
         Assert.Equal((player.ObjectId, id), (pickup.CausedBy, pickup.Reference));
         Assert.Equal([Line(bag, Harvester, 1, id), Line(ground, Harvester, -1, id)], Lines(pickup));
-        Assert.Equal(bag, kit.World.LedgerForTests.OwnerOf(id));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(ground).SameAs(new LedgerHoldings()));
+        Assert.Equal(bag, kit.World.Ledger.OwnerOf(id));
+        Assert.True(kit.World.Ledger.HoldingsOf(ground).SameAs(new LedgerHoldings()));
     }
 
     [Fact]
@@ -142,7 +142,7 @@ public sealed class GroundLedgerTests
         Assert.Null(await kit.World.TryPickupAsync(session, herb, default));
         var used = Assert.Single(Moves(kit, LedgerTxKind.Pickup));
         Assert.Contains(Line(Destroyed, HerbOfLife, 1), Lines(used));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(herb)).SameAs(new LedgerHoldings()));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(bag).SameAs(kit.World.LedgerHoldingsForTests(bag)));
+        Assert.True(kit.World.Ledger.HoldingsOf(LedgerAccount.Ground(herb)).SameAs(new LedgerHoldings()));
+        Assert.True(kit.World.Ledger.HoldingsOf(bag).SameAs(kit.World.LedgerHoldingsForTests(bag)));
     }
 }

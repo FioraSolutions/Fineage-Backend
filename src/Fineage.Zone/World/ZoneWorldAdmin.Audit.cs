@@ -111,7 +111,7 @@ public sealed partial class ZoneWorld
             // Audit is a security requirement, not a silent best-effort. The action already ran on this
             // path, so surface the concrete failure instead of pretending it was recorded.
             ZoneLog.Error(
-                $"[admin-audit] append failed path={_gmAudit.PathForTests} who={who} action={action} " +
+                $"[admin-audit] append failed path={_gmAudit.AuditFilePath} who={who} action={action} " +
                 $"target={target} error={ex.GetType().Name}: {ex.Message}");
         }
     }

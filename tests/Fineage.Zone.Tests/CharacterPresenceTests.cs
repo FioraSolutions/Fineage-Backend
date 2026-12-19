@@ -15,18 +15,18 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Enter_saves_last_access_and_leave_keeps_the_moved_position()
     {
-        using var _ = ZoneHandoffTestKit.PinZoneId(out string zoneId);
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         accounts: store,
         spawnRandom: new Random(1),
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket, DateTimeOffset.UtcNow);
@@ -58,7 +58,7 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Enter_while_already_online_stores_the_previous_session_first()
     {
-        using var _ = ZoneHandoffTestKit.PinZoneId(out string zoneId);
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
         Func<DateTimeOffset> now = () => DateTimeOffset.UtcNow;
         var login = new LoginService(
@@ -67,14 +67,14 @@ public sealed class CharacterPresenceTests
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(now));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         accounts: store,
         spawnRandom: new Random(2),
         ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var first = new ZoneSession();
         var second = new ZoneSession();
@@ -97,18 +97,18 @@ public sealed class CharacterPresenceTests
     [Fact]
     public async Task Hosted_leave_waits_until_the_snapshot_is_readable()
     {
-        using var _ = ZoneHandoffTestKit.PinZoneId(out string zoneId);
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
         var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             spawnRandom: new Random(3),
             ledgerJournal: new MemoryLedgerJournal()
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world.StartCharacterSnapshotsForTests();
         world.PauseCharacterSnapshotsForTests();
         try

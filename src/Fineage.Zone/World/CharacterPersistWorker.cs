@@ -209,9 +209,9 @@ sealed class CharacterPersistWorker
         }
     }
 
-    public void PauseForTests() => Interlocked.Exchange(ref _paused, 1);
+    internal void Pause() => Interlocked.Exchange(ref _paused, 1);
 
-    public void ResumeForTests()
+    internal void Resume()
     {
         Interlocked.Exchange(ref _paused, 0);
         lock (_gate)

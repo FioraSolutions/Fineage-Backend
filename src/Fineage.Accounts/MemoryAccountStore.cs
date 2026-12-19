@@ -429,6 +429,7 @@ public sealed partial class MemoryAccountStore : IAccountStore
             row.PasswordHash = passwordHash;
             row.PasswordSalt = passwordSalt ?? "";
             row.Iterations = iterations;
+            RevokeAllDeviceTokens(row.Name, DateTimeOffset.UtcNow);
             Save();
             return true;
         }

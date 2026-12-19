@@ -16,6 +16,7 @@ public sealed class ZoneSpawnRespawnTests
     [Fact]
     public async Task Gremlin_reappears_after_datapack_respawn_delay()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var gremlin = TalkingIsland.Gremlins[0];
         var row = new SpawnNpcDefinition(
             gremlin.ObjectId,
@@ -41,17 +42,17 @@ public sealed class ZoneSpawnRespawnTests
         });
 
         var clock = new SteppedClock(DateTimeOffset.UtcNow);
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             spawnCatalog: catalog,
             clock: () => clock.Now,
             spawnRandom: new Random(0)
-, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("spawn", "secretsecret1", "Hero", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
