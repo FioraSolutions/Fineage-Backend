@@ -377,6 +377,12 @@ sealed class ZoneNpcAggroPayload
 {
     public Dictionary<int, long> HateList { get; } = [];
     public Dictionary<int, long> DamageBy { get; } = [];
+    /// <summary>Mobius <c>_overhit</c> armed by <c>skill.isOverhit()</c> until <c>setOverhitValues</c> or clear.</summary>
+    public bool OverhitArmed { get; set; }
+    /// <summary>Excess damage on the killing over-hit strike (<c>Attackable._overhitDamage</c>).</summary>
+    public double OverhitDamage { get; set; }
+    /// <summary>Attacker object id from <c>setOverhitValues</c> (<c>_overhitAttacker</c>).</summary>
+    public int OverhitAttackerObjectId { get; set; }
     public long NextAggroScanMs { get; set; }
     /// <summary>Mobius <c>_globalAggro</c> starts at -10 and steps toward 0 once per think.</summary>
     public int GlobalAggro { get; set; } = -10;

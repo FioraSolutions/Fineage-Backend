@@ -67,12 +67,22 @@ public sealed partial class ZoneWorld
             settled.Add(id);
             var share = KillRewardFormula.CalculateExpAndSp(
                 attacker.Level, npc.Level, rewardExp, rewardSp, dealt, totalDamage, maxLevelDifference);
+            double penalizedExp = share.Exp * ServitorExpMultiplier(attacker);
+            double rawExp = penalizedExp;
+            if (TryOverhitBonus(npc, attacker, penalizedExp, out long overhitBonus))
+            {
+                rawExp += overhitBonus;
+                FanoutOverHitNotice(attacker.Session);
+            }
+
             SendKillReward(
                 attacker.Session,
                 attacker,
-                share.Exp * _rates.RateXp * ServitorExpMultiplier(attacker),
+                rawExp * _rates.RateXp,
                 share.Sp * _rates.RateSp);
         }
+
+        ClearOverhit(npc);
     }
 
     /// <summary>
@@ -117,7 +127,17 @@ public sealed partial class ZoneWorld
         var pool = KillRewardFormula.CalculateExpAndSp(
             partyLevel, npc.Level, rewardExp, rewardSp, partyDamage, totalDamage, maxLevelDifference);
         double bonus = KillRewardFormula.PartyBonus(valid.Count);
-        double expPool = pool.Exp * partyMul * bonus * _rates.RateXp;
+        double pooledExp = pool.Exp * partyMul * bonus;
+        foreach (var member in valid)
+        {
+            if (!TryOverhitBonus(npc, member, pooledExp, out long overhitBonus) || overhitBonus <= 0)
+                continue;
+            pooledExp += overhitBonus;
+            FanoutOverHitNotice(member.Session!);
+            break;
+        }
+
+        double expPool = pooledExp * _rates.RateXp;
         double spPool = pool.Sp * partyMul * bonus * _rates.RateSp;
 
         long sqLevelSum = 0;

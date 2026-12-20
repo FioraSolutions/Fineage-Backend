@@ -139,6 +139,7 @@ public sealed partial class ZoneWorld
         if (TryExplodeTreasureBox(attacker, target, now))
             return;
 
+        TrySetOverhitValues(target, attacker, damage);
         ApplyTargetDamage(target, attacker, damage);
         ApplyReflectAndAbsorb(attacker, target, damage);
         FanoutVitals(target, StatusFor(target));
