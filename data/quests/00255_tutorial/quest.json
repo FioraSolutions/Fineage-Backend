@@ -3865,6 +3865,34 @@
         }
       ],
       "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "absent",
+      "event": "__structural_bootstrap__",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "started",
+      "event": "__structural_complete__",
+      "minLevel": 99,
+      "ops": [
+        {
+          "op": "complete"
+        }
+      ],
+      "html": ""
     }
   ]
 }

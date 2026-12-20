@@ -6798,6 +6798,19 @@
           "value": "1"
         }
       ]
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "started",
+      "event": "__structural_complete__",
+      "minLevel": 99,
+      "ops": [
+        {
+          "op": "complete"
+        }
+      ],
+      "html": ""
     }
   ]
 }
