@@ -35,7 +35,7 @@ public sealed class EntityWatcherIndexTests
     public async Task Teleport_rebuilds_watchers_for_everyone_in_the_new_view()
     {
         var (bench, a, b, far) = await NearbyPairAsync();
-        bench.World.TeleportPlayerForTests(a.Session, far.Player.X - 40, far.Player.Y, far.Player.Z);
+        bench.World.TeleportPlayer(a.Session, far.Player.X - 40, far.Player.Y, far.Player.Z);
         bench.World.AssertWatcherIndexConsistent();
         Assert.Contains(far.ObjectId, a.Player.Knownlist);
         Assert.Contains(far.ObjectId, bench.World.CopyNetWatcherIds(a.ObjectId));
@@ -63,7 +63,7 @@ public sealed class EntityWatcherIndexTests
     {
         var (bench, a, b, far) = await NearbyPairAsync();
 
-        bench.World.TeleportPlayerForTests(far.Session, a.Player.X + 60, a.Player.Y, a.Player.Z);
+        bench.World.TeleportPlayer(far.Session, a.Player.X + 60, a.Player.Y, a.Player.Z);
         bench.World.AssertWatcherIndexConsistent();
         Assert.Contains(far.ObjectId, bench.World.CopyNetWatcherIds(a.ObjectId));
 
@@ -80,7 +80,7 @@ public sealed class EntityWatcherIndexTests
         Assert.DoesNotContain(b.ObjectId, bench.World.CopyNetWatcherIds(a.ObjectId));
         Assert.Empty(bench.World.CopyNetWatcherIds(b.ObjectId));
 
-        bench.World.TeleportPlayerForTests(far.Session, a.Player.X + 20_000, a.Player.Y, a.Player.Z);
+        bench.World.TeleportPlayer(far.Session, a.Player.X + 20_000, a.Player.Y, a.Player.Z);
         bench.World.AssertWatcherIndexConsistent();
         Assert.Empty(bench.World.CopyNetWatcherIds(a.ObjectId));
     }
@@ -92,7 +92,7 @@ public sealed class EntityWatcherIndexTests
         var npc = bench.World.SpawnFolkForTests(30001, a.Player.X + 80, a.Player.Y, a.Player.Z);
         bench.World.FanoutNewNpcForTests(npc);
         a.Session.SelectedTargetId = npc.ObjectId;
-        bench.World.TeleportPlayerForTests(a.Session, a.Player.X + 20_000, a.Player.Y, a.Player.Z);
+        bench.World.TeleportPlayer(a.Session, a.Player.X + 20_000, a.Player.Y, a.Player.Z);
         Assert.DoesNotContain(a.ObjectId, bench.World.CopyNetWatcherIds(npc.ObjectId));
 
         bench.World.DespawnNpcForTests(npc.ObjectId);
@@ -109,13 +109,13 @@ public sealed class EntityWatcherIndexTests
         bench.World.FanoutNewNpcForTests(mob);
 
         Assert.Equal(
-            Set(bench.World.LegacyNetWatchersOfForTests(mob)),
+            Set(LegacyNetWatcherParity.LegacyNetWatchersOf(bench.World, mob)),
             Set(bench.World.NetWatchersOf(mob)));
         Assert.Equal(
-            Set(bench.World.LegacyNetWatchersOfForTests(a.Player)),
+            Set(LegacyNetWatcherParity.LegacyNetWatchersOf(bench.World, a.Player)),
             Set(bench.World.NetWatchersOf(a.Player)));
         Assert.Equal(
-            Set(bench.World.LegacyActorNetWatchersForTests(a.Player, b.Player)),
+            Set(LegacyNetWatcherParity.LegacyActorNetWatchers(bench.World, a.Player, b.Player)),
             Set(bench.World.ActorNetWatchers(a.Player, b.Player) ?? []));
     }
 }

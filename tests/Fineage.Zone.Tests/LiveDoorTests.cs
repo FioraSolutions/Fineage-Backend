@@ -90,7 +90,7 @@ public sealed class LiveDoorTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
         bench.World.LoadCastleDoorsForTests(HallDoorTable(closeTime: true));
         Assert.True(bench.World.TrySetDoorOpen(HallDoorId, open: true));
-        bench.World.TickDoorAutoCloseForTests(bench.Now().ToUnixTimeMilliseconds() + 2500);
+        bench.World.AdvanceDoorAutoClose(bench.Now().ToUnixTimeMilliseconds() + 2500);
         Assert.False(bench.World.GeoDoorOpenForTests(HallDoorId));
     }
 
@@ -120,9 +120,9 @@ public sealed class LiveDoorTests
         bench.World.LoadCastleDoorsForTests(CyclicDoorTable());
         Assert.False(bench.World.GeoDoorOpenForTests(CyclicDoorId));
         long now = bench.Now().ToUnixTimeMilliseconds();
-        bench.World.TickDoorAutoCloseForTests(now + 2100);
+        bench.World.AdvanceDoorAutoClose(now + 2100);
         Assert.True(bench.World.GeoDoorOpenForTests(CyclicDoorId));
-        bench.World.TickDoorAutoCloseForTests(now + 4200);
+        bench.World.AdvanceDoorAutoClose(now + 4200);
         Assert.False(bench.World.GeoDoorOpenForTests(CyclicDoorId));
     }
 }

@@ -253,46 +253,8 @@ public sealed partial class ZoneWorld
         return list;
     }
 
-    /// <summary>Legacy audience (full player scan) for tests comparing recipient equality.</summary>
-    [SuppressMessage("Performance", "CA1822", Justification = "Test parity helper mirrors pre-index fanout.")]
-    internal List<int> LegacyNetWatchersOfForTests(ZoneEntity subject)
-    {
-        List<int>? netWatchers = null;
-        foreach (var watcher in Players())
-        {
-            if (watcher.Session == null)
-                continue;
-            if (!ReferenceEquals(watcher, subject) && !watcher.Knownlist.Contains(subject.ObjectId))
-                continue;
-            netWatchers ??= [];
-            netWatchers.Add(watcher.ObjectId);
-        }
-
-        return netWatchers ?? [];
-    }
-
-    [SuppressMessage("Performance", "CA1822", Justification = "Test parity helper mirrors pre-index fanout.")]
-    internal List<int> LegacyActorNetWatchersForTests(ZoneEntity actor, ZoneEntity? target = null)
-    {
-        List<int>? netWatchers = null;
-        foreach (var watcher in Players())
-        {
-            if (watcher.Session == null)
-                continue;
-            bool cares = ReferenceEquals(watcher, actor) ||
-                         (target != null && ReferenceEquals(watcher, target)) ||
-                         watcher.Knownlist.Contains(actor.ObjectId);
-            if (!cares)
-                continue;
-            netWatchers ??= [];
-            netWatchers.Add(watcher.ObjectId);
-        }
-
-        return netWatchers ?? [];
-    }
-
     /// <summary>Moves a live player without rebuilding knownlist (region-activation tests only).</summary>
-    internal void MovePlayerCoordsForTests(ZoneSession session, int x, int y, int z)
+    internal void MovePlayerCoords(ZoneSession session, int x, int y, int z)
     {
         using (_affinity.Step())
         {
@@ -309,7 +271,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Re-anchor a live player and rebuild knownlist + watcher index (tests).</summary>
-    internal void TeleportPlayerForTests(ZoneSession session, int x, int y, int z)
+    internal void TeleportPlayer(ZoneSession session, int x, int y, int z)
     {
         using (_affinity.Step())
         {
@@ -330,13 +292,13 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void RefreshMovingKnownlistMidRunForTests(ZoneEntity entity)
+    internal void RefreshMovingKnownlistMidRun(ZoneEntity entity)
     {
         using (_affinity.Step())
             RefreshMovingKnownlist(entity, null);
     }
 
-    internal void FanoutMoveSyncToNewWatchersForTests(ZoneEntity mover, IReadOnlyList<int> added, bool legAckAlreadySent)
+    internal void AdvanceFanoutMoveSyncToNewWatchers(ZoneEntity mover, IReadOnlyList<int> added, bool legAckAlreadySent)
     {
         using (_affinity.Step())
             FanoutMoveSyncToNewWatchers(mover, added, legAckAlreadySent);

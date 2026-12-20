@@ -49,15 +49,18 @@ public sealed partial class ZoneWorld
                 Phase = BoatPhase.Leg
             };
             FanoutNewNpc(entity);
-            BroadcastBoatMove(entity, entity.X, entity.Y, entity.Z);
+            BroadcastBoatMoveCore(entity, entity.X, entity.Y, entity.Z);
             ZoneLog.Info($"[boat] spawned id={def.Id} obj={objectId} at {def.SpawnX},{def.SpawnY}");
         }
     }
 
-    internal IEnumerable<ZoneEntity> BoatsForTests() => _byId.Values.Where(e => e.IsBoat);
+    internal IEnumerable<ZoneEntity> Boats() => _byId.Values.Where(e => e.IsBoat);
 
-    internal void BroadcastBoatMoveForTests(ZoneEntity boat, int destX, int destY, int destZ) =>
-        BroadcastBoatMove(boat, destX, destY, destZ);
+    internal void BroadcastBoatMove(ZoneEntity boat, int destX, int destY, int destZ)
+    {
+        using (_affinity.Step())
+            BroadcastBoatMoveCore(boat, destX, destY, destZ);
+    }
 
     void TickBoats(long now)
     {
@@ -119,7 +122,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    void BroadcastBoatMove(ZoneEntity boat, int destX, int destY, int destZ)
+    void BroadcastBoatMoveCore(ZoneEntity boat, int destX, int destY, int destZ)
     {
         var watchers = NetWatchersOfPeers(boat);
         if (watchers is not { Count: > 0 } || NetBridge == null)

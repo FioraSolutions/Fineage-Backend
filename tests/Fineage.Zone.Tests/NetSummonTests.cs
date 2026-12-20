@@ -238,7 +238,7 @@ public sealed class NetSummonTests
         for (int i = 0; i < 48; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(ZoneWorld.SummonLifeTickMs);
-            bench.World.TickSummonsForTest();
+            bench.World.AdvanceSummons();
         }
         Assert.Equal(30, owner.Inventory.CountOf(Gemstone));
         Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgSummonedMonsterUses);
@@ -246,7 +246,7 @@ public sealed class NetSummonTests
         for (int i = 0; i < 48; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(ZoneWorld.SummonLifeTickMs);
-            bench.World.TickSummonsForTest();
+            bench.World.AdvanceSummons();
         }
         Assert.Null(bench.World.SummonOfForTest(owner.Player));
         Assert.Equal(ZoneWorld.SysMsgServitorUpkeepFailed, Lines(bench).Last().Id);
@@ -264,7 +264,7 @@ public sealed class NetSummonTests
         for (int i = 0; i <= 1200 / 5; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(ZoneWorld.SummonLifeTickMs);
-            bench.World.TickSummonsForTest();
+            bench.World.AdvanceSummons();
         }
         Assert.Null(bench.World.SummonOfForTest(owner.Player));
         Assert.Equal(ZoneWorld.SysMsgServitorPassedAway, Lines(bench).Last().Id);

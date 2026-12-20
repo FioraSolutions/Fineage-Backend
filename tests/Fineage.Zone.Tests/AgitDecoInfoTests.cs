@@ -54,7 +54,7 @@ public sealed class AgitDecoInfoZoneTests
         Assert.Null(bench.World.HallFunctionCommandForTest(
             leader.Session, leader.Player, npc, "manage recovery hp 80"));
 
-        bench.World.TickHallDecoEnterForTest();
+        bench.World.AdvanceHallDecoEnter();
         var deco = Assert.IsType<AgitDecoInfoNetMsg>(
             bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAgitDecoInfo)).Last()[1]);
         Assert.Equal(HallId, deco.HallId);
@@ -89,7 +89,7 @@ public sealed class AgitDecoInfoZoneTests
         bench.World.PlaceForTests(npc);
         leader.MoveTo(-84495, 155208, -3150);
         member.MoveTo(-84490, 155200, -3150);
-        bench.World.TickHallDecoEnterForTest();
+        bench.World.AdvanceHallDecoEnter();
         int before = bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAgitDecoInfo)).Count;
 
         Assert.Null(bench.World.HallFunctionCommandForTest(

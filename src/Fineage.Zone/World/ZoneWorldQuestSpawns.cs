@@ -286,7 +286,7 @@ public sealed partial class ZoneWorld
             return ApplyOwnedSkillSee(caster, npc);
     }
 
-    internal void TickQuestSpawnsForTest(long? now = null)
+    internal void AdvanceQuestSpawns(long? now = null)
     {
         using (_affinity.Step())
             TickQuestSpawns(now ?? NowUnixMs());

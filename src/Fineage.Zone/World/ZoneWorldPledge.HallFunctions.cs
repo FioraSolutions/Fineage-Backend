@@ -440,7 +440,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void TickHallFunctionsForTest(long now)
+    internal void AdvanceHallFunctions(long now)
     {
         using (_affinity.Step())
         {

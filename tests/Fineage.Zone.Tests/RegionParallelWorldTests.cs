@@ -322,7 +322,7 @@ public sealed class RegionParallelWorldTests
         for (int i = 0; i < 8; i++)
         {
             clock.Now = clock.Now.AddSeconds(1);
-            bench.World.RunDuelTickForTest();
+            bench.World.AdvanceDuels();
             bench.World.RunStepForTest();
         }
 
@@ -332,7 +332,7 @@ public sealed class RegionParallelWorldTests
         for (int step = 0; step < 6; step++)
         {
             clock.Now = clock.Now.AddSeconds(1);
-            bench.World.RunDuelTickForTest();
+            bench.World.AdvanceDuels();
             bench.World.RunStepForTest();
         }
 

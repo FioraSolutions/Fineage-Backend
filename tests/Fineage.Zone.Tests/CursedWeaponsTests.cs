@@ -41,7 +41,7 @@ public sealed class CursedWeaponsTests
         Assert.Null(await kit.World.TryGiveItemAsync(kit.Session, OlympiadProtocol.Zariche, 1, default));
         kit.World.RunStepForTest(() => kit.World.ActivateCursedWeaponForTest(kit.Player, OlympiadProtocol.Zariche));
 
-        Assert.True(kit.World.WieldsCursedWeaponForTest(kit.Player));
+        Assert.True(kit.World.WieldsCursedWeapon(kit.Player));
         Assert.True(PlayableAttackRules.Refused(
             bothPlayers: true,
             attackerLevel: 25,

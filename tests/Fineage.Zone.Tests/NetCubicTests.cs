@@ -54,7 +54,7 @@ public sealed class NetCubicTests
         owner.Session.SelectedTargetId = mob.ObjectId;
         mob.HateList[owner.ObjectId] = 100;
         owner.Player.CombatUntilUnixMs = Now(clock) + 15_000;
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
     }
 
     static ZoneEntity Dummy(WorldBench bench, int dx = 150)
@@ -112,7 +112,7 @@ public sealed class NetCubicTests
         // Selected but no fight and no hate: nothing.
         owner.Session.SelectedTargetId = mob.ObjectId;
         clock.Now = clock.Now.AddSeconds(11);
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.Equal(mob.MaxHp, mob.CurHp);
 
         Fight(bench, clock, owner, mob, 0);
@@ -154,7 +154,7 @@ public sealed class NetCubicTests
 
         // The fight ends, a new one starts: Viper acts again.
         clock.Now = clock.Now.AddSeconds(30);
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Fight(bench, clock, owner, mob, 0);
         Assert.True(viper.Running);
         Assert.Equal(1, viper.Count);
@@ -167,9 +167,9 @@ public sealed class NetCubicTests
         // Action skill ids from data/cubics.json: Binding cubic 6 → 4164, Viper cubic 4 → 4052, Storm cubic 1 → 4049.
         const int BindingAction = 4164, ViperAction = 4052, StormAction = 4049;
         var (bench, _) = Open();
-        Assert.True(bench.World.CubicActionUsesMagicAtkForTests(BindingCubicAction));
-        Assert.True(bench.World.CubicActionUsesMagicAtkForTests(ViperCubicAction));
-        Assert.True(bench.World.CubicActionUsesMagicAtkForTests(StormCubicAction));
+        Assert.True(bench.World.CubicActionUsesMagicAtk(BindingCubicAction));
+        Assert.True(bench.World.CubicActionUsesMagicAtk(ViperCubicAction));
+        Assert.True(bench.World.CubicActionUsesMagicAtk(StormCubicAction));
     }
 
     [Fact]
@@ -198,20 +198,20 @@ public sealed class NetCubicTests
         far.Player.CurHp = 100;     // out of range
 
         Assert.True(bench.World.SummonCubicForTest(owner.Player, LifeSkill, 1)); // heal 201
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.Equal(3201, friend.Player.CurHp);
         Assert.Equal(4000, owner.Player.CurHp);
         Assert.Equal(100, far.Player.CurHp);
 
         clock.Now = clock.Now.AddSeconds(13);
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.Equal(3402, friend.Player.CurHp);
 
         // Missing HP not above the heal: no cast.
         friend.Player.CurHp = 4900;
         owner.Player.CurHp = 4850;
         clock.Now = clock.Now.AddSeconds(13);
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.Equal(4900, friend.Player.CurHp);
         Assert.Equal(4850, owner.Player.CurHp);
     }
@@ -245,14 +245,14 @@ public sealed class NetCubicTests
 
         owner.Session.SelectedTargetId = enemy.ObjectId;
         owner.Player.CombatUntilUnixMs = Now(clock) + 15_000;
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.Equal(5000, enemy.Player.CurHp);
 
         owner.Player.PvpFlagged = true;
         enemy.Player.PvpFlagged = true;
         clock.Now = clock.Now.AddSeconds(10);
         owner.Player.CombatUntilUnixMs = Now(clock) + 15_000;
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.True(enemy.Player.CurHp < 5000);
     }
 
@@ -264,10 +264,10 @@ public sealed class NetCubicTests
         owner.Player.KnownSkills[Mastery] = 2;
         Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));
         clock.Now = clock.Now.AddSeconds(899);
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.True(owner.Player.HasCubics);
         clock.Now = clock.Now.AddSeconds(2);
-        bench.World.TickCubicsForTest();
+        bench.World.AdvanceCubics();
         Assert.False(owner.Player.HasCubics);
 
         Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));

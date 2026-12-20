@@ -781,7 +781,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void TickSummonsForTest()
+    internal void AdvanceSummons()
     {
         using (_affinity.Step())
             TickSummons(NowUnixMs());

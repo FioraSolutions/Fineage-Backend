@@ -218,7 +218,7 @@ public static class AiSceneProbe
         switch (action.Type)
         {
             case "move":
-                world.TeleportPlayerForTests(session, action.X, action.Y, action.Z);
+                world.TeleportPlayer(session, action.X, action.Y, action.Z);
                 break;
             case "karma":
                 player.Karma = action.Value;

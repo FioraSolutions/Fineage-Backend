@@ -275,7 +275,7 @@ public sealed class NetPetTests
         var wolf = await SummonAsync(bench, owner);
         var pet = wolf.Summon!.Pet!;
 
-        bench.World.TickPetFeedForTest(owner.Player);
+        bench.World.AdvancePetFeed(owner.Player);
         Assert.Equal(1158, pet.Fed); // −2 out of battle
 
         int food = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
@@ -284,7 +284,7 @@ public sealed class NetPetTests
         Assert.Equal(2, pet.Inventory.CountOf(WolfFood));
 
         pet.Fed = 500; // under 55 % of 1160
-        bench.World.TickPetFeedForTest(owner.Player);
+        bench.World.AdvancePetFeed(owner.Player);
         Assert.Equal(598, pet.Fed); // −2, then +100 from one food
         Assert.Equal(1, pet.Inventory.CountOf(WolfFood));
         Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetAteFood);
@@ -294,7 +294,7 @@ public sealed class NetPetTests
         Assert.Equal(0, pet.Inventory.CountOf(WolfFood));
 
         pet.Fed = 1;
-        bench.World.TickPetFeedForTest(owner.Player);
+        bench.World.AdvancePetFeed(owner.Player);
         if (bench.World.SummonOfForTest(owner.Player) != null)
         {
             Assert.Equal(0, pet.Fed);
@@ -302,7 +302,7 @@ public sealed class NetPetTests
             Assert.Null(await Order(bench, owner, SummonCommandKind.Stay));
             Assert.Equal(ZoneWorld.SysMsgPetUnresponsive, Lines(bench).Last().Id);
             for (int i = 0; i < 200 && bench.World.SummonOfForTest(owner.Player) != null; i++)
-                bench.World.TickPetFeedForTest(owner.Player);
+                bench.World.AdvancePetFeed(owner.Player);
         }
         Assert.Null(bench.World.SummonOfForTest(owner.Player));
         Assert.Equal(ZoneWorld.SysMsgPetLeftStarving, Lines(bench).Last().Id);
@@ -390,7 +390,7 @@ public sealed class NetPetTests
         bench.World.KillSummonForTest(wolf);
         Assert.True(wolf.Dead);
         clock.Now = clock.Now.AddMilliseconds(ZoneWorld.PetCorpseMs + 1000);
-        bench.World.TickSummonsForTest();
+        bench.World.AdvanceSummons();
         Assert.Null(bench.World.SummonOfForTest(owner.Player));
         Assert.Equal(0, owner.Inventory.CountOf(WolfCollar));
         Assert.Equal(2, owner.Inventory.CountOf(WolfFood));

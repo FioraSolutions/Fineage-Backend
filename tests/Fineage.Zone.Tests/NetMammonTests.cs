@@ -40,7 +40,7 @@ public sealed class NetMammonTests
         public void Mammon(TimeSpan after)
         {
             Clock.UtcNow += after;
-            Bench.World.TickMammonForTests();
+            Bench.World.AdvanceMammon();
         }
     }
 
@@ -91,7 +91,7 @@ public sealed class NetMammonTests
         var world = rig.Bench.World;
         world.MammonRandom = new Seq(2, 3, 7, 1);
 
-        world.TickMammonForTests();
+        world.AdvanceMammon();
         Assert.Null(world.MammonMerchantForTests);
         rig.Mammon(TimeSpan.FromSeconds(29));
         Assert.Null(world.MammonMerchantForTests);
@@ -114,7 +114,7 @@ public sealed class NetMammonTests
         Assert.Equal((-53131, -250502), (world.MammonBlacksmithForTests!.X, world.MammonBlacksmithForTests!.Y));
 
         rig.Advance(); // seal validation ends → recruiting
-        world.TickMammonForTests();
+        world.AdvanceMammon();
         Assert.Null(world.MammonMerchantForTests);
         Assert.Null(world.MammonBlacksmithForTests);
     }

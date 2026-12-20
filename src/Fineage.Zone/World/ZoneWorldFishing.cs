@@ -626,7 +626,7 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    internal void TickFishingForTests()
+    internal void AdvanceFishing()
     {
         using (_affinity.Step())
             TickFishing(NowUnixMs());

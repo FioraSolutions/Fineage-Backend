@@ -75,7 +75,7 @@ public sealed class ZoneCombatFormulaTests
             Level = 5,
             PDef = 0
         };
-        var ex = Assert.Throws<InvalidOperationException>(() => world.NpcPDefForTest(npc));
+        var ex = Assert.Throws<InvalidOperationException>(() => world.NpcPDef(npc));
         Assert.Contains("PDef missing", ex.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("fallback", ex.Message, StringComparison.OrdinalIgnoreCase);
     }

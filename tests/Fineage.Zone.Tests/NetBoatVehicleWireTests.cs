@@ -16,12 +16,12 @@ public sealed class NetBoatVehicleWireTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
-        var boat = Assert.Single(kit.World.BoatsForTests(), b =>
+        var boat = Assert.Single(kit.World.Boats(), b =>
             b.X == BoatSpawnX && b.Y == BoatSpawnY && b.Z == BoatSpawnZ);
         var (_, player) = await kit.EnterAsync(x: BoatSpawnX, y: BoatSpawnY, z: BoatSpawnZ);
 
         rec.Calls.Clear();
-        kit.World.BroadcastBoatMoveForTests(boat, boat.X, boat.Y, boat.Z);
+        kit.World.BroadcastBoatMove(boat, boat.X, boat.Y, boat.Z);
         var infoArgs = Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutVehicleInfo)));
         var info = (VehicleInfoNetMsg)infoArgs[1]!;
         Assert.Equal(boat.ObjectId, info.BoatObjectId);
@@ -33,7 +33,7 @@ public sealed class NetBoatVehicleWireTests
         boat.MoveActive = true;
         boat.Running = true;
         boat.RunSpeed = 800;
-        kit.World.BroadcastBoatMoveForTests(boat, boat.X + 500, boat.Y, boat.Z);
+        kit.World.BroadcastBoatMove(boat, boat.X + 500, boat.Y, boat.Z);
         var depArgs = Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutVehicleDeparture)));
         Assert.Equal([player.ObjectId], (IReadOnlyList<int>)depArgs[0]!);
         var departure = (VehicleDepartureNetMsg)depArgs[1]!;

@@ -20,8 +20,6 @@ public sealed partial class ZoneWorld
     internal bool WieldsCursedWeapon(ZoneEntity player) =>
         player.Kind == ZoneEntityKind.Player && _cursedWeapons.WieldsBlade(player.ObjectId);
 
-    internal bool WieldsCursedWeaponForTest(ZoneEntity player) => WieldsCursedWeapon(player);
-
     internal CursedWeaponsManager CursedWeaponsForTest => _cursedWeapons;
 
     internal void ActivateCursedWeaponForTest(ZoneEntity player, int itemId)

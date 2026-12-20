@@ -101,12 +101,12 @@ public sealed class NetManorTests
         Assert.Null(await Lord(bench, lord, ManorCommandKind.SetSeeds, new ManorRowNet { ItemId = DarkCodaSeed, Count = 100, Price = 10 }));
         Assert.Null(await Lord(bench, lord, ManorCommandKind.SetCrops,
             new ManorRowNet { ItemId = DarkCoda, Count = 100, Price = 500, RewardType = 1 }));
-        bench.World.ChangeManorModeForTests(); // → approved: pays seeds 5 × 100 + crops 500 × 100
+        bench.World.AdvanceManorMode(); // → approved: pays seeds 5 × 100 + crops 500 × 100
         Assert.Equal(ManorProtocol.ModeApproved, bench.World.Manor.Mode);
         Assert.Equal(treasury - 50_500, bench.World.FindCastle(Gludio)!.Treasury);
-        bench.World.ChangeManorModeForTests(); // → maintenance: next becomes current
+        bench.World.AdvanceManorMode(); // → maintenance: next becomes current
         Assert.Equal(ManorProtocol.ModeMaintenance, bench.World.Manor.Mode);
-        bench.World.ChangeManorModeForTests(); // → editable again, shops open
+        bench.World.AdvanceManorMode(); // → editable again, shops open
         Assert.Equal(ManorProtocol.ModeModifiable, bench.World.Manor.Mode);
         return lord;
     }
@@ -206,8 +206,8 @@ public sealed class NetManorTests
 
         // Next refresh (approve, then 20:00): 3 bought crops → 2 mature in the clan warehouse; 97 × 500 back to the treasury.
         long before = bench.World.FindCastle(Gludio)!.Treasury;
-        bench.World.ChangeManorModeForTests(); // approved: Mobius carried the settings over, 50 500 paid again
-        bench.World.ChangeManorModeForTests(); // maintenance
+        bench.World.AdvanceManorMode(); // approved: Mobius carried the settings over, 50 500 paid again
+        bench.World.AdvanceManorMode(); // maintenance
         Assert.Equal(2, bench.World.ClanWarehouseForTest(lord.ClanId).GetValueOrDefault(MatureDarkCoda));
         Assert.Equal(before - 50_500 + 97 * 500, bench.World.FindCastle(Gludio)!.Treasury);
         // Shops close during maintenance.
@@ -321,7 +321,7 @@ public sealed class NetManorTests
         Assert.Equal(50, again.Manor.Product(Gludio, 5018, next: true)!.StartAmount);
 
         // Approved period: no edits.
-        bench.World.ChangeManorModeForTests();
+        bench.World.AdvanceManorMode();
         Assert.Equal(ManorProtocol.Period, await Lord(bench, lord, ManorCommandKind.SetSeeds,
             new ManorRowNet { ItemId = 5018, Count = 5, Price = 20 }));
     }
@@ -333,7 +333,7 @@ public sealed class NetManorTests
         var lord = await LordAsync(bench, 100);
         Assert.Null(await Lord(bench, lord, ManorCommandKind.SetCrops,
             new ManorRowNet { ItemId = DarkCoda, Count = 10, Price = 50, RewardType = 2 }));
-        bench.World.ChangeManorModeForTests();
+        bench.World.AdvanceManorMode();
         Assert.Empty(bench.World.Manor.Procure(Gludio, next: true));
         Assert.Equal(100, bench.World.FindCastle(Gludio)!.Treasury);
         Assert.Equal(ManorProtocol.ManorNotOperating, Lines(bench, lord.ObjectId).Last().Id);
@@ -391,7 +391,7 @@ public sealed class NetManorTests
         var (bench, clock) = Open();
         Assert.Equal(ManorProtocol.ModeModifiable, bench.World.Manor.Mode);
         clock.Now = new DateTimeOffset(2027, 1, 16, 4, 30, 0, TimeSpan.Zero);
-        bench.World.TickManorForTests();
+        bench.World.AdvanceManor();
         Assert.Equal(ManorProtocol.ModeApproved, bench.World.Manor.Mode);
         Assert.Equal(new DateTimeOffset(2027, 1, 16, 20, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(), bench.World.Manor.NextChangeMs);
         await Task.CompletedTask;

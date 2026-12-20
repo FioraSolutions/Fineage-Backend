@@ -120,7 +120,7 @@ public sealed class ZoneConsistencyRegressionTests
 
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
-        kit.World.FanoutMoveSyncToNewWatchersForTests(mover, [watcher.ObjectId], legAckAlreadySent: false);
+        kit.World.AdvanceFanoutMoveSyncToNewWatchers(mover, [watcher.ObjectId], legAckAlreadySent: false);
 
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutMoveState)),
             args => (int)args[1]! == mover.ObjectId && (int)args[5]! == mover.MoveDestX);

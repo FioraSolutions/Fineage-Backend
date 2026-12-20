@@ -58,7 +58,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         session.X = playerX;
         session.Y = playerY;
         session.Z = playerZ;
-        world.TeleportPlayerForTests(session, playerX, playerY, playerZ);
+        world.TeleportPlayer(session, playerX, playerY, playerZ);
         return (world, player, session);
     }
 
@@ -79,7 +79,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         Assert.Equal(spawnX, sleeping.X);
         Assert.Equal(spawnY, sleeping.Y);
 
-        world.TeleportPlayerForTests(session, spawnX + 200, spawnY, spawnZ);
+        world.TeleportPlayer(session, spawnX + 200, spawnY, spawnZ);
         await world.RunCombatTickAsync(CancellationToken.None);
         Assert.True(world.PlayerActiveRegions.Count > 0);
         Assert.True(world.TryGetLivePlayer(session, out var nearPlayer));
@@ -110,7 +110,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         mob.AttackTimeoutAtMs = long.MaxValue;
         world.NoteNpcThinkJob(mob);
 
-        world.TeleportPlayerForTests(player.Session!, mob.X - 2_500, y0, z);
+        world.TeleportPlayer(player.Session!, mob.X - 2_500, y0, z);
         int xBefore = mob.X;
         bool moved = false;
         for (int i = 0; i < 40; i++)
@@ -144,7 +144,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         mob.HomeX = homeX;
         mob.HomeY = homeY;
         mob.HomeZ = z;
-        world.BumpNpcThinkForTests(mob);
+        world.BumpNpcThink(mob);
 
         await world.RunCombatTickAsync(CancellationToken.None);
         Assert.True(mob.ReturningHome || mob.MoveActive);

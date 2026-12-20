@@ -78,9 +78,9 @@ public sealed class NetSagaTests
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
         Assert.Equal(1, bench.World.CountNpcTemplateForTest(FirstFoe));
 
-        bench.World.TickQuestSpawnsForTest(Now(bench) + 299_000);
+        bench.World.AdvanceQuestSpawns(Now(bench) + 299_000);
         Assert.Equal(1, bench.World.CountNpcTemplateForTest(FirstFoe));
-        bench.World.TickQuestSpawnsForTest(Now(bench) + 301_000);
+        bench.World.AdvanceQuestSpawns(Now(bench) + 301_000);
         Assert.Equal(0, bench.World.CountNpcTemplateForTest(FirstFoe));
         Assert.Equal("0", p.Player.Quests.Find(Saga)!.Get("spawned"));
     }
@@ -123,7 +123,7 @@ public sealed class NetSagaTests
 
         bench.World.QuestAttackForTest(other.Player, archon);
         Assert.Equal("0", p.Player.Quests.Find(Saga)!.Get("spawned"));
-        bench.World.TickQuestSpawnsForTest();
+        bench.World.AdvanceQuestSpawns();
         Assert.Equal(0, bench.World.CountNpcTemplateForTest(Archon));
     }
 
@@ -137,7 +137,7 @@ public sealed class NetSagaTests
         bench.World.QuestKillForTest(p.Player, 21646);
         var archon = bench.World.FindNpcTemplateForTest(Archon)!;
         Assert.True(bench.World.ApplyOwnedSkillSeeForTest(other.Player, archon));
-        bench.World.TickQuestSpawnsForTest();
+        bench.World.AdvanceQuestSpawns();
         Assert.Equal(0, bench.World.CountNpcTemplateForTest(Archon));
     }
 
@@ -149,13 +149,13 @@ public sealed class NetSagaTests
         bench.World.QuestSpawnNearForTest(p.Player, 30001, p.Player.X, p.Player.Y, p.Player.Z, [27088]);
         var mob = bench.World.FindNpcTemplateForTest(27088)!;
 
-        bench.World.TickQuestSpawnsForTest(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 1) * 1000L);
+        bench.World.AdvanceQuestSpawns(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 1) * 1000L);
         if (mob.AggroTargetId != 0)
         {
             // Still fighting: it waits, then leaves once nobody is engaged.
             Assert.Equal(1, bench.World.CountNpcTemplateForTest(27088));
             bench.World.SetAggroTarget(mob, 0);
-            bench.World.TickQuestSpawnsForTest(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 120) * 1000L);
+            bench.World.AdvanceQuestSpawns(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 120) * 1000L);
         }
 
         Assert.Equal(0, bench.World.CountNpcTemplateForTest(27088));

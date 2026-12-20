@@ -17,11 +17,8 @@ public sealed partial class ZoneWorld
     readonly WeddingSettings _weddingSettings;
     readonly WeddingActor _wedding;
 
-    internal WeddingSettings WeddingSettingsForTests => _weddingSettings;
-    internal WeddingActor WeddingActorForTests => _wedding;
-
-    internal string? WeddingNpcBypassForTests(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent) =>
-        WeddingNpcBypass(session, player, npc, scriptEvent);
+    internal WeddingSettings WeddingSettings => _weddingSettings;
+    internal WeddingActor Wedding => _wedding;
 
     void PersistWedding()
     {
@@ -330,7 +327,7 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    string? WeddingNpcBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
+    internal string? WeddingNpcBypass(ZoneSession session, ZoneEntity player, ZoneEntity npc, string scriptEvent)
     {
         if (!_weddingSettings.AllowWedding)
             return WeddingHtml(player, "Instructions");

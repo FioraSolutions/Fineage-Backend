@@ -143,7 +143,7 @@ public static class ChainProbe
             throw new InvalidDataException($"{scene.Id}/{step.Key}: unknown actor '{step.Actor}'.");
 
         recorder.Clear();
-        worlds.World.ClearRefusalsForTest();
+        worlds.World.ClearRefusals();
         string? code = await ExecuteAsync(scene, worlds, step, session, players, entities, ct);
 
         rows.Add(Row(step.Key, "code", step.ExpectCode ?? "<null>", code ?? "<null>", code == step.ExpectCode));
@@ -154,7 +154,7 @@ public static class ChainProbe
 
         if (step.ExpectCode is { } refusalCode and not "bad_request")
         {
-            var refusal = worlds.World.RefusalsForTest.LastOrDefault();
+            var refusal = worlds.World.Refusals.LastOrDefault();
             rows.Add(Row(step.Key, "refusal",
                 step.ExpectRefusal ?? refusalCode,
                 refusal?.Code ?? "<none>",
@@ -165,7 +165,7 @@ public static class ChainProbe
         }
         else
         {
-            var refusal = worlds.World.RefusalsForTest.LastOrDefault();
+            var refusal = worlds.World.Refusals.LastOrDefault();
             // A success step must not leave a refusal behind; that would mean the code refused and still said it worked.
             bool unexpected = refusal != null && refusal.Action == step.Action;
             rows.Add(Row(step.Key, "unexpected-refusal", "<none>", refusal?.Code ?? "<none>", !unexpected));
@@ -421,9 +421,9 @@ public static class ChainProbe
         public void Advance(TimeSpan by)
         {
             _now += by;
-            World.TickLotteryForTests();
-            World.TickManorForTests();
-            World.TickMammonForTests();
+            World.AdvanceLottery();
+            World.AdvanceManor();
+            World.AdvanceMammon();
             World.TickSiegesForTests();
         }
 

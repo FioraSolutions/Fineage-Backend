@@ -125,7 +125,11 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: run one DOT tick pass for a target without the region scheduler.</summary>
-    internal void TickDotDamageForTest(ZoneEntity entity, long now) => TickDotDamage(entity, now);
+    internal void AdvanceDotDamage(ZoneEntity entity, long now)
+    {
+        using (_affinity.Step())
+            TickDotDamage(entity, now);
+    }
 
     /// <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary>
     internal Task RunAbnormalTickAsync(CancellationToken ct)

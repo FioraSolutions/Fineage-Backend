@@ -143,6 +143,7 @@ public sealed class GroundLedgerTests
         var used = Assert.Single(Moves(kit, LedgerTxKind.Pickup));
         Assert.Contains(Line(Destroyed, HerbOfLife, 1), Lines(used));
         Assert.True(kit.World.Ledger.HoldingsOf(LedgerAccount.Ground(herb)).SameAs(new LedgerHoldings()));
-        Assert.True(kit.World.Ledger.HoldingsOf(bag).SameAs(kit.World.LedgerHoldingsForTests(bag)));
+        var onScheduler = kit.World.RunStepForTest(() => kit.World.LedgerHoldingsOf(bag));
+        Assert.True(kit.World.Ledger.HoldingsOf(bag).SameAs(onScheduler));
     }
 }

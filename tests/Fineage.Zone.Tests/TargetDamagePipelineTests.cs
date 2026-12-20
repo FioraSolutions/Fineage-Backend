@@ -157,7 +157,7 @@ public sealed class TargetDamageWorldTests
             NextDotAtUnixMs = 0
         });
 
-        kit.World.TickDotDamageForTest(target, kit.Now.ToUnixTimeMilliseconds() + 1);
+        kit.World.AdvanceDotDamage(target, kit.Now.ToUnixTimeMilliseconds() + 1);
 
         Assert.Equal(target.MaxCp, target.CurCp);
         Assert.Equal(1, target.CurHp); // canKill=false floor
@@ -182,7 +182,7 @@ public sealed class TargetDamageWorldTests
         });
         rec.Calls.Clear();
 
-        kit.World.TickDotDamageForTest(target, kit.Now.ToUnixTimeMilliseconds() + 1);
+        kit.World.AdvanceDotDamage(target, kit.Now.ToUnixTimeMilliseconds() + 1);
 
         // DamOverTime first clamps the tick to currentHp - 1 (9), then reduceHp spends that clamped amount from CP.
         Assert.Equal(200 - 9, target.CurCp);
@@ -219,7 +219,7 @@ public sealed class TargetDamageWorldTests
     public async Task Cp_absorbed_skill_hit_still_breaks_a_magic_cast()
     {
         // Default NetTestKit map is ti_cedric; the elf-start enter of SetupAsync is nowhere
-        // near an attackable, and MovePlayerCoordsForTests does not rebuild the knownlist.
+        // near an attackable, and MovePlayerCoords does not rebuild the knownlist.
         // SkillCastConditionsMet then fails silently (returns null) and never arms PendingHit.
         // Mirror CastInterruptTests: elven_starting, enter already next to the mob.
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");

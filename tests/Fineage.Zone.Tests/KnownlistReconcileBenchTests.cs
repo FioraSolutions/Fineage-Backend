@@ -27,12 +27,12 @@ public sealed class KnownlistReconcileBenchTests(ITestOutputHelper output)
 
         // Warm every lazily-built structure so the measurement is the steady-state path, not first-call setup.
         for (int i = 0; i < 200; i++)
-            bench.World.RefreshMovingKnownlistMidRunForTests(self.Player);
+            bench.World.RefreshMovingKnownlistMidRun(self.Player);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
         var clock = Stopwatch.StartNew();
         for (int i = 0; i < Refreshes; i++)
-            bench.World.RefreshMovingKnownlistMidRunForTests(self.Player);
+            bench.World.RefreshMovingKnownlistMidRun(self.Player);
         clock.Stop();
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
 

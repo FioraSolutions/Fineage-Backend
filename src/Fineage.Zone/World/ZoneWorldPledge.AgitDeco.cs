@@ -92,7 +92,7 @@ public sealed partial class ZoneWorld
         return ids;
     }
 
-    internal void TickHallDecoEnterForTest()
+    internal void AdvanceHallDecoEnter()
     {
         using (_affinity.Step())
             TickHallDecoEnter();

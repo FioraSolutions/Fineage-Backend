@@ -923,7 +923,7 @@ public sealed partial class ZoneWorld
 
     // ---------------------------------------------------------------- test hooks
 
-    internal void TickPetFeedForTest(ZoneEntity player)
+    internal void AdvancePetFeed(ZoneEntity player)
     {
         using (_affinity.Step())
         {

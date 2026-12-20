@@ -61,7 +61,7 @@ public sealed class CursedWeaponDropTests
         Assert.False(runtime.Dropped);
         Assert.Equal(kit.ObjectId, runtime.OwnerObjectId);
         Assert.Equal(CursedWeaponRuntime.KarmaWhileWielding, kit.Player.Karma);
-        Assert.True(bench.World.WieldsCursedWeaponForTest(kit.Player));
+        Assert.True(bench.World.WieldsCursedWeapon(kit.Player));
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCursedWeaponList)));
         Assert.Equal(ZoneWorld.CursedSysOwnerAppeared, LastSystem(bench.Rec).Id);
         Assert.True(bench.Store.ListCursedWeapons().Single(r => r.ItemId == OlympiadProtocol.Zariche).Activated);

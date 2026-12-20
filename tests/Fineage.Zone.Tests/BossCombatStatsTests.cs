@@ -61,7 +61,7 @@ public sealed class BossCombatStatsTests
         Assert.Equal(template.Level, boss.Level);
         Assert.True(boss.PDef > 0);
 
-        _ = world.NpcPDefForTest(boss);
+        _ = world.NpcPDef(boss);
 
         var player = new ZoneEntity
         {

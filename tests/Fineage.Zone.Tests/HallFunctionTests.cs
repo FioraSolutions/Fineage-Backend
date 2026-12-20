@@ -99,7 +99,7 @@ public sealed class HallFunctionTests
 
         bench.World.SetHallWarehouseAdenaForTest(clan.Id, 0);
         long end = bench.World.HallFunctionForTest(HallId, HallFunctionProtocol.FuncRestoreMp)!.EndUnixMs;
-        bench.World.TickHallFunctionsForTest(end + 1);
+        bench.World.AdvanceHallFunctions(end + 1);
         Assert.Null(bench.World.HallFunctionForTest(HallId, HallFunctionProtocol.FuncRestoreMp));
     }
 

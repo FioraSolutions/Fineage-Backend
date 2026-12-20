@@ -84,7 +84,7 @@ public sealed class GatheringLedgerTests
         Assert.Null(await Order(bench, owner, SummonCommandKind.GiveItem, foodObj, 1));
         int before = bench.Ledger.Entries.Count;
         pet.Fed = 500;
-        bench.World.TickPetFeedForTest(owner.Player);
+        bench.World.AdvancePetFeed(owner.Player);
         var feed = Assert.Single(bench.Ledger.Entries.Skip(before), e => e.Transaction.Kind == LedgerTxKind.PetFeed).Transaction;
         var petAcct = LedgerAccount.Pet(pet.ControlObjectId);
         Assert.Contains(feed.Postings, p => p.Account == petAcct && p.ItemId == WolfFood && p.Amount == -1);
