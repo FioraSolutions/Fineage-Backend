@@ -139,7 +139,7 @@ public sealed class ZoneTypeRegistryTests
             Y = pa.Y,
             Z = pa.Z
         };
-        kit.World.FanoutNewNpcForTests(npc);
+        kit.World.FanoutSpawnedNpc(npc);
         kit.World.PlaceForTests(npc);
         var settings = kit.World.WeddingSettings;
         Wear(kit, pa);
@@ -185,7 +185,7 @@ public sealed class ZoneTypeRegistryTests
             deathDrop: rules,
             deathRandom: new AlwaysLow()
 );
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.Level = 10;
         player.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(10);

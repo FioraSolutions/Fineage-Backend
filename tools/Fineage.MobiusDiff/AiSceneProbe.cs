@@ -92,7 +92,7 @@ public static class AiSceneProbe
             spawnRandom: new Random(scene.Seed + 1),
             dropRandom: new Random(scene.Seed + 2)
 , adminPolicy: MobiusDiffAdminPolicy.DefaultWorldGate);
-        world.StartEconomyPersistForTests();
+        world.StartEconomyPersist();
         world.SimulationTicks.Resume(wallMs);
 
         try
@@ -199,7 +199,7 @@ public static class AiSceneProbe
         }
         finally
         {
-            world.StopEconomyPersistForTests();
+            world.StopEconomyPersist();
         }
     }
 

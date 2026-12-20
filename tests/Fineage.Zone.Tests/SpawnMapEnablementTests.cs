@@ -95,7 +95,7 @@ public sealed class SpawnMapEnablementTests
         Assert.DoesNotContain(nightRow.ObjectId, world.NpcObjectIds);
 
         clock.Set(DateTimeOffset.FromUnixTimeMilliseconds(nightMs));
-        world.AdvanceSpawnsForTests();
+        world.AdvanceSpawnSystem();
 
         Assert.Contains(nightRow.ObjectId, world.NpcObjectIds);
         Assert.DoesNotContain(dayRow.ObjectId, world.NpcObjectIds);

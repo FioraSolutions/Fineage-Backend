@@ -138,7 +138,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void FanoutNewNpcForTests(ZoneEntity npc)
+    internal void FanoutSpawnedNpc(ZoneEntity npc)
     {
         using (_affinity.Step())
             FanoutNewNpc(npc);
@@ -163,14 +163,14 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary>
-    internal void DespawnNpcForTests(int objectId) => RunSpawnTestHook(() =>
+    internal void DespawnNpcNow(int objectId) => RunSpawnTestHook(() =>
     {
         if (_byId.TryGetValue(objectId, out var npc))
             DespawnNpc(npc);
     });
 
     /// <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary>
-    internal void AdvanceSpawnsForTests() => RunSpawnTestHook(() =>
+    internal void AdvanceSpawnSystem() => RunSpawnTestHook(() =>
     {
         TickDayNightSpawns();
         TickCorpseDecay(NowUnixMs());
@@ -178,10 +178,10 @@ public sealed partial class ZoneWorld
     });
 
     /// <summary>Number of NPC spawn slots waiting on an absolute respawn deadline (test evidence).</summary>
-    internal int PendingSpawnRespawnsForTests => _spawnDue.Count;
+    internal int PendingSpawnRespawnCount => _spawnDue.Count;
 
     /// <summary>The absolute respawn deadline of a slot, or null when it is alive / not scheduled (test evidence).</summary>
-    internal long? SpawnRespawnDueUnixMsForTests(int objectId) =>
+    internal long? SpawnRespawnDueUnixMs(int objectId) =>
         _spawnSlots.TryGetValue(objectId, out var slot) ? slot.RespawnAt?.ToUnixTimeMilliseconds() : null;
 
     /// <summary>

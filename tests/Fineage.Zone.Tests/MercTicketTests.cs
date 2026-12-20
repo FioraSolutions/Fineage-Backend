@@ -101,15 +101,15 @@ public sealed class MercTicketTests
         Assert.Equal(SiegeStartKind.Started, bench.World.StartSiege(Schuttgart));
 
         int mercNpc = MercTicketCatalog.Default.Find(SampleTicketId)!.Value.NpcId;
-        var guard = Assert.Single(bench.World.SiegeNpcsForTests(Schuttgart),
+        var guard = Assert.Single(bench.World.SiegeNpcsForCastle(Schuttgart),
             n => n.SiegeNpc!.Role == SiegeNpcRole.Guard && n.NpcId == mercNpc);
-        bench.World.KillForTest(guard, attacker.Player);
-        Assert.DoesNotContain(bench.World.SiegeNpcsForTests(Schuttgart),
+        bench.World.KillNpcOnDeathPath(guard, attacker.Player);
+        Assert.DoesNotContain(bench.World.SiegeNpcsForCastle(Schuttgart),
             n => n.SiegeNpc!.Role == SiegeNpcRole.Guard && n.CurHp > 0);
 
         clock.Now += TimeSpan.FromMinutes(5);
-        bench.World.TickSiegesForTests();
-        Assert.DoesNotContain(bench.World.SiegeNpcsForTests(Schuttgart),
+        bench.World.AdvanceSieges();
+        Assert.DoesNotContain(bench.World.SiegeNpcsForCastle(Schuttgart),
             n => n.SiegeNpc!.Role == SiegeNpcRole.Guard && n.CurHp > 0);
     }
 
@@ -156,28 +156,28 @@ public sealed class MercTicketTests
             && n.HomeY == row.Y
             && n.HomeZ == row.Z;
 
-        ZoneEntity? AliveGuard() => bench.World.SiegeNpcsForTests(Gludio)
+        ZoneEntity? AliveGuard() => bench.World.SiegeNpcsForCastle(Gludio)
             .FirstOrDefault(n => IsGuardAt(n, guardRow) && n.CurHp > 0);
 
         var guard = AliveGuard() ?? throw new InvalidOperationException("guard missing");
-        bench.World.KillForTest(guard, attacker.Player);
+        bench.World.KillNpcOnDeathPath(guard, attacker.Player);
         clock.Now += TimeSpan.FromSeconds(61);
-        bench.World.TickSiegesForTests();
+        bench.World.AdvanceSieges();
         guard = AliveGuard() ?? throw new InvalidOperationException("guard did not respawn");
         Assert.True(guard.CurHp > 0);
 
         var ctRow = CastleData.Default.Find(Gludio)!.ControlTowers[towerIndex];
-        var tower = Assert.Single(bench.World.SiegeNpcsForTests(Gludio),
+        var tower = Assert.Single(bench.World.SiegeNpcsForCastle(Gludio),
             n => n.SiegeNpc!.Role == SiegeNpcRole.ControlTower && n.X == ctRow.X && n.Y == ctRow.Y);
-        Assert.True(bench.World.SiegeHitForTests(attacker.Player, tower, tower.MaxHp));
+        Assert.True(bench.World.ApplySiegeStructureHit(attacker.Player, tower, tower.MaxHp));
         guard = AliveGuard() ?? throw new InvalidOperationException("guard missing after tower");
-        int aliveAtPost = bench.World.SiegeNpcsForTests(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0);
-        bench.World.KillForTest(guard, attacker.Player);
+        int aliveAtPost = bench.World.SiegeNpcsForCastle(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0);
+        bench.World.KillNpcOnDeathPath(guard, attacker.Player);
 
         clock.Now += TimeSpan.FromSeconds(61);
-        bench.World.TickSiegesForTests();
+        bench.World.AdvanceSieges();
         Assert.Equal(aliveAtPost - 1,
-            bench.World.SiegeNpcsForTests(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0));
+            bench.World.SiegeNpcsForCastle(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0));
     }
 
     static WorldBench OpenWithSealValidation(MutableClock? clock = null)

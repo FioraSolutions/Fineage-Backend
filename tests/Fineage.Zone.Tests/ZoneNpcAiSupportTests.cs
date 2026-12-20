@@ -36,7 +36,7 @@ public sealed class ZoneNpcAiSupportTests
     public async Task Npc_heal_skill_restores_hp()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         mob.AiHealSkills =
         [
             new NpcAiSupportSkill(4065, 5, ReuseDelayMs: 8000, Mp: 64, MpInitial: 16, Amount: 494)
@@ -60,7 +60,7 @@ public sealed class ZoneNpcAiSupportTests
     public async Task Npc_self_buff_applies_abnormal()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var skill = new NpcAiSupportSkill(4028, 3, ReuseDelayMs: 8000, Mp: 33, MpInitial: 0,
             AbnormalTimeSeconds: 300, AbnormalLevel: 3);
         mob.AiBuffSkills = [skill];
@@ -80,7 +80,7 @@ public sealed class ZoneNpcAiSupportTests
     public async Task Npc_debuff_applies_to_player()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (_, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         var skill = new NpcAiSupportSkill(4038, 2, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
             AbnormalTimeSeconds: 30, AbnormalLevel: 2);
@@ -108,7 +108,7 @@ public sealed class ZoneNpcAiSupportTests
     public async Task Npc_sleep_blocks_player_move_and_skills()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.KnownSkills[4032] = 1;
         var skill = new NpcAiSupportSkill(4046, 5, ReuseDelayMs: 8000, Mp: 45, MpInitial: 0,
@@ -133,7 +133,7 @@ public sealed class ZoneNpcAiSupportTests
     public async Task Npc_heal_can_restore_another_npc()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mobs = kit.World.AttackablesForTest(2);
+        var mobs = kit.World.LivingAttackableNpcs(2);
         Assert.True(mobs.Count >= 2);
         var healer = mobs[0];
         var mate = mobs[1];
@@ -166,7 +166,7 @@ public sealed class ZoneNpcAiSupportTests
     public async Task Npc_suicide_damages_player_and_dies()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (_, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         var skill = new NpcAiSupportSkill(4614, 5, ReuseDelayMs: 0, Mp: 74, MpInitial: 0,
             Power: 203, AffectRange: 150);

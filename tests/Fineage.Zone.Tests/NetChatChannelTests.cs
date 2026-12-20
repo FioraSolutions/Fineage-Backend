@@ -174,7 +174,7 @@ public sealed class NetChatChannelTests
         Assert.Null(await kit.World.TrySayAsync(s, "clan?", ChatProtocol.Clan, T0.AddSeconds(2), Ct));
         Assert.Equal("You are not in a clan.", Assert.Single(LinesTo(rec, speaker)).Text);
 
-        kit.World.JoinPartyForTest(speaker, mateFar, mateBlocking);
+        kit.World.FormQuestParty(speaker, mateFar, mateBlocking);
         kit.World.SocialListsForTests(mateBlocking).Blocked[speaker.ObjectId] = speaker.Name;
         rec.Calls.Clear();
         Assert.Null(await kit.World.TrySayAsync(s, "pull", ChatProtocol.Party, T0.AddSeconds(4), Ct));
@@ -235,7 +235,7 @@ public sealed class NetChatChannelTests
         var (s, speaker) = await kit.EnterAsync(level: 20);
         var (_, mate) = await kit.EnterAsync(x: NetTestKit.ElfX + 50, y: NetTestKit.ElfY);
         speaker.Hero = true;
-        kit.World.JoinPartyForTest(speaker, mate);
+        kit.World.FormQuestParty(speaker, mate);
         kit.World.SetChatBan(s, 3_600_000);
         DateTimeOffset now = kit.Now;
         foreach (int type in new[] { ChatProtocol.All, ChatProtocol.Shout, ChatProtocol.Trade, ChatProtocol.Hero, ChatProtocol.Tell })

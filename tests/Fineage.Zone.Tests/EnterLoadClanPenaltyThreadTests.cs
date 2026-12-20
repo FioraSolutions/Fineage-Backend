@@ -23,7 +23,7 @@ public sealed class EnterLoadClanPenaltyThreadTests
         Assert.True(bench.Store.TrySetCharacterClanState(
             new CharacterClanState(player.Ticket.Account, player.ObjectId, 0, join, create)));
 
-        bench.World.DriveForTest();
+        bench.World.DriveRegenAffinity();
         using var shutdown = new CancellationTokenSource();
         bench.World.StartSimulation(shutdown.Token);
         try

@@ -143,8 +143,8 @@ public sealed class CharacterPersistWorkerTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(57, 50, -1)]);
         var other = await bench.EnterAsync();
-        bench.World.StartCharacterSnapshotsForTests();
-        bench.World.PauseCharacterSnapshotsForTests();
+        bench.World.StartCharacterSnapshots();
+        bench.World.PauseCharacterSnapshots();
         journal.FailFlush = true;
 
         var destroyed = bench.World.ExecuteAsync(
@@ -156,8 +156,8 @@ public sealed class CharacterPersistWorkerTests
         Assert.Equal(ZoneWorld.EconomyCommitFailed, await destroyed);
         Assert.Null(await selected);
         Assert.Equal(50, player.Saved().Single(item => item.ItemId == 57).Count);
-        bench.World.ResumeCharacterSnapshotsForTests();
-        bench.World.StopCharacterSnapshotsForTests();
+        bench.World.ResumeCharacterSnapshots();
+        bench.World.StopCharacterSnapshots();
     }
 
     [Fact]

@@ -125,14 +125,14 @@ public sealed class BlessingEffectTests
         high.Level = low.Level + PlayableAttackRules.BlessingLevelGap;
         high.Karma = 1;
 
-        Assert.False(kit.World.ProtectionBlessingRefusesForTest(high, low));
+        Assert.False(kit.World.ProtectionBlessingRefusesAttack(high, low));
 
         Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(900030, "BLESS"), Level(), low));
-        Assert.True(kit.World.ProtectionBlessingRefusesForTest(high, low));
+        Assert.True(kit.World.ProtectionBlessingRefusesAttack(high, low));
 
         low.Abnormals.Clear();
         Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(RetailProtection, "OTHER"), Level(), low));
-        Assert.False(kit.World.ProtectionBlessingRefusesForTest(high, low));
+        Assert.False(kit.World.ProtectionBlessingRefusesAttack(high, low));
     }
 
     [Fact]

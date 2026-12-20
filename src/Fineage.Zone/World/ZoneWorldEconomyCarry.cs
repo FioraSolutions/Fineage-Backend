@@ -19,10 +19,10 @@ public sealed partial class ZoneWorld
     /// <summary>How long a reply may wait for its economy commit across steps before it is refused.</summary>
     internal TimeSpan EconomyReplyCarryBudget { get; set; } = TimeSpan.FromSeconds(10);
 
-    internal EconomyReservation? EconomyReservationsForTests => _economyPersist?.Reservations;
+    internal EconomyReservation? EconomyReservations => _economyPersist?.Reservations;
 
     /// <summary>Tests: a logout commit for <paramref name="leavingObjectId"/>, which steals every dirty bag.</summary>
-    internal bool CommitEconomyAsLogoutForTests(int leavingObjectId) =>
+    internal bool CommitEconomyAsLogout(int leavingObjectId) =>
         TryCommitDirtyEconomy(discardWithoutPublish: leavingObjectId);
 
     readonly List<ZoneCommandIngress.Applied> _economyCarried = [];

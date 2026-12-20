@@ -17,12 +17,12 @@ public sealed class NetRespawnVisibilityTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
-        kit.World.DespawnNpcForTests(npcId);
+        kit.World.DespawnNpcNow(npcId);
         Assert.DoesNotContain(npcId, player.Knownlist);
         rec.Calls.Clear();
 
         kit.Now = kit.Now.AddHours(2);
-        kit.World.AdvanceSpawnsForTests();
+        kit.World.AdvanceSpawnSystem();
 
         Assert.Contains(npcId, player.Knownlist);
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutKnownlistDiff)),

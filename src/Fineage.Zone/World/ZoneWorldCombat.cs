@@ -261,7 +261,7 @@ public sealed partial class ZoneWorld
         HasEffectAbnormal(entity, PlayableAttackRules.ProtectionBlessingEffect);
 
     /// <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary>
-    internal bool ProtectionBlessingRefusesForTest(ZoneEntity attacker, ZoneEntity target) =>
+    internal bool ProtectionBlessingRefusesAttack(ZoneEntity attacker, ZoneEntity target) =>
         PlayableAttackRules.Refused(
             bothPlayers: true,
             attacker.Level, target.Level, attacker.Karma, target.Karma,

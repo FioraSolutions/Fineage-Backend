@@ -83,7 +83,7 @@ public sealed class EconomyReconcileTests
     {
         var rig = new Rig();
         var first = rig.Boot();
-        first.World.StartEconomyPersistForTests();
+        first.World.StartEconomyPersist();
         var (a, b, ground) = await PlayAsync(first);
         var before = Reconciled(first, "before-restart");
         Assert.True(before.GroundStacks == 1 && before.LiveContainers >= 5, before.Summary);
@@ -95,7 +95,7 @@ public sealed class EconomyReconcileTests
         await first.World.LeaveAsync(a.Session, CancellationToken.None);
         await first.World.LeaveAsync(b.Session, CancellationToken.None);
         Reconciled(first, "after-leave");
-        first.World.StopEconomyPersistForTests();
+        first.World.StopEconomyPersist();
 
         var second = rig.Boot();
         var after = Reconciled(second, "after-restart");
@@ -117,7 +117,7 @@ public sealed class EconomyReconcileTests
     {
         var rig = new Rig();
         var first = rig.Boot();
-        first.World.StartEconomyPersistForTests();
+        first.World.StartEconomyPersist();
         var (a, _, _) = await PlayAsync(first);
         Reconciled(first, "before-crash");
         long committed = rig.Store.Inner.FindByCharacterId(a.ObjectId)!.Items!.Where(r => r.ItemId == Adena).Sum(r => r.Count);
@@ -143,14 +143,14 @@ public sealed class EconomyReconcileTests
     {
         var rig = new Rig();
         var first = rig.Boot();
-        first.World.StartEconomyPersistForTests();
+        first.World.StartEconomyPersist();
         var (a, _, _) = await PlayAsync(first);
         Reconciled(first, "before");
         Assert.Null(await first.World.TryGiveItemAsync(a.Session, Adena, 5, CancellationToken.None));
-        Assert.True(first.World.FlushDirtyInventoriesForTests());
+        Assert.True(first.World.TryFlushLedger());
         long expected = first.World.Ledger.HoldingsOf(LedgerAccount.Inventory(a.ObjectId)).CountOf(Adena);
         // The worker committed (journal + bag in one transaction); the world dies before draining the completion.
-        first.World.StopEconomyPersistForTests();
+        first.World.StopEconomyPersist();
 
         var second = rig.Boot();
         Reconciled(second, "after-crash");
@@ -171,19 +171,19 @@ public sealed class EconomyReconcileTests
         var a = await first.EnterAsync("bnda", "BndA", items: [new StoredItem(Adena, 500, -1)], x: 0, y: 0, z: 0);
         var b = await first.EnterAsync("bndb", "BndB", items: [new StoredItem(Adena, 500, -1)], x: 20, y: 0, z: 0);
         var c = await first.EnterAsync("bndc", "BndC", items: [new StoredItem(Adena, 500, -1)], x: 40, y: 0, z: 0);
-        first.World.StartEconomyPersistForTests();
+        first.World.StartEconomyPersist();
         Reconciled(first, "start");
         long bSaved = rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
 
         // W (C's drop) holds the worker inside its commit; X (A's drop) and then Y (B's drop) queue behind it.
         rig.Store.Gate = new ManualResetEventSlim(false);
         _ = first.World.ExecuteAsync(c.Session, new DropItemCommand(c.Slot(Adena), 5, 40, 0, 0), CancellationToken.None);
-        first.World.StepSimulationRawForTests();
+        first.World.StepSimulationWithoutEconomyWait();
         Assert.True(rig.Store.Entered.Wait(TimeSpan.FromSeconds(10)));
         _ = first.World.ExecuteAsync(a.Session, new DropItemCommand(a.Slot(Adena), 10, 0, 0, 0), CancellationToken.None);
-        first.World.StepSimulationRawForTests();
+        first.World.StepSimulationWithoutEconomyWait();
         _ = first.World.ExecuteAsync(b.Session, new DropItemCommand(b.Slot(Adena), 20, 20, 0, 0), CancellationToken.None);
-        first.World.StepSimulationRawForTests();
+        first.World.StepSimulationWithoutEconomyWait();
 
         // W and X commit, Y (B's bag) dies inside the database, then the process dies.
         rig.Store.FailWhen = bags => bags.Any(bag => bag.CharacterId == b.ObjectId);
@@ -191,7 +191,7 @@ public sealed class EconomyReconcileTests
         rig.Store.Gate = null;
         gate.Set();
         Assert.True(SpinWait.SpinUntil(() => rig.Store.Failed > 0, TimeSpan.FromSeconds(10)), "B's batch never ran");
-        Assert.True(SpinWait.SpinUntil(() => first.World.EconomyPersistPendingForTests == 0, TimeSpan.FromSeconds(10)));
+        Assert.True(SpinWait.SpinUntil(() => first.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(10)));
         rig.Store.FailWhen = null;
 
         var drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
@@ -215,24 +215,24 @@ public sealed class EconomyReconcileTests
         var a = await first.EnterAsync("hbka", "HbkA", items: [new StoredItem(Adena, 500, -1)], x: 0, y: 0, z: 0);
         var b = await first.EnterAsync("hbkb", "HbkB", items: [new StoredItem(Adena, 500, -1)], x: 20, y: 0, z: 0);
         var c = await first.EnterAsync("hbkc", "HbkC", items: [new StoredItem(Adena, 500, -1)], x: 40, y: 0, z: 0);
-        first.World.StartEconomyPersistForTests();
+        first.World.StartEconomyPersist();
         Reconciled(first, "start");
 
         rig.Store.Gate = new ManualResetEventSlim(false);
         _ = first.World.ExecuteAsync(c.Session, new DropItemCommand(c.Slot(Adena), 5, 40, 0, 0), CancellationToken.None);
-        first.World.StepSimulationRawForTests();
+        first.World.StepSimulationWithoutEconomyWait();
         Assert.True(rig.Store.Entered.Wait(TimeSpan.FromSeconds(10)));
         _ = first.World.ExecuteAsync(a.Session, new DropItemCommand(a.Slot(Adena), 10, 0, 0, 0), CancellationToken.None);
-        first.World.StepSimulationRawForTests();
+        first.World.StepSimulationWithoutEconomyWait();
         _ = first.World.ExecuteAsync(b.Session, new DropItemCommand(b.Slot(Adena), 20, 20, 0, 0), CancellationToken.None);
-        first.World.StepSimulationRawForTests();
+        first.World.StepSimulationWithoutEconomyWait();
 
         // A's batch dies inside the database; B's runs right behind it, before the world restores A's bag.
         rig.Store.FailWhen = bags => bags.Any(bag => bag.CharacterId == a.ObjectId);
         var gate = rig.Store.Gate;
         rig.Store.Gate = null;
         gate.Set();
-        Assert.True(SpinWait.SpinUntil(() => first.World.EconomyPersistPendingForTests == 0, TimeSpan.FromSeconds(10)));
+        Assert.True(SpinWait.SpinUntil(() => first.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(10)));
         rig.Store.FailWhen = null;
 
         var drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
@@ -241,7 +241,7 @@ public sealed class EconomyReconcileTests
         Reconciled(second, "after-crash");
 
         // A world that lives on retries both once the failed bag is restored, rows and bags together.
-        first.World.StepSimulationRawForTests();
+        first.World.StepSimulationWithoutEconomyWait();
         Reconciled(first, "retried");
         drops = rig.Durable.Where(e => e.Transaction.Kind == LedgerTxKind.Drop).Select(e => e.Transaction.CausedBy).ToList();
         Assert.Equal([c.ObjectId, a.ObjectId, b.ObjectId], drops);
@@ -252,7 +252,7 @@ public sealed class EconomyReconcileTests
     {
         var rig = new Rig();
         var first = rig.Boot();
-        first.World.StartEconomyPersistForTests();
+        first.World.StartEconomyPersist();
         var (a, b, ground) = await PlayAsync(first);
         Reconciled(first, "clean");
 

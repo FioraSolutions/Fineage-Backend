@@ -160,13 +160,13 @@ public sealed class NetOlympiadArenaTests
         Assert.True(bench.World.InOlympiadArena(one.ObjectId));
         Assert.Equal(one.Player.MaxHp, one.Player.CurHp);
         Assert.DoesNotContain(395, one.Player.KnownSkills.Keys);
-        Assert.True(bench.World.OlympiadTargetRefusedForTest(one.Player, two.Player)); // not fighting yet
+        Assert.True(bench.World.RefusesOlympiadTarget(one.Player, two.Player)); // not fighting yet
 
         t = t.AddMilliseconds(OlympiadProtocol.ArenaPauseMillis);
         await at(t);
         t = t.AddMilliseconds(OlympiadProtocol.BattleCountdownMillis);
         await at(t);
-        Assert.False(bench.World.OlympiadTargetRefusedForTest(one.Player, two.Player));
+        Assert.False(bench.World.RefusesOlympiadTarget(one.Player, two.Player));
 
         long exp = two.Player.Exp;
         bench.World.KillPlayerByNpcForTest(two.Player, one.Player);
@@ -251,8 +251,8 @@ public sealed class NetOlympiadArenaTests
         await ClickAsync(watcher, manager, $"Olympiad 3_{match.StadiumId}");
         Assert.True(bench.World.OlympiadObserving(watcher.ObjectId));
         Assert.Equal(one.Player.InstanceId, watcher.Player.InstanceId);
-        Assert.True(bench.World.OlympiadTargetRefusedForTest(one.Player, watcher.Player));
-        Assert.True(bench.World.OlympiadTargetRefusedForTest(watcher.Player, two.Player));
+        Assert.True(bench.World.RefusesOlympiadTarget(one.Player, watcher.Player));
+        Assert.True(bench.World.RefusesOlympiadTarget(watcher.Player, two.Player));
 
         Assert.Null(await bench.World.TryOlympiadLeaveAsync(watcher.Session, CancellationToken.None));
         Assert.False(bench.World.OlympiadObserving(watcher.ObjectId));
@@ -266,8 +266,8 @@ public sealed class NetOlympiadArenaTests
         var (bench, one, _, _, at) = await Fight();
         var stranger = await bench.EnterAsync("arena3", "Three", classId: Duelist, level: 78);
         await at(Evening.AddSeconds(66));
-        Assert.True(bench.World.OlympiadTargetRefusedForTest(stranger.Player, one.Player));
-        Assert.True(bench.World.OlympiadTargetRefusedForTest(one.Player, stranger.Player));
+        Assert.True(bench.World.RefusesOlympiadTarget(stranger.Player, one.Player));
+        Assert.True(bench.World.RefusesOlympiadTarget(one.Player, stranger.Player));
     }
 
     [Fact]

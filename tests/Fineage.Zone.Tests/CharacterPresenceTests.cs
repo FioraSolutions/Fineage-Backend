@@ -109,8 +109,8 @@ public sealed class CharacterPresenceTests
             spawnRandom: new Random(3),
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        world.StartCharacterSnapshotsForTests();
-        world.PauseCharacterSnapshotsForTests();
+        world.StartCharacterSnapshots();
+        world.PauseCharacterSnapshots();
         try
         {
             var session = new ZoneSession();
@@ -123,7 +123,7 @@ public sealed class CharacterPresenceTests
             var release = Task.Run(async () =>
             {
                 await Task.Delay(100);
-                world.ResumeCharacterSnapshotsForTests();
+                world.ResumeCharacterSnapshots();
             });
             await world.LeaveAsync(session, CancellationToken.None);
             await release;
@@ -138,8 +138,8 @@ public sealed class CharacterPresenceTests
         }
         finally
         {
-            world.ResumeCharacterSnapshotsForTests();
-            world.StopCharacterSnapshotsForTests();
+            world.ResumeCharacterSnapshots();
+            world.StopCharacterSnapshots();
         }
     }
 }

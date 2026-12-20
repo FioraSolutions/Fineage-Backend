@@ -78,7 +78,7 @@ public sealed class ZoneApproachPathTests
         if (player.PathfindPending)
         {
             kit.Now = kit.Now.AddMilliseconds(Fineage.Zone.ZoneSimulationSettings.StepMilliseconds);
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
         }
 
         Assert.True(player.MoveActive);

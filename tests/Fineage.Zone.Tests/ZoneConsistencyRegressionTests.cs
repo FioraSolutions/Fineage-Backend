@@ -24,14 +24,14 @@ public sealed class ZoneConsistencyRegressionTests
         Assert.Equal(100, player.Inventory.CountOf(Adena));
         Assert.Equal(100, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
 
-        bench.World.StageDeferredInventoryForTest(player.Session, player.Inventory);
-        Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
+        bench.World.StageDeferredInventory(player.Session, player.Inventory);
+        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
 
         Assert.True(await bench.World.TryEnterAsync(player.Session, CancellationToken.None));
         Assert.True(bench.World.TryGetLivePlayer(player.Session, out var relogged));
         Assert.Equal(100, relogged.Inventory!.CountOf(Adena));
         Assert.Equal(100, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
-        Assert.False(bench.World.HasDeferredInventoryForTests(player.ObjectId));
+        Assert.False(bench.World.HasDeferredInventory(player.ObjectId));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class ZoneConsistencyRegressionTests
         var journal = new FlakyLedgerJournal(failuresBeforeSuccess: 0);
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 5, -1)]);
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.DrainEconomyPersist());
         journal.ArmFailures(1);
 
         var bag = LedgerAccount.Inventory(player.ObjectId);
@@ -54,16 +54,16 @@ public sealed class ZoneConsistencyRegressionTests
             0,
             [new LedgerPosting(shop, Adena, -1), new LedgerPosting(bag, Adena, 1)])).Ok);
         Assert.True(journal.PendingFlushCount > 0);
-        bench.World.StageDeferredInventoryForTest(player.Session, player.Inventory);
-        Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
+        bench.World.StageDeferredInventory(player.Session, player.Inventory);
+        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
 
         using var metrics = new MetricsCollector();
         // Off the step the flush reports its own commit: a failed ledger flush is a failed flush, not a queued one.
-        Assert.False(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.False(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
 
         Assert.True(metrics.Snapshot().LedgerFlushFailures >= 1);
-        Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
+        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
         Assert.Equal(5, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
     }
 
@@ -73,7 +73,7 @@ public sealed class ZoneConsistencyRegressionTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, picker) = await kit.EnterAsync();
         var (_, second) = await kit.EnterAsync();
-        kit.World.JoinPartyForTest(picker, second);
+        kit.World.FormQuestParty(picker, second);
         Assert.Null(await kit.World.TryGiveItemAsync(session, Adena, 50, default));
         var adena = picker.Inventory!.Items.Single(item => item.ItemId == Adena);
 
@@ -100,7 +100,7 @@ public sealed class ZoneConsistencyRegressionTests
         var ids = new EntityIdMap();
         var publisher = new NetWorldEventPublisher(kit.World, ids, hub, _ => 300, _ => 0);
         var drain = ((IWorldEventPublisher)publisher).PrepareKnownlistDiff(player.ObjectId, [mobId], []);
-        kit.World.DespawnNpcForTests(mobId);
+        kit.World.DespawnNpcNow(mobId);
         drain();
 
         Assert.Equal(0, publisher.KnownlistSpawnCountAtDrain);

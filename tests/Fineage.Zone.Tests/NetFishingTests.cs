@@ -317,7 +317,7 @@ public sealed class NetFishingTests
             await Pull(rig, p, FishingProtocol.PumpingSkillId);
         Assert.Contains(FishingProtocol.CaughtMonster, Lines(rig.Bench, p.ObjectId));
         Assert.Equal(0, p.Inventory.CountOf(GreenFish));
-        Assert.NotNull(rig.World.FindNpcTemplateForTest(18319));
+        Assert.NotNull(rig.World.FindNpcByTemplate(18319));
     }
 
     [Fact]

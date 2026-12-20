@@ -96,11 +96,11 @@ public sealed class ZoneNoRouteCacheTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, geo: Split(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var npc = Walker(world, 700, WestX, 40);
 
-        world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
-        world.RunStepForTest();
+        world.RequestNpcGeoPathOnStep(npc, EastX, 40, 96);
+        world.RunSimulationStep();
 
         // The search ran to completion and reported "no route", so the pair isnow a known fact.
-        Assert.True(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40),
+        Assert.True(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40),
             "a NoRoute answer must be cached for the exact origin and destination");
         Assert.False(npc.PathfindPending, "the request must be resolved, not left pending");
         Assert.Empty(world.PathfindQueueForTest());
@@ -112,15 +112,15 @@ public sealed class ZoneNoRouteCacheTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, geo: Split(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var npc = Walker(world, 701, WestX, 40);
 
-        world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
-        world.RunStepForTest();
+        world.RequestNpcGeoPathOnStep(npc, EastX, 40, 96);
+        world.RunSimulationStep();
         var (_, _, firstNodes, _) = world.PathfindDiagnostics();
 
         // The approach loop re-asks for the same pair every tick. Every one of those must be free now.
         for (int i = 0; i < 5; i++)
         {
-            world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
-            world.RunStepForTest();
+            world.RequestNpcGeoPathOnStep(npc, EastX, 40, 96);
+            world.RunSimulationStep();
         }
 
         var (queued, _, nodes, _) = world.PathfindDiagnostics();
@@ -135,10 +135,10 @@ public sealed class ZoneNoRouteCacheTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, geo: Open(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var npc = Walker(world, 702, WestX, 40);
 
-        world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
-        world.RunStepForTest();
+        world.RequestNpcGeoPathOnStep(npc, EastX, 40, 96);
+        world.RunSimulationStep();
 
-        Assert.False(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40));
+        Assert.False(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40));
         // And the reachable route is still served: the negative cache must not shadow the positive one.
         Assert.True(npc.MoveActive || npc.MovePath.Count > 0 || npc.X != WestX);
     }
@@ -150,13 +150,13 @@ public sealed class ZoneNoRouteCacheTests
         var npc = Walker(world, 703, WestX, 40);
 
         // Queued but not stepped: the search has not concluded anything yet.
-        world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
+        world.RequestNpcGeoPathOnStep(npc, EastX, 40, 96);
         Assert.True(npc.PathfindPending);
-        Assert.False(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40),
+        Assert.False(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40),
             "a queued request is not an answer");
 
-        world.RunStepForTest();
-        Assert.True(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40));
+        world.RunSimulationStep();
+        Assert.True(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40));
     }
 
     [Fact]
@@ -165,20 +165,20 @@ public sealed class ZoneNoRouteCacheTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, geo: Split(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var npc = Walker(world, 704, WestX, 40);
 
-        world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
-        world.RunStepForTest();
-        Assert.True(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40),
+        world.RequestNpcGeoPathOnStep(npc, EastX, 40, 96);
+        world.RunSimulationStep();
+        Assert.True(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40),
             "a NoRoute answer must be cached for the exact origin and destination");
 
         // The cached fact is stamped with the world clock, and the TTL is measured from it.
-        long? stamp = world.NoRouteCachedStampForTest(npc, WestX, 40, EastX, 40);
+        long? stamp = world.NpcNoRouteCachedStamp(npc, WestX, 40, EastX, 40);
         Assert.NotNull(stamp);
-        Assert.True(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40, stamp.Value + 1),
+        Assert.True(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40, stamp.Value + 1),
             "an answer inside its TTL must still be trusted");
         // Past the TTL it is not: an expired entry is dropped so the next request searches again.
-        Assert.False(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40, stamp.Value + ZoneWorld.NpcNoRouteCacheTtlMs + 1),
+        Assert.False(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40, stamp.Value + ZoneWorld.NpcNoRouteCacheTtlMs + 1),
             "an answer older than the TTL must not be trusted: a blocker may have moved");
-        Assert.Null(world.NoRouteCachedStampForTest(npc, WestX, 40, EastX, 40));
+        Assert.Null(world.NpcNoRouteCachedStamp(npc, WestX, 40, EastX, 40));
     }
 
     [Fact]
@@ -188,20 +188,20 @@ public sealed class ZoneNoRouteCacheTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, geo: geo, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var npc = Walker(world, 705, WestX, 40);
 
-        world.RequestNpcGeoPathForTest(npc, EastX, 40, 96);
-        world.RunStepForTest();
-        Assert.True(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40));
+        world.RequestNpcGeoPathOnStep(npc, EastX, 40, 96);
+        world.RunSimulationStep();
+        Assert.True(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40));
 
         int before = geo.GeometryVersion;
         geo.SetRegion(20, 18, GeoEngine.Region.Flat1(96));
         Assert.NotEqual(before, geo.GeometryVersion);
 
         // The key carries the geometry version, so the old answer cannot shadow the now-open world.
-        Assert.False(world.HasCachedNoRouteForTest(npc, WestX, 40, EastX, 40));
+        Assert.False(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40));
 
         var from = Walker(world, 706, WestX, 44);
-        world.RequestNpcGeoPathForTest(from, EastX, 44, 96);
-        world.RunStepForTest();
+        world.RequestNpcGeoPathOnStep(from, EastX, 44, 96);
+        world.RunSimulationStep();
         Assert.True(from.MoveActive || from.MovePath.Count > 0,
             "after the wall is gone the route must be found, not answered from a stale negative entry");
     }
@@ -285,7 +285,7 @@ public sealed class ZoneNoRouteCacheTests
         player.Intent.ApproachAttempts = 2;
         player.Intent.ApproachRetryAtUnixMs = long.MaxValue;
 
-        long ms = world.ApproachTargetForTest(player, target, ZoneCombat.MeleeRange);
+        long ms = world.NpcApproachTarget(player, target, ZoneCombat.MeleeRange);
 
         Assert.True(ms > 0, "the call reports the remaining wait instead of returning a failure");
         Assert.False(player.PathfindPending, "a backed-off approach must not queue a search");

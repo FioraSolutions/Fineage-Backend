@@ -14,19 +14,19 @@ one PR per seam, not one PR per hook.
 
 | measure | value |
 |---|---|
-| declarations `*ForTest` / `*ForTests` in `src/` | **173** |
-| distinct hooks (file + name) | **170** |
-| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **170** |
-| referenced by at least one test or tool | 170 |
+| declarations `*ForTest` / `*ForTests` in `src/` | **100** |
+| distinct hooks (file + name) | **100** |
+| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **100** |
+| referenced by at least one test or tool | 100 |
 | referenced by nothing (dead) | 0 |
 | reachable from production code (`dangerous`) | 0 |
-| test seams **without** `ForTest` in the name (below) | 19 |
+| test seams **without** `ForTest` in the name (below) | 43 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
 declaration count above is the real number, and the baseline freezes it.
 
-Of the 170, 0 are already on the production path (batch 1), 0 are dead (batch 0), and the remaining 170 are
+Of the 100, 0 are already on the production path (batch 1), 0 are dead (batch 0), and the remaining 100 are
 reached only from `tests/` and `tools/`.
 
 There was no baseline to compare against before this PR (`rg ForTests scripts/ .github/ tools/` finds
@@ -37,13 +37,13 @@ nothing), so there was no existing guard: this was the first one and it started 
 | shunt | hooks | what it substitutes | how the seam removes it |
 |---|---|---|---|
 | `dangerous` — changes production behaviour | 0 | the hook is read or invoked by production code, not only by a test | move observability to the real port (log, metric, wire) and mutation to the real command path |
-| `time` — time | 9 | the production clock or one simulation step: it substitutes «now», or runs a tick by hand | `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks |
+| `time` — time | 2 | the production clock or one simulation step: it substitutes «now», or runs a tick by hand | `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks |
 | `random` — randomness | 0 | a roll: crit, drop, skill success | the seam already exists: `IRegionRandom` / `SeededRegionRandom` (`src/Fineage.Zone/Simulation/RegionRandom.cs`) is seeded per (world seed, purpose, region), so thread it into the rolling subsystem instead of a settable field |
-| `persistence` — disk / durability | 22 | persistence: the snapshot worker, the durable economy commit, file writes | one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks |
-| `network` — network observation | 5 | fan-out and audience: who received a packet, what entered a frame | assert on the packets the fake `NetBridge` already records, instead of reading world indexes |
-| `combat` — combat pipeline | 47 | damage, kills, swings, casts: a test-injected shortcut into the combat pipeline | drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that |
-| `fixture` — world fixture | 22 | state setup: spawn, placement, party, stats — what a player or the spawn system does in production | no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` |
-| `state` — domain state | 65 | reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence) | go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour |
+| `persistence` — disk / durability | 3 | persistence: the snapshot worker, the durable economy commit, file writes | one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks |
+| `network` — network observation | 3 | fan-out and audience: who received a packet, what entered a frame | assert on the packets the fake `NetBridge` already records, instead of reading world indexes |
+| `combat` — combat pipeline | 25 | damage, kills, swings, casts: a test-injected shortcut into the combat pipeline | drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that |
+| `fixture` — world fixture | 19 | state setup: spawn, placement, party, stats — what a player or the spawn system does in production | no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` |
+| `state` — domain state | 48 | reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence) | go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour |
 
 Removal tag in the tables: **(a)** a real public API/port already exists; **(b)** a shared seam is needed
 (`IZoneTime`/`IRegionRandom`/a persistence worker, one interface for the whole group); **(c)** the test checks
@@ -65,15 +65,39 @@ cover them.
 | `ContainsPlaintext` | `src/Fineage.Agent.Identity/MemoryAgentIdentityStore.cs:195` | <summary>Test hook: reports whether a plaintext secret was retained in memory.</summary> |
 | `SetComplexBlock` | `src/Fineage.Zone/Geo/GeoEngine.Region.cs:30` | <summary>Test hook: overwrite one block as complex with given per-cell (height, nswe).</summary> |
 | `AppendPeerSpawns` | `src/Fineage.Zone/Net/NetEnterSpawnRecord.cs:13` | Canonical enter spawn frame ordering for tests and handlers. Presence spawns follow known entity order; peer |
+| `CommitEconomyOffStep` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:236` | <summary>Test hook: the logout commit an off-step leaver runs (PersistUnlinkSnapshot), on the caller thread.</summary> |
 | `AdvanceDotDamage` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:128` | <summary>Test hook: run one DOT tick pass for a target without the region scheduler.</summary> |
 | `RunAbnormalTickAsync` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:135` | <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary> |
+| `RunCombatTimersUntil` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:213` | <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary> |
+| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:264` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:517` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
 | `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:585` | test hooks |
 | `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:704` | test hooks |
+| `StageCharacterDeletedClosure` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:216` | Test hook: stages one event's closing moves into the journal and hands the rows to the store with the marks, the |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
 | `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:926` | test hooks |
+| `RefusesSiegeFriendlyFire` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:420` | <summary>Test hook: the Mobius <c>Player.isSiegeFriend</c> gate, including its SysMsg 2158 side effect.</summary> |
+| `UpdatePvPStatusOnHit` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:328` | <summary>Test hook: apply PvP status as if <paramref name="attacker"/> damaged <paramref name="target"/>.</summary> |
+| `UpdatePvPKarmaOnKill` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:335` | <summary>Test hook: run kill karma/PK rules.</summary> |
+| `ApplyQuestKillEntity` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:289` | <summary>Test hook: kill credit as a dying NPC gives it (owned spawns included).</summary> |
+| `SpawnQuestNpcNear` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:85` | <summary>Test hook: place a talk NPC and run <c>spawn_npc</c> outcomes near it.</summary> |
+| `CountNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:99` | <summary>Test hook: count live NPCs with the given template id.</summary> |
+| `FindNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:106` | <summary>Test hook: first live NPC with the given template id.</summary> |
+| `ApplyQuestExp` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:241` | <summary>Test hook: run the exp/sp → level-up pipeline the way a kill reward does.</summary> |
+| `ApplyQuestKillReward` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:253` | <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary> |
+| `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:276` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
 | `AdvanceSevenSignsAsync` | `src/Fineage.Zone/World/ZoneWorldSevenSigns.cs:32` | <summary>Admin and test hook: runs the Seven Signs actor now; true when the period moved on.</summary> |
 | `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:252` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
+| `AdvanceSieges` | `src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:576` | <summary>Test hook: one simulation pass of the siege timers.</summary> |
+| `SpawnSiegeArtifact` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:587` | <summary>Test hook: place the holy artifact of <paramref name="castleId"/> next to the given point.</summary> |
+| `LoadCastleDoorsFromTable` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:603` | <summary>Test hook: worlds with injected geo start without doors; give them a door table and spawn the gates.</summary> |
+| `ApplySiegeStructureHit` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:614` | <summary>Test hook: one landed hit of <paramref name="damage"/> through the siege structure gate.</summary> |
+| `StepSimulationWithoutEconomyWait` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:77` | <summary>Test hook: one live-loop step, leaving the durable economy on the worker queue.</summary> |
+| `RunSimulationStep` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:90` | <summary>Test hook: one full scheduler step, then waits for async fan-out to finish.</summary> |
+| `ApplySoulCrystalOnKill` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:168` | <summary>Test hook: <paramref name="npc"/> died to <paramref name="killer"/> (soul crystal step only).</summary> |
+| `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:166` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
+| `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:173` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
+| `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:197` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
 
 ### Settable state members that only tests assign
 
@@ -114,64 +138,36 @@ only tests start is a hook chain, not production.
 
 `tests` is how many test/tool files name the hook (up to three listed).
 
-### time (`time`) — 9
+### time (`time`) — 2
 
 **What they stand in for:** the production clock or one simulation step: it substitutes «now», or runs a tick by hand.
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `PauseDrainerForTest` | `src/Fineage.Protocol/Telemetry/MetricsCollector.cs:310` | 1: `LockFreeTelemetryTests.cs` | time — the clock or one simulation step | (b) the metrics collector's drain loop → an injectable drainer/tick | S |
 | `ClockForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:59` | 1: `ZoneCommandSchedulerTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
 | `BankedApplyMsForTest` | `src/Fineage.Zone/World/ZoneCommandIngress.cs:568` | 1: `ZoneCommandSchedulerTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | S |
-| `RunCombatTimersUntilForTest` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:213` | 4: `MeleeCadenceTimingTests.cs`, `MissAggroAndBowHitTimingTests.cs`, `NetMoveCancelsAttackTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | M |
-| `DriveForTest` | `src/Fineage.Zone/World/ZoneWorldRegen.cs:45` | 4: `EconomyPersistWorkerTests.cs`, `EnterLoadClanPenaltyThreadTests.cs`, `NewbieTutorialZoneTests.cs` | time — the clock or one simulation step | (a) `_affinity.Drive()` is production already; expose one `Drive` | M |
-| `TickSiegesForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:576` | 3: `MercTicketTests.cs`, `NetSiegeBattleTests.cs`, `ChainProbe.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | M |
-| `StepSimulationRawForTests` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:77` | 6: `EconomyAckAfterDurableTests.cs`, `EconomyPersistWorkerTests.cs`, `EconomyReconcileTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | M |
-| `RunStepForTest` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:90` | 26: `AgentCommandAdapterTests.cs`, `ClientSetTimeWireTests.cs`, `CursedWeaponDropTests.cs` | time — the clock or one simulation step | (a) the step exists as `StepSimulationRaw`; expose one `RunStep` and use it from `src/` | L |
-| `AdvanceSpawnsForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:173` | 8: `AdminShopTests.cs`, `DayNightSpawnTests.cs`, `DeathClearsAggroTests.cs` | time — the clock or one simulation step | (a) `IZoneTime` already exists (`src/Fineage.Zone/Time/ZoneTime.cs`): pass the clock and `now` explicitly; for ticks expose one public `Tick` instead of per-subsystem tick hooks | M |
 
-### disk / durability (`persistence`) — 22
+### disk / durability (`persistence`) — 3
 
 **What they stand in for:** persistence: the snapshot worker, the durable economy commit, file writes.
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `HasDeferredInventoryForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:228` | 2: `EconomyFaultInjectionTests.cs`, `ZoneConsistencyRegressionTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `FlushDirtyInventoriesForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:234` | 8: `CharacterDeleteLedgerTests.cs`, `EconomyCommitLockTests.cs`, `EconomyFaultInjectionTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
-| `CommitEconomyOffStepForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:237` | 1: `EconomyPersistWorkerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `StartCharacterSnapshotsForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:240` | 3: `CharacterPersistWorkerTests.cs`, `CharacterPresenceTests.cs`, `LeaveWorldSessionLeasePersistTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
-| `PauseCharacterSnapshotsForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:242` | 2: `CharacterPersistWorkerTests.cs`, `CharacterPresenceTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `ResumeCharacterSnapshotsForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:244` | 2: `CharacterPersistWorkerTests.cs`, `CharacterPresenceTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `StopCharacterSnapshotsForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:246` | 3: `CharacterPersistWorkerTests.cs`, `CharacterPresenceTests.cs`, `LeaveWorldSessionLeasePersistTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
-| `StartEconomyPersistForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:248` | 10: `EconomyAckAfterDurableTests.cs`, `EconomyCommitLockTests.cs`, `EconomyPersistWorkerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
-| `StopEconomyPersistForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:250` | 7: `EconomyAckAfterDurableTests.cs`, `EconomyCommitLockTests.cs`, `EconomyPersistWorkerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
-| `EconomyPersistWriterThreadForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:252` | 1: `EconomyPersistWorkerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `EconomyPersistPendingForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:254` | 1: `EconomyReconcileTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `DrainEconomyPersistForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:256` | 10: `CharacterDeleteLedgerTests.cs`, `EconomyCommitLockTests.cs`, `EconomyFaultInjectionTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
-| `EconomyPersistBlockingWaitForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:269` | 1: `EconomyPersistWorkerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `StageDeferredInventoryForTest` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:272` | 4: `EconomyCommitLockTests.cs`, `EconomyFaultInjectionTests.cs`, `EconomyPersistWorkerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
-| `IsEconomyInFlightForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Persist.cs:309` | 1: `EconomyAckAfterDurableTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
 | `AbnormalSnapshotForTest` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:157` | 1: `DebuffApplyMatrixTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
 | `BorderSnapshotsForTests` | `src/Fineage.Zone/World/ZoneWorldBorders.cs:31` | 1: `RegionParallelWorldTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `EconomyReservationsForTests` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:22` | 1: `EconomyReplyCarryTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `CommitEconomyAsLogoutForTests` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:25` | 1: `EconomyAckAfterDurableTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `DrainCharacterDeletedOutboxForTests` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:185` | 1: `CharacterDeleteLedgerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
-| `StageCharacterDeletedClosureForTests` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:219` | 1: `CharacterDeleteLedgerTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | M |
 | `NextItemObjectIdForTests` | `src/Fineage.Zone/World/ZoneWorldItemIds.cs:9` | 4: `FreightWarehouseTests.cs`, `ItemObjectIdAllocatorBootTests.cs`, `LedgerCheckBeforeMutateTests.cs` | DB/disk — persistence and durability | (b) one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks | L |
 
-### network observation (`network`) — 5
+### network observation (`network`) — 3
 
 **What they stand in for:** fan-out and audience: who received a packet, what entered a frame.
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `RequestNpcGeoPathForTest` | `src/Fineage.Zone/World/ZoneWorldNpcPathfinding.cs:739` | 3: `ZoneNoRouteCacheTests.cs`, `ZonePathPriorityTests.cs`, `ZonePathfindStarvationTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | M |
 | `RequestDelegationForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:402` | 1: `NetPledgeTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
 | `PendingRequestsForTest` | `src/Fineage.Zone/World/ZoneWorldRequests.cs:109` | 1: `RequestExpiryTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | S |
 | `EnterAoiForTests` | `src/Fineage.Zone/World/ZoneWorldSkills.Effects.cs:146` | 3: `AreaSkillAoiCoverageTests.cs`, `AreaSkillScalingPerfTests.cs`, `SiegeFriendTruthTableTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | M |
-| `FanoutNewNpcForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:141` | 3: `EntityWatcherIndexTests.cs`, `WeddingTests.cs`, `ZoneTypeRegistryTests.cs` | network — who received what | (a) assert on the packets the fake `NetBridge` already records, instead of reading world indexes | M |
 
-### combat pipeline (`combat`) — 47
+### combat pipeline (`combat`) — 25
 
 **What they stand in for:** damage, kills, swings, casts: a test-injected shortcut into the combat pipeline.
 
@@ -192,40 +188,18 @@ only tests start is a hook chain, not production.
 | `ApplyPlayerDeathForTest` | `src/Fineage.Zone/World/ZoneWorldDeath.cs:41` | 3: `AdminVerbTailTests.cs`, `NetDeathBroadcastTests.cs`, `TargetDamagePipelineTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
 | `SkillDamagePlayerForTest` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:719` | 2: `NetDuelTests.cs`, `RegionParallelWorldTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `CubicTargetForTest` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:725` | 1: `NetDuelTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `DuelTargetRefusedForTest` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:731` | 1: `NetDuelTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `DropDeathLootForTest` | `src/Fineage.Zone/World/ZoneWorldGround.cs:101` | 4: `AutoLootTests.cs`, `GroundLedgerTests.cs`, `ItemObjectIdAllocatorBootTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
-| `EnqueueNpcPathfindForTest` | `src/Fineage.Zone/World/ZoneWorldNpcPathfinding.cs:712` | 2: `ZonePathPriorityTests.cs`, `ZonePathfindStarvationTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `ApproachTargetForTest` | `src/Fineage.Zone/World/ZoneWorldNpcPathfinding.cs:746` | 1: `ZoneNoRouteCacheTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `CastNpcSupportForTest` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:314` | 2: `NetObserverParityTests.cs`, `ZoneNpcAiSupportTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `CastNpcSuicideForTest` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:332` | 1: `ZoneNpcAiSupportTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `TryNpcLeaderBuffForTest` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.cs:179` | 1: `MinionRaidBuffTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `OlympiadTargetRefusedForTest` | `src/Fineage.Zone/World/ZoneWorldOlympiad.Arena.cs:73` | 1: `NetOlympiadArenaTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `KillSummonForTest` | `src/Fineage.Zone/World/ZoneWorldPets.cs:944` | 1: `NetPetTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `PlayerAutoAttackableForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:413` | 3: `NetDuelTests.cs`, `NetPledgeTests.cs`, `SiegeFriendTruthTableTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
 | `ClanWarDeathExpShareForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:325` | 1: `NetClanWarParityTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `OnKillUpdatePvPKarmaForTest` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:335` | 2: `NetPledgeTests.cs`, `ZonePvpKarmaTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `ApplyOwnedSkillSeeForTest` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:283` | 1: `NetSagaTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `QuestKillEntityForTest` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:296` | 2: `NetSagaTests.cs`, `NewbieTutorialZoneTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `QuestKillForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:234` | 2: `NetQuestKillTests.cs`, `NetSagaTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `GrantKillRewardForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:253` | 3: `KillRewardTests.cs`, `NetPetTests.cs`, `NetSummonTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
-| `QuestAttackForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:276` | 2: `NetQuestKillTests.cs`, `NetSagaTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `LoadCastleDoorsForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:603` | 2: `LiveDoorTests.cs`, `NpcPawnLethalableTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `SiegeHitForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:614` | 2: `MercTicketTests.cs`, `NetSiegeBattleTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `CastleDoorForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:620` | 3: `LiveDoorTests.cs`, `NetSiegeBattleTests.cs`, `NpcPawnLethalableTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
 | `EnchantSkillForTest` | `src/Fineage.Zone/World/ZoneWorldSkillEnchant.cs:24` | 1: `NetSkillEnchantTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `HostileAffectTargetIdsForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.Effects.cs:138` | 2: `AreaSkillAoiCoverageTests.cs`, `AreaSkillScalingPerfTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `WakeUpFromFakeDeathForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.Toggle.cs:292` | 1: `ZoneToggleAndFakeDeathTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `SoulAbsorbForTest` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:161` | 1: `NetQuestKillTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `SoulKillForTest` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:168` | 1: `NetQuestKillTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `SpoilForTest` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:184` | 1: `GatheringLedgerTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `AttackableForTest` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:193` | 13: `CancelAndManaBurnTests.cs`, `CastInterruptTests.cs`, `DebuffApplyMatrixTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | L |
-| `AttackablesForTest` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:197` | 3: `MinionRaidBuffTests.cs`, `SpoilSweepSkillTests.cs`, `ZoneNpcAiSupportTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
-| `KillForTest` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:204` | 5: `CursedWeaponDropTests.cs`, `GatheringLedgerTests.cs`, `MercTicketTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | M |
-| `ApplyTargetDamageForTest` | `src/Fineage.Zone/World/ZoneWorldTargetDamage.cs:199` | 2: `IncomingDamageTests.cs`, `TargetDamagePipelineTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `ApplySkillDamageToPlayerForTest` | `src/Fineage.Zone/World/ZoneWorldTargetDamage.cs:202` | 1: `TargetDamagePipelineTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
-| `ReduceCpForTest` | `src/Fineage.Zone/World/ZoneWorldTargetDamage.cs:205` | 1: `TargetDamagePipelineTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 
-### world fixture (`fixture`) — 22
+### world fixture (`fixture`) — 19
 
 **What they stand in for:** state setup: spawn, placement, party, stats — what a player or the spawn system does in production.
 
@@ -245,22 +219,18 @@ only tests start is a hook chain, not production.
 | `SetMutualWarForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:331` | 3: `NetAllianceTests.cs`, `NetClanWarParityTests.cs`, `NetPledgeWireTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | M |
 | `SetClanReputationForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:211` | 2: `NetClanWarParityTests.cs`, `NetPledgeTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
 | `SetClanLevelForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:223` | 7: `NetAllianceTests.cs`, `NetClanWarParityTests.cs`, `NetCommandChannelTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | M |
-| `JoinPartyForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:375` | 13: `GroundLedgerTests.cs`, `KillRewardTests.cs`, `NetChatChannelTests.cs` | world fixture — spawn/placement setup | (a) party formation goes through `JoinParty`; use it | L |
 | `PlaceForTests` | `src/Fineage.Zone/World/ZoneWorldRegions.cs:34` | 13: `AgitDecoInfoTests.cs`, `AreaSkillAoiCoverageTests.cs`, `AreaSkillScalingPerfTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | L |
-| `SpawnArtifactForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:587` | 1: `NetSiegeBattleTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
 | `SpawnedNpcsForTest` | `src/Fineage.Zone/World/ZoneWorldSignets.cs:201` | 1: `RestorationAndSignetTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
 | `SpawnSignetForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.RestorationAndSignet.cs:286` | 1: `RestorationAndSignetTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
 | `AddElementSeedForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.Seeds.cs:148` | 1: `ZoneMysticEffectTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
-| `SpawnRespawnDueUnixMsForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:184` | 1: `TimeModelTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
 | `SpawnServitorForTest` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:790` | 4: `IncomingDamageTests.cs`, `KillRewardTests.cs`, `NetSummonTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | M |
 
-### domain state (`state`) — 65
+### domain state (`state`) — 48
 
 **What they stand in for:** reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence).
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `TelemetryBacklogSlotsForTest` | `src/Fineage.Protocol/Telemetry/MetricsCollector.cs:321` | 1: `LockFreeTelemetryTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ResetForTest` | `src/Fineage.Zone/Combat/AttackState.cs:54` | 1: `NetBowArrowTests.cs` | internal state — forces a domain transition | (c) reset the state machine by constructing a fresh one in the test | M |
 | `CommitEnterForTest` | `src/Fineage.Zone/Net/SessionLifecyclePacketHandler.Enter.cs:311` | 3: `ClientSetTimeWireTests.cs`, `EnterBurstGoldenTests.cs`, `EnterDeadBodyTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `TrySetPlayerLevelForTests` | `src/Fineage.Zone/World/ZoneWorld.Members.Views.cs:178` | 1: `NetSkillTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
@@ -268,7 +238,6 @@ only tests start is a hook chain, not production.
 | `CreateAllyForTest` | `src/Fineage.Zone/World/ZoneWorldAlly.cs:29` | 2: `NetAllianceTests.cs`, `RequestExpiryTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ReloadClansForTests` | `src/Fineage.Zone/World/ZoneWorldClan.cs:135` | 13: `AgitDecoInfoTests.cs`, `CastleManorLedgerTests.cs`, `HallEscapeTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `TryGetClanCreateExpiryForTests` | `src/Fineage.Zone/World/ZoneWorldClan.cs:159` | 1: `EnterLoadClanPenaltyThreadTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `ProtectionBlessingRefusesForTest` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:264` | 1: `BlessingEffectTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `CursedWeaponsForTest` | `src/Fineage.Zone/World/ZoneWorldCursedWeapons.cs:23` | 1: `CursedWeaponDropTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ActivateCursedWeaponForTest` | `src/Fineage.Zone/World/ZoneWorldCursedWeapons.cs:25` | 1: `CursedWeaponsTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `GroundItemCountForTest` | `src/Fineage.Zone/World/ZoneWorldDeathDrop.cs:148` | 8: `AutoLootTests.cs`, `MercTicketTests.cs`, `NewbieTutorialZoneTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
@@ -276,7 +245,6 @@ only tests start is a hook chain, not production.
 | `DuelCountForTest` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:710` | 1: `NetDuelTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `FishingChampionshipForTest` | `src/Fineage.Zone/World/ZoneWorldFishingChampionship.cs:41` | 1: `FishingChampionshipTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `SocialListsForTests` | `src/Fineage.Zone/World/ZoneWorldFriends.cs:18` | 2: `NetChatChannelTests.cs`, `NetFriendTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `ReleaseCrashedSessionLeasesForTests` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:213` | 1: `CharacterDeleteLedgerTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `RemoveGroundForTest` | `src/Fineage.Zone/World/ZoneWorldGroundLedger.cs:48` | 3: `EconomyReconcileTests.cs`, `GroundBootExpireTests.cs`, `GroundStrictLedgerTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `ExistsForTest` | `src/Fineage.Zone/World/ZoneWorldHerbs.cs:82` | 3: `CarryLimitTests.cs`, `HerbPickupTests.cs`, `NetPetTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `IsLogoutSavePendingForTests` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:63` | 1: `RelogChainsAfterLogoutSaveTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
@@ -284,15 +252,12 @@ only tests start is a hook chain, not production.
 | `MammonMerchantForTests` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:35` | 1: `NetMammonTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `MammonBlacksmithForTests` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:36` | 1: `NetMammonTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `LeashResetForTest` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:337` | 1: `NpcRegenTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `HasCachedNoRouteForTest` | `src/Fineage.Zone/World/ZoneWorldNpcPathfinding.cs:658` | 1: `ZoneNoRouteCacheTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `NoRouteCachedStampForTest` | `src/Fineage.Zone/World/ZoneWorldNpcPathfinding.cs:662` | 1: `ZoneNoRouteCacheTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `NpcScriptBypassForTest` | `src/Fineage.Zone/World/ZoneWorldNpcScripts.cs:78` | 2: `NpcScriptAreaBypassTests.cs`, `NpcScriptBypassTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `NpcServiceForTest` | `src/Fineage.Zone/World/ZoneWorldNpcServices.cs:139` | 4: `ElvenMerchantExtrasTests.cs`, `NetDungeonTests.cs`, `NetFishingTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `ApplyNpcServiceForTest` | `src/Fineage.Zone/World/ZoneWorldNpcServices.cs:168` | 1: `ChainProbe.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `LoadPetForTest` | `src/Fineage.Zone/World/ZoneWorldPets.cs:950` | 1: `ChangePetNameTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ChangeClassForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:376` | 1: `NetPledgeTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `CreateSubUnitForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:388` | 1: `NetPledgeTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `SiegeFriendRefusedForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:420` | 1: `SiegeFriendTruthTableTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `CrestBytesForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Crests.cs:141` | 2: `NetAllianceTests.cs`, `NetPledgeTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `HallFunctionCommandForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.HallFunctions.cs:426` | 2: `AgitDecoInfoTests.cs`, `HallFunctionTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `HallFunctionForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.HallFunctions.cs:453` | 1: `HallFunctionTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
@@ -302,25 +267,14 @@ only tests start is a hook chain, not production.
 | `RelationOfForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:319` | 3: `NetAllianceTests.cs`, `NetClanWarParityTests.cs`, `NetSiegeBattleTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `ClanDetailsForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:237` | 1: `NetPledgeTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `PledgeTypeOfForTest` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:249` | 1: `NetPledgeTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `UpdatePvPStatusForTest` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:328` | 2: `PvpPkRulesTests.cs`, `ZonePvpKarmaTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `QuestSpawnNearForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:85` | 3: `NetSagaTests.cs`, `NpcPawnLethalableTests.cs`, `QuestSpawnTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
-| `CountNpcTemplateForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:99` | 4: `AdminShopTests.cs`, `NetSagaTests.cs`, `NetSummonTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
-| `FindNpcTemplateForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:106` | 8: `AdminShopTests.cs`, `CastleManorLedgerTests.cs`, `NetFishingTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
-| `GrantExpForTest` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:241` | 2: `NetLevelUpTests.cs`, `NetPvpPkWireTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `NoteRaidBossPointsForTest` | `src/Fineage.Zone/World/ZoneWorldRaidBossPoints.cs:121` | 2: `RaidBossPointsTests.cs`, `ChainProbe.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `RaidBossRankingForTest` | `src/Fineage.Zone/World/ZoneWorldRaidBossPoints.cs:124` | 1: `RaidBossPointsTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `TryApplyRaidCurseForTest` | `src/Fineage.Zone/World/ZoneWorldRaidCurse.cs:51` | 1: `RaidCurseTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `SiegeNpcsForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Battle.cs:586` | 2: `MercTicketTests.cs`, `NetSiegeBattleTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `RemoveCircletsForTest` | `src/Fineage.Zone/World/ZoneWorldSiege.Lord.cs:375` | 1: `NetSiegeOfflineCircletTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `GeoDoorOpenForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:626` | 2: `LiveDoorTests.cs`, `NetSiegeBattleTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `DoorStatusForTests` | `src/Fineage.Zone/World/ZoneWorldSiege.Structures.cs:632` | 1: `LiveDoorTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ApplyOpenChestForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.OpenChest.cs:226` | 1: `ZoneUnlockTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `SignetAffectRangeForTests` | `src/Fineage.Zone/World/ZoneWorldSkills.RestorationAndSignet.cs:295` | 1: `RestorationAndSignetTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ElementSeedCountForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.Seeds.cs:151` | 1: `ZoneMysticEffectTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `TrainerServiceForTest` | `src/Fineage.Zone/World/ZoneWorldSkills.cs:99` | 3: `NetAcquireSkillTests.cs`, `TrainerFoundationTests.cs`, `ChainProbe.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
-| `DespawnNpcForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:166` | 6: `AdminShopTests.cs`, `EntityWatcherIndexTests.cs`, `NetPetTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
-| `PendingSpawnRespawnsForTests` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:181` | 1: `TimeModelTests.cs` | internal state | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
-| `DecayForTest` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:212` | 1: `SpoilSweepSkillTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ActivateSubclassForTest` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:116` | 1: `ChainProbe.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `SummonOfForTest` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:768` | 7: `BodyToMindAndSummonTests.cs`, `ChangePetNameTests.cs`, `GatheringLedgerTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
 | `TryGetEntityForTest` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:774` | 5: `CursedWeaponDropTests.cs`, `NetForceChargeTests.cs`, `NetSummonTests.cs` | internal state — reads a collection/index | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | L |
@@ -340,28 +294,28 @@ varied group for last, split per domain.
 |---|---|---|---|---|
 | 0 | delete dead hooks | 0 | none — delete | no behaviour to preserve; shrinks the baseline first |
 | 1 | production behaviour under a test name | 0 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
-| 1b | name the unnamed seams | 19 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
-| 2 | persistence and durability | 22 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port (`IDurableFileOps` / `OsDurableFileOps`, `AtomicJsonDurableWriter`) replacing the former static `AtomicJsonFile` callbacks | file-write port landed for atomic JSON (#1242 part 4, PR #1302); worker hooks remain in this batch |
+| 1b | name the unnamed seams | 43 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
+| 2 | persistence and durability | 3 | one `IPersistWorker` (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId`) + a file-write port (`IDurableFileOps` / `OsDurableFileOps`, `AtomicJsonDurableWriter`) replacing the former static `AtomicJsonFile` callbacks | file-write port landed for atomic JSON (#1242 part 4, PR #1302); worker hooks remain in this batch |
 
 **Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
 
-| 3 | clock and tick | 9 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |
-| 4 | network observation | 5 | assert on recorded `NetBridge` packets | the fake already records packets; the hooks read world indexes instead |
-| 5 | combat pipeline | 47 | drive `AttackRequest`/death/NPC think, or assert on `CombatTrace` | combat hooks are the bulk of the test-injected shortcuts and share one entry |
-| 6 | world fixtures | 22 | world builder in the test project | no production seam: test setup leaves `src/` entirely |
-| 7 | domain state — split per domain | 65 | real command/bypass entry per domain, or observable assertions | largest and most varied; a single PR for it would be unreviewable |
+| 3 | clock and tick | 2 | `IZoneTime` (already exists) + one public `Tick(TimeSpan)` per subsystem | the port ships; most tick hooks only mean «run one step now» |
+| 4 | network observation | 3 | assert on recorded `NetBridge` packets | the fake already records packets; the hooks read world indexes instead |
+| 5 | combat pipeline | 25 | drive `AttackRequest`/death/NPC think, or assert on `CombatTrace` | combat hooks are the bulk of the test-injected shortcuts and share one entry |
+| 6 | world fixtures | 19 | world builder in the test project | no production seam: test setup leaves `src/` entirely |
+| 7 | domain state — split per domain | 48 | real command/bypass entry per domain, or observable assertions | largest and most varied; a single PR for it would be unreviewable |
 | — | randomness | 0 named hooks | no batch of its own | no `*ForTest` hook substitutes a roll. The random seam already exists (`IRegionRandom` with `SeededRegionRandom`), and the only test control over randomness is a settable `SoulCrystalRandom`/`forceSuccess` — both leave with their owner's batch |
 
-Batch 7 splits into one PR per domain, because 65 hooks in one diff cannot be reviewed:
+Batch 7 splits into one PR per domain, because 48 hooks in one diff cannot be reviewed:
 
-- **7.1 clan, pledge, halls** — 15: `CreateAllyForTest`, `ReloadClansForTests`, `TryGetClanCreateExpiryForTests`, `ChangeClassForTest`, `CreateSubUnitForTest`, +10 more
-- **7.2 siege, castle, doors** — 4: `SiegeNpcsForTests`, `RemoveCircletsForTest`, `GeoDoorOpenForTests`, `DoorStatusForTests`
+- **7.1 clan, pledge, halls** — 14: `CreateAllyForTest`, `ReloadClansForTests`, `TryGetClanCreateExpiryForTests`, `ChangeClassForTest`, `CreateSubUnitForTest`, +9 more
+- **7.2 siege, castle, doors** — 1: `RemoveCircletsForTest`
 - **7.3 pets, summons, cubics** — 3: `LoadPetForTest`, `SummonOfForTest`, `TryGetEntityForTest`
 - **7.4 fishing, lottery, manor, mammon** — 5: `FishingChampionshipForTest`, `ExistsForTest`, `LotoForTest`, `MammonMerchantForTests`, `MammonBlacksmithForTests`
-- **7.5 movement, regions, pathfinding** — 3: `LeashResetForTest`, `HasCachedNoRouteForTest`, `NoRouteCachedStampForTest`
-- **7.6 telemetry, enter, packets** — 3: `TelemetryBacklogSlotsForTest`, `CommitEnterForTest`, `ReleaseCrashedSessionLeasesForTests`
+- **7.5 movement, regions, pathfinding** — 1: `LeashResetForTest`
+- **7.6 telemetry, enter, packets** — 1: `CommitEnterForTest`
 - **7.7 social, trade, party, wedding** — 2: `DuelCountForTest`, `SocialListsForTests`
-- **7.8 other domain state** — 30: `ResetForTest`, `TrySetPlayerLevelForTests`, `NpcInfoByTemplateForTests`, `ProtectionBlessingRefusesForTest`, `CursedWeaponsForTest`, +25 more
+- **7.8 other domain state** — 21: `ResetForTest`, `TrySetPlayerLevelForTests`, `NpcInfoByTemplateForTests`, `CursedWeaponsForTest`, `ActivateCursedWeaponForTest`, +16 more
 
 ## How the guard works
 

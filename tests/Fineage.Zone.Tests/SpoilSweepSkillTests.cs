@@ -9,7 +9,7 @@ public sealed class SpoilSweepSkillTests
     static async Task<(NetTestKit Kit, ZoneSession S, World.ZoneEntity P, World.ZoneEntity Mob)> SetupAsync(NetTestKit? kit = null)
     {
         kit ??= new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         Assert.NotNull(mob);
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.KnownSkills[254] = 11;
@@ -37,7 +37,7 @@ public sealed class SpoilSweepSkillTests
         Assert.Null(await Cast(kit, s, 254, mob.ObjectId)); // already spoiled (357), no cost
         Assert.Equal(p.ObjectId, mob.SpoilerObjectId);
 
-        kit.World.KillForTest(mob, p);
+        kit.World.KillNpcOnDeathPath(mob, p);
         mob.SweepItems.Clear();
         mob.SweepItems.Add(new Fineage.Zone.Drops.DropStack(1864, 3)); // Stem
         long before = p.Inventory!.CountOf(1864);
@@ -54,7 +54,7 @@ public sealed class SpoilSweepSkillTests
         stranger.KnownSkills[42] = 1;
         stranger.CurMp = 100;
         Assert.Null(await Cast(kit, s, 254, mob.ObjectId));
-        kit.World.KillForTest(mob, p);
+        kit.World.KillNpcOnDeathPath(mob, p);
         mob.SweepItems.Clear();
         mob.SweepItems.Add(new Fineage.Zone.Drops.DropStack(1864, 2));
 
@@ -62,25 +62,25 @@ public sealed class SpoilSweepSkillTests
         Assert.Equal(SkillProtocol.UnsuitableTerms, await Cast(kit, other, 42, mob.ObjectId));
         Assert.Equal(0, stranger.Inventory!.CountOf(1864));
 
-        kit.World.JoinPartyForTest(p, stranger);
+        kit.World.FormQuestParty(p, stranger);
         Assert.Null(await Cast(kit, other, 42, mob.ObjectId));
         Assert.Equal(2, stranger.Inventory.CountOf(1864));
 
         // Second spoiled corpse: too old in the last 2 s, then decays at 7 + 10 s.
-        var mob2 = kit.World.AttackableForTest()!;
+        var mob2 = kit.World.FirstAttackableNpc()!;
         mob2.Level = 1;
         p.X = mob2.X + 10; p.Y = mob2.Y;
         kit.Now = kit.Now.AddSeconds(20);
         Assert.Null(await Cast(kit, s, 254, mob2.ObjectId));
         Assert.Equal(p.ObjectId, mob2.SpoilerObjectId);
-        kit.World.KillForTest(mob2, p);
+        kit.World.KillNpcOnDeathPath(mob2, p);
         mob2.SweepItems.Add(new Fineage.Zone.Drops.DropStack(1864, 1));
         kit.Now = kit.Now.AddMilliseconds(15500);
         // 1247 corpse too old: same ConditionPlayerCanSweep checkCondition, refused coded.
         Assert.Equal(SkillProtocol.UnsuitableTerms, await Cast(kit, s, 42, mob2.ObjectId));
         Assert.Equal(0, p.Inventory!.CountOf(1864));
         kit.Now = kit.Now.AddMilliseconds(1600);
-        kit.World.DecayForTest();
+        kit.World.TickCorpseDecayNow();
         Assert.Equal(0, mob2.SpoilerObjectId);
         Assert.Empty(mob2.SweepItems);
     }
@@ -93,10 +93,10 @@ public sealed class SpoilSweepSkillTests
         mate.KnownSkills[42] = 1;
         mate.CurMp = 100;
         // Leader first in MemberIds → ByTurnIncludingSpoil cursor 0→1 → mate
-        kit.World.JoinPartyForTest(Fineage.Game.Services.PartyDistributionType.ByTurnIncludingSpoil, p, mate);
+        kit.World.FormQuestParty(Fineage.Game.Services.PartyDistributionType.ByTurnIncludingSpoil, p, mate);
 
         Assert.Null(await Cast(kit, s, 254, mob.ObjectId));
-        kit.World.KillForTest(mob, p);
+        kit.World.KillNpcOnDeathPath(mob, p);
         mob.SweepItems.Clear();
         mob.SweepItems.Add(new Fineage.Zone.Drops.DropStack(1864, 5));
 
@@ -112,7 +112,7 @@ public sealed class SpoilSweepSkillTests
     public async Task Spoil_festival_302_spoils_attackables_in_area()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mobs = kit.World.AttackablesForTest(2);
+        var mobs = kit.World.LivingAttackableNpcs(2);
         Assert.Equal(2, mobs.Count);
         var (a, b) = (mobs[0], mobs[1]);
         // Place second mob within default AREA affect range (200) of the primary.
@@ -135,10 +135,10 @@ public sealed class SpoilSweepSkillTests
     {
         var (kit, s, p, mob) = await SetupAsync();
         var (_, mate) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
-        kit.World.JoinPartyForTest(Fineage.Game.Services.PartyDistributionType.FindersKeepers, p, mate);
+        kit.World.FormQuestParty(Fineage.Game.Services.PartyDistributionType.FindersKeepers, p, mate);
 
         Assert.Null(await Cast(kit, s, 254, mob.ObjectId));
-        kit.World.KillForTest(mob, p);
+        kit.World.KillNpcOnDeathPath(mob, p);
         mob.SweepItems.Clear();
         mob.SweepItems.Add(new Fineage.Zone.Drops.DropStack(57, 100)); // Adena
 

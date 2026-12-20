@@ -409,7 +409,7 @@ public static class ChainProbe
                 includeEnabledMaps: false,
                 allowAmbientBoats: false
 , adminPolicy: MobiusDiffAdminPolicy.DefaultWorldGate);
-            World.StartEconomyPersistForTests();
+            World.StartEconomyPersist();
             var bridge = DispatchProxy.Create<IWorldEventPublisher, ChainBridge>();
             ((ChainBridge)(object)bridge).Attach(recorder);
             World.NetBridge = bridge;
@@ -424,7 +424,7 @@ public static class ChainProbe
             World.AdvanceLottery();
             World.AdvanceManor();
             World.AdvanceMammon();
-            World.TickSiegesForTests();
+            World.AdvanceSieges();
         }
 
         public string Describe() => _last;

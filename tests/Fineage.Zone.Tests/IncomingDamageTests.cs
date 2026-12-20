@@ -181,7 +181,7 @@ public sealed class IncomingDamageWorldTests
         servitor!.MaxHp = servitor.CurHp = 500;
         ApplyBuff(target, skillId: 1262, skillLevel: 5);
 
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
         Assert.Equal(450, servitor.CurHp);
         Assert.Equal(new DamageSplit(50, 0), dealt);
         Assert.Equal(150, target.CurCp);
@@ -194,7 +194,7 @@ public sealed class IncomingDamageWorldTests
         var (kit, attacker, target) = await SetupAsync();
         target.TestCombatFuncs = [new SkillStatFunc(CombatStat.ManaShield, 'a', [70])];
         ApplyBuff(target, skillId: 1556, skillLevel: 1);
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
 
         Assert.Equal(DamageSplit.None, dealt);
         Assert.Equal(200, target.CurCp);
@@ -210,7 +210,7 @@ public sealed class IncomingDamageWorldTests
         target.CurMp = 10;
         target.TestCombatFuncs = [new SkillStatFunc(CombatStat.ManaShield, 'a', [70])];
         ApplyBuff(target, skillId: 1556, skillLevel: 1);
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
 
         Assert.Equal(0, target.CurMp);
         Assert.DoesNotContain(target.Abnormals, a => a.Id == 1556);
@@ -237,7 +237,7 @@ public sealed class IncomingDamageWorldTests
 
         // 100 incoming, 50% = 50 to caster. membersInRange includes the target (1). Share 50.
         // Playable attacker: caster first spends 50 CP via reduceCp, then reduceCurrentHp(50) spends another 50 CP.
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
         Assert.Equal(new DamageSplit(50, 0), dealt);
         Assert.Equal(150, target.CurCp);
         Assert.Equal(1_000, target.CurHp);
@@ -264,7 +264,7 @@ public sealed class IncomingDamageWorldTests
 
         // Raw 50, CP 20 → transferDmg 30. membersInRange=1 so share 30.
         // Target remaining 70 (all CP). Caster: reduceCp(20) then reduceCurrentHp(30) spends the last 0 CP + 30 HP.
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
         Assert.Equal(new DamageSplit(70, 0), dealt);
         Assert.Equal(130, target.CurCp);
         Assert.Equal(1_000, target.CurHp);
@@ -285,7 +285,7 @@ public sealed class IncomingDamageWorldTests
         owner.MaxCp = owner.CurCp = 400;
 
         // 80 incoming, 50% = 40. reduceCp(40) then reduceCurrentHp(40) → owner CP 320. Servitor keeps 40.
-        var dealt = kit.World.ApplyTargetDamageForTest(servitor, attacker, 80);
+        var dealt = kit.World.ApplyTargetDamageOnStep(servitor, attacker, 80);
         Assert.Equal(new DamageSplit(0, 40), dealt);
         Assert.Equal(460, servitor.CurHp);
         Assert.Equal(320, owner.CurCp);

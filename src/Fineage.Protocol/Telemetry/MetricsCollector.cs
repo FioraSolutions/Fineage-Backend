@@ -307,7 +307,7 @@ public sealed class MetricsCollector : IDisposable
     /// the gate, so the collector stays usable; this exists only to make the backlog path reachable on demand instead of
     /// by racing a 10 ms timer.
     /// </summary>
-    internal void PauseDrainerForTest()
+    internal void PauseTelemetryDrainer()
     {
         _stop.Set();
         _drainer.Join();
@@ -318,7 +318,7 @@ public sealed class MetricsCollector : IDisposable
     /// after a drain means the collector is keeping up; a number that only grows under load is the evidence that the
     /// recorder, not the simulation, is the bottleneck.
     /// </summary>
-    internal long TelemetryBacklogSlotsForTest()
+    internal long TelemetryBacklogSlots()
     {
         lock (_gate)
         {

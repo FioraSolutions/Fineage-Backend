@@ -214,17 +214,17 @@ public sealed class NetPledgeTests
         Assert.Contains(1561, Lines(rec, b.LeaderEntity.ObjectId));
         var killer = a.Members[0].E;
         var victim = b.Members[0].E;
-        Assert.False(kit.World.PlayerAutoAttackableForTest(killer, victim));
+        Assert.False(kit.World.IsPlayerAutoAttackable(killer, victim));
 
         Assert.Null(await Cmd(kit, b.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.DeclareWar, Name = "Alpha" }));
-        Assert.True(kit.World.PlayerAutoAttackableForTest(killer, victim));
+        Assert.True(kit.World.IsPlayerAutoAttackable(killer, victim));
         var relation = rec.Of(nameof(IWorldEventPublisher.FanoutRelationChanged))
             .Select(x => (Ids: (IReadOnlyList<int>)x[0]!, M: (RelationChangedNetMsg)x[1]!))
             .Last(x => x.Ids.Contains(killer.ObjectId) && x.M.ObjectId == victim.ObjectId).M;
         Assert.Equal(PledgeProtocol.RelationMutualWar | PledgeProtocol.RelationOneSidedWar,
             relation.Relation & (PledgeProtocol.RelationMutualWar | PledgeProtocol.RelationOneSidedWar));
 
-        kit.World.OnKillUpdatePvPKarmaForTest(killer, victim);
+        kit.World.UpdatePvPKarmaOnKill(killer, victim);
         Assert.Equal((0, 1, 0), (killer.Karma, killer.PvpKills, killer.PkKills));
         Assert.Equal(101, kit.World.ClanDetailsForTest(a.ClanId)!.Reputation);
         Assert.Equal(99, kit.World.ClanDetailsForTest(b.ClanId)!.Reputation);

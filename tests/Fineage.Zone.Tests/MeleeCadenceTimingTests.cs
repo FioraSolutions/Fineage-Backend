@@ -87,7 +87,7 @@ public sealed class MeleeCadenceTimingTests
     /// Steps the simulation 200 ms at a time and records the exact start of every swing by <paramref name="attacker"/>
     /// (<see cref="AttackState.SwingStartUnixMs"/>) and the **measured** simulation ms each of its hits was applied
     /// at. Measurement happens the moment a swing is observed, before any step can drain past it: the combat timers
-    /// are drained with <see cref="ZoneWorld.RunCombatTimersUntilForTest"/> to swing + atkMs/2 - 1 and the wire must
+    /// are drained with <see cref="ZoneWorld.RunCombatTimersUntil"/> to swing + atkMs/2 - 1 and the wire must
     /// show **no** new resolution for this attacker (<see cref="ResolutionCount"/> unchanged); drained to
     /// swing + atkMs/2 exactly one resolution must be on the wire (a StatusUpdate for a landed hit, the
     /// avoided/missed system line for a miss). The instant recorded in <paramref name="applied"/> is that drained-to
@@ -138,10 +138,10 @@ public sealed class MeleeCadenceTimingTests
                 long dueMs = start + atkMs / 2;
                 kit.World.WaitForFanoutIdle();
                 int resolutionsBefore = ResolutionCount(rec, kit.World, attacker);
-                kit.World.RunCombatTimersUntilForTest(dueMs - 1);
+                kit.World.RunCombatTimersUntil(dueMs - 1);
                 kit.World.WaitForFanoutIdle();
                 Assert.Equal(resolutionsBefore, ResolutionCount(rec, kit.World, attacker));
-                kit.World.RunCombatTimersUntilForTest(dueMs);
+                kit.World.RunCombatTimersUntil(dueMs);
                 kit.World.WaitForFanoutIdle();
                 Assert.Equal(resolutionsBefore + 1, ResolutionCount(rec, kit.World, attacker));
                 applied[start] = dueMs;
@@ -307,11 +307,11 @@ public sealed class MeleeCadenceTimingTests
             int hpBefore = player.CurHp;
             int statusesBefore = StatusUpdatesFor(rec, player.ObjectId).Count;
             int linesBefore = SystemLinesTo(rec, player.ObjectId).Count(l => l.Key is "combat.avoided" or "combat.hit_you");
-            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs / 2 - 1);
+            kit.World.RunCombatTimersUntil(swingAt + GremlinAtkMs / 2 - 1);
             Assert.Equal(hpBefore, player.CurHp);
             Assert.Equal(statusesBefore, StatusUpdatesFor(rec, player.ObjectId).Count);
             Assert.Equal(linesBefore, SystemLinesTo(rec, player.ObjectId).Count(l => l.Key is "combat.avoided" or "combat.hit_you"));
-            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs / 2);
+            kit.World.RunCombatTimersUntil(swingAt + GremlinAtkMs / 2);
             Assert.True(ResolutionCount(rec, kit.World, mob) > 0
                         && StatusUpdatesFor(rec, player.ObjectId).Count + SystemLinesTo(rec, player.ObjectId).Count(l => l.Key is "combat.avoided" or "combat.hit_you")
                            > statusesBefore + linesBefore,
@@ -321,9 +321,9 @@ public sealed class MeleeCadenceTimingTests
                 Assert.True(player.CurHp < hpBefore, $"swing {swing}: hit resolved at swing + {GremlinAtkMs / 2} ms but HP stayed {player.CurHp}");
 
             // Ready to act at exactly swing + atkMs: the next swing starts then, not on the tick after.
-            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs - 1);
+            kit.World.RunCombatTimersUntil(swingAt + GremlinAtkMs - 1);
             Assert.Equal(swingAt, mob.Attack.SwingStartUnixMs);
-            kit.World.RunCombatTimersUntilForTest(swingAt + GremlinAtkMs);
+            kit.World.RunCombatTimersUntil(swingAt + GremlinAtkMs);
             Assert.Equal(swingAt + GremlinAtkMs, mob.Attack.SwingStartUnixMs);
         }
     }

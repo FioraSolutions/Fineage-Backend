@@ -78,10 +78,10 @@ public sealed partial class ZoneWorld
     }
 
     internal void NpcMeleeSwingForTest(ZoneEntity npc, ZoneEntity victim, long now) =>
-        RunStepForTest(() => NpcMeleeSwing(npc, victim, now));
+        RunOnWorldThread(() => NpcMeleeSwing(npc, victim, now));
 
     internal void NpcRechargeShotsForTest(ZoneEntity npc, bool physical, bool magic) =>
-        RunStepForTest(() => NpcRechargeShots(npc, physical, magic));
+        RunOnWorldThread(() => NpcRechargeShots(npc, physical, magic));
 
     /// <summary>
     /// One combat cadence on demand (tests): the every-step stages the live loop runs, at the current tick, without

@@ -22,7 +22,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
         var gate = new GatedEconomyStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         try
         {
             var leave = HoldLogoutSaveInFlight(bench, gate, player);
@@ -45,7 +45,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
         finally
         {
             gate.Release.Set();
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 
@@ -55,7 +55,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
         var gate = new GatedEconomyStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         bench.World.EnterChainBudget = TimeSpan.FromMilliseconds(300);
         Task? leave = null;
         try
@@ -75,7 +75,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
             gate.Release.Set();
             if (leave != null)
                 await leave.WaitAsync(TimeSpan.FromSeconds(30));
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 
@@ -87,7 +87,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
     {
         gate.Armed = true;
         _ = bench.World.ExecuteAsync(player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
-        bench.World.StepSimulationRawForTests();
+        bench.World.StepSimulationWithoutEconomyWait();
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the economy commit never reached the store");
 
         var leave = Task.Run(() => bench.World.LeaveAsync(player.Session, CancellationToken.None));

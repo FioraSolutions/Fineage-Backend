@@ -38,9 +38,9 @@ public sealed class SiegeFriendTruthTableTests
         var b = await RunningAsync(attackers: 2);
         Assert.False(b.World.Sieges.Find(Gludio)!.FirstMidVictory);
 
-        Assert.True(b.World.SiegeFriendRefusedForTest(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
+        Assert.True(b.World.RefusesSiegeFriendlyFire(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
         Assert.Contains(Lines(b), l => l.Id == SysMsgSiegeFriend);
-        Assert.False(b.World.PlayerAutoAttackableForTest(b.Attackers[0].Player, b.Attackers[1].Player));
+        Assert.False(b.World.IsPlayerAutoAttackable(b.Attackers[0].Player, b.Attackers[1].Player));
     }
 
     [Fact]
@@ -49,9 +49,9 @@ public sealed class SiegeFriendTruthTableTests
         var b = await RunningAsync(attackers: 2, defenders: 2);
         Assert.False(b.World.Sieges.Find(Gludio)!.FirstMidVictory);
 
-        Assert.True(b.World.SiegeFriendRefusedForTest(b.Defenders[0].Session, b.Defenders[0].Player, b.Defenders[1].Player));
+        Assert.True(b.World.RefusesSiegeFriendlyFire(b.Defenders[0].Session, b.Defenders[0].Player, b.Defenders[1].Player));
         Assert.Contains(Lines(b), l => l.Id == SysMsgSiegeFriend);
-        Assert.False(b.World.PlayerAutoAttackableForTest(b.Defenders[0].Player, b.Defenders[1].Player));
+        Assert.False(b.World.IsPlayerAutoAttackable(b.Defenders[0].Player, b.Defenders[1].Player));
     }
 
     [Fact]
@@ -62,10 +62,10 @@ public sealed class SiegeFriendTruthTableTests
         var defender = b.Defenders[0];
         Assert.False(b.World.Sieges.Find(Gludio)!.FirstMidVictory);
 
-        Assert.False(b.World.SiegeFriendRefusedForTest(attacker.Session, attacker.Player, defender.Player));
-        Assert.False(b.World.SiegeFriendRefusedForTest(defender.Session, defender.Player, attacker.Player));
-        Assert.True(b.World.PlayerAutoAttackableForTest(attacker.Player, defender.Player));
-        Assert.True(b.World.PlayerAutoAttackableForTest(defender.Player, attacker.Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(attacker.Session, attacker.Player, defender.Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(defender.Session, defender.Player, attacker.Player));
+        Assert.True(b.World.IsPlayerAutoAttackable(attacker.Player, defender.Player));
+        Assert.True(b.World.IsPlayerAutoAttackable(defender.Player, attacker.Player));
     }
 
     [Fact]
@@ -82,10 +82,10 @@ public sealed class SiegeFriendTruthTableTests
         ParkInside(b, b.Attackers[1]);
         b.Rec.Calls.Clear();
 
-        Assert.False(b.World.SiegeFriendRefusedForTest(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
-        Assert.False(b.World.SiegeFriendRefusedForTest(b.Attackers[1].Session, b.Attackers[1].Player, b.Attackers[0].Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(b.Attackers[1].Session, b.Attackers[1].Player, b.Attackers[0].Player));
         Assert.DoesNotContain(Lines(b), l => l.Id == SysMsgSiegeFriend);
-        Assert.True(b.World.PlayerAutoAttackableForTest(b.Attackers[1].Player, b.Attackers[0].Player));
+        Assert.True(b.World.IsPlayerAutoAttackable(b.Attackers[1].Player, b.Attackers[0].Player));
     }
 
     [Fact]
@@ -101,10 +101,10 @@ public sealed class SiegeFriendTruthTableTests
         ParkInside(b, a3);
 
         // The two clans that did not capture are still attackers: after the mid victory they are no longer allies.
-        Assert.False(b.World.SiegeFriendRefusedForTest(a2.Session, a2.Player, a3.Player));
-        Assert.False(b.World.SiegeFriendRefusedForTest(a3.Session, a3.Player, a2.Player));
-        Assert.True(b.World.PlayerAutoAttackableForTest(a2.Player, a3.Player));
-        Assert.True(b.World.PlayerAutoAttackableForTest(a3.Player, a2.Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(a2.Session, a2.Player, a3.Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(a3.Session, a3.Player, a2.Player));
+        Assert.True(b.World.IsPlayerAutoAttackable(a2.Player, a3.Player));
+        Assert.True(b.World.IsPlayerAutoAttackable(a3.Player, a2.Player));
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class SiegeFriendTruthTableTests
         siege.OwnerClanId = 0;
         b.Rec.Calls.Clear();
 
-        Assert.True(b.World.SiegeFriendRefusedForTest(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
+        Assert.True(b.World.RefusesSiegeFriendlyFire(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
         Assert.Contains(Lines(b), l => l.Id == SysMsgSiegeFriend);
     }
 
@@ -133,8 +133,8 @@ public sealed class SiegeFriendTruthTableTests
         neutral.MoveTo(a1.Player.X, a1.Player.Y, a1.Player.Z);
         b.Rec.Calls.Clear();
 
-        Assert.False(b.World.SiegeFriendRefusedForTest(neutral.Session, neutral.Player, a1.Player));
-        Assert.False(b.World.SiegeFriendRefusedForTest(a1.Session, a1.Player, neutral.Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(neutral.Session, neutral.Player, a1.Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(a1.Session, a1.Player, neutral.Player));
         Assert.DoesNotContain(Lines(b), l => l.Id == SysMsgSiegeFriend);
     }
 
@@ -148,7 +148,7 @@ public sealed class SiegeFriendTruthTableTests
         Assert.Equal(0, b.World.SiegeAreas.CastleAt(b.Attackers[0].Player.X, b.Attackers[0].Player.Y, b.Attackers[0].Player.Z));
         b.Rec.Calls.Clear();
 
-        Assert.False(b.World.SiegeFriendRefusedForTest(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
+        Assert.False(b.World.RefusesSiegeFriendlyFire(b.Attackers[0].Session, b.Attackers[0].Player, b.Attackers[1].Player));
         Assert.DoesNotContain(Lines(b), l => l.Id == SysMsgSiegeFriend);
     }
 

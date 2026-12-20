@@ -101,7 +101,7 @@ public sealed class RegionSimulationDeterminismTests
         var expected = new List<string>();
         for (int step = 1; step <= 2 * ZoneSimulationSettings.SlowPeriodTicks; step++)
         {
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
             expected.AddRange(LegacyCombatOrder);
             if (step % ZoneSimulationSettings.SlowPeriodTicks == 0)
                 expected.AddRange(LegacySimulationOrder);

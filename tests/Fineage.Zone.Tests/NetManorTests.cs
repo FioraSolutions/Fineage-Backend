@@ -64,7 +64,7 @@ public sealed class NetManorTests
     /// <summary>Stand next to the Gludio manor manager when the world spawned one; its object id, else 0.</summary>
     static int Manager(WorldBench bench, BenchPlayer p)
     {
-        var npc = bench.World.FindNpcTemplateForTest(35103);
+        var npc = bench.World.FindNpcByTemplate(35103);
         if (npc == null)
             return 0;
         p.MoveTo(npc.X + 20, npc.Y, npc.Z);
@@ -85,7 +85,7 @@ public sealed class NetManorTests
         var castle = bench.World.FindCastle(Gludio)!;
         castle.OwnerClanId = clan.Id;
         castle.Treasury = treasury;
-        var chamberlain = bench.World.FindNpcTemplateForTest(35100);
+        var chamberlain = bench.World.FindNpcByTemplate(35100);
         if (chamberlain != null)
             lord.MoveTo(chamberlain.X + 20, chamberlain.Y, chamberlain.Z);
         return lord;
@@ -122,7 +122,7 @@ public sealed class NetManorTests
             level: 18, x: Gx, y: Gy, z: Gz, clearRecorder: false);
         var mate = await bench.EnterAsync("mate", "Mate", level: 18, x: Gx + 30, y: Gy, z: Gz, clearRecorder: false);
         var watcher = await bench.EnterAsync("watch", "Watcher", level: 18, x: Gx - 30, y: Gy, z: Gz, clearRecorder: false);
-        bench.World.JoinPartyForTest(farmer.Player, mate.Player);
+        bench.World.FormQuestParty(farmer.Player, mate.Player);
 
         // Seeds: 2 × 10 adena into the treasury, 672 to the buyer.
         Assert.Null(await Cmd(bench, farmer, ManorCommandKind.BuyList));
@@ -161,7 +161,7 @@ public sealed class NetManorTests
         clock.Now = clock.Now.AddSeconds(2); // the Sowing cast is over
 
         // The corpse: the party mate has no harvest rights (891), the sower takes the crop, the mate hears 1137.
-        bench.World.KillForTest(mob, farmer.Player);
+        bench.World.KillNpcOnDeathPath(mob, farmer.Player);
         var harvester = await bench.EnterAsync("mate2", "MateTwo", [new StoredItem(ManorProtocol.HarvesterItemId, 1, -1)],
             level: 18, x: Gx + 10, y: Gy, z: Gz, clearRecorder: false);
         harvester.Session.SelectedTargetId = mob.ObjectId;
@@ -250,7 +250,7 @@ public sealed class NetManorTests
         var bag = await bench.EnterAsync("harv", "Harv", [new StoredItem(ManorProtocol.HarvesterItemId, 1, -1)], level: 18, x: Gx, y: Gy, z: Gz);
         var plain = bench.World.SpawnMonsterForTests(Lirein, Gx + 15, Gy - 5, Gz);
         plain.SeederObjectId = bag.ObjectId;
-        bench.World.KillForTest(plain, bag.Player);
+        bench.World.KillNpcOnDeathPath(plain, bag.Player);
         bag.Session.SelectedTargetId = plain.ObjectId;
         bag.Player.CurMp = bag.Player.MaxMp;
         Assert.Null(await bag.Use(bag.Slot(ManorProtocol.HarvesterItemId)));
@@ -348,7 +348,7 @@ public sealed class NetManorTests
         // the manager's castle differs from the procure castle.
         var seller = await bench.EnterAsync("sell", "Seller", [new StoredItem(57, 1_000, -1), new StoredItem(DarkCoda, 2, -1)],
             level: 20, x: Gx, y: Gy, z: Gz);
-        var dionManager = bench.World.FindNpcTemplateForTest(35145);
+        var dionManager = bench.World.FindNpcByTemplate(35145);
         int npcObject = 0;
         if (dionManager != null)
         {

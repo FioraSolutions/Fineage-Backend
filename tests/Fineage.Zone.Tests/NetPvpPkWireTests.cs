@@ -218,11 +218,11 @@ public sealed class NetPvpPkWireTests
         await using var _r = rig;
         a.Entity.Karma = 100;
 
-        rig.World.GrantExpForTest(a.Entity, 30 * 40, 0); // 1200 exp / 30 = 40 karma
+        rig.World.ApplyQuestExp(a.Entity, 30 * 40, 0); // 1200 exp / 30 = 40 karma
         Assert.Equal(60, a.Entity.Karma);
         Assert.Empty(SpawnsOf(await w.DrainAsync(), a));
 
-        rig.World.GrantExpForTest(a.Entity, 30 * 1000, 0);
+        rig.World.ApplyQuestExp(a.Entity, 30 * 1000, 0);
         Assert.Equal(0, a.Entity.Karma);
         Assert.Equal(0, SpawnsOf(await w.DrainAsync(), a).Last().Karma);
         Assert.Equal(0, rig.Store.FindById(a.Entity.Session!.Account, a.ObjectId)!.Karma);
