@@ -1,3 +1,4 @@
+using Fineage.Game;
 using Fineage.Net.Contract;
 using Xunit;
 
@@ -85,6 +86,25 @@ public sealed class PresenceCodecRoundTripTests
         Assert.Equal(2, back.Paperdoll.Length);
         Assert.Equal(2, back.Paperdoll[1].ItemId);
         Assert.Equal(3, back.Paperdoll[1].EnchantLevel);
+    }
+
+    [Fact]
+    public void UserInfo_roundtrip_preserves_hair_and_hair2_paperdoll_indexes()
+    {
+        var paperdoll = new PaperdollSlotNet[17];
+        paperdoll[(int)PaperdollSlot.Hair] = new PaperdollSlotNet { ObjectId = 1, ItemId = 5808, EnchantLevel = 0 };
+        paperdoll[(int)PaperdollSlot.Hair2] = new PaperdollSlotNet { ObjectId = 2, ItemId = 6843, EnchantLevel = 0 };
+
+        var back = NetCodec.DecodeUserInfo(NetCodec.EncodeUserInfo(new UserInfoNetMsg
+        {
+            Name = "MaskAndEars",
+            Paperdoll = paperdoll
+        })).Paperdoll;
+
+        Assert.Equal(17, back.Length);
+        Assert.Equal(5808, back[(int)PaperdollSlot.Hair].ItemId);
+        Assert.Equal(6843, back[(int)PaperdollSlot.Hair2].ItemId);
+        Assert.Equal(0, back[(int)PaperdollSlot.Face].ItemId);
     }
 
     [Fact]

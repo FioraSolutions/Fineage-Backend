@@ -76,7 +76,7 @@ public sealed partial class PlayerInventory
                 Place(PaperdollSlot.Chest, item);
                 break;
             default:
-                var slot = DirectSlot(item.Template.BodySlot);
+                var slot = PaperdollIndex.FromBodySlot(item.Template.BodySlot);
                 if (slot == null)
                     throw new InvalidOperationException($"No paperdoll rule for body slot {item.Template.BodySlot}.");
                 Place(slot.Value, item);
@@ -227,21 +227,4 @@ public sealed partial class PlayerInventory
         (weapon.Template.WeaponType == WeaponType.Bow && offhand.Template.EtcType == EtcItemType.Arrow)
         || (weapon.Template.WeaponType == WeaponType.FishingRod && offhand.Template.EtcType == EtcItemType.Lure);
 
-    /// <summary>Single-slot body parts only. Dual / full-armor / hair paths use their own cases above.</summary>
-    static PaperdollSlot? DirectSlot(BodySlot body) => body switch
-    {
-        BodySlot.Underwear => PaperdollSlot.Under,
-        BodySlot.LeftEar => PaperdollSlot.Lear,
-        BodySlot.RightEar => PaperdollSlot.Rear,
-        BodySlot.Neck => PaperdollSlot.Neck,
-        BodySlot.LeftFinger => PaperdollSlot.LFinger,
-        BodySlot.RightFinger => PaperdollSlot.RFinger,
-        BodySlot.Head => PaperdollSlot.Head,
-        BodySlot.RightHand => PaperdollSlot.RHand,
-        BodySlot.Gloves => PaperdollSlot.Gloves,
-        BodySlot.Chest => PaperdollSlot.Chest,
-        BodySlot.Feet => PaperdollSlot.Feet,
-        BodySlot.Back => PaperdollSlot.Cloak,
-        _ => null
-    };
 }

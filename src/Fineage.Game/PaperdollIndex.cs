@@ -26,7 +26,7 @@ public static class PaperdollIndex
         BodySlot.Feet => PaperdollSlot.Feet,
         BodySlot.Back => PaperdollSlot.Cloak,
         BodySlot.Hair or BodySlot.HairAll => PaperdollSlot.Hair,
-        BodySlot.Hair2 => PaperdollSlot.Face,
+        BodySlot.Hair2 => PaperdollSlot.Hair2,
         _ => null
     };
 
