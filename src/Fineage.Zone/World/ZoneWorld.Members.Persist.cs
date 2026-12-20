@@ -306,7 +306,7 @@ public sealed partial class ZoneWorld
     readonly HashSet<int> _economyTouched = [];
 
     /// <summary>Tests: whether a stolen, not yet durable batch holds this character's economy.</summary>
-    internal bool IsEconomyInFlightForTests(int characterId)
+    internal bool IsEconomyInFlight(int characterId)
     {
         using (_economyLock.Enter())
             return _economyInFlight.ContainsKey(characterId);

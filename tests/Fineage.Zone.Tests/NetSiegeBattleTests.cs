@@ -31,7 +31,7 @@ public sealed class NetSiegeBattleTests
         clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(start);
 
         Assert.Equal(SiegeStartKind.Started, bench.World.StartSiege(Gludio));
-        var npcs = bench.World.SiegeNpcsForTests(Gludio);
+        var npcs = bench.World.SiegeNpcsForCastle(Gludio);
         Assert.Equal(3, npcs.Count(n => n.SiegeNpc!.Role == SiegeNpcRole.ControlTower));
         Assert.Equal(2, npcs.Count(n => n.SiegeNpc!.Role == SiegeNpcRole.FlameTower));
         Assert.True(npcs.Count(n => n.SiegeNpc!.Role == SiegeNpcRole.Guard) > 100);
@@ -39,11 +39,11 @@ public sealed class NetSiegeBattleTests
         Assert.Contains(Lines(bench), l => l.Id == SiegeProtocol.HoursLeft);
 
         clock.Now = clock.Now.AddHours(2);
-        bench.World.TickSiegesForTests();
+        bench.World.AdvanceSieges();
         Assert.False(bench.World.Sieges.Find(Gludio)!.InProgress);
         Assert.Contains(Lines(bench), l => l.Id == SiegeProtocol.SiegeFinished);
         Assert.Contains(Lines(bench), l => l.Id == SiegeProtocol.Draw);
-        Assert.DoesNotContain(bench.World.SiegeNpcsForTests(Gludio), n => n.SiegeNpc!.Role != SiegeNpcRole.Door);
+        Assert.DoesNotContain(bench.World.SiegeNpcsForCastle(Gludio), n => n.SiegeNpc!.Role != SiegeNpcRole.Door);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class NetSiegeBattleTests
         clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(start);
         Assert.Equal(SiegeStartKind.Cancelled, bench.World.StartSiege(Gludio));
         Assert.Contains(Lines(bench), l => l.Id == SiegeProtocol.SiegeCancelled);
-        Assert.DoesNotContain(bench.World.SiegeNpcsForTests(Gludio), n => n.SiegeNpc!.Role != SiegeNpcRole.Door);
+        Assert.DoesNotContain(bench.World.SiegeNpcsForCastle(Gludio), n => n.SiegeNpc!.Role != SiegeNpcRole.Door);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class NetSiegeBattleTests
 
         var (x, y, z) = InsideCastle(bench);
         leader.MoveTo(x, y, z);
-        var artifact = bench.World.SpawnArtifactForTests(Gludio, x + 50, y, z - 10);
+        var artifact = bench.World.SpawnSiegeArtifact(Gludio, x + 50, y, z - 10);
         leader.Player.CurMp = leader.Player.MaxMp;
         Assert.Null(await bench.World.TrySkillUseAsync(leader.Session, SiegeProtocol.SealOfRulerSkillId, artifact.ObjectId, Ct));
         bench.World.ResolvePendingHitForTest(leader.Player);
@@ -95,7 +95,7 @@ public sealed class NetSiegeBattleTests
         bench.World.StartSiege(Gludio);
         var (x, y, z) = InsideCastle(bench);
         leader.MoveTo(x, y, z);
-        var artifact = bench.World.SpawnArtifactForTests(Gludio, x + 400, y, z);
+        var artifact = bench.World.SpawnSiegeArtifact(Gludio, x + 400, y, z);
         leader.Player.CurMp = leader.Player.MaxMp;
 
         Assert.Null(await bench.World.TrySkillUseAsync(leader.Session, SiegeProtocol.SealOfRulerSkillId, artifact.ObjectId, Ct));
@@ -122,7 +122,7 @@ public sealed class NetSiegeBattleTests
         leader.MoveTo(hx, hy, hz);
         Assert.Null(await bench.World.TrySkillUseAsync(leader.Session, SiegeProtocol.BuildHeadquartersSkillId, 0, Ct));
         bench.World.ResolvePendingHitForTest(leader.Player);
-        var flag = Assert.Single(bench.World.SiegeNpcsForTests(Gludio), n => n.SiegeNpc!.Role == SiegeNpcRole.Flag);
+        var flag = Assert.Single(bench.World.SiegeNpcsForCastle(Gludio), n => n.SiegeNpc!.Role == SiegeNpcRole.Flag);
         Assert.Equal(leader.ClanId, flag.SiegeNpc!.FlagClanId);
         Assert.Equal(0, leader.Inventory.CountOf(SiegeProtocol.HeadquartersItemId));
 
@@ -141,22 +141,22 @@ public sealed class NetSiegeBattleTests
         var (bench, clock) = Open();
         var leader = await LeaderAsync(bench, "rammer", "Rams");
         await RegisterAsync(bench, leader, attacker: true);
-        var gate = bench.World.CastleDoorForTests(OuterGate);
-        var wall = bench.World.CastleDoorForTests(Wall);
+        var gate = bench.World.FindCastleDoorEntity(OuterGate);
+        var wall = bench.World.FindCastleDoorEntity(Wall);
         Assert.NotNull(gate);
         Assert.NotNull(wall);
 
         // Outside a siege a gate takes nothing.
-        Assert.True(bench.World.SiegeHitForTests(leader.Player, gate!, 1000));
+        Assert.True(bench.World.ApplySiegeStructureHit(leader.Player, gate!, 1000));
         Assert.Equal(gate!.MaxHp, gate.CurHp);
 
         clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(bench.World.Sieges.Find(Gludio)!.SiegeUnixMs);
         bench.World.StartSiege(Gludio);
-        Assert.True(bench.World.SiegeHitForTests(leader.Player, wall!, 1000));
+        Assert.True(bench.World.ApplySiegeStructureHit(leader.Player, wall!, 1000));
         Assert.Equal(wall!.MaxHp, wall.CurHp);
-        Assert.True(bench.World.SiegeHitForTests(leader.Player, gate, gate.MaxHp));
+        Assert.True(bench.World.ApplySiegeStructureHit(leader.Player, gate, gate.MaxHp));
         Assert.True(gate.Dead);
-        Assert.True(bench.World.GeoDoorOpenForTests(OuterGate));
+        Assert.True(bench.World.IsCastleGeoDoorOpen(OuterGate));
         Assert.Contains(Lines(bench), l => l.Id == SiegeProtocol.GateBroken);
         var status = Assert.IsType<DoorStatusNetMsg>(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutDoorStatus)).Last()[1]);
         Assert.True(status.Open);
@@ -164,7 +164,7 @@ public sealed class NetSiegeBattleTests
         Assert.Null(bench.World.EndSiege(Gludio));
         Assert.False(gate.Dead);
         Assert.Equal(gate.MaxHp, gate.CurHp);
-        Assert.False(bench.World.GeoDoorOpenForTests(OuterGate));
+        Assert.False(bench.World.IsCastleGeoDoorOpen(OuterGate));
     }
 
     [Fact]
@@ -204,9 +204,9 @@ public sealed class NetSiegeBattleTests
         Assert.Null(await Cmd(bench, lord, CastleCommandKind.Withdraw, amount: 400_000));
         Assert.Equal(600_000, bench.World.Sieges.Find(Gludio)!.Treasury);
 
-        int baseHp = bench.World.CastleDoorForTests(OuterGate)!.MaxHp;
+        int baseHp = bench.World.FindCastleDoorEntity(OuterGate)!.MaxHp;
         Assert.Null(await Cmd(bench, lord, CastleCommandKind.UpgradeDoor, a1: OuterGate, a2: 2));
-        Assert.Equal(baseHp * 2, bench.World.CastleDoorForTests(OuterGate)!.MaxHp);
+        Assert.Equal(baseHp * 2, bench.World.FindCastleDoorEntity(OuterGate)!.MaxHp);
         Assert.Equal(4_400_000 - 3_000_000, lord.Inventory.CountOf(PledgeProtocol.AdenaItemId));
         Assert.Equal(SiegeProtocol.UpgradeLevel, await Cmd(bench, lord, CastleCommandKind.UpgradeDoor, a1: OuterGate, a2: 2));
 
@@ -381,7 +381,7 @@ public sealed class NetSiegeBattleTests
     /// <summary>Stand next to the Gludio chamberlain when the world spawned one.</summary>
     static void Park(WorldBench bench, BenchPlayer player)
     {
-        var chamberlain = bench.World.FindNpcTemplateForTest(35100);
+        var chamberlain = bench.World.FindNpcByTemplate(35100);
         if (chamberlain != null)
             player.MoveTo(chamberlain.X + 20, chamberlain.Y, chamberlain.Z);
     }

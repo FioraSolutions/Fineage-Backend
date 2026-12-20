@@ -250,7 +250,7 @@ public sealed class NewbieTutorialZoneTests
         var p = actor.Player;
         var tutorial = p.Quests.Find(TutorialScript.QuestId)!;
 
-        bench.World.DriveForTest();
+        bench.World.DriveRegenAffinity();
         bench.Rec.Calls.Clear();
 
         // "off" thread write: the world affinity belongs to no thread here, so this is exactly the handler case.
@@ -258,7 +258,7 @@ public sealed class NewbieTutorialZoneTests
         Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
         Assert.Null(tutorial.Get("HP"));
 
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         var mark = Ui(bench, TutorialUiKind.QuestionMark);
         Assert.Equal(10, mark.EventId);
         Assert.Equal("1", tutorial.Get("HP"));
@@ -314,7 +314,7 @@ public sealed class NewbieTutorialZoneTests
         var p = actor.Player;
         var mob = bench.World.SpawnMonsterForTests(Gremlin, p.X + 20, p.Y, p.Z);
         int before = bench.World.GroundItemCountForTest();
-        bench.World.QuestKillEntityForTest(p, mob);
+        bench.World.ApplyQuestKillEntity(p, mob);
 
         Assert.Equal(before + 1, bench.World.GroundItemCountForTest());
         Assert.Equal(0, actor.Inventory.CountOf(Gem));

@@ -55,7 +55,7 @@ public sealed class NpcShotChargeParityTests
     static void Swing(NetTestKit kit, ZoneEntity mob, ZoneEntity player, long now)
     {
         kit.World.NpcMeleeSwingForTest(mob, player, now);
-        kit.World.RunCombatTimersUntilForTest(now + ZoneCombat.AttackTimeMs(253) / 2 + 1);
+        kit.World.RunCombatTimersUntil(now + ZoneCombat.AttackTimeMs(253) / 2 + 1);
     }
 
     /// <summary>System lines the bridge sent to one recipient, in order.</summary>
@@ -102,7 +102,7 @@ public sealed class NpcShotChargeParityTests
         Assert.False(mob.NpcSoulshotCharged, "a landed swing spends the shot at the swing");
         Assert.Equal(5, mob.NpcSoulShotLeft);
 
-        kit.World.RunCombatTimersUntilForTest(now + ZoneCombat.AttackTimeMs(253) / 2 + 1);
+        kit.World.RunCombatTimersUntil(now + ZoneCombat.AttackTimeMs(253) / 2 + 1);
         var status = Assert.Single(StatusUpdatesFor(rec, player.ObjectId));
         Assert.Contains(InterludeStatus.CurHp, status.AttributeIds);
         Assert.True(player.CurHp < 50_000);

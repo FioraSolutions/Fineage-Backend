@@ -190,7 +190,7 @@ public sealed class NetSummonTests
         var mob2 = bench.World.SpawnMonsterForTests(Gremlin, X, Y + 350, Z);
         long soloExp0 = solo.Player.Exp;
         mob2.DamageBy[solo.ObjectId] = mob2.MaxHp;
-        bench.World.GrantKillRewardForTest(solo.Player, mob2);
+        bench.World.ApplyQuestKillReward(solo.Player, mob2);
         long soloGain = solo.Player.Exp - soloExp0;
         Assert.Equal(Math.Round(soloGain * 0.7), gained, 1d);
     }
@@ -335,9 +335,9 @@ public sealed class NetSummonTests
         Assert.Contains(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSummonGone)), a => ((SummonGoneNetMsg)a[1]!).Reason == 0);
 
         var kat2 = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
-        Assert.Equal(1, bench.World.CountNpcTemplateForTest(14111));
+        Assert.Equal(1, bench.World.CountNpcByTemplate(14111));
         await bench.World.LeaveAsync(owner.Session, Ct);
-        Assert.Equal(0, bench.World.CountNpcTemplateForTest(14111));
+        Assert.Equal(0, bench.World.CountNpcByTemplate(14111));
         Assert.False(bench.World.TryGetEntityForTest(kat2.ObjectId, out _));
     }
 

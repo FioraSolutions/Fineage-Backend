@@ -45,7 +45,7 @@ public sealed class WeddingTests
             Y = near.Y,
             Z = near.Z
         };
-        kit.World.FanoutNewNpcForTests(npc);
+        kit.World.FanoutSpawnedNpc(npc);
         kit.World.PlaceForTests(npc);
         return npc;
     }

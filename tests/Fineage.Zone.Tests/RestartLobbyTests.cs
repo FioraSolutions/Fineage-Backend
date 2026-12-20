@@ -42,7 +42,7 @@ public sealed class RestartLobbyTests
         await session.EnterWorldAsync(ct.Token);
 
         int id = new EntityId(session.EnteredEntityValue, 1).ToObjectId();
-        host.World.RunStepForTest(() =>
+        host.World.RunOnWorldThread(() =>
         {
             Assert.True(host.World.TryGetLivePlayerById(id, out var player));
             player.X = 11111;
@@ -80,7 +80,7 @@ public sealed class RestartLobbyTests
         await session.EnterWorldAsync(ct.Token);
 
         int id = new EntityId(session.EnteredEntityValue, 1).ToObjectId();
-        host.World.RunStepForTest(() =>
+        host.World.RunOnWorldThread(() =>
         {
             Assert.True(host.World.TryGetLivePlayerById(id, out var player));
             player.CombatUntilUnixMs = long.MaxValue;
@@ -91,6 +91,6 @@ public sealed class RestartLobbyTests
         Assert.False(response.Ok);
         Assert.Equal(RestartProtocol.Combat, response.Code);
         Assert.Equal(1, host.World.OnlinePlayerCount);
-        Assert.True(host.World.RunStepForTest(() => host.World.TryGetLivePlayerById(id, out _)));
+        Assert.True(host.World.RunOnWorldThread(() => host.World.TryGetLivePlayerById(id, out _)));
     }
 }

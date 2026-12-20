@@ -22,7 +22,7 @@ public sealed class EconomyAckAfterDurableTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         var leaver = await bench.EnterAsync();
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         gate.Armed = true;
         bool logoutQueued = false;
         bench.AppliedCommandRelease.Handler = _ =>
@@ -31,19 +31,19 @@ public sealed class EconomyAckAfterDurableTests
                 return;
             logoutQueued = true;
             // Another character logs out in the window between apply and reply: its commit takes the payer's bag.
-            Assert.True(bench.World.CommitEconomyAsLogoutForTests(leaver.ObjectId));
+            Assert.True(bench.World.CommitEconomyAsLogout(leaver.ObjectId));
         };
         try
         {
             var destroyed = bench.World.ExecuteAsync(
                 player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
             // Raw steps: StepSimulation would wait for every batch, and the logout batch is held in the store.
-            bench.World.StepSimulationRawForTests();
+            bench.World.StepSimulationWithoutEconomyWait();
 
             Assert.True(logoutQueued);
             Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the logout commit never reached the store");
-            Assert.True(bench.World.IsEconomyInFlightForTests(player.ObjectId));
-            bench.World.StepSimulationRawForTests();
+            Assert.True(bench.World.IsEconomyInFlight(player.ObjectId));
+            bench.World.StepSimulationWithoutEconomyWait();
             Assert.False(destroyed.IsCompleted,
                 $"acked before the logout batch carrying the change was durable: {(destroyed.IsCompleted ? destroyed.Result ?? "success" : "")}");
 
@@ -51,13 +51,13 @@ public sealed class EconomyAckAfterDurableTests
             StepUntil(bench, destroyed);
 
             Assert.Null(await destroyed);
-            Assert.False(bench.World.IsEconomyInFlightForTests(player.ObjectId));
+            Assert.False(bench.World.IsEconomyInFlight(player.ObjectId));
             Assert.Equal(49, player.Saved().Single(item => item.ItemId == Adena).Count);
         }
         finally
         {
             gate.Release.Set();
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 
@@ -68,7 +68,7 @@ public sealed class EconomyAckAfterDurableTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         var leaver = await bench.EnterAsync();
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         gate.Armed = true;
         gate.FailOnce = true;
         bool logoutQueued = false;
@@ -77,14 +77,14 @@ public sealed class EconomyAckAfterDurableTests
             if (logoutQueued)
                 return;
             logoutQueued = true;
-            bench.World.CommitEconomyAsLogoutForTests(leaver.ObjectId);
+            bench.World.CommitEconomyAsLogout(leaver.ObjectId);
         };
         try
         {
             var destroyed = bench.World.ExecuteAsync(
                 player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
             // Raw steps: StepSimulation would wait for every batch, and the logout batch is held in the store.
-            bench.World.StepSimulationRawForTests();
+            bench.World.StepSimulationWithoutEconomyWait();
             Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)));
             Assert.False(destroyed.IsCompleted);
 
@@ -99,7 +99,7 @@ public sealed class EconomyAckAfterDurableTests
         finally
         {
             gate.Release.Set();
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 

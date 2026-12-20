@@ -48,7 +48,7 @@ public sealed class ZonePvpKarmaTests
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: attacker.X + 20, y: attacker.Y, z: attacker.Z);
 
         Assert.False(attacker.PvpFlagged);
-        kit.World.UpdatePvPStatusForTest(attacker, victim);
+        kit.World.UpdatePvPStatusOnHit(attacker, victim);
         Assert.True(attacker.PvpFlagged);
         Assert.True(attacker.PvpFlagUntilMs > 0);
         Assert.False(victim.PvpFlagged);
@@ -61,7 +61,7 @@ public sealed class ZonePvpKarmaTests
         var (_, killer) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: killer.X + 20, y: killer.Y, z: killer.Z);
 
-        kit.World.OnKillUpdatePvPKarmaForTest(killer, victim);
+        kit.World.UpdatePvPKarmaOnKill(killer, victim);
         Assert.Equal(720, killer.Karma);
         Assert.Equal(1, killer.PkKills);
         Assert.Equal(0, killer.PvpKills);
@@ -80,7 +80,7 @@ public sealed class ZonePvpKarmaTests
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: killer.X + 20, y: killer.Y, z: killer.Z);
         victim.PvpFlagged = true;
 
-        kit.World.OnKillUpdatePvPKarmaForTest(killer, victim);
+        kit.World.UpdatePvPKarmaOnKill(killer, victim);
         Assert.Equal(0, killer.Karma);
         Assert.Equal(0, killer.PkKills);
         Assert.Equal(1, killer.PvpKills);

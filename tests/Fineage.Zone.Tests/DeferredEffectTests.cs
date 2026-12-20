@@ -53,7 +53,7 @@ public sealed class DeferredEffectTests
     public async Task Debuff_on_a_target_that_escaped_is_aborted_and_spoil_ignores_hits()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (s, p) = await kit.EnterAsync(classId: 25, x: mob.X + 100, y: mob.Y, z: mob.Z);
         p.KnownSkills[1164] = 1; // Curse: Weakness
         p.CurMp = 500;

@@ -573,7 +573,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: one simulation pass of the siege timers.</summary>
-    internal void TickSiegesForTests()
+    internal void AdvanceSieges()
     {
         using (_affinity.Step())
             AtHookTick(tick =>
@@ -583,7 +583,7 @@ public sealed partial class ZoneWorld
             });
     }
 
-    internal IReadOnlyList<ZoneEntity> SiegeNpcsForTests(int castleId)
+    internal IReadOnlyList<ZoneEntity> SiegeNpcsForCastle(int castleId)
     {
         using (_affinity.Step())
             return _byId.Values.Where(e => e.SiegeNpc != null && e.SiegeNpc.CastleId == castleId).ToList();

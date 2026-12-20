@@ -56,7 +56,7 @@ public sealed class RegionParallelWorldTests
         for (int step = 0; step < 30; step++)
         {
             now = now.AddMilliseconds(ZoneSimulationSettings.StepMilliseconds);
-            bench.World.RunStepForTest();
+            bench.World.RunSimulationStep();
         }
 
         Assert.Equal(nearGear, near.Player.GearSkills);
@@ -97,7 +97,7 @@ public sealed class RegionParallelWorldTests
                     CancellationToken.None));
 
             kit.Now = kit.Now.AddMilliseconds(step % 7 == 0 ? 330 : 200);
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
             await Task.WhenAll(replies);
         }
 
@@ -285,7 +285,7 @@ public sealed class RegionParallelWorldTests
         for (int step = 0; step < 20; step++)
         {
             kit.Now = kit.Now.AddMilliseconds(step % 5 == 0 ? 666 : 200);
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
         }
 
         return new Run(
@@ -323,7 +323,7 @@ public sealed class RegionParallelWorldTests
         {
             clock.Now = clock.Now.AddSeconds(1);
             bench.World.AdvanceDuels();
-            bench.World.RunStepForTest();
+            bench.World.RunSimulationStep();
         }
 
         Assert.Equal(DuelFighterState.Duelling, a.Player.DuelState);
@@ -333,7 +333,7 @@ public sealed class RegionParallelWorldTests
         {
             clock.Now = clock.Now.AddSeconds(1);
             bench.World.AdvanceDuels();
-            bench.World.RunStepForTest();
+            bench.World.RunSimulationStep();
         }
 
         lock (bench.Rec.Calls)
@@ -384,7 +384,7 @@ public sealed class RegionParallelWorldTests
 
         clock = clock.AddSeconds(wind.AbnormalTimeSeconds + 1);
         for (int step = 0; step < 8; step++)
-            bench.World.RunStepForTest();
+            bench.World.RunSimulationStep();
 
         lock (bench.Rec.Calls)
             bench.Rec.Calls.Clear();
@@ -403,7 +403,7 @@ public sealed class RegionParallelWorldTests
         for (int step = 0; step < 100; step++)
         {
             kit.Now = kit.Now.AddMilliseconds(step % 9 == 0 ? 450 : 200);
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
         }
 
         return new Run(CaptureState(kit, tracked), CaptureFanout(recorder), observer.Failures, observer.MaxRegions);
@@ -429,7 +429,7 @@ public sealed class RegionParallelWorldTests
         var (session, first) = await kit.EnterAsync();
         var (_, second) = await kit.EnterAsync(x: NetTestKit.ElfX + 700);
         var (_, third) = await kit.EnterAsync(x: NetTestKit.ElfX - 1300, y: NetTestKit.ElfY + 500);
-        kit.World.JoinPartyForTest(first, second);
+        kit.World.FormQuestParty(first, second);
         var bleed = kit.Game.Skills.Find(Bleed) ?? throw new InvalidOperationException($"skill {Bleed} missing");
         Assert.True(bleed.TryLevelData(1, out var bleedLevel));
 

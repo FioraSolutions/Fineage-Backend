@@ -196,11 +196,11 @@ public sealed partial class ZoneWorld
         return before - target.CurCp;
     }
 
-    internal DamageSplit ApplyTargetDamageForTest(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false) =>
+    internal DamageSplit ApplyTargetDamageOnStep(ZoneEntity target, ZoneEntity? attacker, int damage, bool ignoreCp = false) =>
         ApplyTargetDamage(target, attacker, damage, ignoreCp);
 
-    internal DamageSplit ApplySkillDamageToPlayerForTest(ZoneEntity attacker, ZoneEntity target, int damage, long now) =>
+    internal DamageSplit ApplySkillDamageToPlayerOnStep(ZoneEntity attacker, ZoneEntity target, int damage, long now) =>
         ApplySkillDamageToPlayer(attacker, target, damage, now);
 
-    internal static int ReduceCpForTest(ZoneEntity target, int value) => ReduceCp(target, value);
+    internal static int ReduceCpOnTarget(ZoneEntity target, int value) => ReduceCp(target, value);
 }

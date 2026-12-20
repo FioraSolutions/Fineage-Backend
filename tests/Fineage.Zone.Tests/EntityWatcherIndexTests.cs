@@ -48,11 +48,11 @@ public sealed class EntityWatcherIndexTests
         var (bench, a, _, _) = await NearbyPairAsync();
         int x = a.Player.X + 80;
         var npc = bench.World.SpawnFolkForTests(30001, x, a.Player.Y, a.Player.Z);
-        bench.World.FanoutNewNpcForTests(npc);
+        bench.World.FanoutSpawnedNpc(npc);
         bench.World.AssertWatcherIndexConsistent();
         Assert.Contains(a.ObjectId, bench.World.CopyNetWatcherIds(npc.ObjectId));
 
-        bench.World.DespawnNpcForTests(npc.ObjectId);
+        bench.World.DespawnNpcNow(npc.ObjectId);
         bench.World.AssertWatcherIndexConsistent();
         Assert.DoesNotContain(npc.ObjectId, a.Player.Knownlist);
         Assert.Empty(bench.World.CopyNetWatcherIds(npc.ObjectId));
@@ -90,12 +90,12 @@ public sealed class EntityWatcherIndexTests
     {
         var (bench, a, _, _) = await NearbyPairAsync();
         var npc = bench.World.SpawnFolkForTests(30001, a.Player.X + 80, a.Player.Y, a.Player.Z);
-        bench.World.FanoutNewNpcForTests(npc);
+        bench.World.FanoutSpawnedNpc(npc);
         a.Session.SelectedTargetId = npc.ObjectId;
         bench.World.TeleportPlayer(a.Session, a.Player.X + 20_000, a.Player.Y, a.Player.Z);
         Assert.DoesNotContain(a.ObjectId, bench.World.CopyNetWatcherIds(npc.ObjectId));
 
-        bench.World.DespawnNpcForTests(npc.ObjectId);
+        bench.World.DespawnNpcNow(npc.ObjectId);
 
         Assert.Equal(0, a.Session.SelectedTargetId);
         bench.World.AssertWatcherIndexConsistent();
@@ -106,7 +106,7 @@ public sealed class EntityWatcherIndexTests
     {
         var (bench, a, b, _) = await NearbyPairAsync();
         var mob = bench.World.SpawnFolkForTests(20001, a.Player.X + 50, a.Player.Y, a.Player.Z);
-        bench.World.FanoutNewNpcForTests(mob);
+        bench.World.FanoutSpawnedNpc(mob);
 
         Assert.Equal(
             Set(LegacyNetWatcherParity.LegacyNetWatchersOf(bench.World, mob)),

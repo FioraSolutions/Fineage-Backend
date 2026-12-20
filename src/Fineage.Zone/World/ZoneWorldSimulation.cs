@@ -74,7 +74,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: one live-loop step, leaving the durable economy on the worker queue.</summary>
-    internal void StepSimulationRawForTests() => StepSimulationRaw();
+    internal void StepSimulationWithoutEconomyWait() => StepSimulationRaw();
 
     /// <summary>The step alone: what the live loop runs, leaving the durable economy on the worker queue.</summary>
     void StepSimulationRaw() => RunStep(wall =>
@@ -87,7 +87,7 @@ public sealed partial class ZoneWorld
     internal void WaitForFanoutIdle() => _fanoutDispatcher.WaitUntilIdle();
 
     /// <summary>Test hook: one full scheduler step, then waits for async fan-out to finish.</summary>
-    internal void RunStepForTest()
+    internal void RunSimulationStep()
     {
         StepSimulation();
         _fanoutDispatcher.WaitUntilIdle();
@@ -103,7 +103,7 @@ public sealed partial class ZoneWorld
     /// Test hook: runs <paramref name="body"/> with world ownership, without advancing the scheduler. It is a step
     /// body, so it never waits on a durable economy commit; it drains completions when it returns.
     /// </summary>
-    internal void RunStepForTest(Action body)
+    internal void RunOnWorldThread(Action body)
     {
         using (_affinity.Step())
         {
@@ -122,7 +122,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: runs <paramref name="body"/> with world ownership, without advancing the scheduler.</summary>
-    internal T RunStepForTest<T>(Func<T> body)
+    internal T RunOnWorldThread<T>(Func<T> body)
     {
         using (_affinity.Step())
         {

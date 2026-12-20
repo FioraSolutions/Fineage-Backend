@@ -82,7 +82,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: place a talk NPC and run <c>spawn_npc</c> outcomes near it.</summary>
-    internal int QuestSpawnNearForTest(ZoneEntity player, int anchorNpcId, int x, int y, int z, IReadOnlyList<int> spawnNpcIds)
+    internal int SpawnQuestNpcNear(ZoneEntity player, int anchorNpcId, int x, int y, int z, IReadOnlyList<int> spawnNpcIds)
     {
         using (_affinity.Step())
         {
@@ -96,14 +96,14 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: count live NPCs with the given template id.</summary>
-    internal int CountNpcTemplateForTest(int npcId)
+    internal int CountNpcByTemplate(int npcId)
     {
         using (_affinity.Step())
             return _byId.Values.Count(e => e.Kind == ZoneEntityKind.Npc && e.NpcId == npcId && e.CurHp > 0);
     }
 
     /// <summary>Test hook: first live NPC with the given template id.</summary>
-    internal ZoneEntity? FindNpcTemplateForTest(int npcId)
+    internal ZoneEntity? FindNpcByTemplate(int npcId)
     {
         using (_affinity.Step())
             return _byId.Values.FirstOrDefault(e => e.Kind == ZoneEntityKind.Npc && e.NpcId == npcId && e.CurHp > 0);

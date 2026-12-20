@@ -192,7 +192,7 @@ public sealed class NetCubicTests
         var owner = await WarlockAsync(bench, "Healer");
         var friend = await WarlockAsync(bench, "Friend", x: X + 300);
         var far = await WarlockAsync(bench, "Far", x: X + 3000);
-        bench.World.JoinPartyForTest(owner.Player, friend.Player, far.Player);
+        bench.World.FormQuestParty(owner.Player, friend.Player, far.Player);
         owner.Player.CurHp = 4000;  // 80 %
         friend.Player.CurHp = 3000; // 60 %
         far.Player.CurHp = 100;     // out of range
@@ -223,7 +223,7 @@ public sealed class NetCubicTests
         var owner = await WarlockAsync(bench, "Mass", items: new StoredItem(CrystalD, 50, -1));
         var friend = await WarlockAsync(bench, "Near", x: X + 300);
         var far = await WarlockAsync(bench, "Away", x: X + 5000);
-        bench.World.JoinPartyForTest(owner.Player, friend.Player, far.Player);
+        bench.World.FormQuestParty(owner.Player, friend.Player, far.Player);
         owner.Player.KnownSkills[MassStormSkill] = 1;
 
         Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, MassStormSkill, 0, Ct));

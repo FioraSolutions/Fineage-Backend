@@ -64,7 +64,7 @@ public sealed class GroundLedgerTests
         var (session, picker) = await kit.EnterAsync();
         var (_, second) = await kit.EnterAsync();
         var (_, third) = await kit.EnterAsync();
-        kit.World.JoinPartyForTest(picker, second, third);
+        kit.World.FormQuestParty(picker, second, third);
         Assert.Null(await kit.World.TryGiveItemAsync(session, Adena, 500, default));
         var adena = picker.Inventory!.Items.Single(item => item.ItemId == Adena);
 
@@ -143,7 +143,7 @@ public sealed class GroundLedgerTests
         var used = Assert.Single(Moves(kit, LedgerTxKind.Pickup));
         Assert.Contains(Line(Destroyed, HerbOfLife, 1), Lines(used));
         Assert.True(kit.World.Ledger.HoldingsOf(LedgerAccount.Ground(herb)).SameAs(new LedgerHoldings()));
-        var onScheduler = kit.World.RunStepForTest(() => kit.World.LedgerHoldingsOf(bag));
+        var onScheduler = kit.World.RunOnWorldThread(() => kit.World.LedgerHoldingsOf(bag));
         Assert.True(kit.World.Ledger.HoldingsOf(bag).SameAs(onScheduler));
     }
 }

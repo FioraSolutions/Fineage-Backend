@@ -19,10 +19,10 @@ public sealed class EconomyReplyCarryTests
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         try
         {
-            var reservations = bench.World.EconomyReservationsForTests!;
+            var reservations = bench.World.EconomyReservations!;
             // Someone else's logout commit stole this character's dirty bag and is still writing it.
             Assert.True(reservations.TryReserve([player.ObjectId]));
 
@@ -42,7 +42,7 @@ public sealed class EconomyReplyCarryTests
         }
         finally
         {
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 
@@ -51,9 +51,9 @@ public sealed class EconomyReplyCarryTests
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         bench.World.EconomyReplyCarryBudget = TimeSpan.FromMilliseconds(200);
-        var reservations = bench.World.EconomyReservationsForTests!;
+        var reservations = bench.World.EconomyReservations!;
         try
         {
             Assert.True(reservations.TryReserve([player.ObjectId]));
@@ -72,7 +72,7 @@ public sealed class EconomyReplyCarryTests
         finally
         {
             reservations.Release([player.ObjectId]);
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 
@@ -82,8 +82,8 @@ public sealed class EconomyReplyCarryTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
         var other = await bench.EnterAsync();
-        bench.World.StartEconomyPersistForTests();
-        var reservations = bench.World.EconomyReservationsForTests!;
+        bench.World.StartEconomyPersist();
+        var reservations = bench.World.EconomyReservations!;
         try
         {
             Assert.True(reservations.TryReserve([player.ObjectId]));
@@ -104,7 +104,7 @@ public sealed class EconomyReplyCarryTests
         }
         finally
         {
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 

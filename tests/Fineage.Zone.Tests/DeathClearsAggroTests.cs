@@ -94,10 +94,10 @@ public sealed class DeathClearsAggroTests
 
         // Mobius DecayTaskManager removes the corpse and Spawn.decreaseCount schedules the respawn.
         kit.Now = kit.Now.AddMinutes(10);
-        kit.World.AdvanceSpawnsForTests();
+        kit.World.AdvanceSpawnSystem();
         Assert.False(kit.World.TryGetEntityById(MobId, out _));
         kit.Now = kit.Now.AddSeconds(15);
-        kit.World.AdvanceSpawnsForTests();
+        kit.World.AdvanceSpawnSystem();
         Assert.True(kit.World.TryGetEntityById(MobId, out var respawned));
         Assert.NotSame(mob, respawned);
         Assert.False(respawned.Dead);

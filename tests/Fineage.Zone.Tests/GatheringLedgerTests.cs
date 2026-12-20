@@ -56,10 +56,10 @@ public sealed class GatheringLedgerTests
     public async Task Sweep_loot_is_journaled_from_the_drop_source()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
-        Assert.True(kit.World.SpoilForTest(player, mob));
-        kit.World.KillForTest(mob, player);
+        Assert.True(kit.World.TrySpoilNpc(player, mob));
+        kit.World.KillNpcOnDeathPath(mob, player);
         const int Stem = 1864;
         mob.SweepItems.Clear();
         mob.SweepItems.Add(new Fineage.Zone.Drops.DropStack(Stem, 3));

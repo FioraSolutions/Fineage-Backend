@@ -39,7 +39,7 @@ public sealed class CursedWeaponDropTests
         mob.MaxHp = mob.CurHp = 1;
         bench.Rec.Calls.Clear();
 
-        bench.World.KillForTest(mob, kit.Player);
+        bench.World.KillNpcOnDeathPath(mob, kit.Player);
 
         var runtime = bench.World.CursedWeaponsForTest.Get(OlympiadProtocol.Zariche);
         Assert.NotNull(runtime);
@@ -68,7 +68,7 @@ public sealed class CursedWeaponDropTests
 
         runtime.EndTimeUnixMs = clock.Now.ToUnixTimeMilliseconds() - 1;
         bench.Rec.Calls.Clear();
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
 
         Assert.Equal(ZoneWorld.CursedSysDisappeared, LastSystem(bench.Rec).Id);
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCursedWeaponList)));
@@ -86,7 +86,7 @@ public sealed class CursedWeaponDropTests
         const int QueenAntGrandBoss = 29001;
         var grandBoss = bench.World.SpawnMonsterForTests(QueenAntGrandBoss, kit.Player.X + 40, kit.Player.Y, kit.Player.Z);
         grandBoss.MaxHp = grandBoss.CurHp = 1;
-        bench.World.KillForTest(grandBoss, kit.Player);
+        bench.World.KillNpcOnDeathPath(grandBoss, kit.Player);
 
         foreach (var call in bench.Rec.Of(nameof(IWorldEventPublisher.FanoutDropItem)))
         {

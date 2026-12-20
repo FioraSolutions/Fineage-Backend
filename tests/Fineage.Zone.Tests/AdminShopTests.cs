@@ -331,10 +331,10 @@ public sealed class AdminShopTests
         int x0 = me.Player.X;
         int y0 = me.Player.Y;
         int z0 = me.Player.Z;
-        Assert.Equal(0, kit.World.CountNpcTemplateForTest(ChestId));
+        Assert.Equal(0, kit.World.CountNpcByTemplate(ChestId));
 
         Assert.Null(await me.BypassAsync(0, "admin_spawn 18268"));
-        var chest = kit.World.FindNpcTemplateForTest(ChestId);
+        var chest = kit.World.FindNpcByTemplate(ChestId);
         Assert.NotNull(chest);
         Assert.Equal(ChestId, chest!.NpcId);
         Assert.Equal("Chest", chest.NpcType, ignoreCase: true);
@@ -347,9 +347,9 @@ public sealed class AdminShopTests
         Assert.Contains(chest.ObjectId, me.Player.Knownlist);
 
         // One-shot: no respawn book entry, so a dead chest stays gone.
-        kit.World.DespawnNpcForTests(chest.ObjectId);
-        kit.World.AdvanceSpawnsForTests();
-        Assert.Null(kit.World.FindNpcTemplateForTest(ChestId));
+        kit.World.DespawnNpcNow(chest.ObjectId);
+        kit.World.AdvanceSpawnSystem();
+        Assert.Null(kit.World.FindNpcByTemplate(ChestId));
     }
 
     [Fact]
@@ -360,7 +360,7 @@ public sealed class AdminShopTests
         BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK");
         me.Player.Heading = 0;
         Assert.Null(await me.BypassAsync(0, "admin_spawn_monster 18268 3"));
-        Assert.Equal(3, kit.World.CountNpcTemplateForTest(ChestId));
+        Assert.Equal(3, kit.World.CountNpcByTemplate(ChestId));
     }
 
     [Fact]

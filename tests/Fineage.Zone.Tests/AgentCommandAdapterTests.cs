@@ -50,12 +50,12 @@ public sealed class AgentCommandAdapterTests
         var player = await bench.EnterAsync();
         var far = new MoveCommand(0, 0, 0);
         var playerTask = bench.World.ExecuteAsync(player.Session, far, CancellationToken.None);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         string? playerOutcome = await playerTask;
 
         var (identity, character, adapter) = BindAgent(player, AgentScope.NavigationExecute);
         Task<AgentCommandResult> aiTask = adapter.ExecuteAsync(identity, character, MoveRequest(identity, character, 0, 0, 0), bench.World);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         AgentCommandResult ai = await aiTask.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.False(string.IsNullOrWhiteSpace(playerOutcome));
@@ -70,13 +70,13 @@ public sealed class AgentCommandAdapterTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         var playerTask = bench.World.ExecuteAsync(player.Session, new AttackCommand(9_999_999, Forced: false), CancellationToken.None);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         string? playerOutcome = await playerTask;
 
         var (identity, character, adapter) = BindAgent(player, AgentScope.CombatExecute);
         var request = ActionRequest(identity, character, "attack", """{"targetObjectId":9999999}""");
         Task<AgentCommandResult> aiTask = adapter.ExecuteAsync(identity, character, request, bench.World);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         AgentCommandResult ai = await aiTask.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.False(string.IsNullOrWhiteSpace(playerOutcome));
@@ -92,10 +92,10 @@ public sealed class AgentCommandAdapterTests
         var (identity, character, adapter) = BindAgent(player, AgentScope.InventoryMutate);
         var request = ActionRequest(identity, character, "use_item", """{"objectId":888888}""");
         var playerTask = bench.World.ExecuteAsync(player.Session, new UseItemCommand(888888), CancellationToken.None);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         string? playerOutcome = await playerTask;
         Task<AgentCommandResult> aiTask = adapter.ExecuteAsync(identity, character, request, bench.World);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         AgentCommandResult ai = await aiTask.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.False(string.IsNullOrWhiteSpace(playerOutcome));
@@ -124,7 +124,7 @@ public sealed class AgentCommandAdapterTests
             allowed.Character,
             MoveRequest(allowed.Identity, allowed.Character, player.Session.X + 20, player.Session.Y, player.Session.Z),
             bench.World);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         AgentCommandResult moved = await movedTask.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.True(moved.Ok || moved.IngressOutcome is not null, moved.Detail ?? "navigation scope still failed");
         Assert.Contains(log.Entries.OfType<CommandLogEntry>(), entry => entry.Source == CommandSource.Ai);
@@ -144,7 +144,7 @@ public sealed class AgentCommandAdapterTests
             "drop_item",
             $$"""{"objectId":{{slot}},"count":1,"x":{{player.Session.X}},"y":{{player.Session.Y}},"z":{{player.Session.Z}}}""");
         Task<AgentCommandResult> resultTask = adapter.ExecuteAsync(identity, character, drop, bench.World);
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         AgentCommandResult result = await resultTask.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.True(result.Ok, result.IngressOutcome ?? result.Detail);
         Assert.Equal(49, player.Saved().Single(item => item.ItemId == Adena).Count);
@@ -163,7 +163,7 @@ public sealed class AgentCommandAdapterTests
         var aiTasks = agents
             .Select(agent => bench.World.ExecuteAsync(agent.Session, new CancelTargetCommand(), CommandSource.Ai, CancellationToken.None))
             .ToList();
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         Assert.Null(await playerTask.WaitAsync(TimeSpan.FromSeconds(5)));
         foreach (var task in aiTasks)
             Assert.Null(await task.WaitAsync(TimeSpan.FromSeconds(5)));

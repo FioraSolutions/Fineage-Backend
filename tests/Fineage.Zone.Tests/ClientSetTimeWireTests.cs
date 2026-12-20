@@ -34,7 +34,7 @@ public sealed class ClientSetTimeWireTests
         var timeFrame = Assert.Single(frames, f => f.Opcode == NetOpcode.ClientSetTime);
         var decoded = NetCodec.DecodeClientSetTime(timeFrame.Payload);
         Assert.Equal(6, decoded.ClockSpeed);
-        var expected = kit.World.RunStepForTest(() => kit.World.BuildClientSetTimeNet(kit.Now.ToUnixTimeMilliseconds()));
+        var expected = kit.World.RunOnWorldThread(() => kit.World.BuildClientSetTimeNet(kit.Now.ToUnixTimeMilliseconds()));
         Assert.Equal(expected.GameMinutes, decoded.GameMinutes);
     }
 
@@ -49,7 +49,7 @@ public sealed class ClientSetTimeWireTests
         rec.Calls.Clear();
 
         kit.Now = DateTimeOffset.FromUnixTimeMilliseconds(refMs + ZoneGameTime.MillisPerIgDay / (24 * 60));
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
 
         var fanouts = rec.Of(nameof(IWorldEventPublisher.FanoutClientSetTime));
         Assert.NotEmpty(fanouts);

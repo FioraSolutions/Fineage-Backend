@@ -43,7 +43,7 @@ public sealed class LockFreeTelemetryTests
 
         // A stopped drainer is a starved consumer: the producer now owns the whole backlog, which #972 promises to keep
         // lossless. Nothing may be dropped, however far the consumer lags.
-        collector.PauseDrainerForTest();
+        collector.PauseTelemetryDrainer();
 
         const int recorded = 20_000;
         for (int i = 0; i < recorded; i++)
@@ -51,12 +51,12 @@ public sealed class LockFreeTelemetryTests
 
         // The backlog is observable while the consumer is stopped, which is how a soak proves the drain keeps up rather
         // than inferring it from a counter that would look the same either way.
-        Assert.True(collector.TelemetryBacklogSlotsForTest() >= recorded,
+        Assert.True(collector.TelemetryBacklogSlots() >= recorded,
             "sealed blocks must be visible as backlog while the consumer is behind");
 
         // Snapshot drains under the gate: every measurement survives, and the backlog returns to zero.
         Assert.Equal(before + recorded, collector.Snapshot().TickOverruns);
-        Assert.Equal(0, collector.TelemetryBacklogSlotsForTest());
+        Assert.Equal(0, collector.TelemetryBacklogSlots());
     }
 
     [Fact]

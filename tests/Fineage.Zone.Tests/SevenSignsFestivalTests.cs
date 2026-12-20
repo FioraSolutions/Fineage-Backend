@@ -39,7 +39,7 @@ public sealed class SevenSignsFestivalTests
         var leader = await bench.EnterAsync(account: "KuK", name: "KuK");
         var mate = await bench.EnterAsync(name: "Mate");
 
-        bench.World.JoinPartyForTest(leader.Player, mate.Player);
+        bench.World.FormQuestParty(leader.Player, mate.Player);
         Assert.Null(await bench.World.TryGiveItemAsync(leader.Session, catalog.OfferingItemId, 5, default));
         Assert.Null(await bench.World.TryGiveItemAsync(mate.Session, catalog.OfferingItemId, 5, default));
 

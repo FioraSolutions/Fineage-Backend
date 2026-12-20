@@ -76,7 +76,7 @@ public sealed class PvpPkRulesTests
     public async Task Arena_swings_do_not_flag()
     {
         var (kit, attacker, victim) = await PairAsync(ArenaX, ArenaY, ArenaZ);
-        kit.World.UpdatePvPStatusForTest(attacker, victim);
+        kit.World.UpdatePvPStatusOnHit(attacker, victim);
         Assert.False(attacker.PvpFlagged);
     }
 
@@ -85,7 +85,7 @@ public sealed class PvpPkRulesTests
     {
         var (kit, attacker, victim) = await PairAsync();
         victim.Karma = 720;
-        kit.World.UpdatePvPStatusForTest(attacker, victim);
+        kit.World.UpdatePvPStatusOnHit(attacker, victim);
         Assert.False(attacker.PvpFlagged);
     }
 

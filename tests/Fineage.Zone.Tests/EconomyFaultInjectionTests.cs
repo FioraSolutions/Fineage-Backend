@@ -21,7 +21,7 @@ public sealed class EconomyFaultInjectionTests
         var journal = new FlakyLedgerJournal(failuresBeforeSuccess: 0);
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 5, -1)]);
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.DrainEconomyPersist());
         journal.ArmFailures(1);
 
         var bag = LedgerAccount.Inventory(player.ObjectId);
@@ -34,13 +34,13 @@ public sealed class EconomyFaultInjectionTests
             0,
             0,
             [new LedgerPosting(shop, Adena, -1), new LedgerPosting(bag, Adena, 1)])).Ok);
-        bench.World.StageDeferredInventoryForTest(player.Session, player.Inventory!);
+        bench.World.StageDeferredInventory(player.Session, player.Inventory!);
         using var metrics = new MetricsCollector();
         // Off the step the flush reports its own commit: a failed ledger flush is a failed flush, not a queued one.
-        Assert.False(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.False(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
         Assert.True(metrics.Snapshot().LedgerFlushFailures >= 1);
-        Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
+        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
         Assert.Equal(5, player.Saved().Sum(row => row.ItemId == Adena ? row.Count : 0));
         EconomyInvariantChecker.AssertHold(bench.World.Ledger);
     }
@@ -51,8 +51,8 @@ public sealed class EconomyFaultInjectionTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 50, CancellationToken.None));
-        Assert.True(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
         EconomyInvariantChecker.AssertHold(bench.World.Ledger);
     }
 
@@ -66,14 +66,14 @@ public sealed class EconomyFaultInjectionTests
             gate.Store.TryAddCharacter("busy", "Busy", 0, 0, 0, out var created, [new StoredItem(Adena, 1, -1)]));
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "busy", "Busy", 0);
-        bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
-        var flush = Task.Run(() => Assert.True(bench.World.FlushDirtyInventoriesForTests()));
+        bench.World.StageDeferredInventory(session, new PlayerInventory(bench.Game.Items));
+        var flush = Task.Run(() => Assert.True(bench.World.TryFlushLedger()));
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "first batch did not reach CommitEconomy");
-        bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
-        Assert.False(bench.World.FlushDirtyInventoriesForTests());
+        bench.World.StageDeferredInventory(session, new PlayerInventory(bench.Game.Items));
+        Assert.False(bench.World.TryFlushLedger());
         gate.Release.Set();
         await flush;
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.DrainEconomyPersist());
     }
 
     [Fact]
@@ -83,10 +83,10 @@ public sealed class EconomyFaultInjectionTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Store, store: store.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 7, -1)]);
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 3, CancellationToken.None));
-        Assert.True(bench.World.HasDeferredInventoryForTests(player.ObjectId));
+        Assert.True(bench.World.HasDeferredInventory(player.ObjectId));
         using var metrics = new MetricsCollector();
-        Assert.False(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.False(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
         var snapshot = metrics.Snapshot();
         Assert.True(snapshot.LedgerFlushFailures >= 1);
         // #992: the ledger-flush alert reads both families; the failing store must move them through the exporter.

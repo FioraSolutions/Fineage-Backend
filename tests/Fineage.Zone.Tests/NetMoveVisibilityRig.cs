@@ -123,7 +123,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
 
     public ZoneEntity EntityOf(int objectId)
     {
-        var entity = World.RunStepForTest(() => World.TryGetEntityById(objectId, out var found) ? found : null);
+        var entity = World.RunOnWorldThread(() => World.TryGetEntityById(objectId, out var found) ? found : null);
         Assert.True(entity != null, $"entity {objectId} not in world");
         return entity;
     }
