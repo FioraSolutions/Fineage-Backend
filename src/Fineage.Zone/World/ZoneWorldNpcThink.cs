@@ -132,8 +132,8 @@ public sealed partial class ZoneWorld
     /// A chase, a walk home, or a minion follow is due on the next think, not when its idle bucket comes around.
     /// From a region body this only records the id; the scheduler thread owns the wheel.
     /// </summary>
-    /// <summary>Tests: force the next think collection to run AI for this NPC.</summary>
-    internal void BumpNpcThinkForTests(ZoneEntity npc)
+    /// <summary>Force the next think collection to run AI for this NPC.</summary>
+    internal void BumpNpcThink(ZoneEntity npc)
     {
         using (_affinity.Step())
         {

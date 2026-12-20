@@ -72,6 +72,7 @@ public sealed class ZoneClanSkillStatsTests
                 session, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
             Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 6));
             Assert.True(kit.World.TrySetClanSkillForTest(entity.ClanId, ClanMight, 2));
+            await kit.World.LeaveAsync(session, default);
         }
 
         using var restarted = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: store);

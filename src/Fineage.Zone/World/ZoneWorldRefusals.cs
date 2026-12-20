@@ -35,7 +35,7 @@ public sealed partial class ZoneWorld
     readonly Queue<ZoneRefusal> _refusals = new();
 
     /// <summary>Refusals in the order they happened; used by chain scenes to assert every refusal path.</summary>
-    internal IReadOnlyList<ZoneRefusal> RefusalsForTest
+    internal IReadOnlyList<ZoneRefusal> Refusals
     {
         get
         {
@@ -44,7 +44,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void ClearRefusalsForTest()
+    internal void ClearRefusals()
     {
         lock (_refusals)
             _refusals.Clear();

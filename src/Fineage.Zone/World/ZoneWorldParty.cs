@@ -200,7 +200,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal Task RunPartyTickForTest()
+    internal Task AdvancePartyTick()
     {
         using (_affinity.Step())
             AtHookTick(tick =>
@@ -211,7 +211,7 @@ public sealed partial class ZoneWorld
         return Task.CompletedTask;
     }
 
-    internal Task RunTradeRangeTickForTest()
+    internal Task AdvancePartyTradeRangeTick()
     {
         using (_affinity.Step())
             TickTradeRange();

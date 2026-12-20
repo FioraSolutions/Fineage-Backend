@@ -241,7 +241,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void TickQuestTimersForTest(long now)
+    internal void AdvanceQuestTimers(long now)
     {
         using (_affinity.Step())
             TickQuestTimers(now);

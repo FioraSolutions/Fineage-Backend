@@ -48,7 +48,7 @@ public sealed partial class ZoneWorld
         return notices.Count;
     }
 
-    internal void TickLotteryForTests()
+    internal void AdvanceLottery()
     {
         using (_affinity.Step())
             AtHookTick(tick => AnnounceLottery(_lottery.Step(tick)));

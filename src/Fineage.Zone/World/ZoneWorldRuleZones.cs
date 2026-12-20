@@ -295,5 +295,9 @@ public sealed partial class ZoneWorld
         Relocate(entity, dest.X, dest.Y, dest.Z);
     }
 
-    internal void TickRuleZonesForTest(long nowUnixMs) => TickRuleZones(nowUnixMs);
+    internal void AdvanceRuleZones(long nowUnixMs)
+    {
+        using (_affinity.Step())
+            TickRuleZones(nowUnixMs);
+    }
 }

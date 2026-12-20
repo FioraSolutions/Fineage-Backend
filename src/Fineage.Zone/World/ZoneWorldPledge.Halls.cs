@@ -235,8 +235,8 @@ public sealed partial class ZoneWorld
             SaveHalls();
     }
 
-    /// <summary>Test hook: force every running auction to end now.</summary>
-    internal void EndHallAuctionsForTest(long now)
+    /// <summary>Force every running hall auction to end at <paramref name="now"/>.</summary>
+    internal void AdvanceHallAuctionEnd(long now)
     {
         using (_affinity.Step())
         {

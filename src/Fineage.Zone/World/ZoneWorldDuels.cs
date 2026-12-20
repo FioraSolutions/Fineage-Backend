@@ -701,7 +701,7 @@ public sealed partial class ZoneWorld
 
     // ---------------------------------------------------------------- test hooks
 
-    internal void RunDuelTickForTest()
+    internal void AdvanceDuels()
     {
         using (_affinity.Step())
             TickDuels(NowUnixMs());

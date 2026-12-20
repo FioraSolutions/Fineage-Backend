@@ -97,9 +97,9 @@ public sealed class CastleManorLedgerTests
         var lord = await LordManorAsync(bench, 1_000_000);
         Assert.Null(await ManorCmd(bench, lord, ManorCommandKind.SetSeeds,
             new ManorRowNet { ItemId = DarkCodaSeed, Count = 100, Price = 10 }));
-        bench.World.ChangeManorModeForTests();
-        bench.World.ChangeManorModeForTests();
-        bench.World.ChangeManorModeForTests();
+        bench.World.AdvanceManorMode();
+        bench.World.AdvanceManorMode();
+        bench.World.AdvanceManorMode();
 
         var farmer = await bench.EnterAsync("farmer", "Farmer", [new StoredItem(Adena, 10_000, -1)],
             level: 18, x: Gx, y: Gy, z: Gz);

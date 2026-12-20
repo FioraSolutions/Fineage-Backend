@@ -44,7 +44,7 @@ public sealed class NetFishingTests
         public required MutableClock Clock { get; init; }
         public required ScriptRandom Rnd { get; init; }
         public ZoneWorld World => Bench.World;
-        public void Advance(int ms) { Clock.Now = Clock.Now.AddMilliseconds(ms); World.TickFishingForTests(); }
+        public void Advance(int ms) { Clock.Now = Clock.Now.AddMilliseconds(ms); World.AdvanceFishing(); }
     }
 
     static Rig Open(int fallback = 0, bool day = true)

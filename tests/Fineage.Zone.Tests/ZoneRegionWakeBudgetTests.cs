@@ -60,11 +60,11 @@ public sealed class ZoneRegionWakeBudgetTests
             var session = new ZoneSession();
             ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
-            world.MovePlayerCoordsForTests(session, 10_000, 10_000, spawnZ);
+            world.MovePlayerCoords(session, 10_000, 10_000, spawnZ);
             await world.RunCombatTickAsync(CancellationToken.None);
             Assert.Equal(0, world.ActiveSetCounts.Thinking);
 
-            world.MovePlayerCoordsForTests(session, spawnX + 200, spawnY, spawnZ);
+            world.MovePlayerCoords(session, spawnX + 200, spawnY, spawnZ);
             await world.RunCombatTickAsync(CancellationToken.None);
 
             int thinking = world.ActiveSetCounts.Thinking;

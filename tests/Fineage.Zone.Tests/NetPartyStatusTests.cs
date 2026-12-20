@@ -33,7 +33,7 @@ public sealed class NetPartyStatusTests
     static async Task Tick(NetTestKit kit, int ms)
     {
         kit.Now = kit.Now.AddMilliseconds(ms);
-        await kit.World.RunPartyTickForTest();
+        await kit.World.AdvancePartyTick();
     }
 
     static List<(int[] To, PartyMemberUpdateMsg Msg)> Updates(NetBridgeRecorder rec) =>
@@ -200,7 +200,7 @@ public sealed class NetPartyStatusTests
         Assert.Null(await kit.World.TryTradeRequestAsync(a, new TradeRequestMsg { TargetObjectId = bEntity.ObjectId }, default));
         Assert.Null(await kit.World.TryTradeAnswerAsync(b, new TradeAnswerRequestMsg { RequestorObjectId = aEntity.ObjectId, Response = 1 }, default));
 
-        await kit.World.RunTradeRangeTickForTest();
+        await kit.World.AdvancePartyTradeRangeTick();
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutTradeFinished)));
 
         Assert.Null(await kit.World.TryMoveAsync(b, bEntity.X + 1000, bEntity.Y, bEntity.Z, default));

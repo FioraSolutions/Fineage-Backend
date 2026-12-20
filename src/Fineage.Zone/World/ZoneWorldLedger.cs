@@ -23,12 +23,6 @@ public sealed partial class ZoneWorld
 
     internal EconomyLedger Ledger => _ledger;
 
-    internal LedgerHoldings LedgerHoldingsForTests(LedgerAccount account)
-    {
-        using (_affinity.Step())
-            return LedgerHoldingsOf(account);
-    }
-
     /// <summary>
     /// A move at the step's tick, numbered after the tick's earlier moves. A character with a durable
     /// economy commit in flight is not blocked here: the step keeps one scenario going across several
@@ -45,7 +39,7 @@ public sealed partial class ZoneWorld
         return new LedgerMove(_ledger, () => _ledgerIds.Next(tick), kind, _simulationClock.WallUnixMs(), causedBy, reference);
     }
 
-    LedgerHoldings LedgerHoldingsOf(LedgerAccount account) => account switch
+    internal LedgerHoldings LedgerHoldingsOf(LedgerAccount account) => account switch
     {
         { Owner: LedgerOwnerKind.Character, Container: LedgerContainer.Inventory } =>
             _byId.TryGetValue(account.OwnerId, out var player) && player.Inventory != null

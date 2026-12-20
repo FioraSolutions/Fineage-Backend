@@ -19,20 +19,20 @@ public sealed class ZoneBossScheduleTests
 
         var world = World(clock, schedule);
         Assert.Contains(80001, world.NpcObjectIds);
-        Assert.Equal((15, 9), world.BossVitalsForTests(25001));
+        Assert.Equal((15, 9), world.BossVitals(25001));
 
         Assert.True(world.OnBossKilled(25001));
         Assert.DoesNotContain(80001, world.NpcObjectIds);
         Assert.False(world.OnBossKilled(42));
 
         clock.Advance(TimeSpan.FromMilliseconds(43_200_000 - 1));
-        world.AdvanceBossesForTests();
+        world.AdvanceBosses();
         Assert.DoesNotContain(80001, world.NpcObjectIds);
 
         clock.Advance(TimeSpan.FromMilliseconds(1));
-        world.AdvanceBossesForTests();
+        world.AdvanceBosses();
         Assert.Contains(80001, world.NpcObjectIds);
-        Assert.Equal((100, 40), world.BossVitalsForTests(25001));
+        Assert.Equal((100, 40), world.BossVitals(25001));
     }
 
     [Fact]
@@ -48,7 +48,7 @@ public sealed class ZoneBossScheduleTests
 
         Assert.True(world.OnBossKilled(25001));
         clock.Advance(TimeSpan.FromHours(12));
-        world.AdvanceBossesForTests();
+        world.AdvanceBosses();
         Assert.DoesNotContain(80001, world.NpcObjectIds);
         Assert.True(schedule.TryView(25001, out var view));
         Assert.Equal(BossLifeStatus.Alive, view.Status);

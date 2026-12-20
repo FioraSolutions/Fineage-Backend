@@ -78,7 +78,7 @@ public sealed class ZoneTypeRegistryTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (seller, player) = await kit.EnterAsync(classId: 0);
-        kit.World.TeleportPlayerForTests(seller, 81540, 145625, -3475);
+        kit.World.TeleportPlayer(seller, 81540, 145625, -3475);
         var offered = player.Inventory!.Items.First(item =>
             !item.IsEquipped && item.Template.CanDropTradeStore && item.ItemId != ShopTrade.AdenaItemId);
         Assert.Equal(PrivateStoreProtocol.NoStore, await kit.World.TrySetPrivateStoreSellAsync(seller, new SetPrivateStoreSellMsg
@@ -94,7 +94,7 @@ public sealed class ZoneTypeRegistryTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
-        kit.World.TeleportPlayerForTests(session, 51635, 214531, -2565);
+        kit.World.TeleportPlayer(session, 51635, 214531, -2565);
         int x = player.X, y = player.Y, z = player.Z;
         Assert.Null(await kit.World.TryAdminKillPlayerAsync(session, default));
         Assert.Equal(DeathProtocol.NoRestart, await kit.World.TryReviveAsync(session, DeathProtocol.ReviveToVillage, default));
@@ -133,7 +133,7 @@ public sealed class ZoneTypeRegistryTests
         var npc = new ZoneEntity
         {
             Kind = ZoneEntityKind.Npc,
-            NpcId = kit.World.WeddingSettingsForTests.ManagerNpcId,
+            NpcId = kit.World.WeddingSettings.ManagerNpcId,
             ObjectId = 8_000_001,
             X = pa.X + 40,
             Y = pa.Y,
@@ -141,16 +141,16 @@ public sealed class ZoneTypeRegistryTests
         };
         kit.World.FanoutNewNpcForTests(npc);
         kit.World.PlaceForTests(npc);
-        var settings = kit.World.WeddingSettingsForTests;
+        var settings = kit.World.WeddingSettings;
         Wear(kit, pa);
         Wear(kit, pb);
         pa.Inventory!.Add(ShopTrade.AdenaItemId, checked((int)(settings.WeddingPrice + settings.TeleportPrice)));
         pb.Inventory!.Add(ShopTrade.AdenaItemId, checked((int)settings.WeddingPrice));
-        kit.World.WeddingNpcBypassForTests(sa, pa, npc, "ask");
-        kit.World.WeddingNpcBypassForTests(sb, pb, npc, "accept");
+        kit.World.WeddingNpcBypass(sa, pa, npc, "ask");
+        kit.World.WeddingNpcBypass(sb, pb, npc, "accept");
         Assert.True(pa.Married);
 
-        kit.World.TeleportPlayerForTests(sa, -81316, 85917, -5133);
+        kit.World.TeleportPlayer(sa, -81316, 85917, -5133);
         Assert.Null(await kit.World.TryWeddingVoicedAsync(sa, WeddingProtocol.GoToLove, default));
         Assert.Equal(0, pa.Intent.WeddingTeleportPartnerId);
         Assert.True(PlayerZoneChecks.IsInGrandBossZone(kit.World, pa.ObjectId) == false);
@@ -162,7 +162,7 @@ public sealed class ZoneTypeRegistryTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         Assert.False(PlayerZoneChecks.IsInGrandBossZone(kit.World, player.ObjectId));
-        kit.World.TeleportPlayerForTests(session, 200918, -126815, 1428);
+        kit.World.TeleportPlayer(session, 200918, -126815, 1428);
         Assert.True(PlayerZoneChecks.IsInGrandBossZone(kit.World, player.ObjectId));
     }
 
@@ -220,14 +220,14 @@ public sealed class ZoneTypeRegistryTests
             """);
         Assert.Equal(3, kit.World.ZoneRules.CountOf("EffectZone"));
         Assert.Empty(kit.World.ZoneRules.Profile<EffectZoneProfile>().Zones[1].Skills);
-        kit.World.TeleportPlayerForTests(session, player.X, player.Y, player.Z);
+        kit.World.TeleportPlayer(session, player.X, player.Y, player.Z);
         Assert.True(kit.World.InDangerArea(player));
-        kit.World.TickRuleZonesForTest(kit.Now.ToUnixTimeMilliseconds());
+        kit.World.AdvanceRuleZones(kit.Now.ToUnixTimeMilliseconds());
         Assert.Contains(player.Abnormals, a => a.Id == 1204);
         Assert.DoesNotContain(player.Abnormals, a => a.Id == 999999);
 
-        kit.World.TeleportPlayerForTests(session, 0, 0, 0);
-        kit.World.TickRuleZonesForTest(kit.Now.ToUnixTimeMilliseconds());
+        kit.World.TeleportPlayer(session, 0, 0, 0);
+        kit.World.AdvanceRuleZones(kit.Now.ToUnixTimeMilliseconds());
         Assert.False(kit.World.InDangerArea(player));
         Assert.DoesNotContain(player.Abnormals, a => a.Id == 1204);
     }
@@ -243,13 +243,13 @@ public sealed class ZoneTypeRegistryTests
             + "\"nodes\":[[45000,40000],[47000,42000]],\"stats\":{\"residenceId\":\"" + hallId
             + "\"},\"spawns\":[{\"x\":10,\"y\":20,\"z\":-30}]}]}");
         long now = kit.Now.ToUnixTimeMilliseconds();
-        kit.World.TickRuleZonesForTest(now);
-        kit.World.TickRuleZonesForTest(now + 31_000);
+        kit.World.AdvanceRuleZones(now);
+        kit.World.AdvanceRuleZones(now + 31_000);
         Assert.Equal(NetTestKit.ElfX, player.X);
 
         kit.World.ChSieges.Halls[0].InProgress = true;
-        kit.World.TickRuleZonesForTest(now + 32_000);
-        kit.World.TickRuleZonesForTest(now + 63_000);
+        kit.World.AdvanceRuleZones(now + 32_000);
+        kit.World.AdvanceRuleZones(now + 63_000);
         Assert.Equal((10, 20, -30), (player.X, player.Y, player.Z));
         Assert.NotNull(session);
     }
@@ -268,7 +268,7 @@ public sealed class ZoneTypeRegistryTests
 
     static void Wear(NetTestKit kit, ZoneEntity player)
     {
-        var row = player.Inventory!.Add(kit.World.WeddingSettingsForTests.FormalWearItemId, 1);
+        var row = player.Inventory!.Add(kit.World.WeddingSettings.FormalWearItemId, 1);
         player.Inventory.Equip(row.ObjectId);
     }
 

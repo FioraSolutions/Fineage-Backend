@@ -50,7 +50,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void TickMammonForTests()
+    internal void AdvanceMammon()
     {
         using (_affinity.Step())
             AtHookTick(tick => PlaceMammons(_mammon.Step(tick)));

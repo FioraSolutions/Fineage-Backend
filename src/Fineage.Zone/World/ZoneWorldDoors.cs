@@ -205,7 +205,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void TickDoorAutoCloseForTests(long now)
+    internal void AdvanceDoorAutoClose(long now)
     {
         using (_affinity.Step())
             TickDoorAutoClose(now);

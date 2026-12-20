@@ -93,7 +93,7 @@ public sealed class TradeLifecycleTests
 
         // The zone ticks trade-range on every simulation step, so a walk-away ends the session by itself.
         buyerEntity.X = sellerEntity.X + TradeProtocol.Distance + 1;
-        kit.World.TickTradeRangeForTests();
+        kit.World.AdvanceTradeRange();
 
         var finished = rec.Of(nameof(IWorldEventPublisher.FanoutTradeFinished));
         Assert.Equal(2, finished.Count);

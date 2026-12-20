@@ -17,7 +17,8 @@ public sealed class GroundStrictLedgerTests
         int groundId = bench.World.PlaceGroundForTest(player.Player, Adena, 10);
         bench.World.RemoveGroundForTest(groundId);
         var account = LedgerAccount.Ground(groundId);
-        var ex = Assert.Throws<InvalidOperationException>(() => bench.World.LedgerHoldingsForTests(account));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            bench.World.RunStepForTest(() => bench.World.LedgerHoldingsOf(account)));
         Assert.Contains(groundId.ToString(), ex.Message);
     }
 

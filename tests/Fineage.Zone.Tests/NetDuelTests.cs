@@ -51,7 +51,7 @@ public sealed class NetDuelTests
         for (int i = 0; i < seconds; i++)
         {
             clock.Now = clock.Now.AddSeconds(1);
-            bench.World.RunDuelTickForTest();
+            bench.World.AdvanceDuels();
         }
     }
 
@@ -175,7 +175,7 @@ public sealed class NetDuelTests
         await StartAsync(bench, clock, a, b);
         bench.World.SkillDamagePlayerForTest(b.Player, a.Player, 500);
         clock.Now = clock.Now.AddSeconds(121);
-        bench.World.RunDuelTickForTest();
+        bench.World.AdvanceDuels();
         Assert.Contains(Lines(bench, a), l => l.Id == ZoneWorld.DuelSysTie);
         Assert.Equal(3000, a.Player.CurHp);
         Assert.Equal(0, b.Player.DuelId);

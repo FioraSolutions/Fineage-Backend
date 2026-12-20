@@ -29,7 +29,7 @@ public sealed class NetLotteryTests
         public required WorldBench Bench { get; init; }
         public required MutableClock Clock { get; init; }
         public required LotteryBoard Board { get; init; }
-        public void At(DateTimeOffset when) { Clock.Now = when; Bench.World.TickLotteryForTests(); }
+        public void At(DateTimeOffset when) { Clock.Now = when; Bench.World.AdvanceLottery(); }
     }
 
     static Rig Open(ILotteryStore? store = null, LotterySettings? settings = null)

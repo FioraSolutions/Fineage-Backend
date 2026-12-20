@@ -170,7 +170,7 @@ public sealed class RestorationAndSignetTests
         var signet = kit.World.SpawnSignetForTest(p, SignetNpc);
         Assert.NotNull(signet);
 
-        kit.World.TickQuestSpawnsForTest(kit.Now.AddSeconds(121).ToUnixTimeMilliseconds());
+        kit.World.AdvanceQuestSpawns(kit.Now.AddSeconds(121).ToUnixTimeMilliseconds());
 
         Assert.False(kit.World.TryGetEntityForTest(signet!.ObjectId, out _));
     }
@@ -183,7 +183,7 @@ public sealed class RestorationAndSignetTests
         var (_, far) = kit.EnterAsync(classId: 93, x: p.X + 900, y: p.Y, z: p.Z).GetAwaiter().GetResult();
         Assert.NotNull(kit.World.SpawnSignetForTest(p, SignetNpc));
 
-        kit.World.TickSignetsForTest(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
+        kit.World.AdvanceSignets(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
 
         Assert.Contains(near.Abnormals, a => a.Id == 5129);
         Assert.Contains(p.Abnormals, a => a.Id == 5129);
@@ -198,7 +198,7 @@ public sealed class RestorationAndSignetTests
         var mob = kit.World.SpawnMonsterForTests(20001, p.X + 50, p.Y, p.Z);
         Assert.NotNull(kit.World.SpawnSignetForTest(p, DebuffSignetNpc));
 
-        kit.World.TickSignetsForTest(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
+        kit.World.AdvanceSignets(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
 
         Assert.Contains(mob.Abnormals, a => a.Id == DebuffSignetSkill);
     }

@@ -675,8 +675,8 @@ public sealed partial class ZoneWorld
         return LordPage(session, player, castleId, seeds: false);
     }
 
-    /// <summary>Test hook: run the next manor mode change now.</summary>
-    internal void ChangeManorModeForTests()
+    /// <summary>Run the next manor mode change now.</summary>
+    internal void AdvanceManorMode()
     {
         using (_affinity.Step())
         {
@@ -685,7 +685,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void TickManorForTests()
+    internal void AdvanceManor()
     {
         using (_affinity.Step())
             AtHookTick(tick => ApplyManorModes(_manor.Step(tick)));

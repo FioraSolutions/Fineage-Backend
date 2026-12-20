@@ -277,7 +277,7 @@ public sealed class NetPledgeTests
         Assert.Null(await Cmd(kit, b.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.HallBid, IntArg1 = hall.Id, Amount = hall.StartingBid + 1_000 }));
 
-        kit.World.EndHallAuctionsForTest(kit.Now.ToUnixTimeMilliseconds());
+        kit.World.AdvanceHallAuctionEnd(kit.Now.ToUnixTimeMilliseconds());
         Assert.Equal(b.ClanId, kit.World.HallForTest(hall.Id)!.Value.Owner);
         Assert.Equal(hall.Id, b.LeaderEntity.HideoutId);
         // The loser gets 90% back.
