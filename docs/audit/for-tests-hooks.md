@@ -69,7 +69,7 @@ cover them.
 | `AdvanceDotDamage` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:128` | <summary>Test hook: run one DOT tick pass for a target without the region scheduler.</summary> |
 | `RunAbnormalTickAsync` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:135` | <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary> |
 | `RunCombatTimersUntil` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:213` | <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary> |
-| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:264` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
+| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:265` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:517` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
 | `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:585` | test hooks |
 | `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:704` | test hooks |
