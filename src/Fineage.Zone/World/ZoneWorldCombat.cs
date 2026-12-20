@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Protocol;
+using Fineage.Security.Gameplay;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Drops;
 
@@ -541,8 +542,22 @@ public sealed partial class ZoneWorld
         }
         if (!ZoneCombat.Within(player.X, player.Y, target.X, target.Y, PlayerReach(player, target)))
         {
-            long approachMs = ApproachTarget(player, target, PlayerReach(player, target));
-            return approachMs < 0 ? AttackOutcome.Refused("attack") : AttackOutcome.Approaching(NowUnixMs() + approachMs);
+            int reach = PlayerReach(player, target);
+            int dist = ZoneCombat.DistanceXy(player.X, player.Y, target.X, target.Y);
+            if (dist > GameplayCombatGuard.MaxLegitimateEngageDistance)
+            {
+                EvaluateGameplayCombatSecurity(session, targetId, dist, reach, approachFailed: false);
+                return AttackOutcome.Refused("attack");
+            }
+
+            long approachMs = ApproachTarget(player, target, reach);
+            if (approachMs < 0)
+            {
+                EvaluateGameplayCombatSecurity(session, targetId, dist, reach, approachFailed: true);
+                return AttackOutcome.Refused("attack");
+            }
+
+            return AttackOutcome.Approaching(NowUnixMs() + approachMs);
         }
         if (player.MoveActive)
         {

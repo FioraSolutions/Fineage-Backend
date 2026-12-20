@@ -17,6 +17,7 @@ public sealed partial class ZoneWorld
         ZoneLog.Warn(
             $"command {command} for object {session.ObjectId} refused: {result.WireCode} ({tag}): {result.Message}");
         FineageTelemetry.NoteZoneCommandRejection(CommandSourceTags.Tag(CommandSource.Player), tag);
+        RecordGameplayCommandReject(session, command, result);
         return result.WireCode;
     }
 }

@@ -50,6 +50,7 @@ public sealed partial class ZoneWorld : IDisposable
     {
         StopPersistWorkers();
         StopBehavioralObservation();
+        StopGameplaySecurity();
         _fanoutDispatcher.Dispose();
     }
 

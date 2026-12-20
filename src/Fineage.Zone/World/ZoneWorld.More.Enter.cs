@@ -374,6 +374,7 @@ public sealed partial class ZoneWorld
             EndLogoutSave(session.ObjectId, save!);
         }
         RecordBehavioral(session, BehavioralGameplayEventKind.SessionLeave);
+        ClearGameplayMovementSample(session.ObjectId);
         ZoneLog.LeaveWorld(session);
         return projection;
     }

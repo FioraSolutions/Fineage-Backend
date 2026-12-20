@@ -17,4 +17,7 @@ public static class SecurityEventKinds
     public const string SessionLeaseRefused = "session_lease_refused";
     public const string IngressRateLimited = "ingress_rate_limited";
     public const string BehavioralRiskObserved = "behavioral_risk_observed";
+    public const string GameplayCommandRejected = "gameplay_command_rejected";
+    public const string MovementAnomaly = "movement_anomaly";
+    public const string CombatAnomaly = "combat_anomaly";
 }
