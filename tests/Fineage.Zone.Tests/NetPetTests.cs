@@ -253,12 +253,12 @@ public sealed class NetPetTests
         var mob = bench.World.SpawnMonsterForTests(Gremlin, X + 50, Y, Z);
         mob.DamageBy[owner.ObjectId] = mob.MaxHp;
         long ownerExp0 = owner.Player.Exp, petExp0 = wolf.Summon!.Pet!.Exp;
-        bench.World.GrantKillRewardForTest(owner.Player, mob);
+        bench.World.ApplyQuestKillReward(owner.Player, mob);
 
         var mob2 = bench.World.SpawnMonsterForTests(Gremlin, X, Y + 350, Z);
         mob2.DamageBy[solo.ObjectId] = mob2.MaxHp;
         long soloExp0 = solo.Player.Exp;
-        bench.World.GrantKillRewardForTest(solo.Player, mob2);
+        bench.World.ApplyQuestKillReward(solo.Player, mob2);
         long full = solo.Player.Exp - soloExp0;
 
         Assert.True(full > 0);
@@ -363,7 +363,7 @@ public sealed class NetPetTests
         Assert.True(wolf.Dead);
         Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetKilled);
         Assert.True(pet.Exp < exp);
-        bench.World.DespawnNpcForTests(mob.ObjectId);
+        bench.World.DespawnNpcNow(mob.ObjectId);
 
         Assert.Null(await Order(bench, owner, SummonCommandKind.Unsummon));
         Assert.Equal(ZoneWorld.SysMsgDeadPetCannotReturn, Lines(bench).Last().Id);

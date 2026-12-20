@@ -182,7 +182,7 @@ public sealed partial class ZoneWorld
     static LedgerHoldings EmptyHoldings(LedgerAccount account) => new();
 
     /// <summary>Drains the outbox the way a tick does, without waiting for the interval.</summary>
-    internal int DrainCharacterDeletedOutboxForTests() => DrainCharacterDeletedOutbox();
+    internal int DrainCharacterDeletedOutboxNow() => DrainCharacterDeletedOutbox();
 
     /// <summary>
     /// Drops the leases this zone's own id holds, once at start. After a restart the process holds nobody in the world,
@@ -192,7 +192,7 @@ public sealed partial class ZoneWorld
     /// this only avoids waiting out that timeout for characters the zone provably no longer holds.
     /// </para>
     /// </summary>
-    void ReleaseCrashedSessionLeases()
+    internal void ReleaseCrashedSessionLeases()
     {
         if (_accounts == null)
             return;
@@ -209,14 +209,11 @@ public sealed partial class ZoneWorld
         }
     }
 
-    /// <summary>Test hook: the start-up lease recovery above.</summary>
-    internal void ReleaseCrashedSessionLeasesForTests() => ReleaseCrashedSessionLeases();
-
     /// <summary>
     /// Test hook: stages one event's closing moves into the journal and hands the rows to the store with the marks, the
     /// way a drain that then died after that commit leaves things.
     /// </summary>
-    internal void StageCharacterDeletedClosureForTests(CharacterDeletedEvent deleted)
+    internal void StageCharacterDeletedClosure(CharacterDeletedEvent deleted)
     {
         long through = 0;
         StageCharacterDeletedClosures([deleted], ref through);

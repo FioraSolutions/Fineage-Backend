@@ -225,51 +225,50 @@ public sealed partial class ZoneWorld
         return false;
     }
 
-    internal bool HasDeferredInventoryForTests(int objectId)
+    internal bool HasDeferredInventory(int objectId)
     {
         using (_economyLock.Enter())
             return _dirtyInventories.ContainsKey(objectId);
     }
 
-    internal bool FlushDirtyInventoriesForTests() => FlushDirtyInventories();
 
     /// <summary>Test hook: the logout commit an off-step leaver runs (PersistUnlinkSnapshot), on the caller thread.</summary>
-    internal bool CommitEconomyOffStepForTests(int leavingObjectId) =>
+    internal bool CommitEconomyOffStep(int leavingObjectId) =>
         TryCommitDirtyEconomy(discardWithoutPublish: leavingObjectId);
 
-    internal void StartCharacterSnapshotsForTests() => _snapshots.Start();
+    internal void StartCharacterSnapshots() => _snapshots.Start();
 
-    internal void PauseCharacterSnapshotsForTests() => _snapshots.Pause();
+    internal void PauseCharacterSnapshots() => _snapshots.Pause();
 
-    internal void ResumeCharacterSnapshotsForTests() => _snapshots.Resume();
+    internal void ResumeCharacterSnapshots() => _snapshots.Resume();
 
-    internal void StopCharacterSnapshotsForTests() => _snapshots.Stop();
+    internal void StopCharacterSnapshots() => _snapshots.Stop();
 
-    internal void StartEconomyPersistForTests() => _economyPersist?.Start();
+    internal void StartEconomyPersist() => _economyPersist?.Start();
 
-    internal void StopEconomyPersistForTests() => _economyPersist?.Stop();
+    internal void StopEconomyPersist() => _economyPersist?.Stop();
 
-    internal int EconomyPersistWriterThreadForTests => _economyPersist?.LastWriterThreadId ?? 0;
+    internal int EconomyPersistWriterThreadId => _economyPersist?.LastWriterThreadId ?? 0;
 
-    internal int EconomyPersistPendingForTests => _economyPersist?.PendingCount ?? 0;
+    internal int EconomyPersistPending => _economyPersist?.PendingCount ?? 0;
 
-    internal bool DrainEconomyPersistForTests()
+    internal bool DrainEconomyPersist()
     {
         if (_economyPersist == null)
             return true;
         if (!_economyPersist.WaitForAllBatches(TimeSpan.FromSeconds(10), this))
             return false;
-        DriveForTest();
-        // A test hook runs off-step and DriveForTest leaves the world "driven", so this one needs the turn itself.
+        DriveRegenAffinity();
+        // A test hook runs off-step and DriveRegenAffinity leaves the world "driven", so this one needs the turn itself.
         using (_affinity.Step())
             _economyPersist.DrainCompletions(this);
         return true;
     }
 
-    internal void EconomyPersistBlockingWaitForTests() =>
+    internal void WaitForEconomyPersistBatches() =>
         _economyPersist?.WaitForAllBatches(TimeSpan.FromSeconds(1), this);
 
-    internal void StageDeferredInventoryForTest(ZoneSession session, PlayerInventory inventory)
+    internal void StageDeferredInventory(ZoneSession session, PlayerInventory inventory)
     {
         using (_economyLock.Enter())
             _dirtyInventories[session.ObjectId] = (session, inventory);

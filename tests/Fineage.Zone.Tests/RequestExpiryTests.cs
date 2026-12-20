@@ -32,7 +32,7 @@ public sealed class RequestExpiryTests
     static void PastTheDeadline(NetTestKit kit)
     {
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + RequestProtocol.TimeoutMs);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
     }
 
     static SystemMessageMsg LastLine(NetBridgeRecorder rec, int objectId) =>

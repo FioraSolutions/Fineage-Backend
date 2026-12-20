@@ -35,7 +35,7 @@ public sealed class ZoneDeathDropTests
             deathDrop: rules,
             deathRandom: new AlwaysLow()
 );
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         // Keep Level/Exp in sync — death exp loss re-derives Level from Exp, and drops need level > 4.
         player.Level = 10;
@@ -77,7 +77,7 @@ public sealed class ZoneDeathDropTests
             deathDrop: rules,
             deathRandom: new AlwaysLow()
 );
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.Level = 4;
         Assert.Null(await kit.World.TryGiveItemAsync(session, 1864, 1, default));

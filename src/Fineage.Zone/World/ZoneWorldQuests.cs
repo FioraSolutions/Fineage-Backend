@@ -231,14 +231,14 @@ public sealed partial class ZoneWorld
     /// Mobius <c>Quest.onKill</c> for the killer (killer-only steps) plus <c>party: true</c> steps shared to one random eligible member. Quest drops go straight to the
     /// bag like <c>giveItemRandomly</c>; journal / bag / sounds go out through the same Publish path as talk.
     /// </summary>
-    internal void QuestKillForTest(ZoneEntity killer, int npcId)
+    internal void ApplyQuestKillByNpcId(ZoneEntity killer, int npcId)
     {
         using (_affinity.Step())
             ApplyQuestKill(killer, new ZoneEntity { Kind = ZoneEntityKind.Npc, NpcId = npcId, ObjectId = 0 });
     }
 
     /// <summary>Test hook: run the exp/sp → level-up pipeline the way a kill reward does.</summary>
-    internal void GrantExpForTest(ZoneEntity killer, long exp, int sp)
+    internal void ApplyQuestExp(ZoneEntity killer, long exp, int sp)
     {
         using (_affinity.Step())
         {
@@ -250,7 +250,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary>
-    internal void GrantKillRewardForTest(ZoneEntity killer, ZoneEntity npc)
+    internal void ApplyQuestKillReward(ZoneEntity killer, ZoneEntity npc)
     {
         using (_affinity.Step())
             GrantKillReward(killer, npc);
@@ -273,7 +273,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary>
-    internal void QuestAttackForTest(ZoneEntity attacker, ZoneEntity npc, bool byPet = false)
+    internal void ApplyQuestAttackHit(ZoneEntity attacker, ZoneEntity npc, bool byPet = false)
     {
         using (_affinity.Step())
             ApplyQuestAttack(attacker, npc, byPet);
@@ -372,10 +372,10 @@ public sealed partial class ZoneWorld
         Publish(player.Session, player, outcome, npc.ObjectId, npc.NpcId);
     }
 
-    internal void JoinPartyForTest(params ZoneEntity[] members) =>
-        JoinPartyForTest(Fineage.Game.Services.PartyDistributionType.FindersKeepers, members);
+    internal void FormQuestParty(params ZoneEntity[] members) =>
+        FormQuestParty(Fineage.Game.Services.PartyDistributionType.FindersKeepers, members);
 
-    internal void JoinPartyForTest(Fineage.Game.Services.PartyDistributionType distribution, params ZoneEntity[] members)
+    internal void FormQuestParty(Fineage.Game.Services.PartyDistributionType distribution, params ZoneEntity[] members)
     {
         using (_affinity.Step())
         {

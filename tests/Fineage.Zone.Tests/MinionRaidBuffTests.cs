@@ -21,7 +21,7 @@ public sealed class MinionRaidBuffTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, player) = await kit.EnterAsync(classId: 25, x: NetTestKit.ElfX, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
-        var mobs = kit.World.AttackablesForTest(2);
+        var mobs = kit.World.LivingAttackableNpcs(2);
         var leader = mobs[0];
         var minion = mobs[1];
         leader.X = leader.Y = player.X;

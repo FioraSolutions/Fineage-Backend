@@ -181,14 +181,14 @@ public sealed class CastleManorLedgerTests
 
     static void Park(WorldBench bench, BenchPlayer player)
     {
-        var chamberlain = bench.World.FindNpcTemplateForTest(35100);
+        var chamberlain = bench.World.FindNpcByTemplate(35100);
         if (chamberlain != null)
             player.MoveTo(chamberlain.X + 20, chamberlain.Y, chamberlain.Z);
     }
 
     static int ManagerNpc(WorldBench bench, BenchPlayer player)
     {
-        var npc = bench.World.FindNpcTemplateForTest(35103);
+        var npc = bench.World.FindNpcByTemplate(35103);
         if (npc == null)
             return 0;
         player.MoveTo(npc.X + 20, npc.Y, npc.Z);

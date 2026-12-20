@@ -410,13 +410,13 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal bool PlayerAutoAttackableForTest(ZoneEntity attacker, ZoneEntity target)
+    internal bool IsPlayerAutoAttackable(ZoneEntity attacker, ZoneEntity target)
     {
         using (_affinity.Step())
             return PlayerAutoAttackable(attacker, target);
     }
 
     /// <summary>Test hook: the Mobius <c>Player.isSiegeFriend</c> gate, including its SysMsg 2158 side effect.</summary>
-    internal bool SiegeFriendRefusedForTest(ZoneSession session, ZoneEntity attacker, ZoneEntity target) =>
+    internal bool RefusesSiegeFriendlyFire(ZoneSession session, ZoneEntity attacker, ZoneEntity target) =>
         SiegeFriendRefused(session, attacker, target);
 }

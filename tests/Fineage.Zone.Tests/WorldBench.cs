@@ -143,7 +143,7 @@ internal sealed class WorldBench : IDisposable
 
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
-        World.StartEconomyPersistForTests();
+        World.StartEconomyPersist();
         DisposeTestOwnersAttribute.Own(this);
     }
 

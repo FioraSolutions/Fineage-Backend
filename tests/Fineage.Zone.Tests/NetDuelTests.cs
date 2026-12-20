@@ -90,7 +90,7 @@ public sealed class NetDuelTests
         Assert.Equal((byte)2, bench.World.NetUserInfo(b.Player).Team);
 
         // The other side is hostile without Ctrl and hits never flag. A playable attacker spends CP before HP.
-        Assert.True(bench.World.PlayerAutoAttackableForTest(a.Player, b.Player));
+        Assert.True(bench.World.IsPlayerAutoAttackable(a.Player, b.Player));
         int savedCp = b.Player.CurCp;
         Assert.True(savedCp > 0);
         bench.World.SkillDamagePlayerForTest(a.Player, b.Player, 1000);
@@ -191,7 +191,7 @@ public sealed class NetDuelTests
 
         await StartAsync(bench, clock, a, b);
         // A fighter cannot pick on an outsider; an outsider's hit interrupts the duel.
-        Assert.True(bench.World.DuelTargetRefusedForTest(a.Player, c.Player));
+        Assert.True(bench.World.RefusesDuelTarget(a.Player, c.Player));
         int savedCp = a.Player.CurCp;
         bench.World.SkillDamagePlayerForTest(c.Player, a.Player, 500);
         Assert.Equal(DuelFighterState.Interrupted, a.Player.DuelState);
@@ -226,8 +226,8 @@ public sealed class NetDuelTests
         var a2 = await FighterAsync(bench, "Ari", dy: 50);
         var b1 = await FighterAsync(bench, "Bea", dx: 100);
         var b2 = await FighterAsync(bench, "Bob", dx: 100, dy: 50);
-        bench.World.JoinPartyForTest(a1.Player, a2.Player);
-        bench.World.JoinPartyForTest(b1.Player, b2.Player);
+        bench.World.FormQuestParty(a1.Player, a2.Player);
+        bench.World.FormQuestParty(b1.Player, b2.Player);
 
         // Only a party leader may challenge, and only another party.
         await Command(bench, a2, DuelCommandKind.Request, "Bea", party: true);
@@ -242,8 +242,8 @@ public sealed class NetDuelTests
         Assert.Equal(ZoneWorld.DuelArenaX, a1.Player.X);
         Advance(bench, clock, 20 + 4);
         Assert.Equal(DuelFighterState.Duelling, b2.Player.DuelState);
-        Assert.True(bench.World.PlayerAutoAttackableForTest(a2.Player, b1.Player));
-        Assert.False(bench.World.PlayerAutoAttackableForTest(a2.Player, a1.Player));
+        Assert.True(bench.World.IsPlayerAutoAttackable(a2.Player, b1.Player));
+        Assert.False(bench.World.IsPlayerAutoAttackable(a2.Player, a1.Player));
 
         bench.World.SkillDamagePlayerForTest(a1.Player, b1.Player, 9999);
         Advance(bench, clock, 1);

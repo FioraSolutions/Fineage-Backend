@@ -86,7 +86,7 @@ public sealed class RegionParallelStressTests
                 Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, mob, force: true, attacker: players[0]));
         }
 
-        kit.World.DriveForTest();
+        kit.World.DriveRegenAffinity();
         using var shutdown = new CancellationTokenSource();
         kit.World.StartSimulation(shutdown.Token);
 
@@ -209,7 +209,7 @@ public sealed class RegionParallelStressTests
             regionExecutor: new ParallelRegionExecutor(4),
             clock: () => DateTimeOffset.UtcNow
 );
-        kit.World.DriveForTest();
+        kit.World.DriveRegenAffinity();
         // A due region stage whose first region body never returns: the step it joins can never finish.
         kit.World.SimulationTicks.AddRegionStage(blocker);
         using var shutdown = new CancellationTokenSource();
@@ -269,8 +269,8 @@ public sealed class RegionParallelStressTests
             players.Add(entered);
         }
 
-        kit.World.JoinPartyForTest(players[0].Entity, players[1].Entity);
-        kit.World.JoinPartyForTest(players[2].Entity, players[3].Entity);
+        kit.World.FormQuestParty(players[0].Entity, players[1].Entity);
+        kit.World.FormQuestParty(players[2].Entity, players[3].Entity);
 
         var bleed = kit.Game.Skills.Find(Bleed) ?? throw new InvalidOperationException($"skill {Bleed} missing");
         Assert.True(bleed.TryLevelData(1, out var bleedLevel));
@@ -328,7 +328,7 @@ public sealed class RegionParallelStressTests
                 await kit.World.LeaveAsync(players[5].Session, CancellationToken.None);
 
             kit.Now = kit.Now.AddMilliseconds(step % 9 == 0 ? 450 : 200);
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
             foreach (var reply in replies)
                 _ = await reply;
         }

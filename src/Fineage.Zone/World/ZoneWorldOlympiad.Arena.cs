@@ -70,7 +70,7 @@ public sealed partial class ZoneWorld
 
     internal bool InOlympiadArena(int objectId) => _olympiadArena.Contains(objectId);
 
-    internal bool OlympiadTargetRefusedForTest(ZoneEntity attacker, ZoneEntity target)
+    internal bool RefusesOlympiadTarget(ZoneEntity attacker, ZoneEntity target)
     {
         using (_affinity.Step())
             return OlympiadTargetRefused(attacker, target);

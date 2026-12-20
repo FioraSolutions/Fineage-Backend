@@ -44,8 +44,8 @@ public sealed class StoredStateAuditTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync();
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
-        Assert.True(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
         string account = player.Ticket.Account;
         int id = player.ObjectId;
         Assert.True(bench.Store.TryReplaceLearnedSkills(account, id, default, [new StoredSkill(RemovedId, 1)]));
@@ -75,8 +75,8 @@ public sealed class StoredStateAuditTests
         var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 50, CancellationToken.None));
-        Assert.True(first.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.World.DrainEconomyPersistForTests());
+        Assert.True(first.World.TryFlushLedger());
+        Assert.True(first.World.DrainEconomyPersist());
         Assert.NotEmpty(durable);
 
         // Crash: the first world is abandoned, no leave, no shutdown flush.
@@ -96,15 +96,15 @@ public sealed class StoredStateAuditTests
         var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 5, CancellationToken.None));
-        Assert.True(first.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.World.DrainEconomyPersistForTests());
+        Assert.True(first.World.TryFlushLedger());
+        Assert.True(first.World.DrainEconomyPersist());
         int committed = durable.Count;
 
         // The next transaction dies inside the database commit: neither the journal rows nor the bag land.
         store.FailCommits = true;
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 7, CancellationToken.None));
-        first.World.FlushDirtyInventoriesForTests();
-        Assert.True(first.World.DrainEconomyPersistForTests());
+        first.World.TryFlushLedger();
+        Assert.True(first.World.DrainEconomyPersist());
         Assert.Equal(committed, durable.Count);
         Assert.Equal(105, store.Inner.FindByCharacterId(player.ObjectId)!.Items!.Where(row => row.ItemId == Adena).Sum(row => row.Count));
 
@@ -123,8 +123,8 @@ public sealed class StoredStateAuditTests
         var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 1, CancellationToken.None));
-        Assert.True(first.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.World.DrainEconomyPersistForTests());
+        Assert.True(first.World.TryFlushLedger());
+        Assert.True(first.World.DrainEconomyPersist());
         var rows = store.Inner.FindByCharacterId(player.ObjectId)!.Items!
             .Select(row => row.ItemId == Adena ? row with { Count = row.Count + 1_000 } : row).ToList();
         Assert.True(store.Inner.TryReplaceItems(player.Ticket.Account, player.ObjectId, default, rows));
@@ -156,8 +156,8 @@ public sealed class StoredStateAuditTests
         var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, ledgerJournal: new TxJournal(durable));
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         Assert.Null(await first.World.TryGiveItemAsync(player.Session, Adena, 1, CancellationToken.None));
-        Assert.True(first.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.World.DrainEconomyPersistForTests());
+        Assert.True(first.World.TryFlushLedger());
+        Assert.True(first.World.DrainEconomyPersist());
         using var metrics = new Fineage.Protocol.Telemetry.MetricsCollector();
         string phase = "inject-" + Guid.NewGuid().ToString("N")[..8];
 

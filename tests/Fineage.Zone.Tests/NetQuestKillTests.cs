@@ -22,7 +22,7 @@ public sealed class NetQuestKillTests
         killer.Quests.Add(313, QuestPhase.Started).Replace(QuestPhase.Started, new Dictionary<string, string> { ["cond"] = "1" });
 
         for (int i = 0; i < 80; i++)
-            kit.World.QuestKillForTest(killer, 20509);
+            kit.World.ApplyQuestKillByNpcId(killer, 20509);
 
         Assert.Equal(10, killer.Inventory!.CountOf(1118));
         Assert.Equal(2, killer.Quests.Find(313)!.Cond);
@@ -45,10 +45,10 @@ public sealed class NetQuestPartyKillTests
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X + 500; mate.Y = killer.Y;
-        kit.World.JoinPartyForTest(killer, mate);
+        kit.World.FormQuestParty(killer, mate);
         Start316(mate);
 
-        kit.World.QuestKillForTest(killer, 20040);
+        kit.World.ApplyQuestKillByNpcId(killer, 20040);
         // Mobius giveItemRandomly count=1 (chance 10/5 ≈ always); older pack wrongly dropped 2.
         Assert.Equal(1, mate.Inventory!.CountOf(1042));
         Assert.Equal(0, killer.Inventory!.CountOf(1042));
@@ -62,11 +62,11 @@ public sealed class NetQuestPartyKillTests
         var (_, far) = await kit.EnterAsync();
         var (_, stranger) = await kit.EnterAsync();
         far.X = killer.X + Fineage.Zone.World.ZoneWorld.QuestPartyRange + 10; far.Y = killer.Y;
-        kit.World.JoinPartyForTest(killer, far);
+        kit.World.FormQuestParty(killer, far);
         Start316(far);
         Start316(stranger);
 
-        kit.World.QuestKillForTest(killer, 20040);
+        kit.World.ApplyQuestKillByNpcId(killer, 20040);
         Assert.Equal(0, far.Inventory!.CountOf(1042));
         Assert.Equal(0, stranger.Inventory!.CountOf(1042));
     }
@@ -78,15 +78,15 @@ public sealed class NetQuestPartyKillTests
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X; mate.Y = killer.Y;
-        kit.World.JoinPartyForTest(killer, mate);
+        kit.World.FormQuestParty(killer, mate);
         Start316(killer);
         Start316(mate);
 
-        kit.World.QuestKillForTest(killer, 27020);
-        kit.World.QuestKillForTest(killer, 27020);
+        kit.World.ApplyQuestKillByNpcId(killer, 27020);
+        kit.World.ApplyQuestKillByNpcId(killer, 27020);
         Assert.Equal(1, killer.Inventory!.CountOf(1043));
         Assert.Equal(1, mate.Inventory!.CountOf(1043));
-        kit.World.QuestKillForTest(killer, 27020);
+        kit.World.ApplyQuestKillByNpcId(killer, 27020);
         Assert.Equal(1, killer.Inventory!.CountOf(1043));
         Assert.Equal(1, mate.Inventory!.CountOf(1043));
     }
@@ -106,11 +106,11 @@ public sealed class NetQuestAttackTests
         var knife = hero.Inventory!.Add(4665);
         var baium = new ZoneEntity { Kind = ZoneEntityKind.Npc, NpcId = 29020, ObjectId = 0 };
 
-        kit.World.QuestAttackForTest(hero, baium);
+        kit.World.ApplyQuestAttackHit(hero, baium);
         Assert.Equal(0, hero.Inventory.CountOf(4673));
 
         hero.Inventory.Equip(knife);
-        kit.World.QuestAttackForTest(hero, baium);
+        kit.World.ApplyQuestAttackHit(hero, baium);
         Assert.Equal(1, hero.Inventory.CountOf(4673));
         Assert.Equal(0, hero.Inventory.CountOf(4665));
     }
@@ -128,11 +128,11 @@ public sealed class NetKetraVarkaTests
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X + 300; mate.Y = killer.Y;
-        kit.World.JoinPartyForTest(killer, mate);
+        kit.World.FormQuestParty(killer, mate);
         foreach (var p in new[] { killer, mate })
             p.Quests.Add(607, QuestPhase.Started).Replace(QuestPhase.Started, new Dictionary<string, string> { ["cond"] = "1" });
 
-        kit.World.QuestKillForTest(killer, 25309);
+        kit.World.ApplyQuestKillByNpcId(killer, 25309);
         Assert.Equal(1, killer.Inventory!.CountOf(7235));
         Assert.Equal(1, mate.Inventory!.CountOf(7235));
         Assert.Equal(2, mate.Quests.Find(607)!.Cond);
@@ -145,11 +145,11 @@ public sealed class NetKetraVarkaTests
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X; mate.Y = killer.Y;
-        kit.World.JoinPartyForTest(killer, mate);
+        kit.World.FormQuestParty(killer, mate);
         mate.Inventory!.Add(7212);
         mate.Quests.Add(606, QuestPhase.Started).Replace(QuestPhase.Started, new Dictionary<string, string> { ["cond"] = "1" });
 
-        kit.World.QuestKillForTest(killer, 21324);
+        kit.World.ApplyQuestKillByNpcId(killer, 21324);
         Assert.Equal(0, mate.Inventory.CountOf(7212));
         Assert.Equal(1, mate.Inventory.CountOf(7211));
         Assert.Null(mate.Quests.Find(606));
@@ -178,7 +178,7 @@ public sealed class NetSoulCrystalTests
         var orc = Mob(20583, 1000);
         orc.CurHp = 400;
         kit.World.SoulAbsorbForTest(hero, orc);
-        kit.World.SoulKillForTest(hero, orc);
+        kit.World.ApplySoulCrystalOnKill(hero, orc);
         Assert.Equal(0, hero.Inventory.CountOf(4629));
         Assert.Equal(1, hero.Inventory.CountOf(4630));
     }
@@ -191,10 +191,10 @@ public sealed class NetSoulCrystalTests
         kit.World.SoulCrystalRandom = new SharedRegionRandom(new ZeroRandom());
         Start350(hero);
         hero.Inventory!.Add(4629);
-        kit.World.SoulKillForTest(hero, Mob(20583, 1000));
+        kit.World.ApplySoulCrystalOnKill(hero, Mob(20583, 1000));
         var early = Mob(20583, 1000);
         kit.World.SoulAbsorbForTest(hero, early); // full HP
-        kit.World.SoulKillForTest(hero, early);
+        kit.World.ApplySoulCrystalOnKill(hero, early);
         Assert.Equal(1, hero.Inventory.CountOf(4629));
     }
 
@@ -208,13 +208,13 @@ public sealed class NetSoulCrystalTests
         var orc = Mob(20583, 1000);
         orc.CurHp = 100;
         kit.World.SoulAbsorbForTest(hero, orc);
-        kit.World.SoulKillForTest(hero, orc);
+        kit.World.ApplySoulCrystalOnKill(hero, orc);
         Assert.Equal(1, hero.Inventory.CountOf(4629));
 
         Start350(hero);
         hero.Inventory.Add(4640);
         kit.World.SoulAbsorbForTest(hero, orc);
-        kit.World.SoulKillForTest(hero, orc);
+        kit.World.ApplySoulCrystalOnKill(hero, orc);
         Assert.Equal(1, hero.Inventory.CountOf(4629));
         Assert.Equal(1, hero.Inventory.CountOf(4640));
     }
@@ -226,7 +226,7 @@ public sealed class NetSoulCrystalTests
         var (_, killer) = await kit.EnterAsync();
         var (_, mate) = await kit.EnterAsync();
         mate.X = killer.X + 200; mate.Y = killer.Y; mate.Z = killer.Z;
-        kit.World.JoinPartyForTest(killer, mate);
+        kit.World.FormQuestParty(killer, mate);
         kit.World.SoulCrystalRandom = new SharedRegionRandom(new ZeroRandom());
         foreach (var p in new[] { killer, mate })
         {
@@ -234,7 +234,7 @@ public sealed class NetSoulCrystalTests
             p.Inventory!.Add(4639); // red 10
         }
 
-        kit.World.SoulKillForTest(killer, Mob(29020, 100000));
+        kit.World.ApplySoulCrystalOnKill(killer, Mob(29020, 100000));
         Assert.Equal(1, killer.Inventory!.CountOf(5577));
         Assert.Equal(1, mate.Inventory!.CountOf(5577));
     }

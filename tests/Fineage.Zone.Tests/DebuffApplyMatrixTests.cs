@@ -19,7 +19,7 @@ public sealed class DebuffApplyMatrixTests
     public async Task Slow_reduces_npc_run_speed()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var npc = kit.World.AttackableForTest()!;
+        var npc = kit.World.FirstAttackableNpc()!;
         await kit.EnterAsync(classId: 25, x: npc.X, y: npc.Y, z: npc.Z);
         float before = npc.RunSpeed;
         Assert.True(before > 0);
@@ -35,7 +35,7 @@ public sealed class DebuffApplyMatrixTests
     public async Task Fear_stun_sleep_root_write_abnormal_slots()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var npc = kit.World.AttackableForTest()!;
+        var npc = kit.World.FirstAttackableNpc()!;
         await kit.EnterAsync(classId: 25, x: npc.X, y: npc.Y, z: npc.Z);
 
         ApplyForced(kit, npc, Fear, level: 1);
@@ -104,7 +104,7 @@ public sealed class DebuffApplyMatrixTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         await kit.EnterAsync(classId: 25, x: 0, y: 0, z: 0);
-        var npc = kit.World.AttackableForTest()!;
+        var npc = kit.World.FirstAttackableNpc()!;
         int x = npc.X, y = npc.Y;
         npc.AggroTargetId = 9;
         var caster = new ZoneEntity { X = x - 400, Y = y, Z = npc.Z };
@@ -121,7 +121,7 @@ public sealed class DebuffApplyMatrixTests
     public async Task Spoil_appears_in_abnormal_snapshot_for_target_window()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var npc = kit.World.AttackableForTest()!;
+        var npc = kit.World.FirstAttackableNpc()!;
         await kit.EnterAsync(classId: 25, x: npc.X, y: npc.Y, z: npc.Z);
 
         var empty = kit.World.AbnormalSnapshotForTest(npc);

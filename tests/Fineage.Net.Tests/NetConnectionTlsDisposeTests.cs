@@ -46,7 +46,7 @@ public sealed class NetConnectionTlsDisposeTests
 
         Assert.Equal(0, metrics.CountForEndpoint());
         await Assert.ThrowsAnyAsync<Exception>(async () =>
-            await ssl.ReadAsync(new byte[1], cts.Token));
+            await ssl.ReadExactlyAsync(new byte[1], cts.Token));
     }
 
     static async Task<int> WaitForPortAsync(NetTcpServer server, CancellationToken ct)

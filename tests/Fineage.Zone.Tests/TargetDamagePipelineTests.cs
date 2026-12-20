@@ -74,7 +74,7 @@ public sealed class TargetDamageWorldTests
     public async Task Player_attacker_spends_cp_first_and_reports_actual_losses()
     {
         var (kit, attacker, target, _) = await SetupAsync();
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 150);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 150);
 
         Assert.Equal(new DamageSplit(150, 0), dealt);
         Assert.Equal(50, target.CurCp);
@@ -87,7 +87,7 @@ public sealed class TargetDamageWorldTests
         var (kit, attacker, target, _) = await SetupAsync();
         target.CurCp = 40;
 
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
 
         Assert.Equal(new DamageSplit(40, 60), dealt);
         Assert.Equal(0, target.CurCp);
@@ -98,9 +98,9 @@ public sealed class TargetDamageWorldTests
     public async Task Npc_attacker_bypasses_the_cp_pool()
     {
         var (kit, _, target, _) = await SetupAsync();
-        var npc = kit.World.AttackableForTest()!;
+        var npc = kit.World.FirstAttackableNpc()!;
 
-        var dealt = kit.World.ApplyTargetDamageForTest(target, npc, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, npc, 100);
 
         Assert.Equal(new DamageSplit(0, 100), dealt);
         Assert.Equal(target.MaxCp, target.CurCp);
@@ -112,7 +112,7 @@ public sealed class TargetDamageWorldTests
     {
         var (kit, _, target, _) = await SetupAsync();
 
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker: null, 100);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker: null, 100);
 
         Assert.Equal(new DamageSplit(0, 100), dealt);
         Assert.Equal(target.MaxCp, target.CurCp);
@@ -123,7 +123,7 @@ public sealed class TargetDamageWorldTests
     {
         var (kit, attacker, target, _) = await SetupAsync();
 
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 100, ignoreCp: true);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100, ignoreCp: true);
 
         Assert.Equal(new DamageSplit(0, 100), dealt);
         Assert.Equal(target.MaxCp, target.CurCp);
@@ -135,11 +135,11 @@ public sealed class TargetDamageWorldTests
         var (kit, _, target, _) = await SetupAsync();
         target.CurCp = 200;
 
-        Assert.Equal(80, ZoneWorld.ReduceCpForTest(target, 80));
+        Assert.Equal(80, ZoneWorld.ReduceCpOnTarget(target, 80));
         Assert.Equal(120, target.CurCp);
-        Assert.Equal(120, ZoneWorld.ReduceCpForTest(target, 500));
+        Assert.Equal(120, ZoneWorld.ReduceCpOnTarget(target, 500));
         Assert.Equal(0, target.CurCp);
-        Assert.Equal(0, ZoneWorld.ReduceCpForTest(target, 10));
+        Assert.Equal(0, ZoneWorld.ReduceCpOnTarget(target, 10));
     }
 
     [Fact]
@@ -200,7 +200,7 @@ public sealed class TargetDamageWorldTests
         var (kit, attacker, target, session) = await SetupAsync();
         target.CurHp = 50;
 
-        var dealt = kit.World.ApplyTargetDamageForTest(target, attacker, 250);
+        var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 250);
         Assert.Equal(new DamageSplit(200, 50), dealt);
         Assert.Equal(0, target.CurCp);
         Assert.Equal(0, target.CurHp);
@@ -223,7 +223,7 @@ public sealed class TargetDamageWorldTests
         // SkillCastConditionsMet then fails silently (returns null) and never arms PendingHit.
         // Mirror CastInterruptTests: elven_starting, enter already next to the mob.
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (_, attacker) = await kit.EnterAsync(classId: 0, level: 40, x: mob.X + 200, y: mob.Y, z: mob.Z);
         var (session, target) = await kit.EnterAsync(classId: 25, level: 40, x: mob.X + 100, y: mob.Y, z: mob.Z);
         target.MaxHp = target.CurHp = 1_000_000;
@@ -236,7 +236,7 @@ public sealed class TargetDamageWorldTests
         int hp = target.CurHp;
         long now = kit.Now.ToUnixTimeMilliseconds();
         for (int i = 0; i < 50 && target.PendingHit != null; i++)
-            kit.World.ApplySkillDamageToPlayerForTest(attacker, target, damage: 100_000, now: now);
+            kit.World.ApplySkillDamageToPlayerOnStep(attacker, target, damage: 100_000, now: now);
 
         Assert.Null(target.PendingHit);
         Assert.Equal(hp, target.CurHp); // every hit was absorbed by CP
@@ -250,7 +250,7 @@ public sealed class TargetDamageWorldTests
         target.CurHp = target.MaxHp;
         target.CurCp = 10;
         target.RegenCarryCp = 0;
-        kit.World.ApplyTargetDamageForTest(target, attacker, 190);
+        kit.World.ApplyTargetDamageOnStep(target, attacker, 190);
         Assert.Equal(0, target.CurCp);
 
         await kit.World.RunRegenTickAsync(CancellationToken.None);

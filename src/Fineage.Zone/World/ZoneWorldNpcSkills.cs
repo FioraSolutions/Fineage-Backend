@@ -177,7 +177,7 @@ public sealed partial class ZoneWorld
     /// (same skill table as thinkActive minion buff roll).
     /// </summary>
     internal bool TryNpcLeaderBuffForTest(ZoneEntity npc, long now) =>
-        RunStepForTest(() => TryNpcLeaderBuffSkill(npc, now));
+        RunOnWorldThread(() => TryNpcLeaderBuffSkill(npc, now));
 
     bool TryNpcLeaderBuffSkill(ZoneEntity npc, long now)
     {

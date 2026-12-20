@@ -41,22 +41,22 @@ public sealed class ZonePathPriorityTests
         // The mob walks first, so it holds the oldest arrival number of the three.
         var walker = Npc(1);
         world.PlaceForTests(walker);
-        world.EnqueueNpcPathfindForTest(walker, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(walker, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
 
         var watched = Npc(2);
         world.PlaceForTests(watched);
-        world.EnqueueNpcPathfindForTest(watched, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(watched, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
 
         var watchedToo = Npc(3);
         world.PlaceForTests(watchedToo);
-        world.EnqueueNpcPathfindForTest(watchedToo, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(watchedToo, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
 
         // Both P2 requests are served before the P3 walker, even though the walker arrived first.
         Assert.Equal([2, 3, 1], Order(world));
 
         // Entering combat raises #1 to P1 with the destination unchanged: the branch that used to mutate priority in place.
         walker.AggroTargetId = watched.ObjectId;
-        world.RequestNpcGeoPathForTest(walker, WantX, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(walker, WantX, WantY, WantZ);
 
         Assert.Equal([1, 2, 3], Order(world));
         Assert.Equal(ZoneWorld.PathPriority.P1, world.PathfindQueueForTest()[0].Priority);
@@ -71,16 +71,16 @@ public sealed class ZonePathPriorityTests
         var earlier = Npc(10);
         world.PlaceForTests(earlier);
         earlier.AggroTargetId = 999;
-        world.RequestNpcGeoPathForTest(earlier, WantX, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(earlier, WantX, WantY, WantZ);
 
         var promoted = Npc(11);
         world.PlaceForTests(promoted);
-        world.EnqueueNpcPathfindForTest(promoted, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(promoted, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
 
         Assert.Equal([10, 11], Order(world));
 
         promoted.AggroTargetId = 999;
-        world.RequestNpcGeoPathForTest(promoted, WantX, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(promoted, WantX, WantY, WantZ);
 
         // Both are P1 now; the promoted one keeps its own arrival order, so it never jumps the request that was already P1.
         Assert.Equal([10, 11], Order(world));
@@ -93,12 +93,12 @@ public sealed class ZonePathPriorityTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var npc = Npc(7);
         world.PlaceForTests(npc);
-        world.EnqueueNpcPathfindForTest(npc, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(npc, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
         npc.AggroTargetId = 999;
 
         // A chase re-targets the same cell every step; promoting repeatedly must not grow the queue.
         for (int i = 0; i < 5; i++)
-            world.RequestNpcGeoPathForTest(npc, WantX, WantY, WantZ);
+            world.RequestNpcGeoPathOnStep(npc, WantX, WantY, WantZ);
 
         Assert.Single(world.PathfindQueueForTest());
         Assert.Equal(7, world.PathfindQueueForTest()[0].ObjectId);
@@ -111,15 +111,15 @@ public sealed class ZonePathPriorityTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var first = Npc(20);
         world.PlaceForTests(first);
-        world.EnqueueNpcPathfindForTest(first, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(first, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
 
         var second = Npc(21);
         world.PlaceForTests(second);
-        world.EnqueueNpcPathfindForTest(second, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(second, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
 
         // Already P2, so re-enqueueing is a no-op and must not reshuffle the FIFO inside the band.
-        world.RequestNpcGeoPathForTest(first, WantX, WantY, WantZ);
-        world.RequestNpcGeoPathForTest(second, WantX, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(first, WantX, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(second, WantX, WantY, WantZ);
 
         Assert.Equal([20, 21], Order(world));
     }
@@ -131,12 +131,12 @@ public sealed class ZonePathPriorityTests
         var npc = Npc(30);
         world.PlaceForTests(npc);
         npc.AggroTargetId = 999;
-        world.RequestNpcGeoPathForTest(npc, WantX, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(npc, WantX, WantY, WantZ);
         int sequence = world.PathfindQueueForTest()[0].Sequence;
 
         // The mob loses its target and keeps walking to a new cell: P1 stays P1, and the arrival order is untouched.
         npc.AggroTargetId = 0;
-        world.RequestNpcGeoPathForTest(npc, WantX + 100, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(npc, WantX + 100, WantY, WantZ);
 
         var request = Assert.Single(world.PathfindQueueForTest());
         Assert.Equal(ZoneWorld.PathPriority.P1, request.Priority);
@@ -149,15 +149,15 @@ public sealed class ZonePathPriorityTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var other = Npc(41);
         world.PlaceForTests(other);
-        world.EnqueueNpcPathfindForTest(other, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(other, ZoneWorld.PathPriority.P2, WantX, WantY, WantZ);
 
         var npc = Npc(40);
         world.PlaceForTests(npc);
-        world.EnqueueNpcPathfindForTest(npc, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
+        world.EnqueueNpcPathfindRequest(npc, ZoneWorld.PathPriority.P3, WantX, WantY, WantZ);
         Assert.Equal([41, 40], Order(world));
 
         npc.AggroTargetId = 999;
-        world.RequestNpcGeoPathForTest(npc, WantX + 50, WantY, WantZ);
+        world.RequestNpcGeoPathOnStep(npc, WantX + 50, WantY, WantZ);
 
         Assert.Equal([40, 41], Order(world));
     }

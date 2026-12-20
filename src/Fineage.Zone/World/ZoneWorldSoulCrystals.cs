@@ -165,7 +165,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: <paramref name="npc"/> died to <paramref name="killer"/> (soul crystal step only).</summary>
-    internal void SoulKillForTest(ZoneEntity killer, ZoneEntity npc)
+    internal void ApplySoulCrystalOnKill(ZoneEntity killer, ZoneEntity npc)
     {
         using (_affinity.Step())
             LevelSoulCrystals(killer, npc);

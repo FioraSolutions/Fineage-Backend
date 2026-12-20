@@ -728,7 +728,7 @@ public sealed partial class ZoneWorld
             return CubicTarget(owner);
     }
 
-    internal bool DuelTargetRefusedForTest(ZoneEntity attacker, ZoneEntity target)
+    internal bool RefusesDuelTarget(ZoneEntity attacker, ZoneEntity target)
     {
         using (_affinity.Step())
             return DuelTargetRefused(attacker, target);

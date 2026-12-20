@@ -95,7 +95,7 @@ internal sealed class NetTestKit : IDisposable
     {
         AdvanceToTickCovering(Now.ToUnixTimeMilliseconds() + ActionProtocol.SitTransitionMillis);
         // The production scheduler step (the same stage list the live loop runs), not the test-only combat aggregate.
-        World.StepSimulationRawForTests();
+        World.StepSimulationWithoutEconomyWait();
         await Task.CompletedTask;
     }
 
@@ -174,7 +174,7 @@ internal sealed class NetTestKit : IDisposable
             skillEffects: skillEffects,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
 );
-        World.StartEconomyPersistForTests();
+        World.StartEconomyPersist();
         DisposeTestOwnersAttribute.Own(this);
     }
 

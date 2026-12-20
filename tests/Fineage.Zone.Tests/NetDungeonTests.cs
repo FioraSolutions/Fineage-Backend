@@ -207,7 +207,7 @@ public sealed class NetDungeonTests
         // The fee leaves the bag, so the client must see the row it lost. A fully spent stack reports 0 left.
         // The bag write commits on the persist worker, so the row is published when that batch drains.
         Console.WriteLine("[diag] about to drain");
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.DrainEconomyPersist());
         Console.WriteLine("[diag] updates=" + bench.Rec.Of("FanoutInventoryUpdate").Count
             + " allCalls=" + string.Join(",", bench.Rec.Calls.Select(c => c.Method).Distinct())
             + " pending=" + bench.World.Ledger.PendingFlushCount

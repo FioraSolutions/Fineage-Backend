@@ -65,7 +65,7 @@ public sealed class ZonePathfindStarvationTests
         {
             var fighter = Npc(world, 100 + i, 100 + (i * 32), 100);
             fighter.AggroTargetId = 999;
-            world.RequestNpcGeoPathForTest(fighter, 8_000, 8_000, 0);
+            world.RequestNpcGeoPathOnStep(fighter, 8_000, 8_000, 0);
         }
 
         return world;
@@ -78,10 +78,10 @@ public sealed class ZonePathfindStarvationTests
 
         var p2 = Npc(world, 200, 200, 400);
         var p3 = Npc(world, 300, 300, 400);
-        world.EnqueueNpcPathfindForTest(p2, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
-        world.EnqueueNpcPathfindForTest(p3, ZoneWorld.PathPriority.P3, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p2, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p3, ZoneWorld.PathPriority.P3, 8_000, 8_000, 0);
 
-        world.RunStepForTest();
+        world.RunSimulationStep();
 
         var (_, _, nodes, p1Nodes) = world.PathfindDiagnostics();
         var queue = world.PathfindQueueForTest();
@@ -113,11 +113,11 @@ public sealed class ZonePathfindStarvationTests
         var p2a = Npc(world, 200, 200, 400);
         var p2b = Npc(world, 201, 200, 400);
         var p3 = Npc(world, 300, 300, 400);
-        world.EnqueueNpcPathfindForTest(p2a, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
-        world.EnqueueNpcPathfindForTest(p2b, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
-        world.EnqueueNpcPathfindForTest(p3, ZoneWorld.PathPriority.P3, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p2a, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p2b, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p3, ZoneWorld.PathPriority.P3, 8_000, 8_000, 0);
 
-        world.RunStepForTest();
+        world.RunSimulationStep();
 
         // Measured residual risk, stated rather than hidden: the reserve is finite (about one route's worth), so
         // under a sustained P1 flood plus a P2 queue, P3 can still receive nothing in a step. Priority is strict
@@ -134,7 +134,7 @@ public sealed class ZonePathfindStarvationTests
     {
         var world = P1Flood();
 
-        world.RunStepForTest();
+        world.RunSimulationStep();
 
         // The reserve only exists to protect P2/P3. With nothing below P1 queued, capping P1 would just waste the step.
         var (_, _, nodes, p1Nodes) = world.PathfindDiagnostics();
@@ -151,10 +151,10 @@ public sealed class ZonePathfindStarvationTests
 
         var p2 = Npc(world, 201, 400, 400);
         var p3 = Npc(world, 301, 500, 500);
-        world.EnqueueNpcPathfindForTest(p2, ZoneWorld.PathPriority.P2, 460, 400, 0);
-        world.EnqueueNpcPathfindForTest(p3, ZoneWorld.PathPriority.P3, 560, 500, 0);
+        world.EnqueueNpcPathfindRequest(p2, ZoneWorld.PathPriority.P2, 460, 400, 0);
+        world.EnqueueNpcPathfindRequest(p3, ZoneWorld.PathPriority.P3, 560, 500, 0);
 
-        world.RunStepForTest();
+        world.RunSimulationStep();
 
         // Short routes fit inside one step, so priority only decides the order of service, not whether it happens: both
         // requests are resolved and dequeued, and each entity holds the route the stage resolved for it.
@@ -169,10 +169,10 @@ public sealed class ZonePathfindStarvationTests
         var world = P1Flood();
 
         var p2 = Npc(world, 250, 200, 400);
-        world.EnqueueNpcPathfindForTest(p2, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p2, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
 
         // First step: P2 gets the reserve, so it is served and its wait is reported from then on.
-        world.RunStepForTest();
+        world.RunSimulationStep();
         var served = world.PathfindQueueForTest().SingleOrDefault(r => r.ObjectId == 250);
         Assert.True(served.Served, "P2 must be served in the first step under the reserve");
 
@@ -188,15 +188,15 @@ public sealed class ZonePathfindStarvationTests
 
         var p2 = Npc(world, 200, 200, 400);
         var p3 = Npc(world, 300, 300, 400);
-        world.EnqueueNpcPathfindForTest(p2, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
-        world.EnqueueNpcPathfindForTest(p3, ZoneWorld.PathPriority.P3, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p2, ZoneWorld.PathPriority.P2, 8_000, 8_000, 0);
+        world.EnqueueNpcPathfindRequest(p3, ZoneWorld.PathPriority.P3, 8_000, 8_000, 0);
 
         // The rate the P2/P3 instruments exist to catch: over several steps of a sustained flood, does the lower band
         // keep moving? This is the deterministic proof that the reserve is not a one-step accident.
         bool lowerServed = false;
         for (int step = 0; step < 6; step++)
         {
-            world.RunStepForTest();
+            world.RunSimulationStep();
             lowerServed |= world.PathfindQueueForTest()
                 .Any(static r => r.Priority != ZoneWorld.PathPriority.P1 && r.Served);
             if (world.PathfindQueueForTest().All(static r => r.Priority == ZoneWorld.PathPriority.P1))

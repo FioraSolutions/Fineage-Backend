@@ -16,7 +16,7 @@ public sealed class LeaveWorldSessionLeasePersistTests
     public async Task Leave_with_background_persist_relogin_same_account_without_retry_loop()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        bench.World.StartCharacterSnapshotsForTests();
+        bench.World.StartCharacterSnapshots();
         try
         {
             var player = await bench.EnterAsync();
@@ -35,7 +35,7 @@ public sealed class LeaveWorldSessionLeasePersistTests
         }
         finally
         {
-            bench.World.StopCharacterSnapshotsForTests();
+            bench.World.StopCharacterSnapshots();
         }
     }
 

@@ -84,12 +84,12 @@ public sealed class OperationIdempotencyTests
         await session.EnterWorldAsync(ct);
         Assert.NotEqual(0UL, session.EnteredEntityValue);
 
-        ZoneEntity player = world.RunStepForTest(() =>
+        ZoneEntity player = world.RunOnWorldThread(() =>
         {
             Assert.True(world.TryGetEntityById((int)session.EnteredEntityValue, out ZoneEntity found));
             return found;
         });
-        Assert.True(world.RunStepForTest(() => player.Inventory!.CountOf(57) >= 1));
+        Assert.True(world.RunOnWorldThread(() => player.Inventory!.CountOf(57) >= 1));
 
         // Show the merchant page first: its Buy link is what validateHtmlAction checks (#1271).
         await session.SendAsync(
@@ -108,7 +108,7 @@ public sealed class OperationIdempotencyTests
             ct);
         await session.DrainAsync(ct, quietMs: 200);
 
-        int adenaBefore = world.RunStepForTest(() => player.Inventory!.CountOf(57));
+        int adenaBefore = world.RunOnWorldThread(() => player.Inventory!.CountOf(57));
         int shopMovesBefore = journal.ReadAll().Count(
             entry => entry.Transaction.Kind == LedgerTxKind.ShopBuy);
         byte[] purchase = NetCodec.EncodeRequestBuyItem(new RequestBuyItemNetMsg
@@ -122,7 +122,7 @@ public sealed class OperationIdempotencyTests
             await session.SendWithSequenceAsync(NetOpcode.RequestBuyItem, Sequence, purchase, ct);
 
         await session.DrainAsync(ct, quietMs: 500);
-        Assert.Equal(adenaBefore - 1, world.RunStepForTest(() => player.Inventory!.CountOf(57)));
+        Assert.Equal(adenaBefore - 1, world.RunOnWorldThread(() => player.Inventory!.CountOf(57)));
         Assert.Equal(shopMovesBefore + 1, journal.ReadAll().Count(
             entry => entry.Transaction.Kind == LedgerTxKind.ShopBuy));
     }

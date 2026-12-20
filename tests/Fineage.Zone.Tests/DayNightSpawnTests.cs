@@ -64,7 +64,7 @@ public sealed class DayNightSpawnTests
         Assert.DoesNotContain(NightMobId, world.NpcObjectIds);
 
         clock.Set(ManualSimulationDriver.FixedStartUtc.AddMilliseconds(nightMs - refMs));
-        world.AdvanceSpawnsForTests();
+        world.AdvanceSpawnSystem();
 
         Assert.Contains(NightMobId, world.NpcObjectIds);
         Assert.DoesNotContain(DayMobId, world.NpcObjectIds);

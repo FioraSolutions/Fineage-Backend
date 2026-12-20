@@ -28,8 +28,8 @@ public sealed class CharacterDeleteLedgerTests
         var first = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await first.EnterAsync(items: [new StoredItem(Adena, 100, -1)]);
         await first.World.LeaveAsync(player.Session, CancellationToken.None);
-        Assert.True(first.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.World.DrainEconomyPersistForTests());
+        Assert.True(first.World.TryFlushLedger());
+        Assert.True(first.World.DrainEconomyPersist());
 
         string account = player.Ticket.Account;
         int id = player.ObjectId;
@@ -71,8 +71,8 @@ public sealed class CharacterDeleteLedgerTests
         string account = player.Ticket.Account;
         int id = player.ObjectId;
         await first.World.LeaveAsync(player.Session, CancellationToken.None);
-        Assert.True(first.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.World.DrainEconomyPersistForTests());
+        Assert.True(first.World.TryFlushLedger());
+        Assert.True(first.World.DrainEconomyPersist());
         Assert.True(first.Store.TryReplaceWarehouse(account, id, default, [new StoredItem(Adena, 9, -1)]));
         Assert.True(first.Store.TryReplaceFreight(account, id, default, [new StoredItem(Adena, 4, -1)]));
 
@@ -95,8 +95,8 @@ public sealed class CharacterDeleteLedgerTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 25, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
-        Assert.True(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
 
         string account = player.Ticket.Account;
         int id = player.ObjectId;
@@ -104,7 +104,7 @@ public sealed class CharacterDeleteLedgerTests
         Assert.False(bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
 
         // No restart: the running world drains the outbox the delete wrote and closes the containers on its tick.
-        Assert.Equal(1, bench.World.DrainCharacterDeletedOutboxForTests());
+        Assert.Equal(1, bench.World.DrainCharacterDeletedOutboxNow());
         Assert.Empty(bench.Store.ListCharacterDeletedEvents());
 
         Assert.True(bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
@@ -123,8 +123,8 @@ public sealed class CharacterDeleteLedgerTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 40, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
-        Assert.True(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
         string account = player.Ticket.Account;
         int id = player.ObjectId;
         Assert.True(bench.Store.TryHardDelete(account, id));
@@ -132,7 +132,7 @@ public sealed class CharacterDeleteLedgerTests
         // Simulate the crash: the closing moves and rows landed, the event was not marked. The journal is flushed by
         // the drain's own hand-off in production, so on this restart there is nothing left to post.
         var deleted = Assert.Single(bench.Store.ListCharacterDeletedEvents());
-        bench.World.StageCharacterDeletedClosureForTests(deleted);
+        bench.World.StageCharacterDeletedClosure(deleted);
         bench.Ledger.Flush();
         Assert.True(bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(id)).IsEmpty);
         long destroyedAfterCommit = bench.World.Ledger
@@ -193,7 +193,7 @@ public sealed class CharacterDeleteLedgerTests
             store: bench.Store,
             clock: bench.Now,
             zoneId: bench.World.SessionOwner);
-        restarted.World.ReleaseCrashedSessionLeasesForTests();
+        restarted.World.ReleaseCrashedSessionLeases();
 
         Assert.False(bench.Store.IsCharacterInSession(id));
         Assert.True(bench.Store.TryHardDelete(account, id));
@@ -214,13 +214,13 @@ public sealed class CharacterDeleteLedgerTests
         AccountSessionLeaseTestKit.AcquireLease(store, "lease", id, "zone-2");
         using (var zone1 = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store, zoneId: "zone-1"))
         {
-            zone1.World.ReleaseCrashedSessionLeasesForTests();
+            zone1.World.ReleaseCrashedSessionLeases();
             Assert.True(store.IsCharacterInSession(id));
         }
 
         using (var zone2 = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: store, zoneId: "zone-2"))
         {
-            zone2.World.ReleaseCrashedSessionLeasesForTests();
+            zone2.World.ReleaseCrashedSessionLeases();
             Assert.False(store.IsCharacterInSession(id));
         }
     }
@@ -275,8 +275,8 @@ public sealed class CharacterDeleteLedgerTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, journal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 30, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
-        Assert.True(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
         journal.ArmFailure();
 
         string account = player.Ticket.Account;
@@ -284,13 +284,13 @@ public sealed class CharacterDeleteLedgerTests
         Assert.True(store.Inner.TryHardDelete(account, id));
 
         // The flush fails: the event stays queued and no closing row reached the durable store.
-        Assert.Equal(0, bench.World.DrainCharacterDeletedOutboxForTests());
+        Assert.Equal(0, bench.World.DrainCharacterDeletedOutboxNow());
         Assert.Single(store.Inner.ListCharacterDeletedEvents());
         Assert.DoesNotContain(journal.Durable,
             entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted);
 
         // The retry commits the rows the failed flush kept, with the mark, in one transaction.
-        Assert.Equal(1, bench.World.DrainCharacterDeletedOutboxForTests());
+        Assert.Equal(1, bench.World.DrainCharacterDeletedOutboxNow());
         Assert.Empty(store.Inner.ListCharacterDeletedEvents());
         var closing = Assert.Single(journal.Durable, entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted);
         Assert.Equal(id, closing.Transaction.Reference);
@@ -313,8 +313,8 @@ public sealed class CharacterDeleteLedgerTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: store.Proxy, store: store.Inner, journal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 30, -1)]);
         await bench.World.LeaveAsync(player.Session, CancellationToken.None);
-        Assert.True(bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.TryFlushLedger());
+        Assert.True(bench.World.DrainEconomyPersist());
 
         int id = player.ObjectId;
         Assert.True(store.Inner.TryHardDelete(player.Ticket.Account, id));
@@ -330,7 +330,7 @@ public sealed class CharacterDeleteLedgerTests
             new string('a', 64));
         journal.Append(foreign);
 
-        Assert.Equal(1, bench.World.DrainCharacterDeletedOutboxForTests());
+        Assert.Equal(1, bench.World.DrainCharacterDeletedOutboxNow());
         Assert.Equal(1, journal.PendingFlushCount);
         Assert.DoesNotContain(journal.Durable, entry => entry.Position == foreign.Position);
         Assert.All(store.Committed, entry => Assert.Equal(LedgerTxKind.OwnerDeleted, entry.Transaction.Kind));

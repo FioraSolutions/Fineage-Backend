@@ -655,11 +655,11 @@ public sealed partial class ZoneWorld
     /// Tests: whether the pair currently has a cached "no route" answer, so a regression can assert what is remembered
     /// (and, just as important, what is not). <paramref name="now"/> of 0 means "the world clock right now".
     /// </summary>
-    internal bool HasCachedNoRouteForTest(ZoneEntity npc, int ox, int oy, int tx, int ty, long now = 0) =>
+    internal bool NpcHasCachedNoRoute(ZoneEntity npc, int ox, int oy, int tx, int ty, long now = 0) =>
         TryCachedNoRoute(npc, ox, oy, tx, ty, now > 0 ? now : NowUnixMs());
 
     /// <summary>Tests: the stamp of the cached "no route" answer, or null when there is none.</summary>
-    internal long? NoRouteCachedStampForTest(ZoneEntity npc, int ox, int oy, int tx, int ty) =>
+    internal long? NpcNoRouteCachedStamp(ZoneEntity npc, int ox, int oy, int tx, int ty) =>
         _npcNoRouteCache.TryGetValue(NoRouteKey(npc, ox, oy, tx, ty), out long stamp) ? stamp : null;
 
     void CommitNpcMoveStart(ZoneEntity npc, int destX, int destY, int destZ, long now)
@@ -709,7 +709,7 @@ public sealed partial class ZoneWorld
     /// entity state, so a test cannot stand up a P2 band through the public pathing calls. This only creates a request;
     /// a later promotion must go through <see cref="RequestNpcGeoPath"/> so the test exercises the real re-ordering.
     /// </summary>
-    internal void EnqueueNpcPathfindForTest(ZoneEntity npc, PathPriority priority, int wantX, int wantY, int wantZ)
+    internal void EnqueueNpcPathfindRequest(ZoneEntity npc, PathPriority priority, int wantX, int wantY, int wantZ)
     {
         using (_affinity.Step())
         {
@@ -736,14 +736,14 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Tests: asks for a route through the production path, so <see cref="PathPriorityOf"/> and the enqueue decide.</summary>
-    internal void RequestNpcGeoPathForTest(ZoneEntity npc, int wantX, int wantY, int wantZ)
+    internal void RequestNpcGeoPathOnStep(ZoneEntity npc, int wantX, int wantY, int wantZ)
     {
         using (_affinity.Step())
             RequestNpcGeoPath(npc, wantX, wantY, wantZ);
     }
 
     /// <summary>Tests: the production approach entry point, so the backoff on every caller is exercised, not just one.</summary>
-    internal long ApproachTargetForTest(ZoneEntity player, ZoneEntity target, int range)
+    internal long NpcApproachTarget(ZoneEntity player, ZoneEntity target, int range)
     {
         using (_affinity.Step())
             return ApproachTarget(player, target, range);

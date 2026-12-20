@@ -42,7 +42,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: production affinity (handlers must go through the ingress) without starting the loop.</summary>
-    internal void DriveForTest() => _affinity.Drive();
+    internal void DriveRegenAffinity() => _affinity.Drive();
 
     /// <summary>
     /// What the watchdog logs when the current step outlasts <see cref="ZoneSimulationSettings.StepWatchdogSeconds"/>:

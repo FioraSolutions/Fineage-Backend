@@ -442,7 +442,7 @@ public sealed class NpcHtmlTests
 
         actor.MoveTo(actor.Player.X + 240, actor.Player.Y + 120, actor.Player.Z);
         for (int i = 0; i < 5; i++)
-            bench.World.RunStepForTest();
+            bench.World.RunSimulationStep();
 
         Assert.Equal(1, NpcHeadingCorrections(bench));
     }

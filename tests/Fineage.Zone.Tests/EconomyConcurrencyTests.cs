@@ -85,7 +85,7 @@ public sealed class EconomyConcurrencyTests
         ZoneSession session = ZoneHandoffTestKit.NewRelogSession(left, bench.Now());
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
         ZoneEntity? player = null;
-        bench.World.RunStepForTest(() => Assert.True(bench.World.TryGetLivePlayer(session, out player)));
+        bench.World.RunOnWorldThread(() => Assert.True(bench.World.TryGetLivePlayer(session, out player)));
         HandoffTicket ticket = playTicket(bench, left);
         return new BenchPlayer(bench.World, left.Store, session, player!, ticket);
     }

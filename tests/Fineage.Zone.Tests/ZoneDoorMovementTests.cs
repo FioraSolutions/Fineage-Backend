@@ -42,7 +42,7 @@ public sealed class ZoneDoorMovementTests
         Assert.True(p.Player.PathfindPending, "a closed door must take the blocked-move path-search branch");
         Assert.False(p.Player.MoveActive);
 
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
 
         Assert.False(p.Player.PathfindPending);
         Assert.True(p.Player.MoveActive || p.Player.MovePath.Count > 0, "the resolved route must start the pawn");
