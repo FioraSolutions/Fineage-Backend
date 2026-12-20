@@ -588,7 +588,7 @@ public sealed partial class ZoneWorld
             TickCubics(NowUnixMs());
     }
 
-    internal bool SummonCubicForTest(ZoneEntity player, int skillId, int level, bool givenByOther = false)
+    internal bool SummonCubic(ZoneEntity player, int skillId, int level, bool givenByOther = false)
     {
         using (_affinity.Step())
         {

@@ -49,9 +49,9 @@ public sealed class NetPetTests
         owner.Player.CastingUntilMs = 0;
         owner.Player.CombatUntilUnixMs = 0;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, CollarOf(owner, collarItemId), Ct));
-        Assert.Null(bench.World.SummonOfForTest(owner.Player)); // 5 s cast
-        bench.World.ResolvePendingHitForTest(owner.Player);
-        var pet = bench.World.SummonOfForTest(owner.Player);
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player)); // 5 s cast
+        bench.World.ResolvePendingHitNow(owner.Player);
+        var pet = bench.World.SummonOfOnStep(owner.Player);
         Assert.NotNull(pet);
         return pet!;
     }
@@ -87,7 +87,7 @@ public sealed class NetPetTests
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Ticket", new StoredItem(7583, 1, -1));
         const int PetManagerNpc = 30828;
-        var npc = bench.World.SpawnFolkForTests(PetManagerNpc, X + 80, Y, Z);
+        var npc = bench.World.SpawnFolkNpc(PetManagerNpc, X + 80, Y, Z);
         Assert.Null(await owner.Talk(npc.ObjectId));
         Assert.Null(await owner.BypassAsync(0, $"npc_{npc.ObjectId}_multisell 101"));
         var multi = (MultiSellListMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMultiSellList)).Last()[1]!;
@@ -103,10 +103,10 @@ public sealed class NetPetTests
         var (bench, _) = Open();
         var owner = await OwnerAsync(bench, "Grow", new StoredItem(WindFlute, 1, -1, 55));
         var hatch = await SummonAsync(bench, owner, WindFlute);
-        bench.World.AddPetExpForTest(owner.Player, 0);
+        bench.World.AddPetExp(owner.Player, 0);
         Assert.Equal(55, hatch.Level);
         Assert.True(bench.World.TryEvolvePetCollar(owner.Session, owner.Player, WindFlute, StriderBugle, 55));
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.Equal(1, owner.Inventory.CountOf(StriderBugle));
         Assert.Equal(0, owner.Inventory.CountOf(WindFlute));
         var strider = await SummonAsync(bench, owner, StriderBugle);
@@ -210,7 +210,7 @@ public sealed class NetPetTests
         owner.Player.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, CollarOf(owner), Ct));
         Assert.Equal(ZoneWorld.SysMsgCannotSummonInCombat, Lines(bench).Last().Id);
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public sealed class NetPetTests
         var owner = await OwnerAsync(bench, "Keeper");
         var wolf = await SummonAsync(bench, owner);
         long need = bench.World.Pets.ByItem(WolfCollar)!.ExpForLevel(17) - wolf.Summon!.Pet!.Exp;
-        bench.World.AddPetExpForTest(owner.Player, need + 5);
+        bench.World.AddPetExp(owner.Player, need + 5);
         Assert.Equal(17, wolf.Level);
         Assert.True(wolf.MaxHp > 390);
         Assert.Equal(17, owner.Inventory.Find(CollarOf(owner))!.EnchantLevel);
@@ -236,7 +236,7 @@ public sealed class NetPetTests
         wolf.Summon.Pet.Fed = 900;
         wolf.CurHp = 100;
         Assert.Null(await Order(bench, owner, SummonCommandKind.Unsummon));
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
 
         var again = await SummonAsync(bench, owner);
         Assert.Equal((17, exp, 900, 100), (again.Level, again.Summon!.Pet!.Exp, again.Summon.Pet.Fed, again.CurHp));
@@ -250,12 +250,12 @@ public sealed class NetPetTests
         var wolf = await SummonAsync(bench, owner);
         var solo = await bench.EnterAsync("solo", "Solo", level: 20, x: X, y: Y + 300, z: Z);
 
-        var mob = bench.World.SpawnMonsterForTests(Gremlin, X + 50, Y, Z);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 50, Y, Z);
         mob.DamageBy[owner.ObjectId] = mob.MaxHp;
         long ownerExp0 = owner.Player.Exp, petExp0 = wolf.Summon!.Pet!.Exp;
         bench.World.ApplyQuestKillReward(owner.Player, mob);
 
-        var mob2 = bench.World.SpawnMonsterForTests(Gremlin, X, Y + 350, Z);
+        var mob2 = bench.World.SpawnMonsterAt(Gremlin, X, Y + 350, Z);
         mob2.DamageBy[solo.ObjectId] = mob2.MaxHp;
         long soloExp0 = solo.Player.Exp;
         bench.World.ApplyQuestKillReward(solo.Player, mob2);
@@ -295,16 +295,16 @@ public sealed class NetPetTests
 
         pet.Fed = 1;
         bench.World.AdvancePetFeed(owner.Player);
-        if (bench.World.SummonOfForTest(owner.Player) != null)
+        if (bench.World.SummonOfOnStep(owner.Player) != null)
         {
             Assert.Equal(0, pet.Fed);
             Assert.Equal(ZoneWorld.SysMsgPetUnresponsive, Lines(bench).Last().Id);
             Assert.Null(await Order(bench, owner, SummonCommandKind.Stay));
             Assert.Equal(ZoneWorld.SysMsgPetUnresponsive, Lines(bench).Last().Id);
-            for (int i = 0; i < 200 && bench.World.SummonOfForTest(owner.Player) != null; i++)
+            for (int i = 0; i < 200 && bench.World.SummonOfOnStep(owner.Player) != null; i++)
                 bench.World.AdvancePetFeed(owner.Player);
         }
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.Equal(ZoneWorld.SysMsgPetLeftStarving, Lines(bench).Last().Id);
     }
 
@@ -328,11 +328,11 @@ public sealed class NetPetTests
         Assert.Equal((1, 2), (owner.Inventory.CountOf(WolfFood), pet.Inventory.CountOf(WolfFood)));
         Assert.Equal(2, bench.Store.FindPet(CollarOf(owner))!.Items.Single().Count);
 
-        int ground = bench.World.PlaceGroundForTest(owner.Player, 57, 30);
+        int ground = bench.World.PlaceGround(owner.Player, 57, 30);
         Assert.Null(await Order(bench, owner, SummonCommandKind.PickUp, target: ground));
         await RunAsync(bench, clock, 30);
         Assert.Equal(30, pet.Inventory.CountOf(57));
-        Assert.False(bench.World.ExistsForTest(ground));
+        Assert.False(bench.World.GroundObjectExists(ground));
         Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgPetPickedUpAdena);
         var pickup = bench.Ledger.Entries.Single(e => e.Transaction.Kind == Fineage.Game.Economy.LedgerTxKind.Pickup).Transaction;
         Assert.Equal(
@@ -352,10 +352,10 @@ public sealed class NetPetTests
         var pet = wolf.Summon!.Pet!;
         int food = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
         Assert.Null(await Order(bench, owner, SummonCommandKind.GiveItem, item: food, count: 2));
-        bench.World.AddPetExpForTest(owner.Player, 10_000);
+        bench.World.AddPetExp(owner.Player, 10_000);
         long exp = pet.Exp;
 
-        var mob = bench.World.SpawnMonsterForTests(20218, X + 120, Y, Z); // Premo lv45
+        var mob = bench.World.SpawnMonsterAt(20218, X + 120, Y, Z); // Premo lv45
         wolf.CurHp = 1;
         Assert.Null(await Order(bench, owner, SummonCommandKind.Attack, target: mob.ObjectId));
         for (int i = 0; i < 300 && !wolf.Dead; i++)
@@ -381,17 +381,17 @@ public sealed class NetPetTests
         Assert.Equal(rez.HitTimeMsAt(1), rezCast.HitTimeMs);
         Assert.Equal(rez.HitTimeMsAt(1) + rez.CoolTimeMsAt(1), rezCast.CastTimeMs);
         Assert.Equal(15_000, rezCast.HitTimeMs); // Mobius 2179 hitTime
-        bench.World.ResolvePendingHitForTest(owner.Player);
+        bench.World.ResolvePendingHitNow(owner.Player);
         Assert.False(wolf.Dead);
         Assert.Equal(exp, pet.Exp); // 100 % restored
         Assert.Equal(0, owner.Inventory.CountOf(PetScroll));
 
         // Second death, no scroll: 20 minutes later the pet and its collar are gone; its bag goes to the owner.
-        bench.World.KillSummonForTest(wolf);
+        bench.World.KillSummon(wolf);
         Assert.True(wolf.Dead);
         clock.Now = clock.Now.AddMilliseconds(ZoneWorld.PetCorpseMs + 1000);
         bench.World.AdvanceSummons();
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.Equal(0, owner.Inventory.CountOf(WolfCollar));
         Assert.Equal(2, owner.Inventory.CountOf(WolfFood));
         Assert.Null(bench.Store.FindPet(pet.ControlObjectId));

@@ -50,9 +50,9 @@ public sealed class NetPartyStatusTests
         int listsBefore = rec.Of(nameof(IWorldEventPublisher.FanoutPartyMemberList)).Count;
         int updatesBefore = Updates(rec).Count;
 
-        kit.World.SetPlayerHpForTest(memberEntity, memberEntity.MaxHp - 10);
-        kit.World.SetPlayerHpForTest(memberEntity, memberEntity.MaxHp - 20);
-        kit.World.SetPlayerHpForTest(memberEntity, memberEntity.MaxHp - 30);
+        kit.World.SetPlayerHp(memberEntity, memberEntity.MaxHp - 10);
+        kit.World.SetPlayerHp(memberEntity, memberEntity.MaxHp - 20);
+        kit.World.SetPlayerHp(memberEntity, memberEntity.MaxHp - 30);
         await Tick(kit, 1000);
 
         var fresh = Updates(rec).Skip(updatesBefore).ToList();
@@ -69,13 +69,13 @@ public sealed class NetPartyStatusTests
         Assert.Equal(listsBefore, rec.Of(nameof(IWorldEventPublisher.FanoutPartyMemberList)).Count);
 
         // Inside the window a new change waits; an unchanged value is never resent.
-        kit.World.SetPlayerHpForTest(memberEntity, memberEntity.MaxHp - 40);
+        kit.World.SetPlayerHp(memberEntity, memberEntity.MaxHp - 40);
         await Tick(kit, PartyUpdateIntervalMs() / 3);
         Assert.Equal(updatesBefore + 1, Updates(rec).Count);
         await Tick(kit, PartyUpdateIntervalMs());
         Assert.Equal(memberEntity.MaxHp - 40, Updates(rec).Last().Msg.CurHp);
         int sent = Updates(rec).Count;
-        kit.World.SetPlayerHpForTest(memberEntity, memberEntity.MaxHp - 40);
+        kit.World.SetPlayerHp(memberEntity, memberEntity.MaxHp - 40);
         await Tick(kit, 1000);
         Assert.Equal(sent, Updates(rec).Count);
     }
@@ -117,7 +117,7 @@ public sealed class NetPartyStatusTests
         var template = kit.Game.Skills.Find(1062);   // Berserker Spirit
         Assert.NotNull(template);
         Assert.True(template!.TryLevelData(1, out var level));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, level, memberEntity));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, memberEntity));
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutPartySpelled)));   // not in a party yet
 
         Assert.Null(await kit.World.TryPartyInviteAsync(leader, memberEntity.ObjectId, 0, default));
@@ -135,7 +135,7 @@ public sealed class NetPartyStatusTests
 
         // Apply on the leader → member sees it; expiry → member gets the emptied list.
         int before = rec.Of(nameof(IWorldEventPublisher.FanoutPartySpelled)).Count;
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, level, leaderEntity));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, leaderEntity));
         var applied = rec.Of(nameof(IWorldEventPublisher.FanoutPartySpelled))[before];
         Assert.Equal([memberEntity.ObjectId], Assert.IsAssignableFrom<IReadOnlyList<int>>(applied[0]));
         Assert.Contains(Assert.IsType<AbnormalStatusUpdateMsg>(applied[1]).Effects, e => e.Id == 1062);

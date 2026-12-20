@@ -35,10 +35,10 @@ public sealed class ScheduledPayoutLedgerTests
         bench.World.UseLottery(board);
         var player = await bench.EnterAsync("lotto", "Gambler", [new StoredItem(Adena, 10_000, -1)]);
 
-        Assert.Null(bench.World.LotoForTest(player.Session, 0));
+        Assert.Null(bench.World.Loto(player.Session, 0));
         foreach (int n in new[] { 1, 2, 3, 4, 5 })
-            Assert.Null(bench.World.LotoForTest(player.Session, n));
-        Assert.Null(bench.World.LotoForTest(player.Session, LotteryProtocol.PageConfirm));
+            Assert.Null(bench.World.Loto(player.Session, n));
+        Assert.Null(bench.World.Loto(player.Session, LotteryProtocol.PageConfirm));
 
         var buy = Only(bench, LedgerTxKind.LotteryBuy);
         Assert.Equal(1, buy.Reference);

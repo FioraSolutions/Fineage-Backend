@@ -77,8 +77,8 @@ public sealed class BossCombatStatsTests
             MaxMp = 200,
             CurMp = 200
         };
-        world.PlaceForTests(player);
-        var (damage, _) = world.RollPlayerMeleeForTest(player, boss);
+        world.PlaceEntity(player);
+        var (damage, _) = world.RollPlayerMeleeOnStep(player, boss);
         Assert.True(damage > 0);
     }
 

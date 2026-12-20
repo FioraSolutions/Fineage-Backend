@@ -198,7 +198,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: every live NPC in the world (signets included).</summary>
-    internal List<ZoneEntity> SpawnedNpcsForTest()
+    internal List<ZoneEntity> SpawnedNpcs()
     {
         using (_affinity.Step())
             return _byId.Values.Where(e => e.Kind == ZoneEntityKind.Npc).ToList();

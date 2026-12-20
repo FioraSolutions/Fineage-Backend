@@ -48,7 +48,7 @@ public sealed class OlympiadAbnormalRegionBodyTests
 
         var wind = bench.Game.Skills.Find(WindWalk) ?? throw new InvalidOperationException($"skill {WindWalk} missing");
         Assert.True(wind.TryLevelData(1, out var windLevel));
-        Assert.True(bench.World.ApplyAbnormalFromSkillForTest(wind, windLevel, one.Player));
+        Assert.True(bench.World.ApplyAbnormalFromSkill(wind, windLevel, one.Player));
 
         clock = clock.AddSeconds(wind.AbnormalTimeSeconds + 1);
         for (int step = 0; step < 6; step++)

@@ -93,7 +93,7 @@ public sealed class ZoneBluffTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, BluffSkill, MobId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.Equal(player.Heading, mob.Heading);
     }
@@ -108,7 +108,7 @@ public sealed class ZoneBluffTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, BluffSkill, MobId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.DoesNotContain(player.ObjectId, mob.HateList.Keys);
         Assert.NotEqual(player.ObjectId, mob.AggroTargetId);
@@ -125,7 +125,7 @@ public sealed class ZoneBluffTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, BluffSkill, RaidId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         // Mobius refuses to rotate raid bosses; the stun can still land, the heading stays.
         Assert.Equal(0, raid.Heading);

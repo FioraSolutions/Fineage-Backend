@@ -38,7 +38,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: full player death pipeline with a killer object id.</summary>
-    internal void ApplyPlayerDeathForTest(ZoneEntity player, int killerObjectId)
+    internal void ApplyPlayerDeathOnStep(ZoneEntity player, int killerObjectId)
     {
         using (_affinity.Step())
             ApplyPlayerDeath(player, killerObjectId);

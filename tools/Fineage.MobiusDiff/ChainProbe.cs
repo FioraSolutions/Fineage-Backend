@@ -225,7 +225,7 @@ public static class ChainProbe
         {
             case "learn-skill":
                 // Mobius RequestAcquireSkill at a trainer: SP is taken, the skill enters the book, the list refreshes.
-                return worlds.World.TrainerServiceForTest(session, NpcServiceIntent.LearnSkill, Int("skillId"));
+                return worlds.World.TrainerService(session, NpcServiceIntent.LearnSkill, Int("skillId"));
 
             case "bypass":
                 {
@@ -240,23 +240,23 @@ public static class ChainProbe
                         ObjectId = 0,
                         NpcType = Arg("npcType") is { Length: > 0 } type ? type : "VillageMasterFighter"
                     };
-                    return worlds.World.ApplyNpcServiceForTest(session, npc, Arg("intent"), serviceId, Arg("arg"));
+                    return worlds.World.ApplyNpcService(session, npc, Arg("intent"), serviceId, Arg("arg"));
                 }
 
             case "village-master":
                 // Mobius village_master scripts (Quest FirstClassTransferTalk / *Change1 / *Change2) as data.
-                return worlds.World.VillageMasterForTest(session, Int("npcId"), Arg("script"), Arg("evt"));
+                return worlds.World.VillageMaster(session, Int("npcId"), Arg("script"), Arg("evt"));
 
             case "quest-event":
                 {
                     // Mobius Quest.onTalk / onEvent at an NPC: the same entry the talk packet and a bypass reach.
-                    int npcObjectId = worlds.World.SpawnFolkForTests(Int("npcId"), entities[step.Actor].X + 20,
+                    int npcObjectId = worlds.World.SpawnFolkNpc(Int("npcId"), entities[step.Actor].X + 20,
                         entities[step.Actor].Y, entities[step.Actor].Z).ObjectId;
                     return await worlds.World.TryQuestEventAsync(session, npcObjectId, Int("questId"), Arg("event"), ct);
                 }
 
             case "subclass-activate":
-                return worlds.World.ActivateSubclassForTest(session, Int("index")) ? null : "subclass_activate";
+                return worlds.World.ActivateSubclass(session, Int("index")) ? null : "subclass_activate";
 
             case "crystallize":
                 {
@@ -298,7 +298,7 @@ public static class ChainProbe
                 return null;
 
             case "lottery":
-                return worlds.World.LotoForTest(session, Int("value"), Int("npcId"));
+                return worlds.World.Loto(session, Int("value"), Int("npcId"));
 
             case "olympiad-status":
                 return await worlds.World.TryOlympiadStatusAsync(session, ct);
@@ -320,7 +320,7 @@ public static class ChainProbe
 
             case "raid-points":
                 // Mobius RaidBossPointsManager: the killer's contribution is recorded on the boss death row.
-                worlds.World.NoteRaidBossPointsForTest(Actor(Arg("boss")), Actor(step.Actor));
+                worlds.World.NoteRaidBossPointsOnStep(Actor(Arg("boss")), Actor(step.Actor));
                 return null;
 
             case "siege-start":

@@ -54,7 +54,7 @@ public sealed class NpcShotChargeParityTests
 
     static void Swing(NetTestKit kit, ZoneEntity mob, ZoneEntity player, long now)
     {
-        kit.World.NpcMeleeSwingForTest(mob, player, now);
+        kit.World.NpcMeleeSwingOnStep(mob, player, now);
         kit.World.RunCombatTimersUntil(now + ZoneCombat.AttackTimeMs(253) / 2 + 1);
     }
 
@@ -97,7 +97,7 @@ public sealed class NpcShotChargeParityTests
         var (kit, player, mob, rec) = await OpenAsync(new Always(0));
         mob.NpcSoulshotCharged = true;
         long now = kit.Now.ToUnixTimeMilliseconds();
-        kit.World.NpcMeleeSwingForTest(mob, player, now);
+        kit.World.NpcMeleeSwingOnStep(mob, player, now);
 
         Assert.False(mob.NpcSoulshotCharged, "a landed swing spends the shot at the swing");
         Assert.Equal(5, mob.NpcSoulShotLeft);
@@ -115,7 +115,7 @@ public sealed class NpcShotChargeParityTests
     {
         var (kit, player, mob, _) = await OpenAsync(new Always(0));
         long now = kit.Now.ToUnixTimeMilliseconds();
-        kit.World.NpcMeleeSwingForTest(mob, player, now);
+        kit.World.NpcMeleeSwingOnStep(mob, player, now);
 
         Assert.False(mob.NpcSoulshotCharged);
         Assert.Equal(5, mob.NpcSoulShotLeft);
@@ -129,7 +129,7 @@ public sealed class NpcShotChargeParityTests
         var (kit, _, mob, _) = await OpenAsync(new Always(roll));
         mob.NpcSoulShotChance = 30;
 
-        kit.World.NpcRechargeShotsForTest(mob, physical: true, magic: false);
+        kit.World.NpcRechargeShotsOnStep(mob, physical: true, magic: false);
 
         Assert.Equal(charged, mob.NpcSoulshotCharged);
         Assert.Equal(charged ? 4 : 5, mob.NpcSoulShotLeft);
@@ -143,11 +143,11 @@ public sealed class NpcShotChargeParityTests
         mob.NpcSpiritShotLeft = 3;
         mob.NpcSpiritShotChance = 100;
 
-        kit.World.NpcRechargeShotsForTest(mob, physical: true, magic: true);
+        kit.World.NpcRechargeShotsOnStep(mob, physical: true, magic: true);
         Assert.False(mob.NpcSpiritshotCharged);
         Assert.Equal(3, mob.NpcSpiritShotLeft);
 
-        kit.World.NpcRechargeShotsForTest(mob, physical: false, magic: true);
+        kit.World.NpcRechargeShotsOnStep(mob, physical: false, magic: true);
         Assert.True(mob.NpcSpiritshotCharged);
         Assert.Equal(2, mob.NpcSpiritShotLeft);
     }

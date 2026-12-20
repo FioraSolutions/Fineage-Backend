@@ -23,7 +23,7 @@ public sealed class ZoneGroundPartyLootTests
         var stem = leader.Inventory!.FindByItemId(Stem)!;
         Assert.Null(await kit.World.TryDropItemAsync(s1, stem.ObjectId, 3, leader.X + 5, leader.Y, leader.Z, default));
 
-        Assert.Equal(1, kit.World.GroundItemCountForTest());
+        Assert.Equal(1, kit.World.GroundItemCount());
         int groundId = FindGroundId(kit);
 
         long beforeLeader = leader.Inventory.CountOf(Stem);
@@ -31,7 +31,7 @@ public sealed class ZoneGroundPartyLootTests
         Assert.Null(await kit.World.TryPickupAsync(s1, groundId, default));
         Assert.Equal(beforeLeader, leader.Inventory.CountOf(Stem));
         Assert.Equal(beforeMate + 3, mate.Inventory.CountOf(Stem));
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
     }
 
     [Fact]
@@ -76,6 +76,6 @@ public sealed class ZoneGroundPartyLootTests
     static int FindGroundId(NetTestKit kit)
     {
         // Ground stacks are the only GroundItem entities after a controlled drop.
-        return kit.World.FindGroundObjectIdForTest();
+        return kit.World.FindGroundObjectId();
     }
 }

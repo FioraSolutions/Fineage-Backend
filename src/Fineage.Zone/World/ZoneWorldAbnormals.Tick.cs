@@ -141,7 +141,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: force-apply a skill abnormal (skips land roll).</summary>
-    internal bool ApplyAbnormalFromSkillForTest(
+    internal bool ApplyAbnormalFromSkill(
         Fineage.Game.Skills.SkillDefinition template,
         Fineage.Game.Skills.SkillLevelData levelData,
         ZoneEntity target,
@@ -154,7 +154,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: PartySpelled / TargetStatus wire snapshot.</summary>
-    internal Fineage.Protocol.AbnormalStatusUpdateMsg AbnormalSnapshotForTest(ZoneEntity entity)
+    internal Fineage.Protocol.AbnormalStatusUpdateMsg AbnormalSnapshot(ZoneEntity entity)
     {
         using (_affinity.Step())
             return AbnormalFor(entity);

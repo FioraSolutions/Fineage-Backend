@@ -121,7 +121,7 @@ public sealed class NetSkillTests
         // A level up rebuilds the book and hands the client a fresh SkillList.
         int before = entity.KnownSkills.Count;
         bench.Rec.Calls.Clear();
-        Assert.True(bench.World.TrySetPlayerLevelForTests(actor.Session, 20));
+        Assert.True(bench.World.TrySetPlayerLevel(actor.Session, 20));
         Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var after));
         Assert.True(after.KnownSkills.Count > before);
         var list = Assert.IsType<SkillListMsg>(
@@ -327,7 +327,7 @@ public sealed class NetSkillTests
 
     static int GremlinObjectId(ZoneWorld world)
     {
-        var info = world.NpcInfoByTemplateForTests(TalkingIsland.GremlinNpcId);
+        var info = world.BuildNpcInfoByTemplate(TalkingIsland.GremlinNpcId);
         return info.ObjectId;
     }
 

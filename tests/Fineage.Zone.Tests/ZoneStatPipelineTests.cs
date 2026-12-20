@@ -29,7 +29,7 @@ public sealed class ZoneStatPipelineTests
             Heading = 0
         };
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        world.PlaceForTests(player);
+        world.PlaceEntity(player);
         return (world, player, bag);
     }
 

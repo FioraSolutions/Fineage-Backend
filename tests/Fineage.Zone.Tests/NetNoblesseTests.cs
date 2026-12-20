@@ -70,7 +70,7 @@ public sealed class NetNoblesseTests
     {
         var bench = Bench();
         var p = await bench.EnterAsync(classId: 2, level: 76);
-        var master = bench.World.SpawnFolkForTests(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var master = bench.World.SpawnFolkNpc(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
         p.Player.Hero = true;
         bench.World.TrySetNoble(p.ObjectId, true);
         Assert.Equal(1, p.Player.KnownSkills[395]);
@@ -86,8 +86,8 @@ public sealed class NetNoblesseTests
     {
         var bench = Bench();
         var p = await bench.EnterAsync(classId: 2, level: 76, items: [new StoredItem(CaradinesLetter3, 1, -1)]);
-        var master = bench.World.SpawnFolkForTests(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
-        var caradine = bench.World.SpawnFolkForTests(Caradine, p.Player.X + 20, p.Player.Y, p.Player.Z);
+        var master = bench.World.SpawnFolkNpc(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var caradine = bench.World.SpawnFolkNpc(Caradine, p.Player.X + 20, p.Player.Y, p.Player.Z);
 
         // Base class: Caradine has nothing for it.
         Assert.Null(await p.QuestEvent(caradine.ObjectId, 247, ""));
@@ -104,7 +104,7 @@ public sealed class NetNoblesseTests
         Assert.Null(await p.QuestEvent(caradine.ObjectId, 247, "TELEPORT"));
         Assert.Equal(2, p.Player.Quests.Find(247)!.Cond);
 
-        var lady = bench.World.SpawnFolkForTests(LadyOfTheLake, p.Player.X + 20, p.Player.Y, p.Player.Z);
+        var lady = bench.World.SpawnFolkNpc(LadyOfTheLake, p.Player.X + 20, p.Player.Y, p.Player.Z);
         Assert.Null(await p.QuestEvent(lady.ObjectId, 247, ""));
         Assert.Contains("quest_event:247:31745-02", LastHtml(bench));
         Assert.Null(await p.QuestEvent(lady.ObjectId, 247, "31745-05"));
@@ -122,8 +122,8 @@ public sealed class NetNoblesseTests
         var bench = Bench();
         var p = await bench.EnterAsync(classId: 2, level: 76,
             items: [new StoredItem(CaradinesLetter3, 1, -1), new StoredItem(ShopTrade.AdenaItemId, 938360, -1)]);
-        var master = bench.World.SpawnFolkForTests(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
-        var caradine = bench.World.SpawnFolkForTests(Caradine, p.Player.X + 20, p.Player.Y, p.Player.Z);
+        var master = bench.World.SpawnFolkNpc(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var caradine = bench.World.SpawnFolkNpc(Caradine, p.Player.X + 20, p.Player.Y, p.Player.Z);
 
         await AddPaladinAsync(p, master);
         p.Player.Level = 75;
@@ -141,7 +141,7 @@ public sealed class NetNoblesseTests
 
         // The noblesse effect itself is still verified through the direct quest entry — Mobius Q247
         // Lady of the Lake (31745-05 gives setNoble + tiara + exp/sp), no bypass involved.
-        var lady = bench.World.SpawnFolkForTests(LadyOfTheLake, p.Player.X + 20, p.Player.Y, p.Player.Z);
+        var lady = bench.World.SpawnFolkNpc(LadyOfTheLake, p.Player.X + 20, p.Player.Y, p.Player.Z);
         int adenaBefore = p.Inventory.CountOf(ShopTrade.AdenaItemId);
         Assert.Null(await p.QuestEvent(lady.ObjectId, 247, "31745-05"));
 
@@ -165,7 +165,7 @@ public sealed class NetNoblesseTests
     {
         var bench = Bench();
         var p = await bench.EnterAsync(classId: 2, level: 76);
-        var master = bench.World.SpawnFolkForTests(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var master = bench.World.SpawnFolkNpc(Hannavalt, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Assert.Null(await p.Talk(master.ObjectId));
         // No villagemaster page shows RequestNobless (absent from Mobius CT0 datapack): dropped by
         // validateHtmlAction (#1271) before any handler runs — not the old gate refusal.
@@ -178,7 +178,7 @@ public sealed class NetNoblesseTests
     {
         var bench = Bench();
         var p = await bench.EnterAsync(classId: 2, level: 76);
-        var talien = bench.World.SpawnFolkForTests(31739, p.Player.X + 20, p.Player.Y, p.Player.Z);
+        var talien = bench.World.SpawnFolkNpc(31739, p.Player.X + 20, p.Player.Y, p.Player.Z);
         Assert.Null(await p.QuestEvent(talien.ObjectId, 241, ""));
         Assert.DoesNotContain("quest_event:241:31739-03", LastHtml(bench));
         Assert.NotNull(await p.QuestEvent(talien.ObjectId, 241, "31739-03"));

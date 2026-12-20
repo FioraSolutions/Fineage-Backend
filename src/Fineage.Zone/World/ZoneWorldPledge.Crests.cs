@@ -138,7 +138,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: the stored crest bytes (null when absent).</summary>
-    internal byte[]? CrestBytesForTest(int crestId)
+    internal byte[]? CrestBytes(int crestId)
     {
         using (_affinity.Step())
             return FindCrest(crestId)?.Data;

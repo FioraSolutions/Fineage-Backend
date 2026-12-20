@@ -28,7 +28,7 @@ public sealed partial class ZoneWorld
 
     BorderSnapshots<ZonePresence> _borders;
 
-    internal BorderSnapshots<ZonePresence> BorderSnapshotsForTests => _borders;
+    internal BorderSnapshots<ZonePresence> BorderPresenceSnapshots => _borders;
 
     static ZonePresence PresenceOf(ZoneEntity entity) => new(
         entity.ObjectId,

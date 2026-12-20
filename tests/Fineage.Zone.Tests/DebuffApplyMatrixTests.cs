@@ -90,7 +90,7 @@ public sealed class DebuffApplyMatrixTests
 
         var template = kit.Game.Skills.Find(Fear) ?? throw new InvalidOperationException("fear missing");
         Assert.True(template.TryLevelData(1, out var data));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, data, player, force: true, attacker: caster));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, data, player, force: true, attacker: caster));
 
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
         Assert.Null(player.PendingHit);
@@ -111,7 +111,7 @@ public sealed class DebuffApplyMatrixTests
 
         var template = kit.Game.Skills.Find(Fear) ?? throw new InvalidOperationException("fear missing");
         Assert.True(template.TryLevelData(1, out var data));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, data, npc, force: true, attacker: caster));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, data, npc, force: true, attacker: caster));
 
         Assert.True(npc.MoveDestX > x, $"flee X {npc.MoveDestX} should pass {x}");
         Assert.Equal(y, npc.MoveDestY);
@@ -124,11 +124,11 @@ public sealed class DebuffApplyMatrixTests
         var npc = kit.World.FirstAttackableNpc()!;
         await kit.EnterAsync(classId: 25, x: npc.X, y: npc.Y, z: npc.Z);
 
-        var empty = kit.World.AbnormalSnapshotForTest(npc);
+        var empty = kit.World.AbnormalSnapshot(npc);
         Assert.DoesNotContain(empty.Effects, e => e.Id == 254);
 
         npc.SpoilerObjectId = 42;
-        var spoiled = kit.World.AbnormalSnapshotForTest(npc);
+        var spoiled = kit.World.AbnormalSnapshot(npc);
         Assert.Contains(spoiled.Effects, e => e.Id == 254 && e.Value == 1);
     }
 
@@ -149,7 +149,7 @@ public sealed class DebuffApplyMatrixTests
         var template = kit.Game.Skills.Find(skillId)
             ?? throw new InvalidOperationException($"skill {skillId} missing");
         Assert.True(template.TryLevelData(level, out var data));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, data, npc, force: true));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, data, npc, force: true));
         kit.World.RefreshRunSpeed(npc);
     }
 }

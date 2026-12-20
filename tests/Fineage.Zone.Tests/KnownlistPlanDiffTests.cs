@@ -109,7 +109,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         var ids = new List<int> { self.ObjectId, other.ObjectId };
         for (int i = 0; i < 24; i++)
         {
-            var mob = kit.World.SpawnMonsterForTests(
+            var mob = kit.World.SpawnMonsterAt(
                 20001,
                 NetTestKit.ElfX + 40 + i * 3,
                 NetTestKit.ElfY + (i % 5),

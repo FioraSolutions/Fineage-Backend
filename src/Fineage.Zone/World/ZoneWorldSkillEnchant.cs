@@ -21,7 +21,7 @@ public sealed partial class ZoneWorld
     public Task<string?> TryEnchantSkillAsync(ZoneSession session, int skillId, int skillLevel, CancellationToken ct) =>
         Task.FromResult(WithDeferredInventoryPersist(() => TryEnchantSkill(session, skillId, skillLevel)));
 
-    internal string? EnchantSkillForTest(ZoneSession session, int skillId, int skillLevel, bool informing) =>
+    internal string? EnchantSkill(ZoneSession session, int skillId, int skillLevel, bool informing) =>
         informing ? TryEnchantSkillInfo(session, skillId, skillLevel) : TryEnchantSkill(session, skillId, skillLevel);
 
     string? TryEnchantSkillInfo(ZoneSession session, int skillId, int skillLevel)

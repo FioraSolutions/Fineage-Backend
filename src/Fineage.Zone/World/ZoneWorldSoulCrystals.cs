@@ -158,7 +158,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: the Soul Crystal skill landed on <paramref name="npc"/> from <paramref name="player"/>.</summary>
-    internal void SoulAbsorbForTest(ZoneEntity player, ZoneEntity npc)
+    internal void SoulAbsorb(ZoneEntity player, ZoneEntity npc)
     {
         using (_affinity.Step())
             AbsorbSoul(player, npc);

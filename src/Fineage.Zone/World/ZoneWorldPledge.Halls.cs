@@ -249,7 +249,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal (int Owner, int Bids, long Highest)? HallForTest(int hallId)
+    internal (int Owner, int Bids, long Highest)? HallAuctionState(int hallId)
     {
         using (_affinity.Step())
         {
@@ -264,7 +264,7 @@ public sealed partial class ZoneWorld
 public sealed partial class ZoneWorld
 {
     /// <summary>Test hook: drop items straight into a clan warehouse.</summary>
-    internal bool AddClanWarehouseItemForTest(int clanId, int itemId, int count)
+    internal bool AddClanWarehouseItem(int clanId, int itemId, int count)
     {
         using (_affinity.Step())
         {

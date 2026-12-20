@@ -27,7 +27,7 @@ public sealed class EnterBurstGoldenTests
             _ => 0,
             ZoneTestAuth.Policy());
 
-        var frames = EnterEncoder.EncodeAndDispatch(handler.CommitEnterForTest(
+        var frames = EnterEncoder.EncodeAndDispatch(handler.CommitEnterSnapshot(
             session, EntityId.FromObjectId(entrant.ObjectId, 1), entrant));
         var peerFrames = frames.Where(f => f.PeerObjectId == peer.ObjectId).ToList();
 
@@ -44,8 +44,8 @@ public sealed class EnterBurstGoldenTests
     public async Task Enter_burst_signatures_are_stable_for_seeded_world()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        var mob1 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ);
-        var mob2 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 55, NetTestKit.ElfY, NetTestKit.ElfZ);
+        var mob1 = kit.World.SpawnMonsterAt(20001, NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ);
+        var mob2 = kit.World.SpawnMonsterAt(20001, NetTestKit.ElfX + 55, NetTestKit.ElfY, NetTestKit.ElfZ);
         _ = mob1;
         _ = mob2;
 
@@ -63,11 +63,11 @@ public sealed class EnterBurstGoldenTests
             _ => 0,
             ZoneTestAuth.Policy());
 
-        var snapshot = handler.CommitEnterForTest(session, self, entity);
+        var snapshot = handler.CommitEnterSnapshot(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);
         IReadOnlyList<string> wire = NetEnterSpawnRecord.Describe(frames);
 
-        var snapshotAgain = handler.CommitEnterForTest(session, self, entity);
+        var snapshotAgain = handler.CommitEnterSnapshot(session, self, entity);
         var framesAgain = EnterEncoder.EncodeAndDispatch(snapshotAgain);
         Assert.Equal(wire, NetEnterSpawnRecord.Describe(framesAgain));
         Assert.True(frames.Count > 4);

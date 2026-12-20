@@ -50,7 +50,7 @@ public sealed class NetPledgeWireTests
         var c = await rig.JoinAsync(x0 + 300, y0); // neutral bystander next to A
         int ca = await ClanAsync(rig, a, "Reds");
         int cb = await ClanAsync(rig, b, "Blues");
-        Assert.True(rig.World.SetMutualWarForTest(ca, cb));
+        Assert.True(rig.World.SetMutualWar(ca, cb));
         await a.DrainAsync();
         await b.DrainAsync();
         await c.DrainAsync();

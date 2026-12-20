@@ -57,7 +57,7 @@ public sealed class BodyToMindAndSummonTests
         Assert.DoesNotContain(recorder.Of("FanoutStatusUpdate"), args =>
             args[1] is StatusUpdateMsg s && s.HpIsSkillCost);
 
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.True(player.CurMp > 100, $"Body To Mind must restore MP, got {player.CurMp}");
         Assert.Equal(hpBefore - 131, player.CurHp);
@@ -93,9 +93,9 @@ public sealed class BodyToMindAndSummonTests
         player.Inventory!.Add(CrystalD, 10);
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, SummonKatTheCat, targetObjectId: 0, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
-        ZoneEntity? summon = kit.World.SummonOfForTest(player);
+        ZoneEntity? summon = kit.World.SummonOfOnStep(player);
         Assert.NotNull(summon);
         Assert.Equal(player.ObjectId, summon!.Summon!.OwnerObjectId);
         Assert.True(summon.MaxHp > 0);
@@ -112,9 +112,9 @@ public sealed class BodyToMindAndSummonTests
         recorder.Calls.Clear();
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, SummonKatTheCat, targetObjectId: 0, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
-        ZoneEntity summon = Assert.IsType<ZoneEntity>(kit.World.SummonOfForTest(player));
+        ZoneEntity summon = Assert.IsType<ZoneEntity>(kit.World.SummonOfOnStep(player));
 
         // The client only draws what its knownlist says exists: the spawn has to push the EntitySpawn diff, not just
         // register the object server-side.

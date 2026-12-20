@@ -27,7 +27,7 @@ public sealed class NetCommandChannelTests
     static async Task ClanLeaderLevel5(NetTestKit kit, ZoneSession leader, ZoneEntity leaderEntity)
     {
         Assert.Null(await kit.World.TryClanCreateAsync(leader, new ClanCreateRequestMsg { Name = "MpccClan" + leader.ObjectId }, kit.Now, default));
-        Assert.True(kit.World.SetClanLevelForTest(leaderEntity.ClanId, CommandChannelProtocol.MinClanLevel));
+        Assert.True(kit.World.SetClanLevel(leaderEntity.ClanId, CommandChannelProtocol.MinClanLevel));
     }
 
     [Fact]

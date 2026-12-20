@@ -96,7 +96,7 @@ public sealed partial class ZoneWorld
         MarkStatsDirty(entity);
     }
 
-    internal string? TrainerServiceForTest(ZoneSession session, string intent, int skillId = -1, int npcObjectId = 0)
+    internal string? TrainerService(ZoneSession session, string intent, int skillId = -1, int npcObjectId = 0)
     {
         using (_affinity.Step())
         {

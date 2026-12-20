@@ -94,7 +94,7 @@ public sealed class GroundLedgerTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
-        kit.World.DropDeathLootForTest(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
+        kit.World.DropDeathLoot(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
 
         var loot = Assert.Single(Moves(kit, LedgerTxKind.Loot));
         Assert.Equal((killer.ObjectId, MobiusDropTestSeed.TrainingHallGremlinNpcId), (loot.CausedBy, loot.Reference));
@@ -138,7 +138,7 @@ public sealed class GroundLedgerTests
         Assert.Equal([Line(bag, WoodenArrow, -3), Line(Destroyed, WoodenArrow, 3)], Lines(destroyed[0]));
         Assert.Equal([Line(bag, Harvester, -1, piece.ObjectId), Line(Destroyed, Harvester, 1)], Lines(destroyed[1]));
 
-        int herb = kit.World.PlaceGroundForTest(player, HerbOfLife);
+        int herb = kit.World.PlaceGround(player, HerbOfLife);
         Assert.Null(await kit.World.TryPickupAsync(session, herb, default));
         var used = Assert.Single(Moves(kit, LedgerTxKind.Pickup));
         Assert.Contains(Line(Destroyed, HerbOfLife, 1), Lines(used));

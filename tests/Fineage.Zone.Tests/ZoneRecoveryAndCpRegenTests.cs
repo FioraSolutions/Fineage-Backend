@@ -135,7 +135,7 @@ public sealed class ZoneRecoveryHandlerTests
         Assert.Equal(100, player.CurCp);
         Assert.True(player.CurMp < mpBefore);
 
-        await kit.World.CompleteCastForTestAsync(session);
+        await kit.World.CompleteCastNowAsync(session);
 
         Assert.Equal(1100, player.CurCp);
         var updates = rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate));
@@ -159,7 +159,7 @@ public sealed class ZoneRecoveryHandlerTests
         player.CurMp = Math.Max(player.CurMp, 200);
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Braveheart, 0, CancellationToken.None));
-        await kit.World.CompleteCastForTestAsync(session);
+        await kit.World.CompleteCastNowAsync(session);
 
         Assert.Equal(200, player.CurCp);
         Assert.Equal(0d, player.RegenCarryCp);

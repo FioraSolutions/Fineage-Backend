@@ -45,7 +45,7 @@ public sealed class ZoneNpcAiSupportTests
         mob.CurMp = mob.MaxMp;
         int before = mob.CurHp;
 
-        Assert.True(kit.World.CastNpcSupportForTest(mob, mob, mob.AiHealSkills![0], "heal"));
+        Assert.True(kit.World.CastNpcSupport(mob, mob, mob.AiHealSkills![0], "heal"));
 
         // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
 
@@ -66,7 +66,7 @@ public sealed class ZoneNpcAiSupportTests
         mob.AiBuffSkills = [skill];
         mob.CurMp = mob.MaxMp;
 
-        Assert.True(kit.World.CastNpcSupportForTest(mob, mob, skill, "buff"));
+        Assert.True(kit.World.CastNpcSupport(mob, mob, skill, "buff"));
 
         // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
 
@@ -87,7 +87,7 @@ public sealed class ZoneNpcAiSupportTests
         mob.AiDebuffSkills = [skill];
         mob.CurMp = mob.MaxMp;
 
-        Assert.True(kit.World.CastNpcSupportForTest(mob, player, skill, "debuff"));
+        Assert.True(kit.World.CastNpcSupport(mob, player, skill, "debuff"));
 
         // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
 
@@ -115,7 +115,7 @@ public sealed class ZoneNpcAiSupportTests
             AbnormalTimeSeconds: 30, AbnormalLevel: 1, Slot: "SLEEP");
         mob.CurMp = mob.MaxMp;
 
-        Assert.True(kit.World.CastNpcSupportForTest(mob, player, skill, "immobilize"));
+        Assert.True(kit.World.CastNpcSupport(mob, player, skill, "immobilize"));
 
         // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
 
@@ -145,7 +145,7 @@ public sealed class ZoneNpcAiSupportTests
         var skill = new NpcAiSupportSkill(4065, 5, ReuseDelayMs: 8000, Mp: 64, MpInitial: 16, Amount: 494);
 
         int before = mate.CurHp;
-        Assert.True(kit.World.CastNpcSupportForTest(healer, mate, skill, "heal"));
+        Assert.True(kit.World.CastNpcSupport(healer, mate, skill, "heal"));
         // #1276 r5: the skill's hit time is its skills.json rank value (no catalog override to 0): land it.
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000);
         kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -175,7 +175,7 @@ public sealed class ZoneNpcAiSupportTests
         mob.CurHp = Math.Max(1, mob.MaxHp / 5);
         int playerHp = player.CurHp;
 
-        Assert.True(kit.World.CastNpcSuicideForTest(mob, player, skill));
+        Assert.True(kit.World.CastNpcSuicide(mob, player, skill));
         Assert.True(player.CurHp < playerHp);
         Assert.True(mob.CurHp <= 0);
     }

@@ -44,8 +44,8 @@ public sealed class GatheringLedgerTests
         owner.Player.CastingUntilMs = 0;
         owner.Player.CombatUntilUnixMs = 0;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, CollarOf(owner), Ct));
-        bench.World.ResolvePendingHitForTest(owner.Player);
-        Assert.NotNull(bench.World.SummonOfForTest(owner.Player));
+        bench.World.ResolvePendingHitNow(owner.Player);
+        Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
     }
 
     static Task<string?> Order(WorldBench bench, BenchPlayer owner, SummonCommandKind kind, int item = 0, int count = 0) =>
@@ -79,7 +79,7 @@ public sealed class GatheringLedgerTests
         var bench = OpenPetBench();
         var owner = await OwnerAsync(bench, "feeder", new StoredItem(WolfFood, 5, -1));
         await SummonAsync(bench, owner);
-        var pet = bench.World.SummonOfForTest(owner.Player)!.Summon!.Pet!;
+        var pet = bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!;
         int foodObj = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
         Assert.Null(await Order(bench, owner, SummonCommandKind.GiveItem, foodObj, 1));
         int before = bench.Ledger.Entries.Count;
@@ -97,7 +97,7 @@ public sealed class GatheringLedgerTests
         var bench = OpenPetBench();
         var owner = await OwnerAsync(bench, "xfer", new StoredItem(WolfFood, 4, -1));
         await SummonAsync(bench, owner);
-        var pet = bench.World.SummonOfForTest(owner.Player)!.Summon!.Pet!;
+        var pet = bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!;
         int foodObj = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
         int before = bench.Ledger.Entries.Count;
         Assert.Null(await Order(bench, owner, SummonCommandKind.GiveItem, foodObj, 2));

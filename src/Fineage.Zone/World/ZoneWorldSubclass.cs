@@ -113,7 +113,7 @@ public sealed partial class ZoneWorld
     /// Test: enter with a sub class slot already active, so a rule that needs an active sub class at 75 can be reached
     /// without first adding one through the village master. Runs the same switch path a "Subclass 5 N" bypass does.
     /// </summary>
-    internal bool ActivateSubclassForTest(ZoneSession session, int index)
+    internal bool ActivateSubclass(ZoneSession session, int index)
     {
         using (_affinity.Step())
         {

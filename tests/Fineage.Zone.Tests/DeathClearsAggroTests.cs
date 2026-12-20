@@ -48,11 +48,11 @@ public sealed class DeathClearsAggroTests
         var (kit, mob, rec) = await SetupAsync();
         var (_, player) = await kit.EnterAsync();
 
-        kit.World.DamageNpcByForTest(player, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 100);
         Assert.Equal(player.ObjectId, mob.AggroTargetId);
         Assert.Equal(ZoneWorld.DamageHate(100, mob.Level), mob.HateList[player.ObjectId]);
 
-        kit.World.DamageNpcByForTest(player, mob, 9999);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 9999);
 
         Assert.True(mob.Dead);
         Assert.Equal(0, mob.CurHp);
@@ -72,10 +72,10 @@ public sealed class DeathClearsAggroTests
         var (kit, mob, rec) = await SetupAsync();
         var (_, player) = await kit.EnterAsync();
 
-        kit.World.DamageNpcByForTest(player, mob, 9999);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 9999);
         Assert.True(mob.Dead);
 
-        kit.World.DamageNpcByForTest(player, mob, 777);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 777);
 
         Assert.Empty(mob.HateList);
         Assert.Equal(0, mob.AggroTargetId);
@@ -89,7 +89,7 @@ public sealed class DeathClearsAggroTests
         var (kit, mob, _) = await SetupAsync();
         var (_, player) = await kit.EnterAsync();
 
-        kit.World.DamageNpcByForTest(player, mob, 9999);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 9999);
         Assert.True(mob.Dead);
 
         // Mobius DecayTaskManager removes the corpse and Spawn.decreaseCount schedules the respawn.

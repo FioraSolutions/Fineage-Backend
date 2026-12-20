@@ -31,7 +31,7 @@ public sealed class NetSubclassTests
         // links the next choice, so every click below is one the client could actually make (#1271).
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, html: Fineage.Zone.NpcHtml.NpcHtmlCatalog.LoadDefault());
         var p = await bench.EnterAsync(classId: classId, race: race, level: level);
-        var master = bench.World.SpawnFolkForTests(masterId, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var master = bench.World.SpawnFolkNpc(masterId, p.Player.X + 30, p.Player.Y, p.Player.Z);
         bench.Rec.Calls.Clear();
         return (bench, p, master);
     }

@@ -34,7 +34,7 @@ public sealed class ZoneSDualEquipTests
         };
         player.KnownSkills[DualWeaponMastery] = 37;
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: game, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        world.PlaceForTests(player);
+        world.PlaceEntity(player);
         world.RefreshGearSkills(player);
         world.RefreshPlayerMaxima(player, fanout: false);
         return (world, player, bag);

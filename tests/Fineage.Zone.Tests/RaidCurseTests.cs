@@ -12,7 +12,7 @@ public sealed class RaidCurseTests
         var player = Player(level: 39);
 
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        Assert.True(bench.World.TryApplyRaidCurseForTest(raid, player, magicSkill: false));
+        Assert.True(bench.World.TryApplyRaidCurse(raid, player, magicSkill: false));
 
         Assert.Contains(player.Abnormals, a => a.Id == 4515);
         Assert.True(ZoneWorld.IsActionBlocked(player));
@@ -25,7 +25,7 @@ public sealed class RaidCurseTests
         var player = Player(level: 45);
 
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        Assert.True(bench.World.TryApplyRaidCurseForTest(raid, player, magicSkill: true));
+        Assert.True(bench.World.TryApplyRaidCurse(raid, player, magicSkill: true));
 
         Assert.Contains(player.Abnormals, a => a.Id == 4215);
         Assert.True(ZoneWorld.IsSilenced(player));
@@ -39,7 +39,7 @@ public sealed class RaidCurseTests
         var player = Player(level: 38);
 
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        Assert.False(bench.World.TryApplyRaidCurseForTest(raid, player, magicSkill: false));
+        Assert.False(bench.World.TryApplyRaidCurse(raid, player, magicSkill: false));
         Assert.Empty(player.Abnormals);
     }
 
@@ -55,7 +55,7 @@ public sealed class RaidCurseTests
         };
         var player = Player(level: 40);
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        Assert.False(bench.World.TryApplyRaidCurseForTest(mob, player, magicSkill: false));
+        Assert.False(bench.World.TryApplyRaidCurse(mob, player, magicSkill: false));
     }
 
     static ZoneEntity RaidBoss(int level) => new()

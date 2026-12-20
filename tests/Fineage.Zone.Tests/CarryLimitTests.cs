@@ -59,12 +59,12 @@ public sealed class CarryLimitTests
     {
         var (kit, session, player, rec) = await SetupAsync();
         FillBag(player);
-        int ground = kit.World.PlaceGroundForTest(player, Harvester);
+        int ground = kit.World.PlaceGround(player, Harvester);
 
         Assert.Equal("slots", await kit.World.TryPickupAsync(session, ground, CancellationToken.None));
 
         Assert.Contains(ZoneWorld.SysMsgInventoryFull, SysIds(rec));
-        Assert.True(kit.World.ExistsForTest(ground));
+        Assert.True(kit.World.GroundObjectExists(ground));
         Assert.Empty(InvRows(rec));
         Assert.Equal(WarehouseRules.InventorySlots(player.Race), player.Inventory!.Items.Count);
     }
@@ -75,13 +75,13 @@ public sealed class CarryLimitTests
         var (kit, session, player, rec) = await SetupAsync();
         var arrows = player.Inventory!.Add(WoodenArrow, 10);
         FillBag(player); // the arrow row is already counted, so the bag is at the slot limit
-        int ground = kit.World.PlaceGroundForTest(player, WoodenArrow, count: 5);
+        int ground = kit.World.PlaceGround(player, WoodenArrow, count: 5);
 
         Assert.Null(await kit.World.TryPickupAsync(session, ground, CancellationToken.None));
 
         Assert.Equal(15, arrows.Count);
         Assert.DoesNotContain(ZoneWorld.SysMsgInventoryFull, SysIds(rec));
-        Assert.False(kit.World.ExistsForTest(ground));
+        Assert.False(kit.World.GroundObjectExists(ground));
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public sealed class CarryLimitTests
         int weightPer = arrows.Template.Weight;
         Assert.True(weightPer > 0, "water arrow template needs a weight");
         int count = (int)(maxLoad / weightPer) + 100;
-        int ground = kit.World.PlaceGroundForTest(player, WoodenArrow, count);
+        int ground = kit.World.PlaceGround(player, WoodenArrow, count);
 
         Assert.Null(await kit.World.TryPickupAsync(session, ground, CancellationToken.None));
 
@@ -103,7 +103,7 @@ public sealed class CarryLimitTests
         // The weight penalty (4270) is the only consequence — Mobius never answers a pickup with 129/422 for weight.
         Assert.DoesNotContain(ZoneWorld.SysMsgWeightLimit, SysIds(rec));
         Assert.DoesNotContain(ZoneWorld.SysMsgInventoryFull, SysIds(rec));
-        Assert.False(kit.World.ExistsForTest(ground));
+        Assert.False(kit.World.GroundObjectExists(ground));
     }
 
     /// <summary>Two characters standing on the same tile with an open trade window, ready to confirm.</summary>

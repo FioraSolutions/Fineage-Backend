@@ -308,10 +308,10 @@ public sealed class WorldStateDurabilityTests
 
     static void Buy(Lottery rig, BenchPlayer player)
     {
-        Assert.Null(rig.Bench.World.LotoForTest(player.Session, 0));
+        Assert.Null(rig.Bench.World.Loto(player.Session, 0));
         foreach (int n in new[] { 1, 2, 3, 4, 5 })
-            Assert.Null(rig.Bench.World.LotoForTest(player.Session, n));
-        Assert.Null(rig.Bench.World.LotoForTest(player.Session, LotteryProtocol.PageConfirm));
+            Assert.Null(rig.Bench.World.Loto(player.Session, n));
+        Assert.Null(rig.Bench.World.Loto(player.Session, LotteryProtocol.PageConfirm));
     }
 
     static List<LotteryTicket> SavedTickets(DurableStore store) =>

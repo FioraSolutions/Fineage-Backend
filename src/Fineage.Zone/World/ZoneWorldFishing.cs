@@ -632,19 +632,19 @@ public sealed partial class ZoneWorld
             TickFishing(NowUnixMs());
     }
 
-    internal (int Hp, int MaxHp, int Mode, int Deceptive, int Time)? FishFightForTests(int objectId)
+    internal (int Hp, int MaxHp, int Mode, int Deceptive, int Time)? FishFightState(int objectId)
     {
         using (_affinity.Step())
             return _fishers.TryGetValue(objectId, out var l) && l.Fight is { } f ? (f.Hp, f.MaxHp, f.Mode, f.Deceptive, f.Time) : null;
     }
 
-    internal (int FishId, int Group, int BaitX, int BaitY, int BaitZ)? FishingLineForTests(int objectId)
+    internal (int FishId, int Group, int BaitX, int BaitY, int BaitZ)? FishingLineState(int objectId)
     {
         using (_affinity.Step())
             return _fishers.TryGetValue(objectId, out var l) ? (l.Fish.FishId, l.Group, l.BaitX, l.BaitY, l.BaitZ) : null;
     }
 
-    internal void SetFishModeForTests(int objectId, int mode, int deceptive)
+    internal void SetFishFightMode(int objectId, int mode, int deceptive)
     {
         using (_affinity.Step())
         {
