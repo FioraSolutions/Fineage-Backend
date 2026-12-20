@@ -17,7 +17,8 @@
       "npcId": 30634,
       "hook": "event",
       "when": "absent",
-      "event": "30634-02",
+      "event": "30634-03",
+      "minLevel": 26,
       "ops": [
         {
           "op": "create"
@@ -35,14 +36,20 @@
     {
       "npcId": 30634,
       "hook": "event",
-      "when": "absent",
-      "event": "REWARD",
+      "when": "started",
+      "event": "30634-06",
       "hasItem": 8286,
       "ops": [
         {
-          "op": "take_item",
-          "itemId": 8286,
-          "count": 1
+          "op": "sell_items",
+          "prices": [
+            {
+              "itemId": 8286,
+              "adena": 50
+            }
+          ],
+          "bonusMin": 10,
+          "bonusAdena": 5365
         }
       ],
       "htmlFile": "30634-event-REWARD-001.htm"
@@ -50,14 +57,14 @@
     {
       "npcId": 30634,
       "hook": "event",
-      "when": "absent",
+      "when": "started",
       "event": "30634-07",
       "htmlFile": "30634-event-30634-07-002.htm"
     },
     {
       "npcId": 30634,
       "hook": "event",
-      "when": "absent",
+      "when": "started",
       "event": "30634-08",
       "ops": [
         {
@@ -77,10 +84,11 @@
           "op": "drop_item",
           "itemId": 8286,
           "count": 1,
-          "chance": 1.0,
+          "chance": 0.82,
           "limit": 0
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 21024,
@@ -93,10 +101,11 @@
           "op": "drop_item",
           "itemId": 8286,
           "count": 1,
-          "chance": 1.0,
+          "chance": 0.86,
           "limit": 0
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 21025,
@@ -109,10 +118,45 @@
           "op": "drop_item",
           "itemId": 8286,
           "count": 1,
-          "chance": 1.0,
+          "chance": 0.9,
           "limit": 0
         }
-      ]
+      ],
+      "party": true
+    },
+    {
+      "npcId": 20078,
+      "hook": "kill",
+      "when": "started",
+      "cond": 1,
+      "html": "",
+      "ops": [
+        {
+          "op": "drop_item",
+          "itemId": 8286,
+          "count": 1,
+          "chance": 0.98,
+          "limit": 0
+        }
+      ],
+      "party": true
+    },
+    {
+      "npcId": 21026,
+      "hook": "kill",
+      "when": "started",
+      "cond": 1,
+      "html": "",
+      "ops": [
+        {
+          "op": "drop_item",
+          "itemId": 8286,
+          "count": 1,
+          "chance": 0.96,
+          "limit": 0
+        }
+      ],
+      "party": true
     }
   ]
 }

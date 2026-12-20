@@ -53,10 +53,14 @@
     {
       "npcId": 32052,
       "hook": "event",
-      "when": "absent",
-      "event": "32052-06",
-      "hasItem": 8099,
+      "when": "started",
+      "event": "32052-3",
       "ops": [
+        {
+          "op": "take_item",
+          "itemId": 8099,
+          "count": 200
+        },
         {
           "op": "give_adena",
           "count": 21698
@@ -65,7 +69,8 @@
           "op": "complete"
         }
       ],
-      "htmlFile": "32052-event-32052-06-005.htm"
+      "htmlFile": "32052-event-32052-06-005.htm",
+      "cond": 2
     },
     {
       "npcId": 22017,
@@ -78,10 +83,12 @@
           "op": "drop_item",
           "itemId": 8099,
           "count": 1,
-          "chance": 1.0,
-          "limit": 0
+          "chance": 0.529,
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 22018,
@@ -94,10 +101,12 @@
           "op": "drop_item",
           "itemId": 8099,
           "count": 1,
-          "chance": 1.0,
-          "limit": 0
+          "chance": 0.452,
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 22019,
@@ -110,10 +119,12 @@
           "op": "drop_item",
           "itemId": 8099,
           "count": 1,
-          "chance": 1.0,
-          "limit": 0
+          "chance": 0.606,
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 22021,
@@ -126,10 +137,12 @@
           "op": "drop_item",
           "itemId": 8099,
           "count": 1,
-          "chance": 1.0,
-          "limit": 0
+          "chance": 0.615,
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 22022,
@@ -142,10 +155,12 @@
           "op": "drop_item",
           "itemId": 8099,
           "count": 1,
-          "chance": 1.0,
-          "limit": 0
+          "chance": 0.721,
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 22023,
@@ -158,10 +173,12 @@
           "op": "drop_item",
           "itemId": 8099,
           "count": 1,
-          "chance": 1.0,
-          "limit": 0
+          "chance": 0.827,
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 22024,
@@ -174,10 +191,12 @@
           "op": "drop_item",
           "itemId": 8099,
           "count": 1,
-          "chance": 1.0,
-          "limit": 0
+          "chance": 0.779,
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
     },
     {
       "npcId": 22026,
@@ -191,9 +210,20 @@
           "itemId": 8099,
           "count": 1,
           "chance": 1.0,
-          "limit": 0
+          "limit": 200,
+          "condAtLimit": 2
         }
-      ]
+      ],
+      "party": true
+    },
+    {
+      "npcId": 21698,
+      "hook": "kill",
+      "when": "started",
+      "cond": 1,
+      "party": true,
+      "html": "",
+      "ops": []
     }
   ]
 }
