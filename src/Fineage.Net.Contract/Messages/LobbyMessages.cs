@@ -59,6 +59,8 @@ namespace Fineage.Net.Contract
         public int WeaponItemId { get; set; }
         /// <summary>Equipped item ids by paperdoll slot (length 17). Empty slot = 0.</summary>
         public int[] Paperdoll { get; set; } = System.Array.Empty<int>();
+        /// <summary>Equipped right-hand weapon enchant level (Mobius CharSelectionInfo enchantEffect).</summary>
+        public int WeaponEnchant { get; set; }
     }
 
     public sealed class CharacterRosterMsg

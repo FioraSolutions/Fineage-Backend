@@ -124,6 +124,10 @@ namespace Fineage.Net.Contract
             w.WriteUInt16((ushort)m.Characters.Length);
             foreach (var c in m.Characters)
                 WriteSummary(w, c);
+            // Backward-compatible weapon enchant tail: older decoders stop after the rows.
+            w.WriteUInt16((ushort)m.Characters.Length);
+            for (int i = 0; i < m.Characters.Length; i++)
+                w.WriteInt32(m.Characters[i].WeaponEnchant);
         });
 
         public static CharacterRosterMsg DecodeCharacterRoster(ReadOnlySpan<byte> p)
@@ -133,6 +137,12 @@ namespace Fineage.Net.Contract
             var rows = new CharacterSummaryNet[n];
             for (int i = 0; i < n; i++)
                 rows[i] = ReadSummary(ref r);
+            if (r.Remaining >= 2)
+            {
+                int tail = r.ReadUInt16();
+                for (int i = 0; i < tail && i < n && r.Remaining >= 4; i++)
+                    rows[i].WeaponEnchant = r.ReadInt32();
+            }
             return new CharacterRosterMsg { Characters = rows };
         }
 
@@ -169,7 +179,10 @@ namespace Fineage.Net.Contract
             w.WriteString(m.Message);
             w.WriteByte(m.Character != null ? (byte)1 : (byte)0);
             if (m.Character != null)
+            {
                 WriteSummary(w, m.Character);
+                w.WriteInt32(m.Character.WeaponEnchant);
+            }
         });
 
         public static CreateResultMsg DecodeCreateResult(ReadOnlySpan<byte> p)
@@ -182,7 +195,11 @@ namespace Fineage.Net.Contract
                 Message = r.ReadString()
             };
             if (r.ReadByte() != 0)
+            {
                 msg.Character = ReadSummary(ref r);
+                if (r.Remaining >= 4)
+                    msg.Character.WeaponEnchant = r.ReadInt32();
+            }
             return msg;
         }
 
