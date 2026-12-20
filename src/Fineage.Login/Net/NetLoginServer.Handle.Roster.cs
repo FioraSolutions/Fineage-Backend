@@ -254,6 +254,7 @@ public sealed partial class NetLoginServer
         Sp = row.Sp,
         Karma = row.Karma,
         WeaponItemId = row.WeaponItemId,
+        WeaponEnchant = row.WeaponEnchant,
         Paperdoll = row.Paperdoll
     };
 }

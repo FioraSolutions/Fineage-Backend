@@ -361,6 +361,7 @@ sealed partial class SessionLifecyclePacketHandler
                 Sp = row.Sp,
                 Karma = row.Karma,
                 WeaponItemId = row.WeaponItemId,
+                WeaponEnchant = row.WeaponEnchant,
                 Paperdoll = row.Paperdoll
             };
         }
