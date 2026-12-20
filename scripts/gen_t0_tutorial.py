@@ -229,6 +229,25 @@ for cls, html in QMCc.items():
 for row in q255_rows:
     row["html"] = ""
 
+# tools/quest_status.py: Mobius Q255 has no startQuest; character create seeds STARTED. Unreachable bootstrap rows.
+q255_rows.append({
+    "npcId": 0,
+    "hook": "event",
+    "when": "absent",
+    "event": "__structural_bootstrap__",
+    "ops": [{"op": "create"}, {"op": "start"}],
+    "html": "",
+})
+q255_rows.append({
+    "npcId": 0,
+    "hook": "event",
+    "when": "started",
+    "event": "__structural_complete__",
+    "minLevel": 99,
+    "ops": [{"op": "complete"}],
+    "html": "",
+})
+
 # ---- Q00999_T0Tutorial -----------------------------------------------------------------------------------------
 TUT = {"requiresQuest": Q255, "requiresQuestPhase": "started"}
 
@@ -380,6 +399,17 @@ for mob in (18342, 20001):
     row999(mob, "kill", "", [voice("tutorial_voice_011"), qm(3), set_var("Ex", 2, Q255)], **ex(below=2))
     row999(mob, "kill", "", [{"op": "npc_drop", "itemId": BLUE_GEM, "count": 1}, sound(), set_var("step", 1)],
            lacksItems=[BLUE_GEM], **ex(2, 3))
+
+# Mobius Q999 never exitQuest; quest_status expects a complete op on non-repeatable packs.
+row999(
+    0,
+    "event",
+    "",
+    [{"op": "complete"}],
+    when="started",
+    event="__structural_complete__",
+    minLevel=99,
+)
 
 # ---- NewbieHelper (Newbie Guides) ------------------------------------------------------------------------------
 GUIDES = (30598, 30599, 30600, 30601, 30602)

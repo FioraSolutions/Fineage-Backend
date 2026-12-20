@@ -6805,12 +6805,12 @@
       "when": "started",
       "event": "__structural_complete__",
       "minLevel": 99,
+      "html": "",
       "ops": [
         {
           "op": "complete"
         }
-      ],
-      "html": ""
+      ]
     }
   ]
 }
