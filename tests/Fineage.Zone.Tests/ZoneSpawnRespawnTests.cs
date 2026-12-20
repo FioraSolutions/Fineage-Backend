@@ -76,6 +76,10 @@ public sealed class ZoneSpawnRespawnTests
             await world.RunCombatTickAsync(CancellationToken.None);
         }
 
+        Assert.True(
+            world.TryGetEntityById(gremlin.ObjectId, out var dead) && dead.CurHp <= 0,
+            "gremlin must be dead before corpse decay and respawn timing are asserted");
+
         // Corpse stays for Mobius DEFAULT_CORPSE_TIME, then decays and the respawn timer starts.
         clock.Advance(TimeSpan.FromMilliseconds(ZoneCombat.CorpseDecayMs));
         world.AdvanceSpawnsForTests();
