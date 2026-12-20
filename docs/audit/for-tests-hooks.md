@@ -20,7 +20,7 @@ one PR per seam, not one PR per hook.
 | referenced by at least one test or tool | 0 |
 | referenced by nothing (dead) | 0 |
 | reachable from production code (`dangerous`) | 0 |
-| test seams **without** `ForTest` in the name (below) | 73 |
+| test seams **without** `ForTest` in the name (below) | 74 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
@@ -73,6 +73,7 @@ cover them.
 | `RunAbnormalTickAsync` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:135` | <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary> |
 | `AbnormalSnapshot` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:157` | <summary>Test hook: PartySpelled / TargetStatus wire snapshot.</summary> |
 | `RunCombatTimersUntil` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:213` | <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary> |
+| `RunDamageTriggersOnStep` | `src/Fineage.Zone/World/ZoneWorldCastInterrupt.cs:64` | <summary>Test hook: hand damage to a player from an attacker (Mobius onCreatureDamageReceived path).</summary> |
 | `ReloadClansFromStore` | `src/Fineage.Zone/World/ZoneWorldClan.cs:135` | <summary>Test hook: reread clan rows the store gained after boot (siege registration reads this cache).</summary> |
 | `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:264` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:517` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
@@ -182,7 +183,7 @@ varied group for last, split per domain.
 |---|---|---|---|---|
 | 0 | delete dead hooks | 0 | none — delete | no behaviour to preserve; shrinks the baseline first |
 | 1 | production behaviour under a test name | 0 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
-| 1b | name the unnamed seams | 73 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
+| 1b | name the unnamed seams | 74 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 
 **Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
 

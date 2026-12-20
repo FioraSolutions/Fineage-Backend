@@ -61,7 +61,7 @@ public sealed partial class ZoneWorld
     internal void ResolvePendingHitNow(ZoneEntity player) { using (_affinity.Step()) ResolvePendingHit(player, NowUnixMs()); }
 
     /// <summary>Test hook: hand damage to a player from an attacker (Mobius onCreatureDamageReceived path).</summary>
-    internal void RunDamageTriggers(ZoneEntity owner, ZoneEntity attacker, int damage) =>
+    internal void RunDamageTriggersOnStep(ZoneEntity owner, ZoneEntity attacker, int damage) =>
         RunDamageTriggers(owner, attacker, damage);
     internal void ApplyPlayerHitOnStep(ZoneEntity player, int damage) { using (_affinity.Step()) { player.CurHp = Math.Max(1, player.CurHp - damage); MaybeBreakCast(player, damage); } } // hp-write: test hook
 

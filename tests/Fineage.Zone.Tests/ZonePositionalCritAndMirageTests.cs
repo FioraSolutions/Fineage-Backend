@@ -195,7 +195,7 @@ public sealed class ZonePositionalCritAndMirageTests
         attackerSession.SelectedTargetId = defender.ObjectId;
         attacker.Intent.AutoAttackTargetId = defender.ObjectId;
 
-        kit.World.RunDamageTriggers(defender, attacker, 10);
+        kit.World.RunDamageTriggersOnStep(defender, attacker, 10);
 
         Assert.Equal(0, attackerSession.SelectedTargetId);
         Assert.Equal(0, attacker.Intent.AutoAttackTargetId);
@@ -221,7 +221,7 @@ public sealed class ZonePositionalCritAndMirageTests
 
         // The attacker is not aiming at the owner any more: Mobius' ONE-target filter drops the trigger.
         attackerSession.SelectedTargetId = 0;
-        kit.World.RunDamageTriggers(defender, attacker, 10);
+        kit.World.RunDamageTriggersOnStep(defender, attacker, 10);
         Assert.DoesNotContain(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillLaunched)),
             a => (int)a[2]! == MirageTrigger);
     }
