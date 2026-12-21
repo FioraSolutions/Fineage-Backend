@@ -119,7 +119,7 @@ public sealed class ZoneDispelBySlotTests
 
         // Hit time is 4 s in skills.json; the scheduled effect fires when the pending cast resolves.
         kit.Now = kit.Now.AddSeconds(5);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.DoesNotContain(player.Abnormals, a => a.Slot == "ROOT_PHYSICALLY");
         Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutAbnormalStatusUpdate)));
@@ -133,7 +133,7 @@ public sealed class ZoneDispelBySlotTests
         player.CurMp = player.MaxMp = 500;
         Assert.Null(await kit.World.TrySkillUseAsync(session, EscapeShackle, 0, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(5);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
         Assert.Empty(player.Abnormals);
     }
 }

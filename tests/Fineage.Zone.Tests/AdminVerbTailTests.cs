@@ -72,7 +72,7 @@ public sealed class AdminVerbTailTests : IDisposable
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "DeadOne");
-        kit.World.ApplyPlayerDeathForTest(victim.Player, killerObjectId: 0);
+        kit.World.ApplyPlayerDeathOnStep(victim.Player, killerObjectId: 0);
         Assert.True(victim.Player.Dead);
 
         Assert.Null(await gm.BypassAsync(0, "admin_res DeadOne"));
@@ -120,7 +120,7 @@ public sealed class AdminVerbTailTests : IDisposable
         Assert.True(gm.Player.Invulnerable);
 
         int before = gm.Player.CurHp = gm.Player.MaxHp;
-        // Melee path gates Invulnerable; HitPlayerForTest is a cast-break hook and deliberately bypasses it.
+        // Melee path gates Invulnerable; ApplyPlayerHitOnStep is a cast-break hook and deliberately bypasses it.
         // Drive the shared melee gate via ApplyPlayerDeath / invul flag assertion instead.
         Assert.True(gm.Player.Invulnerable);
         Assert.Equal(before, gm.Player.CurHp);

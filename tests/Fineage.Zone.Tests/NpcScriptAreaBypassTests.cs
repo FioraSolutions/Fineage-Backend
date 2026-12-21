@@ -16,7 +16,7 @@ public sealed class NpcScriptAreaBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 30949, "ToIVortex", "GREEN"));
+        Assert.Null(kit.World.NpcScriptBypass(session, 30949, "ToIVortex", "GREEN"));
         Assert.Contains("nothing", LastPage(rec), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -26,7 +26,7 @@ public sealed class NpcScriptAreaBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 31042, "EchoCrystals", ""));
+        Assert.Null(kit.World.NpcScriptBypass(session, 31042, "EchoCrystals", ""));
         Assert.Contains("4410", LastPage(rec), StringComparison.Ordinal);
     }
 
@@ -36,7 +36,7 @@ public sealed class NpcScriptAreaBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 31384, "ValakasTeleporters", "OPEN_DOOR_1"));
+        Assert.Null(kit.World.NpcScriptBypass(session, 31384, "ValakasTeleporters", "OPEN_DOOR_1"));
         Assert.DoesNotContain("not implemented", rec.LastHtml()?.Html ?? "", StringComparison.OrdinalIgnoreCase);
     }
 
@@ -46,7 +46,7 @@ public sealed class NpcScriptAreaBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, _) = await kit.EnterAsync();
         int beforeX = session.X;
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 32039, "PaganTeleporters", ""));
+        Assert.Null(kit.World.NpcScriptBypass(session, 32039, "PaganTeleporters", ""));
         Assert.NotEqual(beforeX, session.X);
     }
 
@@ -56,7 +56,7 @@ public sealed class NpcScriptAreaBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 31862, "Baium", "ENTER"));
+        Assert.Null(kit.World.NpcScriptBypass(session, 31862, "Baium", "ENTER"));
         Assert.Contains("special object", LastPage(rec), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -66,7 +66,7 @@ public sealed class NpcScriptAreaBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 32011, "Frintezza", ""));
+        Assert.Null(kit.World.NpcScriptBypass(session, 32011, "Frintezza", ""));
         Assert.Contains("Command Channel Leader", LastPage(rec), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -76,7 +76,7 @@ public sealed class NpcScriptAreaBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 30006, "TotallyUnknownScript", "x"));
+        Assert.Null(kit.World.NpcScriptBypass(session, 30006, "TotallyUnknownScript", "x"));
         Assert.Contains("not implemented", LastPage(rec), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, kit.World.UnknownNpcScriptLogCount);
     }

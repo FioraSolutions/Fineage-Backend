@@ -145,9 +145,9 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void AddElementSeedForTest(ZoneEntity player, string element) =>
+    internal void AddElementSeed(ZoneEntity player, string element) =>
         AddElementSeed(player, element, NowUnixMs());
 
-    internal int ElementSeedCountForTest(ZoneEntity player, string element) =>
+    internal int ElementSeedCount(ZoneEntity player, string element) =>
         ElementSeedCount(player, element, NowUnixMs());
 }

@@ -341,10 +341,10 @@ public sealed class ZoneToggleAndFakeDeathTests
         Assert.Null(await kit.World.TrySkillUseAsync(session, FakeDeath, 0, CancellationToken.None));
         Assert.True(player.FakeDeath);
 
-        Assert.True(kit.World.WakeUpFromFakeDeathForTest(player));
+        Assert.True(kit.World.WakeUpFromFakeDeath(player));
 
         Assert.False(player.FakeDeath);
         Assert.DoesNotContain(player.Abnormals, a => a.Id == FakeDeath);
-        Assert.False(kit.World.WakeUpFromFakeDeathForTest(player)); // no-op when already up
+        Assert.False(kit.World.WakeUpFromFakeDeath(player)); // no-op when already up
     }
 }

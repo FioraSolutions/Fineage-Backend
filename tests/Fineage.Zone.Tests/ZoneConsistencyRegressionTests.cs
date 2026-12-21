@@ -94,7 +94,7 @@ public sealed class ZoneConsistencyRegressionTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new GridAoi());
         var (_, player) = await kit.EnterAsync();
-        int mobId = kit.World.SpawnMonsterForTests(20001, player.X + 80, player.Y, player.Z).ObjectId;
+        int mobId = kit.World.SpawnMonsterAt(20001, player.X + 80, player.Y, player.Z).ObjectId;
 
         var hub = new NetPresenceHub();
         var ids = new EntityIdMap();

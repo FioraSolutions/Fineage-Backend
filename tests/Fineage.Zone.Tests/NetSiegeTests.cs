@@ -119,7 +119,7 @@ public sealed class NetSiegeTests
             new CharacterClanState("leader", characterId, 0, 0, 0));
         Assert.NotNull(clan);
         // The world caches clan rows at boot, so reread them before the siege asks who this player leads.
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
         return leader;
     }

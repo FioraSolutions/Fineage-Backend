@@ -35,8 +35,8 @@ public sealed class ChangePetNameTests
         owner.Player.CastingUntilMs = 0;
         owner.Player.CombatUntilUnixMs = 0;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, CollarOf(owner), Ct));
-        bench.World.ResolvePendingHitForTest(owner.Player);
-        var pet = bench.World.SummonOfForTest(owner.Player);
+        bench.World.ResolvePendingHitNow(owner.Player);
+        var pet = bench.World.SummonOfOnStep(owner.Player);
         Assert.NotNull(pet);
         return pet!;
     }
@@ -54,7 +54,7 @@ public sealed class ChangePetNameTests
 
         Assert.Equal("Fluffy", pet.Summon!.Pet!.Name);
         Assert.Equal("Fluffy", pet.Name);
-        var stored = bench.World.LoadPetForTest(CollarOf(owner));
+        var stored = bench.World.LoadPetOnStep(CollarOf(owner));
         Assert.NotNull(stored);
         Assert.Equal("Fluffy", stored!.Name);
 
@@ -74,7 +74,7 @@ public sealed class ChangePetNameTests
         Assert.Null(await bench.World.TryChangePetNameAsync(
             owner.Session, new ChangePetNameMsg { Name = "Second" }, Ct));
 
-        Assert.Equal("First", bench.World.SummonOfForTest(owner.Player)!.Summon!.Pet!.Name);
+        Assert.Equal("First", bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!.Name);
         Assert.Contains(Lines(bench), m => m.Id == ZoneWorld.SysMsgPetNameAlreadySet);
     }
 
@@ -88,7 +88,7 @@ public sealed class ChangePetNameTests
         Assert.Null(await bench.World.TryChangePetNameAsync(
             owner.Session, new ChangePetNameMsg { Name = "Bad Name!" }, Ct));
 
-        Assert.Equal("", bench.World.SummonOfForTest(owner.Player)!.Summon!.Pet!.Name);
+        Assert.Equal("", bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!.Name);
         Assert.Contains(Lines(bench), m => m.Id == ZoneWorld.SysMsgPetNameInvalid);
     }
 
@@ -102,7 +102,7 @@ public sealed class ChangePetNameTests
         Assert.Null(await bench.World.TryChangePetNameAsync(
             owner.Session, new ChangePetNameMsg { Name = "Ab" }, Ct));
 
-        Assert.Equal("", bench.World.SummonOfForTest(owner.Player)!.Summon!.Pet!.Name);
+        Assert.Equal("", bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!.Name);
         Assert.Contains(Lines(bench), m => m.Text.Contains("16 characters", StringComparison.Ordinal));
     }
 
@@ -120,8 +120,8 @@ public sealed class ChangePetNameTests
         Assert.Null(await bench.World.TryChangePetNameAsync(
             second.Session, new ChangePetNameMsg { Name = "Shared" }, Ct));
 
-        Assert.Equal("Shared", bench.World.SummonOfForTest(first.Player)!.Summon!.Pet!.Name);
-        Assert.Equal("", bench.World.SummonOfForTest(second.Player)!.Summon!.Pet!.Name);
+        Assert.Equal("Shared", bench.World.SummonOfOnStep(first.Player)!.Summon!.Pet!.Name);
+        Assert.Equal("", bench.World.SummonOfOnStep(second.Player)!.Summon!.Pet!.Name);
         Assert.Contains(Lines(bench), m => m.Id == ZoneWorld.SysMsgPetNameInUse);
     }
 

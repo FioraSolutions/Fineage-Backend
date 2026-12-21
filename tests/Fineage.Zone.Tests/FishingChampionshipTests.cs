@@ -62,7 +62,7 @@ public sealed class FishingChampionshipTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         bench.World.UseFishingChampionship(board);
         var p = await bench.EnterAsync("fish1", "Champ");
-        Assert.Null(bench.World.FishingChampionshipForTest(p.Session, claim: true));
+        Assert.Null(bench.World.RunFishingChampionship(p.Session, claim: true));
         Assert.Equal(800_000, p.Inventory.CountOf(57));
         var tx = Assert.Single(bench.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.FishingChampionshipPrize).Transaction;
         Assert.Equal(800_000, tx.Postings.Single(p => p.ItemId == 57 && p.Amount > 0).Amount);
@@ -87,7 +87,7 @@ public sealed class FishingChampionshipTests
                 Command = "FishingChampionship"
             }).Service);
         var p = await bench.EnterAsync("fish2", "Visitor");
-        Assert.Null(bench.World.FishingChampionshipForTest(p.Session));
+        Assert.Null(bench.World.RunFishingChampionship(p.Session));
         string html = Assert.IsType<NpcHtmlMsg>(bench.Rec.Of("FanoutNpcHtml").Last()[1]).Html;
         Assert.Contains("Angler", html);
         Assert.Contains("77.00", html);

@@ -427,7 +427,7 @@ public sealed class NetClanTests
         Assert.NotNull(clan);
         Assert.Equal(10, clan!.Members.Count);
         // The row landed after the world booted, so the cache has to read it back before the leader can act.
-        Assert.True(kit.World.ReloadClansForTests());
+        Assert.True(kit.World.ReloadClansFromStore());
 
         var recruit = kit.Create();
         var (leader, _) = await kit.EnterAsync(tickets[0]);

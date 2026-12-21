@@ -26,7 +26,7 @@ public sealed class ElvenMerchantExtrasTests
         var (session, _) = await kit.EnterAsync();
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
-        Assert.Null(kit.World.NpcServiceForTest(session, 30147, NpcServiceIntent.TerritoryStatus));
+        Assert.Null(kit.World.NpcService(session, 30147, NpcServiceIntent.TerritoryStatus));
         var html = ((NpcHtmlMsg)rec.Of(nameof(IWorldEventPublisher.FanoutNpcHtml)).Last()[1]!).Html;
         Assert.Contains("Oren", html);
         Assert.Contains("Elven Village", html);

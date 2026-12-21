@@ -37,8 +37,8 @@ public sealed class HallEscapeTests
                 [new ClanMemberRecord(session.ObjectId, session.Account, session.Name, HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState(session.Account, session.ObjectId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(kit.World.ReloadClansForTests());
-        kit.World.SetClanHallOwnerForTests(hallId, clan!.Id);
+        Assert.True(kit.World.ReloadClansFromStore());
+        kit.World.SetClanHallOwner(hallId, clan!.Id);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class HallEscapeTests
         Assert.Equal(20_000, cast.HitTimeMs);
         Assert.Equal(beforeX, player.X);
 
-        await kit.World.CompleteCastForTestAsync(session);
+        await kit.World.CompleteCastNowAsync(session);
 
         var expected = ClanHallSpawnCatalog.LoadDefault();
         Assert.True(expected.TryGet(HallId, out var spawn));
@@ -81,7 +81,7 @@ public sealed class HallEscapeTests
             Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)))[1]);
         Assert.Equal(2177, cast.SkillId);
         Assert.Equal(200, cast.HitTimeMs);
-        await kit.World.CompleteCastForTestAsync(session);
+        await kit.World.CompleteCastNowAsync(session);
         Assert.True(ClanHallSpawnCatalog.LoadDefault().TryGet(HallId, out var spawn));
         Assert.Equal(spawn.Owner.Z, player.Z);
     }

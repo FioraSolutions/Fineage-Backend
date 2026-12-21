@@ -118,10 +118,10 @@ public sealed partial class ZoneWorld
         return characterId.ToString(CultureInfo.InvariantCulture);
     }
 
-    internal void NoteRaidBossPointsForTest(ZoneEntity npc, ZoneEntity killer) =>
+    internal void NoteRaidBossPointsOnStep(ZoneEntity npc, ZoneEntity killer) =>
         NoteRaidBossPoints(npc, killer);
 
-    internal string? RaidBossRankingForTest(ZoneSession session, int characterId)
+    internal string? RaidBossRanking(ZoneSession session, int characterId)
     {
         using (_affinity.Step())
         {

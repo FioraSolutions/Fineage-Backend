@@ -231,7 +231,7 @@ public sealed class AdminShopTests
         Assert.Equal(120, template!.AbnormalTimeSeconds);
         Assert.True(template.TryLevelData(1, out var level));
         var sung = new ZoneEntity { ObjectId = 99, Kind = ZoneEntityKind.Player };
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, level, sung));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, sung));
         Assert.Equal(now + 120_000L, Assert.Single(sung.Abnormals).ExpiresAtUnixMs);
     }
 

@@ -259,7 +259,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test/admin hook: put a skill on the clan book, persist it, and refresh every online member.</summary>
-    internal bool TrySetClanSkillForTest(int clanId, int skillId, int level)
+    internal bool TrySetClanSkill(int clanId, int skillId, int level)
     {
         using (_affinity.Step())
         {

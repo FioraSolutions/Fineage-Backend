@@ -29,12 +29,12 @@ public sealed class ZonePvpKarmaTests
 
         // A white victim needs Ctrl (Mobius Player.useMagic: not auto-attackable and no forceUse → ActionFailed).
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, 1177, victim.ObjectId, CancellationToken.None));
-        await kit.World.CompleteCastForTestAsync(attacker.Session!);
+        await kit.World.CompleteCastNowAsync(attacker.Session!);
         Assert.Equal(hp, victim.CurHp);
         Assert.False(attacker.PvpFlagged);
 
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, 1177, victim.ObjectId, CancellationToken.None, ctrlPressed: true));
-        await kit.World.CompleteCastForTestAsync(attacker.Session!);
+        await kit.World.CompleteCastNowAsync(attacker.Session!);
 
         Assert.True(victim.CurHp < hp);
         Assert.True(attacker.PvpFlagged);

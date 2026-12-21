@@ -177,7 +177,7 @@ public sealed class NetSoulCrystalTests
         hero.Inventory!.Add(4629);
         var orc = Mob(20583, 1000);
         orc.CurHp = 400;
-        kit.World.SoulAbsorbForTest(hero, orc);
+        kit.World.SoulAbsorb(hero, orc);
         kit.World.ApplySoulCrystalOnKill(hero, orc);
         Assert.Equal(0, hero.Inventory.CountOf(4629));
         Assert.Equal(1, hero.Inventory.CountOf(4630));
@@ -193,7 +193,7 @@ public sealed class NetSoulCrystalTests
         hero.Inventory!.Add(4629);
         kit.World.ApplySoulCrystalOnKill(hero, Mob(20583, 1000));
         var early = Mob(20583, 1000);
-        kit.World.SoulAbsorbForTest(hero, early); // full HP
+        kit.World.SoulAbsorb(hero, early); // full HP
         kit.World.ApplySoulCrystalOnKill(hero, early);
         Assert.Equal(1, hero.Inventory.CountOf(4629));
     }
@@ -207,13 +207,13 @@ public sealed class NetSoulCrystalTests
         hero.Inventory!.Add(4629);
         var orc = Mob(20583, 1000);
         orc.CurHp = 100;
-        kit.World.SoulAbsorbForTest(hero, orc);
+        kit.World.SoulAbsorb(hero, orc);
         kit.World.ApplySoulCrystalOnKill(hero, orc);
         Assert.Equal(1, hero.Inventory.CountOf(4629));
 
         Start350(hero);
         hero.Inventory.Add(4640);
-        kit.World.SoulAbsorbForTest(hero, orc);
+        kit.World.SoulAbsorb(hero, orc);
         kit.World.ApplySoulCrystalOnKill(hero, orc);
         Assert.Equal(1, hero.Inventory.CountOf(4629));
         Assert.Equal(1, hero.Inventory.CountOf(4640));

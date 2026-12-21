@@ -146,7 +146,7 @@ public sealed class CastleManorLedgerTests
                 [new ClanMemberRecord(characterId, account, account + "L", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState(account, characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
         return leader;
     }
@@ -160,7 +160,7 @@ public sealed class CastleManorLedgerTests
                 [new ClanMemberRecord(characterId, "lord", "LordL", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("lord", characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         lord.ClanId = clan!.Id;
         var castle = bench.World.FindCastle(Gludio)!;
         castle.OwnerClanId = clan.Id;

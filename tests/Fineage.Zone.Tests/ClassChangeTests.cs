@@ -20,7 +20,7 @@ public sealed class ClassChangeTests
         elf.Level = 20;
         elf.Inventory!.Add(1230, 1);
 
-        Assert.Null(kit.World.VillageMasterForTest(session, 30037, "ElfHumanWizardChange1", "26"));
+        Assert.Null(kit.World.VillageMaster(session, 30037, "ElfHumanWizardChange1", "26"));
         Assert.Contains("Congratulations", LastPage(rec));
         Assert.Equal(26, elf.ClassId);
         Assert.Equal(26, session.ClassId);
@@ -41,14 +41,14 @@ public sealed class ClassChangeTests
         var (session, elf) = await kit.EnterAsync(classId: 25);
         elf.Level = 19;
         elf.Inventory!.Add(1230, 1);
-        Assert.Null(kit.World.VillageMasterForTest(session, 30037, "ElfHumanWizardChange1", "26"));
+        Assert.Null(kit.World.VillageMaster(session, 30037, "ElfHumanWizardChange1", "26"));
         Assert.Contains("lower than 20", LastPage(rec));
         Assert.Equal(25, elf.ClassId);
         Assert.Equal(1, elf.Inventory.CountOf(1230));
 
         elf.Level = 20;
         elf.Inventory.TryTake(1230, 1, new List<Fineage.Game.Quests.BagTouch>());
-        kit.World.VillageMasterForTest(session, 30037, "ElfHumanWizardChange1", "26");
+        kit.World.VillageMaster(session, 30037, "ElfHumanWizardChange1", "26");
         Assert.Equal(25, elf.ClassId);
     }
 
@@ -58,7 +58,7 @@ public sealed class ClassChangeTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync(classId: 25);
-        Assert.Null(kit.World.VillageMasterForTest(session, 30154, "FirstClassTransferTalk", ""));
+        Assert.Null(kit.World.VillageMaster(session, 30154, "FirstClassTransferTalk", ""));
         Assert.Contains("Elven Wizard", LastPage(rec));
         Assert.DoesNotContain("not implemented", LastPage(rec));
     }
@@ -73,7 +73,7 @@ public sealed class ClassChangeTests
         var (session, elf) = await kit.EnterAsync(classId: from);
         elf.Level = 20;
         elf.Inventory!.Add(proof, 1);
-        Assert.Null(kit.World.VillageMasterForTest(session, npc, script, evt));
+        Assert.Null(kit.World.VillageMaster(session, npc, script, evt));
         Assert.Equal(to, elf.ClassId);
         Assert.Equal(0, elf.Inventory.CountOf(proof));
         Assert.Equal(to, kit.Store.FindById(session.Account, session.ObjectId)!.ClassId);
@@ -95,7 +95,7 @@ public sealed class ClassChangeTests
                     player.Inventory!.Add(have, 1);
             }
 
-            Assert.Null(partial.World.VillageMasterForTest(session, 30109, "ElfHumanFighterChange2", "2"));
+            Assert.Null(partial.World.VillageMaster(session, 30109, "ElfHumanFighterChange2", "2"));
             Assert.Contains("mark", LastPage(partialRec), StringComparison.OrdinalIgnoreCase);
             Assert.Equal(1, player.ClassId);
             Assert.Equal(2, marks.Count(id => player.Inventory!.CountOf(id) > 0));
@@ -108,7 +108,7 @@ public sealed class ClassChangeTests
         foreach (int mark in marks)
             warrior.Inventory!.Add(mark, 2); // Mobius takeItems(mark, -1): the whole stack goes
 
-        Assert.Null(kit.World.VillageMasterForTest(ok, 30109, "ElfHumanFighterChange2", "2"));
+        Assert.Null(kit.World.VillageMaster(ok, 30109, "ElfHumanFighterChange2", "2"));
         Assert.Contains("Congratulations", LastPage(rec));
         Assert.Equal(2, warrior.ClassId);
         Assert.Equal(2, ok.ClassId);
@@ -129,7 +129,7 @@ public sealed class ClassChangeTests
         foreach (int mark in new[] { 2627, 2734, 2762 })
             warrior.Inventory!.Add(mark, 1);
 
-        Assert.Null(kit.World.VillageMasterForTest(session, 30109, "ElfHumanFighterChange2", "2"));
+        Assert.Null(kit.World.VillageMaster(session, 30109, "ElfHumanFighterChange2", "2"));
         Assert.Contains("must be over 40", LastPage(rec));
         Assert.Equal(1, warrior.ClassId);
         Assert.Equal(1, warrior.Inventory!.CountOf(2627));

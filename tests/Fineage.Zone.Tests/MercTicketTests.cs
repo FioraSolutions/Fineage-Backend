@@ -32,7 +32,7 @@ public sealed class MercTicketTests
         Assert.Single(castle.HiredGuards);
         Assert.Equal(ticketId, castle.HiredGuards[0].ItemId);
         Assert.Equal(0, leader.Inventory.CountOf(ticketId));
-        Assert.True(bench.World.GroundItemCountForTest() >= 1);
+        Assert.True(bench.World.GroundItemCount() >= 1);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class MercTicketTests
         leader.Player.Z = SchuttgartCourt.Z;
         var item = leader.Inventory.Add(SampleTicketId, 1);
         Assert.Null(await bench.World.TryUseItemAsync(leader.Session, item.ObjectId, CancellationToken.None));
-        int groundBefore = bench.World.GroundItemCountForTest();
+        int groundBefore = bench.World.GroundItemCount();
 
         var attacker = await bench.EnterAsync("atk", "Attacker", level: 40, x: SchuttgartCourt.X + 50, y: SchuttgartCourt.Y, z: SchuttgartCourt.Z);
         var atkClan = bench.Store.InsertClan(
@@ -54,14 +54,14 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(attacker.Ticket.CharacterId, "atk", "Attacker", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("atk", attacker.Ticket.CharacterId, 0, 0, 0));
         Assert.NotNull(atkClan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         Assert.Null(await bench.World.TrySiegeRegisterAsync(attacker.Session,
             new SiegeRegisterRequestMsg { CastleId = Schuttgart, Attacker = 1, Joining = 1 }, CancellationToken.None));
 
         clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(bench.World.Sieges.Find(Schuttgart)!.SiegeUnixMs);
         Assert.Equal(SiegeStartKind.Started, bench.World.StartSiege(Schuttgart));
 
-        Assert.Equal(0, bench.World.GroundItemCountForTest());
+        Assert.Equal(0, bench.World.GroundItemCount());
         Assert.True(groundBefore > 0);
     }
 
@@ -93,7 +93,7 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(attacker.Ticket.CharacterId, "atk2", "Atk", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("atk2", attacker.Ticket.CharacterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         Assert.Null(await bench.World.TrySiegeRegisterAsync(attacker.Session,
             new SiegeRegisterRequestMsg { CastleId = Schuttgart, Attacker = 1, Joining = 1 }, CancellationToken.None));
 
@@ -126,7 +126,7 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(characterId, "tower", "Tower", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("tower", characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         attacker.ClanId = clan!.Id;
         Assert.Null(await bench.World.TrySiegeRegisterAsync(attacker.Session,
             new SiegeRegisterRequestMsg { CastleId = Gludio, Attacker = 1, Joining = 1 }, CancellationToken.None));
@@ -210,7 +210,7 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(characterId, "lord", "Lord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("lord", characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
         return leader;
     }

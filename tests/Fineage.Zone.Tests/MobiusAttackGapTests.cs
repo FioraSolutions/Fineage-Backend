@@ -91,7 +91,7 @@ public sealed class MobiusAttackGapTests
                 ]),
             new CharacterClanState(leader.Account, leader.CharacterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(kit.World.ReloadClansForTests());
+        Assert.True(kit.World.ReloadClansFromStore());
 
         var (session, attacker) = await kit.EnterAsync(leader);
         var (other, victim) = await kit.EnterAsync(ally);

@@ -135,7 +135,7 @@ public sealed partial class ZoneWorld
     [ThreadStatic] static List<int>? t_affectCandidates;
 
     /// <summary>Test/diagnostics: the object ids <see cref="HostileAffectTargets"/> picks, in order.</summary>
-    internal List<int> HostileAffectTargetIdsForTest(ZoneEntity caster, ZoneEntity? primary, int skillId)
+    internal List<int> HostileAffectTargetIds(ZoneEntity caster, ZoneEntity? primary, int skillId)
     {
         var template = _game.Skills.Find(skillId)
             ?? throw new InvalidOperationException($"skill {skillId} is not in the catalog");
@@ -143,7 +143,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: puts an entity into the AOI, which a spawn does through <c>MaterializeSpawn</c>.</summary>
-    internal void EnterAoiForTests(int objectId, int x, int y)
+    internal void EnterAoi(int objectId, int x, int y)
     {
         using (_affinity.Step())
             _aoi.Enter(objectId, x, y);

@@ -9,7 +9,9 @@
     8280,
     8281,
     8282,
-    8494
+    8494,
+    8276,
+    8278
   ],
   "dialogs": [
     {
@@ -443,6 +445,22 @@
           "limit": 1
         }
       ]
+    },
+    {
+      "npcId": 25249,
+      "hook": "kill",
+      "when": "started",
+      "cond": 1,
+      "html": "",
+      "ops": []
+    },
+    {
+      "npcId": 25263,
+      "hook": "kill",
+      "when": "started",
+      "cond": 1,
+      "html": "",
+      "ops": []
     }
   ]
 }

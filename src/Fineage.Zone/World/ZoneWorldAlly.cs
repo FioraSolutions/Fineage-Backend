@@ -19,14 +19,14 @@ public sealed partial class ZoneWorld
     const int MaxAllyNameLength = 16;
 
     /// <summary>Test hook: the alliance of a clan (id, name, crest, penalty type).</summary>
-    internal (int AllyId, string? Name, int CrestId, int PenaltyType) AllyOfForTest(int clanId)
+    internal (int AllyId, string? Name, int CrestId, int PenaltyType) AllySnapshotForClan(int clanId)
     {
         using (_affinity.Step())
             return _clan.TryGet(clanId, out var c) ? (c.D.AllyId, c.D.AllyName, c.D.AllyCrestId, c.D.AllyPenaltyType) : default;
     }
 
     /// <summary>Test hook: village master <c>create_ally</c>.</summary>
-    internal string? CreateAllyForTest(ZoneSession session, string name)
+    internal string? CreateAlly(ZoneSession session, string name)
     {
         using (_affinity.Step())
             return CreateAlly(session, ClanOf(session.ObjectId), name, NowUnixMs());

@@ -372,7 +372,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook for circlet removal (Mobius <c>CastleManager.removeCirclet</c>).</summary>
-    internal void RemoveCircletsForTest(int clanId, int castleId)
+    internal void RemoveCirclets(int clanId, int castleId)
     {
         using (_affinity.Step())
         {

@@ -132,7 +132,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: reread clan rows the store gained after boot (siege registration reads this cache).</summary>
-    internal bool ReloadClansForTests()
+    internal bool ReloadClansFromStore()
     {
         using (_affinity.Step())
         {
@@ -156,7 +156,7 @@ public sealed partial class ZoneWorld
         return due.Count;
     }
 
-    internal bool TryGetClanCreateExpiryForTests(int characterId, out long unixMs) =>
+    internal bool TryGetClanCreateExpiry(int characterId, out long unixMs) =>
         _clan.TryGetCreateExpiry(characterId, out unixMs);
 
     void RememberPenalties(ZoneSession session, CharacterRecord? stored = null)

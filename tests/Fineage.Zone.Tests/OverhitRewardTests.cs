@@ -52,7 +52,7 @@ public sealed class OverhitRewardTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
-        kit.World.DamageNpcByForTest(player, mob, 200);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 200);
 
         Assert.Equal(expBefore + MobExp + OverhitRewardFormula.BonusExp(MobExp, 100, mob.MaxHp), player.Exp);
         Assert.Equal(MobSp, player.Sp);
@@ -71,13 +71,13 @@ public sealed class OverhitRewardTests
 
         var (_, player) = await kit.EnterAsync();
         long expBefore = player.Exp;
-        kit.World.DamageNpcByForTest(player, mob, 200);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 200);
         Assert.False(mob.Dead);
         Assert.False(mob.Aggro!.OverhitArmed);
         Assert.Equal(0, mob.Aggro.OverhitAttackerObjectId);
         Assert.Equal(expBefore, player.Exp);
 
-        kit.World.DamageNpcByForTest(player, mob, 500);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 500);
         Assert.Equal(expBefore + MobExp, player.Exp);
     }
 
@@ -96,7 +96,7 @@ public sealed class OverhitRewardTests
 
         long leaderBefore = leader.Exp;
         long mateBefore = mate.Exp;
-        kit.World.DamageNpcByForTest(leader, mob, 200);
+        kit.World.ApplyNpcDamageOnStep(leader, mob, 200);
 
         long bonus = OverhitRewardFormula.BonusExp(MobExp, 100, mob.MaxHp);
         long total = (long)((MobExp + bonus) * KillRewardFormula.PartyBonus(2));

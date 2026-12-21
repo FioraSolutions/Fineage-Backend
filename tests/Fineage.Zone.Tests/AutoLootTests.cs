@@ -15,9 +15,9 @@ public sealed class AutoLootTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, rates: rates);
         var (_, killer) = await kit.EnterAsync();
         long before = killer.Inventory!.CountOf(57);
-        kit.World.DropDeathLootForTest(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
+        kit.World.DropDeathLoot(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
 
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
         Assert.True(killer.Inventory.CountOf(57) > before);
         var loot = Assert.Single(kit.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.Loot).Transaction;
         Assert.Contains(
@@ -31,7 +31,7 @@ public sealed class AutoLootTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, rates: ZoneRates.Retail);
         var (_, killer) = await kit.EnterAsync();
-        kit.World.DropDeathLootForTest(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
-        Assert.True(kit.World.GroundItemCountForTest() >= 1);
+        kit.World.DropDeathLoot(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
+        Assert.True(kit.World.GroundItemCount() >= 1);
     }
 }

@@ -98,7 +98,7 @@ public sealed class ZoneRegionDeactivationHysteresisTests
         // A live debuff is one of the things switchAI(false) drops via stopAllEffects().
         var wind = kit.Game.Skills.Find(1204)!;
         Assert.True(wind.TryLevelData(1, out var windLevel));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(wind, windLevel, mob));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(wind, windLevel, mob));
         Assert.NotEmpty(mob.Abnormals);
 
         mob.HateList[7] = 5;

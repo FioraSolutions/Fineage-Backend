@@ -46,7 +46,7 @@ public sealed class HeroWordsTests
         var again = new OlympiadBoard(Evening, new OlympiadSettings(), store);
         Assert.Equal("For the glory of Aden", again.HeroMessage(h.ObjectId));
 
-        var monument = kit.World.SpawnFolkForTests(31690, h.Player.X + 20, h.Player.Y, h.Player.Z);
+        var monument = kit.World.SpawnFolkNpc(31690, h.Player.X + 20, h.Player.Y, h.Player.Z);
         // The hero list link ("Olympiad 4") lives on the monument menu, so talk there first (#1271).
         kit.World.TrySetNoble(h.ObjectId, true);
         Assert.Null(await h.Talk(monument.ObjectId));

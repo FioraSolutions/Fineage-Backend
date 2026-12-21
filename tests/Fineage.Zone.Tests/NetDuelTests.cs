@@ -93,20 +93,20 @@ public sealed class NetDuelTests
         Assert.True(bench.World.IsPlayerAutoAttackable(a.Player, b.Player));
         int savedCp = b.Player.CurCp;
         Assert.True(savedCp > 0);
-        bench.World.SkillDamagePlayerForTest(a.Player, b.Player, 1000);
+        bench.World.SkillDamagePlayer(a.Player, b.Player, 1000);
         Assert.False(a.Player.PvpFlagged);
         Assert.Equal(0, b.Player.CurCp);
         Assert.Equal(3000 - Math.Max(0, 1000 - savedCp), b.Player.CurHp);
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutDuelUserInfo)));
 
         // Lethal hit: stays at 1 HP, beaten, not dead, no karma.
-        bench.World.SkillDamagePlayerForTest(a.Player, b.Player, 5000);
+        bench.World.SkillDamagePlayer(a.Player, b.Player, 5000);
         Assert.Equal(1, b.Player.CurHp);
         Assert.False(b.Player.Dead);
         Assert.Equal(DuelFighterState.Dead, b.Player.DuelState);
         Assert.Equal(0, a.Player.Karma);
         // Further hits do nothing.
-        bench.World.SkillDamagePlayerForTest(a.Player, b.Player, 5000);
+        bench.World.SkillDamagePlayer(a.Player, b.Player, 5000);
         Assert.Equal(1, b.Player.CurHp);
 
         Advance(bench, clock, 1);
@@ -119,7 +119,7 @@ public sealed class NetDuelTests
         Assert.Equal(savedCp, b.Player.CurCp); // CP is part of the Mobius duel restore too
         Assert.Contains(Lines(bench, b), l => l.Id == ZoneWorld.DuelSysWon && l.Params.Contains("Alpha"));
         Assert.Contains(Events(bench, b), e => e.Kind == DuelEventKind.End && e.Name == "Alpha");
-        Assert.Equal(0, bench.World.DuelCountForTest);
+        Assert.Equal(0, bench.World.DuelCount);
     }
 
     [Fact]
@@ -163,7 +163,7 @@ public sealed class NetDuelTests
         var a = await FighterAsync(bench, "Alpha");
         var b = await FighterAsync(bench, "Bravo", dx: 100);
         await StartAsync(bench, clock, a, b);
-        bench.World.SkillDamagePlayerForTest(b.Player, a.Player, 500);
+        bench.World.SkillDamagePlayer(b.Player, a.Player, 500);
 
         Assert.Null(await Command(bench, a, DuelCommandKind.Surrender));
         Advance(bench, clock, 1 + 5);
@@ -173,7 +173,7 @@ public sealed class NetDuelTests
 
         clock.Now = clock.Now.AddSeconds(16); // attack stance must be over (canDuel 2021)
         await StartAsync(bench, clock, a, b);
-        bench.World.SkillDamagePlayerForTest(b.Player, a.Player, 500);
+        bench.World.SkillDamagePlayer(b.Player, a.Player, 500);
         clock.Now = clock.Now.AddSeconds(121);
         bench.World.AdvanceDuels();
         Assert.Contains(Lines(bench, a), l => l.Id == ZoneWorld.DuelSysTie);
@@ -193,7 +193,7 @@ public sealed class NetDuelTests
         // A fighter cannot pick on an outsider; an outsider's hit interrupts the duel.
         Assert.True(bench.World.RefusesDuelTarget(a.Player, c.Player));
         int savedCp = a.Player.CurCp;
-        bench.World.SkillDamagePlayerForTest(c.Player, a.Player, 500);
+        bench.World.SkillDamagePlayer(c.Player, a.Player, 500);
         Assert.Equal(DuelFighterState.Interrupted, a.Player.DuelState);
         Advance(bench, clock, 1);
         Assert.Equal(0, a.Player.DuelId);
@@ -215,7 +215,7 @@ public sealed class NetDuelTests
         await bench.World.LeaveAsync(b.Session, Ct);
         Advance(bench, clock, 1);
         Assert.Equal(0, a.Player.DuelId);
-        Assert.Equal(0, bench.World.DuelCountForTest);
+        Assert.Equal(0, bench.World.DuelCount);
     }
 
     [Fact]
@@ -245,10 +245,10 @@ public sealed class NetDuelTests
         Assert.True(bench.World.IsPlayerAutoAttackable(a2.Player, b1.Player));
         Assert.False(bench.World.IsPlayerAutoAttackable(a2.Player, a1.Player));
 
-        bench.World.SkillDamagePlayerForTest(a1.Player, b1.Player, 9999);
+        bench.World.SkillDamagePlayer(a1.Player, b1.Player, 9999);
         Advance(bench, clock, 1);
         Assert.NotEqual(0, a1.Player.DuelId); // Bob still stands
-        bench.World.SkillDamagePlayerForTest(a2.Player, b2.Player, 9999);
+        bench.World.SkillDamagePlayer(a2.Player, b2.Player, 9999);
         Advance(bench, clock, 1 + 5);
         Assert.Equal(0, b2.Player.DuelId);
         Assert.Equal(0, b2.Player.InstanceId);
@@ -264,16 +264,16 @@ public sealed class NetDuelTests
         var a = await FighterAsync(bench, "Alpha");
         var b = await FighterAsync(bench, "Bravo", dx: 100);
         var c = await FighterAsync(bench, "Charlie", dx: 200);
-        Assert.True(bench.World.SummonCubicForTest(a.Player, StormSkill, 1));
+        Assert.True(bench.World.SummonCubic(a.Player, StormSkill, 1));
 
         a.Session.SelectedTargetId = b.ObjectId;
-        Assert.Null(bench.World.CubicTargetForTest(a.Player)); // white player, no duel
+        Assert.Null(bench.World.CubicTargetOnStep(a.Player)); // white player, no duel
 
         await StartAsync(bench, clock, a, b);
-        Assert.Same(b.Player, bench.World.CubicTargetForTest(a.Player));
+        Assert.Same(b.Player, bench.World.CubicTargetOnStep(a.Player));
         c.Player.PvpFlagged = true;
         a.Session.SelectedTargetId = c.ObjectId;
-        Assert.Null(bench.World.CubicTargetForTest(a.Player));
+        Assert.Null(bench.World.CubicTargetOnStep(a.Player));
     }
 
     [Fact]

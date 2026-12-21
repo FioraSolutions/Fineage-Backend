@@ -308,7 +308,7 @@ sealed partial class SessionLifecyclePacketHandler
             _presence.Unregister(registeredObjectId, conn);
     }
 
-    internal EnterSnapshot CommitEnterForTest(ZoneSession zoneSession, EntityId self, ZoneEntity entity)
+    internal EnterSnapshot CommitEnterSnapshot(ZoneSession zoneSession, EntityId self, ZoneEntity entity)
     {
         ProjectSelf(zoneSession, self, entity);
         return CommitEnter(zoneSession, self, entity);

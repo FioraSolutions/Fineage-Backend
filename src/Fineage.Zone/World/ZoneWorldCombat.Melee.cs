@@ -310,7 +310,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void DamageNpcByForTest(ZoneEntity attacker, ZoneEntity target, int damage)
+    internal void ApplyNpcDamageOnStep(ZoneEntity attacker, ZoneEntity target, int damage)
     {
         using (_affinity.Step())
             DamageNpcBy(attacker, target, damage, NowUnixMs());

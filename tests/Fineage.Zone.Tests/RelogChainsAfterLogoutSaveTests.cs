@@ -40,7 +40,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
             Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
             Assert.Equal(49, live.Inventory!.Items.Single(item => item.ItemId == Adena).Count);
             Assert.Equal(49, player.Saved().Single(item => item.ItemId == Adena).Count);
-            Assert.False(bench.World.IsLogoutSavePendingForTests(player.ObjectId));
+            Assert.False(bench.World.IsLogoutSavePending(player.ObjectId));
         }
         finally
         {
@@ -92,9 +92,9 @@ public sealed class RelogChainsAfterLogoutSaveTests
 
         var leave = Task.Run(() => bench.World.LeaveAsync(player.Session, CancellationToken.None));
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (!bench.World.IsLogoutSavePendingForTests(player.ObjectId) && DateTime.UtcNow < deadline)
+        while (!bench.World.IsLogoutSavePending(player.ObjectId) && DateTime.UtcNow < deadline)
             Thread.Sleep(5);
-        Assert.True(bench.World.IsLogoutSavePendingForTests(player.ObjectId), "the logout save was never registered");
+        Assert.True(bench.World.IsLogoutSavePending(player.ObjectId), "the logout save was never registered");
         return leave;
     }
 

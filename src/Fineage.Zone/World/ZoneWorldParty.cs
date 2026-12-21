@@ -191,7 +191,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary>
-    internal void SetPlayerHpForTest(ZoneEntity player, int hp)
+    internal void SetPlayerHp(ZoneEntity player, int hp)
     {
         using (_affinity.Step())
         {

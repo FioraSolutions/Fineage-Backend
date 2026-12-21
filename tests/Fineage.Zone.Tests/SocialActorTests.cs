@@ -264,8 +264,8 @@ public sealed class SocialActorTests
         Assert.Null(await kit.World.TryPartyAnswerAsync(member, leader.ObjectId, 1, default));
         var template = kit.Game.Skills.Find(BerserkerSpirit)!;
         Assert.True(template.TryLevelData(1, out var level));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, level, leaderEntity));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, level, memberEntity));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, leaderEntity));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, level, memberEntity));
         lock (rec.Calls)
             rec.Calls.Clear();
 

@@ -205,7 +205,7 @@ public sealed class TargetDamageWorldTests
         Assert.Equal(0, target.CurCp);
         Assert.Equal(0, target.CurHp);
 
-        kit.World.ApplyPlayerDeathForTest(target, killerObjectId: 0);
+        kit.World.ApplyPlayerDeathOnStep(target, killerObjectId: 0);
         Assert.True(target.Dead);
         Assert.Equal(0, target.CurCp);
 

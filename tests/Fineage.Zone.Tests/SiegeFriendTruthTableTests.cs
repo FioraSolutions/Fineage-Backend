@@ -279,8 +279,8 @@ public sealed class SiegeFriendTruthTableTests
     /// </summary>
     static void MakeVisible(SiegeBench b, BenchPlayer a, BenchPlayer other)
     {
-        b.World.EnterAoiForTests(a.ObjectId, a.Player.X, a.Player.Y);
-        b.World.EnterAoiForTests(other.ObjectId, other.Player.X, other.Player.Y);
+        b.World.EnterAoi(a.ObjectId, a.Player.X, a.Player.Y);
+        b.World.EnterAoi(other.ObjectId, other.Player.X, other.Player.Y);
         if (!a.Player.Knownlist.Contains(other.ObjectId))
             a.Player.Knownlist.Add(other.ObjectId);
         if (!other.Player.Knownlist.Contains(a.ObjectId))
@@ -296,7 +296,7 @@ public sealed class SiegeFriendTruthTableTests
                 [new ClanMemberRecord(characterId, account, account + "L", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState(account, characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
         return leader;
     }

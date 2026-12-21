@@ -15,7 +15,7 @@ public sealed partial class ZoneWorld
     SocialLists Lists(ZoneEntity player) => _friends.Of(player.ObjectId);
 
     /// <summary>Test hook: the live lists of a player in the world.</summary>
-    internal SocialLists SocialListsForTests(ZoneEntity player)
+    internal SocialLists SocialListsOf(ZoneEntity player)
     {
         using (_affinity.Step())
             return Lists(player);

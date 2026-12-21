@@ -38,7 +38,7 @@ public sealed class NetSagaTests
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76, items: [new StoredItem(Ticket, 1, -1)]);
-        var master = bench.World.SpawnFolkForTests(Master, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var master = bench.World.SpawnFolkNpc(Master, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 19);
 
         Assert.Null(await p.QuestEvent(master.ObjectId, Saga, "0-2"));
@@ -58,7 +58,7 @@ public sealed class NetSagaTests
         // Mobius addSpawn(_mob[0], _npcSpawnLocations[0]) puts the foe at its fixed saga spot, far from the master:
         // {164650, -74121, -2871}. autoChat is npc.broadcastPacket, so only a player who can see the foe hears it.
         var witness = await bench.EnterAsync(classId: Gladiator, level: 76, x: 164_650, y: -74_121);
-        var spirit = bench.World.SpawnFolkForTests(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var spirit = bench.World.SpawnFolkNpc(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 8, ("spawned", "0"));
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
@@ -91,7 +91,7 @@ public sealed class NetSagaTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76);
         var other = await bench.EnterAsync(classId: Gladiator, level: 76, clearRecorder: false);
-        var spirit = bench.World.SpawnFolkForTests(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var spirit = bench.World.SpawnFolkNpc(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 8, ("spawned", "0"));
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));

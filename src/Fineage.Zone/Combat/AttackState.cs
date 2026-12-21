@@ -51,7 +51,7 @@ public sealed class AttackState
     public bool IsCancelled(long swingSeq) => swingSeq <= CancelledThroughSeq && CancelledThroughSeq > 0;
 
     /// <summary>Test hook: forget the swing in flight so the next attack starts at once.</summary>
-    internal void ResetForTest()
+    internal void ResetAttackCycle()
     {
         SwingStartUnixMs = 0;
         SwingEndUnixMs = 0;

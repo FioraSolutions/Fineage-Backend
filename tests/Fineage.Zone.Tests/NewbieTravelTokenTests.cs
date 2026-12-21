@@ -18,11 +18,11 @@ public sealed class NewbieTravelTokenTests
         var rec = kit.Record();
         var (session, elf) = await kit.EnterAsync(classId: 18);
         elf.Level = 10;
-        Assert.Null(kit.World.VillageMasterForTest(session, 30599, "NewbieTravelToken", ""));
+        Assert.Null(kit.World.VillageMaster(session, 30599, "NewbieTravelToken", ""));
         Assert.Contains("Quest NewbieTravelToken 30600", LastPage(rec));
 
         elf.Level = 20;
-        kit.World.VillageMasterForTest(session, 30599, "NewbieTravelToken", "");
+        kit.World.VillageMaster(session, 30599, "NewbieTravelToken", "");
         Assert.DoesNotContain("Quest NewbieTravelToken 30600", LastPage(rec));
         Assert.DoesNotContain("not implemented", LastPage(rec));
     }
@@ -35,21 +35,21 @@ public sealed class NewbieTravelTokenTests
         var rec = kit.Record();
         var (session, elf) = await kit.EnterAsync(classId: 18);
         elf.Level = 10;
-        kit.World.VillageMasterForTest(session, 30599, "NewbieTravelToken", "30599");
+        kit.World.VillageMaster(session, 30599, "NewbieTravelToken", "30599");
         Assert.Equal(0, elf.Inventory!.CountOf(8542)); // no token: refused, nothing taken
 
         elf.Inventory.Add(8542, 2);
-        Assert.Null(kit.World.VillageMasterForTest(session, 30599, "NewbieTravelToken", "30599"));
+        Assert.Null(kit.World.VillageMaster(session, 30599, "NewbieTravelToken", "30599"));
         Assert.True(elf.Inventory.CountOf(8542) == 1);
         Assert.Equal(1, elf.Inventory.CountOf(8542));
         Assert.InRange(elf.X, 45470 - 200, 45470 + 200);
 
-        kit.World.VillageMasterForTest(session, 30599, "NewbieTravelToken", "30601");
+        kit.World.VillageMaster(session, 30599, "NewbieTravelToken", "30601");
         Assert.Equal(1, elf.Inventory.CountOf(8542)); // Dwarven Village not loaded: token kept
         Assert.Contains("not on a loaded map", LastPage(rec));
 
         elf.Level = 20;
-        kit.World.VillageMasterForTest(session, 30599, "NewbieTravelToken", "30599");
+        kit.World.VillageMaster(session, 30599, "NewbieTravelToken", "30599");
         Assert.Equal(1, elf.Inventory.CountOf(8542));
     }
 }

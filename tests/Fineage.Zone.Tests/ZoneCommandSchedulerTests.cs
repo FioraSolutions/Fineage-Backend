@@ -101,9 +101,9 @@ public sealed class ZoneCommandSchedulerTests
 
         var aged = new ZoneCommandIngress(Limits(maxAgeMs: 1000));
         long start = 5_000_000_000;
-        aged.ClockForTest = start;
+        aged.OverrideClockTicks = start;
         var pendingMove = aged.Submit(session, new MoveCommand(8, 0, 0), CancellationToken.None);
-        aged.ClockForTest = start + StopwatchTicks(5_000);
+        aged.OverrideClockTicks = start + StopwatchTicks(5_000);
         var stale = await Assert.ThrowsAsync<ZoneIngressRefusal>(() =>
             aged.Submit(session, new AttackCommand(1, false), CancellationToken.None));
         Assert.Contains("rejected: queue age", stale.Reason);
@@ -132,23 +132,23 @@ public sealed class ZoneCommandSchedulerTests
 
         var ingress = new ZoneCommandIngress(Limits(nominalMs: 10, stepMs: 200));
         long start = 9_000_000_000;
-        ingress.ClockForTest = start;
+        ingress.OverrideClockTicks = start;
         ingress.BeginApply(stepStartedTimestamp: 0);
         ingress.FinishApply();
-        Assert.InRange(ingress.BankedApplyMsForTest, 9.5, 10.5);
+        Assert.InRange(ingress.BankedApplyMs, 9.5, 10.5);
 
         var session = Session(8);
         for (int i = 0; i < 6; i++)
             _ = ingress.Submit(session, new CancelTargetCommand(), CancellationToken.None);
-        ingress.ClockForTest = start;
+        ingress.OverrideClockTicks = start;
         var slice = ingress.BeginApply(stepStartedTimestamp: 0);
         double grantMs = (slice.DeadlineTimestamp - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
         Assert.InRange(grantMs, 19.5, 20.5);
 
         int cost = slice.CostRemaining;
-        ingress.ClockForTest = start;
+        ingress.OverrideClockTicks = start;
         Assert.True(ingress.TryTake(slice, ref cost, out _));
-        ingress.ClockForTest = slice.DeadlineTimestamp;
+        ingress.OverrideClockTicks = slice.DeadlineTimestamp;
         Assert.False(ingress.TryTake(slice, ref cost, out _));
         Assert.Equal(5, ingress.QueuedDepth);
     }

@@ -92,13 +92,13 @@ public sealed class NetMammonTests
         world.MammonRandom = new Seq(2, 3, 7, 1);
 
         world.AdvanceMammon();
-        Assert.Null(world.MammonMerchantForTests);
+        Assert.Null(world.MammonMerchant);
         rig.Mammon(TimeSpan.FromSeconds(29));
-        Assert.Null(world.MammonMerchantForTests);
+        Assert.Null(world.MammonMerchant);
         rig.Mammon(TimeSpan.FromSeconds(1));
 
-        var merchant = world.MammonMerchantForTests!;
-        var smith = world.MammonBlacksmithForTests!;
+        var merchant = world.MammonMerchant!;
+        var smith = world.MammonBlacksmith!;
         Assert.Equal(SevenSignsProtocol.MammonMerchantId, merchant.NpcId);
         Assert.Equal(SevenSignsProtocol.MammonBlacksmithId, smith.NpcId);
         Assert.False(merchant.Attackable);
@@ -106,17 +106,17 @@ public sealed class NetMammonTests
         Assert.Equal((-20485, -251008), (smith.X, smith.Y));     // Catacomb of the Apostate
 
         rig.Mammon(TimeSpan.FromMinutes(59));
-        Assert.Same(merchant, world.MammonMerchantForTests);
+        Assert.Same(merchant, world.MammonMerchant);
         rig.Mammon(TimeSpan.FromMinutes(1));
-        var moved = world.MammonMerchantForTests!;
+        var moved = world.MammonMerchant!;
         Assert.NotSame(merchant, moved);
         Assert.Equal((172373, -17833), (moved.X, moved.Y)); // Disciples' Necropolis
-        Assert.Equal((-53131, -250502), (world.MammonBlacksmithForTests!.X, world.MammonBlacksmithForTests!.Y));
+        Assert.Equal((-53131, -250502), (world.MammonBlacksmith!.X, world.MammonBlacksmith!.Y));
 
         rig.Advance(); // seal validation ends → recruiting
         world.AdvanceMammon();
-        Assert.Null(world.MammonMerchantForTests);
-        Assert.Null(world.MammonBlacksmithForTests);
+        Assert.Null(world.MammonMerchant);
+        Assert.Null(world.MammonBlacksmith);
     }
 
     [Fact]
@@ -125,13 +125,13 @@ public sealed class NetMammonTests
         var rig = await Open(SevenSignsPeriod.Competition);
         rig.Mammon(TimeSpan.FromSeconds(30));
         rig.Mammon(TimeSpan.FromSeconds(30));
-        Assert.Null(rig.Bench.World.MammonMerchantForTests);
+        Assert.Null(rig.Bench.World.MammonMerchant);
 
         rig.Advance(); // results: Mobius spawns them already
         rig.Mammon(TimeSpan.Zero);
         rig.Mammon(TimeSpan.FromSeconds(30));
-        Assert.NotNull(rig.Bench.World.MammonMerchantForTests);
-        Assert.NotNull(rig.Bench.World.MammonBlacksmithForTests);
+        Assert.NotNull(rig.Bench.World.MammonMerchant);
+        Assert.NotNull(rig.Bench.World.MammonBlacksmith);
     }
 
     [Fact]
@@ -140,8 +140,8 @@ public sealed class NetMammonTests
         var rig = await Open();
         rig.Mammon(TimeSpan.Zero);
         rig.Mammon(TimeSpan.FromSeconds(30));
-        var merchant = rig.Bench.World.MammonMerchantForTests!;
-        var smith = rig.Bench.World.MammonBlacksmithForTests!;
+        var merchant = rig.Bench.World.MammonMerchant!;
+        var smith = rig.Bench.World.MammonBlacksmith!;
 
         Near(rig.Dawn, merchant);
         Assert.Null(await rig.Dawn.Talk(merchant.ObjectId));
@@ -165,7 +165,7 @@ public sealed class NetMammonTests
         var rig = await Open(options: new SevenSignsOptions { Strict = false });
         rig.Mammon(TimeSpan.Zero);
         rig.Mammon(TimeSpan.FromSeconds(30));
-        var merchant = rig.Bench.World.MammonMerchantForTests!;
+        var merchant = rig.Bench.World.MammonMerchant!;
         Near(rig.Dusk, merchant);
         Assert.Null(await rig.Dusk.Talk(merchant.ObjectId));
         Assert.Contains("Merchant of Mammon", LastHtml(rig.Bench));
@@ -177,7 +177,7 @@ public sealed class NetMammonTests
         var rig = await Open();
         rig.Mammon(TimeSpan.Zero);
         rig.Mammon(TimeSpan.FromSeconds(30));
-        var smith = rig.Bench.World.MammonBlacksmithForTests!;
+        var smith = rig.Bench.World.MammonBlacksmith!;
         var p = rig.Dawn;
         Assert.Null(await rig.Bench.World.TryGrantItemAsync(p.Session, 5287, 1, CancellationToken.None)); // Sealed Dark Crystal Breastplate
         p.Inventory.Add(AA, 400_000); // above the GM grant cap
@@ -201,7 +201,7 @@ public sealed class NetMammonTests
     {
         var rig = await Open(SevenSignsPeriod.Competition);
         var p = rig.Dawn;
-        var npc = rig.Bench.World.SpawnFolkForTests(SevenSignsProtocol.MammonMarketeerId, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var npc = rig.Bench.World.SpawnFolkNpc(SevenSignsProtocol.MammonMarketeerId, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Assert.Null(await p.Talk(npc.ObjectId));
         Assert.Contains("seven_signs/blkmrkt_2.htm", LastHtml(rig.Bench));
         Assert.Null(await p.BypassAsync(0, $"npc_{npc.ObjectId}_Link seven_signs/blkmrkt_2.htm"));

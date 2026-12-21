@@ -312,13 +312,13 @@ public sealed class NewbieTutorialZoneTests
             new QuestSaveRow(TutorialScript.T0QuestId, (int)QuestPhase.Started, [new QuestSaveVar("step", "1")])
         ]);
         var p = actor.Player;
-        var mob = bench.World.SpawnMonsterForTests(Gremlin, p.X + 20, p.Y, p.Z);
-        int before = bench.World.GroundItemCountForTest();
+        var mob = bench.World.SpawnMonsterAt(Gremlin, p.X + 20, p.Y, p.Z);
+        int before = bench.World.GroundItemCount();
         bench.World.ApplyQuestKillEntity(p, mob);
 
-        Assert.Equal(before + 1, bench.World.GroundItemCountForTest());
+        Assert.Equal(before + 1, bench.World.GroundItemCount());
         Assert.Equal(0, actor.Inventory.CountOf(Gem));
-        Assert.True(bench.World.TryGetEntityById(bench.World.FindGroundObjectIdForTest(), out var ground));
+        Assert.True(bench.World.TryGetEntityById(bench.World.FindGroundObjectId(), out var ground));
         Assert.Equal(Gem, ground.GroundItemId);
 
         // Mobius Npc.dropItem scatters the stack up to 70 units around the mob: stand on it to pick it up.

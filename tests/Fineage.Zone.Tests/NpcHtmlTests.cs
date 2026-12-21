@@ -395,7 +395,7 @@ public sealed class NpcHtmlTests
             bypasses: BypassRegistry.CreateDefault(catalog)
 );
         BenchPlayer actor = await bench.EnterAsync("talker", "Talker");
-        Assert.True(bench.World.TryGetEntityForTest(MerchantObjectId, out var npc));
+        Assert.True(bench.World.TryGetEntity(MerchantObjectId, out var npc));
         actor.Player.Heading = 40_000;
         npc!.Heading = 40_000;
         bench.Rec.Calls.Clear();
@@ -429,7 +429,7 @@ public sealed class NpcHtmlTests
             html: catalog,
             bypasses: BypassRegistry.CreateDefault(catalog));
         BenchPlayer actor = await bench.EnterAsync("walker", "Walker");
-        Assert.True(bench.World.TryGetEntityForTest(MerchantObjectId, out var npc));
+        Assert.True(bench.World.TryGetEntity(MerchantObjectId, out var npc));
         npc!.Heading = 40_000;
         bench.Rec.Calls.Clear();
 

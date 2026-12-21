@@ -25,7 +25,7 @@ namespace Fineage.Zone.Tests;
 /// These tests use the production path end to end — a real Net host, a real lobby ticket, a real <c>EnterWorld</c>
 /// request — and assert on the frames decoded off the socket. There is deliberately no test hook into the projection:
 /// the ordering pinned here is the one an operator sees, and a prod-code seam for it would be the same disease the
-/// #1219 cleanup removes (TrySetPlayerDead, KillPlayerByNpcForTest).
+/// #1219 cleanup removes (TrySetPlayerDead, KillPlayerByNpcOnStep).
 /// </para>
 /// </summary>
 [Collection(nameof(NetLoopbackWireCollection))]

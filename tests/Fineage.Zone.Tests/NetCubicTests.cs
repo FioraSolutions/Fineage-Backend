@@ -59,7 +59,7 @@ public sealed class NetCubicTests
 
     static ZoneEntity Dummy(WorldBench bench, int dx = 150)
     {
-        var mob = bench.World.SpawnMonsterForTests(Gremlin, X + dx, Y, Z);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + dx, Y, Z);
         mob.CurHp = mob.MaxHp = 10_000_000;
         return mob;
     }
@@ -76,7 +76,7 @@ public sealed class NetCubicTests
 
         Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, StormSkill, 0, Ct));
         Assert.False(owner.Player.HasCubics); // 6 s cast
-        bench.World.ResolvePendingHitForTest(owner.Player);
+        bench.World.ResolvePendingHitNow(owner.Player);
 
         Assert.Equal(new[] { 1 }, owner.Player.CubicIds());
         Assert.Equal(15, owner.Inventory.CountOf(CrystalD));
@@ -87,15 +87,15 @@ public sealed class NetCubicTests
         Assert.Equal(new[] { 1 }, NetEnterWorldProjector.BuildRemoteSpawn(owner.Player, default).Cubics);
 
         // Without Cubic Mastery only one cubic: a second kind pushes the first out.
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, LifeSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, LifeSkill, 1));
         Assert.Equal(new[] { 3 }, owner.Player.CubicIds());
 
         // Cubic Mastery 1: two at once; the same kind again replaces itself.
         owner.Player.KnownSkills[Mastery] = 1;
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 2));
+        Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 2));
         Assert.Equal(new[] { 3, 1 }, owner.Player.CubicIds());
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, ViperSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, ViperSkill, 1));
         Assert.Equal(new[] { 1, 4 }, owner.Player.CubicIds());
     }
 
@@ -106,7 +106,7 @@ public sealed class NetCubicTests
         var owner = await WarlockAsync(bench, "Storm");
         var watcher = await bench.EnterAsync("eyes", "Eyes", x: X + 100, y: Y, z: Z, clearRecorder: false);
         var mob = Dummy(bench);
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 1));
         bench.Rec.Calls.Clear();
 
         // Selected but no fight and no hate: nothing.
@@ -142,8 +142,8 @@ public sealed class NetCubicTests
         var owner = await WarlockAsync(bench, "Counter");
         var mob = Dummy(bench);
         owner.Player.KnownSkills[Mastery] = 1;
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));  // max 30, useUp
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, ViperSkill, 1));  // max 15, no useUp, 20 s
+        Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 1));  // max 30, useUp
+        Assert.True(bench.World.SummonCubic(owner.Player, ViperSkill, 1));  // max 15, no useUp, 20 s
 
         for (int i = 0; i < 31; i++)
             Fight(bench, clock, owner, mob, 10_000);
@@ -178,7 +178,7 @@ public sealed class NetCubicTests
         var (bench, clock) = Open();
         var owner = await WarlockAsync(bench, "Binder");
         var mob = Dummy(bench);
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, BindingSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, BindingSkill, 1));
         Fight(bench, clock, owner, mob, 0);
         var ab = Assert.Single(mob.Abnormals, a => a.Id == 4164);
         Assert.Equal("PARALYZE", ab.Slot);
@@ -197,7 +197,7 @@ public sealed class NetCubicTests
         friend.Player.CurHp = 3000; // 60 %
         far.Player.CurHp = 100;     // out of range
 
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, LifeSkill, 1)); // heal 201
+        Assert.True(bench.World.SummonCubic(owner.Player, LifeSkill, 1)); // heal 201
         bench.World.AdvanceCubics();
         Assert.Equal(3201, friend.Player.CurHp);
         Assert.Equal(4000, owner.Player.CurHp);
@@ -227,7 +227,7 @@ public sealed class NetCubicTests
         owner.Player.KnownSkills[MassStormSkill] = 1;
 
         Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, MassStormSkill, 0, Ct));
-        bench.World.ResolvePendingHitForTest(owner.Player);
+        bench.World.ResolvePendingHitNow(owner.Player);
         Assert.Equal(30, owner.Inventory.CountOf(CrystalD));
         Assert.Equal(new[] { 1 }, owner.Player.CubicIds());
         Assert.Equal(new[] { 1 }, friend.Player.CubicIds());
@@ -241,7 +241,7 @@ public sealed class NetCubicTests
         var (bench, clock) = Open();
         var owner = await WarlockAsync(bench, "Pvper");
         var enemy = await WarlockAsync(bench, "Enemy", x: X + 200);
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 1));
 
         owner.Session.SelectedTargetId = enemy.ObjectId;
         owner.Player.CombatUntilUnixMs = Now(clock) + 15_000;
@@ -262,7 +262,7 @@ public sealed class NetCubicTests
         var (bench, clock) = Open();
         var owner = await WarlockAsync(bench, "Mortal");
         owner.Player.KnownSkills[Mastery] = 2;
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 1));
         clock.Now = clock.Now.AddSeconds(899);
         bench.World.AdvanceCubics();
         Assert.True(owner.Player.HasCubics);
@@ -270,14 +270,14 @@ public sealed class NetCubicTests
         bench.World.AdvanceCubics();
         Assert.False(owner.Player.HasCubics);
 
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, StormSkill, 1));
-        Assert.True(bench.World.SummonCubicForTest(owner.Player, LifeSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, StormSkill, 1));
+        Assert.True(bench.World.SummonCubic(owner.Player, LifeSkill, 1));
         var mob = Dummy(bench);
-        bench.World.KillPlayerByNpcForTest(owner.Player, mob);
+        bench.World.KillPlayerByNpcOnStep(owner.Player, mob);
         Assert.False(owner.Player.HasCubics);
 
         var other = await WarlockAsync(bench, "Leaver");
-        Assert.True(bench.World.SummonCubicForTest(other.Player, StormSkill, 1));
+        Assert.True(bench.World.SummonCubic(other.Player, StormSkill, 1));
         await bench.World.LeaveAsync(other.Session, Ct);
         Assert.False(other.Player.HasCubics);
     }

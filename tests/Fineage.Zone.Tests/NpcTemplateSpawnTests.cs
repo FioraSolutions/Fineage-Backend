@@ -210,7 +210,7 @@ public sealed class NpcTemplateSpawnTests
     public async Task Merchant_NpcInfo_is_not_attackable_and_carries_the_title()
     {
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        var info = world.NpcInfoByTemplateForTests(30003);
+        var info = world.BuildNpcInfoByTemplate(30003);
         Assert.Equal("Silvia", info.Name);
         Assert.Equal("Trader", info.Title);
         Assert.Equal("Merchant", info.NpcType);

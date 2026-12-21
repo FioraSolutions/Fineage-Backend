@@ -37,8 +37,8 @@ public sealed class CancelAndManaBurnTests
         var sh = kit.Game.Skills.Find(Shield)!;
         Assert.True(ww.TryLevelData(1, out var wwLv));
         Assert.True(sh.TryLevelData(1, out var shLv));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(ww, wwLv, mob, force: true));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(sh, shLv, mob, force: true));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(ww, wwLv, mob, force: true));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(sh, shLv, mob, force: true));
         Assert.Equal(2, mob.Abnormals.Count);
         int hpBefore = p.CurHp;
 
@@ -46,7 +46,7 @@ public sealed class CancelAndManaBurnTests
         Assert.Equal(hpBefore, p.CurHp); // must NOT heal self
         Assert.NotNull(p.PendingHit);
         // Force land: complete cast many times with high cancel rate by advancing; use test hook after cast.
-        await kit.World.CompleteCastForTestAsync(s);
+        await kit.World.CompleteCastNowAsync(s);
 
         // Rate 25% — may remove 0..2. At least the path must not add heals/self buffs.
         Assert.DoesNotContain(p.Abnormals, a => a.Id == Cancellation);
@@ -86,7 +86,7 @@ public sealed class CancelAndManaBurnTests
 
         int hpBefore = mob.CurHp;
         Assert.Null(await kit.World.TrySkillUseAsync(s, ManaBurn, mob.ObjectId, CancellationToken.None));
-        await kit.World.CompleteCastForTestAsync(s);
+        await kit.World.CompleteCastNowAsync(s);
         Assert.True(mob.CurMp < before, $"Mana Burn should cut MP ({before} → {mob.CurMp})");
         Assert.Equal(hpBefore, mob.CurHp); // HP untouched when only MagicalAttackMp
     }

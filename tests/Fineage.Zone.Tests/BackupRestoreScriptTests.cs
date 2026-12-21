@@ -58,6 +58,9 @@ public sealed class BackupRestoreScriptTests
 
         string drill = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "restore-drill.sh"));
         Assert.Contains("fineage_economy_reconcile_violations_total", drill, StringComparison.Ordinal);
+        Assert.Contains("fineage_state_audit_issues_total", drill, StringComparison.Ordinal);
+        Assert.Contains("state audit characters=", drill, StringComparison.Ordinal);
+        Assert.Contains("errors=0", drill, StringComparison.Ordinal);
         Assert.Contains("FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS", drill, StringComparison.Ordinal);
         Assert.Contains("RTO exceeded:", drill, StringComparison.Ordinal);
         Assert.Contains("SSL Mode=VerifyFull", drill, StringComparison.Ordinal);

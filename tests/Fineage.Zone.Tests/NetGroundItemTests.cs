@@ -180,7 +180,7 @@ public sealed class NetGroundItemTests
     {
         var (kit, session, player, rec) = await SetupAsync();
         const int Harvester = 5125; // non-stackable etc item: one bag slot, never merges
-        int ground = kit.World.PlaceGroundForTest(player, Harvester);
+        int ground = kit.World.PlaceGround(player, Harvester);
 
         Assert.Null(await kit.World.TryPickupAsync(session, ground, CancellationToken.None));
 

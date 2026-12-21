@@ -38,7 +38,7 @@ public sealed partial class ZoneWorld
         SendHtml(session, player, npc, RenderFishingChampionshipPage(page.Html, npc), file);
         return null;
     }
-    internal string? FishingChampionshipForTest(ZoneSession session, bool claim = false, int npcId = 31562)
+    internal string? RunFishingChampionship(ZoneSession session, bool claim = false, int npcId = 31562)
     {
         using (_affinity.Step())
         {

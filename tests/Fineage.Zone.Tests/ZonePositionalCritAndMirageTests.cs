@@ -148,7 +148,7 @@ public sealed class ZonePositionalCritAndMirageTests
         // A plain swing from behind folds ×1.6 into the roll, while UserInfo still reports the base rate.
         mob.X = player.X + 30;
         mob.Heading = 0;
-        var (damage, _) = kit.World.RollPlayerMeleeForTest(player, mob);
+        var (damage, _) = kit.World.RollPlayerMeleeOnStep(player, mob);
         Assert.True(damage >= 0);
         Assert.Equal(without, kit.World.PlayerStats(player).CritRate);
     }
@@ -195,7 +195,7 @@ public sealed class ZonePositionalCritAndMirageTests
         attackerSession.SelectedTargetId = defender.ObjectId;
         attacker.Intent.AutoAttackTargetId = defender.ObjectId;
 
-        kit.World.RunDamageTriggersForTest(defender, attacker, 10);
+        kit.World.RunDamageTriggersOnStep(defender, attacker, 10);
 
         Assert.Equal(0, attackerSession.SelectedTargetId);
         Assert.Equal(0, attacker.Intent.AutoAttackTargetId);
@@ -221,7 +221,7 @@ public sealed class ZonePositionalCritAndMirageTests
 
         // The attacker is not aiming at the owner any more: Mobius' ONE-target filter drops the trigger.
         attackerSession.SelectedTargetId = 0;
-        kit.World.RunDamageTriggersForTest(defender, attacker, 10);
+        kit.World.RunDamageTriggersOnStep(defender, attacker, 10);
         Assert.DoesNotContain(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillLaunched)),
             a => (int)a[2]! == MirageTrigger);
     }

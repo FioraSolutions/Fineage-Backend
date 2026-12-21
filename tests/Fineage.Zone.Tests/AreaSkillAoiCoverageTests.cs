@@ -34,7 +34,7 @@ public sealed class AreaSkillAoiCoverageTests
         // dx = 360, outside the 150 affect range, in the caster's own cell.
         var outOfReach = Npc(kit, objectId: 900_002, x: 600, y: 0, z: 0);
 
-        var ids = kit.World.HostileAffectTargetIdsForTest(player, null, Whirlwind);
+        var ids = kit.World.HostileAffectTargetIds(player, null, Whirlwind);
 
         Assert.Contains(acrossEdge.ObjectId, ids);
         Assert.DoesNotContain(outOfReach.ObjectId, ids);
@@ -56,7 +56,7 @@ public sealed class AreaSkillAoiCoverageTests
         var otherInstance = Npc(kit, objectId: 900_012, x: 30, y: 0, z: 0);
         otherInstance.InstanceId = player.InstanceId + 1;
 
-        var ids = kit.World.HostileAffectTargetIdsForTest(player, null, Whirlwind);
+        var ids = kit.World.HostileAffectTargetIds(player, null, Whirlwind);
 
         Assert.Contains(sameInstance.ObjectId, ids);
         Assert.DoesNotContain(otherInstance.ObjectId, ids);
@@ -78,13 +78,13 @@ public sealed class AreaSkillAoiCoverageTests
         Npc(kit, objectId: 900_101, x: 5, y: 0, z: 0);
         Npc(kit, objectId: 900_102, x: 15, y: 0, z: 0);
 
-        var ids = kit.World.HostileAffectTargetIdsForTest(player, null, Whirlwind);
+        var ids = kit.World.HostileAffectTargetIds(player, null, Whirlwind);
 
         Assert.Equal([900_101, 900_102, 900_103], ids);
     }
 
     /// <summary>
-    /// Puts the NPC in the world and in the AOI the way <c>MaterializeSpawn</c> does; <c>PlaceForTests</c> alone only
+    /// Puts the NPC in the world and in the AOI the way <c>MaterializeSpawn</c> does; <c>PlaceEntity</c> alone only
     /// registers it in the region directory, and an AURA query reads the AOI.
     /// </summary>
     static ZoneEntity Npc(NetTestKit kit, int objectId, int x, int y, int z)
@@ -103,8 +103,8 @@ public sealed class AreaSkillAoiCoverageTests
             MaxHp = 500,
             CurHp = 500
         };
-        kit.World.PlaceForTests(npc);
-        kit.World.EnterAoiForTests(npc.ObjectId, x, y);
+        kit.World.PlaceEntity(npc);
+        kit.World.EnterAoi(npc.ObjectId, x, y);
         return npc;
     }
 }

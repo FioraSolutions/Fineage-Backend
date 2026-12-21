@@ -224,7 +224,7 @@ public sealed class RegionSimulationDeterminismTests
             player.CurCp = Math.Max(0, player.MaxCp / 2);
             kit.World.SyncNeedRegen(player);
         }
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, east));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, east));
 
         for (int i = 0; i < MobCount; i++)
         {
@@ -233,7 +233,7 @@ public sealed class RegionSimulationDeterminismTests
             mob.CurMp = 1;
             kit.World.SyncNeedRegen(mob);
             if (i % 3 == 0)
-                Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, mob));
+                Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, mob));
         }
 
         kit.World.WaitForFanoutIdle();
