@@ -320,6 +320,37 @@ public sealed class WorldStateDurabilityTests
     static int StoredTickets(DurableStore store, int characterId) =>
         store.Inner.FindByCharacterId(characterId)!.Items!.Count(row => row.ItemId == LotteryProtocol.TicketItemId);
 
+    /// <summary>
+    /// #995: idempotent recovery — two consecutive boots after a graceful shutdown still pass stored-state audit
+    /// (ledger ↔ store ↔ world_state) and economy reconcile with zero errors.
+    /// </summary>
+    [Fact]
+    public async Task Graceful_double_restart_keeps_stored_state_audit_and_startup_reconcile_clean()
+    {
+        var durable = new List<LedgerEntry>();
+        var store = new DurableStore();
+        var first = OpenLottery(store, durable);
+        first.Bench.World.StartEconomyPersist();
+        var player = await first.Bench.EnterAsync(items: [new StoredItem(57, 10_000, -1)]);
+        Buy(first, player);
+        Assert.True(first.Bench.World.TryFlushLedger());
+        Assert.True(first.Bench.World.DrainEconomyPersist());
+
+        first.Bench.World.ShutdownGracefully();
+        first.Bench.World.FlushLedgerOnShutdown();
+
+        foreach (string phase in new[] { "boot-after-shutdown", "boot-idempotent" })
+        {
+            var boot = OpenLottery(store, durable);
+            var audit = boot.Bench.World.AuditStoredStateAtStartup(_ => "log");
+            Assert.Empty(audit.Errors);
+            var reconcile = boot.Bench.World.ReconcileEconomyAndLog(phase, _ => "log");
+            Assert.True(reconcile.Ok);
+            Assert.Equal(1, boot.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, boot.Board.Number).Moves);
+            Assert.Single(SavedTickets(store), ticket => ticket.Number == boot.Board.Number);
+        }
+    }
+
     [Fact]
     public async Task Lottery_buy_killed_after_its_commit_restarts_with_the_ticket_in_both_the_bag_and_the_lottery()
     {

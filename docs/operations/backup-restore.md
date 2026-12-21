@@ -114,7 +114,10 @@ CI and production (`SSL Mode=VerifyFull` + `Root Certificate=` / `FINEAGE_DATABA
 10. the #955 economy reconciler must expose `fineage_economy_reconcile_*` on the restored
     Zone; startup log must show `violations=0` and the summed
     `fineage_economy_reconcile_violations_total` must be zero;
-11. restore start → restored Login+Zone listening must stay within
+11. the #984 / #996 stored-state audit must finish on the restored Zone with
+    `state audit characters=… errors=0` in the log, no error-severity finding lines, and
+    (when exported) zero summed `fineage_state_audit_issues_total{severity="error"}`;
+12. restore start → restored Login+Zone listening must stay within
     `FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS` (default **120** seconds on the disposable
     fixture; CI sets the same).
 
