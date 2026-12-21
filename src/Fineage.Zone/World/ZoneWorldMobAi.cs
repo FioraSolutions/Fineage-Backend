@@ -165,6 +165,7 @@ public sealed partial class ZoneWorld
         if (TryApplyRaidCurse(target, player, magicSkill, now))
             return;
 
+        TrySetOverhitValues(target, player, damage);
         var npcLoss = ApplyTargetDamage(target, player, damage);
         FanoutVitals(target, StatusFor(target));
         if (skillId > 0 && npcLoss.HpLoss > 0)
