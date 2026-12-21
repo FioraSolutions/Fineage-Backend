@@ -82,6 +82,27 @@ public sealed class OverhitRewardTests
     }
 
     [Fact]
+    public async Task Non_lethal_then_lethal_after_rearm_grants_overhit_bonus()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(1_000), "overhit");
+        Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
+        mob.CurHp = 500;
+        mob.Aggro ??= new ZoneNpcAggroPayload();
+        mob.Aggro.OverhitArmed = true;
+
+        var (_, player) = await kit.EnterAsync();
+        long expBefore = player.Exp;
+        kit.World.ApplyNpcDamageOnStep(player, mob, 200);
+        Assert.False(mob.Dead);
+        Assert.False(mob.Aggro!.OverhitArmed);
+
+        mob.Aggro.OverhitArmed = true;
+        mob.CurHp = 100;
+        kit.World.ApplyNpcDamageOnStep(player, mob, 200);
+        Assert.Equal(expBefore + MobExp + OverhitRewardFormula.BonusExp(MobExp, 100, mob.MaxHp), player.Exp);
+    }
+
+    [Fact]
     public async Task Party_pool_includes_over_hit_bonus_before_level_split()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(1_000), "overhit");

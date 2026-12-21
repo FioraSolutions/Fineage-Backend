@@ -33,6 +33,8 @@ public sealed partial class ZoneWorld
         var aggro = npc.Aggro;
         if (aggro is not { OverhitArmed: true })
             return;
+        if (aggro.OverhitDamage > 0 && aggro.OverhitAttackerObjectId > 0)
+            return;
 
         double overhitDmg = -(npc.CurHp - damage);
         if (overhitDmg < 0)
@@ -70,9 +72,9 @@ public sealed partial class ZoneWorld
         return bonusExp > 0;
     }
 
-    void FanoutOverHitNotice(ZoneSession session)
+    void FanoutOverHitNotice(ZoneSession? session)
     {
-        if (NetBridge == null)
+        if (NetBridge == null || session == null)
             return;
         int[] self = [session.ObjectId];
         NetBridge.FanoutSystemMessage(self, new SystemMessageMsg

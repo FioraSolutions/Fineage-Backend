@@ -133,7 +133,7 @@ public sealed partial class ZoneWorld
             if (!TryOverhitBonus(npc, member, pooledExp, out long overhitBonus) || overhitBonus <= 0)
                 continue;
             pooledExp += overhitBonus;
-            FanoutOverHitNotice(member.Session!);
+            FanoutOverHitNotice(member.Session);
             break;
         }
 

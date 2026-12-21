@@ -80,6 +80,96 @@ public sealed class GameplayMovementGuardTests
     }
 
     [Fact]
+    public void Rapid_sub_window_packets_still_evaluate_from_anchor_and_flag_speed_hacks()
+    {
+        GameplayMovementClientSample sample = default;
+        Assert.False(GameplayMovementGuard.TryCreateImpliedSpeedAnomaly(
+            ref sample,
+            unixMilliseconds: 1_000,
+            characterObjectId: 1,
+            account: "hero",
+            clientX: 0,
+            clientY: 0,
+            clientZ: 0,
+            authoritativeMaxRunSpeed: 120,
+            globalMaxRunSpeedCap: 250,
+            out _));
+
+        for (int step = 1; step <= 2; step++)
+        {
+            Assert.False(GameplayMovementGuard.TryCreateImpliedSpeedAnomaly(
+                ref sample,
+                unixMilliseconds: 1_000 + step * 100,
+                characterObjectId: 1,
+                account: "hero",
+                clientX: step * 100,
+                clientY: 0,
+                clientZ: 0,
+                authoritativeMaxRunSpeed: 120,
+                globalMaxRunSpeedCap: 250,
+                out _));
+        }
+
+        bool flagged = GameplayMovementGuard.TryCreateImpliedSpeedAnomaly(
+            ref sample,
+            unixMilliseconds: 1_300,
+            characterObjectId: 1,
+            account: "hero",
+            clientX: 8_000,
+            clientY: 0,
+            clientZ: 0,
+            authoritativeMaxRunSpeed: 120,
+            globalMaxRunSpeedCap: 250,
+            out GameplaySecurityEvent ev);
+        Assert.True(flagged);
+        Assert.Equal("implied_speed_excess", ev.ReasonCode);
+    }
+
+    [Fact]
+    public void Global_run_speed_cap_bounds_implied_speed_even_when_authoritative_is_higher()
+    {
+        GameplayMovementClientSample sample = default;
+        GameplayMovementGuard.TryCreateImpliedSpeedAnomaly(
+            ref sample,
+            unixMilliseconds: 0,
+            characterObjectId: 1,
+            account: "hero",
+            clientX: 0,
+            clientY: 0,
+            clientZ: 0,
+            authoritativeMaxRunSpeed: 400,
+            globalMaxRunSpeedCap: 250,
+            out _);
+
+        double legitCap = 250 * GameplayMovementGuard.ImpliedSpeedMultiplier;
+        int legitDist = (int)(legitCap * 0.5);
+        Assert.False(GameplayMovementGuard.TryCreateImpliedSpeedAnomaly(
+            ref sample,
+            unixMilliseconds: 500,
+            characterObjectId: 1,
+            account: "hero",
+            clientX: legitDist,
+            clientY: 0,
+            clientZ: 0,
+            authoritativeMaxRunSpeed: 400,
+            globalMaxRunSpeedCap: 250,
+            out _));
+
+        bool flagged = GameplayMovementGuard.TryCreateImpliedSpeedAnomaly(
+            ref sample,
+            unixMilliseconds: 1_000,
+            characterObjectId: 1,
+            account: "hero",
+            clientX: legitDist + 5_000,
+            clientY: 0,
+            clientZ: 0,
+            authoritativeMaxRunSpeed: 400,
+            globalMaxRunSpeedCap: 250,
+            out _);
+        Assert.True(flagged);
+    }
+
+    [Fact]
     public void Teleport_like_client_jump_emits_implied_speed_anomaly()
     {
         GameplayMovementClientSample sample = default;
