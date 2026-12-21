@@ -79,20 +79,17 @@ public static class GameplayMovementGuard
         }
 
         long dt = unixMilliseconds - previous.UnixMilliseconds;
+        // Keep the anchor sample until the evaluation window elapses so rapid movement packets cannot
+        // slide the baseline forward and evade implied-speed checks.
         if (dt < MinImpliedSpeedIntervalMs)
-        {
-            previous.UnixMilliseconds = unixMilliseconds;
-            previous.X = clientX;
-            previous.Y = clientY;
-            previous.Z = clientZ;
             return false;
-        }
 
         double dx = clientX - previous.X;
         double dy = clientY - previous.Y;
         double dist = Math.Sqrt(dx * dx + dy * dy);
         double impliedSpeed = dist / (dt / 1000.0);
-        double cap = Math.Max(authoritativeMaxRunSpeed, globalMaxRunSpeedCap) * ImpliedSpeedMultiplier;
+        double cappedRunSpeed = Math.Min(authoritativeMaxRunSpeed, globalMaxRunSpeedCap);
+        double cap = cappedRunSpeed * ImpliedSpeedMultiplier;
 
         previous.UnixMilliseconds = unixMilliseconds;
         previous.X = clientX;

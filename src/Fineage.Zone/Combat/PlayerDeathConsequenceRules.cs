@@ -54,7 +54,7 @@ public static class PlayerDeathConsequenceRules
         long Lost)
     {
         public static DeathExpLossResult NoChange(long exp, int level) =>
-            new(0, exp, level, Deleveled: false, DelevelAmount: 0, Lost: 0);
+            new(exp, exp, level, Deleveled: false, DelevelAmount: 0, Lost: 0);
     }
 
     /// <summary>
@@ -85,11 +85,12 @@ public static class PlayerDeathConsequenceRules
 
         long before = currentExp;
         long newExp = Math.Max(0, before - lost);
+        long actualLost = before - newExp;
         int level = currentLevel;
         if (newExp < levelBarStart && currentLevel > 1)
             level = LevelForExp(table, newExp);
         bool deleveled = level < currentLevel;
-        return new(before, newExp, level, deleveled, currentLevel - level, lost);
+        return new(before, newExp, level, deleveled, currentLevel - level, actualLost);
     }
 
     /// <summary>Mobius <c>Rnd.get(1, 100) &lt;= chance</c>: inclusive roll against <see cref="DeathRuleCatalog.DeathPenaltyChance"/>.</summary>
@@ -162,7 +163,7 @@ public static class PlayerDeathConsequenceRules
             int next = -1;
             foreach (var e in classTrees.SelectMany(t => t.Skills))
             {
-                if (e.SkillId != skillId || e.Level <= next)
+                if (e.SkillId != skillId || e.Level > learnedLevel || e.Level <= next)
                     continue;
                 if (playerLevel >= e.GetLevel - levelDiff)
                     next = e.Level;
