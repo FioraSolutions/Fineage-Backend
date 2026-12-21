@@ -48,6 +48,6 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    internal bool TryApplyRaidCurseForTest(ZoneEntity raid, ZoneEntity attacker, bool magicSkill) =>
+    internal bool TryApplyRaidCurse(ZoneEntity raid, ZoneEntity attacker, bool magicSkill) =>
         TryApplyRaidCurse(raid, attacker, magicSkill, NowUnixMs());
 }

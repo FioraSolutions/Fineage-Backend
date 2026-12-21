@@ -41,8 +41,8 @@ public sealed class ZoneClanSkillStatsTests
             leaderSession, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
         int clanId = leaderEntity.ClanId;
         // Mobius Clan.addSkillEffects: Clan Might needs social class KNIGHT (pledge class 3+ → clan level 6).
-        Assert.True(kit.World.SetClanLevelForTest(clanId, 6));
-        Assert.True(kit.World.TrySetClanSkillForTest(clanId, ClanMight, 3));
+        Assert.True(kit.World.SetClanLevel(clanId, 6));
+        Assert.True(kit.World.TrySetClanSkill(clanId, ClanMight, 3));
         Assert.Equal(3, leaderEntity.ClanSkills[ClanMight]);
 
         var (memberSession, memberEntity) = await kit.EnterAsync(memberTicket);
@@ -70,8 +70,8 @@ public sealed class ZoneClanSkillStatsTests
             var (session, entity) = await kit.EnterAsync(leaderTicket);
             Assert.Null(await kit.World.TryClanCreateAsync(
                 session, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
-            Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 6));
-            Assert.True(kit.World.TrySetClanSkillForTest(entity.ClanId, ClanMight, 2));
+            Assert.True(kit.World.SetClanLevel(entity.ClanId, 6));
+            Assert.True(kit.World.TrySetClanSkill(entity.ClanId, ClanMight, 2));
             await kit.World.LeaveAsync(session, default);
         }
 

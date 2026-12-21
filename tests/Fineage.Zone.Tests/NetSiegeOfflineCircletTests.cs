@@ -51,8 +51,8 @@ public sealed class NetSiegeOfflineCircletTests
             siege: SiegeSettings.Mobius,
             ledgerJournal: ledger
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        Assert.True(world.ReloadClansForTests());
-        world.RemoveCircletsForTest(clan!.Id, Gludio);
+        Assert.True(world.ReloadClansFromStore());
+        world.RemoveCirclets(clan!.Id, Gludio);
 
         var offlineBag = store.FindById("offline", away.Id);
         Assert.NotNull(offlineBag);

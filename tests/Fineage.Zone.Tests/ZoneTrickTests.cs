@@ -117,7 +117,7 @@ public sealed class ZoneTrickTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Trick, MobId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.Equal(0, mob.AggroTargetId);
         Assert.True(mob.GlobalAggro < 0);
@@ -155,7 +155,7 @@ public sealed class ZoneTrickTests
         // Mobius 20 s reuse, scaled by attack speed like every physical skill — well above the old 5 s row.
         Assert.True(player.SkillReuseUntilMs[Trick] - kit.Now.ToUnixTimeMilliseconds() > 10_000);
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.DoesNotContain(player.ObjectId, mob.HateList.Keys);
         Assert.Equal(0, mob.AggroTargetId);
@@ -177,7 +177,7 @@ public sealed class ZoneTrickTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Trick, MobId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.DoesNotContain(player.ObjectId, mob.HateList.Keys);
         Assert.Equal(other.ObjectId, mob.AggroTargetId);
@@ -193,7 +193,7 @@ public sealed class ZoneTrickTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Trick, victim.ObjectId, CancellationToken.None, ctrlPressed: true));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.Equal(0, victimSession.SelectedTargetId);
         Assert.Equal(0, victim.Intent.AutoAttackTargetId);
@@ -214,7 +214,7 @@ public sealed class ZoneTrickTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Trick, RaidId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.Equal(other.ObjectId, raid.AggroTargetId);
         Assert.Contains(other.ObjectId, raid.HateList.Keys);
@@ -229,7 +229,7 @@ public sealed class ZoneTrickTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Trick, MobId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         // The client paints the hit art (m_u018_b / at_fatal_strike_ta) on MagicSkillUse.TargetObjectId, so every
         // Trick cast packet the caster sees must name the mob, never the caster itself.

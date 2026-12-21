@@ -123,7 +123,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: one melee roll against the player's current stats and stance (no HP change).</summary>
-    internal (int Damage, byte Flags) RollPlayerMeleeForTest(ZoneEntity player, ZoneEntity target, bool soulshot = false) =>
+    internal (int Damage, byte Flags) RollPlayerMeleeOnStep(ZoneEntity player, ZoneEntity target, bool soulshot = false) =>
         RollPlayerMelee(player, PlayerStats(player), target, soulshot);
 
 }

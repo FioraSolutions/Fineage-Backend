@@ -176,7 +176,7 @@ public sealed class IncomingDamageWorldTests
     public async Task Transfer_pain_diverts_half_the_hit_to_the_servitor()
     {
         var (kit, attacker, target) = await SetupAsync();
-        var servitor = kit.World.SpawnServitorForTest(target, SummonKat, 1);
+        var servitor = kit.World.SpawnServitor(target, SummonKat, 1);
         Assert.NotNull(servitor);
         servitor!.MaxHp = servitor.CurHp = 500;
         ApplyBuff(target, skillId: 1262, skillLevel: 5);
@@ -276,7 +276,7 @@ public sealed class IncomingDamageWorldTests
     public async Task Summon_without_a_party_transfers_its_share_to_the_owner()
     {
         var (kit, attacker, owner) = await SetupAsync();
-        var servitor = kit.World.SpawnServitorForTest(owner, SummonKat, 1);
+        var servitor = kit.World.SpawnServitor(owner, SummonKat, 1);
         Assert.NotNull(servitor);
         servitor!.MaxHp = servitor.CurHp = 500;
         servitor.TransferDamageToObjectId = owner.ObjectId;

@@ -83,7 +83,7 @@ public sealed class RegionParallelStressTests
             mob.CurHp = mob.MaxHp / 2;
             kit.World.SyncNeedRegen(mob);
             if (id % 3 != 0)
-                Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, mob, force: true, attacker: players[0]));
+                Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, mob, force: true, attacker: players[0]));
         }
 
         kit.World.DriveRegenAffinity();
@@ -280,7 +280,7 @@ public sealed class RegionParallelStressTests
             mob.CurHp = mob.MaxHp / 2;
             kit.World.SyncNeedRegen(mob);
             if (id % 3 != 0)
-                Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, mob, force: true,
+                Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, mob, force: true,
                     attacker: players[0].Entity));
         }
 
@@ -291,7 +291,7 @@ public sealed class RegionParallelStressTests
             kit.World.SyncNeedRegen(entity);
         }
 
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, players[1].Entity, force: true,
+        Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, players[1].Entity, force: true,
             attacker: players[2].Entity));
 
         var (bridge, recorder) = NetBridgeRecorder.Create();

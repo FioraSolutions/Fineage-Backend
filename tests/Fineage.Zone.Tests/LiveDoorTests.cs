@@ -62,8 +62,8 @@ public sealed class LiveDoorTests
             [new ClanMemberRecord(leader.Ticket.CharacterId, "doorlord", "DoorLord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("doorlord", leader.Ticket.CharacterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan!.Id);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan!.Id);
 
         var npc = new ZoneEntity
         {
@@ -75,7 +75,7 @@ public sealed class LiveDoorTests
             Y = 155208,
             Z = -3150
         };
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         leader.MoveTo(-84495, 155208, -3150);
 
         Assert.Null(bench.World.TryDoormanDoors(leader.Session, leader.Player, npc, "open_doors", open: true));

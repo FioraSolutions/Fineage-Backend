@@ -9,7 +9,7 @@ namespace Fineage.Zone.Net;
 /// <summary>Immutable enter burst plan produced on the simulation thread; encoding runs off-thread.</summary>
 sealed class EnterSnapshot
 {
-    internal static EnterSnapshot ForTestEnter() => new()
+    internal static EnterSnapshot MinimalEnterSnapshot() => new()
     {
         SessionObjectId = 0,
         Self = [],

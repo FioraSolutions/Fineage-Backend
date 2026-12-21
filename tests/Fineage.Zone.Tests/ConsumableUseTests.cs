@@ -106,7 +106,7 @@ public sealed class ConsumableUseTests
         Assert.Equal(2013, cast.SkillId);
         Assert.Equal(20_000, cast.HitTimeMs);
 
-        await kit.World.CompleteCastForTestAsync(s);
+        await kit.World.CompleteCastNowAsync(s);
 
         var regions = MapRegionCatalog.LoadDefault();
         var rules = kit.World.ZoneRules.Query(beforeX, beforeY, p.Z, p.Race);

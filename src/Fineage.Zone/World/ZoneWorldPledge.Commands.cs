@@ -373,7 +373,7 @@ public sealed partial class ZoneWorld
 public sealed partial class ZoneWorld
 {
     /// <summary>Test hook: a proof-free class transfer through the village master path.</summary>
-    internal bool ChangeClassForTest(ZoneSession session, int classId)
+    internal bool ChangeClass(ZoneSession session, int classId)
     {
         using (_affinity.Step())
         {
@@ -385,7 +385,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: the village master create_academy / create_royal / create_knight verb.</summary>
-    internal string? CreateSubUnitForTest(ZoneSession session, string name, string leaderName, int family)
+    internal string? CreateSubUnit(ZoneSession session, string name, string leaderName, int family)
     {
         using (_affinity.Step())
         {
@@ -399,7 +399,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: the village master change_clan_leader request, stored for the next start.</summary>
-    internal bool RequestDelegationForTest(int clanId, int characterId)
+    internal bool RequestDelegation(int clanId, int characterId)
     {
         using (_affinity.Step())
         {

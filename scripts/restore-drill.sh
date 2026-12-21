@@ -500,6 +500,42 @@ if ! grep 'economy reconcile phase=startup' "$ZONE_LOG" | tail -1 | grep -q 'vio
   die "startup economy reconcile did not report violations=0 (see $ZONE_LOG)"
 fi
 
+log "checking stored-state / world_state audit (#984/#996) after restore boot"
+grep -q 'state audit characters=' "$ZONE_LOG" ||
+  die "zone log has no stored-state audit summary (see $ZONE_LOG)"
+if ! grep 'state audit characters=' "$ZONE_LOG" | tail -1 | grep -q 'errors=0'; then
+  die "stored-state audit did not report errors=0 (see $ZONE_LOG)"
+fi
+STATE_AUDIT_ERRORS="$(python3 - "$METRICS_TEXT" <<'PY'
+import re, sys
+text = open(sys.argv[1], encoding="utf-8").read()
+total = 0
+found = False
+for line in text.splitlines():
+    if not line.startswith("fineage_state_audit_issues_total"):
+        continue
+    found = True
+    if 'severity="error"' not in line and "severity='error'" not in line:
+        continue
+    m = re.search(r"\s+(\d+(?:\.\d+)?)(?:\s|$)", line)
+    if m:
+        total += int(float(m.group(1)))
+if not found:
+    print("absent")
+else:
+    print(total)
+PY
+)"
+if [[ "$STATE_AUDIT_ERRORS" == "absent" ]]; then
+  log "fineage_state_audit_issues_total not exported (clean boot may omit the family); log summary errors=0 is sufficient"
+elif [[ "$STATE_AUDIT_ERRORS" != "0" ]]; then
+  die "stored-state audit metrics report $STATE_AUDIT_ERRORS error(s) on restored zone"
+fi
+if grep 'state audit ' "$ZONE_LOG" | grep -v 'state audit characters=' |
+    grep -qE 'state audit (ledger-divergence|missing-reference|ledger-orphan|ledger-invariant|world-state-ledger|world-state-invalid)'; then
+  die "zone log contains a stored-state audit error after restore (see $ZONE_LOG)"
+fi
+
 T_END=$SECONDS
 BACKUP_SECONDS=$((T_RESTORE_START - T_BACKUP_START))
 RESTORE_SECONDS=$((T_RESTORE_END - T_RESTORE_START))
@@ -528,6 +564,7 @@ cat >"$RUN_DIR/report.md" <<EOF
 - World entry: $WORLD_ENTRY
 - Existing ledger invariant metric: \`fineage_ledger_invariant_violations_total $INVARIANTS\`
 - Economy reconciler violations (all phases): $RECONCILE_VIOLATIONS
+- Stored-state audit (startup): errors=0 (metric errors: ${STATE_AUDIT_ERRORS:-n/a})
 - RTO services budget: ${RTO_SERVICES_BUDGET}s (met: $(( RTO_SERVICES_SECONDS <= RTO_SERVICES_BUDGET )) )
 
 ## Measured times (seconds)
@@ -556,6 +593,7 @@ cat >"$RUN_DIR/report.json" <<EOF
   "worldEntry": "$WORLD_ENTRY",
   "ledgerInvariantViolations": $INVARIANTS,
   "economyReconcileViolations": $RECONCILE_VIOLATIONS,
+  "storedStateAuditMetricErrors": "${STATE_AUDIT_ERRORS}",
   "rtoServicesBudgetSeconds": $RTO_SERVICES_BUDGET,
   "backupSeconds": $BACKUP_SECONDS,
   "restoreSeconds": $RESTORE_SECONDS,

@@ -29,8 +29,8 @@ public sealed class EnterSpawnDeterminismTests
     public async Task Knownlist_plan_diff_order_does_not_depend_on_hashset_insertion_order()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        var mob1 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ);
-        var mob2 = kit.World.SpawnMonsterForTests(20001, NetTestKit.ElfX + 55, NetTestKit.ElfY, NetTestKit.ElfZ);
+        var mob1 = kit.World.SpawnMonsterAt(20001, NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ);
+        var mob2 = kit.World.SpawnMonsterAt(20001, NetTestKit.ElfX + 55, NetTestKit.ElfY, NetTestKit.ElfZ);
         var (session, self) = await kit.EnterAsync();
 
         var fanout = new NetKnownlistFanout(kit.World, new EntityIdMap(), new NetPresenceHub(), _ => 300, _ => 0);

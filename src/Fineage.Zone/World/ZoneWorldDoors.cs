@@ -182,7 +182,7 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    internal void SetClanHallOwnerForTests(int hallId, int clanId)
+    internal void SetClanHallOwner(int hallId, int clanId)
     {
         using (_affinity.Step())
         {

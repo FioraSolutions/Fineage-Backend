@@ -47,7 +47,7 @@ public sealed class UserCommandTests
         Assert.Contains(kit.Rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             row => Assert.IsType<SystemMessageMsg>(row[1]).Id == UserCommandProtocol.UnstuckFiveMinutes);
 
-        await kit.World.CompleteCastForTestAsync(me.Session);
+        await kit.World.CompleteCastNowAsync(me.Session);
         var regions = MapRegionCatalog.LoadDefault();
         var rules = kit.World.ZoneRules.Query(originX, originY, originZ, me.Player.Race);
         var town = !string.IsNullOrEmpty(rules.RespawnPoint)

@@ -56,7 +56,7 @@ public sealed class EnterDeadBodyTests
         var self = EntityId.FromObjectId(back.ObjectId, 1);
         var handler = Handler(kit);
 
-        var frames = EnterEncoder.EncodeAndDispatch(handler.CommitEnterForTest(session, self, back));
+        var frames = EnterEncoder.EncodeAndDispatch(handler.CommitEnterSnapshot(session, self, back));
         // Frame 0 is the entrant's own spawn; every other self spawn after it is a knownlist creature.
         Assert.Equal(NetOpcode.EntitySpawn, frames[0].Opcode);
         var die = Assert.Single(frames, f => f.Opcode == NetOpcode.EntityDie);
@@ -79,7 +79,7 @@ public sealed class EnterDeadBodyTests
         var (session, alive) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(alive.ObjectId, 1);
 
-        var frames = EnterEncoder.EncodeAndDispatch(Handler(kit).CommitEnterForTest(session, self, alive));
+        var frames = EnterEncoder.EncodeAndDispatch(Handler(kit).CommitEnterSnapshot(session, self, alive));
 
         Assert.DoesNotContain(frames, f => f.Opcode == NetOpcode.EntityDie);
         Assert.False(NetCodec.DecodeEntitySpawn(frames[0].Payload).Dead);
@@ -93,7 +93,7 @@ public sealed class EnterDeadBodyTests
         var (session, back) = await kit.EnterAsync(who);
         var self = EntityId.FromObjectId(back.ObjectId, 1);
 
-        var frames = EnterEncoder.EncodeAndDispatch(Handler(kit).CommitEnterForTest(session, self, back));
+        var frames = EnterEncoder.EncodeAndDispatch(Handler(kit).CommitEnterSnapshot(session, self, back));
 
         var peerSpawn = Assert.Single(frames, f => f.PeerObjectId == witness.ObjectId && f.Opcode == NetOpcode.EntitySpawn);
         Assert.True(NetCodec.DecodeEntitySpawn(peerSpawn.Payload).Dead);

@@ -54,8 +54,8 @@ public sealed class TrainerFoundationTests
         var (session, elf) = await kit.EnterAsync();
         int before = elf.KnownSkills.Count;
         long sp = elf.Sp;
-        Assert.Null(kit.World.TrainerServiceForTest(session, NpcServiceIntent.SkillList));
-        Assert.Null(kit.World.TrainerServiceForTest(session, NpcServiceIntent.LearnSkill, 1177));
+        Assert.Null(kit.World.TrainerService(session, NpcServiceIntent.SkillList));
+        Assert.Null(kit.World.TrainerService(session, NpcServiceIntent.LearnSkill, 1177));
         Assert.Equal(before, elf.KnownSkills.Count);
         Assert.Equal(sp, elf.Sp);
         Assert.Empty(elf.LearnedSkills);
@@ -71,7 +71,7 @@ public sealed class TrainerFoundationTests
         var game = Fineage.Game.GameData.LoadDefault();
         var row = TrainerSkills.Available(game.SkillTrees, game.Skills, elf.ClassId, elf.Level, elf.KnownSkills, game.Classes)[0];
 
-        Assert.Null(kit.World.TrainerServiceForTest(session, NpcServiceIntent.LearnSkill, row.SkillId));
+        Assert.Null(kit.World.TrainerService(session, NpcServiceIntent.LearnSkill, row.SkillId));
         Assert.Equal(row.Level, elf.KnownSkills[row.SkillId]);
         Assert.Equal(1_000_000 - row.LevelUpSp, elf.Sp);
         var stored = kit.Store.FindById(session.Account, session.ObjectId)!;
@@ -88,7 +88,7 @@ public sealed class TrainerFoundationTests
         var game = Fineage.Game.GameData.LoadDefault();
         var row = TrainerSkills.Available(game.SkillTrees, game.Skills, elf.ClassId, elf.Level, elf.KnownSkills, game.Classes)
             .First(r => r.LevelUpSp > 0);
-        kit.World.TrainerServiceForTest(session, NpcServiceIntent.LearnSkill, row.SkillId);
+        kit.World.TrainerService(session, NpcServiceIntent.LearnSkill, row.SkillId);
         Assert.Empty(elf.LearnedSkills);
     }
 

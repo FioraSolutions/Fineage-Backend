@@ -91,7 +91,7 @@ public sealed class ZoneUnlockTests
     static void Resolve(NetTestKit kit, ZoneEntity player)
     {
         kit.Now = kit.Now.AddSeconds(10);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class ZoneUnlockTests
         Assert.Equal(keys - 2, player.Inventory.CountOf(ThiefKey));
         Assert.True(box.CurHp <= 0);
         Assert.True(kit.World.TryGetEntityById(BoxId, out _));
-        Assert.True(kit.World.GroundItemCountForTest() >= 1, "successful Unlock should drop the chest's own table");
+        Assert.True(kit.World.GroundItemCount() >= 1, "successful Unlock should drop the chest's own table");
         Assert.Contains(rec.Of("FanoutSocialAction"), args =>
             args.Length >= 3 && Equals(args[1], player.ObjectId) && Equals(args[2], ZoneWorld.SocialChestOpenOk));
     }
@@ -165,7 +165,7 @@ public sealed class ZoneUnlockTests
         Assert.Equal(mp, player.CurMp);
         Assert.Null(player.PendingHit);
         Assert.Equal(1_000, box.CurHp);
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
     }
 
     [Fact]
@@ -190,10 +190,10 @@ public sealed class ZoneUnlockTests
     {
         var (kit, rec, session, player, box, _, _) = await EnterAsync();
         // Skill 27 is 100% in Interlude, so the fail path is forced here.
-        kit.World.ApplyOpenChestForTest(player, box, Unlock, 1, forceSuccess: false);
+        kit.World.ApplyOpenChestOnStep(player, box, Unlock, 1, forceSuccess: false);
 
         Assert.False(kit.World.TryGetEntityById(BoxId, out _));
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
         Assert.Contains(rec.Of("FanoutSocialAction"), args =>
             args.Length >= 3 && Equals(args[1], player.ObjectId) && Equals(args[2], ZoneWorld.SocialChestOpenFail));
     }
@@ -210,7 +210,7 @@ public sealed class ZoneUnlockTests
         Assert.Equal(keys - 2, player.Inventory.CountOf(ThiefKey));
         Assert.True(mimic.CurHp > 0);
         Assert.Equal(player.ObjectId, mimic.AggroTargetId);
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
         Assert.Contains(rec.Of("FanoutSocialAction"), args =>
             args.Length >= 3 && Equals(args[1], player.ObjectId) && Equals(args[2], ZoneWorld.SocialChestOpenFail));
     }
@@ -239,11 +239,11 @@ public sealed class ZoneUnlockTests
     {
         var (kit, _, session, player, box, _, _) = await EnterAsync();
 
-        kit.World.DamageNpcByForTest(player, box, 1);
+        kit.World.ApplyNpcDamageOnStep(player, box, 1);
 
         Assert.True(box.CurHp <= 0);
         // Smash tables 21801–21822 are not in data/drops yet, so no ground loot is expected.
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
     }
 
     [Fact]
@@ -252,7 +252,7 @@ public sealed class ZoneUnlockTests
         var (kit, _, session, player, _, mimic, _) = await EnterAsync();
         int hp = mimic.CurHp;
 
-        kit.World.DamageNpcByForTest(player, mimic, 10);
+        kit.World.ApplyNpcDamageOnStep(player, mimic, 10);
 
         Assert.Equal(hp - 10, mimic.CurHp);
         Assert.False(mimic.ChestInteracted);

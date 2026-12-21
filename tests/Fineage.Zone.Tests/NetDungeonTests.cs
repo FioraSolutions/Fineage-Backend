@@ -277,7 +277,7 @@ public sealed class NetDungeonTests
         Assert.Equal(NpcServiceIntent.DungeonEnter, reply.Service);
         Assert.Equal("necro", reply.ServiceArg);
 
-        Assert.Null(bench.World.NpcServiceForTest(
+        Assert.Null(bench.World.NpcService(
             member.Session, sacrifice.EntranceNpcId, NpcServiceIntent.DungeonEnter, serviceArg: "necro"));
         Assert.Equal(1, bench.World.PlayerDungeonId(member.ObjectId));
         Assert.Equal(sacrifice.EntranceX, member.Session.X);

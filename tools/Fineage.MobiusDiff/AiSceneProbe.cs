@@ -231,7 +231,7 @@ public static class AiSceneProbe
                 if (!byObjectId.TryGetValue(ObjectIdOf(scene, action.Npc), out var target) ||
                     !world.TryGetEntityById(target.ObjectId, out var live))
                     break;
-                world.DamageNpcByForTest(player, live, action.Amount);
+                world.ApplyNpcDamageOnStep(player, live, action.Amount);
                 break;
             default:
                 throw new InvalidDataException($"{scene.Id}: unknown action type '{action.Type}'.");

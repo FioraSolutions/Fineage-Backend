@@ -125,7 +125,7 @@ public sealed class ZoneEffectHandlerTests
         player.KnownSkills[Aggression] = 1;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Aggression, MobId, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.True(mob.HateList[player.ObjectId] >= 1);
         Assert.Equal(player.ObjectId, mob.AggroTargetId);
@@ -142,7 +142,7 @@ public sealed class ZoneEffectHandlerTests
         session.SelectedTargetId = 0;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, AuraOfHate, targetObjectId: 0, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.True(mob.HateList.ContainsKey(player.ObjectId), "aura must tag nearby attackables around the caster");
         Assert.NotNull(mate);
@@ -161,7 +161,7 @@ public sealed class ZoneEffectHandlerTests
         mob.Dead = true;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, LifeScavenge, MobId, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.Equal(Math.Min(max, 1 + 105), player.CurHp);
         Assert.False(kit.World.TryGetEntityById(MobId, out _));
@@ -177,7 +177,7 @@ public sealed class ZoneEffectHandlerTests
         int beforeMob = mob.CurHp;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, DrainHealth, MobId, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         int dealt = beforeMob - mob.CurHp;
         Assert.True(dealt > 0, "Drain Health must land as a skill-combat magic hit");
@@ -232,7 +232,7 @@ public sealed class ZoneEffectHandlerTests
         var template = kit.Game.Skills.Find(FellSwoop);
         Assert.NotNull(template);
         Assert.True(template!.TryLevelData(1, out var lv));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, lv, player, force: true));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, lv, player, force: true));
         // Mobius add 3 on a base of 1 → 4.
         Assert.Equal(4, kit.World.PlayerStats(player).AtkCountMax);
     }
@@ -246,7 +246,7 @@ public sealed class ZoneEffectHandlerTests
         var template = kit.Game.Skills.Find(FocusAttack);
         Assert.NotNull(template);
         Assert.True(template!.TryLevelData(1, out var lv));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(template, lv, player, force: true));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(template, lv, player, force: true));
         Assert.True(kit.World.HasPolearmSingleTarget(player));
 
         var bag = player.Inventory!;
@@ -256,7 +256,7 @@ public sealed class ZoneEffectHandlerTests
         var fell = kit.Game.Skills.Find(FellSwoop);
         Assert.NotNull(fell);
         Assert.True(fell!.TryLevelData(1, out var fellLv));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(fell, fellLv, player, force: true));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(fell, fellLv, player, force: true));
         Assert.Equal(4, kit.World.PlayerStats(player).AtkCountMax);
 
         int mateHp = mate!.CurHp;
@@ -277,7 +277,7 @@ public sealed class ZoneEffectHandlerTests
         var fell = kit.Game.Skills.Find(FellSwoop);
         Assert.NotNull(fell);
         Assert.True(fell!.TryLevelData(1, out var fellLv));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(fell, fellLv, player, force: true));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(fell, fellLv, player, force: true));
         Assert.Equal(4, kit.World.PlayerStats(player).AtkCountMax);
 
         int mateHp = mate!.CurHp;

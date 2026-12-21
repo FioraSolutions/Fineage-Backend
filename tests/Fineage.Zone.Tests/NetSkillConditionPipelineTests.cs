@@ -56,7 +56,7 @@ public sealed class NetSkillConditionPipelineTests
         // beginCast: the consumable is gone with the cast, so the hit stage has no inventory write to make.
         Assert.Equal(0, player.Inventory.CountOf(CursedBone));
         kit.Now = kit.Now.AddSeconds(10);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
         Assert.Equal(0, player.Inventory.CountOf(CursedBone));
     }
 

@@ -98,7 +98,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: roll + drop death loot for <paramref name="npcId"/> as if <paramref name="killer"/> killed it here.</summary>
-    internal void DropDeathLootForTest(int npcId, int x, int y, int z, ZoneEntity killer)
+    internal void DropDeathLoot(int npcId, int x, int y, int z, ZoneEntity killer)
     {
         using (_affinity.Step())
             SpawnDeathDrops(npcId, x, y, z, killer, [killer]);

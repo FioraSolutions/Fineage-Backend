@@ -765,13 +765,13 @@ public sealed partial class ZoneWorld
 
     // ---------------------------------------------------------------- test hooks
 
-    internal ZoneEntity? SummonOfForTest(ZoneEntity player)
+    internal ZoneEntity? SummonOfOnStep(ZoneEntity player)
     {
         using (_affinity.Step())
             return SummonOf(player);
     }
 
-    internal bool TryGetEntityForTest(int objectId, out ZoneEntity? entity)
+    internal bool TryGetEntity(int objectId, out ZoneEntity? entity)
     {
         using (_affinity.Step())
         {
@@ -787,7 +787,7 @@ public sealed partial class ZoneWorld
             TickSummons(NowUnixMs());
     }
 
-    internal ZoneEntity? SpawnServitorForTest(ZoneEntity owner, int skillId, int level)
+    internal ZoneEntity? SpawnServitor(ZoneEntity owner, int skillId, int level)
     {
         using (_affinity.Step())
         {

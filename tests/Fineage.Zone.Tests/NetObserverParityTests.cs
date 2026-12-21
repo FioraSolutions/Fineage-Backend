@@ -287,7 +287,7 @@ public sealed class NetObserverParityTests
 
         var fa = await CastAsync(a, WindStrike, MobId);
         Assert.Single(Payloads(fa, NetOpcode.MagicSkillUse, CastBy(a.ObjectId)));
-        Assert.True(rig.World.AbortCastForTest(a.Entity));
+        Assert.True(rig.World.AbortCastWithoutNotify(a.Entity));
         await rig.AdvanceAsync(8000);
 
         fa.AddRange(await a.DrainAsync());
@@ -314,7 +314,7 @@ public sealed class NetObserverParityTests
         mob.AiDebuffSkills = [debuff];
         mob.CurMp = mob.MaxMp;
 
-        Assert.True(rig.World.CastNpcSupportForTest(mob, a.Entity, debuff, "debuff"));
+        Assert.True(rig.World.CastNpcSupport(mob, a.Entity, debuff, "debuff"));
         await rig.AdvanceAsync(1600);
         var fa = await a.DrainAsync();
         var fw = await west.DrainAsync();

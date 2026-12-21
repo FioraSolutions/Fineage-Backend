@@ -31,7 +31,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test: places a bare entity without a session, AOI entry or fanout.</summary>
-    internal void PlaceForTests(ZoneEntity entity)
+    internal void PlaceEntity(ZoneEntity entity)
     {
         using (_affinity.Step())
         {

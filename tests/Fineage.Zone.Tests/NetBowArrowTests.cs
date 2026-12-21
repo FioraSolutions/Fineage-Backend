@@ -88,12 +88,12 @@ public sealed class NetBowArrowTests
 
         // Free the attack timer between swings (Mobius Pspd / bow reuse).
         player.Intent.NextAutoAttackUnixMs = 0;
-        player.Attack.ResetForTest();
+        player.Attack.ResetAttackCycle();
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
         Assert.Equal(1, player.Inventory.GetEquipped(PaperdollSlot.LHand)?.Count);
 
         player.Intent.NextAutoAttackUnixMs = 0;
-        player.Attack.ResetForTest();
+        player.Attack.ResetAttackCycle();
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
 
         // The last arrow destroys the stack and frees the hand: ItemList is re-sent, the next shot is refused.
@@ -101,7 +101,7 @@ public sealed class NetBowArrowTests
         Assert.DoesNotContain(player.Inventory.Items, i => i.ItemId == WoodenArrow);
 
         player.Intent.NextAutoAttackUnixMs = 0;
-        player.Attack.ResetForTest();
+        player.Attack.ResetAttackCycle();
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
         Assert.True(RanOutOfArrows(rec));
     }

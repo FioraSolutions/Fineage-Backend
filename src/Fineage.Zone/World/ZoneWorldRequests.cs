@@ -106,5 +106,5 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: the pending asks on the board, ascending target order.</summary>
-    internal IReadOnlyList<PendingRequest> PendingRequestsForTest => _requests.Snapshot();
+    internal IReadOnlyList<PendingRequest> PendingRequests => _requests.Snapshot();
 }

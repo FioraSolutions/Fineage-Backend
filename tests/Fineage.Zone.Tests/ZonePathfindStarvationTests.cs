@@ -51,7 +51,7 @@ public sealed class ZonePathfindStarvationTests
             HomeY = 0,
             HomeZ = 0
         };
-        world.PlaceForTests(npc);
+        world.PlaceEntity(npc);
         return npc;
     }
 
@@ -84,7 +84,7 @@ public sealed class ZonePathfindStarvationTests
         world.RunSimulationStep();
 
         var (_, _, nodes, p1Nodes) = world.PathfindDiagnostics();
-        var queue = world.PathfindQueueForTest();
+        var queue = world.PathfindQueueSnapshot();
 
         // The mitigation is a cap on the top band, not idle capacity: the step still spends its whole node budget, but P1
         // stops at budget-minus-reserve and the rest is available to the bands below it.
@@ -124,7 +124,7 @@ public sealed class ZonePathfindStarvationTests
         // below the cap, and the next step serves P3 first because P2's sequence is older only inside its own band.
         // If a soak shows P3 age climbing under sustained load, that is the number to raise or the place to add
         // aging — not a unit test.
-        var queue = world.PathfindQueueForTest();
+        var queue = world.PathfindQueueSnapshot();
         Assert.Contains(queue, static r => r.Priority == ZoneWorld.PathPriority.P2 && r.Served);
         Assert.Single(queue, static r => r.Priority == ZoneWorld.PathPriority.P3 && !r.Served);
     }
@@ -141,7 +141,7 @@ public sealed class ZonePathfindStarvationTests
         Assert.Equal(ZoneWorld.PathfindNodeBudgetPerStep, nodes);
         Assert.Equal(nodes, p1Nodes);
 
-        Assert.All(world.PathfindQueueForTest(), static r => Assert.Equal(ZoneWorld.PathPriority.P1, r.Priority));
+        Assert.All(world.PathfindQueueSnapshot(), static r => Assert.Equal(ZoneWorld.PathPriority.P1, r.Priority));
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class ZonePathfindStarvationTests
 
         // Short routes fit inside one step, so priority only decides the order of service, not whether it happens: both
         // requests are resolved and dequeued, and each entity holds the route the stage resolved for it.
-        Assert.Empty(world.PathfindQueueForTest());
+        Assert.Empty(world.PathfindQueueSnapshot());
         Assert.Equal((460, 400), (p2.MoveDestX, p2.MoveDestY));
         Assert.Equal((560, 500), (p3.MoveDestX, p3.MoveDestY));
     }
@@ -173,7 +173,7 @@ public sealed class ZonePathfindStarvationTests
 
         // First step: P2 gets the reserve, so it is served and its wait is reported from then on.
         world.RunSimulationStep();
-        var served = world.PathfindQueueForTest().SingleOrDefault(r => r.ObjectId == 250);
+        var served = world.PathfindQueueSnapshot().SingleOrDefault(r => r.ObjectId == 250);
         Assert.True(served.Served, "P2 must be served in the first step under the reserve");
 
         // Its route across the region does not fit one step, so it is still queued — but already served, and a request
@@ -197,9 +197,9 @@ public sealed class ZonePathfindStarvationTests
         for (int step = 0; step < 6; step++)
         {
             world.RunSimulationStep();
-            lowerServed |= world.PathfindQueueForTest()
+            lowerServed |= world.PathfindQueueSnapshot()
                 .Any(static r => r.Priority != ZoneWorld.PathPriority.P1 && r.Served);
-            if (world.PathfindQueueForTest().All(static r => r.Priority == ZoneWorld.PathPriority.P1))
+            if (world.PathfindQueueSnapshot().All(static r => r.Priority == ZoneWorld.PathPriority.P1))
                 break;
         }
 

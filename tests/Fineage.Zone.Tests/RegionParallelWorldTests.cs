@@ -144,7 +144,7 @@ public sealed class RegionParallelWorldTests
 
         Assert.Equal(0, watcher.AggroTargetId);
         Assert.Equal(neighbour.ObjectId, local.AggroTargetId);
-        var published = kit.World.BorderSnapshotsForTests.Of(new RegionId(0, 22, 19));
+        var published = kit.World.BorderPresenceSnapshots.Of(new RegionId(0, 22, 19));
         Assert.Contains(published, p => p.ObjectId == across.ObjectId && p.AggroTarget && p.X == across.X);
 
         watcher.NextAggroScanMs = 0;
@@ -327,7 +327,7 @@ public sealed class RegionParallelWorldTests
         }
 
         Assert.Equal(DuelFighterState.Duelling, a.Player.DuelState);
-        bench.World.SkillDamagePlayerForTest(a.Player, b.Player, 1200);
+        bench.World.SkillDamagePlayer(a.Player, b.Player, 1200);
 
         for (int step = 0; step < 6; step++)
         {
@@ -380,7 +380,7 @@ public sealed class RegionParallelWorldTests
 
         var wind = bench.Game.Skills.Find(WindWalk) ?? throw new InvalidOperationException($"skill {WindWalk} missing");
         Assert.True(wind.TryLevelData(1, out var windLevel));
-        Assert.True(bench.World.ApplyAbnormalFromSkillForTest(wind, windLevel, one.Player));
+        Assert.True(bench.World.ApplyAbnormalFromSkill(wind, windLevel, one.Player));
 
         clock = clock.AddSeconds(wind.AbnormalTimeSeconds + 1);
         for (int step = 0; step < 8; step++)
@@ -442,7 +442,7 @@ public sealed class RegionParallelWorldTests
             mob.CurHp = mob.MaxHp / 2;
             kit.World.SyncNeedRegen(mob);
             if (id % 3 != 0)
-                Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, mob, force: true, attacker: third));
+                Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, mob, force: true, attacker: third));
         }
 
         foreach (var player in new[] { first, second, third })
@@ -451,7 +451,7 @@ public sealed class RegionParallelWorldTests
             player.CurMp = player.MaxMp / 3;
             kit.World.SyncNeedRegen(player);
         }
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, second, force: true, attacker: third));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, second, force: true, attacker: third));
 
         var (bridge, recorder) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;

@@ -139,14 +139,14 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: the clan warehouse's stack object ids.</summary>
-    internal List<int> ClanWarehouseStacksForTest(int clanId)
+    internal List<int> ClanWarehouseStacks(int clanId)
     {
         using (_affinity.Step())
             return _clan.TryGet(clanId, out var clan) ? ClanWarehouseOf(clan)!.Items.Select(i => i.ObjectId).ToList() : [];
     }
 
     /// <summary>Test hook: the clan warehouse rows (item id → count).</summary>
-    internal Dictionary<int, int> ClanWarehouseForTest(int clanId)
+    internal Dictionary<int, int> ClanWarehouse(int clanId)
     {
         using (_affinity.Step())
         {

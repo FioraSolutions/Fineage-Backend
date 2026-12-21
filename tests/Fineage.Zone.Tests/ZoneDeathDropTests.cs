@@ -44,17 +44,17 @@ public sealed class ZoneDeathDropTests
         long before = player.Inventory!.CountOf(1864);
         Assert.True(before >= 2);
 
-        kit.World.KillPlayerByNpcForTest(player, mob);
+        kit.World.KillPlayerByNpcOnStep(player, mob);
 
         Assert.True(player.Dead);
         Assert.True(player.Level > 4, $"delevel wiped drop gate level={player.Level}");
         Assert.True(player.Inventory.CountOf(1864) < before,
-            $"expected stem drop, still has {player.Inventory.CountOf(1864)} ground={kit.World.GroundItemCountForTest()}");
-        Assert.True(kit.World.GroundItemCountForTest() >= 1);
+            $"expected stem drop, still has {player.Inventory.CountOf(1864)} ground={kit.World.GroundItemCount()}");
+        Assert.True(kit.World.GroundItemCount() >= 1);
         var deathDrop = Assert.Single(kit.Ledger.Entries, entry => entry.Transaction.Kind == LedgerTxKind.DeathDrop).Transaction;
         Assert.Equal((player.ObjectId, mob.ObjectId), (deathDrop.CausedBy, deathDrop.Reference));
         Assert.Equal(
-            kit.World.GroundItemCountForTest(),
+            kit.World.GroundItemCount(),
             deathDrop.Postings.Count(posting => posting.Account.Container == LedgerContainer.Ground));
     }
 
@@ -82,9 +82,9 @@ public sealed class ZoneDeathDropTests
         player.Level = 4;
         Assert.Null(await kit.World.TryGiveItemAsync(session, 1864, 1, default));
         long before = player.Inventory!.CountOf(1864);
-        kit.World.KillPlayerByNpcForTest(player, mob);
+        kit.World.KillPlayerByNpcOnStep(player, mob);
         Assert.Equal(before, player.Inventory.CountOf(1864));
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
         Assert.DoesNotContain(kit.Ledger.Entries, entry => entry.Transaction.Kind == LedgerTxKind.DeathDrop);
     }
 

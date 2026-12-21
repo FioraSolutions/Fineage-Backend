@@ -80,8 +80,8 @@ public sealed class KillRewardTests
 
         // Two damage sources in one simulation tick. The second one reaches a corpse and must not re-enter the
         // death transition (Mobius Creature.doDie: "killing is only possible one time").
-        kit.World.DamageNpcByForTest(first, mob, 100);
-        kit.World.DamageNpcByForTest(second, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(first, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(second, mob, 100);
 
         Assert.True(mob.Dead);
         Assert.Equal(0, mob.CurHp);
@@ -114,7 +114,7 @@ public sealed class KillRewardTests
         // another source kill the mob before the melee stage resolves the queued hit in this same tick.
         Assert.Null(await kit.World.TrySelectTargetAsync(swingSession, IdempotenceMobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(swingSession, IdempotenceMobId, CancellationToken.None));
-        kit.World.DamageNpcByForTest(finisher, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(finisher, mob, 100);
 
         kit.Now = kit.Now.AddSeconds(30);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
@@ -332,7 +332,7 @@ public sealed class KillRewardTests
         var (_, plain) = await kit.EnterAsync();
         var (_, tamer) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
         kit.World.FormQuestParty(plain, tamer);
-        kit.World.SpawnServitorForTest(tamer, SummonKat, 1);
+        kit.World.SpawnServitor(tamer, SummonKat, 1);
         mob.DamageBy[plain.ObjectId] = 500;
         mob.DamageBy[tamer.ObjectId] = 500;
 

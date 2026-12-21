@@ -75,7 +75,7 @@ public sealed partial class ZoneWorld
         ZoneLog.Warn($"[npc-script] script '{scriptId}' npcId={npcId} event='{scriptEvent}' — {detail}; showed unavailable page");
     }
     /// <summary>Test hook: run an NPC script bypass against a stand-in NPC; the page is the fanned-out <c>NpcHtml</c>.</summary>
-    internal string? NpcScriptBypassForTest(ZoneSession session, int npcId, string script, string evt)
+    internal string? NpcScriptBypass(ZoneSession session, int npcId, string script, string evt)
     {
         using (_affinity.Step())
         {

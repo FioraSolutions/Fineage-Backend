@@ -74,7 +74,7 @@ public sealed class NetSiegeBattleTests
         var artifact = bench.World.SpawnSiegeArtifact(Gludio, x + 50, y, z - 10);
         leader.Player.CurMp = leader.Player.MaxMp;
         Assert.Null(await bench.World.TrySkillUseAsync(leader.Session, SiegeProtocol.SealOfRulerSkillId, artifact.ObjectId, Ct));
-        bench.World.ResolvePendingHitForTest(leader.Player);
+        bench.World.ResolvePendingHitNow(leader.Player);
 
         Assert.Equal(Gludio, bench.World.Sieges.CastleOwnedBy(leader.ClanId));
         var captured = Lines(bench).Last(l => l.Id == SiegeProtocol.CastleCaptured);
@@ -121,7 +121,7 @@ public sealed class NetSiegeBattleTests
         var (hx, hy, hz) = InsideHq(bench);
         leader.MoveTo(hx, hy, hz);
         Assert.Null(await bench.World.TrySkillUseAsync(leader.Session, SiegeProtocol.BuildHeadquartersSkillId, 0, Ct));
-        bench.World.ResolvePendingHitForTest(leader.Player);
+        bench.World.ResolvePendingHitNow(leader.Player);
         var flag = Assert.Single(bench.World.SiegeNpcsForCastle(Gludio), n => n.SiegeNpc!.Role == SiegeNpcRole.Flag);
         Assert.Equal(leader.ClanId, flag.SiegeNpc!.FlagClanId);
         Assert.Equal(0, leader.Inventory.CountOf(SiegeProtocol.HeadquartersItemId));
@@ -175,10 +175,10 @@ public sealed class NetSiegeBattleTests
         var b = await LeaderAsync(bench, "relbb", "RelB");
         await RegisterAsync(bench, a, attacker: true);
         await RegisterAsync(bench, b, attacker: true);
-        Assert.Equal(0, bench.World.RelationOfForTest(a.Player, b.Player) & SiegeProtocol.RelationInSiege);
+        Assert.Equal(0, bench.World.RelationBitsOnStep(a.Player, b.Player) & SiegeProtocol.RelationInSiege);
         clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(bench.World.Sieges.Find(Gludio)!.SiegeUnixMs);
         bench.World.StartSiege(Gludio);
-        int relation = bench.World.RelationOfForTest(a.Player, b.Player);
+        int relation = bench.World.RelationBitsOnStep(a.Player, b.Player);
         Assert.NotEqual(0, relation & SiegeProtocol.RelationInSiege);
         Assert.NotEqual(0, relation & SiegeProtocol.RelationAttacker);
         Assert.NotEqual(0, relation & SiegeProtocol.RelationAlly);
@@ -357,7 +357,7 @@ public sealed class NetSiegeBattleTests
                 [new ClanMemberRecord(characterId, account, account + "L", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState(account, characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
         return leader;
     }

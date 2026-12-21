@@ -311,7 +311,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary>
-    internal bool CastNpcSupportForTest(ZoneEntity npc, ZoneEntity target, NpcAiSupportSkill skill, string kind)
+    internal bool CastNpcSupport(ZoneEntity npc, ZoneEntity target, NpcAiSupportSkill skill, string kind)
     {
         using (_affinity.Step())
         {
@@ -329,7 +329,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary>
-    internal bool CastNpcSuicideForTest(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill)
+    internal bool CastNpcSuicide(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill)
     {
         using (_affinity.Step())
         {

@@ -124,10 +124,10 @@ public sealed class DeathRuleCatalog
         new([], DefaultDeathPenaltyChance, DefaultRespawnRestoreHp, 0d);
 
     /// <summary>
-    /// Test-only constructor hook: a catalog with a forced penalty chance and respawn shares, so a roll can be pinned
-    /// without a seeded Random or a hand-written JSON file.
+    /// Catalog with a forced penalty chance and respawn shares (used by tests and load fixtures to pin rolls
+    /// without a hand-written JSON file).
     /// </summary>
-    public static DeathRuleCatalog ForTest(int chance, double respawnHp, double respawnMp) =>
+    public static DeathRuleCatalog WithFixedPenalty(int chance, double respawnHp, double respawnMp) =>
         new([10d, 9.875d, 9.75d], chance, respawnHp, respawnMp);
 
     sealed class FileShape

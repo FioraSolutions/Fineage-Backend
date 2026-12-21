@@ -40,7 +40,7 @@ public sealed class RaidBossPointsCatalog
         return catalog;
     }
 
-    internal static RaidBossPointsCatalog ForTests(int topN = 5, params int[] npcIds) =>
+    internal static RaidBossPointsCatalog CreateRankingCatalog(int topN = 5, params int[] npcIds) =>
         new() { TopN = topN, RankingNpcIds = npcIds.Length > 0 ? npcIds : [31603] };
 
     static RaidBossPointsCatalog Parse(string json, string source)

@@ -701,7 +701,7 @@ public sealed partial class ZoneWorld
     /// <c>Served</c> is whether the stage has advanced the request at least once, which is how a starvation test tells a
     /// request that is merely queued from one the budget never reached.
     /// </summary>
-    internal IReadOnlyList<(int ObjectId, PathPriority Priority, int Sequence, bool Served)> PathfindQueueForTest() =>
+    internal IReadOnlyList<(int ObjectId, PathPriority Priority, int Sequence, bool Served)> PathfindQueueSnapshot() =>
         _pathRequests.Select(static r => (r.ObjectId, r.Priority, r.Sequence, r.WaitRecorded)).ToList();
 
     /// <summary>

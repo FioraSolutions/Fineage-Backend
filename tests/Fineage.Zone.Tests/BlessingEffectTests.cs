@@ -28,13 +28,13 @@ public sealed class BlessingEffectTests
         Assert.True(aura.TryLevelData(1, out var auraLevel));
         Assert.True(block.TryLevelData(1, out var blockLevel));
 
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(aura, auraLevel, player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(aura, auraLevel, player));
         Assert.Contains(player.Abnormals, a => a.Id == DefenseAura);
 
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(block, blockLevel, player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(block, blockLevel, player));
         Assert.Contains(player.Abnormals, a => a.Id == BlockShield);
 
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(aura, auraLevel, player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(aura, auraLevel, player));
         Assert.DoesNotContain(player.Abnormals, a => a.Id == DefenseAura);
         Assert.Contains(player.Abnormals, a => a.Id == BlockShield);
 
@@ -43,7 +43,7 @@ public sealed class BlessingEffectTests
         await kit.World.RunAbnormalTickAsync(CancellationToken.None);
         Assert.DoesNotContain(player.Abnormals, a => a.Id == BlockShield);
 
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(aura, auraLevel, player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(aura, auraLevel, player));
         Assert.Contains(player.Abnormals, a => a.Id == DefenseAura);
     }
 
@@ -62,24 +62,24 @@ public sealed class BlessingEffectTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, skillEffects: effects);
         var (_, player) = await kit.EnterAsync();
 
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(blocker, "BLOCK"), Level(), player));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(aura, "PD_UP"), Level(), player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(Buff(blocker, "BLOCK"), Level(), player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(Buff(aura, "PD_UP"), Level(), player));
         Assert.Contains(player.Abnormals, a => a.Id == aura);
     }
 
     [Fact]
     public async Task Noblesse_blessing_skips_exp_loss_and_is_consumed()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: DeathRuleCatalog.ForTest(100, 0.65, 0));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: DeathRuleCatalog.WithFixedPenalty(100, 0.65, 0));
         var (session, player) = await kit.EnterAsync();
         var table = kit.Game.Classes!.Experience;
         long top = table.ExpToBeLevel(2) - 1;
         player.Exp = top;
         var noblesse = Skill(kit, Noblesse);
         Assert.True(noblesse.TryLevelData(1, out var level));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(noblesse, level, player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(noblesse, level, player));
 
-        kit.World.KillPlayerByNpcForTest(player, Npc(kit));
+        kit.World.KillPlayerByNpcOnStep(player, Npc(kit));
 
         Assert.True(player.Dead);
         Assert.Equal(top, player.Exp);
@@ -96,13 +96,13 @@ public sealed class BlessingEffectTests
             """
             {"skills":[{"skillId":900020,"effects":[{"name":"NoblesseBless"}]}]}
             """);
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: DeathRuleCatalog.ForTest(100, 0.65, 0), skillEffects: effects);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, deathRules: DeathRuleCatalog.WithFixedPenalty(100, 0.65, 0), skillEffects: effects);
         var (_, player) = await kit.EnterAsync();
         long top = kit.Game.Classes!.Experience.ExpToBeLevel(2) - 1;
         player.Exp = top;
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(skillId, "NOBLE"), Level(), player));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(Buff(skillId, "NOBLE"), Level(), player));
 
-        kit.World.KillPlayerByNpcForTest(player, Npc(kit));
+        kit.World.KillPlayerByNpcOnStep(player, Npc(kit));
 
         Assert.Equal(top, player.Exp);
         Assert.Equal(0, player.DeathPenaltyLevel);
@@ -127,11 +127,11 @@ public sealed class BlessingEffectTests
 
         Assert.False(kit.World.ProtectionBlessingRefusesAttack(high, low));
 
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(900030, "BLESS"), Level(), low));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(Buff(900030, "BLESS"), Level(), low));
         Assert.True(kit.World.ProtectionBlessingRefusesAttack(high, low));
 
         low.Abnormals.Clear();
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(Buff(RetailProtection, "OTHER"), Level(), low));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(Buff(RetailProtection, "OTHER"), Level(), low));
         Assert.False(kit.World.ProtectionBlessingRefusesAttack(high, low));
     }
 

@@ -44,7 +44,7 @@ public sealed class NetCharInfoStatSyncTests
         var template = bench.Game.Skills.Find(skillId);
         Assert.NotNull(template);
         Assert.True(template!.TryLevelData(1, out var level));
-        return bench.World.ApplyAbnormalFromSkillForTest(template, level, target.Player);
+        return bench.World.ApplyAbnormalFromSkill(template, level, target.Player);
     }
 
     [Fact]

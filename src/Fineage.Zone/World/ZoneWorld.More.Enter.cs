@@ -32,7 +32,7 @@ public sealed partial class ZoneWorld
         ZoneSimulationSettings.EnterLoadConcurrency);
 
     public async Task<bool> TryEnterAsync(ZoneSession session, CancellationToken ct) =>
-        await EnterWithSnapshotAsync(session, static _ => Fineage.Zone.Net.EnterSnapshot.ForTestEnter(), ct).ConfigureAwait(false) != null;
+        await EnterWithSnapshotAsync(session, static _ => Fineage.Zone.Net.EnterSnapshot.MinimalEnterSnapshot(), ct).ConfigureAwait(false) != null;
 
     sealed record EnterOutcome<T>(T Projection, int Known, int X, int Y, int Z);
 

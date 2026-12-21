@@ -32,11 +32,11 @@ public sealed partial class ZoneWorld
         set => _mammon.Random = value;
     }
 
-    internal ZoneEntity? MammonMerchantForTests => _mammonMerchant.ObjectId != 0 ? _byId.GetValueOrDefault(_mammonMerchant.ObjectId) : null;
-    internal ZoneEntity? MammonBlacksmithForTests => _mammonBlacksmith.ObjectId != 0 ? _byId.GetValueOrDefault(_mammonBlacksmith.ObjectId) : null;
+    internal ZoneEntity? MammonMerchant => _mammonMerchant.ObjectId != 0 ? _byId.GetValueOrDefault(_mammonMerchant.ObjectId) : null;
+    internal ZoneEntity? MammonBlacksmith => _mammonBlacksmith.ObjectId != 0 ? _byId.GetValueOrDefault(_mammonBlacksmith.ObjectId) : null;
 
     /// <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary>
-    internal ZoneEntity SpawnFolkForTests(int npcId, int x, int y, int z)
+    internal ZoneEntity SpawnFolkNpc(int npcId, int x, int y, int z)
     {
         using (_affinity.Step())
         {

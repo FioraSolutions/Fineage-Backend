@@ -140,7 +140,7 @@ public sealed class ZoneTypeRegistryTests
             Z = pa.Z
         };
         kit.World.FanoutSpawnedNpc(npc);
-        kit.World.PlaceForTests(npc);
+        kit.World.PlaceEntity(npc);
         var settings = kit.World.WeddingSettings;
         Wear(kit, pa);
         Wear(kit, pb);
@@ -196,9 +196,9 @@ public sealed class ZoneTypeRegistryTests
             + ",\"nodes\":[[" + (mob.X - 2000) + "," + (mob.Y - 2000) + "],["
             + (mob.X + 2000) + "," + (mob.Y + 2000) + "]],\"stats\":{\"NoItemDrop\":\"true\"}}]}");
         long before = player.Inventory!.CountOf(1864);
-        kit.World.KillPlayerByNpcForTest(player, mob);
+        kit.World.KillPlayerByNpcOnStep(player, mob);
         Assert.Equal(before, player.Inventory.CountOf(1864));
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
     }
 
     [Fact]

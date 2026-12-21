@@ -88,7 +88,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         sleeping.ProactiveAggroAtMs = 0;
         sleeping.GlobalAggro = 0;
         sleeping.NextAggroScanMs = 0;
-        world.DamageNpcByForTest(nearPlayer, sleeping, 1);
+        world.ApplyNpcDamageOnStep(nearPlayer, sleeping, 1);
         for (int i = 0; i < 20 && sleeping.AggroTargetId <= 0; i++)
             await world.RunCombatTickAsync(CancellationToken.None);
         Assert.Equal(nearPlayer.ObjectId, sleeping.AggroTargetId);

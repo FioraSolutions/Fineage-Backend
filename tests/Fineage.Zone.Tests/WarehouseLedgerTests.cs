@@ -81,7 +81,7 @@ public sealed class WarehouseLedgerTests
             "lead", "Lead", items: [new StoredItem(Adena, 2000, -1)], level: 40, x: 0, y: 0, z: 0);
         Assert.Null(await bench.World.TryClanCreateAsync(leader.Session, new ClanCreateRequestMsg { Name = "Vault" }, bench.Now(), default));
         int clanId = leader.Player.ClanId;
-        Assert.True(bench.World.SetClanLevelForTest(clanId, 1));
+        Assert.True(bench.World.SetClanLevel(clanId, 1));
         var bag = LedgerAccount.Inventory(leader.Player.ObjectId);
         var vault = LedgerAccount.ClanWarehouse(clanId);
         int adena = leader.Player.Inventory!.Items.Single(item => item.ItemId == Adena).ObjectId;
@@ -96,13 +96,13 @@ public sealed class WarehouseLedgerTests
 
         await OpenWarehouseAsync(leader, 2);
         Assert.Null(await leader.BypassAsync(0, $"npc_{KeeperObjectId}_WithdrawC"));
-        int stack = bench.World.ClanWarehouseStacksForTest(clanId).Single();
+        int stack = bench.World.ClanWarehouseStacks(clanId).Single();
         Assert.Null(await leader.Withdraw(KeeperObjectId, (stack, 400)));
         Assert.Equal(
             new[] { Line(bag, Adena, 400), Line(vault, Adena, -400) }.Order(),
             Lines(Only(bench, LedgerTxKind.WarehouseWithdraw)));
         Assert.Equal(600, bench.World.Ledger.HoldingsOf(vault).CountOf(Adena));
-        Assert.Equal(600, bench.World.ClanWarehouseForTest(clanId)[Adena]);
+        Assert.Equal(600, bench.World.ClanWarehouse(clanId)[Adena]);
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public sealed class WarehouseLedgerTests
         Assert.Null(await actor.Deposit(KeeperObjectId, (piece, 1)));
         var bag = CharacterInventory.Rows(actor.Player.Inventory);
         var storedRows = actor.Player.Warehouse!.Items.Select(item => (item.ObjectId, item.ItemId, item.Count)).ToArray();
-        int collision = bench.World.NextItemObjectIdForTests;
+        int collision = bench.World.PeekNextItemObjectId;
         long tick = bench.Ledger.Entries.Count > 0 ? bench.Ledger.Entries[^1].Transaction.Id.Tick + 1 : 1;
         Assert.True(bench.World.Ledger.Submit(new LedgerTransaction(
             new LedgerTxId(tick, 0), LedgerTxKind.Adjustment, 0, 0, 0,

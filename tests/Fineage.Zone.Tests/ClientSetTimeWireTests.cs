@@ -29,7 +29,7 @@ public sealed class ClientSetTimeWireTests
             _ => 0,
             ZoneTestAuth.Policy());
 
-        var snapshot = handler.CommitEnterForTest(session, self, entity);
+        var snapshot = handler.CommitEnterSnapshot(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);
         var timeFrame = Assert.Single(frames, f => f.Opcode == NetOpcode.ClientSetTime);
         var decoded = NetCodec.DecodeClientSetTime(timeFrame.Payload);

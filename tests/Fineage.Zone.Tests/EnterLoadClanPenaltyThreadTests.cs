@@ -33,7 +33,7 @@ public sealed class EnterLoadClanPenaltyThreadTests
                 .WaitAsync(TimeSpan.FromSeconds(30));
 
             Assert.True(entered, relog.EnterRefusal);
-            Assert.True(bench.World.TryGetClanCreateExpiryForTests(player.ObjectId, out long remembered));
+            Assert.True(bench.World.TryGetClanCreateExpiry(player.ObjectId, out long remembered));
             Assert.Equal(create, remembered);
         }
         finally

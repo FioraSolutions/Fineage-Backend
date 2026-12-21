@@ -22,7 +22,7 @@ public sealed class NetClanWarParityTests
         var (leader, leaderE) = await kit.EnterAsync(level: 40);
         Assert.Null(await kit.World.TryClanCreateAsync(leader, new ClanCreateRequestMsg { Name = name }, kit.Now, default));
         int clanId = leaderE.ClanId;
-        Assert.True(kit.World.SetClanLevelForTest(clanId, 5));
+        Assert.True(kit.World.SetClanLevel(clanId, 5));
         for (int i = 0; i < 14; i++)
         {
             var (m, _) = await kit.EnterAsync(level: 20);
@@ -70,8 +70,8 @@ public sealed class NetClanWarParityTests
         var c = await ClanAsync(kit, "Gamma");
         Assert.Null(await Cmd(kit, a.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.DeclareWar, Name = "Beta" }));
 
-        Assert.Equal(PledgeProtocol.WarDeathExpShare, kit.World.ClanWarDeathExpShareForTest(a.Member, b.Member));
-        Assert.Equal(1d, kit.World.ClanWarDeathExpShareForTest(a.Member, c.Member));
+        Assert.Equal(PledgeProtocol.WarDeathExpShare, kit.World.ClanWarDeathExpShare(a.Member, b.Member));
+        Assert.Equal(1d, kit.World.ClanWarDeathExpShare(a.Member, c.Member));
     }
 
     [Fact]
@@ -80,13 +80,13 @@ public sealed class NetClanWarParityTests
         var (kit, _) = World();
         var a = await ClanAsync(kit, "Alpha");
         var b = await ClanAsync(kit, "Beta");
-        Assert.True(kit.World.SetMutualWarForTest(a.ClanId, b.ClanId));
-        Assert.True(kit.World.SetClanReputationForTest(a.ClanId, 100));
-        Assert.True(kit.World.SetClanReputationForTest(b.ClanId, 20));
+        Assert.True(kit.World.SetMutualWar(a.ClanId, b.ClanId));
+        Assert.True(kit.World.SetClanReputation(a.ClanId, 100));
+        Assert.True(kit.World.SetClanReputation(b.ClanId, 20));
 
         int pvpBefore = b.LeaderE.PvpKills;
         int karmaBefore = b.LeaderE.Karma;
-        kit.World.KillPlayerByNpcForTest(a.Member, b.LeaderE);
+        kit.World.KillPlayerByNpcOnStep(a.Member, b.LeaderE);
 
         Assert.Equal(karmaBefore, b.LeaderE.Karma);
         Assert.Equal(pvpBefore + 1, b.LeaderE.PvpKills);
@@ -102,12 +102,12 @@ public sealed class NetClanWarParityTests
         var b = await ClanAsync(kit, "Beta");
         Assert.Null(await Cmd(kit, a.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.DeclareWar, Name = "Beta" }));
 
-        int oneSided = kit.World.RelationOfForTest(b.Member, a.Member);
+        int oneSided = kit.World.RelationBitsOnStep(b.Member, a.Member);
         Assert.NotEqual(0, oneSided & PledgeProtocol.RelationOneSidedWar);
         Assert.Equal(0, oneSided & PledgeProtocol.RelationMutualWar);
 
         Assert.Null(await Cmd(kit, b.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.DeclareWar, Name = "Alpha" }));
-        int mutual = kit.World.RelationOfForTest(a.Member, b.Member);
+        int mutual = kit.World.RelationBitsOnStep(a.Member, b.Member);
         Assert.NotEqual(0, mutual & PledgeProtocol.RelationMutualWar);
     }
 
@@ -117,11 +117,11 @@ public sealed class NetClanWarParityTests
         var (kit, _) = World();
         var a = await ClanAsync(kit, "Alpha");
         var b = await ClanAsync(kit, "Beta");
-        Assert.True(kit.World.SetMutualWarForTest(a.ClanId, b.ClanId));
+        Assert.True(kit.World.SetMutualWar(a.ClanId, b.ClanId));
 
         Assert.Null(await Cmd(kit, a.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.SurrenderWar, Name = "Beta" }));
         Assert.Equal(PledgeProtocol.NotAtWar,
             await Cmd(kit, b.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.StopWar, Name = "Alpha" }));
-        Assert.Equal(0, kit.World.RelationOfForTest(a.Member, b.Member) & PledgeProtocol.RelationMutualWar);
+        Assert.Equal(0, kit.World.RelationBitsOnStep(a.Member, b.Member) & PledgeProtocol.RelationMutualWar);
     }
 }
