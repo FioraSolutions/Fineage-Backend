@@ -100,5 +100,5 @@ public sealed class ZoneAttackStanceOnCastTests
     }
 
     static int GremlinObjectId(ZoneWorld world) =>
-        world.NpcInfoByTemplateForTests(TalkingIsland.GremlinNpcId).ObjectId;
+        world.BuildNpcInfoByTemplate(TalkingIsland.GremlinNpcId).ObjectId;
 }

@@ -50,8 +50,8 @@ public sealed class NetChatChannelTests
         var (_, near) = await kit.EnterAsync(x: 300, y: 0);
         var (_, blocker) = await kit.EnterAsync(x: 300, y: 50);
         var (_, refusing) = await kit.EnterAsync(x: 300, y: 100);
-        kit.World.SocialListsForTests(blocker).Blocked[speaker.ObjectId] = speaker.Name;
-        kit.World.SocialListsForTests(refusing).BlockAll = true;
+        kit.World.SocialListsOf(blocker).Blocked[speaker.ObjectId] = speaker.Name;
+        kit.World.SocialListsOf(refusing).BlockAll = true;
         rec.Calls.Clear();
 
         Assert.Null(await kit.World.TrySayAsync(s, "hi", ChatProtocol.All, T0, Ct));
@@ -72,7 +72,7 @@ public sealed class NetChatChannelTests
         var (_, sameRegionFar) = await kit.EnterAsync(x: NetTestKit.ElfX + 6000, y: NetTestKit.ElfY);
         var (_, otherRegion) = await kit.EnterAsync(x: GludinX, y: GludinY, z: GludinZ);
         var (_, blocker) = await kit.EnterAsync(x: NetTestKit.ElfX + 100, y: NetTestKit.ElfY);
-        kit.World.SocialListsForTests(blocker).Blocked[speaker.ObjectId] = speaker.Name;
+        kit.World.SocialListsOf(blocker).Blocked[speaker.ObjectId] = speaker.Name;
         Assert.Equal(regions.At(speaker.X, speaker.Y)?.LocId ?? 0, regions.At(sameRegionFar.X, sameRegionFar.Y)?.LocId ?? 0);
         rec.Calls.Clear();
 
@@ -90,7 +90,7 @@ public sealed class NetChatChannelTests
         Assert.Empty(Heard(rec, blocker));
 
         // Mobius ChatShout also drops listeners the speaker blocks; trade does not.
-        kit.World.SocialListsForTests(speaker).Blocked[sameRegionFar.ObjectId] = sameRegionFar.Name;
+        kit.World.SocialListsOf(speaker).Blocked[sameRegionFar.ObjectId] = sameRegionFar.Name;
         rec.Calls.Clear();
         Assert.Null(await kit.World.TrySayAsync(s, "again", ChatProtocol.Shout, T0.AddSeconds(4), Ct));
         Assert.Empty(Heard(rec, sameRegionFar));
@@ -130,20 +130,20 @@ public sealed class NetChatChannelTests
         Assert.Empty(Says(rec));
         Assert.Equal(ChatProtocol.PlayerNotOnline, Assert.Single(LinesTo(rec, speaker)).Id);
 
-        kit.World.SocialListsForTests(receiver).Blocked[speaker.ObjectId] = speaker.Name;
+        kit.World.SocialListsOf(receiver).Blocked[speaker.ObjectId] = speaker.Name;
         rec.Calls.Clear();
         Assert.Null(await kit.World.TrySayAsync(s, "unblock me", ChatProtocol.Tell, T0.AddSeconds(4), Ct, receiver.Name));
         Assert.Empty(Says(rec));
         Assert.Equal(ChatProtocol.MessageRefusal, Assert.Single(LinesTo(rec, speaker)).Id);
 
-        kit.World.SocialListsForTests(receiver).Blocked.Clear();
-        kit.World.SocialListsForTests(receiver).BlockAll = true;
+        kit.World.SocialListsOf(receiver).Blocked.Clear();
+        kit.World.SocialListsOf(receiver).BlockAll = true;
         rec.Calls.Clear();
         Assert.Null(await kit.World.TrySayAsync(s, "still?", ChatProtocol.Tell, T0.AddSeconds(6), Ct, receiver.Name));
         Assert.Equal(ChatProtocol.MessageRefusal, Assert.Single(LinesTo(rec, speaker)).Id);
 
         // A chat-banned receiver is in "message refusal" for others; a banned speaker cannot whisper at all.
-        kit.World.SocialListsForTests(receiver).BlockAll = false;
+        kit.World.SocialListsOf(receiver).BlockAll = false;
         kit.World.SetChatBan(r, 60_000);
         rec.Calls.Clear();
         Assert.Null(await kit.World.TrySayAsync(s, "banned?", ChatProtocol.Tell, kit.Now.AddSeconds(8), Ct, receiver.Name));
@@ -175,7 +175,7 @@ public sealed class NetChatChannelTests
         Assert.Equal("You are not in a clan.", Assert.Single(LinesTo(rec, speaker)).Text);
 
         kit.World.FormQuestParty(speaker, mateFar, mateBlocking);
-        kit.World.SocialListsForTests(mateBlocking).Blocked[speaker.ObjectId] = speaker.Name;
+        kit.World.SocialListsOf(mateBlocking).Blocked[speaker.ObjectId] = speaker.Name;
         rec.Calls.Clear();
         Assert.Null(await kit.World.TrySayAsync(s, "pull", ChatProtocol.Party, T0.AddSeconds(4), Ct));
         Assert.Equal(ChatProtocol.Party, Assert.Single(Heard(rec, mateFar)).ChatType);

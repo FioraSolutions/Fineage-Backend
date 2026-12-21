@@ -50,7 +50,7 @@ public sealed class AreaSkillScalingPerfTests(ITestOutputHelper output)
     static List<int> TargetIds(int farNpcs)
     {
         NetTestKit kit = Build(farNpcs, out ZoneEntity player);
-        return kit.World.HostileAffectTargetIdsForTest(player, null, Whirlwind);
+        return kit.World.HostileAffectTargetIds(player, null, Whirlwind);
     }
 
     double MeasurePerResolve(int farNpcs)
@@ -59,12 +59,12 @@ public sealed class AreaSkillScalingPerfTests(ITestOutputHelper output)
 
         // Warm the JIT and the thread-static candidate list before timing.
         for (int i = 0; i < 50; i++)
-            kit.World.HostileAffectTargetIdsForTest(player, null, Whirlwind);
+            kit.World.HostileAffectTargetIds(player, null, Whirlwind);
 
         const int iterations = 2_000;
         var watch = Stopwatch.StartNew();
         for (int i = 0; i < iterations; i++)
-            kit.World.HostileAffectTargetIdsForTest(player, null, Whirlwind);
+            kit.World.HostileAffectTargetIds(player, null, Whirlwind);
         watch.Stop();
 
         return watch.Elapsed.TotalMilliseconds / iterations;
@@ -108,8 +108,8 @@ public sealed class AreaSkillScalingPerfTests(ITestOutputHelper output)
             MaxHp = 500,
             CurHp = 500
         };
-        kit.World.PlaceForTests(npc);
-        kit.World.EnterAoiForTests(npc.ObjectId, x, y);
+        kit.World.PlaceEntity(npc);
+        kit.World.EnterAoi(npc.ObjectId, x, y);
         return npc;
     }
 }

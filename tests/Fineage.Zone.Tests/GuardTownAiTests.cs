@@ -170,7 +170,7 @@ public sealed class GuardTownAiTests
             Guard(9_100_122, x + 800, y, z)));
 
         Assert.True(world.TryGetEntityById(9_100_120, out var primary));
-        world.DamageNpcByForTest(player, primary, 1);
+        world.ApplyNpcDamageOnStep(player, primary, 1);
         await world.RunCombatTickAsync(CancellationToken.None);
 
         Assert.True(world.TryGetEntityById(9_100_121, out var ally));

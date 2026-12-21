@@ -55,14 +55,14 @@ public sealed class NetLotteryTests
     static void Pick(Rig rig, BenchPlayer p, params int[] numbers)
     {
         foreach (int n in numbers)
-            Assert.Null(rig.Bench.World.LotoForTest(p.Session, n));
+            Assert.Null(rig.Bench.World.Loto(p.Session, n));
     }
 
     static void Buy(Rig rig, BenchPlayer p, params int[] numbers)
     {
-        Assert.Null(rig.Bench.World.LotoForTest(p.Session, 0));
+        Assert.Null(rig.Bench.World.Loto(p.Session, 0));
         Pick(rig, p, numbers);
-        Assert.Null(rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageConfirm));
+        Assert.Null(rig.Bench.World.Loto(p.Session, LotteryProtocol.PageConfirm));
     }
 
     static DateTimeOffset Draw => new(2027, 1, 16, 19, 0, 0, TimeSpan.Zero);
@@ -87,7 +87,7 @@ public sealed class NetLotteryTests
     {
         var rig = Open();
         var p = await EnterAsync(rig);
-        Assert.Null(rig.Bench.World.LotoForTest(p.Session, 0));
+        Assert.Null(rig.Bench.World.Loto(p.Session, 0));
         Assert.Contains("Loto 21", LastHtml(rig.Bench));
 
         Pick(rig, p, 3);
@@ -122,9 +122,9 @@ public sealed class NetLotteryTests
         Assert.Contains(LotteryProtocol.Earned, Lines(rig.Bench, p.ObjectId));
         Assert.Contains("Thank you for playing the lottery.", LastHtml(rig.Bench)); // -6: bought page
 
-        Assert.Null(rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageJackpot));
+        Assert.Null(rig.Bench.World.Loto(p.Session, LotteryProtocol.PageJackpot));
         Assert.Contains("52000", LastHtml(rig.Bench));
-        Assert.Null(rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageRules));
+        Assert.Null(rig.Bench.World.Loto(p.Session, LotteryProtocol.PageRules));
         Assert.Contains("60", LastHtml(rig.Bench));
     }
 
@@ -133,11 +133,11 @@ public sealed class NetLotteryTests
     {
         var rig = Open();
         var p = await EnterAsync(rig, adena: 1_999);
-        Assert.Null(rig.Bench.World.LotoForTest(p.Session, 0));
+        Assert.Null(rig.Bench.World.Loto(p.Session, 0));
         Pick(rig, p, 1, 2, 3, 4);
-        Assert.Equal(LotteryProtocol.Picks, rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageConfirm));
+        Assert.Equal(LotteryProtocol.Picks, rig.Bench.World.Loto(p.Session, LotteryProtocol.PageConfirm));
         Pick(rig, p, 5);
-        Assert.Equal(LotteryProtocol.Adena, rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageConfirm));
+        Assert.Equal(LotteryProtocol.Adena, rig.Bench.World.Loto(p.Session, LotteryProtocol.PageConfirm));
         Assert.Contains(LotteryProtocol.NotEnoughAdena, Lines(rig.Bench, p.ObjectId));
         Assert.Equal(0, p.Inventory.CountOf(Ticket));
         Assert.Equal(50_000, rig.Board.Prize);
@@ -149,13 +149,13 @@ public sealed class NetLotteryTests
         var rig = Open();
         var p = await EnterAsync(rig);
         rig.At(Draw.AddMinutes(-5));
-        Assert.Equal(LotteryProtocol.Closed, rig.Bench.World.LotoForTest(p.Session, 21));
+        Assert.Equal(LotteryProtocol.Closed, rig.Bench.World.Loto(p.Session, 21));
         Assert.Contains(LotteryProtocol.NoLongerAvailable, Lines(rig.Bench, p.ObjectId));
         Assert.Contains(LotteryProtocol.SalesSuspended, Lines(rig.Bench, p.ObjectId));
 
         var off = Open(settings: new LotterySettings { Enabled = false });
         var q = await EnterAsync(off, name: "Other");
-        Assert.Equal(LotteryProtocol.Closed, off.Bench.World.LotoForTest(q.Session, 21));
+        Assert.Equal(LotteryProtocol.Closed, off.Bench.World.Loto(q.Session, 21));
         Assert.Contains(LotteryProtocol.NotSelling, Lines(off.Bench, q.ObjectId));
     }
 
@@ -184,22 +184,22 @@ public sealed class NetLotteryTests
         Assert.Contains(LotteryProtocol.FirstPrizeWinners, Lines(rig.Bench, a.ObjectId));
         Assert.True(rig.Board.Selling(Draw.ToUnixTimeMilliseconds()));
 
-        Assert.Null(rig.Bench.World.LotoForTest(a.Session, LotteryProtocol.PageResults));
+        Assert.Null(rig.Bench.World.Loto(a.Session, LotteryProtocol.PageResults));
         Assert.Contains("1st Prize 33600a.", LastHtml(rig.Bench));
-        Assert.Null(rig.Bench.World.LotoForTest(c.Session, LotteryProtocol.PageResults));
+        Assert.Null(rig.Bench.World.Loto(c.Session, LotteryProtocol.PageResults));
         Assert.Contains("Event Number 16 17 18 19 20 </a>", LastHtml(rig.Bench));
 
         long before = a.Inventory.CountOf(57);
         int objectId = a.Inventory.Items.Single(i => i.ItemId == Ticket).ObjectId;
-        Assert.Null(rig.Bench.World.LotoForTest(a.Session, objectId));
+        Assert.Null(rig.Bench.World.Loto(a.Session, objectId));
         Assert.Equal(before + 33_600, a.Inventory.CountOf(57));
         Assert.Equal(0, a.Inventory.CountOf(Ticket));
         Assert.Contains(LotteryProtocol.Disappeared, Lines(rig.Bench, a.ObjectId));
-        Assert.Equal(LotteryProtocol.NotATicket, rig.Bench.World.LotoForTest(a.Session, objectId));
+        Assert.Equal(LotteryProtocol.NotATicket, rig.Bench.World.Loto(a.Session, objectId));
 
         // A losing ticket disappears for nothing.
         long cBefore = c.Inventory.CountOf(57);
-        Assert.Null(rig.Bench.World.LotoForTest(c.Session, c.Inventory.Items.Single(i => i.ItemId == Ticket).ObjectId));
+        Assert.Null(rig.Bench.World.Loto(c.Session, c.Inventory.Items.Single(i => i.ItemId == Ticket).ObjectId));
         Assert.Equal(cBefore, c.Inventory.CountOf(57));
         Assert.Equal(0, c.Inventory.CountOf(Ticket));
     }
@@ -211,8 +211,8 @@ public sealed class NetLotteryTests
         var p = await EnterAsync(rig);
         Buy(rig, p, 16, 17, 18, 19, 20);
         int objectId = p.Inventory.Items.Single(i => i.ItemId == Ticket).ObjectId;
-        Assert.Equal(LotteryProtocol.NotATicket, rig.Bench.World.LotoForTest(p.Session, objectId));
-        Assert.Null(rig.Bench.World.LotoForTest(p.Session, LotteryProtocol.PageResults));
+        Assert.Equal(LotteryProtocol.NotATicket, rig.Bench.World.Loto(p.Session, objectId));
+        Assert.Null(rig.Bench.World.Loto(p.Session, LotteryProtocol.PageResults));
         Assert.Contains("There has been no winning lottery ticket.", LastHtml(rig.Bench));
 
         rig.Bench.World.LotteryRandom = new Seq(0, 1, 2, 3, 4);

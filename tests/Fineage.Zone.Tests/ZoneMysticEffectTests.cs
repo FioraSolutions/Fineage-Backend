@@ -103,9 +103,9 @@ public sealed class ZoneMysticEffectTests
     {
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[AuraSymphony] = 1;
-        kit.World.AddElementSeedForTest(player, "FIRE");
-        kit.World.AddElementSeedForTest(player, "WATER");
-        Assert.Equal(1, kit.World.ElementSeedCountForTest(player, "FIRE"));
+        kit.World.AddElementSeed(player, "FIRE");
+        kit.World.AddElementSeed(player, "WATER");
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
         Assert.Null(await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
         Assert.True(player.CastingUntilMs > 0 || player.SkillReuseUntilMs.ContainsKey(AuraSymphony));
     }
@@ -117,7 +117,7 @@ public sealed class ZoneMysticEffectTests
         Assert.NotNull(mate);
         player.KnownSkills[CurseDiscord] = 1;
         Assert.Null(await kit.World.TrySkillUseAsync(session, CurseDiscord, MobId, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
         Assert.Contains(mob.Abnormals, a => a.Slot.Equals("DISTRUST", StringComparison.OrdinalIgnoreCase));
         Assert.Equal(mate!.ObjectId, mob.AggroTargetId);
     }
@@ -128,7 +128,7 @@ public sealed class ZoneMysticEffectTests
         var (kit, session, player, mob, _) = await EnterAsync();
         player.KnownSkills[Madness] = 1;
         Assert.Null(await kit.World.TrySkillUseAsync(session, Madness, MobId, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
         Assert.Contains(mob.Abnormals, a => a.Slot.Equals("CONFUSED", StringComparison.OrdinalIgnoreCase));
         Assert.True(mob.AggroTargetId > 0 && mob.AggroTargetId != mob.ObjectId);
     }
@@ -141,7 +141,7 @@ public sealed class ZoneMysticEffectTests
         player.KnownSkills[ManaStorm] = 1;
         session.SelectedTargetId = 0;
         Assert.Null(await kit.World.TrySkillUseAsync(session, ManaStorm, targetObjectId: 0, CancellationToken.None));
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
         Assert.Equal(438, mob.CurMp);  // 500 - 62
         Assert.Equal(438, mate!.CurMp);
     }

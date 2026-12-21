@@ -70,7 +70,7 @@ public sealed class ZoneNoRouteCacheTests
             HomeY = 0,
             HomeZ = 96,
         };
-        world.PlaceForTests(npc);
+        world.PlaceEntity(npc);
         return npc;
     }
 
@@ -103,7 +103,7 @@ public sealed class ZoneNoRouteCacheTests
         Assert.True(world.NpcHasCachedNoRoute(npc, WestX, 40, EastX, 40),
             "a NoRoute answer must be cached for the exact origin and destination");
         Assert.False(npc.PathfindPending, "the request must be resolved, not left pending");
-        Assert.Empty(world.PathfindQueueForTest());
+        Assert.Empty(world.PathfindQueueSnapshot());
     }
 
     [Fact]
@@ -289,7 +289,7 @@ public sealed class ZoneNoRouteCacheTests
 
         Assert.True(ms > 0, "the call reports the remaining wait instead of returning a failure");
         Assert.False(player.PathfindPending, "a backed-off approach must not queue a search");
-        Assert.Empty(world.PathfindQueueForTest());
+        Assert.Empty(world.PathfindQueueSnapshot());
     }
 
     [Fact]

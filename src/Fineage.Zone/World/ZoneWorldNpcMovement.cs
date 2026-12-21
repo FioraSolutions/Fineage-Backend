@@ -334,7 +334,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary>
-    internal bool LeashResetForTest(ZoneEntity npc, int range, int raidRange, bool checkRaids, bool restoreLife) =>
+    internal bool LeashReset(ZoneEntity npc, int range, int raidRange, bool checkRaids, bool restoreLife) =>
         TryLeashReset(npc, range, raidRange, checkRaids, restoreLife);
 
     /// <summary>Advance every moving NPC at walk/run speed; announce new path legs and the final stop.</summary>

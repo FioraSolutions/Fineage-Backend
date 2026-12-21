@@ -45,7 +45,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test seam: despawn a ground stack without posting a ledger move.</summary>
-    internal void RemoveGroundForTest(int groundObjectId)
+    internal void RemoveGround(int groundObjectId)
     {
         using (_affinity.Step())
         {

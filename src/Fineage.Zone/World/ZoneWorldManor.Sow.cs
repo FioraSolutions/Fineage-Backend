@@ -215,7 +215,7 @@ public sealed partial class ZoneWorld
 public sealed partial class ZoneWorld
 {
     /// <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary>
-    internal ZoneEntity SpawnMonsterForTests(int npcId, int x, int y, int z)
+    internal ZoneEntity SpawnMonsterAt(int npcId, int x, int y, int z)
     {
         using (_affinity.Step())
         {

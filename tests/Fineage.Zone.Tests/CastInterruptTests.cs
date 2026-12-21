@@ -25,7 +25,7 @@ public sealed class CastInterruptTests
         var (kit, _, p, mob) = await CastWindStrikeAsync();
         int hp = mob.CurHp, mp = p.CurMp;
         mob.X += 3000; // past effectRange 1100
-        kit.World.ResolvePendingHitForTest(p);
+        kit.World.ResolvePendingHitNow(p);
         Assert.Equal(hp, mob.CurHp);
         Assert.Equal(mp, p.CurMp); // mpConsume is only spent on a real launch
         Assert.Null(p.PendingHit);
@@ -38,7 +38,7 @@ public sealed class CastInterruptTests
         var (kit, _, p, mob) = await CastWindStrikeAsync();
         int hp = mob.CurHp;
         mob.X += 400; // castRange 600 < distance < effectRange 1100: still lands
-        kit.World.ResolvePendingHitForTest(p);
+        kit.World.ResolvePendingHitNow(p);
         Assert.True(mob.CurHp < hp);
     }
 
@@ -47,16 +47,16 @@ public sealed class CastInterruptTests
     {
         var (kit, s, p, _) = await CastWindStrikeAsync();
         p.CurHp = p.MaxHp = 100_000;
-        kit.World.HitPlayerForTest(p, 100_000); // rate clamps to 99 %
+        kit.World.ApplyPlayerHitOnStep(p, 100_000); // rate clamps to 99 %
         for (int i = 0; i < 20 && p.PendingHit != null; i++)
         {
             await kit.World.TrySkillUseAsync(s, 1177, 0, CancellationToken.None);
-            kit.World.HitPlayerForTest(p, 100_000);
+            kit.World.ApplyPlayerHitOnStep(p, 100_000);
         }
         Assert.Null(p.PendingHit);
 
         // Abort hook is idempotent once nothing is in flight.
-        Assert.False(kit.World.AbortCastForTest(p));
+        Assert.False(kit.World.AbortCastWithoutNotify(p));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class CastInterruptTests
         p.CurMp = 80;
         Assert.Null(await kit.World.TrySkillUseAsync(s, 1177, mob.ObjectId, CancellationToken.None));
         mob.X += 3000;
-        kit.World.ResolvePendingHitForTest(p);
+        kit.World.ResolvePendingHitNow(p);
         var cancel = rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillCanceled));
         Assert.Contains(cancel, c => c[1] is int oid && oid == p.ObjectId);
     }

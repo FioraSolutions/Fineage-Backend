@@ -29,7 +29,7 @@ public sealed class NetMountTests
             z: Z);
         owner.Player.CastingUntilMs = 0;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, CollarOf(owner, StriderBugle), default));
-        bench.World.ResolvePendingHitForTest(owner.Player);
+        bench.World.ResolvePendingHitNow(owner.Player);
         return (bench, owner);
     }
 
@@ -38,10 +38,10 @@ public sealed class NetMountTests
     {
         var (bench, owner) = await RiderAsync();
         bench.Rec.Calls.Clear();
-        Assert.NotNull(bench.World.SummonOfForTest(owner.Player));
+        Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
 
         Assert.Null(await bench.World.TryCharacterActionAsync(owner.Session, ActionProtocol.RideMount, 0, default));
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.True(owner.Player.IsMounted);
         Assert.Equal(PetMountKind.Strider, owner.Player.MountKind);
 
@@ -73,7 +73,7 @@ public sealed class NetMountTests
     {
         var (bench, owner) = await RiderAsync();
         Assert.Null(await bench.World.TryCharacterActionAsync(owner.Session, ActionProtocol.RideMount, 0, default));
-        var gremlin = bench.World.SpawnMonsterForTests(20001, X + 200, Y, Z);
+        var gremlin = bench.World.SpawnMonsterAt(20001, X + 200, Y, Z);
         Assert.Null(await bench.World.TryCharacterActionAsync(owner.Session, ActionProtocol.Attack, gremlin.ObjectId, default));
         owner.Player.Mount = new MountState
         {

@@ -71,7 +71,7 @@ public sealed class ZoneLureTests
             a => ((Fineage.Protocol.MagicSkillUseMsg)a[1]!).SkillId == Lure);
 
         kit.Now = kit.Now.AddSeconds(2);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
 
         Assert.Equal(500, mob.HateList[player.ObjectId]);
         Assert.Equal(player.ObjectId, mob.AggroTargetId);

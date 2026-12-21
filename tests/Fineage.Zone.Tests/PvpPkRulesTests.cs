@@ -49,7 +49,7 @@ public sealed class PvpPkRulesTests
         var (kit, killer, victim) = await PairAsync();
         long before = victim.Exp;
 
-        kit.World.KillPlayerByNpcForTest(victim, killer);
+        kit.World.KillPlayerByNpcOnStep(victim, killer);
 
         Assert.True(victim.Dead);
         Assert.True(victim.Exp < before, "Mobius doDie: calculateDeathExpPenalty runs for player kills outside PVP zones");
@@ -63,7 +63,7 @@ public sealed class PvpPkRulesTests
         Assert.True(kit.World.InPvpArea(victim));
         long before = victim.Exp;
 
-        kit.World.KillPlayerByNpcForTest(victim, killer);
+        kit.World.KillPlayerByNpcOnStep(victim, killer);
 
         Assert.True(victim.Dead);
         Assert.Equal(before, victim.Exp);
@@ -106,11 +106,11 @@ public sealed class PvpPkRulesTests
         pk.PkKills = 5;
         Assert.Null(await kit.World.TryGiveItemAsync(pk.Session!, 1864, 2, default));
 
-        kit.World.KillPlayerByNpcForTest(pk, killer);
+        kit.World.KillPlayerByNpcOnStep(pk, killer);
 
         Assert.Equal(750, pk.Karma);
         Assert.Equal(0, pk.Inventory!.CountOf(1864));
-        Assert.True(kit.World.GroundItemCountForTest() >= 1);
+        Assert.True(kit.World.GroundItemCount() >= 1);
         Assert.Equal(0, killer.PkKills); // killing a karma player is neither PvP nor PK (AwardPKKillPVPPoint=false)
         Assert.Equal(0, killer.Karma);
         Assert.Equal(750, kit.Store.FindById(pk.Session!.Account, pk.ObjectId)!.Karma);
@@ -159,7 +159,7 @@ public sealed class PvpPkRulesTests
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0);
         player.Karma = 1;
 
-        Assert.Null(kit.World.NpcServiceForTest(session, 30146, NpcServiceIntent.TeleportList));
+        Assert.Null(kit.World.NpcService(session, 30146, NpcServiceIntent.TeleportList));
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
             c => c[1] is SystemMessageMsg m && m.Id == NpcServiceProtocol.KarmaTeleportRefused);
     }

@@ -28,7 +28,7 @@ public sealed class NetPledgeTests
         Assert.Null(await kit.World.TryClanCreateAsync(leader, new ClanCreateRequestMsg { Name = name }, kit.Now, default));
         int clanId = leaderEntity.ClanId;
         if (level > 0)
-            Assert.True(kit.World.SetClanLevelForTest(clanId, level));
+            Assert.True(kit.World.SetClanLevel(clanId, level));
         var list = new List<(ZoneSession, ZoneEntity)>();
         for (int i = 0; i < members; i++)
             list.Add(await JoinAsync(kit, leader, leaderEntity, pledgeType, x: x));
@@ -73,9 +73,9 @@ public sealed class NetPledgeTests
     {
         var (kit, rec) = World();
         var clan = await ClanAsync(kit, "Acad", level: 5);
-        kit.World.ClanDetailsForTest(clan.ClanId);
+        kit.World.ClanDetails(clan.ClanId);
         // Academy unit created through the village master verb path is covered elsewhere; here the test hook path:
-        Assert.Null(kit.World.CreateSubUnitForTest(clan.Leader, "Pupils", "", PledgeProtocol.Academy));
+        Assert.Null(kit.World.CreateSubUnit(clan.Leader, "Pupils", "", PledgeProtocol.Academy));
 
         var (tooHigh, tooHighE) = await kit.EnterAsync(level: 41);
         Assert.Equal(ClanProtocol.Academy, await kit.World.TryClanInviteAsync(clan.Leader,
@@ -83,15 +83,15 @@ public sealed class NetPledgeTests
         Assert.Contains(1735, Lines(rec, clan.LeaderEntity.ObjectId));
 
         var (pupil, pupilE) = await JoinAsync(kit, clan.Leader, clan.LeaderEntity, PledgeProtocol.Academy, level: 16);
-        Assert.Equal(PledgeProtocol.Academy, kit.World.PledgeTypeOfForTest(pupilE.ObjectId));
+        Assert.Equal(PledgeProtocol.Academy, kit.World.PledgeTypeOf(pupilE.ObjectId));
         Assert.Equal(PledgeProtocol.AcademyGrade, pupilE.PowerGrade);
 
         // Elven Mystic 25 → Elven Wizard 26 (1st) → Spellsinger 27 (2nd): graduation on the 2nd transfer.
-        Assert.True(kit.World.ChangeClassForTest(pupil, 26));
+        Assert.True(kit.World.ChangeClass(pupil, 26));
         Assert.Equal(clan.ClanId, pupilE.ClanId);
-        Assert.True(kit.World.ChangeClassForTest(pupil, 27));
+        Assert.True(kit.World.ChangeClass(pupil, 27));
         Assert.Equal(0, pupilE.ClanId);
-        Assert.Equal(PledgeProtocol.AcademyMaxRep, kit.World.ClanDetailsForTest(clan.ClanId)!.Reputation);
+        Assert.Equal(PledgeProtocol.AcademyMaxRep, kit.World.ClanDetails(clan.ClanId)!.Reputation);
         Assert.Contains(pupilE.Inventory!.Items, i => i.ItemId == PledgeProtocol.AcademyCircletItemId);
         Assert.Contains(1749, Lines(rec, pupilE.ObjectId));
 
@@ -105,13 +105,13 @@ public sealed class NetPledgeTests
     {
         var (kit, _) = World();
         var clan = await ClanAsync(kit, "Royal", members: 2, level: 6);
-        kit.World.SetClanReputationForTest(clan.ClanId, 10_000);
-        Assert.Equal(PledgeProtocol.BadArgument, kit.World.CreateSubUnitForTest(clan.Leader, "Guard", "", PledgeProtocol.Royal1));
-        Assert.Null(kit.World.CreateSubUnitForTest(clan.Leader, "Guard", clan.Members[1].E.Name, PledgeProtocol.Royal1));
-        Assert.Equal(5_000, kit.World.ClanDetailsForTest(clan.ClanId)!.Reputation);
+        kit.World.SetClanReputation(clan.ClanId, 10_000);
+        Assert.Equal(PledgeProtocol.BadArgument, kit.World.CreateSubUnit(clan.Leader, "Guard", "", PledgeProtocol.Royal1));
+        Assert.Null(kit.World.CreateSubUnit(clan.Leader, "Guard", clan.Members[1].E.Name, PledgeProtocol.Royal1));
+        Assert.Equal(5_000, kit.World.ClanDetails(clan.ClanId)!.Reputation);
 
         var (_, guardE) = await JoinAsync(kit, clan.Leader, clan.LeaderEntity, PledgeProtocol.Royal1);
-        Assert.Equal(PledgeProtocol.Royal1, kit.World.PledgeTypeOfForTest(guardE.ObjectId));
+        Assert.Equal(PledgeProtocol.Royal1, kit.World.PledgeTypeOf(guardE.ObjectId));
 
         var (officer, officerE) = clan.Members[0];
         Assert.Null(await Cmd(kit, clan.Leader, new PledgeCommandNetMsg
@@ -121,8 +121,8 @@ public sealed class NetPledgeTests
             IntArg1 = PledgeProtocol.Royal1,
             Text = guardE.Name
         }));
-        Assert.Equal(PledgeProtocol.Royal1, kit.World.PledgeTypeOfForTest(officerE.ObjectId));
-        Assert.Equal(PledgeProtocol.Main, kit.World.PledgeTypeOfForTest(guardE.ObjectId));
+        Assert.Equal(PledgeProtocol.Royal1, kit.World.PledgeTypeOf(officerE.ObjectId));
+        Assert.Equal(PledgeProtocol.Main, kit.World.PledgeTypeOf(guardE.ObjectId));
 
         // Grade 5 cannot invite until the leader grants the rank INVITE; grade 3 gets it.
         var (_, recruitE) = await kit.EnterAsync(level: 20);
@@ -142,7 +142,7 @@ public sealed class NetPledgeTests
         // Academy rank can only hold warehouse + doors.
         Assert.Null(await Cmd(kit, clan.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.SetRankPrivileges, IntArg1 = 9, IntArg2 = PledgeProtocol.PrivAll }));
-        Assert.Equal(PledgeProtocol.PrivAcademyMask, kit.World.ClanDetailsForTest(clan.ClanId)!.RankPrivileges[9]);
+        Assert.Equal(PledgeProtocol.PrivAcademyMask, kit.World.ClanDetails(clan.ClanId)!.RankPrivileges[9]);
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public sealed class NetPledgeTests
         Assert.Equal(PledgeProtocol.Conditions, await Cmd(kit, clan.Leader, title));
         Assert.Contains(271, Lines(rec, clan.LeaderEntity.ObjectId));
 
-        kit.World.SetClanLevelForTest(clan.ClanId, 3);
+        kit.World.SetClanLevel(clan.ClanId, 3);
         Assert.Null(await Cmd(kit, clan.Leader, title));
         Assert.Equal("Tank", memberE.Title);
         Assert.Contains(214, Lines(rec, memberE.ObjectId));
@@ -174,7 +174,7 @@ public sealed class NetPledgeTests
         var crest = new PledgeCommandNetMsg { Kind = PledgeCommandKind.SetCrest, Blob = new byte[200] };
         crest.Blob[0] = 7;
         Assert.Equal(PledgeProtocol.Conditions, await Cmd(kit, clan.Leader, crest));
-        kit.World.SetClanLevelForTest(clan.ClanId, 3);
+        kit.World.SetClanLevel(clan.ClanId, 3);
         Assert.Equal(PledgeProtocol.CrestSize, await Cmd(kit, clan.Leader,
             new PledgeCommandNetMsg { Kind = PledgeCommandKind.SetCrest, Blob = new byte[257] }));
         Assert.Equal(PledgeProtocol.Denied, await Cmd(kit, clan.Members[0].S, crest));
@@ -196,7 +196,7 @@ public sealed class NetPledgeTests
         // Empty data deletes; the old blob is gone from the store.
         Assert.Null(await Cmd(kit, clan.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.SetCrest }));
         Assert.Equal(0, clan.LeaderEntity.ClanCrestId);
-        Assert.Null(kit.World.CrestBytesForTest(crestId));
+        Assert.Null(kit.World.CrestBytes(crestId));
         Assert.Contains(1861, Lines(rec, clan.LeaderEntity.ObjectId));
     }
 
@@ -206,8 +206,8 @@ public sealed class NetPledgeTests
         var (kit, rec) = World();
         var a = await ClanAsync(kit, "Alpha", members: 14, level: 5);
         var b = await ClanAsync(kit, "Bravo", members: 14, level: 5);
-        kit.World.SetClanReputationForTest(a.ClanId, 100);
-        kit.World.SetClanReputationForTest(b.ClanId, 100);
+        kit.World.SetClanReputation(a.ClanId, 100);
+        kit.World.SetClanReputation(b.ClanId, 100);
 
         // One-sided: still a PK.
         Assert.Null(await Cmd(kit, a.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.DeclareWar, Name = "Bravo" }));
@@ -226,8 +226,8 @@ public sealed class NetPledgeTests
 
         kit.World.UpdatePvPKarmaOnKill(killer, victim);
         Assert.Equal((0, 1, 0), (killer.Karma, killer.PvpKills, killer.PkKills));
-        Assert.Equal(101, kit.World.ClanDetailsForTest(a.ClanId)!.Reputation);
-        Assert.Equal(99, kit.World.ClanDetailsForTest(b.ClanId)!.Reputation);
+        Assert.Equal(101, kit.World.ClanDetails(a.ClanId)!.Reputation);
+        Assert.Equal(99, kit.World.ClanDetails(b.ClanId)!.Reputation);
 
         Assert.Null(await Cmd(kit, b.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.RequestWarList }));
         var wars = Assert.IsType<PledgeWarListNetMsg>(rec.Of(nameof(IWorldEventPublisher.FanoutPledgeWarList)).Last()[1]);
@@ -237,8 +237,8 @@ public sealed class NetPledgeTests
         // Surrender ends both sides and fans out cleared relation bits.
         int relationCallsBefore = rec.Of(nameof(IWorldEventPublisher.FanoutRelationChanged)).Count;
         Assert.Null(await Cmd(kit, b.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.SurrenderWar, Name = "Alpha" }));
-        Assert.Empty(kit.World.ClanDetailsForTest(a.ClanId)!.WarTargets);
-        Assert.Empty(kit.World.ClanDetailsForTest(b.ClanId)!.WarTargets);
+        Assert.Empty(kit.World.ClanDetails(a.ClanId)!.WarTargets);
+        Assert.Empty(kit.World.ClanDetails(b.ClanId)!.WarTargets);
         var cleared = rec.Of(nameof(IWorldEventPublisher.FanoutRelationChanged))
             .Skip(relationCallsBefore)
             .Select(x => (Ids: (IReadOnlyList<int>)x[0]!, M: (RelationChangedNetMsg)x[1]!))
@@ -264,25 +264,25 @@ public sealed class NetPledgeTests
         var a = await ClanAsync(kit, "Bidder", level: 2);
         var b = await ClanAsync(kit, "Rival", level: 2);
         var hall = kit.World.HallCatalog.Halls.OrderBy(h => h.Id).First();
-        kit.World.AddClanWarehouseItemForTest(a.ClanId, PledgeProtocol.AdenaItemId, 100_000_000);
-        kit.World.AddClanWarehouseItemForTest(b.ClanId, PledgeProtocol.AdenaItemId, 100_000_000);
+        kit.World.AddClanWarehouseItem(a.ClanId, PledgeProtocol.AdenaItemId, 100_000_000);
+        kit.World.AddClanWarehouseItem(b.ClanId, PledgeProtocol.AdenaItemId, 100_000_000);
 
         Assert.Equal(PledgeProtocol.BadArgument, await Cmd(kit, a.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.HallBid, IntArg1 = hall.Id, Amount = hall.StartingBid - 1 }));
         Assert.Null(await Cmd(kit, a.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.HallBid, IntArg1 = hall.Id, Amount = hall.StartingBid }));
-        Assert.Equal(100_000_000 - (int)hall.StartingBid, kit.World.ClanWarehouseForTest(a.ClanId)[PledgeProtocol.AdenaItemId]);
+        Assert.Equal(100_000_000 - (int)hall.StartingBid, kit.World.ClanWarehouse(a.ClanId)[PledgeProtocol.AdenaItemId]);
         Assert.Equal(PledgeProtocol.BadArgument, await Cmd(kit, b.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.HallBid, IntArg1 = hall.Id, Amount = hall.StartingBid }));
         Assert.Null(await Cmd(kit, b.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.HallBid, IntArg1 = hall.Id, Amount = hall.StartingBid + 1_000 }));
 
         kit.World.AdvanceHallAuctionEnd(kit.Now.ToUnixTimeMilliseconds());
-        Assert.Equal(b.ClanId, kit.World.HallForTest(hall.Id)!.Value.Owner);
+        Assert.Equal(b.ClanId, kit.World.HallAuctionState(hall.Id)!.Value.Owner);
         Assert.Equal(hall.Id, b.LeaderEntity.HideoutId);
         // The loser gets 90% back.
         Assert.Equal(100_000_000 - (int)hall.StartingBid + (int)(hall.StartingBid * 0.9),
-            kit.World.ClanWarehouseForTest(a.ClanId)[PledgeProtocol.AdenaItemId]);
+            kit.World.ClanWarehouse(a.ClanId)[PledgeProtocol.AdenaItemId]);
 
         // Hall owners are listed and cannot dissolve.
         Assert.Null(await Cmd(kit, b.Leader, new PledgeCommandNetMsg { Kind = PledgeCommandKind.HallList }));
@@ -299,10 +299,10 @@ public sealed class NetPledgeTests
         int crestId = clan.LeaderEntity.ClanCrestId;
 
         var again = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
-        Assert.Equal(new byte[] { 1, 2, 3 }, again.World.CrestBytesForTest(crestId));
-        var details = again.World.ClanDetailsForTest(clan.ClanId)!;
+        Assert.Equal(new byte[] { 1, 2, 3 }, again.World.CrestBytes(crestId));
+        var details = again.World.ClanDetails(clan.ClanId)!;
         Assert.Equal(4, details.Members[clan.Members[0].E.ObjectId].PowerGrade);
-        Assert.Equal(crestId, again.World.ClanSummaryForTest(clan.ClanId)!.Value.CrestId);
+        Assert.Equal(crestId, again.World.ClanSummary(clan.ClanId)!.Value.CrestId);
     }
 
     [Fact]
@@ -310,19 +310,19 @@ public sealed class NetPledgeTests
     {
         var (kit, rec) = World();
         var clan = await ClanAsync(kit, "Mentor", members: 1, level: 5);
-        Assert.Null(kit.World.CreateSubUnitForTest(clan.Leader, "Kids", "", PledgeProtocol.Academy));
+        Assert.Null(kit.World.CreateSubUnit(clan.Leader, "Kids", "", PledgeProtocol.Academy));
         var (_, kidE) = await JoinAsync(kit, clan.Leader, clan.LeaderEntity, PledgeProtocol.Academy, level: 10);
         var mentorE = clan.Members[0].E;
         Assert.Null(await Cmd(kit, clan.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.SetSponsor, Name = kidE.Name, Text = mentorE.Name, IntArg1 = 1 }));
-        var d = kit.World.ClanDetailsForTest(clan.ClanId)!;
+        var d = kit.World.ClanDetails(clan.ClanId)!;
         Assert.Equal((mentorE.ObjectId, kidE.ObjectId), (d.Members[kidE.ObjectId].SponsorId, d.Members[mentorE.ObjectId].ApprenticeId));
         Assert.Contains(1755, Lines(rec, kidE.ObjectId));
         Assert.Equal(PledgeProtocol.Conditions, await Cmd(kit, clan.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.SetSponsor, Name = kidE.Name, Text = clan.LeaderEntity.Name, IntArg1 = 1 }));
         Assert.Null(await Cmd(kit, clan.Leader, new PledgeCommandNetMsg
         { Kind = PledgeCommandKind.SetSponsor, Name = kidE.Name, Text = mentorE.Name, IntArg1 = 0 }));
-        Assert.Equal(0, kit.World.ClanDetailsForTest(clan.ClanId)!.Members[kidE.ObjectId].SponsorId);
+        Assert.Equal(0, kit.World.ClanDetails(clan.ClanId)!.Members[kidE.ObjectId].SponsorId);
     }
 
     [Fact]
@@ -331,11 +331,11 @@ public sealed class NetPledgeTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var clan = await ClanAsync(kit, "Heir", members: 1, level: 3);
         var heir = clan.Members[0].E;
-        Assert.True(kit.World.RequestDelegationForTest(clan.ClanId, heir.ObjectId));
+        Assert.True(kit.World.RequestDelegation(clan.ClanId, heir.ObjectId));
 
         var again = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
-        Assert.Equal(heir.ObjectId, again.World.ClanSummaryForTest(clan.ClanId)!.Value.LeaderId);
-        Assert.Equal(0, again.World.ClanDetailsForTest(clan.ClanId)!.NewLeaderId);
+        Assert.Equal(heir.ObjectId, again.World.ClanSummary(clan.ClanId)!.Value.LeaderId);
+        Assert.Equal(0, again.World.ClanDetails(clan.ClanId)!.NewLeaderId);
     }
 
     [Fact]
@@ -343,7 +343,7 @@ public sealed class NetPledgeTests
     {
         var (kit, _) = World();
         var clan = await ClanAsync(kit, "Kick", level: 5);
-        Assert.Null(kit.World.CreateSubUnitForTest(clan.Leader, "Young", "", PledgeProtocol.Academy));
+        Assert.Null(kit.World.CreateSubUnit(clan.Leader, "Young", "", PledgeProtocol.Academy));
         var (_, kidE) = await JoinAsync(kit, clan.Leader, clan.LeaderEntity, PledgeProtocol.Academy, level: 10);
         Assert.Null(await kit.World.TryClanKickAsync(clan.Leader, new ClanKickRequestMsg { TargetObjectId = kidE.ObjectId }, kit.Now, default));
 

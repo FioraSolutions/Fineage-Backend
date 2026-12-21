@@ -70,13 +70,13 @@ public sealed class SkillConsumableAtCastStartTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, SummonKatTheCat, targetObjectId: 0, CancellationToken.None));
         Assert.Equal(7, player.Inventory.CountOf(CrystalD));
-        Assert.Null(kit.World.SummonOfForTest(player));
+        Assert.Null(kit.World.SummonOfOnStep(player));
 
         // hitTime 15000 for Kat the Cat; land it on the real pending-hits stage, not the test hook.
         kit.Now = kit.Now.AddMilliseconds(16_000);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
 
-        ZoneEntity? summon = kit.World.SummonOfForTest(player);
+        ZoneEntity? summon = kit.World.SummonOfOnStep(player);
         Assert.NotNull(summon);
         Assert.Equal(player.ObjectId, summon!.Summon!.OwnerObjectId);
         Assert.Equal(7, player.Inventory.CountOf(CrystalD));

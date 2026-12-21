@@ -257,7 +257,7 @@ public sealed class EconomyReconcileTests
         Reconciled(first, "clean");
 
         // A stack that vanished from the world without a ledger move.
-        first.World.RemoveGroundForTest(ground);
+        first.World.RemoveGround(ground);
         // A store row edited behind the ledger.
         var rows = rig.Store.Inner.FindByCharacterId(b.ObjectId)!.Items!
             .Select(row => row.ItemId == Adena ? row with { Count = row.Count + 500 } : row).ToList();

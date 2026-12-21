@@ -77,10 +77,10 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void NpcMeleeSwingForTest(ZoneEntity npc, ZoneEntity victim, long now) =>
+    internal void NpcMeleeSwingOnStep(ZoneEntity npc, ZoneEntity victim, long now) =>
         RunOnWorldThread(() => NpcMeleeSwing(npc, victim, now));
 
-    internal void NpcRechargeShotsForTest(ZoneEntity npc, bool physical, bool magic) =>
+    internal void NpcRechargeShotsOnStep(ZoneEntity npc, bool physical, bool magic) =>
         RunOnWorldThread(() => NpcRechargeShots(npc, physical, magic));
 
     /// <summary>

@@ -42,7 +42,7 @@ public sealed class ItemObjectIdAllocatorBootTests
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
             dropRandom: new Random(MobiusDropTestSeed.DefaultSeed)
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
+        Assert.True(OwnedInstance < world.PeekNextItemObjectId);
         Assert.Equal(OwnedInstance, world.Ledger.MaxInstanceId);
         Assert.Equal(LedgerAccount.Inventory(keeper), world.Ledger.OwnerOf(OwnedInstance));
 
@@ -54,7 +54,7 @@ public sealed class ItemObjectIdAllocatorBootTests
         closing.Post(LedgerAccount.Of(SystemAccount.Destroyed), Harvester, 1);
         Assert.True(closing.Commit(_ => new LedgerHoldings()).Ok);
         Assert.Equal(OwnedInstance, world.Ledger.MaxInstanceId);
-        Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
+        Assert.True(OwnedInstance < world.PeekNextItemObjectId);
 
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, 1, "boot", "Killer", 0);
@@ -63,7 +63,7 @@ public sealed class ItemObjectIdAllocatorBootTests
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var killer));
 
-        world.DropDeathLootForTest(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
+        world.DropDeathLoot(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
 
         var lootTx = journal.Entries.Select(e => e.Transaction).Last(tx => tx.Kind == LedgerTxKind.Loot);
         var groundPost = Assert.Single(lootTx.Postings, p => p.Account.Container == LedgerContainer.Ground);
@@ -121,7 +121,7 @@ public sealed class ItemObjectIdAllocatorBootTests
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed)
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Equal(OwnedInstance, second.Ledger.MaxInstanceId);
-        Assert.True(OwnedInstance < second.NextItemObjectIdForTests);
+        Assert.True(OwnedInstance < second.PeekNextItemObjectId);
     }
 
     static MemoryLedgerJournal SeedJournalWithInstance(int instanceId)

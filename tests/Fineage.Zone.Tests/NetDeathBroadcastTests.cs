@@ -92,7 +92,7 @@ public sealed class NetDeathBroadcastTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
-        kit.World.ApplyPlayerDeathForTest(victim, killerObjectId: 0);
+        kit.World.ApplyPlayerDeathOnStep(victim, killerObjectId: 0);
 
         Assert.True(victim.Dead);
         Assert.Contains(victim.ObjectId, observer.Knownlist);

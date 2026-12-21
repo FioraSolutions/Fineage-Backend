@@ -55,7 +55,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test: one <c>Loto N</c> bypass against a lottery seller (spawned or a stand-in).</summary>
-    internal string? LotoForTest(ZoneSession session, int value, int npcId = LotteryPageNpc)
+    internal string? Loto(ZoneSession session, int value, int npcId = LotteryPageNpc)
     {
         using (_affinity.Step())
         {

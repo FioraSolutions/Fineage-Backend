@@ -43,7 +43,7 @@ public sealed class MinionRaidBuffTests
             Slot = skill.Slot ?? ""
         });
 
-        Assert.True(kit.World.TryNpcLeaderBuffForTest(minion, kit.Now.ToUnixTimeMilliseconds()));
+        Assert.True(kit.World.TryNpcLeaderBuff(minion, kit.Now.ToUnixTimeMilliseconds()));
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000); // the buff lands at its skills.json hit time
         kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.Contains(leader.Abnormals, a => a.Id == skill.SkillId);

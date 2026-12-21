@@ -60,7 +60,7 @@ public sealed partial class ZoneWorld
         _logoutSaves.TryGetValue(objectId, out var save) && !save.Combined.IsCompleted ? save.Combined : null;
 
     /// <summary>Tests and diagnostics: whether this character's previous session is still being saved.</summary>
-    internal bool IsLogoutSavePendingForTests(int objectId) => PendingLogoutSave(objectId) != null;
+    internal bool IsLogoutSavePending(int objectId) => PendingLogoutSave(objectId) != null;
 
     /// <summary>
     /// The character's economy is not durable yet. It is dirty (a logout commit failed and restored it, or a step has

@@ -241,7 +241,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: run a village-master bypass against a stand-in NPC; the page is the fanned-out <c>NpcHtml</c>.</summary>
-    internal string? VillageMasterForTest(ZoneSession session, int npcId, string script, string evt)
+    internal string? VillageMaster(ZoneSession session, int npcId, string script, string evt)
     {
         using (_affinity.Step())
         {

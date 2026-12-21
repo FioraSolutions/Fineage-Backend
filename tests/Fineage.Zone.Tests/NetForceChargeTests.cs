@@ -58,7 +58,7 @@ public sealed class NetForceChargeTests
     static void ResolveCast(NetTestKit kit, ZoneEntity player)
     {
         kit.Now = kit.Now.AddSeconds(10);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class NetForceChargeTests
         var (kit, session, player, rec) = await GladiatorSetupAsync();
         player.Inventory!.Equip(player.Inventory!.Add(weaponItemId));
         player.KnownSkills[skillId] = 1;
-        Assert.True(kit.World.TryGetEntityForTest(MobId, out var mob));
+        Assert.True(kit.World.TryGetEntity(MobId, out var mob));
         int mobHpBefore = mob!.CurHp;
         rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
 

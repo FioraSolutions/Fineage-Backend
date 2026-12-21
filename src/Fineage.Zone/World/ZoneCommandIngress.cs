@@ -56,7 +56,7 @@ internal sealed class ZoneCommandIngress
     }
 
     /// <summary>Test clock. Unset uses <see cref="Stopwatch.GetTimestamp"/>.</summary>
-    internal long? ClockForTest
+    internal long? OverrideClockTicks
     {
         get
         {
@@ -565,7 +565,7 @@ internal sealed class ZoneCommandIngress
         }
     }
 
-    internal double BankedApplyMsForTest
+    internal double BankedApplyMs
     {
         get
         {

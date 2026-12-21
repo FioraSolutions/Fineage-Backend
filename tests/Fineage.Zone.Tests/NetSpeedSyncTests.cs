@@ -11,7 +11,7 @@ namespace Fineage.Zone.Tests;
 /// <c>StatusUpdate ATK_SPD</c> (0x12), MAGIC_ATTACK_SPEED → <c>StatusUpdate CAST_SPD</c> (0x18), no pawn
 /// recreation; MOVE_SPEED → full info broadcast. Driven through the real cast entry
 /// (<c>TrySkillUseAsync</c> on self, completed by world ticks) and tick-driven expiry — no
-/// <c>ApplyAbnormalFromSkillForTest</c>. Coalescing is per world step (Mobius has no delay): marks made in
+/// <c>ApplyAbnormalFromSkill</c>. Coalescing is per world step (Mobius has no delay): marks made in
 /// one tick flush once at that tick's end; the next tick's source flushes again.
 /// </summary>
 [Trait("Category", "Integration")]

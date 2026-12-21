@@ -6,7 +6,7 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    internal int NextItemObjectIdForTests => _itemIds.PeekNext();
+    internal int PeekNextItemObjectId => _itemIds.PeekNext();
 
     /// <summary>Item ids reserved per store round-trip; the next block is prefetched at half use.</summary>
     internal const int ItemIdBlockSize = 4096;

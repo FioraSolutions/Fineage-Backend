@@ -33,7 +33,7 @@ public sealed class NetAcquireSkillTests
         var (kit, session, elf, rec) = await SetupAsync();
         elf.Level = 20;
         elf.KnownSkills.Clear(); // a fresh level 20: the trainer owes rows
-        kit.World.TrainerServiceForTest(session, NpcServiceIntent.SkillList);
+        kit.World.TrainerService(session, NpcServiceIntent.SkillList);
 
         var list = LastList(rec);
         Assert.Equal(ZoneWorld.AcquireSkillTypeUsual, list.SkillType);
@@ -53,7 +53,7 @@ public sealed class NetAcquireSkillTests
         var (kit, session, elf, rec) = await SetupAsync();
         elf.Level = 20;
         elf.KnownSkills.Clear();
-        kit.World.TrainerServiceForTest(session, NpcServiceIntent.SkillList);
+        kit.World.TrainerService(session, NpcServiceIntent.SkillList);
         var offer = LastList(rec).Skills[0];
 
         Assert.Null(await kit.World.TryAcquireSkillAsync(
@@ -74,7 +74,7 @@ public sealed class NetAcquireSkillTests
         var (kit, session, elf, rec) = await SetupAsync();
         elf.Level = 20;
         elf.KnownSkills.Clear();
-        kit.World.TrainerServiceForTest(session, NpcServiceIntent.SkillList);
+        kit.World.TrainerService(session, NpcServiceIntent.SkillList);
         var offer = LastList(rec).Skills[0];
         elf.Sp = offer.SpCost + 100;
 
@@ -99,7 +99,7 @@ public sealed class NetAcquireSkillTests
         var (kit, session, elf, rec) = await SetupAsync();
         elf.Level = 20;
         elf.KnownSkills.Clear();
-        kit.World.TrainerServiceForTest(session, NpcServiceIntent.SkillList);
+        kit.World.TrainerService(session, NpcServiceIntent.SkillList);
         var offer = LastList(rec).Skills[0];
         elf.Sp = 0;
 
@@ -140,8 +140,8 @@ public sealed class NetAcquireSkillTests
         otherElf.Level = 20;
         otherElf.KnownSkills.Clear();
 
-        kit.World.TrainerServiceForTest(session, NpcServiceIntent.SkillList, npcObjectId: 300_001);
-        kit.World.TrainerServiceForTest(otherSession, NpcServiceIntent.SkillList, npcObjectId: 300_002);
+        kit.World.TrainerService(session, NpcServiceIntent.SkillList, npcObjectId: 300_001);
+        kit.World.TrainerService(otherSession, NpcServiceIntent.SkillList, npcObjectId: 300_002);
 
         // Both opened a window; each session must remember its own trainer, not the last one seen.
         Assert.Equal(300_001, session.TrainerNpcId);
@@ -166,7 +166,7 @@ public sealed class NetAcquireSkillTests
         elf.Level = 52;
         elf.KnownSkills.Clear();
 
-        kit.World.TrainerServiceForTest(session, NpcServiceIntent.SkillList);
+        kit.World.TrainerService(session, NpcServiceIntent.SkillList);
         var offer = Assert.Single(LastList(rec).Skills, row => row.SkillId == 1405 && row.NextLevel == 1);
         Assert.Equal(2, offer.Requirements); // Mobius marks a book row as "has a requirement"
 
