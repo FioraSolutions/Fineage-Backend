@@ -95,6 +95,78 @@ public sealed class SecurityEvent
     public static SecurityEvent IngressRateLimited(string surface, EndPoint? client, string limiterKey, string reason) =>
         new(SecurityEventKinds.IngressRateLimited, surface, null, null, reason, client, $"limiter={limiterKey}");
 
+    public static SecurityEvent GameplayCommandRejected(
+        int characterId,
+        string? account,
+        string command,
+        string reasonCode,
+        string detail)
+    {
+        if (characterId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(characterId));
+        if (string.IsNullOrWhiteSpace(command))
+            throw new ArgumentException("Command is required.", nameof(command));
+        if (string.IsNullOrWhiteSpace(reasonCode))
+            throw new ArgumentException("Reason code is required.", nameof(reasonCode));
+        if (string.IsNullOrWhiteSpace(detail))
+            throw new ArgumentException("Detail is required.", nameof(detail));
+
+        return new(
+            SecurityEventKinds.GameplayCommandRejected,
+            SecurityEventSurfaces.ZoneGameplay,
+            account,
+            characterId,
+            reason: reasonCode.Trim(),
+            clientEndPoint: null,
+            detail: $"command={command.Trim()} {detail.Trim()}");
+    }
+
+    public static SecurityEvent MovementAnomaly(
+        int characterId,
+        string? account,
+        string reasonCode,
+        string detail)
+    {
+        if (characterId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(characterId));
+        if (string.IsNullOrWhiteSpace(reasonCode))
+            throw new ArgumentException("Reason code is required.", nameof(reasonCode));
+        if (string.IsNullOrWhiteSpace(detail))
+            throw new ArgumentException("Detail is required.", nameof(detail));
+
+        return new(
+            SecurityEventKinds.MovementAnomaly,
+            SecurityEventSurfaces.ZoneGameplay,
+            account,
+            characterId,
+            reason: reasonCode.Trim(),
+            clientEndPoint: null,
+            detail: detail.Trim());
+    }
+
+    public static SecurityEvent CombatAnomaly(
+        int characterId,
+        string? account,
+        string reasonCode,
+        string detail)
+    {
+        if (characterId <= 0)
+            throw new ArgumentOutOfRangeException(nameof(characterId));
+        if (string.IsNullOrWhiteSpace(reasonCode))
+            throw new ArgumentException("Reason code is required.", nameof(reasonCode));
+        if (string.IsNullOrWhiteSpace(detail))
+            throw new ArgumentException("Detail is required.", nameof(detail));
+
+        return new(
+            SecurityEventKinds.CombatAnomaly,
+            SecurityEventSurfaces.ZoneGameplay,
+            account,
+            characterId,
+            reason: reasonCode.Trim(),
+            clientEndPoint: null,
+            detail: detail.Trim());
+    }
+
     public static SecurityEvent BehavioralRiskObserved(
         int characterId,
         int scoreVersion,

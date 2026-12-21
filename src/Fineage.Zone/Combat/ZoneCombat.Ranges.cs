@@ -79,6 +79,13 @@ public static partial class ZoneCombat
         return dx * dx + dy * dy <= (long)range * range;
     }
 
+    public static int DistanceXy(int ax, int ay, int bx, int by)
+    {
+        double dx = ax - bx;
+        double dy = ay - by;
+        return (int)Math.Sqrt(dx * dx + dy * dy);
+    }
+
     /// <summary>
     /// Mobius <c>maybeMoveToPawn</c>: <c>offsetWithCollision = offset + actorRadius + targetRadius</c> on the 2D plane.
     /// The walk is done when the pawn is inside that circle.
