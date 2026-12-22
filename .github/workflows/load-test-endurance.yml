@@ -77,7 +77,7 @@ jobs:
 
       - name: Upload endurance artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: load-test-endurance
           path: local-logs/loadtest-runs/
@@ -142,7 +142,7 @@ jobs:
 
       - name: Upload stability artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: load-test-stability
           path: local-logs/loadtest-runs/
