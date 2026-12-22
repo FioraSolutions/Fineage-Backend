@@ -96,7 +96,15 @@ public sealed class GeoPathSearch
             : null;
 
         int gz = geo.GetHeight(ox, oy, oz);
-        _current = GetNode(_sgx, _sgy, gz)!;
+        // A request wider than the biggest buffer (> 500 geo cells between start and target) centres the window on
+        // the midpoint, so the start cell falls outside it and has no node: there is no route (Mobius gets no buffer
+        // for it at all). Dereferencing the missing start node threw NullReferenceException in npc.paths every tick.
+        _current = GetNode(_sgx, _sgy, gz);
+        if (_current == null)
+        {
+            _status = Status.NoRoute;
+            return;
+        }
         _current.Cost = GetCost(_sgx, _sgy, gz, HighWeight); // CellNodeBuffer.java:72: start priced High
     }
 

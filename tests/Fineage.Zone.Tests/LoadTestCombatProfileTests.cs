@@ -44,12 +44,17 @@ public sealed class LoadTestCombatProfileTests
         Assert.NotNull(spear);
         Assert.True(spear!.IsEquipped);
 
-        var mob = kit.World.FirstAttackableNpc()!;
         foreach (int skill in LoadTestCombatSettings.RequiredSkillIds)
         {
+            // Each skill gets a living arena mob: the previous skill's hit really lands now (it used to be dropped
+            // when the next UseSkill replaced the PendingHit), and it can kill its low-HP target.
+            var mob = kit.World.FirstAttackableNpc()!;
+            int hpBefore = mob.CurHp;
             session.SelectedTargetId = mob.ObjectId;
             Assert.Null(await kit.World.TrySkillUseAsync(session, skill, mob.ObjectId, CancellationToken.None, ctrlPressed: false));
             kit.Now = kit.Now.AddSeconds(30);
+            kit.World.ResolvePendingHitNow(player);
+            Assert.True(mob.CurHp < hpBefore, $"skill {skill} hit did not land on {mob.ObjectId} ({hpBefore} -> {mob.CurHp})");
         }
     }
 
