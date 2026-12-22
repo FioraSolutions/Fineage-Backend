@@ -50,7 +50,7 @@ jobs:
       FINEAGE_BUILD_CONFIGURATION: Release
       FAST_DURATION_SECONDS: '60'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: PostgreSQL with TLS (VerifyFull)
         uses: ./.github/actions/postgres-tls-verifyfull
@@ -106,7 +106,7 @@ jobs:
       FINEAGE_BUILD_CONFIGURATION: Release
       SOAK_DURATION_SECONDS: '240'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: PostgreSQL with TLS (VerifyFull)
         uses: ./.github/actions/postgres-tls-verifyfull

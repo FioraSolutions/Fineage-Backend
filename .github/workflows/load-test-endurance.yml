@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: PostgreSQL with TLS (VerifyFull)
         uses: ./.github/actions/postgres-tls-verifyfull
@@ -96,7 +96,7 @@ jobs:
           echo "::error::8-24h stability needs a self-hosted runner with a local Postgres/Zone stack; GitHub-hosted jobs are capped at 6h."
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Ephemeral run secrets
         run: bash .github/scripts/write-ephemeral-loadtest-env.sh

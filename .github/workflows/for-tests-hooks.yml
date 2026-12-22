@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # No build and no restore: the scan reads src/ alone, so it is the cheapest gate in the repo (~0.5 s) and it
       # cannot be skipped by a compile error hiding the new hook.
