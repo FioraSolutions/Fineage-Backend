@@ -34,9 +34,9 @@ public sealed partial class MemoryAccountStore
     /// multi-megabyte string of all accounts under <c>_gate</c>, which held the lock the simulation's store reads
     /// wait on and churned ~100 MB/s of large-object strings at 200 players.
     /// </summary>
-    void Save()
+    void Save(bool emitSnapshot = true)
     {
-        if (!EmitSnapshots || _afterSaveSnapshot is null)
+        if (!emitSnapshot || !EmitSnapshots || _afterSaveSnapshot is null)
             return;
         string json = JsonSerializer.Serialize(_data, JsonOptions);
         lock (_snapshotGate)
@@ -118,6 +118,58 @@ public sealed partial class MemoryAccountStore
         }
 
         return rows;
+    }
+
+    /// <summary>
+    /// Assigns object ids without mutating <see cref="StoreFile.NextItemObjectId"/>; the caller applies the returned
+    /// counter after durable SQL succeeds.
+    /// </summary>
+    (List<StoredItemDto> Rows, int NextItemObjectId) CopyItemsAssigningIdsSnapshot(
+        IReadOnlyList<StoredItem> items,
+        HashSet<int>? releaseObjectIds,
+        int nextItemObjectId)
+    {
+        if (nextItemObjectId < PlayerInventory.FirstObjectId)
+            nextItemObjectId = PlayerInventory.FirstObjectId;
+        var taken = AllObjectIdsUnlocked();
+        if (releaseObjectIds != null)
+        {
+            foreach (int id in releaseObjectIds)
+                taken.Remove(id);
+        }
+
+        var rows = new List<StoredItemDto>(items.Count);
+        var batch = new HashSet<int>();
+        int next = nextItemObjectId;
+        foreach (var item in items)
+        {
+            int objectId = item.ObjectId;
+            if (objectId <= 0 || taken.Contains(objectId) || batch.Contains(objectId))
+            {
+                while (taken.Contains(next))
+                    next++;
+                objectId = next++;
+            }
+            else if (objectId >= next)
+                next = checked(objectId + 1);
+
+            batch.Add(objectId);
+            taken.Add(objectId);
+            rows.Add(new StoredItemDto
+            {
+                ItemId = item.ItemId,
+                Count = item.Count,
+                EquippedSlot = item.EquippedSlot,
+                EnchantLevel = item.EnchantLevel,
+                ObjectId = objectId,
+                CustomType1 = item.CustomType1,
+                CustomType2 = item.CustomType2,
+                Option1 = item.Option1,
+                Option2 = item.Option2
+            });
+        }
+
+        return (rows, next);
     }
 
     static HashSet<int> ObjectIdSet(List<StoredItemDto>? items)

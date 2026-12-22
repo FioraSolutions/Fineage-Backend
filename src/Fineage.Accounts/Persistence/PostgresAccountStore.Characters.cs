@@ -131,33 +131,15 @@ public sealed partial class PostgresAccountStore
     }
 
     public bool TryReplaceItems(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        TryReplaceItemContainerDurable(
-            account,
-            characterId,
-            fence,
-            items,
-            _inner.TryPrepareReplaceItems,
-            (conn, id, sqlItems) => NormalizedStoreWriter.ReplaceInventoryOnly(conn, id, sqlItems),
+        TryReplaceItemContainerDurable(account, characterId, fence, items, _inner.TryPrepareReplaceItems,
             MemoryAccountStore.PreparedItemContainerKind.Inventory);
 
     public bool TryReplaceWarehouse(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        TryReplaceItemContainerDurable(
-            account,
-            characterId,
-            fence,
-            items,
-            _inner.TryPrepareReplaceWarehouse,
-            (conn, id, sqlItems) => NormalizedStoreWriter.ReplaceWarehouseOnly(conn, id, sqlItems),
+        TryReplaceItemContainerDurable(account, characterId, fence, items, _inner.TryPrepareReplaceWarehouse,
             MemoryAccountStore.PreparedItemContainerKind.Warehouse);
 
     public bool TryReplaceFreight(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        TryReplaceItemContainerDurable(
-            account,
-            characterId,
-            fence,
-            items,
-            _inner.TryPrepareReplaceFreight,
-            (conn, id, sqlItems) => NormalizedStoreWriter.ReplaceFreightOnly(conn, id, sqlItems),
+        TryReplaceItemContainerDurable(account, characterId, fence, items, _inner.TryPrepareReplaceFreight,
             MemoryAccountStore.PreparedItemContainerKind.Freight);
 
     bool TryReplaceItemContainerDurable(
@@ -166,48 +148,49 @@ public sealed partial class PostgresAccountStore
         AccountSessionFence fence,
         IReadOnlyList<StoredItem> items,
         TryPrepareItemContainer prepare,
-        Action<NpgsqlConnection, int, IReadOnlyList<StoredItem>> writeSql,
         MemoryAccountStore.PreparedItemContainerKind kind)
     {
-        if (!prepare(account, characterId, fence, items, out var prepared))
-            return false;
-
-        var sqlItems = _inner.MaterializePreparedItems(prepared);
-        bool sqlOk;
         using (EnterPersist())
         {
+            if (!prepare(account, characterId, fence, items, out var prepared))
+                return false;
+
+            IReadOnlyList<StoredItem> sqlItems = _inner.MaterializePreparedItems(prepared);
+
             using var conn = _dataSource.OpenConnection();
-            sqlOk = ReplaceItemsSql(conn, account, characterId, fence, sqlItems, writeSql);
-            if (sqlOk && prepared.NextItemObjectIdBefore != _inner.AllocationCounters().NextItemObjectId)
+            using var tx = conn.BeginTransaction();
+            if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, characterId, prepared.Fence))
+                return false;
+            EnsureCharacterRow(conn, account, characterId, tx);
+            switch (kind)
             {
-                using var tx = conn.BeginTransaction();
-                var counters = _inner.AllocationCounters();
+                case MemoryAccountStore.PreparedItemContainerKind.Inventory:
+                    NormalizedStoreWriter.ReplaceInventory(conn, tx, characterId, sqlItems);
+                    break;
+                case MemoryAccountStore.PreparedItemContainerKind.Warehouse:
+                    NormalizedStoreWriter.ReplaceWarehouse(conn, tx, characterId, sqlItems);
+                    break;
+                case MemoryAccountStore.PreparedItemContainerKind.Freight:
+                    NormalizedStoreWriter.ReplaceFreight(conn, tx, characterId, sqlItems);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+            }
+
+            if (prepared.ItemObjectIdCounterAdvanced)
+            {
                 NormalizedStoreMeta.WriteAllocationCounters(
                     conn,
                     tx,
-                    new NormalizedStoreMeta.AllocationCounters(counters.NextCharacterId, counters.NextClanId, counters.NextItemObjectId));
-                tx.Commit();
+                    new NormalizedStoreMeta.AllocationCounters(
+                        prepared.NextCharacterId,
+                        prepared.NextClanId,
+                        prepared.NextItemObjectId));
             }
-        }
 
-        if (!sqlOk)
-        {
-            _inner.RollbackPreparedItemContainerReplace(prepared);
-            return false;
+            tx.Commit();
+            return _inner.TryApplyPreparedItemContainer(account, characterId, prepared, kind, emitSnapshot: false);
         }
-
-        bool previous = _inner.EmitSnapshots;
-        _inner.EmitSnapshots = false;
-        try
-        {
-            _inner.ApplyPreparedItemContainer(account, characterId, prepared, kind);
-        }
-        finally
-        {
-            _inner.EmitSnapshots = previous;
-        }
-
-        return true;
     }
 
     delegate bool TryPrepareItemContainer(
@@ -216,23 +199,6 @@ public sealed partial class PostgresAccountStore
         AccountSessionFence fence,
         IReadOnlyList<StoredItem> items,
         out MemoryAccountStore.PreparedItemContainerReplace prepared);
-
-    bool ReplaceItemsSql(
-        NpgsqlConnection conn,
-        string account,
-        int characterId,
-        AccountSessionFence fence,
-        IReadOnlyList<StoredItem> items,
-        Action<NpgsqlConnection, int, IReadOnlyList<StoredItem>> write)
-    {
-        var record = _inner.FindById(account, characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} missing during item replace.");
-        if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, null, characterId, fence))
-            return false;
-        EnsureCharacterRow(conn, record);
-        write(conn, characterId, items);
-        return true;
-    }
 
     public void CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,

@@ -6,7 +6,13 @@ namespace Fineage.Accounts;
 public sealed partial class MemoryAccountStore
 {
     /// <summary>Prepared item container replace for SQL-first durable writes (<see cref="PostgresAccountStore"/>).</summary>
-    internal readonly record struct PreparedItemContainerReplace(List<StoredItemDto> Items, int NextItemObjectIdBefore);
+    internal readonly record struct PreparedItemContainerReplace(
+        List<StoredItemDto> Items,
+        AccountSessionFence Fence,
+        int NextCharacterId,
+        int NextClanId,
+        int NextItemObjectId,
+        bool ItemObjectIdCounterAdvanced);
 
     internal enum PreparedItemContainerKind
     {
@@ -54,27 +60,39 @@ public sealed partial class MemoryAccountStore
         out PreparedItemContainerReplace prepared) =>
         TryPrepareReplaceContainer(account, characterId, fence, items, c => c.Freight, out prepared);
 
-    internal void ApplyPreparedItemContainer(
+    internal bool TryApplyPreparedItemContainer(
         string account,
         int characterId,
         PreparedItemContainerReplace prepared,
-        PreparedItemContainerKind kind) =>
-        ApplyPreparedContainer(
-            account,
-            characterId,
-            prepared.Items,
-            kind switch
-            {
-                PreparedItemContainerKind.Inventory => (c, rows) => c.Items = rows,
-                PreparedItemContainerKind.Warehouse => (c, rows) => c.Warehouse = rows,
-                PreparedItemContainerKind.Freight => (c, rows) => c.Freight = rows,
-                _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
-            });
-
-    internal void RollbackPreparedItemContainerReplace(PreparedItemContainerReplace prepared)
+        PreparedItemContainerKind kind,
+        bool emitSnapshot = false)
     {
         using (EnterStore())
-            _data.NextItemObjectId = prepared.NextItemObjectIdBefore;
+        {
+            var character = FindCharacter(account, characterId);
+            if (!CharacterWriteAllowed(character, prepared.Fence))
+                return false;
+
+            switch (kind)
+            {
+                case PreparedItemContainerKind.Inventory:
+                    character!.Items = prepared.Items;
+                    break;
+                case PreparedItemContainerKind.Warehouse:
+                    character!.Warehouse = prepared.Items;
+                    break;
+                case PreparedItemContainerKind.Freight:
+                    character!.Freight = prepared.Items;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+            }
+
+            if (prepared.ItemObjectIdCounterAdvanced)
+                _data.NextItemObjectId = prepared.NextItemObjectId;
+            Save(emitSnapshot);
+            return true;
+        }
     }
 
     bool TryPrepareReplaceContainer(
@@ -96,28 +114,20 @@ public sealed partial class MemoryAccountStore
                 return false;
             }
 
-            int before = _data.NextItemObjectId;
+            int nextCharacterId = _data.NextCharacterId;
+            int nextClanId = _data.NextClanId;
+            int nextItemBefore = _data.NextItemObjectId;
             var release = ObjectIdSet(current(character!));
-            var rows = CopyItemsAssigningIds(items, release)
-                ?? throw new InvalidOperationException("item replace produced no rows after validation");
-            prepared = new PreparedItemContainerReplace(rows, before);
+            (List<StoredItemDto> rows, int nextItemAfter) =
+                CopyItemsAssigningIdsSnapshot(items, release, nextItemBefore);
+            prepared = new PreparedItemContainerReplace(
+                rows,
+                fence,
+                nextCharacterId,
+                nextClanId,
+                nextItemAfter,
+                nextItemAfter != nextItemBefore);
             return true;
-        }
-    }
-
-    void ApplyPreparedContainer(
-        string account,
-        int characterId,
-        List<StoredItemDto> items,
-        Action<CharacterDto, List<StoredItemDto>> assign)
-    {
-        using (EnterStore())
-        {
-            var character = FindCharacter(account, characterId)
-                ?? throw new InvalidOperationException(
-                    $"Character {characterId} for account '{account}' is missing when applying a prepared item replace.");
-            assign(character, items);
-            Save();
         }
     }
 
