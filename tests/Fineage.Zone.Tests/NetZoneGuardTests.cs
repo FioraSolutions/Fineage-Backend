@@ -23,24 +23,17 @@ public sealed class NetZoneGuardTests
     public async Task Flooding_past_the_per_second_cap_is_rejected_with_rate_limit()
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
-        await using var link = await ZoneLink.OpenAsync(maxMessagesPerSecond: 3, idleSeconds: 1800);
+        await using var link = await ZoneLink.OpenAsync(maxMessagesPerSecond: 1, idleSeconds: 1800);
 
         await link.HelloAsync(timeout.Token);
 
-        // Hello already used one slot in the three-per-second window. Invalid zone-auth attempts stay
-        // on the wire as ordinary replies until the listener returns rate_limit.
-        PacketEnvelope? last = null;
-        var badAuth = NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = "nobody", Token = "bad" });
-        for (int i = 0; i < 8; i++)
-        {
-            if (!await link.SendAsync(NetOpcode.ZoneAuth, badAuth, timeout.Token))
-                break;
-            last = await link.ReadAsync(timeout.Token);
-            if (last is { Opcode: NetOpcode.Reject } reject &&
-                NetCodec.DecodeReject(reject.Payload).Code == "rate_limit")
-                break;
-        }
-
+        // Hello consumed the only slot for this one-per-second window. The next frame must be rejected by
+        // MessageRateGate before auth handling can close the transport on invalid_credentials.
+        Assert.True(await link.SendAsync(
+            NetOpcode.Hello,
+            NetCodec.EncodeHello(new HelloMsg { ClientName = "guard-2" }),
+            timeout.Token));
+        PacketEnvelope? last = await link.ReadAsync(timeout.Token);
         Assert.NotNull(last);
         Assert.Equal(NetOpcode.Reject, last!.Opcode);
         Assert.Equal("rate_limit", NetCodec.DecodeReject(last.Payload).Code);
