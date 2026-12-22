@@ -22,19 +22,18 @@ public sealed partial class PostgresAccountStore
     public int ReserveItemObjectIds(int count)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
-        long first;
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
             using var tx = conn.BeginTransaction();
-            first = NormalizedStoreMeta.ReserveItemObjectIds(conn, tx, _inner.NextItemObjectId, count);
+            long first = NormalizedStoreMeta.ReserveItemObjectIds(conn, tx, _inner.NextItemObjectId, count);
             tx.Commit();
+            ConcurrencyTestHooks.ReserveAfterSqlCommitBeforeMemorySync?.Invoke();
+            if (first + count > int.MaxValue)
+                throw new InvalidOperationException($"item object id space exhausted (reserved {first}+{count}).");
+            _inner.SyncAllocationCounters(0, 0, first + count);
+            return (int)first;
         }
-
-        if (first + count > int.MaxValue)
-            throw new InvalidOperationException($"item object id space exhausted (reserved {first}+{count}).");
-        _inner.SyncAllocationCounters(0, 0, first + count);
-        return (int)first;
     }
 
     public bool AccountExists(string account) => _inner.AccountExists(account);
@@ -189,7 +188,15 @@ public sealed partial class PostgresAccountStore
             }
 
             tx.Commit();
-            return _inner.TryApplyPreparedItemContainer(account, characterId, prepared, kind, emitSnapshot: false);
+            ConcurrencyTestHooks.ReplaceAfterSqlCommitBeforeApply?.Invoke();
+            if (!_inner.TryApplyPreparedItemContainer(account, characterId, prepared, kind, emitSnapshot: false))
+            {
+                throw new InvalidOperationException(
+                    $"durable item replace for character {characterId} committed in SQL but memory apply was rejected " +
+                    "(session fence must remain stable while the persist gate is held)");
+            }
+
+            return true;
         }
     }
 
@@ -548,15 +555,18 @@ public sealed partial class PostgresAccountStore
           AccountSessionLeaseCaptureMode mode,
           out AccountSessionFence fence)
     {
-        using var conn = _dataSource.OpenConnection();
-        using var tx = conn.BeginTransaction();
-        long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
-        var status = NormalizedStoreWriter.TryAcquireAccountSessionLease(
-            conn, tx, account, characterId, zoneId, sessionId, mode, nowUnixMs, out fence);
-        tx.Commit();
-        if (status == AccountSessionLeaseAcquireStatus.Acquired)
-            _inner.MirrorAccountSessionLease(account, characterId, zoneId, fence, nowUnixMs);
-        return status;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
+            var status = NormalizedStoreWriter.TryAcquireAccountSessionLease(
+                conn, tx, account, characterId, zoneId, sessionId, mode, nowUnixMs, out fence);
+            tx.Commit();
+            if (status == AccountSessionLeaseAcquireStatus.Acquired)
+                _inner.MirrorAccountSessionLease(account, characterId, zoneId, fence, nowUnixMs);
+            return status;
+        }
     }
 
     /// <inheritdoc />
@@ -566,21 +576,27 @@ public sealed partial class PostgresAccountStore
     /// <inheritdoc />
     public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
-        using var conn = _dataSource.OpenConnection();
-        bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
-        if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
-            refreshed = false;
-        return refreshed;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
+            if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
+                refreshed = false;
+            return refreshed;
+        }
     }
 
     /// <inheritdoc />
     public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)
     {
-        using var conn = _dataSource.OpenConnection();
-        bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
-        if (released)
-            _inner.TryReleaseAccountSessionLease(account, characterId, fence);
-        return released;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
+            if (released)
+                _inner.TryReleaseAccountSessionLease(account, characterId, fence);
+            return released;
+        }
     }
 
     /// <inheritdoc />
