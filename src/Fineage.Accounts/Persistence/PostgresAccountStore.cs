@@ -55,8 +55,10 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             var store = new PostgresAccountStore(dataSource, inner);
             if (!imported)
                 store.BackfillNormalizedFromSnapshot();
-            else
-                store.SyncAllocationCountersFromDatabase();
+            // Migration 002 seeds store_meta.next_item_object_id from item_object_id_seq (+1), which can sit
+            // above an empty in-memory snapshot (100000). Without syncing here, ReserveItemObjectIds and durable
+            // item replaces see SQL ahead of memory and tests observe allocator / meta drift.
+            store.SyncAllocationCountersFromDatabase();
             store.HydrateWeddingFromNormalized();
             store.HydrateCursedWeaponsFromNormalized();
             WorldStatePunishments.SeedEmptyIfMissing(store);
