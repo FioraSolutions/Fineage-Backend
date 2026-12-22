@@ -10,7 +10,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class PunishmentTests : IDisposable
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
 
@@ -36,7 +36,7 @@ public sealed class PunishmentTests : IDisposable
     {
         var manager = OpenManager();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        var gm = await bench.EnterAsync(name: "KuK");
+        var gm = await bench.EnterAsync(account: "KuK", name: "KuK");
         var target = await bench.EnterAsync(name: "Victim");
 
         Assert.Null(await gm.BypassAsync(0, $"admin_ban_chat {target.Player.Name} 10"));
@@ -59,7 +59,7 @@ public sealed class PunishmentTests : IDisposable
     {
         var manager = OpenManager();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        var gm = await bench.EnterAsync(name: "KuK");
+        var gm = await bench.EnterAsync(account: "KuK", name: "KuK");
         var target = await bench.EnterAsync(name: "Jailed", x: 46045, y: 41251, z: -3440);
 
         Assert.Null(await gm.BypassAsync(0, $"admin_jail {target.Player.Name} 30"));
@@ -94,14 +94,15 @@ public sealed class PunishmentTests : IDisposable
     {
         var manager = OpenManager();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        var gm = await bench.EnterAsync(name: "KuK");
+        var gm = await bench.EnterAsync(account: "KuK", name: "KuK");
         var target = await bench.EnterAsync(name: "BannedOne");
 
         Assert.Null(await gm.BypassAsync(0, $"admin_ban_char {target.Player.Name}"));
 
         var record = target.SavedRecord();
         var retry = new Fineage.Zone.ZoneSession();
-        retry.Bind(record.Id, target.Ticket.Account, record.Name, record.ClassId, record.Race, record.Sex);
+        ZoneHandoffTestKit.BindSessionFromFreshSelect(
+            retry, bench.Store, bench.World.SessionOwner, target.Ticket.Account, record.Id, bench.Now(), record.Race, record.Sex);
         Assert.False(await bench.World.TryEnterAsync(retry, CancellationToken.None));
 
         string auditPath = Path.Combine(_stateDir, "gm-audit.jsonl");

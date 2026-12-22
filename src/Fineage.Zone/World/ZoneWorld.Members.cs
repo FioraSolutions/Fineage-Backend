@@ -113,6 +113,7 @@ public sealed partial class ZoneWorld
         session.Y = entity.Y;
         session.Z = entity.Z;
         ReconcileKnownlist(entity, ack: null);
+        RecordBehavioralMove(session, move.DestX, move.DestY, move.DestZ);
         return null;
     }
 
@@ -194,7 +195,7 @@ public sealed partial class ZoneWorld
         if (other.Session != null)
         {
             // Invisible self must not appear on a non-GM peer's knownlist (Mobius hide / admin_invis).
-            if (!(self.Invisible && !_admin.IsAdminCharacter(other.Name)))
+            if (!(self.Invisible && !_admin.IsAdminAccount(other)))
             {
                 other.Knownlist.Add(self.ObjectId);
                 TrackWatcher(other.ObjectId, self.ObjectId);
@@ -245,6 +246,7 @@ public sealed partial class ZoneWorld
                 UntrackWatcher(other.ObjectId, session.ObjectId);
         }
 
+        EndNpcTalkSession(entity);
         NoteOlympiadDisconnect(entity);
         UnsummonOnLeave(entity);
         RemoveAllCubics(entity, broadcast: false);
@@ -307,6 +309,8 @@ public sealed partial class ZoneWorld
         var session = snapshot.Session;
         var entity = snapshot.Entity;
 
+        DropSupersededSessionFenceForLogoutFlush(session);
+
         // Stage and commit the character's dirty economy on the logout lane. InSimulationStep is false here,
         // so TryCommitDirtyEconomy will wait for the durable commit (WaitForBatch).
         using (_economyLock.Enter())
@@ -319,15 +323,44 @@ public sealed partial class ZoneWorld
                 _dirtyFreight[session.ObjectId] = entity;
         }
 
+        DropSupersededSessionFenceForLogoutFlush(session);
         TryCommitDirtyEconomy(discardWithoutPublish: session.ObjectId);
 
         SaveVitals(session, entity);
         SaveQuestProgress(session, entity);
         SaveEffects(session, entity);
         SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
-        // This is the last write of the session, so the live-session lease ends here, by character id: the detach may
-        // already have taken the entity out of the world map, and a second hook in the leave chain would be a second
-        // place that owns the same fact. After it the character is offline and a delete is allowed again.
-        ReleaseCharacterSession(session.Account, session.ObjectId);
+    }
+
+    /// <summary>
+    /// Drains queued character snapshots, then drops the account session lease. Lease release must follow the flush so
+    /// background persist workers still hold a valid <see cref="AccountSessionFence"/>.
+    /// </summary>
+    void CompleteCharacterLogoutPersist(int objectId, ZoneSession session)
+    {
+        if (_accounts != null
+            && session.SessionFence.IsValid
+            && _accounts.TryGetActiveSessionFence(session.Account, objectId, out AccountSessionFence active)
+            && active.IsValid
+            && (active.SessionId != session.SessionFence.SessionId
+                || active.Generation != session.SessionFence.Generation))
+        {
+            _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "session superseded");
+            return;
+        }
+
+        if (!FlushCharacterSnapshots(objectId))
+        {
+            DropSupersededSessionFenceForLogoutFlush(session);
+            session.ClearSessionFenceForEvictFlush();
+            if (!FlushCharacterSnapshots(objectId))
+            {
+                ZoneLog.Warn(
+                    $"logout snapshot flush incomplete character={objectId} account={session.Account}");
+                _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "logout flush abandoned");
+            }
+        }
+
+        ReleaseCharacterSession(session);
     }
 }

@@ -21,7 +21,7 @@ public sealed class MinionRaidBuffTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (_, player) = await kit.EnterAsync(classId: 25, x: NetTestKit.ElfX, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
-        var mobs = kit.World.AttackablesForTest(2);
+        var mobs = kit.World.LivingAttackableNpcs(2);
         var leader = mobs[0];
         var minion = mobs[1];
         leader.X = leader.Y = player.X;
@@ -43,7 +43,7 @@ public sealed class MinionRaidBuffTests
             Slot = skill.Slot ?? ""
         });
 
-        Assert.True(kit.World.TryNpcLeaderBuffForTest(minion, kit.Now.ToUnixTimeMilliseconds()));
+        Assert.True(kit.World.TryNpcLeaderBuff(minion, kit.Now.ToUnixTimeMilliseconds()));
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 10_000); // the buff lands at its skills.json hit time
         kit.World.RunCombatTickAsync(CancellationToken.None).GetAwaiter().GetResult();
         Assert.Contains(leader.Abnormals, a => a.Id == skill.SkillId);

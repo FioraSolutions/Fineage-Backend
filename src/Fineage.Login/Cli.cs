@@ -1,4 +1,6 @@
+using System.Text;
 using Fineage.Accounts;
+using Fineage.Net.Host;
 using Npgsql;
 
 namespace Fineage.Login;
@@ -73,10 +75,12 @@ public static partial class Cli
         }
 
         // CLI one-shots stay developer-friendly; listen path enforces secret separately.
-        var handoff = MemoryHandoffStore.FromEnvironment(allowDefaultSecret: true);
+        var handoff = ZoneTicketStore.ForEnvironment(accounts);
         var service = new LoginService(
             accounts,
-            handoff.Tokens,
+            handoff,
+            WorldStatePunishments.Gate(accounts),
+            LoginServiceDependencies.Create(TimeProvider.System),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment());
         switch (cmd)
@@ -87,7 +91,7 @@ public static partial class Cli
                     : Usage(error);
             case "login":
                 return rest.Count == 3
-                    ? PrintSession(output, error, service.Login(rest[1], rest[2]), "login ok")
+                    ? PrintSession(output, error, service.Login(rest[1], rest[2], LoginCliPeer.Loopback), "login ok")
                     : Usage(error);
             case "create":
                 return rest.Count == 5
@@ -132,8 +136,9 @@ public static partial class Cli
         try
         {
             MigrationRunner runner = MigrationRunner.CreateDefault();
-            using var conn = new NpgsqlConnection(AccountStoreFactory.ResolveConnectionString(databaseUrl));
-            conn.Open();
+            string migrateUrl = PostgresConnectionStrings.ResolveMigrate(databaseUrl);
+            PostgresConnectionStrings.EnsureProcessRole(migrateUrl, PostgresConnectionStrings.ProcessRole.Migrate);
+            using var conn = PostgresConnectionStrings.OpenMigrationConnection(migrateUrl);
             var database = new NpgsqlMigrationDatabase(conn);
 
             if (planOnly)
@@ -162,13 +167,23 @@ public static partial class Cli
         catch (MigrationException ex)
         {
             error.WriteLine("migration check failed: " + ex.Message);
+            WriteExceptionChain(error, ex);
             return 1;
         }
         catch (Exception ex)
         {
-            error.WriteLine("migrate failed: " + ex.Message);
+            error.WriteLine("migrate failed:");
+            WriteExceptionChain(error, ex);
             return 1;
         }
+    }
+
+    static void WriteExceptionChain(TextWriter error, Exception ex)
+    {
+        var chain = new StringBuilder();
+        for (Exception? cur = ex; cur != null; cur = cur.InnerException)
+            chain.Append("  ").Append(cur.GetType().FullName).Append(": ").AppendLine(cur.Message);
+        error.Write(chain);
     }
 
     static void ReportPlan(MigrationRunner runner, MigrationPlan plan, TextWriter output, TextWriter error)
@@ -185,7 +200,9 @@ public static partial class Cli
 
     static int Create(TextWriter output, TextWriter error, LoginService service, string account, string password, string name, string archetype)
     {
-        var session = service.AccountExists(account) ? service.Login(account, password) : service.Register(account, password);
+        var session = service.AccountExists(account)
+            ? service.Login(account, password, LoginCliPeer.Loopback)
+            : service.Register(account, password);
         if (!session.Ok || session.Value == null)
             return Fail(error, session.Code, session.Message);
         if (!HumanClasses.TryParseArchetype(archetype, out int classId))
@@ -199,7 +216,7 @@ public static partial class Cli
 
     static int Select(TextWriter output, TextWriter error, LoginService service, string account, string password, string name)
     {
-        var session = service.Login(account, password);
+        var session = service.Login(account, password, LoginCliPeer.Loopback);
         if (!session.Ok || session.Value == null)
             return Fail(error, session.Code, session.Message);
         var ticket = service.Select(session.Value, 0, name);

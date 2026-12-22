@@ -100,6 +100,8 @@ public sealed partial class ZoneWorld
     readonly IRegionRandom _serviceRandom;
     /// <summary>Hit/miss, crit and damage spread rolls (Mobius Rnd in Formulas).</summary>
     readonly IRegionRandom _combatRandom;
+    /// <summary>Idle social timing and wire ids — separate from combat rolls (Mobius uses its own task manager).</summary>
+    readonly IRegionRandom _npcAnimationRandom;
     /// <summary>Mobius GameTimeTaskManager (IG day / night for HitConditionBonus dark).</summary>
     readonly ZoneGameTime _gameTime;
     /// <summary>Buff/debuff combat stat funcs (Mobius skill &lt;for&gt;&lt;effect&gt;).</summary>
@@ -145,6 +147,7 @@ public sealed partial class ZoneWorld
     readonly WorldAffinity _affinity = new();
     readonly SimulationSyncIoGuard _syncIo;
     readonly CharacterPersistWorker _snapshots;
+    readonly IAppliedCommandReleaseObserver? _appliedCommandReleaseObserver;
     EconomyPersistService? _economyPersist;
     /// <summary>
     /// Nesting depth of <see cref="WithDeferredInventoryPersist{T}"/>. While positive, <see cref="SaveInventory"/> /
@@ -195,6 +198,7 @@ public sealed partial class ZoneWorld
         LoadTestCombatSettings loadTestCombat,
         bool expertisePenalty,
         bool trainerSpLearn,
+        ZoneAdminPolicy adminPolicy,
         IAoi? aoi = null,
         GameData? game = null,
         ItemObjectIdAllocator? itemIds = null,
@@ -268,14 +272,18 @@ public sealed partial class ZoneWorld
         Fineage.Zone.RaidBossPoints.RaidBossPointsManager? raidBossPoints = null,
         Fineage.Game.L10n.LocalizationCatalog? localization = null,
         Fineage.Zone.Time.IZoneTime? time = null,
-        ZoneAdminPolicy? adminPolicy = null)
+        IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null)
     {
+        ArgumentNullException.ThrowIfNull(adminPolicy);
+
+        _appliedCommandReleaseObserver = appliedCommandReleaseObserver;
+
         // A reference, not a lambda: a closure here would be rooted by the fan-out worker thread and keep the whole
         // world alive when a caller drops it without disposing (the full Zone test suite creates hundreds).
         _fanoutDispatcher = new FanoutDispatcher { ReliableAdmission = _reliableAudienceAdmission };
         _fanout = new WorldFanoutSequencer(_fanoutDispatcher);
         _clock = time ?? (clock is null ? Fineage.Zone.Time.SystemZoneTime.Instance : new Fineage.Zone.Time.WallClockZoneTime(clock));
-        _admin = adminPolicy ?? ZoneAdminPolicy.LoadFromEnvironment();
+        _admin = adminPolicy;
         PetitionRequireOnlineGm = _admin.Enabled;
         _simulationSeed = simulationSeed ?? ZoneSimulationSettings.WorldSeed();
         InitSimulation(regions ?? GridRegionPartition.MapTiles, simulationObserver ?? new ZoneSimulationObserver(),
@@ -298,6 +306,7 @@ public sealed partial class ZoneWorld
         _armorSets = armorSets ?? ArmorSetCatalog.LoadDefault();
         _equipSkills = equipSkills ?? ItemEquipSkillCatalog.LoadDefault();
         _combatRandom = Streams(combatRandom, RandomPurpose.Combat);
+        _npcAnimationRandom = Streams(null, RandomPurpose.NpcAnimation);
         _gameTime = gameTime ?? ZoneGameTime.FromLocalMidnight(WallNow());
         _aoi = new RelocationTrackingAoi(aoi ?? new SingleCellAoi(), _byId.Relocated);
         _game = game ?? GameData.LoadDefault();

@@ -58,7 +58,7 @@ public sealed class NetForceChargeTests
     static void ResolveCast(NetTestKit kit, ZoneEntity player)
     {
         kit.Now = kit.Now.AddSeconds(10);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class NetForceChargeTests
         var (kit, session, player, rec) = await GladiatorSetupAsync();
         player.Inventory!.Equip(player.Inventory!.Add(weaponItemId));
         player.KnownSkills[skillId] = 1;
-        Assert.True(kit.World.TryGetEntityForTest(MobId, out var mob));
+        Assert.True(kit.World.TryGetEntity(MobId, out var mob));
         int mobHpBefore = mob!.CurHp;
         rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Clear();
 
@@ -201,5 +201,56 @@ public sealed class NetForceChargeTests
         kit.World.StepSimulation();
         Assert.Equal(0, player.ForceCharges);
         Assert.Equal(0, player.ForceChargeResetAtUnixMs);
+    }
+
+    [Fact]
+    public async Task Sonic_focus_deducts_25_hp_once_with_skill_cost_flag_and_zero_on_reject()
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.CurHp = player.MaxHp = 1000;
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
+        // HP cost is paid at hit time, not cast start.
+        Assert.Equal(1000, player.CurHp);
+
+        ResolveCast(kit, player);
+        Assert.Equal(975, player.CurHp);
+        Assert.Equal(1, player.ForceCharges);
+        Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate)), args =>
+            args[1] is StatusUpdateMsg st && st.HpIsSkillCost &&
+            st.AttributeIds.Contains(InterludeStatus.CurHp) && st.Values.Contains(975));
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)));
+
+        // Rejected cast (CurHp <= 25) deducts 0 HP.
+        player.CurHp = 25;
+        kit.Now = kit.Now.AddSeconds(5);
+        rec.Calls.Clear();
+        Assert.Equal(SkillProtocol.Hp,
+            await kit.World.TrySkillUseAsync(session, SonicFocus, player.ObjectId, CancellationToken.None));
+        Assert.Equal(25, player.CurHp);
+    }
+
+    [Fact]
+    public async Task Npc_physical_attack_emits_attack_state_to_watchers()
+    {
+        var (kit, session, player, rec) = await GladiatorSetupAsync();
+        player.CurHp = player.MaxHp = 5000;
+        Assert.True(kit.World.TryGetEntity(MobId, out var mob));
+        rec.Calls.Clear();
+
+        // Provoke the mob with Sonic Blaster (after 2 charges) or direct melee so it swings back physically.
+        Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
+        for (int i = 0; i < 40; i++)
+        {
+            kit.Now = kit.Now.AddMilliseconds(100);
+            kit.World.StepSimulation();
+            if (rec.Of(nameof(IWorldEventPublisher.FanoutAttackState))
+                .Any(args => args[1] is AttackMsg atk && atk.AttackerObjectId == MobId && atk.TargetObjectId == player.ObjectId))
+                break;
+        }
+
+        Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)), args =>
+            args[1] is AttackMsg atk && atk.AttackerObjectId == MobId && atk.TargetObjectId == player.ObjectId);
     }
 }

@@ -32,7 +32,7 @@ public sealed class RequestExpiryTests
     static void PastTheDeadline(NetTestKit kit)
     {
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + RequestProtocol.TimeoutMs);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
     }
 
     static SystemMessageMsg LastLine(NetBridgeRecorder rec, int objectId) =>
@@ -55,7 +55,7 @@ public sealed class RequestExpiryTests
         var line = LastLine(rec, sellerEntity.ObjectId);
         Assert.Equal(RequestProtocol.SysMsgTradeRequestExpired, line.Id);
         Assert.Equal(buyerEntity.Name, Assert.Single(line.Params));
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public sealed class RequestExpiryTests
         var line = LastLine(rec, inviterEntity.ObjectId);
         Assert.Equal(RequestProtocol.SysMsgPartyInviteExpired, line.Id);
         Assert.Equal(inviteeEntity.Name, Assert.Single(line.Params));
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
 
         // Mobius clears the ask on the same timer, so the late "yes" finds nothing to answer.
         Assert.Equal("party_invite", await kit.World.TryPartyAnswerAsync(invitee, inviterEntity.ObjectId, 1, default));
@@ -109,7 +109,7 @@ public sealed class RequestExpiryTests
         var line = LastLine(rec, leaderEntity.ObjectId);
         Assert.Equal(RequestProtocol.SysMsgClanInviteExpired, line.Id);
         Assert.Equal(memberEntity.Name, Assert.Single(line.Params));
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
     }
 
     [Fact]
@@ -127,7 +127,7 @@ public sealed class RequestExpiryTests
         var line = LastLine(rec, challengerEntity.ObjectId);
         Assert.Equal(RequestProtocol.SysMsgDuelDeclined, line.Id);
         Assert.Equal(targetEntity.Name, Assert.Single(line.Params));
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
     }
 
     [Fact]
@@ -158,7 +158,7 @@ public sealed class RequestExpiryTests
         Assert.Equal(targetEntity.Name, Assert.Single(busy.Params));
 
         // The refused invites recorded nothing: the board still holds only the trade ask the target waits on.
-        Assert.DoesNotContain(kit.World.PendingRequestsForTest, p => p.Kind == RequestKind.Party);
+        Assert.DoesNotContain(kit.World.PendingRequests, p => p.Kind == RequestKind.Party);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class RequestExpiryTests
         var waiting = LastLine(rec, inviterEntity.ObjectId);
         Assert.Equal(RequestProtocol.SysMsgWaitingForReply, waiting.Id);
 
-        var only = Assert.Single(kit.World.PendingRequestsForTest);
+        var only = Assert.Single(kit.World.PendingRequests);
         Assert.Equal((RequestKind.Trade, inviterEntity.ObjectId), (only.Kind, only.RequestorObjectId));
     }
 
@@ -189,17 +189,17 @@ public sealed class RequestExpiryTests
         var (invitee, inviteeEntity) = await kit.EnterAsync();
 
         Assert.Null(await kit.World.TryPartyInviteAsync(inviter, inviteeEntity.ObjectId, 0, default));
-        Assert.Single(kit.World.PendingRequestsForTest);
+        Assert.Single(kit.World.PendingRequests);
 
         // The target leaves: Mobius Player.deleteMe clears its active requester.
         await kit.World.LeaveAsync(invitee, default);
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
 
         // The asker leaves: nobody can answer for it, and the next ask is not blocked by a dead one.
         var (other, otherEntity) = await kit.EnterAsync();
         Assert.Null(await kit.World.TryPartyInviteAsync(inviter, otherEntity.ObjectId, 0, default));
         await kit.World.LeaveAsync(inviter, default);
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
     }
 
     [Fact]
@@ -217,7 +217,7 @@ public sealed class RequestExpiryTests
 
         // The clan leave handler reads the ask before the one board cleanup drops it.
         Assert.Equal(ClanProtocol.InviteDeclinedRequestor, LastLine(rec, leaderEntity.ObjectId).Id);
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
     }
 
     [Fact]
@@ -228,21 +228,21 @@ public sealed class RequestExpiryTests
         {
             var (leader, entity) = await kit.EnterAsync(level: 40);
             Assert.Null(await kit.World.TryClanCreateAsync(leader, new ClanCreateRequestMsg { Name = name }, kit.Now, default));
-            Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 5));
+            Assert.True(kit.World.SetClanLevel(entity.ClanId, 5));
             return (leader, entity, entity.ClanId);
         }
 
         var asker = await LeaderOf("Askers");
         var asked = await LeaderOf("Asked");
-        Assert.Null(kit.World.CreateAllyForTest(asker.Leader, "Wolves"));
+        Assert.Null(kit.World.CreateAlly(asker.Leader, "Wolves"));
         Assert.Null(await kit.World.TryPledgeCommandAsync(asker.Leader,
             new PledgeCommandNetMsg { Kind = PledgeCommandKind.AllyInvite, TargetObjectId = asked.LeaderEntity.ObjectId }, kit.Now, default));
-        Assert.Equal(RequestKind.Ally, Assert.Single(kit.World.PendingRequestsForTest).Kind);
+        Assert.Equal(RequestKind.Ally, Assert.Single(kit.World.PendingRequests).Kind);
 
         PastTheDeadline(kit);
 
         Assert.Equal(RequestProtocol.SysMsgAllyInviteExpired, LastLine(rec, asker.LeaderEntity.ObjectId).Id);
-        Assert.Empty(kit.World.PendingRequestsForTest);
+        Assert.Empty(kit.World.PendingRequests);
     }
 
     [Fact]
@@ -260,6 +260,6 @@ public sealed class RequestExpiryTests
 
         // The target of the lapsed trade can be asked by somebody else right away.
         Assert.Null(await kit.World.TryPartyInviteAsync(second, targetEntity.ObjectId, 0, default));
-        Assert.Equal(targetEntity.ObjectId, Assert.Single(kit.World.PendingRequestsForTest).TargetObjectId);
+        Assert.Equal(targetEntity.ObjectId, Assert.Single(kit.World.PendingRequests).TargetObjectId);
     }
 }

@@ -26,13 +26,14 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         _inner.AfterSaveSnapshot = WriteSnapshotBackup;
     }
 
-    public static PostgresAccountStore Open(string connectionString)
+    public static PostgresAccountStore Open(string connectionString, string? migrateConnectionString = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
-        var dataSource = NpgsqlDataSource.Create(connectionString);
+        string migrateUrl = PostgresConnectionStrings.ResolveMigrate(migrateConnectionString, connectionString);
+        ApplyMigrations(migrateUrl);
+        var dataSource = PostgresConnectionStrings.CreateDataSource(connectionString);
         try
         {
-            ApplyMigrations(dataSource);
             // Normalized tables are the character-domain SoT (FindById reads SQL). Reprojecting
             // from store_snapshot on every Open would let a stale Login/Zone JSON wipe live rows
             // (Claude B9).
@@ -58,6 +59,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
                 store.SyncAllocationCountersFromDatabase();
             store.HydrateWeddingFromNormalized();
             store.HydrateCursedWeaponsFromNormalized();
+            WorldStatePunishments.SeedEmptyIfMissing(store);
             return store;
         }
         catch
@@ -148,12 +150,12 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         return new PersistGuard(_persistGate, entered);
     }
 
-    static void ApplyMigrations(NpgsqlDataSource dataSource)
+    static void ApplyMigrations(string migrateConnectionString)
     {
         // Boot uses the same runner as `Fineage.Login migrate`; checksums and pending plans are
         // validated before anything is written. See docs/operations/migrations.md.
         MigrationRunner runner = MigrationRunner.CreateDefault();
-        using var conn = dataSource.OpenConnection();
+        using var conn = PostgresConnectionStrings.OpenMigrationConnection(migrateConnectionString);
         runner.Apply(new NpgsqlMigrationDatabase(conn));
     }
 
@@ -197,29 +199,32 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         upsert.ExecuteNonQuery();
     }
 
-    bool RunSilent(Func<bool> mutation, Action<NpgsqlConnection> sql)
+    bool RunSilent(Func<bool> mutation, Func<NpgsqlConnection, bool> sql)
     {
+        // Hot paths write normalized SQL first so Postgres is the sole authority for session
+        // fences and cross-process character state (e.g. characters created in Login after Zone
+        // started). Rewriting store_snapshot from this process's partial MemoryAccountStore
+        // would clobber the other process's backup JSON (Claude B9).
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            if (!sql(conn))
+                return false;
+        }
+
         bool previous = _inner.EmitSnapshots;
         _inner.EmitSnapshots = false;
+        bool mutationOk;
         try
         {
-            if (!mutation())
-                return false;
+            mutationOk = mutation();
         }
         finally
         {
             _inner.EmitSnapshots = previous;
         }
 
-        // Hot paths write normalized SQL only. Rewriting store_snapshot from this process's
-        // partial MemoryAccountStore would clobber the other process's backup JSON (Claude B9).
-        using (EnterPersist())
-        {
-            using var conn = _dataSource.OpenConnection();
-            sql(conn);
-        }
-
-        return true;
+        return mutationOk;
     }
 
     void SyncAllocationCountersFromDatabase()

@@ -223,7 +223,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: run the open payload (keys already assumed spent).</summary>
-    internal void ApplyOpenChestForTest(ZoneEntity caster, ZoneEntity chest, int skillId, int skillLevel, bool? forceSuccess = null)
+    internal void ApplyOpenChestOnStep(ZoneEntity caster, ZoneEntity chest, int skillId, int skillLevel, bool? forceSuccess = null)
     {
         using (_affinity.Step())
             ApplyOpenChest(caster, chest, skillId, skillLevel, forceSuccess);

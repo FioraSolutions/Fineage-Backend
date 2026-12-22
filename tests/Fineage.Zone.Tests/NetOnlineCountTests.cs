@@ -6,12 +6,15 @@ using Fineage.Login;
 using Fineage.Protocol;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>
 /// The public online count is what Login shows on the server list, so it has to follow a Net
 /// enter/leave cycle and survive a disconnect without a leave frame.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class NetOnlineCountTests
 {
@@ -49,10 +52,13 @@ public sealed class NetOnlineCountTests
             TextWriter.Null);
         Assert.NotNull(zoneStatus);
         var probe = new HttpZoneStatusSource(new Uri(zoneStatus.Url), TimeSpan.FromSeconds(2));
+        var loginStore = MemoryAccountStore.InMemory();
         await using var http = await LoginHttpHost.StartAsync(
-            new LoginService(MemoryAccountStore.InMemory(), host.Tokens),
+            new LoginService(loginStore, host.Handoff, WorldStatePunishments.Gate(loginStore), LoginServiceDependencies.Create(TimeProvider.System)),
             IPAddress.Loopback,
             0,
+            LoginHttpSecuritySettings.LoopbackTrustsForwardedHeaders(["http://127.0.0.1"]),
+            TimeProvider.System,
             zoneStatus: probe);
         using var client = new HttpClient { BaseAddress = new Uri(http.BaseUrl + "/"), Timeout = TimeSpan.FromSeconds(5) };
 

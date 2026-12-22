@@ -160,7 +160,7 @@ public sealed partial class ZoneWorld
             .OrderBy(kv => kv.Key)
             .Select(kv => new StoredSocial(kv.Key, kv.Value))
             .ToArray();
-        _persist.ReplaceFriends(player.Session.Account, player.ObjectId, rows);
+        _persist.ReplaceFriends(player.Session, rows);
     }
 
     void PersistBlocked(ZoneEntity player)
@@ -171,7 +171,7 @@ public sealed partial class ZoneWorld
             .OrderBy(kv => kv.Key)
             .Select(kv => new StoredSocial(kv.Key, kv.Value))
             .ToArray();
-        _persist.ReplaceBlocked(player.Session.Account, player.ObjectId, rows, Lists(player).BlockAll);
+        _persist.ReplaceBlocked(player.Session, rows, Lists(player).BlockAll);
     }
 
     ZoneEntity? FindOnlinePlayerByName(string name) =>

@@ -87,14 +87,14 @@ public sealed class CityTeleportSpawnTests
         var now = new DateTimeOffset(2026, 3, 1, 12, 0, 0, TimeSpan.Zero);
         // IG hour 1 (night) is 10 real minutes past the anchor; IG hour 12 (day) is two real hours past it.
         var anchor = now - (night ? TimeSpan.FromMinutes(10) : TimeSpan.FromHours(2));
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             includeEnabledMaps: true,
             clock: () => now,
             gameTime: new ZoneGameTime(anchor.ToUnixTimeMilliseconds())
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Equal(night, world.IsNight);
         var spawned = world.NpcObjectIds.ToHashSet();
         var anchors = new List<(int X, int Y)>();

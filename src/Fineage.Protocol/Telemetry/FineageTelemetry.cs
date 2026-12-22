@@ -22,6 +22,11 @@ public static class FineageTelemetry
     public static readonly Counter<long> ConnectionsRejected =
         Meter.CreateCounter<long>("fineage.connections.rejected", description: "Accepts dropped because the process was at its connection cap");
 
+    public static readonly Counter<long> ConnectionsTlsHandshakeFailed =
+        Meter.CreateCounter<long>(
+            "fineage.connections.tls_handshake_failed",
+            description: "Inbound TCP sessions closed because the TLS handshake failed or timed out");
+
     public static readonly Counter<long> FramesIn =
         Meter.CreateCounter<long>("fineage.frames.in", description: "Decoded inbound packets");
 

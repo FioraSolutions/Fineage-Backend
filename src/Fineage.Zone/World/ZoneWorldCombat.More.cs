@@ -114,7 +114,7 @@ public sealed partial class ZoneWorld
     /// NPC physical defence from the template (data/npcs.json is complete — no level×40 invent).
     /// Missing/zero PDef is a spawn/data bug: fail loud instead of silently fabricating defence.
     /// </summary>
-    double NpcPDef(ZoneEntity npc)
+    internal double NpcPDef(ZoneEntity npc)
     {
         if (npc.PDef <= 0)
             throw new InvalidOperationException(
@@ -122,10 +122,8 @@ public sealed partial class ZoneWorld
         return Math.Max(1d, StatMods(npc).Apply(CombatStat.PDef, npc.PDef));
     }
 
-    internal double NpcPDefForTest(ZoneEntity npc) => NpcPDef(npc);
-
     /// <summary>Test hook: one melee roll against the player's current stats and stance (no HP change).</summary>
-    internal (int Damage, byte Flags) RollPlayerMeleeForTest(ZoneEntity player, ZoneEntity target, bool soulshot = false) =>
+    internal (int Damage, byte Flags) RollPlayerMeleeOnStep(ZoneEntity player, ZoneEntity target, bool soulshot = false) =>
         RollPlayerMelee(player, PlayerStats(player), target, soulshot);
 
 }

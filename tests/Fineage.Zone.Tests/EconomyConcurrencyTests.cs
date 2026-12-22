@@ -1,4 +1,6 @@
 using Fineage.Accounts;
+using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Game.Services;
 using Fineage.Protocol;
@@ -67,26 +69,37 @@ public sealed class EconomyConcurrencyTests
         }
     }
 
-    static LedgerHoldings Ledger(WorldBench bench, LedgerAccount account) => bench.World.LedgerForTests.HoldingsOf(account);
+    static LedgerHoldings Ledger(WorldBench bench, LedgerAccount account) => bench.World.Ledger.HoldingsOf(account);
 
     static Func<Task<string?>>[] Each<T>(IEnumerable<T> items, Func<T, Task<string?>> call) =>
         items.Select(item => (Func<Task<string?>>)(() => call(item))).ToArray();
 
     static Func<Task<string?>>[] Times(int n, Func<Task<string?>> call) => Enumerable.Repeat(call, n).ToArray();
 
-    static int[] GroundStacks(WorldBench bench) => bench.World.LedgerForTests.NonEmptyAccounts()
+    static int[] GroundStacks(WorldBench bench) => bench.World.Ledger.NonEmptyAccounts()
         .Where(x => x.Account.Container == LedgerContainer.Ground).Select(x => x.Account.OwnerId).ToArray();
 
     /// <summary>A reconnect through the running loop (the bench's enter reads the entity off the turn).</summary>
     static async Task<BenchPlayer> ReenterAsync(WorldBench bench, BenchPlayer left)
     {
-        var ticket = left.Ticket;
-        var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId, ticket.Race, ticket.Sex);
+        ZoneSession session = ZoneHandoffTestKit.NewRelogSession(left, bench.Now());
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30)));
         ZoneEntity? player = null;
-        bench.World.RunStepForTest(() => Assert.True(bench.World.TryGetLivePlayer(session, out player)));
+        bench.World.RunOnWorldThread(() => Assert.True(bench.World.TryGetLivePlayer(session, out player)));
+        HandoffTicket ticket = playTicket(bench, left);
         return new BenchPlayer(bench.World, left.Store, session, player!, ticket);
+    }
+
+    static HandoffTicket playTicket(WorldBench bench, BenchPlayer left)
+    {
+        var login = new LoginService(
+            left.Store,
+            new ZoneTicketStore(left.Store, bench.World.SessionOwner),
+            WorldStatePunishments.Gate(left.Store),
+            LoginServiceDependencies.Create(bench.Now));
+        var play = login.Select(left.Ticket.Account, left.ObjectId);
+        Assert.True(play.Ok && play.Value != null, play.Message);
+        return play.Value!;
     }
 
     [Fact]
@@ -158,7 +171,7 @@ public sealed class EconomyConcurrencyTests
         }
 
         // Mobius answers an over-count deposit or withdrawal with a system message, not an error: count what moved.
-        var ledger = bench.World.LedgerForTests;
+        var ledger = bench.World.Ledger;
         long fees = ledger.HoldingsOf(LedgerAccount.Of(SystemAccount.Fees)).CountOf(Adena);
         long kept = ledger.HoldingsOf(store).CountOf(Scroll);
         Assert.Equal(10, a.Inventory.CountOf(Scroll) + kept);
@@ -200,7 +213,7 @@ public sealed class EconomyConcurrencyTests
                 var report = bench.World.ReconcileEconomyFlushed($"trade-drop-{round}");
                 report.ThrowIfViolations();
                 bool onGround = GroundStacks(bench).Contains(piece);
-                var owner = bench.World.LedgerForTests.OwnerOf(piece);
+                var owner = bench.World.Ledger.OwnerOf(piece);
                 Assert.True(owner == (onGround ? LedgerAccount.Ground(piece) : LedgerAccount.Inventory(b.ObjectId)),
                     $"round {round}: piece {piece} owned by {owner}, on ground={onGround} ({results[0]}, {results[1]})");
                 outcomes.Add(onGround ? "drop" : "trade");
@@ -308,13 +321,13 @@ public sealed class EconomyConcurrencyTests
             await bench.World.LeaveAsync(a.Session, CancellationToken.None);
         }
 
-        var bag = bench.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(characterId));
-        var warehouse = bench.World.LedgerForTests.HoldingsOf(LedgerAccount.Warehouse(characterId));
+        var bag = bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(characterId));
+        var warehouse = bench.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(characterId));
         Assert.Equal(40, bag.CountOf(Scroll) + warehouse.CountOf(Scroll));
 
         var second = rig.Boot();
         EconomyReconcileTests.Reconciled(second, "after-restart");
-        Assert.True(second.World.LedgerForTests.HoldingsOf(LedgerAccount.Inventory(characterId)).SameAs(bag));
-        Assert.True(second.World.LedgerForTests.HoldingsOf(LedgerAccount.Warehouse(characterId)).SameAs(warehouse));
+        Assert.True(second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(characterId)).SameAs(bag));
+        Assert.True(second.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(characterId)).SameAs(warehouse));
     }
 }

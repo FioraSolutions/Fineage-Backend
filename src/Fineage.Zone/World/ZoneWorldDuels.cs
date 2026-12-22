@@ -701,13 +701,13 @@ public sealed partial class ZoneWorld
 
     // ---------------------------------------------------------------- test hooks
 
-    internal void RunDuelTickForTest()
+    internal void AdvanceDuels()
     {
         using (_affinity.Step())
             TickDuels(NowUnixMs());
     }
 
-    internal int DuelCountForTest
+    internal int DuelCount
     {
         get { using (_affinity.Step()) return _duels.Count; }
     }
@@ -716,19 +716,19 @@ public sealed partial class ZoneWorld
 public sealed partial class ZoneWorld
 {
     /// <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary>
-    internal void SkillDamagePlayerForTest(ZoneEntity attacker, ZoneEntity target, int damage)
+    internal void SkillDamagePlayer(ZoneEntity attacker, ZoneEntity target, int damage)
     {
         using (_affinity.Step())
             ApplySkillDamageToPlayer(attacker, target, damage, NowUnixMs());
     }
 
-    internal ZoneEntity? CubicTargetForTest(ZoneEntity owner)
+    internal ZoneEntity? CubicTargetOnStep(ZoneEntity owner)
     {
         using (_affinity.Step())
             return CubicTarget(owner);
     }
 
-    internal bool DuelTargetRefusedForTest(ZoneEntity attacker, ZoneEntity target)
+    internal bool RefusesDuelTarget(ZoneEntity attacker, ZoneEntity target)
     {
         using (_affinity.Step())
             return DuelTargetRefused(attacker, target);

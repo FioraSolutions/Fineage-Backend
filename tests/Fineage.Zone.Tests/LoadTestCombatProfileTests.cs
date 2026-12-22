@@ -32,7 +32,7 @@ public sealed class LoadTestCombatProfileTests
     {
         var kit = Arena(LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
-        kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
+        kit.World.RunOnWorldThread(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
 
         Assert.Equal(LoadTestCombatSettings.WarlordClassId, player.ClassId);
         Assert.Equal(3, player.ClassId);
@@ -44,12 +44,17 @@ public sealed class LoadTestCombatProfileTests
         Assert.NotNull(spear);
         Assert.True(spear!.IsEquipped);
 
-        var mob = kit.World.AttackableForTest()!;
         foreach (int skill in LoadTestCombatSettings.RequiredSkillIds)
         {
+            // Each skill gets a living arena mob: the previous skill's hit really lands now (it used to be dropped
+            // when the next UseSkill replaced the PendingHit), and it can kill its low-HP target.
+            var mob = kit.World.FirstAttackableNpc()!;
+            int hpBefore = mob.CurHp;
             session.SelectedTargetId = mob.ObjectId;
             Assert.Null(await kit.World.TrySkillUseAsync(session, skill, mob.ObjectId, CancellationToken.None, ctrlPressed: false));
             kit.Now = kit.Now.AddSeconds(30);
+            kit.World.ResolvePendingHitNow(player);
+            Assert.True(mob.CurHp < hpBefore, $"skill {skill} hit did not land on {mob.ObjectId} ({hpBefore} -> {mob.CurHp})");
         }
     }
 
@@ -58,8 +63,8 @@ public sealed class LoadTestCombatProfileTests
     {
         var kit = Arena(LoadTestCombatSettings.Disabled);
         var (_, player) = await kit.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
-        kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
-        kit.World.RunStepForTest(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
+        kit.World.RunOnWorldThread(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
+        kit.World.RunOnWorldThread(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
 
         Assert.Single(player.Inventory!.Items, i => i.ItemId == LoadTestCombatSettings.PolearmItemId);
     }
@@ -71,15 +76,15 @@ public sealed class LoadTestCombatProfileTests
         // prefix matches this account teleports — no process-global env vars for parallel worlds to inherit.
         var closed = Arena(LoadTestCombatSettings.Disabled);
         var (closedSession, _) = await closed.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
-        Assert.Equal("unknown_opcode", closed.World.RunStepForTest(() => closed.World.TryLoadTestTeleport(closedSession, ArenaX + 300, ArenaY, ArenaZ)));
+        Assert.Equal("unknown_opcode", closed.World.RunOnWorldThread(() => closed.World.TryLoadTestTeleport(closedSession, ArenaX + 300, ArenaY, ArenaZ)));
 
         var open = Arena(loadTestCombat: new LoadTestCombatSettings(enabled: false, teleportEnabled: true, accountPrefix: "nobody-"));
         var (openSession, _) = await open.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
-        Assert.Equal("unknown_opcode", open.World.RunStepForTest(() => open.World.TryLoadTestTeleport(openSession, ArenaX + 300, ArenaY, ArenaZ)));
+        Assert.Equal("unknown_opcode", open.World.RunOnWorldThread(() => open.World.TryLoadTestTeleport(openSession, ArenaX + 300, ArenaY, ArenaZ)));
 
         var matching = Arena(loadTestCombat: new LoadTestCombatSettings(enabled: false, teleportEnabled: true, accountPrefix: "net"));
         var (session, player) = await matching.EnterAsync(classId: 0, race: 0, level: 77, x: ArenaX, y: ArenaY, z: ArenaZ);
-        Assert.Null(matching.World.RunStepForTest(() => matching.World.TryLoadTestTeleport(session, ArenaX + 300, ArenaY, ArenaZ)));
+        Assert.Null(matching.World.RunOnWorldThread(() => matching.World.TryLoadTestTeleport(session, ArenaX + 300, ArenaY, ArenaZ)));
         Assert.Equal(ArenaX + 300, player.X);
         Assert.Equal(ArenaY, player.Y);
     }

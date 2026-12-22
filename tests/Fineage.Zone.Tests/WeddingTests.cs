@@ -26,7 +26,7 @@ public sealed class WeddingTests
 
     static void WearFormal(NetTestKit kit, ZoneEntity player)
     {
-        int itemId = kit.World.WeddingSettingsForTests.FormalWearItemId;
+        int itemId = kit.World.WeddingSettings.FormalWearItemId;
         var row = player.Inventory!.Add(itemId, 1);
         player.Inventory.Equip(row.ObjectId);
     }
@@ -39,14 +39,14 @@ public sealed class WeddingTests
         var npc = new ZoneEntity
         {
             Kind = ZoneEntityKind.Npc,
-            NpcId = kit.World.WeddingSettingsForTests.ManagerNpcId,
+            NpcId = kit.World.WeddingSettings.ManagerNpcId,
             ObjectId = 8_000_001,
             X = near.X + 40,
             Y = near.Y,
             Z = near.Z
         };
-        kit.World.FanoutNewNpcForTests(npc);
-        kit.World.PlaceForTests(npc);
+        kit.World.FanoutSpawnedNpc(npc);
+        kit.World.PlaceEntity(npc);
         return npc;
     }
 
@@ -65,7 +65,7 @@ public sealed class WeddingTests
         Assert.Null(await kit.World.TryWeddingEngageAnswerAsync(sb, 0, default));
         Assert.Equal(0, pa.PartnerId);
         Assert.Equal(0, pb.PartnerId);
-        Assert.Empty(kit.World.WeddingActorForTests.Couples);
+        Assert.Empty(kit.World.Wedding.Couples);
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public sealed class WeddingTests
         Assert.Equal(pb.ObjectId, pa.PartnerId);
         Assert.Equal(pa.ObjectId, pb.PartnerId);
         Assert.False(pa.Married);
-        Assert.Single(kit.World.WeddingActorForTests.Couples);
+        Assert.Single(kit.World.Wedding.Couples);
         Assert.Single(kit.Store.ListWeddingCouples());
     }
 
@@ -86,16 +86,16 @@ public sealed class WeddingTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
-        var settings = kit.World.WeddingSettingsForTests;
+        var settings = kit.World.WeddingSettings;
         WearFormal(kit, pa);
         WearFormal(kit, pb);
         AddAdena(pa, settings.WeddingPrice);
         AddAdena(pb, settings.WeddingPrice);
-        kit.World.WeddingNpcBypassForTests(sa, pa, npc, "ask");
-        kit.World.WeddingNpcBypassForTests(sb, pb, npc, "accept");
+        kit.World.WeddingNpcBypass(sa, pa, npc, "ask");
+        kit.World.WeddingNpcBypass(sb, pb, npc, "accept");
         Assert.True(pa.Married);
         Assert.True(pb.Married);
-        Assert.True(kit.World.WeddingActorForTests.Find(pa.CoupleId)!.Married);
+        Assert.True(kit.World.Wedding.Find(pa.CoupleId)!.Married);
     }
 
     [Fact]
@@ -104,13 +104,13 @@ public sealed class WeddingTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
-        var settings = kit.World.WeddingSettingsForTests;
+        var settings = kit.World.WeddingSettings;
         WearFormal(kit, pa);
         WearFormal(kit, pb);
         AddAdena(pa, settings.WeddingPrice);
         AddAdena(pb, settings.WeddingPrice);
-        kit.World.WeddingNpcBypassForTests(sa, pa, npc, "ask");
-        kit.World.WeddingNpcBypassForTests(sb, pb, npc, "accept");
+        kit.World.WeddingNpcBypass(sa, pa, npc, "ask");
+        kit.World.WeddingNpcBypass(sb, pb, npc, "accept");
         long extra = 1_000_000;
         AddAdena(pa, extra);
         long before = pa.Inventory.CountOf(ShopTrade.AdenaItemId);
@@ -129,13 +129,13 @@ public sealed class WeddingTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
-        var settings = kit.World.WeddingSettingsForTests;
+        var settings = kit.World.WeddingSettings;
         WearFormal(kit, pa);
         WearFormal(kit, pb);
         AddAdena(pa, settings.WeddingPrice);
         AddAdena(pb, settings.WeddingPrice);
-        kit.World.WeddingNpcBypassForTests(sa, pa, npc, "ask");
-        kit.World.WeddingNpcBypassForTests(sb, pb, npc, "accept");
+        kit.World.WeddingNpcBypass(sa, pa, npc, "ask");
+        kit.World.WeddingNpcBypass(sb, pb, npc, "accept");
         pa.CombatUntilUnixMs = kit.Now.ToUnixTimeMilliseconds() + 60_000;
         AddAdena(pb, settings.TeleportPrice);
         Assert.Null(await kit.World.TryWeddingVoicedAsync(sa, WeddingProtocol.GoToLove, default));
@@ -148,13 +148,13 @@ public sealed class WeddingTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, sa, pa, sb, pb) = EngagedPair(kit);
         var npc = WeddingNpc(kit, pa);
-        var settings = kit.World.WeddingSettingsForTests;
+        var settings = kit.World.WeddingSettings;
         WearFormal(kit, pa);
         WearFormal(kit, pb);
         AddAdena(pa, settings.WeddingPrice);
         AddAdena(pb, settings.WeddingPrice);
-        kit.World.WeddingNpcBypassForTests(sa, pa, npc, "ask");
-        kit.World.WeddingNpcBypassForTests(sb, pb, npc, "accept");
+        kit.World.WeddingNpcBypass(sa, pa, npc, "ask");
+        kit.World.WeddingNpcBypass(sb, pb, npc, "accept");
         PlayerZoneChecks.RegisterFestivalParticipation(kit.World, pa.ObjectId, inside: true);
         AddAdena(pa, settings.TeleportPrice);
         Assert.Null(await kit.World.TryWeddingVoicedAsync(sa, WeddingProtocol.GoToLove, default));

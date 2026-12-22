@@ -156,7 +156,7 @@ public sealed class NpcHtmlTests
         Assert.Equal("OTHER", registry.Find("teleport OTHER 0")!.Handle(call with { Command = "teleport OTHER 0" }).ServiceArg);
         Assert.Equal(0, registry.Find("teleport OTHER 0")!.Handle(call with { Command = "teleport OTHER 0" }).ServiceId);
         Assert.Equal(NpcServiceIntent.NoblesSelect, registry.Find("showNoblesSelect")!.Handle(call with { Command = "showNoblesSelect" }).Service);
-        Assert.Equal(NpcServiceIntent.RequestNobless, registry.Find("RequestNobless")!.Handle(call with { Command = "RequestNobless" }).Service);
+        Assert.Null(registry.Find("RequestNobless"));
         var exchange = registry.Find("exc_multisell 003")!.Handle(call with { Command = "exc_multisell 003" });
         Assert.Equal(3, exchange.MultiSellListId);
         Assert.True(exchange.MultiSellInventoryOnly);
@@ -245,6 +245,9 @@ public sealed class NpcHtmlTests
         // Lector 30001 is start NPC for Q258 Bring Wolf Pelts — Quest opens the gated list, not the empty stub.
         Assert.Contains("quest_talk:258", LastHtml(bench), StringComparison.Ordinal);
         Assert.Contains("Bring Wolf Pelts", LastHtml(bench), StringComparison.Ordinal);
+
+        // #1364: bare quest_talk links must pass html_action validation, not only bypass-prefixed verbs.
+        Assert.Null(await actor.BypassAsync(MerchantObjectId, "quest_talk:258"));
     }
 
     [Fact]
@@ -392,7 +395,7 @@ public sealed class NpcHtmlTests
             bypasses: BypassRegistry.CreateDefault(catalog)
 );
         BenchPlayer actor = await bench.EnterAsync("talker", "Talker");
-        Assert.True(bench.World.TryGetEntityForTest(MerchantObjectId, out var npc));
+        Assert.True(bench.World.TryGetEntity(MerchantObjectId, out var npc));
         actor.Player.Heading = 40_000;
         npc!.Heading = 40_000;
         bench.Rec.Calls.Clear();
@@ -411,6 +414,37 @@ public sealed class NpcHtmlTests
         var npcTurn = Assert.Single(turns, c => (int)c[1]! == MerchantObjectId);
         Assert.Equal(npcToPlayer, (int)npcTurn[5]!);
         Assert.Contains(actor.Player.ObjectId, (IReadOnlyList<int>)npcTurn[0]!);
+    }
+
+    /// <summary>
+    /// Mobius dialog facing is one shot: after the talk window opens, moving the player must not rebroadcast NPC headings.
+    /// </summary>
+    [Fact]
+    public async Task Talk_does_not_rebroadcast_npc_heading_when_player_moves()
+    {
+        var catalog = SampleCatalog();
+        var bench = new WorldBench(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            spawns: MerchantAt(Spawns.HumanStartX + 80, Spawns.HumanStartY, Spawns.HumanStartZ),
+            html: catalog,
+            bypasses: BypassRegistry.CreateDefault(catalog));
+        BenchPlayer actor = await bench.EnterAsync("walker", "Walker");
+        Assert.True(bench.World.TryGetEntity(MerchantObjectId, out var npc));
+        npc!.Heading = 40_000;
+        bench.Rec.Calls.Clear();
+
+        Assert.Null(await actor.Talk(MerchantObjectId));
+
+        static int NpcHeadingCorrections(WorldBench b) =>
+            Bench(b, "FanoutPositionCorrection").Count(c => (int)c[1]! == MerchantObjectId);
+
+        Assert.Equal(1, NpcHeadingCorrections(bench));
+
+        actor.MoveTo(actor.Player.X + 240, actor.Player.Y + 120, actor.Player.Z);
+        for (int i = 0; i < 5; i++)
+            bench.World.RunSimulationStep();
+
+        Assert.Equal(1, NpcHeadingCorrections(bench));
     }
 
     static WorldBench Open()

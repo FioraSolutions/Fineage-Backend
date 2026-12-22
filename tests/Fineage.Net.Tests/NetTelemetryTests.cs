@@ -3,6 +3,7 @@ using System.Diagnostics.Metrics;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Fineage.Protocol.Telemetry;
 using Xunit;
 
@@ -41,23 +42,30 @@ public sealed class NetTelemetryTests
         });
         listener.Start();
 
-        var server = new NetTcpServer { Endpoint = "unittest" };
+        var server = NetTcpTestServer.Create("unittest");
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (conn, ct) =>
-            {
-                await foreach (var envelope in conn.Inbox.ReadAllAsync(ct))
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (conn, ct) =>
                 {
-                    if (envelope.Opcode == NetOpcode.Hello)
+                    await foreach (var envelope in conn.Inbox.ReadAllAsync(ct))
                     {
-                        // Health probe so the test finishes without guessing packet counts.
-                        await conn.SendAsync(NetOpcode.HelloAck,
-                            NetCodec.EncodeHelloAck(new HelloAckMsg { ServerName = "telemetry" }), ct: ct);
-                        await conn.SendAsync(NetOpcode.Reject,
-                            NetCodec.EncodeReject(new RejectMsg { Code = "probe", Message = "probe" }), ct: ct);
-                        return;
+                        if (envelope.Opcode == NetOpcode.Hello)
+                        {
+                            // Health probe so the test finishes without guessing packet counts.
+                            await conn.SendAsync(NetOpcode.HelloAck,
+                                NetCodec.EncodeHelloAck(new HelloAckMsg { ServerName = "telemetry" }), ct: ct);
+                            await conn.SendAsync(NetOpcode.Reject,
+                                NetCodec.EncodeReject(new RejectMsg { Code = "probe", Message = "probe" }), ct: ct);
+                            return;
+                        }
                     }
-                }
-            }, cts.Token),
+                },
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 32,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             cts.Token);
 
         int port = 0;
@@ -71,7 +79,7 @@ public sealed class NetTelemetryTests
 
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
-        await using var stream = client.GetStream();
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
 
         await NetFraming.WriteAsync(stream, new PacketEnvelope
         {

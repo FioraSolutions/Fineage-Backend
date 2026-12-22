@@ -161,17 +161,10 @@ public sealed partial class PostgresAccountStore
 
     public bool SaveSiegableClanHalls(IReadOnlyList<SiegableClanHallSave> halls) => _inner.SaveSiegableClanHalls(halls);
 
-    public bool TrySetCharacterTitle(string account, int characterId, string title) =>
+    public bool TrySetCharacterTitle(string account, int characterId, AccountSessionFence fence, string title) =>
         RunSilent(
-            () => _inner.TrySetCharacterTitle(account, characterId, title),
-            conn =>
-            {
-                using var cmd = conn.CreateCommand();
-                cmd.CommandText = "UPDATE characters SET title = @title, updated_at = now() WHERE id = @id";
-                cmd.Parameters.AddWithValue("id", characterId);
-                cmd.Parameters.AddWithValue("title", title ?? "");
-                cmd.ExecuteNonQuery();
-            });
+            () => _inner.TrySetCharacterTitle(account, characterId, fence, title),
+            conn => NormalizedStoreWriter.UpdateCharacterTitle(conn, characterId, fence, title ?? ""));
 
     static void UpsertClanRow(NpgsqlConnection conn, ClanRecord clan)
     {

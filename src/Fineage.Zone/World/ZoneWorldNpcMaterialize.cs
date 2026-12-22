@@ -1,7 +1,6 @@
 using Fineage.Zone.Npcs;
 using Fineage.Zone.Shops;
 using Fineage.Zone.Spawns;
-
 namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
@@ -95,8 +94,18 @@ public sealed partial class ZoneWorld
             AiSuicideSkills = _npcAiSupport.Get(def.NpcId)?.Suicide,
             RunSpeed = def.RunSpeed,
             WalkSpeed = def.WalkSpeed,
-            GlobalAggro = -10
+            GlobalAggro = -10,
+            RandomAnimationEnabled = ResolveRandomAnimationEnabled(def),
         };
+    }
+
+    bool ResolveRandomAnimationEnabled(SpawnNpcDefinition def)
+    {
+        if (!NpcRandomAnimationCatalog.TypeAllowsRandomAnimation(def.NpcType))
+            return false;
+        if (def.NpcId > 0 && NpcMaterializeCatalog.ById.TryGetValue(def.NpcId, out var template))
+            return NpcRandomAnimationRules.ResolveTemplateEnabled(template);
+        return true;
     }
 
     /// <summary>
@@ -147,13 +156,16 @@ public sealed partial class ZoneWorld
         entity.HomeSet = true;
         entity.HomeX = def.X;
         entity.HomeY = def.Y;
-        entity.HomeZ = def.Z;
+        int spawnZ = _geo.ResolveSpawnZ(def.X, def.Y, def.Z);
+        entity.Z = spawnZ;
+        entity.HomeZ = spawnZ;
         entity.MerchantCastleId = TaxCastleAt(def.X, def.Y, def.Z) is var zoned && zoned > 0 ? zoned : tax.CastleId;
         entity.MerchantTown = MerchantTowns.TownName(mapId);
         entity.MerchantBaseTaxPercent = tax.BaseTaxPercent;
         RegisterNpcPawn(entity);
         NoteNpcSpawned();
         AttachWalkingRoute(entity);
+        SyncRandomAnimationTrack(entity);
     }
 
     /// <summary>

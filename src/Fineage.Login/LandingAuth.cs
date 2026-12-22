@@ -8,7 +8,7 @@ namespace Fineage.Login;
 /// Username: a letter, then letters, digits, or underscore, 3–24 characters, stored lowercase.
 /// Email is optional on register. When present it is stored lowercase, at most 254 characters.
 /// A missing or blank address is omitted (null), not replaced with a placeholder.
-/// Register password: 8–72 characters, no whitespace, not equal to the username or a supplied email.
+/// Register password: <see cref="PasswordPolicy.RegisterMinLength"/>–<see cref="PasswordPolicy.RegisterMaxLength"/> characters via <see cref="PasswordPolicy"/>.
 /// </summary>
 public static partial class LandingAuth
 {
@@ -49,23 +49,11 @@ public static partial class LandingAuth
         return null;
     }
 
-    public static string? RegisterPasswordError(string? password, string username, string email)
-    {
-        if (password == null || password.Length < 8 || password.Length > 72 || password != password.Trim() || HasWhitespace(password))
-            return "invalid_password";
-        string lower = password.ToLowerInvariant();
-        if (lower == username || lower == email)
-            return "password_matches_username";
-        return null;
-    }
+    public static string? RegisterPasswordError(string? password, string username, string email) =>
+        PasswordPolicy.ValidateNewPassword(password, username, email);
 
-    /// <summary>Login accepts shorter TCP passwords. Empty and over-long values are rejected before the store lookup.</summary>
-    public static string? LoginPasswordError(string? password)
-    {
-        if (string.IsNullOrEmpty(password) || password.Length > 72)
-            return "invalid_password";
-        return null;
-    }
+    /// <summary>Login accepts legacy shorter TCP passwords. Empty and over-long values are rejected before KDF.</summary>
+    public static string? LoginPasswordError(string? password) => PasswordPolicy.ValidateLoginPassword(password);
 
     public static string? LoginIdError(string? raw, out string canonical)
     {
@@ -78,14 +66,4 @@ public static partial class LandingAuth
         return ValidateUsername(trimmed, out canonical);
     }
 
-    static bool HasWhitespace(string password)
-    {
-        foreach (char ch in password)
-        {
-            if (char.IsWhiteSpace(ch))
-                return true;
-        }
-
-        return false;
-    }
 }

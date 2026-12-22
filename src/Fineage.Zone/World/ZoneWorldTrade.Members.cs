@@ -212,7 +212,11 @@ public sealed partial class ZoneWorld
             CancelTradeSession(session);
     }
 
-    internal void TickTradeRangeForTests() => TickTradeRange();
+    internal void AdvanceTradeRange()
+    {
+        using (_affinity.Step())
+            TickTradeRange();
+    }
 
     bool TradeInRange(int objectIdA, int objectIdB)
     {

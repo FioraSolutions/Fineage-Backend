@@ -1,9 +1,10 @@
 using Fineage.Accounts;
+using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Net.Host;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Net;
 using Fineage.Zone.Spawns;
-using Fineage.Game.Economy;
 using Fineage.Zone.World;
 
 namespace Fineage.Zone;
@@ -33,26 +34,34 @@ sealed class ZoneHost : IAsyncDisposable
     /// and failed on a dev box with them installed. Keep this host geo-free; geo behavior is
     /// covered by the dedicated geo tests.
     /// </summary>
-    public static ZoneHost StartNet(HandoffTokens tokens, ZoneWorld? world = null, IAccountStore? accounts = null)
+    public static ZoneHost StartNet(IHandoffStore handoff, ZoneWorld world, IAccountStore accounts)
     {
+        ArgumentNullException.ThrowIfNull(handoff);
+        ArgumentNullException.ThrowIfNull(world);
+        ArgumentNullException.ThrowIfNull(accounts);
         var cts = new CancellationTokenSource();
-        // Loopback selftest only: Cedric 5-gremlin hall. Program.cs always hosts the full enabled datapack.
-        // Production parity defaults are explicit constants here; this host never reads the environment.
-        var created = world ?? new ZoneWorld(
-            loadTestCombat: LoadTestCombatSettings.FromEnvironment(),
-            expertisePenalty: true,
-            trainerSpLearn: true,
-            aoi: new SingleCellAoi(),
-            accounts: accounts,
-            includeEnabledMaps: false,
-            activeMapId: SpawnCatalog.SmokeMapId,
-            geo: Geo.GeoEngine.Empty,
-            ledgerJournal: new MemoryLedgerJournal()
-);
-        created.StartSimulation(cts.Token);
-        var server = new NetTcpServer();
-        var netZone = new NetZoneServer(tokens, created, accounts);
-        _ = server.RunAsync("127.0.0.1", 0, netZone.HandleAsync, cts.Token, maxConnections: 16, inboxCapacity: 64);
+        world.StartSimulation(cts.Token);
+        TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+        TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+        var server = new NetTcpServer(
+            TimeProvider.System,
+            TcpConnectionAdmissionSettings.HighConnectionFanout,
+            netTls,
+            netTlsHandshakeDeadline);
+        var netZone = new NetZoneServer(
+            handoff,
+            world,
+            TimeProvider.System,
+            new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
+            accounts);
+        _ = server.RunAsync(
+            "127.0.0.1",
+            0,
+            netZone.HandleAsync,
+            cts.Token,
+            maxConnections: 16,
+            inboxCapacity: 64,
+            outboundCapacity: NetConnection.DefaultOutboundCapacity);
 
         int port = 0;
         for (int i = 0; i < 200 && port == 0; i++)

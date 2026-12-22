@@ -283,7 +283,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: plant a signet NPC without a cast (despawn timer included).</summary>
-    internal ZoneEntity? SpawnSignetForTest(ZoneEntity owner, int npcId)
+    internal ZoneEntity? SpawnSignet(ZoneEntity owner, int npcId)
     {
         using (_affinity.Step())
         {
@@ -292,6 +292,6 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius <c>EffectPoint</c> aura: who the signet buffs is everyone inside the skill's affectRange.</summary>
-    internal int SignetAffectRangeForTests(int npcId) =>
+    internal int SignetAffectRange(int npcId) =>
         _npcAiSupport.Get(npcId)?.Buff is { Count: > 0 } buff ? buff[0].AffectRange : 0;
 }

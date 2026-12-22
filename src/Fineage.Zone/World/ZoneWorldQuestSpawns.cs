@@ -279,21 +279,14 @@ public sealed partial class ZoneWorld
         }
     }
 
-    /// <summary>Test hook: run the quest-spawn despawn timers now.</summary>
-    internal bool ApplyOwnedSkillSeeForTest(ZoneEntity caster, ZoneEntity npc)
-    {
-        using (_affinity.Step())
-            return ApplyOwnedSkillSee(caster, npc);
-    }
-
-    internal void TickQuestSpawnsForTest(long? now = null)
+    internal void AdvanceQuestSpawns(long? now = null)
     {
         using (_affinity.Step())
             TickQuestSpawns(now ?? NowUnixMs());
     }
 
     /// <summary>Test hook: kill credit as a dying NPC gives it (owned spawns included).</summary>
-    internal void QuestKillEntityForTest(ZoneEntity killer, ZoneEntity npc)
+    internal void ApplyQuestKillEntity(ZoneEntity killer, ZoneEntity npc)
     {
         using (_affinity.Step())
         {

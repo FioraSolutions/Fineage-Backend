@@ -1,10 +1,13 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -26,16 +29,18 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Idle_monster_walks_away_from_its_spawn()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("walk", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("walk", "passpass1234").Ok);
         var created = login.CreateHuman("walk", "Walker", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld World, ZoneEntity Player)> Enter(SpawnCatalog spawns)
         {
-            var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(
+            var ticket = login.Play("walk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+            ZoneHandoffTestKit.ReassertZoneId(zoneId);
+            var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -44,9 +49,9 @@ public sealed class ZoneRandomWalkTests
             activeMapId: "walk",
             combatRandom: new MobiusWalkRoll(),
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
-            session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);
@@ -62,7 +67,8 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: false, Lethalable: true);
 
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
-        var world = new ZoneWorld(
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -72,10 +78,10 @@ public sealed class ZoneRandomWalkTests
             combatRandom: new MobiusWalkRoll(),
             clock: () => clock.Now,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        var ticket = login.Play("walk", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        var ticket = login.Play("walk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetEntityById(id, out var before));
         Assert.False(before.MoveActive);
@@ -105,13 +111,15 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Monster_outside_the_player_view_does_not_walk()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("far", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("far", "passpass1234").Ok);
         var created = login.CreateHuman("far", "Farmer", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("far", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probe = new ZoneWorld(
+        var ticket = login.Play("far", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
+        var probe = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -123,9 +131,9 @@ public sealed class ZoneRandomWalkTests
         activeMapId: "far",
         aoi: new Fineage.Zone.Interest.GridAoi(),
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probe.TryGetLivePlayer(session, out var player));
 
@@ -134,7 +142,8 @@ public sealed class ZoneRandomWalkTests
             id, 20001, "Gremlin", player.X + 50_000, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
-        var world = new ZoneWorld(
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -148,9 +157,10 @@ public sealed class ZoneRandomWalkTests
         combatRandom: new MobiusWalkRoll(),
         clock: () => clock.Now,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session2 = new ZoneSession();
-        session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromFreshSelect(
+            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
 
         Assert.True(world.TryGetEntityById(id, out var before));
@@ -166,13 +176,15 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Minion_steps_toward_a_leader_that_ran_off()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("min", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("min", "passpass1234").Ok);
         var created = login.CreateHuman("min", "Miner", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("min", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probe = new ZoneWorld(
+        var ticket = login.Play("min", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
+        var probe = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -183,9 +195,9 @@ public sealed class ZoneRandomWalkTests
         }),
         activeMapId: "min",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probe.TryGetLivePlayer(session, out var player));
 
@@ -193,7 +205,8 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var minion = new SpawnNpcDefinition(9_200_021, 20001, "Minion", player.X + 120, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
-        var world = new ZoneWorld(
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -205,9 +218,10 @@ public sealed class ZoneRandomWalkTests
         activeMapId: "min",
         geo: GeoEngine.Empty,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session2 = new ZoneSession();
-        session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromFreshSelect(
+            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
         Assert.True(world.TryGetEntityById(9_200_020, out var lead));
         Assert.True(world.TryGetEntityById(9_200_021, out var pet));
@@ -226,13 +240,15 @@ public sealed class ZoneRandomWalkTests
     [Fact]
     public async Task Attack_timeout_sends_the_monster_home()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("tout", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("tout", "passpass1234").Ok);
         var created = login.CreateHuman("tout", "Timer", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("tout", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probe = new ZoneWorld(
+        var ticket = login.Play("tout", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
+        var probe = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -243,16 +259,17 @@ public sealed class ZoneRandomWalkTests
         }),
         activeMapId: "tout",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probe.TryGetLivePlayer(session, out var player));
 
         int id = 9_200_030;
         var mob = new SpawnNpcDefinition(id, 20001, "Gremlin", player.X + 80, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
-        var world = new ZoneWorld(
+        ZoneHandoffTestKit.ReassertZoneId(zoneId);
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -263,9 +280,10 @@ public sealed class ZoneRandomWalkTests
         }),
         activeMapId: "tout",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session2 = new ZoneSession();
-        session2.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromFreshSelect(
+            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session2, out player));
         Assert.True(world.TryGetEntityById(id, out var npc));

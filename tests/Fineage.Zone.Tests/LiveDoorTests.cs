@@ -37,15 +37,15 @@ public sealed class LiveDoorTests
     public void Clan_hall_door_entity_tracks_open_state_on_net_and_geo()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
-        bench.World.LoadCastleDoorsForTests(HallDoorTable());
-        var door = bench.World.CastleDoorForTests(HallDoorId);
+        bench.World.LoadCastleDoorsFromTable(HallDoorTable());
+        var door = bench.World.FindCastleDoorEntity(HallDoorId);
         Assert.NotNull(door);
         Assert.Equal(HallId, door!.SiegeNpc!.HallId);
-        Assert.False(bench.World.GeoDoorOpenForTests(HallDoorId));
+        Assert.False(bench.World.IsCastleGeoDoorOpen(HallDoorId));
 
         Assert.True(bench.World.TrySetDoorOpen(HallDoorId, open: true));
-        Assert.True(bench.World.GeoDoorOpenForTests(HallDoorId));
-        var doorStatus = bench.World.DoorStatusForTests(HallDoorId);
+        Assert.True(bench.World.IsCastleGeoDoorOpen(HallDoorId));
+        var doorStatus = bench.World.BuildCastleDoorStatus(HallDoorId);
         Assert.NotNull(doorStatus);
         Assert.True(doorStatus!.Open);
         Assert.Equal(HallId, doorStatus.HallId);
@@ -55,15 +55,15 @@ public sealed class LiveDoorTests
     public async Task Clan_hall_doorman_opens_every_hall_gate_for_the_owner()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
-        bench.World.LoadCastleDoorsForTests(HallDoorTable());
+        bench.World.LoadCastleDoorsFromTable(HallDoorTable());
         var leader = await bench.EnterAsync("doorlord", "DoorLord");
         var clan = bench.Store.InsertClan(new ClanRecord(
             0, "DoorClan", 4, leader.Ticket.CharacterId, 0, 0, 0,
             [new ClanMemberRecord(leader.Ticket.CharacterId, "doorlord", "DoorLord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("doorlord", leader.Ticket.CharacterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan!.Id);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan!.Id);
 
         var npc = new ZoneEntity
         {
@@ -75,23 +75,23 @@ public sealed class LiveDoorTests
             Y = 155208,
             Z = -3150
         };
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         leader.MoveTo(-84495, 155208, -3150);
 
         Assert.Null(bench.World.TryDoormanDoors(leader.Session, leader.Player, npc, "open_doors", open: true));
-        Assert.True(bench.World.GeoDoorOpenForTests(HallDoorId));
+        Assert.True(bench.World.IsCastleGeoDoorOpen(HallDoorId));
         Assert.Null(bench.World.TryDoormanDoors(leader.Session, leader.Player, npc, "close_doors", open: false));
-        Assert.False(bench.World.GeoDoorOpenForTests(HallDoorId));
+        Assert.False(bench.World.IsCastleGeoDoorOpen(HallDoorId));
     }
 
     [Fact]
     public void Door_auto_closes_after_datapack_close_time()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
-        bench.World.LoadCastleDoorsForTests(HallDoorTable(closeTime: true));
+        bench.World.LoadCastleDoorsFromTable(HallDoorTable(closeTime: true));
         Assert.True(bench.World.TrySetDoorOpen(HallDoorId, open: true));
-        bench.World.TickDoorAutoCloseForTests(bench.Now().ToUnixTimeMilliseconds() + 2500);
-        Assert.False(bench.World.GeoDoorOpenForTests(HallDoorId));
+        bench.World.AdvanceDoorAutoClose(bench.Now().ToUnixTimeMilliseconds() + 2500);
+        Assert.False(bench.World.IsCastleGeoDoorOpen(HallDoorId));
     }
 
     const int CyclicDoorId = 21240001;
@@ -117,12 +117,12 @@ public sealed class LiveDoorTests
     public void Cyclic_door_toggles_on_open_and_close_time()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
-        bench.World.LoadCastleDoorsForTests(CyclicDoorTable());
-        Assert.False(bench.World.GeoDoorOpenForTests(CyclicDoorId));
+        bench.World.LoadCastleDoorsFromTable(CyclicDoorTable());
+        Assert.False(bench.World.IsCastleGeoDoorOpen(CyclicDoorId));
         long now = bench.Now().ToUnixTimeMilliseconds();
-        bench.World.TickDoorAutoCloseForTests(now + 2100);
-        Assert.True(bench.World.GeoDoorOpenForTests(CyclicDoorId));
-        bench.World.TickDoorAutoCloseForTests(now + 4200);
-        Assert.False(bench.World.GeoDoorOpenForTests(CyclicDoorId));
+        bench.World.AdvanceDoorAutoClose(now + 2100);
+        Assert.True(bench.World.IsCastleGeoDoorOpen(CyclicDoorId));
+        bench.World.AdvanceDoorAutoClose(now + 4200);
+        Assert.False(bench.World.IsCastleGeoDoorOpen(CyclicDoorId));
     }
 }

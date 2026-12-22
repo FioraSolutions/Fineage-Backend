@@ -307,7 +307,7 @@ public sealed class MetricsCollector : IDisposable
     /// the gate, so the collector stays usable; this exists only to make the backlog path reachable on demand instead of
     /// by racing a 10 ms timer.
     /// </summary>
-    internal void PauseDrainerForTest()
+    internal void PauseTelemetryDrainer()
     {
         _stop.Set();
         _drainer.Join();
@@ -318,7 +318,7 @@ public sealed class MetricsCollector : IDisposable
     /// after a drain means the collector is keeping up; a number that only grows under load is the evidence that the
     /// recorder, not the simulation, is the bottleneck.
     /// </summary>
-    internal long TelemetryBacklogSlotsForTest()
+    internal long TelemetryBacklogSlots()
     {
         lock (_gate)
         {
@@ -624,6 +624,9 @@ public sealed class MetricsCollector : IDisposable
                 break;
             case "fineage.connections.rejected":
                 Row(endpoint).ConnectionsRejected += value;
+                break;
+            case "fineage.connections.tls_handshake_failed":
+                Row(endpoint).ConnectionsTlsHandshakeFailed += value;
                 break;
             case "fineage.frames.in":
                 Row(endpoint).FramesIn += value;
@@ -1071,6 +1074,7 @@ public sealed class MetricsCollector : IDisposable
         public long PacketsRejected;
         public long PacketsErrored;
         public long ConnectionsRejected;
+        public long ConnectionsTlsHandshakeFailed;
         public long OutboundDropped;
         public DurationHistogram Handler { get; } = new();
         public DurationHistogram SocketWriteMs { get; } = new();
@@ -1088,6 +1092,7 @@ public sealed class MetricsCollector : IDisposable
             PacketsRejected = PacketsRejected,
             PacketsErrored = PacketsErrored,
             ConnectionsRejected = ConnectionsRejected,
+            ConnectionsTlsHandshakeFailed = ConnectionsTlsHandshakeFailed,
             OutboundDropped = OutboundDropped,
             Handler = Handler.Freeze(),
             SocketWriteMs = SocketWriteMs.Freeze(),

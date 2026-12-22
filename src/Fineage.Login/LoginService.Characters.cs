@@ -61,7 +61,7 @@ public sealed partial class LoginService
         if (kit.Any(i => i.ObjectId < firstItemId || i.ObjectId >= firstItemId + StarterKitIdBlock))
             throw new InvalidOperationException(
                 $"Starter kit for class {classId} needs more than {StarterKitIdBlock} item ids; raise StarterKitIdBlock.");
-        var now = _clock();
+        var now = _time.GetUtcNow();
         int level = Math.Max(1, _create.StartingLevel);
         int sp = Math.Max(0, _create.StartingSp);
         var status = _store.TryAddCharacter(
@@ -115,7 +115,7 @@ public sealed partial class LoginService
     /// Q255 Tutorial state (STARTED, no vars), which the zone's enter world (<c>UC</c>) drives from then on.
     /// </summary>
     string? StartTutorial(string account, CharacterRecord created) =>
-        _store.TryReplaceQuests(account, created.Id, [new QuestSaveRow(TutorialScript.QuestId, (int)QuestPhase.Started, [])])
+        _store.TryReplaceQuests(account, created.Id, default, [new QuestSaveRow(TutorialScript.QuestId, (int)QuestPhase.Started, [])])
             ? null
             : $"Could not store the tutorial quest {TutorialScript.QuestId} for new character {created.Id}.";
 
@@ -125,7 +125,7 @@ public sealed partial class LoginService
             return null;
         try
         {
-            var result = StarterKitLedger.RecordCreateGrant(_ledger, _ledgerIds, characterId, classId, inventory, _clock().ToUnixTimeMilliseconds());
+            var result = StarterKitLedger.RecordCreateGrant(_ledger, _ledgerIds, characterId, classId, inventory, _time.GetUtcNow().ToUnixTimeMilliseconds());
             if (!result.Ok)
                 return $"Starter kit ledger grant rejected: {result.Rejection}.";
         }
@@ -194,7 +194,7 @@ public sealed partial class LoginService
     {
         if (!_store.AccountExists(account))
             return LoginResult<IReadOnlyList<CharacterRecord>>.Fail("auth_required", "Login required.");
-        return LoginResult<IReadOnlyList<CharacterRecord>>.Success(_store.List(account, _clock()));
+        return LoginResult<IReadOnlyList<CharacterRecord>>.Success(_store.List(account, _time.GetUtcNow()));
     }
 
     /// <summary>Id when <paramref name="characterId"/> is positive, otherwise name, otherwise slot. Slot −1 means unspecified.</summary>
@@ -205,7 +205,7 @@ public sealed partial class LoginService
         if (characterId <= 0 && string.IsNullOrWhiteSpace(name) && slot < 0)
             return LoginResult<HandoffTicket>.Fail("bad_request", "Character id, name, or slot is required.");
 
-        var now = _clock();
+        var now = _time.GetUtcNow();
         var character = Resolve(account, characterId, name, slot, now);
         if (character == null)
             return LoginResult<HandoffTicket>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
@@ -215,7 +215,7 @@ public sealed partial class LoginService
         if (!_store.TrySetLastAccess(account, character.Id, now))
             return LoginResult<HandoffTicket>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
 
-        return LoginResult<HandoffTicket>.Success(_tokens.Issue(character, now));
+        return LoginResult<HandoffTicket>.Success(_handoff.Issue(character, now));
     }
 
     public LoginResult<CharacterDeleteOutcome> Delete(string account, int slot = -1, int characterId = 0)
@@ -223,7 +223,7 @@ public sealed partial class LoginService
         if (!_store.AccountExists(account))
             return LoginResult<CharacterDeleteOutcome>.Fail("auth_required", "Login required.");
 
-        var now = _clock();
+        var now = _time.GetUtcNow();
         var character = Resolve(account, characterId, name: null, slot, now);
         if (character == null)
             return LoginResult<CharacterDeleteOutcome>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
@@ -257,7 +257,7 @@ public sealed partial class LoginService
         if (!_store.AccountExists(account))
             return LoginResult<IReadOnlyList<CharacterRecord>>.Fail("auth_required", "Login required.");
 
-        var now = _clock();
+        var now = _time.GetUtcNow();
         var character = Resolve(account, characterId, name: null, slot, now);
         if (character == null)
             return LoginResult<IReadOnlyList<CharacterRecord>>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
@@ -314,7 +314,7 @@ public sealed partial class LoginService
     public LoginResult<HandoffTicket> Play(string account, string password, string name, int classId)
     {
         LoginResult<string> session = _store.AccountExists(account)
-            ? Login(account, password)
+            ? Login(account, password, LoginCliPeer.Loopback)
             : Register(account, password);
         if (!session.Ok || session.Value == null)
             return session.Forward<HandoffTicket>();

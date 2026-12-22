@@ -91,8 +91,8 @@ public static class AiSceneProbe
             combatRandom: new Random(scene.Seed),
             spawnRandom: new Random(scene.Seed + 1),
             dropRandom: new Random(scene.Seed + 2)
-);
-        world.StartEconomyPersistForTests();
+, adminPolicy: MobiusDiffAdminPolicy.DefaultWorldGate);
+        world.StartEconomyPersist();
         world.SimulationTicks.Resume(wallMs);
 
         try
@@ -103,7 +103,9 @@ public static class AiSceneProbe
             foreach (var (playerSpec, character) in createdPlayers)
             {
                 var session = new ZoneSession();
-                session.Bind(character.Id, character.Account, character.Name, character.ClassId);
+                AccountSessionFence fence = ChainProbe.AcquireSessionLease(
+                    store, character.Account, character.Id, world);
+                session.BindAuth(character.Id, character.Account, character.Name, character.ClassId, fence);
                 if (!await world.TryEnterAsync(session, cancellationToken))
                     throw new InvalidOperationException(
                         $"{scene.Id}: player '{playerSpec.Key}' could not enter the world.");
@@ -197,7 +199,7 @@ public static class AiSceneProbe
         }
         finally
         {
-            world.StopEconomyPersistForTests();
+            world.StopEconomyPersist();
         }
     }
 
@@ -216,7 +218,7 @@ public static class AiSceneProbe
         switch (action.Type)
         {
             case "move":
-                world.TeleportPlayerForTests(session, action.X, action.Y, action.Z);
+                world.TeleportPlayer(session, action.X, action.Y, action.Z);
                 break;
             case "karma":
                 player.Karma = action.Value;
@@ -229,7 +231,7 @@ public static class AiSceneProbe
                 if (!byObjectId.TryGetValue(ObjectIdOf(scene, action.Npc), out var target) ||
                     !world.TryGetEntityById(target.ObjectId, out var live))
                     break;
-                world.DamageNpcByForTest(player, live, action.Amount);
+                world.ApplyNpcDamageOnStep(player, live, action.Amount);
                 break;
             default:
                 throw new InvalidDataException($"{scene.Id}: unknown action type '{action.Type}'.");

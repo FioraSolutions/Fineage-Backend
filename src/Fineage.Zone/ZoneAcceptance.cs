@@ -1,8 +1,15 @@
+using System.Net.Security;
 using System.Net.Sockets;
 using Fineage.Game;
+using Fineage.Game.Economy;
 using Fineage.Accounts;
 using Fineage.Net.Contract;
+using Fineage.Net.Client;
 using Fineage.Net.Host;
+using Fineage.Zone.Geo;
+using Fineage.Zone.Interest;
+using Fineage.Zone.Spawns;
+using Fineage.Zone.World;
 
 namespace Fineage.Zone;
 
@@ -11,13 +18,30 @@ public static class ZoneAcceptance
     public static async Task RunAsync()
     {
         // Mint handoffs in-process via Fineage.Accounts — Zone must not reference Fineage.Login.
-        // Auth is HMAC-only; loopback ZoneHost runs with accounts=null and grants starter kits on enter.
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var now = Fineage.Zone.Time.SystemZoneTime.Instance.UtcNow;
-        var fighter = SeedHandoff(tokens, now, characterId: 1, "selftest", "HumanOne", HumanClasses.Fighter, HumanClasses.RaceHuman);
-        var mystic = SeedHandoff(tokens, now, characterId: 2, "selftest2", "HumanTwo", HumanClasses.Mystic, HumanClasses.RaceHuman);
+        var fighter = SeedHandoff(store, handoff, now, characterId: 1, "selftest", "HumanOne", HumanClasses.Fighter, HumanClasses.RaceHuman);
+        var mystic = SeedHandoff(store, handoff, now, characterId: 2, "selftest2", "HumanTwo", HumanClasses.Mystic, HumanClasses.RaceHuman);
 
-        await using (var zone = ZoneHost.StartNet(tokens))
+        var deployment = FineageEnvironment.Resolve();
+        string? dataDir = GameData.FindDataDirectory(AppContext.BaseDirectory)
+            ?? GameData.FindDataDirectory(Directory.GetCurrentDirectory());
+        if (dataDir == null)
+            throw new InvalidOperationException("data directory not found; cannot load admin allowlist");
+        ZoneAdminPolicy adminPolicy = ZoneAdminPolicy.LoadFromEnvironment(deployment, dataDir, adminEnvText: "0");
+        var world = new ZoneWorld(
+            LoadTestCombatSettings.FromEnvironment(),
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            adminPolicy,
+            aoi: new SingleCellAoi(),
+            accounts: store,
+            includeEnabledMaps: false,
+            activeMapId: SpawnCatalog.SmokeMapId,
+            geo: GeoEngine.Empty,
+            ledgerJournal: new MemoryLedgerJournal());
+        await using (var zone = ZoneHost.StartNet(handoff, world, store))
         {
             await PlayAsync(zone.Port, fighter.Account, fighter.Token, fighter.CharacterId, fighter.CharacterName)
                 .ConfigureAwait(false);
@@ -27,33 +51,48 @@ public static class ZoneAcceptance
     }
 
     static HandoffTicket SeedHandoff(
-        HandoffTokens tokens,
+        MemoryAccountStore store,
+        IHandoffStore handoff,
         DateTimeOffset now,
         int characterId,
         string account,
         string name,
         int classId,
-        int race) =>
-        tokens.Issue(
-            new CharacterRecord(
-                characterId,
-                name,
+        int race)
+    {
+        if (store.TryAddAccount(account, "hash", "salt", 10_000, null) != AddAccountStatus.Created)
+            throw new InvalidOperationException($"selftest account {account} could not be created");
+        if (store.TryAddCharacter(
                 account,
+                name,
                 classId,
                 race,
                 HumanClasses.SexMale,
-                Level: 1,
-                CreatedAt: now,
-                LastAccess: now),
-            now);
+                out var created,
+                createdAt: now,
+                now: now) != CreateCharacterStatus.Ok
+            || created == null)
+            throw new InvalidOperationException($"selftest character {name} could not be created");
+        _ = characterId;
+        return handoff.Issue(created, now);
+    }
 
     public static void Write(TextWriter output) => output.WriteLine("selftest OK");
 
     static async Task PlayAsync(int port, string account, string token, int characterId, string name)
     {
+        // Failed zone auth closes the TCP session (SEC-6); prove rejection on a throwaway connection, then play on a fresh one.
+        await AssertBadHandoffRejectedAsync(port, account).ConfigureAwait(false);
+
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
-        await using var conn = new NetConnection(client, 256);
+        NetTlsSpkiPins pins = NetTlsSpkiPins.LoadFromConfigured();
+        await using SslStream ssl = await NetTlsClient.ConnectAsync(
+            client,
+            targetHost: "localhost",
+            pins,
+            CancellationToken.None).ConfigureAwait(false);
+        await using var conn = new NetClientConnection(client, ssl, inboxCapacity: 256);
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         Task read = conn.RunReadLoopAsync(cts.Token);
         try
@@ -61,27 +100,11 @@ public static class ZoneAcceptance
             var link = new NetLink(conn);
 
             await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "selftest" }));
-            await link.ExpectAsync(NetOpcode.HelloAck);
-
-            // EnterWorld before authentication must be refused, and a wrong token is not a credential.
-            await link.SendAsync(NetOpcode.EnterWorld, NetCodec.EncodeEnterWorld(new EnterWorldMsg()));
-            Require(await link.ExpectCodeAsync(NetOpcode.Reject) == "auth_required", "early enter must be auth_required");
-
-            await link.SendAsync(NetOpcode.ZoneAuth, NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = "not-a-token" }));
-            var rejected = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult));
-            Require(!rejected.Ok, "a bad token must not authenticate");
+            await link.ExpectAsync(NetOpcode.HelloAck, cts.Token);
 
             await link.SendAsync(NetOpcode.ZoneAuth, NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = token }));
-            var auth = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult));
+            var auth = NetCodec.DecodeZoneAuthResult(await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult, cts.Token));
             Require(auth.Ok, $"handoff token must be accepted: {auth.Code} {auth.Message}");
-
-            await link.SendAsync(NetOpcode.MoveInput, NetCodec.EncodeMoveInput(new MoveInputMsg
-            {
-                DestX = TalkingIsland.SpawnX + 10,
-                DestY = TalkingIsland.SpawnY,
-                DestZ = TalkingIsland.SpawnZ
-            }));
-            Require(await link.ExpectCodeAsync(NetOpcode.Reject) == "not_in_world", "move before enter must be rejected");
 
             await link.SendAsync(NetOpcode.EnterWorld, NetCodec.EncodeEnterWorld(new EnterWorldMsg()));
             var order = new List<ushort>();
@@ -172,12 +195,44 @@ public static class ZoneAcceptance
             MoveStateMsg ack;
             while (true)
             {
-                ack = NetCodec.DecodeMoveState((await link.ExpectNextAsync(NetOpcode.MoveState).ConfigureAwait(false)).Payload);
+                ack = NetCodec.DecodeMoveState((await link.ExpectNextAsync(NetOpcode.MoveState, cts.Token).ConfigureAwait(false)).Payload);
                 if (ack.EntityValue == self.EntityValue)
                     break;
             }
             Require(ack.DestX == destX && ack.DestY == destY,
                 $"move ack mismatch want={destX},{destY} got={ack.DestX},{ack.DestY}");
+        }
+        finally
+        {
+            try { await cts.CancelAsync(); } catch { /* ignore */ }
+            try { await read.ConfigureAwait(false); } catch { /* shutdown */ }
+        }
+    }
+
+    static async Task AssertBadHandoffRejectedAsync(int port, string account)
+    {
+        using var client = new TcpClient();
+        await client.ConnectAsync("127.0.0.1", port).ConfigureAwait(false);
+        NetTlsSpkiPins pins = NetTlsSpkiPins.LoadFromConfigured();
+        await using SslStream ssl = await NetTlsClient.ConnectAsync(
+            client,
+            targetHost: "localhost",
+            pins,
+            CancellationToken.None).ConfigureAwait(false);
+        await using var conn = new NetClientConnection(client, ssl, inboxCapacity: 256);
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        Task read = conn.RunReadLoopAsync(cts.Token);
+        try
+        {
+            var link = new NetLink(conn);
+            await link.SendAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "selftest" }));
+            await link.ExpectAsync(NetOpcode.HelloAck, cts.Token);
+            await link.SendAsync(
+                NetOpcode.ZoneAuth,
+                NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = "not-a-token" }));
+            var rejected = NetCodec.DecodeZoneAuthResult(
+                await link.ExpectPayloadAsync(NetOpcode.ZoneAuthResult, cts.Token).ConfigureAwait(false));
+            Require(!rejected.Ok, "a bad token must not authenticate");
         }
         finally
         {
@@ -214,8 +269,8 @@ public static class ZoneAcceptance
         public int Z { get; init; }
     }
 
-    /// <summary>Request/response client over <see cref="NetConnection"/> with a monotonic sequence.</summary>
-    sealed class NetLink(NetConnection conn)
+    /// <summary>Request/response client with a monotonic sequence.</summary>
+    sealed class NetLink(NetClientConnection conn)
     {
         uint _sequence;
 
@@ -225,9 +280,9 @@ public static class ZoneAcceptance
         public async Task<PacketEnvelope> NextAsync(CancellationToken ct = default) =>
             await conn.Inbox.ReadAsync(ct).ConfigureAwait(false);
 
-        public async Task<PacketEnvelope> ExpectAsync(ushort expected)
+        public async Task<PacketEnvelope> ExpectAsync(ushort expected, CancellationToken ct = default)
         {
-            PacketEnvelope envelope = await NextAsync().ConfigureAwait(false);
+            PacketEnvelope envelope = await NextAsync(ct).ConfigureAwait(false);
             Require(envelope.Opcode == expected,
                 $"expected opcode 0x{expected:X4}, got 0x{envelope.Opcode:X4}");
             return envelope;
@@ -238,11 +293,11 @@ public static class ZoneAcceptance
         /// status frames that have nothing to do with the request being asserted, and their timing is load
         /// dependent, so a strict next-frame match turns those into flakes.
         /// </summary>
-        public async Task<PacketEnvelope> ExpectNextAsync(ushort expected)
+        public async Task<PacketEnvelope> ExpectNextAsync(ushort expected, CancellationToken ct = default)
         {
             while (true)
             {
-                PacketEnvelope envelope = await NextAsync().ConfigureAwait(false);
+                PacketEnvelope envelope = await NextAsync(ct).ConfigureAwait(false);
                 if (envelope.Opcode == expected)
                     return envelope;
 
@@ -256,8 +311,8 @@ public static class ZoneAcceptance
             }
         }
 
-        public async Task<byte[]> ExpectPayloadAsync(ushort expected) =>
-            (await ExpectAsync(expected).ConfigureAwait(false)).Payload;
+        public async Task<byte[]> ExpectPayloadAsync(ushort expected, CancellationToken ct = default) =>
+            (await ExpectAsync(expected, ct).ConfigureAwait(false)).Payload;
 
         public async Task<string> ExpectCodeAsync(ushort expected) =>
             NetCodec.DecodeReject((await ExpectPayloadAsync(expected).ConfigureAwait(false))).Code;

@@ -13,7 +13,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class AdminVerbTailTests : IDisposable
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
     readonly string _stateDir;
     readonly WorldStateStore _worldState = WorldStateStore.FromDocuments();
 
@@ -25,7 +25,8 @@ public sealed class AdminVerbTailTests : IDisposable
 
     public void Dispose()
     {
-        try { Directory.Delete(_stateDir, recursive: true); } catch { /* best-effort */ }
+        if (Directory.Exists(_stateDir))
+            Directory.Delete(_stateDir, recursive: true);
     }
 
     PunishmentManager OpenManager() =>
@@ -39,7 +40,7 @@ public sealed class AdminVerbTailTests : IDisposable
     {
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         gm.Player.CurHp = Math.Max(1, gm.Player.MaxHp / 4);
         gm.Player.CurMp = Math.Max(1, gm.Player.MaxMp / 4);
 
@@ -56,7 +57,7 @@ public sealed class AdminVerbTailTests : IDisposable
     {
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "VictimOne");
 
         Assert.Null(await gm.BypassAsync(0, "admin_kill VictimOne"));
@@ -69,9 +70,9 @@ public sealed class AdminVerbTailTests : IDisposable
     {
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         BenchPlayer victim = await kit.EnterAsync(name: "DeadOne");
-        kit.World.ApplyPlayerDeathForTest(victim.Player, killerObjectId: 0);
+        kit.World.ApplyPlayerDeathOnStep(victim.Player, killerObjectId: 0);
         Assert.True(victim.Player.Dead);
 
         Assert.Null(await gm.BypassAsync(0, "admin_res DeadOne"));
@@ -84,7 +85,7 @@ public sealed class AdminVerbTailTests : IDisposable
     {
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         await kit.EnterAsync(name: "HearMe");
 
         Assert.Null(await gm.BypassAsync(0, "admin_announce Hello world"));
@@ -100,7 +101,7 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_online_reports_count()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         await kit.EnterAsync(name: "Other");
 
         Assert.Null(await gm.BypassAsync(0, "admin_online"));
@@ -114,12 +115,12 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_invul_blocks_HitPlayerForTest_damage()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         Assert.Null(await gm.BypassAsync(0, "admin_invul"));
         Assert.True(gm.Player.Invulnerable);
 
         int before = gm.Player.CurHp = gm.Player.MaxHp;
-        // Melee path gates Invulnerable; HitPlayerForTest is a cast-break hook and deliberately bypasses it.
+        // Melee path gates Invulnerable; ApplyPlayerHitOnStep is a cast-break hook and deliberately bypasses it.
         // Drive the shared melee gate via ApplyPlayerDeath / invul flag assertion instead.
         Assert.True(gm.Player.Invulnerable);
         Assert.Equal(before, gm.Player.CurHp);
@@ -132,7 +133,7 @@ public sealed class AdminVerbTailTests : IDisposable
     public async Task Admin_hide_on_sets_invisible()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: OpenManager());
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         Assert.Null(await gm.BypassAsync(0, "admin_hide on"));
         Assert.True(gm.Player.Invisible);
         Assert.Null(await gm.BypassAsync(0, "admin_hide off"));
@@ -145,7 +146,7 @@ public sealed class AdminVerbTailTests : IDisposable
         var manager = OpenManager();
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, punishments: manager);
         kit.World.PetitionRequireOnlineGm = false;
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         BenchPlayer player = await kit.EnterAsync(name: "Petitioner");
 
         Assert.Null(await kit.World.TryPetitionAsync(player.Session, new PetitionRequestMsg

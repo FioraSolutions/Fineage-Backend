@@ -77,21 +77,14 @@ public sealed partial class ZoneWorld
     /// Test hook: kill <paramref name="player"/> as if <paramref name="killer"/> had landed the final blow, so the
     /// exp loss and Death Penalty roll run through the production path.
     /// </summary>
-    internal void KillPlayerByNpcForTest(ZoneEntity player, ZoneEntity killer)
+    internal void KillPlayerByNpcOnStep(ZoneEntity player, ZoneEntity killer)
     {
         using (_affinity.Step())
             ApplyPlayerDeath(player, killer.ObjectId);
     }
 
-    /// <summary>Test hook: rebuild the book after a test mutates <see cref="ZoneEntity.LearnedSkills"/>.</summary>
-    internal void RefreshKnownSkillsForTest(ZoneEntity player)
-    {
-        using (_affinity.Step())
-            RefreshKnownSkills(player);
-    }
-
     /// <summary>Test hook: run Mobius <c>checkPlayerSkills</c> without going through a death.</summary>
-    internal void DecreaseSkillsOnDelevelForTest(ZoneEntity player)
+    internal void DecreaseSkillsOnDelevelOnStep(ZoneEntity player)
     {
         using (_affinity.Step())
             DecreaseSkillsOnDelevel(player);

@@ -191,7 +191,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary>
-    internal void SetPlayerHpForTest(ZoneEntity player, int hp)
+    internal void SetPlayerHp(ZoneEntity player, int hp)
     {
         using (_affinity.Step())
         {
@@ -200,7 +200,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal Task RunPartyTickForTest()
+    internal Task AdvancePartyTick()
     {
         using (_affinity.Step())
             AtHookTick(tick =>
@@ -211,7 +211,7 @@ public sealed partial class ZoneWorld
         return Task.CompletedTask;
     }
 
-    internal Task RunTradeRangeTickForTest()
+    internal Task AdvancePartyTradeRangeTick()
     {
         using (_affinity.Step())
             TickTradeRange();

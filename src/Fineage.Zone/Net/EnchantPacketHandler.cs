@@ -28,11 +28,6 @@ public sealed class EnchantPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var request = NetCodec.DecodeEnchantRequest(envelope.Payload);
         string? error = await _world
@@ -49,11 +44,6 @@ public sealed class EnchantPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var confirm = NetCodec.DecodeEnchantConfirm(envelope.Payload);
         string? error = await _world
@@ -69,11 +59,6 @@ public sealed class EnchantPacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         string? error = await _world.ExecuteAsync(zoneSession, new EnchantCancelCommand(), ct).ConfigureAwait(false);
         if (error != null)

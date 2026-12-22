@@ -31,6 +31,7 @@ public readonly record struct LobbyCharacterRow(
     int Sp,
     int Karma,
     int WeaponItemId,
+    int WeaponEnchant,
     int[] Paperdoll);
 
 public static class LobbyRoster
@@ -95,6 +96,7 @@ public static class LobbyRoster
             character.Sp,
             character.Karma,
             stats.WeaponItemId,
+            stats.WeaponEnchant,
             stats.Paperdoll);
     }
 }

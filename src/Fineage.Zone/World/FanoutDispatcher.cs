@@ -71,19 +71,17 @@ internal sealed class FanoutDispatcher : IDisposable
     /// <summary>Tests with <see cref="DispatchProxy"/> Net bridges: deliver batches on the simulation thread.</summary>
     internal bool DeliverSynchronously;
 
-    /// <summary>Tests: worker blocks before dequeuing batches (backlog grows).</summary>
-    internal ManualResetEventSlim? HoldWorkerBeforeReadForTest;
-
-    /// <summary>Tests: worker spends this long on every batch, so the hand-off stays behind for a while.</summary>
-    internal TimeSpan BatchDelayForTest;
+    readonly IFanoutWorkerLoopPolicy _workerLoopPolicy;
 
     public FanoutDispatcher(
         int? softBacklogBatches = null,
         int? hardBacklogBatches = null,
         int? softBacklogWork = null,
         int? hardBacklogWork = null,
-        FanoutReliableAdmission? reliableAdmission = null)
+        FanoutReliableAdmission? reliableAdmission = null,
+        IFanoutWorkerLoopPolicy? workerLoopPolicy = null)
     {
+        _workerLoopPolicy = workerLoopPolicy ?? NoOpFanoutWorkerLoopPolicy.Instance;
         _reliableAdmission = reliableAdmission;
         _softBacklog = softBacklogBatches ?? ReadLimit(SoftBacklogEnv, DefaultSoftBacklogBatches, "batch");
         _hardBacklog = hardBacklogBatches ?? ReadLimit(HardBacklogEnv, DefaultHardBacklogBatches, "batch");
@@ -458,7 +456,7 @@ internal sealed class FanoutDispatcher : IDisposable
         {
             while (!_cts.IsCancellationRequested)
             {
-                HoldWorkerBeforeReadForTest?.Wait(_cts.Token);
+                _workerLoopPolicy.WaitBeforeDequeue(_cts.Token);
                 if (!_queue.TryDequeue(out var item))
                 {
                     if (Volatile.Read(ref _closed) != 0)
@@ -467,8 +465,7 @@ internal sealed class FanoutDispatcher : IDisposable
                     continue;
                 }
 
-                if (BatchDelayForTest > TimeSpan.Zero)
-                    Thread.Sleep(BatchDelayForTest);
+                _workerLoopPolicy.DelayAfterDequeue();
 
                 FineageTelemetry.FanoutDispatchWaitMilliseconds.Record(ElapsedMs(item.EnqueuedAt));
                 // The queue was charged exactly what admission left; remove that same amount, not a re-read of the

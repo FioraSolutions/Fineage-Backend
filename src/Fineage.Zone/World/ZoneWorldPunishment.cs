@@ -177,7 +177,11 @@ public sealed partial class ZoneWorld : IPunishmentSink
         ZoneLog.Info(logLine);
         TryDetachPlayer(session, capturePersist: true, out _, out var snapshot);
         if (snapshot.HasValue)
+        {
             PersistUnlinkSnapshot(snapshot.Value);
+            CompleteCharacterLogoutPersist(session.ObjectId, session);
+        }
+
         session.InWorld = false;
         session.ChatBannedUntilUnixMs = 0;
         _chat.Left(objectId);
@@ -187,7 +191,7 @@ public sealed partial class ZoneWorld : IPunishmentSink
     {
         foreach (var player in Players())
         {
-            if (player.Session == null || _admin.IsGmCharacter(player.Name))
+            if (player.Session == null || _admin.IsGmAccount(player))
                 continue;
             if (!_punishments.IsJailed(player.ObjectId, nowUnixMs))
                 continue;

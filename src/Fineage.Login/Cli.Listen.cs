@@ -5,6 +5,8 @@ using Fineage.Net.Host;
 using Fineage.Protocol.Health;
 using Fineage.Protocol.Telemetry;
 using Fineage.Accounts;
+using Fineage.Accounts.Security;
+using Fineage.Game;
 using Fineage.Game.Economy;
 
 namespace Fineage.Login;
@@ -43,7 +45,16 @@ public static partial class Cli
         IAccountStore accounts;
         try
         {
-            accounts = store ?? AccountStoreFactory.Open(databaseUrl);
+            if (store == null)
+            {
+                string runtimeUrl = PostgresConnectionStrings.ResolveRuntime(databaseUrl);
+                PostgresConnectionStrings.EnsureProcessRole(runtimeUrl, PostgresConnectionStrings.ProcessRole.Login);
+                accounts = AccountStoreFactory.Open(runtimeUrl);
+            }
+            else
+            {
+                accounts = store;
+            }
         }
         catch (Exception ex)
         {
@@ -51,17 +62,19 @@ public static partial class Cli
             return false;
         }
 
-        MemoryHandoffStore handoff;
         try
         {
-            handoff = MemoryHandoffStore.FromEnvironment(
-                allowDefaultSecret: HandoffTokens.AllowDefaultSecretForBind(bindAddress));
+            _ = FineageEnvironment.Resolve();
+            SecurityEventLog.EnsureConfigured();
+            LoginLoadTestSettings.RefuseIfMisconfiguredForProduction();
         }
         catch (InvalidOperationException ex)
         {
             error.WriteLine($"[LOGIN] {ex.Message}");
             return false;
         }
+
+        var handoff = ZoneTicketStore.ForEnvironment(accounts);
 
         // #996: the zone's punishments in the shared database, not a punishments.json beside the zone.
         var accountBans = WorldStatePunishments.Gate(accounts);
@@ -75,10 +88,11 @@ public static partial class Cli
 
         var service = new LoginService(
             accounts,
-            handoff.Tokens,
+            handoff,
+            accountBans,
+            LoginServiceDependencies.Create(TimeProvider.System),
             deleteAfterDays: CharacterRules.DeleteAfterDays,
             create: CharacterCreateOptions.FromEnvironment(),
-            accountBans: accountBans,
             ledger: ledger,
             ledgerIds: ledgerIds);
         LoginHttpHost? http = null;
@@ -107,8 +121,14 @@ public static partial class Cli
         // One zone endpoint for the handoff ticket, the startup log and the clients: ZoneHandoff
         // owns the FINEAGE_ZONE_PORT / FINEAGE_NET_ZONE_PORT precedence. Using NetSettings.ZonePort
         // here while the log used AdvertisePort let a stale env var advertise a dead source port.
-        var netLogin = new NetLoginServer(service, zoneHost: ZoneHandoff.AdvertiseHost, zonePort: ZoneHandoff.AdvertisePort);
-        var netTcp = new NetTcpServer { Endpoint = "login" };
+        var netLogin = new NetLoginServer(service, TimeProvider.System, zoneHost: ZoneHandoff.AdvertiseHost, zonePort: ZoneHandoff.AdvertisePort);
+        TcpConnectionAdmissionSettings tcpAdmission =
+            LoginLoadTestSettings.AccountPrefix != null && LoginLoadTestSettings.Password != null
+                ? TcpConnectionAdmissionSettings.HighConnectionFanout
+                : TcpConnectionAdmissionSettings.ProductionListen;
+        TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+        TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+        var netTcp = new NetTcpServer(TimeProvider.System, tcpAdmission, netTls, netTlsHandshakeDeadline) { Endpoint = "login" };
         output.WriteLine("[LOGIN] account login bans from database world_state 'punishment'");
 
         output.WriteLine($"[LOGIN] net listen {bindDisplay}:{NetSettings.LoginPort} (PacketEnvelope)");
@@ -130,10 +150,13 @@ public static partial class Cli
             var loginHealth = LoginHealth(accounts);
             // #992: /metrics exports the same liveness/readiness the HTTP host serves.
             Fineage.Protocol.Telemetry.FineageTelemetry.Health = loginHealth;
+            LoginHttpSecuritySettings httpSecurity = LoginHttpSecuritySettings.FromEnvironment();
             http = await LoginHttpHost.StartAsync(
                 service,
                 bindAddress,
                 httpPort,
+                httpSecurity,
+                TimeProvider.System,
                 zoneStatus: zoneStatus,
                 health: loginHealth).ConfigureAwait(false);
             zoneProbe = null;
@@ -148,12 +171,6 @@ public static partial class Cli
             }
 
             error.WriteLine($"[LOGIN] http {httpPort} failed ({ex.Message}); continuing with Net only");
-        }
-
-        if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("FINEAGE_HANDOFF_SECRET")) &&
-            IPAddress.IsLoopback(bindAddress))
-        {
-            output.WriteLine("[LOGIN] FINEAGE_HANDOFF_SECRET unset; using DefaultSecret (loopback only).");
         }
 
         output.WriteLine(

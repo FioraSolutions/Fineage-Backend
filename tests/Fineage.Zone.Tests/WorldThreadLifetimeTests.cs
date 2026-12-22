@@ -1,4 +1,5 @@
 using Fineage.Zone.Net;
+using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -68,7 +69,30 @@ public sealed class WorldThreadLifetimeTests
     public void A_world_nobody_has_fanned_out_through_owns_no_dispatcher_thread()
     {
         int before = Live("fanout-dispatch");
-        using var world = new Fineage.Zone.World.ZoneWorld(LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        Assert.Equal(before, Live("fanout-dispatch"));
+        world.Dispose();
+        Assert.Equal(before, Live("fanout-dispatch"));
+    }
+
+    [Fact]
+    public async Task A_direct_world_that_used_async_fanout_leaves_no_dispatcher_thread_when_disposed()
+    {
+        int before = Live("fanout-dispatch");
+        await using var hub = new NetPresenceHub();
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        world.NetBridge = new NetWorldEventPublisher(world, new EntityIdMap(), hub, _ => 300, _ => 0);
+        world.NetBridge.FanoutAttackStance([1], 2, true);
+        Assert.True(Live("fanout-dispatch") > before, "async fan-out should have started the dispatcher worker");
+        world.Dispose();
         Assert.Equal(before, Live("fanout-dispatch"));
     }
 }

@@ -15,10 +15,14 @@ sealed partial class SessionLifecyclePacketHandler
         NetConnection conn, ZoneSession zoneSession, EntityId self, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound)
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.EnteringWorld))
         {
-            Console.Error.WriteLine("[ZONE] enter rejected auth_required (no handoff bind)");
-            await _reject(conn, "auth_required", "Auth with a handoff token first.", ct).ConfigureAwait(false);
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world is not allowed in the current session state.",
+                ct).ConfigureAwait(false);
             return;
         }
 
@@ -36,7 +40,40 @@ sealed partial class SessionLifecyclePacketHandler
             string reason = zoneSession.EnterRefusal ?? "Could not enter world.";
             Console.Error.WriteLine(
                 $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}: {reason}");
+            if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
+            {
+                await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                    conn,
+                    _reject,
+                    "protocol_state",
+                    "Enter world failed and the session state could not be restored.",
+                    ct).ConfigureAwait(false);
+                return;
+            }
+
             await _reject(conn, "enter_failed", reason, ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (!zoneSession.InWorld)
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world completed without an in-world character binding.",
+                ct).ConfigureAwait(false);
+            return;
+        }
+
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.InWorld))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world completed in an unexpected session state.",
+                ct).ConfigureAwait(false);
             return;
         }
 
@@ -271,7 +308,7 @@ sealed partial class SessionLifecyclePacketHandler
             _presence.Unregister(registeredObjectId, conn);
     }
 
-    internal EnterSnapshot CommitEnterForTest(ZoneSession zoneSession, EntityId self, ZoneEntity entity)
+    internal EnterSnapshot CommitEnterSnapshot(ZoneSession zoneSession, EntityId self, ZoneEntity entity)
     {
         ProjectSelf(zoneSession, self, entity);
         return CommitEnter(zoneSession, self, entity);

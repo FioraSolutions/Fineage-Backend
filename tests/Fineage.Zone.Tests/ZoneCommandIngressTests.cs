@@ -22,7 +22,11 @@ public sealed class ZoneCommandIngressTests
         using var cts = new CancellationTokenSource();
         for (int i = 0; i < 10_000; i++)
             _ = kit.World.ExecuteAsync(session, new CancelTargetCommand(), cts.Token);
-        Assert.InRange(kit.World.SubmissionWakeCountForTest, 0, 1);
+        Assert.True(kit.World.CommandIngressQueuedDepth > 0);
+        int wakeCredits = 0;
+        while (kit.World.CommandIngress.WaitForSubmission(0, CancellationToken.None))
+            wakeCredits++;
+        Assert.InRange(wakeCredits, 0, 1);
     }
 
     [Fact]
@@ -61,14 +65,14 @@ public sealed class ZoneCommandIngressTests
 
         var select = kit.World.ExecuteAsync(session, new SelectTargetCommand(peer.ObjectId), CancellationToken.None);
         var cancel = kit.World.ExecuteAsync(session, new CancelTargetCommand(), CancellationToken.None);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
         Assert.Null(await select);
         Assert.Null(await cancel);
         Assert.Equal(0, session.SelectedTargetId);
 
         var cancelFirst = kit.World.ExecuteAsync(session, new CancelTargetCommand(), CancellationToken.None);
         var selectLast = kit.World.ExecuteAsync(session, new SelectTargetCommand(peer.ObjectId), CancellationToken.None);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
         await Task.WhenAll(cancelFirst, selectLast);
         Assert.Equal(peer.ObjectId, session.SelectedTargetId);
     }
@@ -82,7 +86,7 @@ public sealed class ZoneCommandIngressTests
 
         var reply = kit.World.ExecuteAsync(session, new SelectTargetCommand(peer.ObjectId), cts.Token);
         cts.Cancel();
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => reply);
         Assert.Equal(0, session.SelectedTargetId);
@@ -95,7 +99,7 @@ public sealed class ZoneCommandIngressTests
         var (kit, session, peer, _) = await SetupAsync();
         var reply = kit.World.ExecuteAsync(session, new SelectTargetCommand(peer.ObjectId), CancellationToken.None);
         Assert.False(reply.IsCompleted);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
         Assert.True(reply.IsCompleted);
     }
 
@@ -108,7 +112,7 @@ public sealed class ZoneCommandIngressTests
 
         var reply = kit.World.ExecuteAsync(session, new SelectTargetCommand(peer.ObjectId), CancellationToken.None);
         Assert.False(reply.IsCompleted);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
         Assert.True(reply.IsCompleted);
         Assert.Null(await reply);
 
@@ -147,7 +151,7 @@ public sealed class ZoneCommandIngressTests
         var far = kit.World.ExecuteAsync(session, new ValidatePositionCommand(session.X + 2_000, session.Y, session.Z),
             CancellationToken.None);
         Assert.False(far.IsCompleted);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
 
         Assert.Null(await close);
         Assert.Matches("^position drift dxy=\\d+ dz=\\d+$", await far);

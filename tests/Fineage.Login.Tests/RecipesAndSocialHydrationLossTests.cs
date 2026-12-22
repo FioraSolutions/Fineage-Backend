@@ -2,6 +2,8 @@ using Fineage.Accounts;
 using Fineage.Testing.Postgres;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Login.Tests;
 
 /// <summary>
@@ -28,15 +30,15 @@ public sealed class RecipesAndSocialHydrationLossTests
 
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-            Assert.True(service.Register(account, "secret1").Ok);
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             id = created.Value!.Id;
 
-            Assert.True(store.TryReplaceKnownRecipes(account, id, [23, 42]));
-            Assert.True(store.TryReplaceFriends(account, id, [new StoredSocial(7, "Friend")]));
-            Assert.True(store.TryReplaceBlocked(account, id, [new StoredSocial(8, "Blocked")], blockAll: true));
+            Assert.True(store.TryReplaceKnownRecipes(account, id, default, [23, 42]));
+            Assert.True(store.TryReplaceFriends(account, id, default, [new StoredSocial(7, "Friend")]));
+            Assert.True(store.TryReplaceBlocked(account, id, default, [new StoredSocial(8, "Blocked")], blockAll: true));
         }
 
         // Nothing but the tables: the restart must not depend on the snapshot having been rewritten.
@@ -61,18 +63,18 @@ public sealed class RecipesAndSocialHydrationLossTests
 
         using (var store = db.OpenStore())
         {
-            var service = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-            Assert.True(service.Register(account, "secret1").Ok);
+            var service = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.True(service.Register(account, "secretsecret1").Ok);
             var created = service.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok, created.Message);
             id = created.Value!.Id;
 
-            Assert.True(store.TryReplaceKnownRecipes(account, id, [23]));
-            Assert.True(store.TryReplaceFriends(account, id, [new StoredSocial(7, "Friend")]));
+            Assert.True(store.TryReplaceKnownRecipes(account, id, default, [23]));
+            Assert.True(store.TryReplaceFriends(account, id, default, [new StoredSocial(7, "Friend")]));
 
             // The player really removed everything: that is a saved empty state, not a missing one.
-            Assert.True(store.TryReplaceKnownRecipes(account, id, []));
-            Assert.True(store.TryReplaceFriends(account, id, []));
+            Assert.True(store.TryReplaceKnownRecipes(account, id, default, []));
+            Assert.True(store.TryReplaceFriends(account, id, default, []));
         }
 
         using var reopened = db.OpenStore();
@@ -95,9 +97,9 @@ public sealed class RecipesAndSocialHydrationLossTests
         Assert.NotNull(created);
 
         int id = created.Id;
-        Assert.True(store.TryReplaceKnownRecipes("phase2m", id, [23, 42]));
-        Assert.True(store.TryReplaceFriends("phase2m", id, [new StoredSocial(7, "Friend")]));
-        Assert.True(store.TryReplaceBlocked("phase2m", id, [new StoredSocial(8, "Blocked")], blockAll: true));
+        Assert.True(store.TryReplaceKnownRecipes("phase2m", id, default, [23, 42]));
+        Assert.True(store.TryReplaceFriends("phase2m", id, default, [new StoredSocial(7, "Friend")]));
+        Assert.True(store.TryReplaceBlocked("phase2m", id, default, [new StoredSocial(8, "Blocked")], blockAll: true));
 
         var before = store.FindById("phase2m", id)!;
 

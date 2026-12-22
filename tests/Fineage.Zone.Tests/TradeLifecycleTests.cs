@@ -93,7 +93,7 @@ public sealed class TradeLifecycleTests
 
         // The zone ticks trade-range on every simulation step, so a walk-away ends the session by itself.
         buyerEntity.X = sellerEntity.X + TradeProtocol.Distance + 1;
-        kit.World.TickTradeRangeForTests();
+        kit.World.AdvanceTradeRange();
 
         var finished = rec.Of(nameof(IWorldEventPublisher.FanoutTradeFinished));
         Assert.Equal(2, finished.Count);
@@ -176,7 +176,7 @@ public sealed class TradeLifecycleTests
 
         // Mobius REQUEST_TIMEOUT = 15 s: the partner never answers, so the ask is dropped and the requestor is told.
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + RequestProtocol.TimeoutMs);
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
 
         var line = Assert.IsType<SystemMessageMsg>(
             rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Last()[1]);

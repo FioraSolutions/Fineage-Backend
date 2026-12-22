@@ -176,8 +176,8 @@ public sealed partial class ZoneWorld
     /// Mobius <c>AttackableAI</c> follow path after self-buffs: buff the live leader when it still lacks the effect
     /// (same skill table as thinkActive minion buff roll).
     /// </summary>
-    internal bool TryNpcLeaderBuffForTest(ZoneEntity npc, long now) =>
-        RunStepForTest(() => TryNpcLeaderBuffSkill(npc, now));
+    internal bool TryNpcLeaderBuff(ZoneEntity npc, long now) =>
+        RunOnWorldThread(() => TryNpcLeaderBuffSkill(npc, now));
 
     bool TryNpcLeaderBuffSkill(ZoneEntity npc, long now)
     {

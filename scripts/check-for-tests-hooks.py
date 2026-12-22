@@ -116,8 +116,6 @@ REMOVAL = {
     "HoldWorkerBeforeReadForTest": ("b", "test-only field read inside the dispatcher loop → an injected batch "
                                         "scheduler/backpressure policy"),
     "BatchDelayForTest": ("b", "test-only field read inside the dispatcher loop → the same scheduler port"),
-    "WakeSignalCountForTest": ("c", "the observable is «a submission wakes the loop»: wait on the completion, do not "
-                                    "count semaphore credits"),
     "PlayersForTests": ("c", "`EconomyWorldReconciler` is only called from tests — move it to the test project"),
     "LedgerForTests": ("c", "`EconomyWorldReconciler` is only called from tests — move it to the test project"),
     "RefreshKnownSkillsForTest": ("a", "rename to `RefreshKnownSkills`; the load-test provisioning already calls it"),
@@ -130,7 +128,6 @@ REMOVAL = {
     "LastLedgerInvariantMessageForTests": ("a", "`ZoneLog.Error` and the reconciler violation already carry it"),
     "BeforeEconomyReplyReleaseForTests": ("b", "the reservation release waits on the persist port; inject a port that "
                                               "signals when the batch is durable"),
-    "SubmissionWakeCountForTest": ("c", "wraps the ingress hook; the observable is a woken submission"),
     "PauseDrainerForTest": ("b", "the metrics collector's drain loop → an injectable drainer/tick"),
     "ResetForTest": ("c", "reset the state machine by constructing a fresh one in the test"),
     "RunStepForTest": ("a", "the step exists as `StepSimulationRaw`; expose one `RunStep` and use it from `src/`"),
@@ -157,7 +154,6 @@ DANGEROUS_PUBLIC = {
 # Hook classification overrides where the name-based rule lands wrong. Kept short and explicit: a silent
 # mis-shunt would put a production hazard in a cosmetic batch.
 FORCED_SHUNT = {
-    "SubmissionWakeCountForTest": "network",   # reached only from another hook, never from shipping code
     "RunStepForTest": "time",                  # plumbing: it wraps one simulation step
     "DriveForTest": "time",
     "PauseDrainerForTest": "time",
@@ -177,7 +173,6 @@ NOTES = {
     "ResumeForTests": "**public** counterpart that restarts it",
     "HoldWorkerBeforeReadForTest": "`FanoutDispatcher` waits on this event **inside its worker loop**",
     "BatchDelayForTest": "`FanoutDispatcher` sleeps this long per batch inside its worker loop",
-    "WakeSignalCountForTest": "`ZoneWorldCommands` exposes it, so the wake counter is part of the world's surface",
     "PlayersForTests": "read by `EconomyWorldReconciler`",
     "RefreshKnownSkillsForTest": "the load-test economy provisioning (`ZoneWorldLoadTestEconomy`) calls it",
     "InsideZoneIdForTests": "production answers `false` unconditionally, so `ConditionPlayerInsideZone` can never match a "
@@ -192,7 +187,6 @@ NOTES = {
                       "growth for the life of the process",
     "LastNpcHtmlForTest": "`SendHtml` retains **every rendered page** (a full string per dialog) for the process lifetime",
     "PathForTests": "the admin-audit **error** log prints it, so the audit sink's path is part of production output",
-    "SubmissionWakeCountForTest": "wraps another hook (`ZoneCommandIngress.WakeSignalCountForTest`)",
     "RunStepForTest": "chained by other hooks **inside `src/`** (`ZoneWorldSpoil.Members`, `ZoneWorldNpcSkills`), so it "
                       "is production plumbing, not a leaf",
     "DriveForTest": "called by the leave path inside `src/` (`ZoneWorld.Members.Leave`)",
@@ -230,7 +224,7 @@ DTO_TYPE = re.compile(r"(Dto|DTO|Snapshot|State|Json|Wire|Msg|Frame|Row|Net)$")
 def documented_seams() -> list[dict]:
     """Members whose own docstring calls them a test seam, kept only when the structure agrees.
 
-    The docstring alone is too noisy (`DefaultSecret is for tests/loopback only` sits next to a production
+    The docstring alone is too noisy (`FINEAGE_HANDOFF_SECRET is required` sits next to a production
     constructor). A documented seam is counted only when nothing in shipping code calls it — the docstring explains
     *why* a member exists, the absence of shipping callers proves it is test-only.
     """

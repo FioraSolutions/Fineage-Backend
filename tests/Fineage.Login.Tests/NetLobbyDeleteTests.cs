@@ -6,6 +6,7 @@ using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Xunit;
 using LobbyProtocol = Fineage.Protocol.LobbyProtocol;
 using Fineage.Accounts;
@@ -84,7 +85,7 @@ public class NetLobbyDeleteTests
     }
 
     [Fact]
-    public async Task Delete_without_auth_is_rejected()
+    public async Task Delete_without_auth_is_protocol_state_rejected()
     {
         await using var harness = await LobbyHarness.StartAsync(startWithTwoCharacters: true);
         await harness.HelloAsync();
@@ -94,7 +95,7 @@ public class NetLobbyDeleteTests
             NetCodec.EncodeDeleteCharacter(new DeleteCharacterMsg { CharacterId = 1 }));
 
         RejectMsg reject = await harness.ReadRejectAsync();
-        Assert.Equal("auth_required", reject.Code);
+        Assert.Equal("protocol_state", reject.Code);
     }
 
     [Fact]
@@ -192,9 +193,11 @@ public class NetLobbyDeleteTests
             var store = MemoryAccountStore.InMemory();
             var service = new LoginService(
                 store,
-                new HandoffTokens(HandoffTokens.DefaultSecret),
+                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(store),
+                LoginServiceDependencies.Create(() => Now),
                 deleteAfterDays: deleteAfterDays);
-            var server = new NetLoginServer(service, clock: () => Now);
+            var server = new NetLoginServer(service, TimeProvider.System, clock: () => Now);
 
             if (startWithTwoCharacters)
             {
@@ -204,7 +207,7 @@ public class NetLobbyDeleteTests
                              "deleteme", "deleteslot", "deletebad", "restoreme", "keepsboth"
                          })
                 {
-                    Assert.True(service.Register(account, "pass1234").Ok);
+                    Assert.True(service.Register(account, "passpass1234").Ok);
                     Assert.True(service.CreateHuman(account, $"{account}a", HumanClasses.Fighter).Ok);
                     Assert.True(service.CreateHuman(account, $"{account}b", HumanClasses.Mystic).Ok);
                 }
@@ -218,16 +221,20 @@ public class NetLobbyDeleteTests
             var serverTask = Task.Run(async () =>
             {
                 using var accepted = await listener.AcceptTcpClientAsync(cts.Token);
-                await using var conn = new NetConnection(accepted, 256);
-                using var linked = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
-                Task read = conn.RunReadLoopAsync(linked.Token);
+                await using var serverSession = NetServerTestPeer.Open(
+                    accepted,
+                    settings: TcpConnectionAdmissionSettings.HighConnectionFanout,
+                    endpoint: "login-lobby-test",
+                    inboxCapacity: 256,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity);
+                Task read = serverSession.RunReadLoopAsync();
                 try
                 {
-                    await server.HandleAsync(conn, linked.Token);
+                    await server.HandleAsync(serverSession.Connection, serverSession.Token);
                 }
                 finally
                 {
-                    linked.Cancel();
+                    await serverSession.CancelSessionAsync();
                     try { await read; } catch { /* shutdown */ }
                 }
             });
@@ -257,7 +264,7 @@ public class NetLobbyDeleteTests
             await SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg
             {
                 Account = account,
-                Password = "pass1234"
+                Password = "passpass1234"
             }));
 
             PacketEnvelope reply = await ReadAsync();

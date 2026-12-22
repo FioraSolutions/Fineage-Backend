@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol.Telemetry;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Net.Tests;
@@ -42,16 +43,25 @@ public sealed class NetOutboundQueueTests
         });
         listener.Start();
 
-        var server = new NetTcpServer { Endpoint = "outbound-test" };
+        var server = NetTcpTestServer.Create("outbound-test");
         TaskCompletionSource started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        NetConnection? serverConn = null;
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, async (conn, ct) =>
-            {
-                // Small queue on purpose: the client never reads, so the socket buffer fills and the pump
-                // stops draining, leaving TrySend to hit the cap.
-                started.SetResult();
-                await Task.Delay(Timeout.InfiniteTimeSpan, ct);
-            }, cts.Token, outboundCapacity: 8),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                async (conn, ct) =>
+                {
+                    serverConn = conn;
+                    // Small queue on purpose: the client never reads, so the socket buffer fills and the pump
+                    // stops draining, leaving TrySend to hit the cap.
+                    started.SetResult();
+                    await Task.Delay(Timeout.InfiniteTimeSpan, ct);
+                },
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 8,
+                outboundCapacity: 8),
             cts.Token);
 
         int port = 0;
@@ -67,16 +77,16 @@ public sealed class NetOutboundQueueTests
         using var client = new TcpClient();
         client.ReceiveBufferSize = 4096;
         await client.ConnectAsync("127.0.0.1", port, cts.Token);
+        await using var ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
         await started.Task.WaitAsync(cts.Token);
 
-        // Reach the connection through a second NetConnection-shaped probe: send a burst of large envelopes
-        // from the server side and require TrySend to start refusing without waiting.
+        // Send a burst of large envelopes from the admitted server connection.
         int accepted = 0, refused = 0;
-        await using var probe = new NetConnection(client, inboxCapacity: 8, endpoint: "outbound-test", outboundCapacity: 8);
+        Assert.NotNull(serverConn);
         byte[] payload = new byte[PacketEnvelope.MaxPayloadBytes - 1024];
         for (int i = 0; i < 512; i++)
         {
-            if (probe.TrySend(NetOpcode.SystemMessage, payload))
+            if (serverConn.TrySend(NetOpcode.SystemMessage, payload))
                 accepted++;
             else
                 refused++;
@@ -105,9 +115,14 @@ public sealed class NetOutboundQueueTests
         int port = ((System.Net.IPEndPoint)server.LocalEndpoint).Port;
         var accept = server.AcceptTcpClientAsync();
         await client.ConnectAsync("127.0.0.1", port);
-        using var _ = await accept;
+        using var serverSide = await accept;
 
-        await using var conn = new NetConnection(client, inboxCapacity: 4, endpoint: "fanout-test", outboundCapacity: 4);
+        await using var session = Fineage.Testing.NetServerTestPeer.OpenAuthenticated(
+            serverSide,
+            endpoint: "fanout-test",
+            inboxCapacity: 4,
+            outboundCapacity: 4);
+        NetConnection conn = session.Connection;
         byte[] payload = new byte[32 * 1024];
 
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();

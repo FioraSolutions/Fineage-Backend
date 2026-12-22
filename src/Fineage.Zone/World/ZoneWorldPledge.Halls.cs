@@ -235,8 +235,8 @@ public sealed partial class ZoneWorld
             SaveHalls();
     }
 
-    /// <summary>Test hook: force every running auction to end now.</summary>
-    internal void EndHallAuctionsForTest(long now)
+    /// <summary>Force every running hall auction to end at <paramref name="now"/>.</summary>
+    internal void AdvanceHallAuctionEnd(long now)
     {
         using (_affinity.Step())
         {
@@ -249,7 +249,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal (int Owner, int Bids, long Highest)? HallForTest(int hallId)
+    internal (int Owner, int Bids, long Highest)? HallAuctionState(int hallId)
     {
         using (_affinity.Step())
         {
@@ -264,7 +264,7 @@ public sealed partial class ZoneWorld
 public sealed partial class ZoneWorld
 {
     /// <summary>Test hook: drop items straight into a clan warehouse.</summary>
-    internal bool AddClanWarehouseItemForTest(int clanId, int itemId, int count)
+    internal bool AddClanWarehouseItem(int clanId, int itemId, int count)
     {
         using (_affinity.Step())
         {

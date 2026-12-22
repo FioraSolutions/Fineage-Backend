@@ -32,7 +32,7 @@ public sealed class MercTicketTests
         Assert.Single(castle.HiredGuards);
         Assert.Equal(ticketId, castle.HiredGuards[0].ItemId);
         Assert.Equal(0, leader.Inventory.CountOf(ticketId));
-        Assert.True(bench.World.GroundItemCountForTest() >= 1);
+        Assert.True(bench.World.GroundItemCount() >= 1);
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class MercTicketTests
         leader.Player.Z = SchuttgartCourt.Z;
         var item = leader.Inventory.Add(SampleTicketId, 1);
         Assert.Null(await bench.World.TryUseItemAsync(leader.Session, item.ObjectId, CancellationToken.None));
-        int groundBefore = bench.World.GroundItemCountForTest();
+        int groundBefore = bench.World.GroundItemCount();
 
         var attacker = await bench.EnterAsync("atk", "Attacker", level: 40, x: SchuttgartCourt.X + 50, y: SchuttgartCourt.Y, z: SchuttgartCourt.Z);
         var atkClan = bench.Store.InsertClan(
@@ -54,14 +54,14 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(attacker.Ticket.CharacterId, "atk", "Attacker", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("atk", attacker.Ticket.CharacterId, 0, 0, 0));
         Assert.NotNull(atkClan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         Assert.Null(await bench.World.TrySiegeRegisterAsync(attacker.Session,
             new SiegeRegisterRequestMsg { CastleId = Schuttgart, Attacker = 1, Joining = 1 }, CancellationToken.None));
 
         clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(bench.World.Sieges.Find(Schuttgart)!.SiegeUnixMs);
         Assert.Equal(SiegeStartKind.Started, bench.World.StartSiege(Schuttgart));
 
-        Assert.Equal(0, bench.World.GroundItemCountForTest());
+        Assert.Equal(0, bench.World.GroundItemCount());
         Assert.True(groundBefore > 0);
     }
 
@@ -93,7 +93,7 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(attacker.Ticket.CharacterId, "atk2", "Atk", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("atk2", attacker.Ticket.CharacterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         Assert.Null(await bench.World.TrySiegeRegisterAsync(attacker.Session,
             new SiegeRegisterRequestMsg { CastleId = Schuttgart, Attacker = 1, Joining = 1 }, CancellationToken.None));
 
@@ -101,15 +101,15 @@ public sealed class MercTicketTests
         Assert.Equal(SiegeStartKind.Started, bench.World.StartSiege(Schuttgart));
 
         int mercNpc = MercTicketCatalog.Default.Find(SampleTicketId)!.Value.NpcId;
-        var guard = Assert.Single(bench.World.SiegeNpcsForTests(Schuttgart),
+        var guard = Assert.Single(bench.World.SiegeNpcsForCastle(Schuttgart),
             n => n.SiegeNpc!.Role == SiegeNpcRole.Guard && n.NpcId == mercNpc);
-        bench.World.KillForTest(guard, attacker.Player);
-        Assert.DoesNotContain(bench.World.SiegeNpcsForTests(Schuttgart),
+        bench.World.KillNpcOnDeathPath(guard, attacker.Player);
+        Assert.DoesNotContain(bench.World.SiegeNpcsForCastle(Schuttgart),
             n => n.SiegeNpc!.Role == SiegeNpcRole.Guard && n.CurHp > 0);
 
         clock.Now += TimeSpan.FromMinutes(5);
-        bench.World.TickSiegesForTests();
-        Assert.DoesNotContain(bench.World.SiegeNpcsForTests(Schuttgart),
+        bench.World.AdvanceSieges();
+        Assert.DoesNotContain(bench.World.SiegeNpcsForCastle(Schuttgart),
             n => n.SiegeNpc!.Role == SiegeNpcRole.Guard && n.CurHp > 0);
     }
 
@@ -126,7 +126,7 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(characterId, "tower", "Tower", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("tower", characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         attacker.ClanId = clan!.Id;
         Assert.Null(await bench.World.TrySiegeRegisterAsync(attacker.Session,
             new SiegeRegisterRequestMsg { CastleId = Gludio, Attacker = 1, Joining = 1 }, CancellationToken.None));
@@ -156,35 +156,40 @@ public sealed class MercTicketTests
             && n.HomeY == row.Y
             && n.HomeZ == row.Z;
 
-        ZoneEntity? AliveGuard() => bench.World.SiegeNpcsForTests(Gludio)
+        ZoneEntity? AliveGuard() => bench.World.SiegeNpcsForCastle(Gludio)
             .FirstOrDefault(n => IsGuardAt(n, guardRow) && n.CurHp > 0);
 
         var guard = AliveGuard() ?? throw new InvalidOperationException("guard missing");
-        bench.World.KillForTest(guard, attacker.Player);
+        bench.World.KillNpcOnDeathPath(guard, attacker.Player);
         clock.Now += TimeSpan.FromSeconds(61);
-        bench.World.TickSiegesForTests();
+        bench.World.AdvanceSieges();
         guard = AliveGuard() ?? throw new InvalidOperationException("guard did not respawn");
         Assert.True(guard.CurHp > 0);
 
         var ctRow = CastleData.Default.Find(Gludio)!.ControlTowers[towerIndex];
-        var tower = Assert.Single(bench.World.SiegeNpcsForTests(Gludio),
+        var tower = Assert.Single(bench.World.SiegeNpcsForCastle(Gludio),
             n => n.SiegeNpc!.Role == SiegeNpcRole.ControlTower && n.X == ctRow.X && n.Y == ctRow.Y);
-        Assert.True(bench.World.SiegeHitForTests(attacker.Player, tower, tower.MaxHp));
+        Assert.True(bench.World.ApplySiegeStructureHit(attacker.Player, tower, tower.MaxHp));
         guard = AliveGuard() ?? throw new InvalidOperationException("guard missing after tower");
-        int aliveAtPost = bench.World.SiegeNpcsForTests(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0);
-        bench.World.KillForTest(guard, attacker.Player);
+        int aliveAtPost = bench.World.SiegeNpcsForCastle(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0);
+        bench.World.KillNpcOnDeathPath(guard, attacker.Player);
 
         clock.Now += TimeSpan.FromSeconds(61);
-        bench.World.TickSiegesForTests();
+        bench.World.AdvanceSieges();
         Assert.Equal(aliveAtPost - 1,
-            bench.World.SiegeNpcsForTests(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0));
+            bench.World.SiegeNpcsForCastle(Gludio).Count(n => IsGuardAt(n, guardRow) && n.CurHp > 0));
     }
 
     static WorldBench OpenWithSealValidation(MutableClock? clock = null)
     {
         clock ??= new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
-        var engine = new SevenSignsEngine(clock.Now);
-        engine.ForcePeriodForTests(SevenSignsPeriod.SealValidation);
+        var store = new Fineage.Zone.SevenSigns.MemorySevenSignsStore();
+        store.Save(new Fineage.Zone.SevenSigns.SevenSignsSnapshot
+        {
+            Period = (int)SevenSignsPeriod.SealValidation,
+            NextChangeUnixMs = clock.Now.AddDays(1).ToUnixTimeMilliseconds(),
+        });
+        var engine = new SevenSignsEngine(clock.Now, store: store);
         return new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, sevenSigns: engine, siege: SiegeSettings.Mobius);
     }
 
@@ -205,7 +210,7 @@ public sealed class MercTicketTests
                 [new ClanMemberRecord(characterId, "lord", "Lord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("lord", characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
         return leader;
     }

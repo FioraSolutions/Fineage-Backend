@@ -27,11 +27,6 @@ public sealed class WarehousePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeWarehouseDepositRequest(envelope.Payload);
         var lines = (req.Lines ?? [])
@@ -52,11 +47,6 @@ public sealed class WarehousePacketHandler
         CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeWarehouseWithdrawRequest(envelope.Payload);
         var lines = (req.Lines ?? [])

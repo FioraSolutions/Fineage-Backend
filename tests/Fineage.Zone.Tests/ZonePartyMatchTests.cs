@@ -1,10 +1,13 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -14,11 +17,11 @@ public sealed class ZonePartyMatchTests
     static async Task<(ZoneWorld World, ZoneSession Session, ZoneEntity Player)> Enter(
         MemoryAccountStore store, int characterId, string account, string name, IWorldEventPublisher? bridge = null)
     {
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal());
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         if (bridge != null)
             world.NetBridge = bridge;
         var session = new ZoneSession();
-        session.Bind(characterId, account, name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);
@@ -27,8 +30,8 @@ public sealed class ZonePartyMatchTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("partymatch", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("partymatch", "passpass1234").Ok);
         return (store, login);
     }
 
@@ -40,7 +43,7 @@ public sealed class ZonePartyMatchTests
         var b = login.CreateHuman("partymatch", "Joiner", HumanClasses.Fighter).Value!;
         var (world, s1, p1) = await Enter(store, a.Id, "partymatch", "Leader");
         var s2 = new ZoneSession();
-        s2.Bind(b.Id, "partymatch", "Joiner", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, b.Id, "partymatch", "Joiner", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(s2, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(s2, out var p2));
 
@@ -86,7 +89,7 @@ public sealed class ZonePartyMatchTests
         var (bridge, rec) = NetBridgeRecorder.Create();
         var (world, s1, p1) = await Enter(store, a.Id, "partymatch", "ChatLead", bridge);
         var s2 = new ZoneSession();
-        s2.Bind(b.Id, "partymatch", "ChatMate", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, b.Id, "partymatch", "ChatMate", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(s2, CancellationToken.None));
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -119,7 +122,7 @@ public sealed class ZonePartyMatchTests
         var b = login.CreateHuman("partymatch", "Guest", HumanClasses.Fighter).Value!;
         var (world, s1, p1) = await Enter(store, a.Id, "partymatch", "Owner");
         var s2 = new ZoneSession();
-        s2.Bind(b.Id, "partymatch", "Guest", HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(s2, store, world.SessionOwner, b.Id, "partymatch", "Guest", HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(s2, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(s2, out var p2));
 

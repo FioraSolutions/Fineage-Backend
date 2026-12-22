@@ -210,7 +210,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary>
-    internal void RunCombatTimersUntilForTest(long untilUnixMs)
+    internal void RunCombatTimersUntil(long untilUnixMs)
     {
         RunStep(wall => _simulationTicks.RunAt(CombatTimersStage, untilUnixMs, wall));
         _fanoutDispatcher.WaitUntilIdle();

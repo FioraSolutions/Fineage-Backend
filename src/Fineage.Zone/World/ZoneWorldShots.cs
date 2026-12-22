@@ -223,7 +223,15 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius rechargeShots after a discharge: charge again from each auto-enabled stack.</summary>
-    void RechargeAutoShots(ZoneEntity player)
+    /// <remarks>
+    /// A recharge consumes shot stacks through the economy ledger. Ledger moves are numbered on the scheduler
+    /// thread, so they are forbidden inside a region body (<c>pending-hits</c>, <c>melee-hits</c>, …). The hit that
+    /// discharged the shot must finish first (damage roll, <c>MagicSkillLaunched</c>, death messages); the bag write
+    /// runs at the stage barrier on the scheduler thread, same pattern as cast consumables at cast start (#skill-item).
+    /// </remarks>
+    void RechargeAutoShots(ZoneEntity player) => AtBarrier(() => RechargeAutoShotsCore(player));
+
+    void RechargeAutoShotsCore(ZoneEntity player)
     {
         if (player.AutoShots.Count == 0 || player.Session == null || player.Inventory == null)
             return;

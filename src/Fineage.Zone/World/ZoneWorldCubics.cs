@@ -514,7 +514,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary>
-    internal bool CubicActionUsesMagicAtkForTests(int skillId) =>
+    internal bool CubicActionUsesMagicAtk(int skillId) =>
         Cubics.Action(skillId) is { } action && CubicActionSkill(action).MagicType == 1;
 
     /// <summary>
@@ -582,13 +582,13 @@ public sealed partial class ZoneWorld
 
     // ---------------------------------------------------------------- test hooks
 
-    internal void TickCubicsForTest()
+    internal void AdvanceCubics()
     {
         using (_affinity.Step())
             TickCubics(NowUnixMs());
     }
 
-    internal bool SummonCubicForTest(ZoneEntity player, int skillId, int level, bool givenByOther = false)
+    internal bool SummonCubic(ZoneEntity player, int skillId, int level, bool givenByOther = false)
     {
         using (_affinity.Step())
         {

@@ -14,10 +14,11 @@ public sealed class GroundStrictLedgerTests
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
-        int groundId = bench.World.PlaceGroundForTest(player.Player, Adena, 10);
-        bench.World.RemoveGroundForTest(groundId);
+        int groundId = bench.World.PlaceGround(player.Player, Adena, 10);
+        bench.World.RemoveGround(groundId);
         var account = LedgerAccount.Ground(groundId);
-        var ex = Assert.Throws<InvalidOperationException>(() => bench.World.LedgerHoldingsForTests(account));
+        var ex = Assert.Throws<InvalidOperationException>(() =>
+            bench.World.RunOnWorldThread(() => bench.World.LedgerHoldingsOf(account)));
         Assert.Contains(groundId.ToString(), ex.Message);
     }
 
@@ -26,8 +27,8 @@ public sealed class GroundStrictLedgerTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
-        int groundId = kit.World.PlaceGroundForTest(player, Adena, 5);
+        int groundId = kit.World.PlaceGround(player, Adena, 5);
         Assert.Null(await kit.World.TryPickupAsync(session, groundId, default));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
+        Assert.True(kit.World.Ledger.HoldingsOf(LedgerAccount.Ground(groundId)).IsEmpty);
     }
 }

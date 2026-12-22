@@ -64,7 +64,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test: drop one ground stack next to <paramref name="player"/> and return its object id.</summary>
-    internal int PlaceGroundForTest(ZoneEntity player, int itemId, int count = 1)
+    internal int PlaceGround(ZoneEntity player, int itemId, int count = 1)
     {
         using (_affinity.Step())
         {
@@ -79,7 +79,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal bool ExistsForTest(int objectId)
+    internal bool GroundObjectExists(int objectId)
     {
         using (_affinity.Step())
             return _byId.ContainsKey(objectId);

@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Geo;
@@ -54,7 +55,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
         {
             [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, true, [])
         });
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -66,7 +67,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
             activeMapId: mapId ?? SpawnCatalog.DefaultMapId,
             ledgerJournal: new MemoryLedgerJournal(),
             allowAmbientBoats: false
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var host = await NetZoneHost.StartAsync(world, store, clock: Clock);
         var driver = new ManualSimulationDriver(world, clock);
         rig = new NetMoveVisibilityRig(store, world, host, driver, clock, ct);
@@ -81,7 +82,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
         await session.HelloAsync(Ct);
         string account = "mv" + n;
         var ticket = session.Ticket(account, "Mover" + n, Clock);
-        Assert.True(Store.TrySavePresence(account, ticket.CharacterId, x, y, z, null));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(Store, account, ticket.CharacterId, x, y, z, null));
         await session.AuthWithTicketAsync(account, ticket.Token, Ct);
         await session.EnterWorldAsync(Ct);
         Assert.NotEqual(0UL, session.EnteredEntityValue);
@@ -122,7 +123,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
 
     public ZoneEntity EntityOf(int objectId)
     {
-        var entity = World.RunStepForTest(() => World.TryGetEntityById(objectId, out var found) ? found : null);
+        var entity = World.RunOnWorldThread(() => World.TryGetEntityById(objectId, out var found) ? found : null);
         Assert.True(entity != null, $"entity {objectId} not in world");
         return entity;
     }

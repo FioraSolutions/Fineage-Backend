@@ -116,9 +116,7 @@ public sealed partial class ZoneWorld
         player.Sp -= row.LevelUpSp;
         player.LearnedSkills[row.SkillId] = row.Level;
         RefreshKnownSkills(player);
-        _persist.ReplaceLearnedSkills(
-            session.Account,
-            session.ObjectId,
+        _persist.ReplaceLearnedSkills(session,
             player.LearnedSkills.Select(p => new Fineage.Accounts.StoredSkill(p.Key, p.Value)).ToList());
         SaveQuestProgress(session, player); // persists exp/sp like quest rewards
         NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
@@ -180,6 +178,8 @@ public sealed partial class ZoneWorld
             levelDataOk = true;
         }
         long now = NowUnixMs();
+        // The previous cast's hit must land before anything below can start a new cast over its PendingHit.
+        ResolveDuePendingHit(player, now);
         // A toggle that is already running is switched OFF by this press, and Mobius handles that in
         // checkUseMagicConditions before the reuse / MP gates (isSkillDisabled is checked much later), so the active
         // toggle's own reuse delay must not refuse the second press.

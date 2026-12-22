@@ -2,6 +2,7 @@ using System.Collections;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Fineage.Accounts.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Logging.Console;
@@ -16,7 +17,7 @@ public static class FineageLogging
 
     static readonly object Gate = new();
     static readonly Regex SecretAssignment = new(
-        @"\b(password|token|secret|sessionkey|session_key)\s*=\s*\S+",
+        @"\b(password|token|secret|sessionkey|session_key|cookie|authorization|credential|handoff)\s*=\s*\S+",
         RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
     static ILoggerFactory? _factory;
 
@@ -60,7 +61,7 @@ public static class FineageLogging
         return "kv";
     }
 
-    public static bool IsSecretKey(string key) => FineageLogState.IsSecret(key);
+    public static bool IsSecretKey(string key) => SecurityEventRedaction.IsSecretFieldName(key);
 
     internal static string Scrub(string text) => SecretAssignment.Replace(text, "$1=[redacted]");
 
@@ -132,7 +133,7 @@ public sealed class KeyValueConsoleFormatter : ConsoleFormatter
         {
             foreach (KeyValuePair<string, object?> field in values)
             {
-                if (field.Key is "{OriginalFormat}" || FineageLogState.IsSecret(field.Key))
+                if (field.Key is "{OriginalFormat}" || SecurityEventRedaction.IsSecretFieldName(field.Key))
                     continue;
                 sb.Append(' ').Append(field.Key).Append('=').Append(Quote(field.Value));
             }
@@ -213,7 +214,7 @@ public readonly struct FineageLogState : IReadOnlyList<KeyValuePair<string, obje
         };
         foreach ((string key, object? value) in fields)
         {
-            if (string.IsNullOrEmpty(key) || IsSecret(key))
+            if (string.IsNullOrEmpty(key) || SecurityEventRedaction.IsSecretFieldName(key))
                 continue;
             object? stored = value is string text ? FineageLogging.Scrub(text) : value;
             items.Add(new KeyValuePair<string, object?>(key, stored));
@@ -223,14 +224,7 @@ public readonly struct FineageLogState : IReadOnlyList<KeyValuePair<string, obje
         return new FineageLogState(items.ToArray(), "event=" + eventName);
     }
 
-    public static bool IsSecret(string key) =>
-        key.Equals("password", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("token", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("secret", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("sessionkey", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("session_key", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("handoff", StringComparison.OrdinalIgnoreCase)
-        || key.Equals("authorization", StringComparison.OrdinalIgnoreCase);
+    public static bool IsSecret(string key) => SecurityEventRedaction.IsSecretFieldName(key);
 
     public int Count => _items.Length;
     public KeyValuePair<string, object?> this[int index] => _items[index];

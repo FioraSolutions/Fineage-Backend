@@ -15,13 +15,13 @@ public sealed class QuestSpawnTests
         elf.Y = 20_000;
         elf.Z = -3000;
 
-        int before = kit.World.CountNpcTemplateForTest(27032);
-        kit.World.QuestSpawnNearForTest(elf, anchorNpcId: 30424, elf.X, elf.Y, elf.Z, [27032, 27033, 27034]);
-        Assert.Equal(before + 1, kit.World.CountNpcTemplateForTest(27032));
-        Assert.Equal(1, kit.World.CountNpcTemplateForTest(27033));
-        Assert.Equal(1, kit.World.CountNpcTemplateForTest(27034));
+        int before = kit.World.CountNpcByTemplate(27032);
+        kit.World.SpawnQuestNpcNear(elf, anchorNpcId: 30424, elf.X, elf.Y, elf.Z, [27032, 27033, 27034]);
+        Assert.Equal(before + 1, kit.World.CountNpcByTemplate(27032));
+        Assert.Equal(1, kit.World.CountNpcByTemplate(27033));
+        Assert.Equal(1, kit.World.CountNpcByTemplate(27034));
 
-        var lizard = kit.World.FindNpcTemplateForTest(27032);
+        var lizard = kit.World.FindNpcByTemplate(27032);
         Assert.NotNull(lizard);
         Assert.True(lizard!.Attackable);
         Assert.Equal(elf.ObjectId, lizard.AggroTargetId);
@@ -38,8 +38,8 @@ public sealed class QuestSpawnTests
         knight.Z = -3000;
 
         // Spirit of Sir Talianus (Q212) rises as a folk NPC to be talked to, not fought.
-        kit.World.QuestSpawnNearForTest(knight, anchorNpcId: 30654, knight.X, knight.Y, knight.Z, [30656]);
-        var spirit = kit.World.FindNpcTemplateForTest(30656);
+        kit.World.SpawnQuestNpcNear(knight, anchorNpcId: 30654, knight.X, knight.Y, knight.Z, [30656]);
+        var spirit = kit.World.FindNpcByTemplate(30656);
         Assert.NotNull(spirit);
         Assert.False(spirit!.Attackable);
         Assert.NotEqual(knight.ObjectId, spirit.AggroTargetId);

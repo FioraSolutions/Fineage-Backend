@@ -18,7 +18,7 @@ public sealed class NpcScriptBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 30154, "NotARealMobiusScript", ""));
+        Assert.Null(kit.World.NpcScriptBypass(session, 30154, "NotARealMobiusScript", ""));
         Assert.Contains("not implemented", LastPage(rec), StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, kit.World.UnknownNpcScriptLogCount);
     }
@@ -29,7 +29,7 @@ public sealed class NpcScriptBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 31775, "RaidbossInfo", ""));
+        Assert.Null(kit.World.NpcScriptBypass(session, 31775, "RaidbossInfo", ""));
         Assert.Contains("Raid Monster Information", LastPage(rec), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("level20.htm", LastPage(rec), StringComparison.OrdinalIgnoreCase);
     }
@@ -40,7 +40,7 @@ public sealed class NpcScriptBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 31776, "RaidbossInfo", "level20.htm"));
+        Assert.Null(kit.World.NpcScriptBypass(session, 31776, "RaidbossInfo", "level20.htm"));
         Assert.Contains("25372", LastPage(rec), StringComparison.Ordinal);
         Assert.Contains("Greyclaw", LastPage(rec), StringComparison.OrdinalIgnoreCase);
     }
@@ -52,7 +52,7 @@ public sealed class NpcScriptBypassTests
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
 
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 31775, "RaidbossInfo", "25001"));
+        Assert.Null(kit.World.NpcScriptBypass(session, 31775, "RaidbossInfo", "25001"));
 
         var dir = Assert.IsType<QuestDirectionNetMsg>(
             rec.Of(nameof(IWorldEventPublisher.FanoutQuestDirection)).Last()[1]);
@@ -67,7 +67,7 @@ public sealed class NpcScriptBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 30598, "NpcLocationInfo", ""));
+        Assert.Null(kit.World.NpcScriptBypass(session, 30598, "NpcLocationInfo", ""));
         Assert.Contains("NpcLocationInfo", LastPage(rec), StringComparison.OrdinalIgnoreCase);
         Assert.Contains("Teleporter", LastPage(rec), StringComparison.OrdinalIgnoreCase);
     }
@@ -79,7 +79,7 @@ public sealed class NpcScriptBypassTests
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
 
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 30598, "NpcLocationInfo", "30006"));
+        Assert.Null(kit.World.NpcScriptBypass(session, 30598, "NpcLocationInfo", "30006"));
         Assert.Contains("direction of the arrow", LastPage(rec), StringComparison.OrdinalIgnoreCase);
 
         var dir = Assert.IsType<QuestDirectionNetMsg>(
@@ -95,7 +95,7 @@ public sealed class NpcScriptBypassTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = kit.Record();
         var (session, _) = await kit.EnterAsync();
-        Assert.Null(kit.World.NpcScriptBypassForTest(session, 30037, "ShadowWeapons", ""));
+        Assert.Null(kit.World.NpcScriptBypass(session, 30037, "ShadowWeapons", ""));
         Assert.Contains("exchange coupon", LastPage(rec), StringComparison.OrdinalIgnoreCase);
     }
 }

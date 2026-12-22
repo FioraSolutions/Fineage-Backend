@@ -21,13 +21,7 @@ public sealed partial class ZoneWorld
     readonly ILedgerJournal _journal;
     readonly LedgerTxSequence _ledgerIds = new();
 
-    internal EconomyLedger LedgerForTests => _ledger;
-
-    internal LedgerHoldings LedgerHoldingsForTests(LedgerAccount account)
-    {
-        using (_affinity.Step())
-            return LedgerHoldingsOf(account);
-    }
+    internal EconomyLedger Ledger => _ledger;
 
     /// <summary>
     /// A move at the step's tick, numbered after the tick's earlier moves. A character with a durable
@@ -45,7 +39,7 @@ public sealed partial class ZoneWorld
         return new LedgerMove(_ledger, () => _ledgerIds.Next(tick), kind, _simulationClock.WallUnixMs(), causedBy, reference);
     }
 
-    LedgerHoldings LedgerHoldingsOf(LedgerAccount account) => account switch
+    internal LedgerHoldings LedgerHoldingsOf(LedgerAccount account) => account switch
     {
         { Owner: LedgerOwnerKind.Character, Container: LedgerContainer.Inventory } =>
             _byId.TryGetValue(account.OwnerId, out var player) && player.Inventory != null

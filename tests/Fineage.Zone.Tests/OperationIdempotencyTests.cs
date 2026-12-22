@@ -3,12 +3,15 @@ using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Game.Shops;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -19,6 +22,7 @@ namespace Fineage.Zone.Tests;
 /// and post one ledger move. A retry with a fresh sequence / new connection is not safely deduplicable
 /// without inventing a client key; that blocker is documented in docs/trust-and-admin.md.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class OperationIdempotencyTests
 {
@@ -36,7 +40,7 @@ public sealed class OperationIdempotencyTests
         var store = MemoryAccountStore.InMemory();
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         var journal = new MemoryLedgerJournal();
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -56,22 +60,23 @@ public sealed class OperationIdempotencyTests
             {
                 ["merchant/30001.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Buy 1\">Buy</a></body></html>",
             })
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         await using var host = await NetZoneHost.StartAsync(world, store, clock: () => clock.Now);
         var login = new LoginService(
             store,
-            host.Tokens,
-            () => clock.Now,
+            host.Handoff,
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(() => clock.Now),
             create: new CharacterCreateOptions { StartingAdena = 1_000 });
-        Assert.True(login.Register("idem", "pass1234").Ok);
+        Assert.True(login.Register("idem", "passpass1234").Ok);
         LoginResult<CharacterRecord> created = login.CreateHuman("idem", "IdemHero", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Code);
-        LoginResult<HandoffTicket> play = login.Play("idem", "pass1234", "IdemHero", HumanClasses.Fighter);
+        LoginResult<HandoffTicket> play = login.Play("idem", "passpass1234", "IdemHero", HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null, play.Code);
         HandoffTicket ticket = play.Value!;
-        Assert.True(store.TrySavePresence(
-            ticket.Account, ticket.CharacterId, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ, null));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(
+            store, ticket.Account, ticket.CharacterId, Spawns.HumanStartX, Spawns.HumanStartY, Spawns.HumanStartZ, null));
 
         await using NetZoneSession session = await host.ConnectAsync();
         await session.HelloAsync(ct);
@@ -79,12 +84,12 @@ public sealed class OperationIdempotencyTests
         await session.EnterWorldAsync(ct);
         Assert.NotEqual(0UL, session.EnteredEntityValue);
 
-        ZoneEntity player = world.RunStepForTest(() =>
+        ZoneEntity player = world.RunOnWorldThread(() =>
         {
             Assert.True(world.TryGetEntityById((int)session.EnteredEntityValue, out ZoneEntity found));
             return found;
         });
-        Assert.True(world.RunStepForTest(() => player.Inventory!.CountOf(57) >= 1));
+        Assert.True(world.RunOnWorldThread(() => player.Inventory!.CountOf(57) >= 1));
 
         // Show the merchant page first: its Buy link is what validateHtmlAction checks (#1271).
         await session.SendAsync(
@@ -103,7 +108,7 @@ public sealed class OperationIdempotencyTests
             ct);
         await session.DrainAsync(ct, quietMs: 200);
 
-        int adenaBefore = world.RunStepForTest(() => player.Inventory!.CountOf(57));
+        int adenaBefore = world.RunOnWorldThread(() => player.Inventory!.CountOf(57));
         int shopMovesBefore = journal.ReadAll().Count(
             entry => entry.Transaction.Kind == LedgerTxKind.ShopBuy);
         byte[] purchase = NetCodec.EncodeRequestBuyItem(new RequestBuyItemNetMsg
@@ -117,7 +122,7 @@ public sealed class OperationIdempotencyTests
             await session.SendWithSequenceAsync(NetOpcode.RequestBuyItem, Sequence, purchase, ct);
 
         await session.DrainAsync(ct, quietMs: 500);
-        Assert.Equal(adenaBefore - 1, world.RunStepForTest(() => player.Inventory!.CountOf(57)));
+        Assert.Equal(adenaBefore - 1, world.RunOnWorldThread(() => player.Inventory!.CountOf(57)));
         Assert.Equal(shopMovesBefore + 1, journal.ReadAll().Count(
             entry => entry.Transaction.Kind == LedgerTxKind.ShopBuy));
     }

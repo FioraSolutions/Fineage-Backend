@@ -29,7 +29,7 @@ public sealed class NetPvpTests
             ])
         });
 
-    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneSession Other, ZoneEntity OtherPlayer,
+    internal static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneSession Other, ZoneEntity OtherPlayer,
         NetBridgeRecorder Rec)> SetupAsync()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Map(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ), "pvp");
@@ -61,7 +61,7 @@ public sealed class NetPvpTests
     /// Swing until <paramref name="done"/> holds. Combat rolls hit chance, so a single swing can miss by design;
     /// the tests assert the outcome, not that the first roll connected.
     /// </summary>
-    static async Task SwingUntilAsync(NetTestKit kit, ZoneSession session, int targetId, Func<bool> done)
+    internal static async Task SwingUntilAsync(NetTestKit kit, ZoneSession session, int targetId, Func<bool> done)
     {
         for (int i = 0; i < 20 && !done(); i++)
         {

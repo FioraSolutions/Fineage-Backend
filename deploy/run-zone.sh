@@ -18,11 +18,6 @@ fi
 # Deployed zones are production: wildcard GM allowlists are rejected unless explicitly overridden.
 export FINEAGE_ENV="${FINEAGE_ENV:-production}"
 
-if [[ -z "${FINEAGE_HANDOFF_SECRET:-}" && -f "$ROOT/handoff.secret" ]]; then
-  export FINEAGE_HANDOFF_SECRET
-  FINEAGE_HANDOFF_SECRET="$(tr -d '\n\r' < "$ROOT/handoff.secret")"
-fi
-
 STATE_DIR="${FINEAGE_STATE_DIR:-$ROOT/data}"
 BIND="${FINEAGE_BIND:-0.0.0.0}"
 NET_ZONE_PORT="${FINEAGE_NET_ZONE_PORT:-9777}"

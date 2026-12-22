@@ -17,7 +17,7 @@ public sealed class ForceSupportTargetTests
     public async Task Heal_on_mob_without_ctrl_is_invalid_target_not_self()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 10, level: 40, x: mob.X, y: mob.Y, z: mob.Z);
         player.KnownSkills[Heal] = 1;
         player.CurMp = 500;
@@ -37,7 +37,7 @@ public sealed class ForceSupportTargetTests
     public async Task Heal_on_mob_with_ctrl_flags_caster()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         mob.CurHp = Math.Max(1, mob.MaxHp / 2);
         var (session, player) = await kit.EnterAsync(classId: 10, level: 40, x: mob.X, y: mob.Y, z: mob.Z);
         player.KnownSkills[Heal] = 1;
@@ -55,7 +55,7 @@ public sealed class ForceSupportTargetTests
     public async Task Resurrection_offers_confirm_and_restores_exp_on_accept()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (healerSession, healer) = await kit.EnterAsync(classId: 10, level: 40, x: mob.X, y: mob.Y, z: mob.Z);
         var (deadSession, dead) = await kit.EnterAsync(classId: 0, level: 20, x: mob.X + 20, y: mob.Y, z: mob.Z);
 
@@ -66,7 +66,7 @@ public sealed class ForceSupportTargetTests
         dead.Exp = start + bar / 2;
         long beforeDeath = dead.Exp;
 
-        kit.World.KillPlayerByNpcForTest(dead, mob);
+        kit.World.KillPlayerByNpcOnStep(dead, mob);
         Assert.True(dead.Dead);
         Assert.Equal(beforeDeath, dead.ExpBeforeDeath);
         Assert.True(dead.Exp < beforeDeath);
@@ -79,7 +79,7 @@ public sealed class ForceSupportTargetTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(
             healerSession, Resurrection, dead.ObjectId, CancellationToken.None));
-        await kit.World.CompleteCastForTestAsync(healerSession);
+        await kit.World.CompleteCastNowAsync(healerSession);
 
         Assert.True(dead.ReviveRequested);
         double power = dead.RevivePower;

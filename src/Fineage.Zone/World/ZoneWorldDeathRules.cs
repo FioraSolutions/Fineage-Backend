@@ -31,7 +31,7 @@ public sealed partial class ZoneWorld
         // Mobius Player.isLucky(): level <= 9 and carrying skill 194 "Lucky" ("Prevents the Death Penalty while you
         // are Level 9 or lower"). doDie skips calculateDeathExpPenalty for a lucky character and
         // calculateDeathPenaltyBuffLevel returns before the roll, so a newbie loses neither exp nor gets a penalty.
-        if (IsLucky(player))
+        if (PlayerDeathConsequenceRules.IsLucky(player.Level, player.KnownSkills.ContainsKey(PlayerDeathConsequenceRules.LuckySkillId)))
         {
             ZoneLog.Info($"[death] lucky object={player.ObjectId} level={player.Level}: no exp loss, no death penalty");
             return;
@@ -63,13 +63,6 @@ public sealed partial class ZoneWorld
         RollDeathPenalty(player, killer);
     }
 
-    /// <summary>Mobius <c>CommonSkill.LUCKY</c> (194): the newbie passive every class tree auto-grants at level 1.</summary>
-    internal const int LuckySkillId = 194;
-
-    /// <summary>Mobius <c>Player.isLucky()</c>: <c>getLevel() &lt;= 9 &amp;&amp; isAffectedBySkill(LUCKY)</c>.</summary>
-    internal static bool IsLucky(ZoneEntity player) =>
-        player.Level <= 9 && player.KnownSkills.ContainsKey(LuckySkillId);
-
     /// <summary>
     /// Mobius <c>Player.calculateDeathExpPenalty</c>: the bar of the level the character is on is what the share is
     /// taken from, so the loss follows the level table and not the absolute exp. The exp never goes below the start
@@ -79,38 +72,26 @@ public sealed partial class ZoneWorld
     {
         if (player.Session == null)
             return;
-        double percent = _deathRules.PercentForLevel(player.Level);
-        if (percent <= 0d)
-            return;
 
         var table = _game.Classes?.Experience;
         if (table == null)
             return;
 
-        long levelBarStart = ExpToBeLevel(table, player.Level);
-        long levelBarEnd = ExpToBeLevel(table, player.Level + 1);
-        if (levelBarEnd <= levelBarStart)
-            return;
-
-        long lost = _deathRules.ExpLost(player.Level, levelBarEnd - levelBarStart);
-        if (killer != null)
-            lost = (long)Math.Round(lost * ClanWarDeathExpShare(player, killer));
-        if (lost <= 0)
+        double share = killer != null ? ClanWarDeathExpShare(player, killer) : 1.0d;
+        var computation = PlayerDeathConsequenceRules.ComputeDeathExpLoss(
+            player.Exp, player.Level, _deathRules, table, share);
+        if (computation.Lost <= 0)
             return;
 
         // PlayableStat.removeExp: exp never goes negative, and when it falls under the level's own floor the level
         // follows it down (Delevel, the reference default) instead of the bar being clipped.
         // Mobius setExpBeforeDeath(getExp()) before removeExp — resurrection restore uses this snapshot.
-        long before = player.Exp;
-        player.ExpBeforeDeath = before;
-        player.Exp = Math.Max(0, before - lost);
+        player.ExpBeforeDeath = computation.ExpBeforeDeath;
+        player.Exp = computation.NewExp;
 
-        int level = player.Level;
-        if (player.Exp < levelBarStart && player.Level > 1)
-            level = LevelForExp(table, player.Exp);
-        bool deleveled = level < player.Level;
-        int delevelAmount = player.Level - level;
-        player.Level = level;
+        bool deleveled = computation.Deleveled;
+        int delevelAmount = computation.DelevelAmount;
+        player.Level = computation.NewLevel;
 
         // Mobius Delevel = true: the bar is re-synced to the level the exp fell into, then addLevel runs for the
         // difference. A delevel never refills HP/MP (only a level *gain* does), so the maxima move but the bars stay.
@@ -125,7 +106,7 @@ public sealed partial class ZoneWorld
         }
 
         ZoneLog.Info(
-            $"[death] exp object={player.ObjectId} level={player.Level} lost={lost} ({before}->{player.Exp})" +
+            $"[death] exp object={player.ObjectId} level={player.Level} lost={computation.Lost} ({computation.ExpBeforeDeath}->{player.Exp})" +
             (deleveled ? $" delevel={delevelAmount}" : ""));
 
         if (player.Session is { } session)
@@ -147,10 +128,11 @@ public sealed partial class ZoneWorld
 
         // Mobius Rnd.get(1, 100) <= chance: an inclusive 1..chance roll out of 100.
         int roll = Rng(_deathRandom, player).Next(1, 101);
-        if (roll > chance)
+        int next = PlayerDeathConsequenceRules.DeathPenaltyLevelAfterRoll(player.DeathPenaltyLevel, chance, roll);
+        if (next == player.DeathPenaltyLevel)
             return;
 
-        player.DeathPenaltyLevel = Math.Min(player.DeathPenaltyLevel + 1, DeathPenalty.MaxLevel);
+        player.DeathPenaltyLevel = next;
         // The passive fold is not in KnownSkills, so the level alone changes the stats: recompute the live speed and
         // hand the owner the new sheet, then tell them the level went up. Skill 5076 folds pAtkSpd/mAtkSpd, so the
         // knownlist gets the new pair on the same single stat-broadcast path (#1230).
@@ -170,7 +152,7 @@ public sealed partial class ZoneWorld
             Params = [level.ToString(System.Globalization.CultureInfo.InvariantCulture)]
         });
         // The level is durable: Mobius writes characters.death_penalty_level with the rest of the row on save.
-        _persist.SaveDeathPenalty(session.Account, session.ObjectId, level);
+        _persist.SaveDeathPenalty(session, level);
     }
 
     /// <summary>
@@ -179,14 +161,14 @@ public sealed partial class ZoneWorld
     /// </summary>
     void RestoreExpFromDeath(ZoneEntity player, double restorePercent)
     {
-        if (player.Session == null || player.ExpBeforeDeath <= 0 || restorePercent <= 0d)
+        if (player.Session == null)
         {
             player.ExpBeforeDeath = 0;
             return;
         }
 
-        long lost = Math.Max(0, player.ExpBeforeDeath - player.Exp);
-        long gained = (long)Math.Round(lost * restorePercent / 100d);
+        long gained = PlayerDeathConsequenceRules.ComputeResurrectionExpGain(
+            player.ExpBeforeDeath, player.Exp, restorePercent);
         player.ExpBeforeDeath = 0;
         if (gained <= 0)
             return;
@@ -203,19 +185,8 @@ public sealed partial class ZoneWorld
     /// Mobius <c>Formulas.calculateSkillResurrectRestorePercent</c>: WIT bonus lifts the skill power, capped at 90
     /// (except exact 0 / 100 passthrough).
     /// </summary>
-    double SkillResurrectRestorePercent(ZoneEntity caster, int skillPower)
-    {
-        double baseRestore = skillPower;
-        if (baseRestore is 0d or 100d)
-            return baseRestore;
-
-        double witBonus = EffectiveAttributes(caster).WitBonus;
-        double restore = baseRestore * witBonus;
-        if ((restore - baseRestore) > 20.0)
-            restore += 20.0;
-        restore = Math.Max(restore, baseRestore);
-        return Math.Min(restore, 90.0);
-    }
+    double SkillResurrectRestorePercent(ZoneEntity caster, int skillPower) =>
+        PlayerDeathConsequenceRules.SkillResurrectRestorePercent(skillPower, EffectiveAttributes(caster).WitBonus);
 
     /// <summary>
     /// Exp / level sheet after a death loss. Mobius sends <c>UserInfo</c> from <c>PlayerStat.addLevel</c>; the
@@ -289,58 +260,6 @@ public sealed partial class ZoneWorld
         if (trees.Count == 0)
             return;
 
-        foreach (var (skillId, learnedLevel) in player.LearnedSkills.ToList())
-        {
-            // Mobius looks the learned level up in the class tree; a skill that is not in the tree keeps its level.
-            bool inTree = trees.Any(t => t.Skills.Any(e => e.SkillId == skillId && e.Level == learnedLevel));
-            if (!inTree)
-                continue;
-
-            int levelDiff = skillId == Expertise.SkillId ? 0 : 9;
-            var row = trees
-                .SelectMany(t => t.Skills)
-                .FirstOrDefault(e => e.SkillId == skillId && e.Level == learnedLevel);
-            if (row.SkillId == 0 || player.Level >= row.GetLevel - levelDiff)
-                continue;
-
-            int next = -1;
-            foreach (var e in trees.SelectMany(t => t.Skills))
-            {
-                if (e.SkillId != skillId || e.Level <= next)
-                    continue;
-                if (player.Level >= e.GetLevel - levelDiff)
-                    next = e.Level;
-            }
-
-            if (next <= 0)
-                player.LearnedSkills.Remove(skillId);
-            else
-                player.LearnedSkills[skillId] = next;
-        }
-    }
-
-    /// <summary>Mobius <c>ExperienceData.getExpForLevel</c>; levels outside the table clamp to its ends.</summary>
-    static long ExpToBeLevel(ExperienceTable table, int level)
-    {
-        if (level <= 1)
-            return 0;
-        int highest = Math.Min(table.MaxLevel, table.HighestRow);
-        if (level > highest)
-            level = highest;
-        return table.ExpToBeLevel(level);
-    }
-
-    /// <summary>Highest level whose cumulative exp is still &lt;= <paramref name="exp"/> (Mobius <c>removeExp</c>).</summary>
-    static int LevelForExp(ExperienceTable table, long exp)
-    {
-        int highest = Math.Min(table.MaxLevel, table.HighestRow);
-        int level = 1;
-        for (int candidate = 2; candidate <= highest; candidate++)
-        {
-            if (exp < table.ExpToBeLevel(candidate))
-                break;
-            level = candidate;
-        }
-        return level;
+        PlayerDeathConsequenceRules.ApplyDelevelSkillAdjustments(player.LearnedSkills, player.Level, trees);
     }
 }

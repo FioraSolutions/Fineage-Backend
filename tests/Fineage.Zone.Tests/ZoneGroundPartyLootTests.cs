@@ -17,13 +17,13 @@ public sealed class ZoneGroundPartyLootTests
         var (s1, leader) = await kit.EnterAsync(classId: 54, race: 4);
         var (s2, mate) = await kit.EnterAsync(classId: 54, race: 4, x: leader.X + 20, y: leader.Y, z: leader.Z);
         // Leader first → ByTurn cursor 0→1 → mate
-        kit.World.JoinPartyForTest(PartyDistributionType.ByTurn, leader, mate);
+        kit.World.FormQuestParty(PartyDistributionType.ByTurn, leader, mate);
 
         Assert.Null(await kit.World.TryGiveItemAsync(s1, Stem, 3, default));
         var stem = leader.Inventory!.FindByItemId(Stem)!;
         Assert.Null(await kit.World.TryDropItemAsync(s1, stem.ObjectId, 3, leader.X + 5, leader.Y, leader.Z, default));
 
-        Assert.Equal(1, kit.World.GroundItemCountForTest());
+        Assert.Equal(1, kit.World.GroundItemCount());
         int groundId = FindGroundId(kit);
 
         long beforeLeader = leader.Inventory.CountOf(Stem);
@@ -31,7 +31,7 @@ public sealed class ZoneGroundPartyLootTests
         Assert.Null(await kit.World.TryPickupAsync(s1, groundId, default));
         Assert.Equal(beforeLeader, leader.Inventory.CountOf(Stem));
         Assert.Equal(beforeMate + 3, mate.Inventory.CountOf(Stem));
-        Assert.Equal(0, kit.World.GroundItemCountForTest());
+        Assert.Equal(0, kit.World.GroundItemCount());
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class ZoneGroundPartyLootTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s1, leader) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, mate) = await kit.EnterAsync(classId: 54, race: 4, x: leader.X + 20, y: leader.Y, z: leader.Z);
-        kit.World.JoinPartyForTest(PartyDistributionType.FindersKeepers, leader, mate);
+        kit.World.FormQuestParty(PartyDistributionType.FindersKeepers, leader, mate);
 
         Assert.Null(await kit.World.TryGiveItemAsync(s1, Adena, 100, default));
         var bag = leader.Inventory!.FindByItemId(Adena)!;
@@ -60,7 +60,7 @@ public sealed class ZoneGroundPartyLootTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (s1, leader) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, mate) = await kit.EnterAsync(classId: 54, race: 4, x: leader.X + 20, y: leader.Y, z: leader.Z);
-        kit.World.JoinPartyForTest(PartyDistributionType.FindersKeepers, leader, mate);
+        kit.World.FormQuestParty(PartyDistributionType.FindersKeepers, leader, mate);
 
         Assert.Null(await kit.World.TryGiveItemAsync(s1, Stem, 2, default));
         var stem = leader.Inventory!.FindByItemId(Stem)!;
@@ -76,6 +76,6 @@ public sealed class ZoneGroundPartyLootTests
     static int FindGroundId(NetTestKit kit)
     {
         // Ground stacks are the only GroundItem entities after a controlled drop.
-        return kit.World.FindGroundObjectIdForTest();
+        return kit.World.FindGroundObjectId();
     }
 }

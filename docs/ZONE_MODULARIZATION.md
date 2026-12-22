@@ -2,7 +2,7 @@
 
 Living SoT for Backend epic [#353](https://github.com/FioraSolutions/Fineage-Backend/issues/353). Cross-repo plan: Fineage [`Docs/REFACTOR_PLAN_2026-11.md`](https://github.com/FioraSolutions/Fineage/blob/dev/Docs/REFACTOR_PLAN_2026-11.md) (“Agent start here”).
 
-**As of 2026-11-10 evening.**
+**As of 2026-12-20.**
 
 ## Done (acceptance largely met)
 
@@ -11,7 +11,8 @@ Living SoT for Backend epic [#353](https://github.com/FioraSolutions/Fineage-Bac
 - Focused `*Rules` / `*Service` extracts through Move / Warehouse / Enchant / Gear / Shop / … — residual opportunistic only.
 - `ZoneEntity` composition: ground / spoil / aggro / player identity+status / NPC template payloads; leftover Session/Inventory/… refs remain on purpose for now.
 - `NetCodec` domain partials + round-trip tests mandatory after contract changes.
-- Hub file-splits continued through Backend PRs **#551–#561** (Login Handle.Roster, Cli.Listen, ZoneEntity Identity/Status, WorldEventPacketHandler, Abnormals.Tick, ToNet.Social, Skills.Members.Support, SessionLifecycle.Enter, Warehouse.Helpers, ZoneWorld.More.Enter, …). Most primaries are under ~350 lines (third-party `BlowfishEngine` excepted).
+- Hub file-splits continued through Backend PRs **#551–#561** (Login Handle.Roster, Cli.Listen, ZoneEntity Identity/Status, WorldEventPacketHandler, Abnormals.Tick, ToNet.Social, Skills.Members.Support, SessionLifecycle.Enter, Warehouse.Helpers, ZoneWorld.More.Enter, …). Most primaries are under ~350 lines.
+- **Player death consequences:** Mobius exp loss, Death Penalty roll, resurrection restore %, and delevel skill book rules live in `PlayerDeathConsequenceRules` (`Fineage.Zone/Combat/`); `ZoneWorldDeathRules` delegates and fans out only.
 
 ## Next
 

@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Zone.Net;
 using Fineage.Game.Economy;
@@ -47,16 +48,16 @@ public class NetEnterWorldProjectorTests
         Assert.Equal(1, ch.Race);
         Assert.Equal(25, ch.ClassId);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         game: game,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        session.Bind(ch.Id, ch.Account, ch.Name, ch.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, ch.Id, ch.Account, ch.Name, ch.ClassId);
 
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var entity));

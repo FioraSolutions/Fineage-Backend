@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fineage.Accounts.Security;
 using Fineage.Protocol;
 using Fineage.Zone.Punishment;
 using Fineage.Zone.Security;
@@ -96,13 +97,21 @@ public sealed partial class ZoneWorld
         try
         {
             _gmAudit.Append(record);
+            SecurityEventLog.Write(
+                SecurityEvent.AdminAction(
+                    SecurityEventSurfaces.ZoneAdmin,
+                    session.Account,
+                    whoId,
+                    action,
+                    target ?? "",
+                    result ?? "ok"));
         }
         catch (Exception ex)
         {
             // Audit is a security requirement, not a silent best-effort. The action already ran on this
             // path, so surface the concrete failure instead of pretending it was recorded.
             ZoneLog.Error(
-                $"[admin-audit] append failed path={_gmAudit.PathForTests} who={who} action={action} " +
+                $"[admin-audit] append failed path={_gmAudit.AuditFilePath} who={who} action={action} " +
                 $"target={target} error={ex.GetType().Name}: {ex.Message}");
         }
     }
@@ -137,7 +146,7 @@ public sealed partial class ZoneWorld
         string source,
         out string refusal)
     {
-        AdminRole actual = _admin.RoleOf(session.Name);
+        AdminRole actual = _admin.RoleOf(session);
         if (AdminCommandCatalog.Allows(actual, required))
         {
             refusal = "";

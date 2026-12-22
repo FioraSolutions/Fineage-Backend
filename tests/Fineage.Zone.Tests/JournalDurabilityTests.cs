@@ -27,13 +27,13 @@ public sealed class JournalDurabilityTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         using var metrics = new MetricsCollector();
         var player = await bench.EnterAsync(items: [new StoredItem(57, 10, -1)]);
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.DrainEconomyPersist());
         journal.ArmFailures(1);
 
         var bag = LedgerAccount.Inventory(player.ObjectId);
         var shop = LedgerAccount.Of(SystemAccount.NpcShop);
         long tick = bench.Ledger.Entries[^1].Transaction.Id.Tick + 1;
-        Assert.True(bench.World.LedgerForTests.Submit(new LedgerTransaction(
+        Assert.True(bench.World.Ledger.Submit(new LedgerTransaction(
             new LedgerTxId(tick, 0),
             LedgerTxKind.Adjustment,
             0,

@@ -1,10 +1,13 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -13,6 +16,7 @@ public sealed class ZoneSpawnRespawnTests
     [Fact]
     public async Task Gremlin_reappears_after_datapack_respawn_delay()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var gremlin = TalkingIsland.Gremlins[0];
         var row = new SpawnNpcDefinition(
             gremlin.ObjectId,
@@ -38,19 +42,20 @@ public sealed class ZoneSpawnRespawnTests
         });
 
         var clock = new SteppedClock(DateTimeOffset.UtcNow);
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             spawnCatalog: catalog,
             clock: () => clock.Now,
             spawnRandom: new Random(0)
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
-        var login = new LoginService(MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret));
-        var ticket = login.Play("spawn", "secret1", "Hero", HumanClasses.Fighter).Value!;
+        var store = MemoryAccountStore.InMemory();
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var ticket = login.Play("spawn", "secretsecret1", "Hero", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
-        session.Bind(ticket.CharacterId, ticket.Account, ticket.CharacterName, ticket.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
 
         Assert.Null(await world.TryMoveAsync(session, gremlin.X, gremlin.Y, gremlin.Z, CancellationToken.None));
@@ -71,13 +76,17 @@ public sealed class ZoneSpawnRespawnTests
             await world.RunCombatTickAsync(CancellationToken.None);
         }
 
+        Assert.True(
+            world.TryGetEntityById(gremlin.ObjectId, out var dead) && dead.CurHp <= 0,
+            "gremlin must be dead before corpse decay and respawn timing are asserted");
+
         // Corpse stays for Mobius DEFAULT_CORPSE_TIME, then decays and the respawn timer starts.
         clock.Advance(TimeSpan.FromMilliseconds(ZoneCombat.CorpseDecayMs));
-        world.AdvanceSpawnsForTests();
+        world.AdvanceSpawnSystem();
         Assert.DoesNotContain(gremlin.ObjectId, world.NpcObjectIds);
 
         clock.Advance(TimeSpan.FromSeconds(2));
-        world.AdvanceSpawnsForTests();
+        world.AdvanceSpawnSystem();
 
         Assert.Contains(gremlin.ObjectId, world.NpcObjectIds);
     }

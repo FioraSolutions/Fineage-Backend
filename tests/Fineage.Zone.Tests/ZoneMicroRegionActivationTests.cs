@@ -36,7 +36,7 @@ public sealed class ZoneMicroRegionActivationTests
     static async Task<(ZoneSession Session, ZoneEntity Player)> EnterAtBaseAsync(NetTestKit kit)
     {
         var (session, player) = await kit.EnterAsync(x: BaseX + 50_000, y: BaseY, z: Z);
-        kit.World.MovePlayerCoordsForTests(session, BaseX, BaseY, Z);
+        kit.World.MovePlayerCoords(session, BaseX, BaseY, Z);
         return (session, player);
     }
 
@@ -141,7 +141,7 @@ public sealed class ZoneMicroRegionActivationTests
 
         // Moving out before the Mobius GridNeighborTurnOffTime window expires must not leave the old region's
         // neighbours scheduled; the region keeps its AI (WorldRegion.startDeactivation) until the timer runs out.
-        kit.World.MovePlayerCoordsForTests(session, BaseX + 50_000, BaseY, Z);
+        kit.World.MovePlayerCoords(session, BaseX + 50_000, BaseY, Z);
         At(kit, start + ZoneWorld.NeighborActivationGraceMs - 1);
         await kit.World.RunCombatTickAsync(CancellationToken.None);
         Assert.DoesNotContain(neighbour, kit.World.PlayerActiveRegions);
@@ -179,7 +179,7 @@ public sealed class ZoneMicroRegionActivationTests
         RegionId instance1 = ZoneWorld.MicroRegionAt(1, BaseX, BaseY);
         AssertActiveOnly(kit.World, instance0, instance1);
 
-        kit.World.MovePlayerCoordsForTests(session0, BaseX + 50_000, BaseY, Z);
+        kit.World.MovePlayerCoords(session0, BaseX + 50_000, BaseY, Z);
         await kit.World.RunCombatTickAsync(CancellationToken.None);
         RegionId moved0 = ZoneWorld.MicroRegionAt(0, BaseX + 50_000, BaseY);
         // The left region (and its ring) stays active for the Mobius GridNeighborTurnOffTime window.

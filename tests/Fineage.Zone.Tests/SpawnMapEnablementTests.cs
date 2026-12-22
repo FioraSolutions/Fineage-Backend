@@ -80,7 +80,7 @@ public sealed class SpawnMapEnablementTests
         long nightMs = refMs + ZoneGameTime.MillisPerIgDay * 2 / 24;
 
         var clock = new SteppedSpawnClock(DateTimeOffset.FromUnixTimeMilliseconds(dayMs));
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -89,13 +89,13 @@ public sealed class SpawnMapEnablementTests
             clock: () => clock.Now,
             gameTime: gameTime,
             spawnRandom: new Random(1)
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         Assert.Contains(dayRow.ObjectId, world.NpcObjectIds);
         Assert.DoesNotContain(nightRow.ObjectId, world.NpcObjectIds);
 
         clock.Set(DateTimeOffset.FromUnixTimeMilliseconds(nightMs));
-        world.AdvanceSpawnsForTests();
+        world.AdvanceSpawnSystem();
 
         Assert.Contains(nightRow.ObjectId, world.NpcObjectIds);
         Assert.DoesNotContain(dayRow.ObjectId, world.NpcObjectIds);

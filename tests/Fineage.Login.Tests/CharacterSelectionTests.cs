@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Sockets;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Protocol;
@@ -23,7 +24,7 @@ public class CharacterSelectionTests
         var now = DateTimeOffset.UnixEpoch;
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, () => now);
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
             "alice", "Later", HumanClasses.Fighter, 0, 0, out _, createdAt: now.AddMinutes(5)));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
@@ -57,8 +58,8 @@ public class CharacterSelectionTests
         var now = DateTimeOffset.UnixEpoch;
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, () => now);
-        var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        Assert.True(store.TrySavePresence("alice", created.CharacterId, -70000, 250000, -3000, now.AddMinutes(1)));
+        var created = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, "alice", created.CharacterId, -70000, 250000, -3000, now.AddMinutes(1)));
 
         var roster = service.List("alice").Value!;
         var row = Assert.Single(LobbyWire.ToSummaries(roster, now.AddMinutes(1)));
@@ -74,8 +75,8 @@ public class CharacterSelectionTests
         var now = DateTimeOffset.UnixEpoch;
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, () => now, deleteAfterDays: 7);
-        Assert.True(service.Register("alice", "secret1").Ok);
-        Assert.True(service.Register("bob", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
+        Assert.True(service.Register("bob", "secretsecret1").Ok);
         Assert.True(service.CreateHuman("alice", "Aria", HumanClasses.Fighter).Ok);
         now = now.AddSeconds(1);
         Assert.True(service.CreateHuman("alice", "Bron", HumanClasses.Mystic).Ok);
@@ -106,7 +107,7 @@ public class CharacterSelectionTests
     {
         var now = DateTimeOffset.UnixEpoch;
         var service = Service(null, () => now, deleteAfterDays: 7);
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         var aria = service.CreateHuman("alice", "Aria", HumanClasses.Fighter).Value!;
 
         var deleted = service.Delete("alice", slot: 0);
@@ -137,8 +138,8 @@ public class CharacterSelectionTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, deleteAfterDays: 0);
-        var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        Assert.True(store.TryReplaceItems("alice", created.CharacterId, [new StoredItem(57, 40, -1)]));
+        var created = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
+        Assert.True(store.TryReplaceItems("alice", created.CharacterId, default, [new StoredItem(57, 40, -1)]));
 
         var deleted = service.Delete("alice", characterId: created.CharacterId);
         Assert.True(deleted.Ok, deleted.Message);
@@ -158,8 +159,8 @@ public class CharacterSelectionTests
         Assert.Equal(0, CharacterRules.DefaultDeleteAfterDays);
         var store = MemoryAccountStore.InMemory();
         var service = Service(store);
-        var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        Assert.True(store.TryReplaceShortcuts("alice", created.CharacterId, [
+        var created = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
+        Assert.True(store.TryReplaceShortcuts("alice", created.CharacterId, default, [
             new StoredShortcut(0, 0, StoredShortcut.TypeItem, 57, 1)
         ]));
         Assert.True(store.SavePet(new StoredPet(
@@ -179,8 +180,8 @@ public class CharacterSelectionTests
         var now = DateTimeOffset.UnixEpoch;
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, () => now, deleteAfterDays: 7);
-        var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
-        Assert.True(store.TryReplaceItems("alice", created.CharacterId, [new StoredItem(57, 40, -1)]));
+        var created = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
+        Assert.True(store.TryReplaceItems("alice", created.CharacterId, default, [new StoredItem(57, 40, -1)]));
         Assert.True(service.Delete("alice", characterId: created.CharacterId).Ok);
 
         now = now.AddDays(7);
@@ -204,7 +205,7 @@ public class CharacterSelectionTests
     public void Pending_delete_still_counts_toward_the_character_cap()
     {
         var service = Service(deleteAfterDays: 7);
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         for (int i = 0; i < 7; i++)
             Assert.True(service.CreateHuman("alice", "Alt" + i, HumanClasses.Fighter).Ok);
         Assert.True(service.Delete("alice", slot: 0).Ok);
@@ -215,7 +216,7 @@ public class CharacterSelectionTests
     public void Unknown_delete_is_an_error_and_unknown_restore_is_not_found()
     {
         var service = Service(deleteAfterDays: 7);
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         Assert.True(service.CreateHuman("alice", "Aria", HumanClasses.Fighter).Ok);
 
         Assert.Equal(LobbyProtocol.CharacterNotFound, service.Delete("alice", slot: 4).Code);
@@ -229,9 +230,9 @@ public class CharacterSelectionTests
         var now = DateTimeOffset.UnixEpoch.AddHours(3);
         var store = MemoryAccountStore.InMemory();
         var service = Service(store, () => now, deleteAfterDays: 7);
-        var created = service.Play("alice", "secret1", "Aria", HumanClasses.Fighter).Value!;
+        var created = service.Play("alice", "secretsecret1", "Aria", HumanClasses.Fighter).Value!;
         Assert.True(service.Delete("alice", characterId: created.CharacterId).Ok);
-        Assert.True(store.TrySavePresence("alice", created.CharacterId, 1, 2, 3, now));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, "alice", created.CharacterId, 1, 2, 3, now));
 
         var reloaded = MemoryAccountStore.FromSnapshot(store.ExportSnapshot()).FindById("alice", created.CharacterId);
         Assert.NotNull(reloaded);
@@ -260,14 +261,14 @@ public class CharacterSelectionTests
     {
         var now = DateTimeOffset.UnixEpoch;
         var service = Service(null, () => now, deleteAfterDays: 7);
-        Assert.True(service.Register("hero", "pass1234").Ok);
+        Assert.True(service.Register("hero", "passpass1234").Ok);
         Assert.True(service.CreateHuman("hero", "Aria", HumanClasses.Fighter).Ok);
         now = now.AddSeconds(1);
         Assert.True(service.CreateHuman("hero", "Bron", HumanClasses.Mystic).Ok);
 
-        var server = new NetLoginServer(service, clock: () => now);
+        var server = new NetLoginServer(service, TimeProvider.System, clock: () => now);
         await using var link = await NetLink.OpenAsync(server);
-        await link.AutoAuthAsync("hero", "pass1234");
+        await link.AutoAuthAsync("hero", "passpass1234");
 
         await link.SendAsync(NetOpcode.ListCharacters, NetCodec.EncodeListCharacters(new NetListCharactersMsg()));
         var list = NetCodec.DecodeCharacterRoster(await link.ExpectPayloadAsync(NetOpcode.CharacterRoster));
@@ -298,7 +299,8 @@ public class CharacterSelectionTests
         await link.SendAsync(NetOpcode.SelectCharacter, NetCodec.EncodeSelectCharacter(new NetSelectCharacterMsg { Slot = 1 }));
         var handoff = NetCodec.DecodeHandoff(await link.ExpectPayloadAsync(NetOpcode.Handoff));
         Assert.Equal("Bron", handoff.CharacterName);
-        Assert.StartsWith("fa1.", handoff.Token);
+        Assert.DoesNotContain("fa1.", handoff.Token, StringComparison.Ordinal);
+        Assert.Equal(32, ZoneTickets.HashToken(handoff.Token).Length);
     }
 
     [Fact]
@@ -306,18 +308,26 @@ public class CharacterSelectionTests
     {
         var store = MemoryAccountStore.InMemory();
         var service = Service(store);
-        Assert.True(service.Register("alice", "secret1").Ok);
+        Assert.True(service.Register("alice", "secretsecret1").Ok);
         Assert.Equal(CreateCharacterStatus.Ok,
             store.TryAddCharacter("alice", "Aria", HumanClasses.Fighter, 0, 0, out var created));
-        Assert.True(store.TrySaveVitals("alice", created!.Id, hp: 90, mp: 12, cp: 40));
+        Assert.True(store.TrySaveVitals("alice", created!.Id, default, 90, 12, 40));
         var reloaded = store.FindById("alice", created.Id);
         Assert.NotNull(reloaded);
         Assert.Equal(90, reloaded.Hp);
         Assert.Equal(12, reloaded.Mp);
     }
 
-    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null) =>
-        new(store ?? MemoryAccountStore.InMemory(), new HandoffTokens(HandoffTokens.DefaultSecret), clock, deleteAfterDays: deleteAfterDays);
+    static LoginService Service(IAccountStore? store = null, Func<DateTimeOffset>? clock = null, int? deleteAfterDays = null)
+    {
+        store ??= MemoryAccountStore.InMemory();
+        return new LoginService(
+            store,
+            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(clock ?? (() => DateTimeOffset.UtcNow)),
+            deleteAfterDays: deleteAfterDays);
+    }
 
     /// <summary>Pre-slot select payload: the wire carried only id and name.</summary>
     public sealed class OldSelectMsg

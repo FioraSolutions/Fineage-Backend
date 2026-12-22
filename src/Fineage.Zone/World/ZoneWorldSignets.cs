@@ -190,15 +190,15 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    /// <summary>Test hook: run the signet aura timers now.</summary>
-    internal void TickSignetsForTest(long? now = null)
+    /// <summary>Run signet aura timers on the scheduler thread (simulation step or isolated advance).</summary>
+    internal void AdvanceSignets(long? now = null)
     {
         using (_affinity.Step())
             TickSignets(now ?? NowUnixMs());
     }
 
     /// <summary>Test hook: every live NPC in the world (signets included).</summary>
-    internal List<ZoneEntity> SpawnedNpcsForTest()
+    internal List<ZoneEntity> SpawnedNpcs()
     {
         using (_affinity.Step())
             return _byId.Values.Where(e => e.Kind == ZoneEntityKind.Npc).ToList();

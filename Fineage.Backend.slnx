@@ -5,6 +5,8 @@
     <Project Path="src/Fineage.Agent.Observation/Fineage.Agent.Observation.csproj" />
     <Project Path="src/Fineage.Agent.Gate/Fineage.Agent.Gate.csproj" />
     <Project Path="src/Fineage.Accounts/Fineage.Accounts.csproj" />
+    <Project Path="src/Fineage.Security.Behavior/Fineage.Security.Behavior.csproj" />
+    <Project Path="src/Fineage.Security.Gameplay/Fineage.Security.Gameplay.csproj" />
     <Project Path="src/Fineage.Game/Fineage.Game.csproj" />
     <Project Path="src/Fineage.Login/Fineage.Login.csproj" />
     <Project Path="src/Fineage.Protocol/Fineage.Protocol.csproj" />
@@ -23,6 +25,9 @@
     <Project Path="tests/Fineage.Agent.Observation.Tests/Fineage.Agent.Observation.Tests.csproj" />
     <Project Path="tests/Fineage.Agent.Gate.Tests/Fineage.Agent.Gate.Tests.csproj" />
     <Project Path="tests/Fineage.Game.Tests/Fineage.Game.Tests.csproj" />
+    <Project Path="tests/Fineage.Security.Behavior.Tests/Fineage.Security.Behavior.Tests.csproj" />
+    <Project Path="tests/Fineage.Security.Gameplay.Tests/Fineage.Security.Gameplay.Tests.csproj" />
+    <Project Path="tests/Fineage.Testing/Fineage.Testing.csproj" />
     <Project Path="tests/Fineage.Testing.Postgres/Fineage.Testing.Postgres.csproj" />
     <Project Path="tests/Fineage.Login.Tests/Fineage.Login.Tests.csproj" />
     <Project Path="tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj" />

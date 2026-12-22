@@ -27,9 +27,6 @@ public sealed class ShortcutActionPacketHandler
         PacketEnvelope envelope,
         CancellationToken ct)
     {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         var use = NetCodec.DecodeActionUse(envelope.Payload);
         // Net renders sit/stand (ChangeWaitType), the walk/run toggle (ChangeMoveType),
         // next-target (MyTargetSelected), panel Attack (AttackRequest) and the three social
@@ -56,9 +53,6 @@ public sealed class ShortcutActionPacketHandler
         PacketEnvelope envelope,
         CancellationToken ct)
     {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         var auto = NetCodec.DecodeAutoSoulShot(envelope.Payload);
         string? autoError = await _world.ExecuteAsync(
             zoneSession,
@@ -74,9 +68,6 @@ public sealed class ShortcutActionPacketHandler
         PacketEnvelope envelope,
         CancellationToken ct)
     {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         var reg = NetCodec.DecodeShortCut(envelope.Payload);
         var regReply = await _world.OnSimulationAsync(zoneSession, "shortcut-register",
             () => _world.RegisterShortcut(zoneSession, reg.Type, reg.Slot, reg.Id, reg.Level), ct).ConfigureAwait(false);
@@ -89,9 +80,6 @@ public sealed class ShortcutActionPacketHandler
         PacketEnvelope envelope,
         CancellationToken ct)
     {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         var del = NetCodec.DecodeShortCutDel(envelope.Payload);
         var delReply = await _world.OnSimulationAsync(zoneSession, "shortcut-delete",
             () => _world.DeleteShortcut(zoneSession, del.Slot), ct).ConfigureAwait(false);
@@ -104,9 +92,6 @@ public sealed class ShortcutActionPacketHandler
         PacketEnvelope envelope,
         CancellationToken ct)
     {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         var net = NetCodec.DecodeMakeMacro(envelope.Payload);
         var request = new MakeMacroMsg
         {
@@ -135,9 +120,6 @@ public sealed class ShortcutActionPacketHandler
         PacketEnvelope envelope,
         CancellationToken ct)
     {
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-            return;
-
         var del = NetCodec.DecodeDeleteMacro(envelope.Payload);
         string? error = await _world.TryDeleteMacroAsync(zoneSession, del.Id, ct).ConfigureAwait(false);
         if (error != null)

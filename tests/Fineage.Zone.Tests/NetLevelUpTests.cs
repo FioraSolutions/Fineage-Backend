@@ -27,7 +27,7 @@ public sealed class NetLevelUpTests
         // Mobius ExperienceData row for level 20 on an Elven Mystic; the exact exp is irrelevant — the level is what unlocks rows.
         elf.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(20);
         elf.Level = 19;
-        kit.World.GrantExpForTest(elf, 1, 0);
+        kit.World.ApplyQuestExp(elf, 1, 0);
 
         Assert.Equal(20, elf.Level);
         Assert.True(elf.KnownSkills.Count > before, "rewardSkills should add the level-20 rows to the known book");
@@ -53,7 +53,7 @@ public sealed class NetLevelUpTests
         elf.Level = 19;
         elf.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(20) - 1;
 
-        kit.World.GrantExpForTest(elf, 0, 0);
+        kit.World.ApplyQuestExp(elf, 0, 0);
 
         Assert.Equal(19, elf.Level);
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutSkillList)));

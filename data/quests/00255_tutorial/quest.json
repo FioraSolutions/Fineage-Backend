@@ -23,7 +23,7 @@
         {
           "op": "set",
           "key": "ucMemo",
-          "value": "0"
+          "value": "1"
         },
         {
           "op": "start_timer",
@@ -666,6 +666,11 @@
           "op": "set",
           "key": "Ex",
           "value": "-4"
+        },
+        {
+          "op": "set",
+          "key": "ucMemo",
+          "value": "1"
         }
       ],
       "html": ""
@@ -3857,6 +3862,34 @@
           "op": "tutorial_ui",
           "kind": "show_html",
           "htmlFile": "tutorial_21f.htm"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "absent",
+      "event": "__structural_bootstrap__",
+      "ops": [
+        {
+          "op": "create"
+        },
+        {
+          "op": "start"
+        }
+      ],
+      "html": ""
+    },
+    {
+      "npcId": 0,
+      "hook": "event",
+      "when": "started",
+      "event": "__structural_complete__",
+      "minLevel": 99,
+      "ops": [
+        {
+          "op": "complete"
         }
       ],
       "html": ""

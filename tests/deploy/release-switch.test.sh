@@ -17,7 +17,6 @@ trap cleanup EXIT
 PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
 APP="$WORK/app"
 mkdir -p "$APP"
-
 cat > "$WORK/server.py" <<'PY'
 import http.server, os, sys
 app, port = sys.argv[1], int(sys.argv[2])
@@ -53,6 +52,31 @@ make_release() { # dir health pending
   echo "$3" > "$1/login/PENDING"
 }
 
+# Shared Net TCP TLS material (same env names as production Login/Zone).
+write_tls_fineage_env() {
+  local cert="$APP/tls/net-server.crt"
+  local key="$APP/tls/net-server.key"
+  mkdir -p "$APP/tls"
+  if [[ ! -f "$cert" || ! -f "$key" ]]; then
+    openssl req -x509 -newkey rsa:2048 -nodes \
+      -keyout "$key" \
+      -out "$cert" \
+      -days 30 \
+      -subj "/CN=release-switch-test" 2>/dev/null
+  fi
+  local pin
+  pin="$(openssl x509 -in "$cert" -pubkey -noout \
+    | openssl pkey -pubin -outform DER \
+    | openssl dgst -sha256 -binary \
+    | openssl base64)"
+  cat > "$APP/fineage.env" <<EOF
+FINEAGE_NET_TLS_CERT_PATH=$cert
+FINEAGE_NET_TLS_KEY_PATH=$key
+FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS=10000
+FINEAGE_NET_TLS_SPKI_PINS=$pin
+EOF
+}
+
 export FINEAGE_RESTART=command
 export FINEAGE_RESTART_COMMAND="echo restarted >> '$WORK/restarts'"
 export FINEAGE_READY_URLS="http://127.0.0.1:${PORT}/health/ready"
@@ -62,6 +86,8 @@ export FINEAGE_KEEP_RELEASES=3
 
 pass=0
 check() { if eval "$2"; then echo "ok   - $1"; pass=$((pass + 1)); else echo "FAIL - $1"; exit 1; fi; }
+
+write_tls_fineage_env
 
 # 1. Old in-place layout is adopted as the first release, then a good release goes live.
 make_release "$APP" ok 0           # login/ and zone/ as real directories, like before #989
@@ -99,5 +125,47 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$APP/releases/r5.partial/zone/Fineage.
 chmod +x "$APP/releases/r5.partial/login/Fineage.Login" "$APP/releases/r5.partial/zone/Fineage.Zone"
 if "$SWITCH" "$APP" r5 > "$WORK/out5" 2>&1; then echo "FAIL - failed preflight reported success"; exit 1; fi
 check "preflight failure leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "was not touched" "$WORK/out5"'
+
+# 6–8. Missing Net TCP TLS material refuses switch before touching current.
+make_release "$APP/releases/r6.partial" ok 0
+
+write_tls_fineage_env
+sed -i "s|^FINEAGE_NET_TLS_CERT_PATH=.*|FINEAGE_NET_TLS_CERT_PATH=$APP/tls/missing.crt|" "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out6" 2>&1; then echo "FAIL - missing cert file reported success"; exit 1; fi
+check "missing certificate file leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "certificate file missing" "$WORK/out6"'
+
+write_tls_fineage_env
+sed -i "s|^FINEAGE_NET_TLS_KEY_PATH=.*|FINEAGE_NET_TLS_KEY_PATH=$APP/tls/missing.key|" "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out6b" 2>&1; then echo "FAIL - missing key file reported success"; exit 1; fi
+check "missing private key file leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "private key file missing" "$WORK/out6b"'
+
+write_tls_fineage_env
+grep -v '^FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS=' "$APP/fineage.env" > "$APP/fineage.env.tmp"
+mv "$APP/fineage.env.tmp" "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out6c" 2>&1; then echo "FAIL - missing handshake deadline reported success"; exit 1; fi
+check "missing handshake deadline leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "HANDSHAKE_DEADLINE_MS is not set" "$WORK/out6c"'
+
+write_tls_fineage_env
+
+# 9. Handshake deadline out of range refuses switch.
+write_tls_fineage_env
+sed -i 's/^FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS=.*/FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS=30001/' "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out9" 2>&1; then echo "FAIL - excessive handshake deadline reported success"; exit 1; fi
+check "handshake deadline above 30000ms leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "1..30000" "$WORK/out9"'
+
+# 10. Certificate / private key pair mismatch.
+write_tls_fineage_env
+openssl req -x509 -newkey rsa:2048 -nodes -keyout "$APP/tls/other.key" -out "$APP/tls/other.crt" -days 1 -subj "/CN=other" 2>/dev/null
+sed -i "s|^FINEAGE_NET_TLS_KEY_PATH=.*|FINEAGE_NET_TLS_KEY_PATH=$APP/tls/other.key|" "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out10" 2>&1; then echo "FAIL - mismatched cert/key reported success"; exit 1; fi
+check "cert and key mismatch leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "not a matching pair" "$WORK/out10"'
+
+# 11. SPKI pin must include pin derived from certificate.
+write_tls_fineage_env
+sed -i 's/^FINEAGE_NET_TLS_SPKI_PINS=.*/FINEAGE_NET_TLS_SPKI_PINS=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=/' "$APP/fineage.env"
+if "$SWITCH" "$APP" r6 > "$WORK/out11" 2>&1; then echo "FAIL - wrong SPKI pin reported success"; exit 1; fi
+check "SPKI pin not derived from cert leaves current alone" '[[ "$(readlink "$APP/current")" == releases/r4 ]] && grep -q "does not include the SPKI pin" "$WORK/out11"'
+
+write_tls_fineage_env
 
 echo "release-switch: ${pass} checks passed"

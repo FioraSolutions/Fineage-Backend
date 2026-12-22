@@ -64,7 +64,7 @@ public sealed class NetManorTests
     /// <summary>Stand next to the Gludio manor manager when the world spawned one; its object id, else 0.</summary>
     static int Manager(WorldBench bench, BenchPlayer p)
     {
-        var npc = bench.World.FindNpcTemplateForTest(35103);
+        var npc = bench.World.FindNpcByTemplate(35103);
         if (npc == null)
             return 0;
         p.MoveTo(npc.X + 20, npc.Y, npc.Z);
@@ -80,12 +80,12 @@ public sealed class NetManorTests
                 [new ClanMemberRecord(characterId, "lord", "LordL", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("lord", characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         lord.ClanId = clan!.Id;
         var castle = bench.World.FindCastle(Gludio)!;
         castle.OwnerClanId = clan.Id;
         castle.Treasury = treasury;
-        var chamberlain = bench.World.FindNpcTemplateForTest(35100);
+        var chamberlain = bench.World.FindNpcByTemplate(35100);
         if (chamberlain != null)
             lord.MoveTo(chamberlain.X + 20, chamberlain.Y, chamberlain.Z);
         return lord;
@@ -101,12 +101,12 @@ public sealed class NetManorTests
         Assert.Null(await Lord(bench, lord, ManorCommandKind.SetSeeds, new ManorRowNet { ItemId = DarkCodaSeed, Count = 100, Price = 10 }));
         Assert.Null(await Lord(bench, lord, ManorCommandKind.SetCrops,
             new ManorRowNet { ItemId = DarkCoda, Count = 100, Price = 500, RewardType = 1 }));
-        bench.World.ChangeManorModeForTests(); // → approved: pays seeds 5 × 100 + crops 500 × 100
+        bench.World.AdvanceManorMode(); // → approved: pays seeds 5 × 100 + crops 500 × 100
         Assert.Equal(ManorProtocol.ModeApproved, bench.World.Manor.Mode);
         Assert.Equal(treasury - 50_500, bench.World.FindCastle(Gludio)!.Treasury);
-        bench.World.ChangeManorModeForTests(); // → maintenance: next becomes current
+        bench.World.AdvanceManorMode(); // → maintenance: next becomes current
         Assert.Equal(ManorProtocol.ModeMaintenance, bench.World.Manor.Mode);
-        bench.World.ChangeManorModeForTests(); // → editable again, shops open
+        bench.World.AdvanceManorMode(); // → editable again, shops open
         Assert.Equal(ManorProtocol.ModeModifiable, bench.World.Manor.Mode);
         return lord;
     }
@@ -122,7 +122,7 @@ public sealed class NetManorTests
             level: 18, x: Gx, y: Gy, z: Gz, clearRecorder: false);
         var mate = await bench.EnterAsync("mate", "Mate", level: 18, x: Gx + 30, y: Gy, z: Gz, clearRecorder: false);
         var watcher = await bench.EnterAsync("watch", "Watcher", level: 18, x: Gx - 30, y: Gy, z: Gz, clearRecorder: false);
-        bench.World.JoinPartyForTest(farmer.Player, mate.Player);
+        bench.World.FormQuestParty(farmer.Player, mate.Player);
 
         // Seeds: 2 × 10 adena into the treasury, 672 to the buyer.
         Assert.Null(await Cmd(bench, farmer, ManorCommandKind.BuyList));
@@ -140,7 +140,7 @@ public sealed class NetManorTests
         farmer.MoveTo(Gx, Gy, Gz);
         mate.MoveTo(Gx + 30, Gy, Gz);
         watcher.MoveTo(Gx - 30, Gy, Gz);
-        var mob = bench.World.SpawnMonsterForTests(Lirein, Gx + 20, Gy, Gz);
+        var mob = bench.World.SpawnMonsterAt(Lirein, Gx + 20, Gy, Gz);
         farmer.Session.SelectedTargetId = mob.ObjectId;
         farmer.Player.CurMp = farmer.Player.MaxMp;
         Assert.Null(await farmer.Use(farmer.Slot(DarkCodaSeed)));
@@ -148,7 +148,7 @@ public sealed class NetManorTests
         Assert.Equal(ManorProtocol.SowingSkillId, ((MagicSkillUseMsg)cast[1]!).SkillId);
         Assert.Contains(watcher.ObjectId, (IReadOnlyList<int>)cast[0]!);
         Assert.Contains(mate.ObjectId, (IReadOnlyList<int>)cast[0]!);
-        bench.World.ResolvePendingHitForTest(farmer.Player);
+        bench.World.ResolvePendingHitNow(farmer.Player);
         Assert.True(mob.Seeded);
         Assert.Equal(1, farmer.Inventory.CountOf(DarkCodaSeed));
         Assert.Contains(Lines(bench, mate.ObjectId), l => l.Id == ManorProtocol.SowSuccess);
@@ -161,13 +161,13 @@ public sealed class NetManorTests
         clock.Now = clock.Now.AddSeconds(2); // the Sowing cast is over
 
         // The corpse: the party mate has no harvest rights (891), the sower takes the crop, the mate hears 1137.
-        bench.World.KillForTest(mob, farmer.Player);
+        bench.World.KillNpcOnDeathPath(mob, farmer.Player);
         var harvester = await bench.EnterAsync("mate2", "MateTwo", [new StoredItem(ManorProtocol.HarvesterItemId, 1, -1)],
             level: 18, x: Gx + 10, y: Gy, z: Gz, clearRecorder: false);
         harvester.Session.SelectedTargetId = mob.ObjectId;
         harvester.Player.CurMp = harvester.Player.MaxMp;
         Assert.Null(await harvester.Use(harvester.Slot(ManorProtocol.HarvesterItemId)));
-        bench.World.ResolvePendingHitForTest(harvester.Player);
+        bench.World.ResolvePendingHitNow(harvester.Player);
         clock.Now = clock.Now.AddSeconds(1);
         Assert.Equal(ManorProtocol.NoHarvestRights, Lines(bench, harvester.ObjectId).Last().Id);
 
@@ -175,14 +175,14 @@ public sealed class NetManorTests
         Assert.Null(await farmer.Use(farmer.Slot(ManorProtocol.HarvesterItemId)));
         Assert.Equal(ManorProtocol.HarvestingSkillId,
             ((MagicSkillUseMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)).Last()[1]!).SkillId);
-        bench.World.ResolvePendingHitForTest(farmer.Player);
+        bench.World.ResolvePendingHitNow(farmer.Player);
         Assert.Equal(4, farmer.Inventory.CountOf(DarkCoda));
         Assert.Contains(Lines(bench, farmer.ObjectId), l => l.Id == ManorProtocol.ObtainedMany);
         Assert.Contains(Lines(bench, mate.ObjectId), l => l.Id == ManorProtocol.PartyHarvestedMany);
         // Only once.
         clock.Now = clock.Now.AddSeconds(5);
         Assert.Null(await farmer.Use(farmer.Slot(ManorProtocol.HarvesterItemId)));
-        bench.World.ResolvePendingHitForTest(farmer.Player);
+        bench.World.ResolvePendingHitNow(farmer.Player);
         Assert.Equal(4, farmer.Inventory.CountOf(DarkCoda));
 
         // Sell 3 of the 4 crops to Gludio: 3 × 500 adena worth / 100 (Stem price) = 15 Stems, no fee at home.
@@ -206,9 +206,9 @@ public sealed class NetManorTests
 
         // Next refresh (approve, then 20:00): 3 bought crops → 2 mature in the clan warehouse; 97 × 500 back to the treasury.
         long before = bench.World.FindCastle(Gludio)!.Treasury;
-        bench.World.ChangeManorModeForTests(); // approved: Mobius carried the settings over, 50 500 paid again
-        bench.World.ChangeManorModeForTests(); // maintenance
-        Assert.Equal(2, bench.World.ClanWarehouseForTest(lord.ClanId).GetValueOrDefault(MatureDarkCoda));
+        bench.World.AdvanceManorMode(); // approved: Mobius carried the settings over, 50 500 paid again
+        bench.World.AdvanceManorMode(); // maintenance
+        Assert.Equal(2, bench.World.ClanWarehouse(lord.ClanId).GetValueOrDefault(MatureDarkCoda));
         Assert.Equal(before - 50_500 + 97 * 500, bench.World.FindCastle(Gludio)!.Treasury);
         // Shops close during maintenance.
         Assert.Equal(ManorProtocol.Maintenance, await Cmd(bench, farmer, ManorCommandKind.BuyList));
@@ -222,7 +222,7 @@ public sealed class NetManorTests
         var farmer = await bench.EnterAsync("far", "Far", [new StoredItem(DarkCodaSeed, 5, -1)], level: 18, x: Gx, y: Gy, z: Gz);
 
         // A Dion seed does not grow on Gludio land (872).
-        var mob = bench.World.SpawnMonsterForTests(Lirein, Gx + 20, Gy - 10, Gz);
+        var mob = bench.World.SpawnMonsterAt(Lirein, Gx + 20, Gy - 10, Gz);
         farmer.Session.SelectedTargetId = mob.ObjectId;
         var dion = await bench.EnterAsync("dion", "DionFarmer", [new StoredItem(5024, 1, -1)], level: 18, x: Gx, y: Gy, z: Gz);
         dion.Session.SelectedTargetId = mob.ObjectId;
@@ -232,29 +232,29 @@ public sealed class NetManorTests
 
         // A raid boss is not a seeding target (1516).
         farmer.MoveTo(Gx, Gy, Gz);
-        var raid = bench.World.SpawnMonsterForTests(25001, Gx + 20, Gy, Gz);
+        var raid = bench.World.SpawnMonsterAt(25001, Gx + 20, Gy, Gz);
         farmer.Session.SelectedTargetId = raid.ObjectId;
         Assert.Equal(ManorProtocol.Target, await farmer.Use(farmer.Slot(DarkCodaSeed)));
         Assert.Equal(ManorProtocol.TargetNotSeedable, Lines(bench, farmer.ObjectId).Last().Id);
 
         // A monster without canBeSown takes the cast but keeps the seed (Mobius Sow returns early).
-        var frog = bench.World.SpawnMonsterForTests(18319, Gx + 20, Gy + 5, Gz);
+        var frog = bench.World.SpawnMonsterAt(18319, Gx + 20, Gy + 5, Gz);
         farmer.Session.SelectedTargetId = frog.ObjectId;
         farmer.Player.CurMp = farmer.Player.MaxMp;
         Assert.Null(await farmer.Use(farmer.Slot(DarkCodaSeed)));
-        bench.World.ResolvePendingHitForTest(farmer.Player);
+        bench.World.ResolvePendingHitNow(farmer.Player);
         Assert.False(frog.Seeded);
         Assert.Equal(5, farmer.Inventory.CountOf(DarkCodaSeed));
 
         // An unsown corpse: 893.
         var bag = await bench.EnterAsync("harv", "Harv", [new StoredItem(ManorProtocol.HarvesterItemId, 1, -1)], level: 18, x: Gx, y: Gy, z: Gz);
-        var plain = bench.World.SpawnMonsterForTests(Lirein, Gx + 15, Gy - 5, Gz);
+        var plain = bench.World.SpawnMonsterAt(Lirein, Gx + 15, Gy - 5, Gz);
         plain.SeederObjectId = bag.ObjectId;
-        bench.World.KillForTest(plain, bag.Player);
+        bench.World.KillNpcOnDeathPath(plain, bag.Player);
         bag.Session.SelectedTargetId = plain.ObjectId;
         bag.Player.CurMp = bag.Player.MaxMp;
         Assert.Null(await bag.Use(bag.Slot(ManorProtocol.HarvesterItemId)));
-        bench.World.ResolvePendingHitForTest(bag.Player);
+        bench.World.ResolvePendingHitNow(bag.Player);
         Assert.Equal(ManorProtocol.HarvestNotSown, Lines(bench, bag.ObjectId).Last().Id);
 
         // A living monster is not a harvest target (109).
@@ -268,11 +268,11 @@ public sealed class NetManorTests
     {
         var (bench, _) = Open(roll: 98);
         var farmer = await bench.EnterAsync("unlucky", "Unlucky", [new StoredItem(DarkCodaSeed, 2, -1)], level: 18, x: Gx, y: Gy, z: Gz);
-        var mob = bench.World.SpawnMonsterForTests(Lirein, Gx + 20, Gy, Gz);
+        var mob = bench.World.SpawnMonsterAt(Lirein, Gx + 20, Gy, Gz);
         farmer.Session.SelectedTargetId = mob.ObjectId;
         farmer.Player.CurMp = farmer.Player.MaxMp;
         Assert.Null(await farmer.Use(farmer.Slot(DarkCodaSeed)));
-        bench.World.ResolvePendingHitForTest(farmer.Player);
+        bench.World.ResolvePendingHitNow(farmer.Player);
         Assert.False(mob.Seeded);
         Assert.Equal(1, farmer.Inventory.CountOf(DarkCodaSeed));
         Assert.Equal(ManorProtocol.SowFailed, Lines(bench, farmer.ObjectId).Last().Id);
@@ -307,7 +307,7 @@ public sealed class NetManorTests
         Assert.Equal(new ManorProductionSave(Gludio, 5018, 50, 50, 20, true), saved);
 
         // A fresh world on the same store reads the rows back.
-        var again = new ZoneWorld(
+        var again = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -317,11 +317,11 @@ public sealed class NetManorTests
         clock: bench.Now,
         manor: ManorSettings.Mobius,
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Equal(50, again.Manor.Product(Gludio, 5018, next: true)!.StartAmount);
 
         // Approved period: no edits.
-        bench.World.ChangeManorModeForTests();
+        bench.World.AdvanceManorMode();
         Assert.Equal(ManorProtocol.Period, await Lord(bench, lord, ManorCommandKind.SetSeeds,
             new ManorRowNet { ItemId = 5018, Count = 5, Price = 20 }));
     }
@@ -333,7 +333,7 @@ public sealed class NetManorTests
         var lord = await LordAsync(bench, 100);
         Assert.Null(await Lord(bench, lord, ManorCommandKind.SetCrops,
             new ManorRowNet { ItemId = DarkCoda, Count = 10, Price = 50, RewardType = 2 }));
-        bench.World.ChangeManorModeForTests();
+        bench.World.AdvanceManorMode();
         Assert.Empty(bench.World.Manor.Procure(Gludio, next: true));
         Assert.Equal(100, bench.World.FindCastle(Gludio)!.Treasury);
         Assert.Equal(ManorProtocol.ManorNotOperating, Lines(bench, lord.ObjectId).Last().Id);
@@ -348,7 +348,7 @@ public sealed class NetManorTests
         // the manager's castle differs from the procure castle.
         var seller = await bench.EnterAsync("sell", "Seller", [new StoredItem(57, 1_000, -1), new StoredItem(DarkCoda, 2, -1)],
             level: 20, x: Gx, y: Gy, z: Gz);
-        var dionManager = bench.World.FindNpcTemplateForTest(35145);
+        var dionManager = bench.World.FindNpcByTemplate(35145);
         int npcObject = 0;
         if (dionManager != null)
         {
@@ -391,7 +391,7 @@ public sealed class NetManorTests
         var (bench, clock) = Open();
         Assert.Equal(ManorProtocol.ModeModifiable, bench.World.Manor.Mode);
         clock.Now = new DateTimeOffset(2027, 1, 16, 4, 30, 0, TimeSpan.Zero);
-        bench.World.TickManorForTests();
+        bench.World.AdvanceManor();
         Assert.Equal(ManorProtocol.ModeApproved, bench.World.Manor.Mode);
         Assert.Equal(new DateTimeOffset(2027, 1, 16, 20, 0, 0, TimeSpan.Zero).ToUnixTimeMilliseconds(), bench.World.Manor.NextChangeMs);
         await Task.CompletedTask;

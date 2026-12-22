@@ -10,6 +10,7 @@ namespace Fineage.Zone.Tests;
 /// clan war colour (<see cref="NetOpcode.RelationChanged"/>) that rides after a player's spawn when two war enemies meet.
 /// </summary>
 [Trait("Category", "Integration")]
+[Collection(nameof(NetLoopbackWireCollection))]
 public sealed class NetPledgeWireTests
 {
     static async Task<int> ClanAsync(NetMoveVisibilityRig rig, NetMoveVisibilityRig.Player p, string name)
@@ -49,7 +50,7 @@ public sealed class NetPledgeWireTests
         var c = await rig.JoinAsync(x0 + 300, y0); // neutral bystander next to A
         int ca = await ClanAsync(rig, a, "Reds");
         int cb = await ClanAsync(rig, b, "Blues");
-        Assert.True(rig.World.SetMutualWarForTest(ca, cb));
+        Assert.True(rig.World.SetMutualWar(ca, cb));
         await a.DrainAsync();
         await b.DrainAsync();
         await c.DrainAsync();

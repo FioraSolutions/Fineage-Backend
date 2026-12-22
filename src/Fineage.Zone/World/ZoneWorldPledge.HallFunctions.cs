@@ -423,7 +423,7 @@ public sealed partial class ZoneWorld
         return (player.HallRegenHpMult, player.HallRegenMpMult);
     }
 
-    internal string? HallFunctionCommandForTest(ZoneSession session, ZoneEntity player, ZoneEntity npc, string command)
+    internal string? HallFunctionCommand(ZoneSession session, ZoneEntity player, ZoneEntity npc, string command)
     {
         using (_affinity.Step())
         {
@@ -440,7 +440,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void TickHallFunctionsForTest(long now)
+    internal void AdvanceHallFunctions(long now)
     {
         using (_affinity.Step())
         {
@@ -450,7 +450,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal ClanHallFunctionSave? HallFunctionForTest(int hallId, int type)
+    internal ClanHallFunctionSave? HallFunction(int hallId, int type)
     {
         using (_affinity.Step())
             return Halls(NowUnixMs()).TryGetValue(hallId, out var hall)
@@ -458,7 +458,7 @@ public sealed partial class ZoneWorld
                 : null;
     }
 
-    internal string? HallItemCreateCommandForTest(ZoneSession session, ZoneEntity player, ZoneEntity npc, string command)
+    internal string? HallItemCreateCommand(ZoneSession session, ZoneEntity player, ZoneEntity npc, string command)
     {
         using (_affinity.Step())
         {
@@ -467,7 +467,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void SetHallWarehouseAdenaForTest(int clanId, int adena)
+    internal void SetHallWarehouseAdena(int clanId, int adena)
     {
         using (_affinity.Step())
         {

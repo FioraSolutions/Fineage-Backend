@@ -46,7 +46,7 @@ public sealed class ReturnHomeClearsAggroTests
     /// <summary>Drop the fight from the player side: the target leaves the 3000-unit AggroForgetRange.</summary>
     static async Task DropTargetAsync(NetTestKit kit, ZoneEntity player)
     {
-        kit.World.TeleportPlayerForTests(player.Session!, HomeX + 6_000, HomeY, Z);
+        kit.World.TeleportPlayer(player.Session!, HomeX + 6_000, HomeY, Z);
         await kit.World.RunCombatTickAsync(CancellationToken.None);
     }
 
@@ -59,7 +59,7 @@ public sealed class ReturnHomeClearsAggroTests
     {
         var (kit, mob, player) = await SetupAsync();
 
-        kit.World.DamageNpcByForTest(player, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 100);
         Assert.Equal(player.ObjectId, mob.AggroTargetId);
         Assert.NotEmpty(mob.HateList);
 
@@ -84,7 +84,7 @@ public sealed class ReturnHomeClearsAggroTests
     {
         var (kit, mob, player) = await SetupAsync();
 
-        kit.World.DamageNpcByForTest(player, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 100);
         int wounded = MobHp - 100;
         Assert.Equal(wounded, mob.CurHp);
         Assert.True(mob.Running);
@@ -120,7 +120,7 @@ public sealed class ReturnHomeClearsAggroTests
     {
         var (kit, mob, player) = await SetupAsync();
 
-        kit.World.DamageNpcByForTest(player, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(player, mob, 100);
         mob.X = HomeX + 400;
         mob.Y = HomeY;
         await DropTargetAsync(kit, player);

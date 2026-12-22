@@ -188,43 +188,43 @@ public sealed class TimeModelTests
     {
         var (catalog, row) = SpawnFixture(respawnSeconds: 30);
         var time = new SplitZoneTime(T0, timestamp: 1_000);
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: time);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: time, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         Assert.Contains(row.ObjectId, world.NpcObjectIds);
-        world.DespawnNpcForTests(row.ObjectId);
+        world.DespawnNpcNow(row.ObjectId);
         Assert.DoesNotContain(row.ObjectId, world.NpcObjectIds);
 
         // Mobius Spawn.decreaseCount stores an absolute deadline. Fineage measures it on the simulation clock, so a
         // wall jump is not progress: the slot stays dead until the simulation deadline is reached.
-        long due = Assert.NotNull(world.SpawnRespawnDueUnixMsForTests(row.ObjectId));
+        long due = Assert.NotNull(world.SpawnRespawnDueUnixMs(row.ObjectId));
         Assert.Equal(T0.AddSeconds(30).ToUnixTimeMilliseconds(), due);
         time.JumpWall(TimeSpan.FromHours(6));
         time.AdvanceMonotonic(29_000);
-        world.AdvanceSpawnsForTests();
+        world.AdvanceSpawnSystem();
         Assert.DoesNotContain(row.ObjectId, world.NpcObjectIds);
-        Assert.Equal(1, world.PendingSpawnRespawnsForTests);
+        Assert.Equal(1, world.PendingSpawnRespawnCount);
 
         time.AdvanceMonotonic(1_000);
-        world.AdvanceSpawnsForTests();
+        world.AdvanceSpawnSystem();
         Assert.Contains(row.ObjectId, world.NpcObjectIds);
-        Assert.Equal(0, world.PendingSpawnRespawnsForTests);
+        Assert.Equal(0, world.PendingSpawnRespawnCount);
     }
 
     [Fact]
     public void Regular_npc_respawn_restart_rebuilds_the_spawn_table_like_mobius_spawn_init()
     {
         var (catalog, row) = SpawnFixture(respawnSeconds: 30);
-        var first = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: new SplitZoneTime(T0, timestamp: 1_000));
-        first.DespawnNpcForTests(row.ObjectId);
-        Assert.Equal(1, first.PendingSpawnRespawnsForTests);
+        var first = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: new SplitZoneTime(T0, timestamp: 1_000), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        first.DespawnNpcNow(row.ObjectId);
+        Assert.Equal(1, first.PendingSpawnRespawnCount);
 
         // Mobius keeps pending respawns only in RespawnTaskManager's memory and SpawnTable calls Spawn.init() at
         // boot, which spawns the full table. A restart before the old deadline therefore shows the NPC immediately
         // and starts with no carried-over timer; a spawn-timer sidecar would be a parity change, not a fix.
-        var restarted = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: new SplitZoneTime(T0.AddSeconds(5), timestamp: 5_000));
+        var restarted = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, spawnCatalog: catalog, time: new SplitZoneTime(T0.AddSeconds(5), timestamp: 5_000), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         Assert.Contains(row.ObjectId, restarted.NpcObjectIds);
-        Assert.Equal(0, restarted.PendingSpawnRespawnsForTests);
-        Assert.Null(restarted.SpawnRespawnDueUnixMsForTests(row.ObjectId));
+        Assert.Equal(0, restarted.PendingSpawnRespawnCount);
+        Assert.Null(restarted.SpawnRespawnDueUnixMs(row.ObjectId));
     }
 
     [Fact]

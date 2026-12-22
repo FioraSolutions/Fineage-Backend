@@ -124,7 +124,7 @@ public sealed class NpcRegenTests
         mob.CurMp = 5;
         mob.X = mob.HomeX + 2_500;
 
-        bool reset = kit.World.LeashResetForTest(mob, range: 2_000, raidRange: 4_000, checkRaids: false, restoreLife: true);
+        bool reset = kit.World.LeashReset(mob, range: 2_000, raidRange: 4_000, checkRaids: false, restoreLife: true);
 
         Assert.True(reset);
         Assert.Equal(mob.MaxHp, mob.CurHp);
@@ -141,7 +141,7 @@ public sealed class NpcRegenTests
         mob.CurHp = 40;
         mob.X = mob.HomeX + 2_500;
 
-        Assert.True(kit.World.LeashResetForTest(mob, 2_000, 4_000, checkRaids: false, restoreLife: false));
+        Assert.True(kit.World.LeashReset(mob, 2_000, 4_000, checkRaids: false, restoreLife: false));
         Assert.Equal(40, mob.CurHp);
     }
 
@@ -153,7 +153,7 @@ public sealed class NpcRegenTests
         mob.CurHp = 40;
         mob.X = mob.HomeX + 1_500;
 
-        Assert.False(kit.World.LeashResetForTest(mob, 2_000, 4_000, checkRaids: false, restoreLife: true));
+        Assert.False(kit.World.LeashReset(mob, 2_000, 4_000, checkRaids: false, restoreLife: true));
         Assert.Equal(40, mob.CurHp);
         Assert.Equal(1, mob.AggroTargetId);
     }
@@ -167,8 +167,8 @@ public sealed class NpcRegenTests
         kit.World.SetAggroTarget(mob, 1);
         mob.X = mob.HomeX + 5_000;
 
-        Assert.False(kit.World.LeashResetForTest(mob, 2_000, 4_000, checkRaids: false, restoreLife: true));
-        Assert.True(kit.World.LeashResetForTest(mob, 2_000, 4_000, checkRaids: true, restoreLife: true));
+        Assert.False(kit.World.LeashReset(mob, 2_000, 4_000, checkRaids: false, restoreLife: true));
+        Assert.True(kit.World.LeashReset(mob, 2_000, 4_000, checkRaids: true, restoreLife: true));
     }
 
     /// <summary>
@@ -183,7 +183,7 @@ public sealed class NpcRegenTests
         mob.DamageBy[1] = 900;
         mob.X = mob.HomeX + 2_500;
 
-        Assert.True(kit.World.LeashResetForTest(mob, 2_000, 4_000, checkRaids: false, restoreLife: false));
+        Assert.True(kit.World.LeashReset(mob, 2_000, 4_000, checkRaids: false, restoreLife: false));
         Assert.Empty(mob.DamageBy);
     }
 

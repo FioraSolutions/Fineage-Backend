@@ -14,7 +14,9 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Fineage.Testing\Fineage.Testing.csproj" />
     <ProjectReference Include="..\..\src\Fineage.Login\Fineage.Login.csproj" />
+    <ProjectReference Include="..\Fineage.Testing\Fineage.Testing.csproj" />
     <ProjectReference Include="..\Fineage.Testing.Postgres\Fineage.Testing.Postgres.csproj" />
     <ProjectReference Include="..\..\src\Fineage.Protocol\Fineage.Protocol.csproj" />
   </ItemGroup>

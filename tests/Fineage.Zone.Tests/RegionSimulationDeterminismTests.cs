@@ -22,7 +22,7 @@ public sealed class RegionSimulationDeterminismTests
 
     static readonly string[] LegacyCombatOrder =
     [
-        "commands", "game-time", "movement.player", "sit-transitions", "arena", "npc.paths", "movement.npc", "random-walk", "pending-hits", "melee-hits", "pvp-flags",
+        "commands", "game-time", "movement.player", "sit-transitions", "arena", "npc.paths", "npc.random-animation", "movement.npc", "random-walk", "pending-hits", "melee-hits", "pvp-flags",
         "auto-attacks", "pending-casts", "queued-moves", "trade-range", "request-expiry", "party", "pending-pickups", "pending-talks", "quest-timers",
         "quest-low-hp",
         "wedding-teleport", "fear", "aggression", "leash", "mob-attacks", "summons", "cubics", "duels", "corpse-decay", "quest-spawns", "signets", "skill-channels", "attack-stance",
@@ -101,7 +101,7 @@ public sealed class RegionSimulationDeterminismTests
         var expected = new List<string>();
         for (int step = 1; step <= 2 * ZoneSimulationSettings.SlowPeriodTicks; step++)
         {
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
             expected.AddRange(LegacyCombatOrder);
             if (step % ZoneSimulationSettings.SlowPeriodTicks == 0)
                 expected.AddRange(LegacySimulationOrder);
@@ -224,7 +224,7 @@ public sealed class RegionSimulationDeterminismTests
             player.CurCp = Math.Max(0, player.MaxCp / 2);
             kit.World.SyncNeedRegen(player);
         }
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, east));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, east));
 
         for (int i = 0; i < MobCount; i++)
         {
@@ -233,7 +233,7 @@ public sealed class RegionSimulationDeterminismTests
             mob.CurMp = 1;
             kit.World.SyncNeedRegen(mob);
             if (i % 3 == 0)
-                Assert.True(kit.World.ApplyAbnormalFromSkillForTest(bleed, bleedLevel, mob));
+                Assert.True(kit.World.ApplyAbnormalFromSkill(bleed, bleedLevel, mob));
         }
 
         kit.World.WaitForFanoutIdle();

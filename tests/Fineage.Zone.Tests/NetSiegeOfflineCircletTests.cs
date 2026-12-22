@@ -8,6 +8,8 @@ using Fineage.Zone.Siege;
 using Fineage.Zone.World;
 using Xunit;
 
+using Fineage.Net.Host;
+
 namespace Fineage.Zone.Tests;
 
 /// <summary>Mobius <c>CastleManager.removeCirclet</c>: circlets and the lord crown leave every member's bag, including offline.</summary>
@@ -21,9 +23,9 @@ public sealed class NetSiegeOfflineCircletTests
     {
         int circlet = SiegeProtocol.CircletItemIds[Gludio];
         var store = MemoryAccountStore.InMemory();
-        var auth = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(auth.Register("leader", "secret1").Ok);
-        Assert.True(auth.Register("offline", "secret2").Ok);
+        var auth = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(auth.Register("leader", "secretsecret1").Ok);
+        Assert.True(auth.Register("offline", "secretsecret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("leader", "Leader", HumanClasses.Fighter, 0, 0, out var leader, level: 40));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("offline", "Away", HumanClasses.Fighter, 0, 0, out var away, level: 20));
         var clan = store.InsertClan(
@@ -34,13 +36,11 @@ public sealed class NetSiegeOfflineCircletTests
             ]),
             new CharacterClanState("leader", leader.Id, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(store.TryReplaceItems("offline", away.Id,
-            [new StoredItem(circlet, 1, -1, 0, 42_001), new StoredItem(PledgeProtocol.AdenaItemId, 100, -1)]));
-        Assert.True(store.TryReplaceItems("leader", leader.Id,
-            [new StoredItem(SiegeProtocol.LordsCrownItemId, 1, -1, 0, 42_002)]));
+        Assert.True(store.TryReplaceItems("offline", away.Id, default, [new StoredItem(circlet, 1, -1, 0, 42_001), new StoredItem(PledgeProtocol.AdenaItemId, 100, -1)]));
+        Assert.True(store.TryReplaceItems("leader", leader.Id, default, [new StoredItem(SiegeProtocol.LordsCrownItemId, 1, -1, 0, 42_002)]));
 
         var ledger = new MemoryLedgerJournal();
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -50,9 +50,9 @@ public sealed class NetSiegeOfflineCircletTests
             clock: () => DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000),
             siege: SiegeSettings.Mobius,
             ledgerJournal: ledger
-);
-        Assert.True(world.ReloadClansForTests());
-        world.RemoveCircletsForTest(clan!.Id, Gludio);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        Assert.True(world.ReloadClansFromStore());
+        world.RemoveCirclets(clan!.Id, Gludio);
 
         var offlineBag = store.FindById("offline", away.Id);
         Assert.NotNull(offlineBag);

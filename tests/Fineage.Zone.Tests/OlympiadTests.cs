@@ -1,11 +1,14 @@
 using Fineage.Zone.Persistence;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Protocol;
 using Fineage.Zone.Olympiad;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -303,14 +306,14 @@ public class OlympiadTests
     public async Task World_ports_the_pair_and_report_pays_the_pass_then_sends_them_home()
     {
         var store = MemoryAccountStore.InMemory();
-        Assert.True(new LoginService(store, new HandoffTokens("test")).Register("ann", "secret1").Ok);
-        Assert.True(new LoginService(store, new HandoffTokens("test")).Register("bea", "secret2").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System)).Register("ann", "secretsecret1").Ok);
+        Assert.True(new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System)).Register("bea", "secretsecret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("ann", "Ann", HumanClasses.Fighter, 0, 0, out var ann));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("bea", "Bea", HumanClasses.Fighter, 0, 0, out var bea));
         Assert.NotNull(ann);
         Assert.NotNull(bea);
         DateTimeOffset now = Evening;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -318,9 +321,9 @@ public class OlympiadTests
             clock: () => now,
             olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 5, BattleMillis = 60_000 },
             ledgerJournal: new MemoryLedgerJournal()
-);
-        var left = await Enter(world, "ann", ann);
-        var right = await Enter(world, "bea", bea);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        var left = await Enter(world, store, "ann", ann);
+        var right = await Enter(world, store, "bea", bea);
         Assert.True(world.GrantNoblesse(ann.Id));
         Assert.True(world.GrantNoblesse(bea.Id));
         Assert.Null(await world.TryOlympiadRegisterAsync(left, new OlympiadRegisterRequestMsg { Classed = 1 }, CancellationToken.None));
@@ -364,15 +367,15 @@ public class OlympiadTests
     public async Task Disconnect_during_the_countdown_defaults_the_noble()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens("test"));
-        Assert.True(login.Register("ann", "secret1").Ok);
-        Assert.True(login.Register("bea", "secret2").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("ann", "secretsecret1").Ok);
+        Assert.True(login.Register("bea", "secretsecret2").Ok);
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("ann", "Ann", HumanClasses.Fighter, 0, 0, out var ann));
         Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("bea", "Bea", HumanClasses.Fighter, 0, 0, out var bea));
         Assert.NotNull(ann);
         Assert.NotNull(bea);
         DateTimeOffset now = Evening;
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -380,9 +383,9 @@ public class OlympiadTests
         clock: () => now,
         olympiadSettings: new OlympiadSettings { ClassedMin = 2, WaitSeconds = 120 },
         ledgerJournal: new MemoryLedgerJournal()
-);
-        var left = await Enter(world, "ann", ann);
-        var right = await Enter(world, "bea", bea);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        var left = await Enter(world, store, "ann", ann);
+        var right = await Enter(world, store, "bea", bea);
         int stayX = right.X;
         world.GrantNoblesse(ann.Id);
         world.GrantNoblesse(bea.Id);
@@ -398,10 +401,10 @@ public class OlympiadTests
         Assert.Equal(stayX, right.X);
     }
 
-    static async Task<ZoneSession> Enter(ZoneWorld world, string account, CharacterRecord character)
+    static async Task<ZoneSession> Enter(ZoneWorld world, MemoryAccountStore store, string account, CharacterRecord character)
     {
         var session = new ZoneSession();
-        session.Bind(character.Id, account, character.Name, character.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, character.Id, account, character.Name, character.ClassId);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         return session;
     }

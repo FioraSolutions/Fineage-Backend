@@ -22,4 +22,10 @@ public sealed class EconomyBagWrite
     public IReadOnlyList<StoredItem>? Warehouse { get; set; }
 
     public IReadOnlyList<StoredItem>? Freight { get; set; }
+
+    /// <summary>
+    /// Active account session fence when this bag belongs to a live zone session. Invalid means no fencing (offline
+    /// snapshot rows written without a held lease).
+    /// </summary>
+    public AccountSessionFence SessionFence { get; set; }
 }

@@ -18,21 +18,23 @@ public sealed class ClientSetTimeWireTests
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
         var handler = new SessionLifecyclePacketHandler(
-            new MemoryHandoffStore(new HandoffTokens(HandoffTokens.DefaultSecret)),
+            new ZoneTicketStore(kit.Store, ZoneIdentity.Resolve()),
+            kit.Store,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),
             () => kit.Now,
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
-            _ => 0);
+            _ => 0,
+            ZoneTestAuth.Policy());
 
-        var snapshot = handler.CommitEnterForTest(session, self, entity);
+        var snapshot = handler.CommitEnterSnapshot(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);
         var timeFrame = Assert.Single(frames, f => f.Opcode == NetOpcode.ClientSetTime);
         var decoded = NetCodec.DecodeClientSetTime(timeFrame.Payload);
         Assert.Equal(6, decoded.ClockSpeed);
-        var expected = kit.World.RunStepForTest(() => kit.World.BuildClientSetTimeNet(kit.Now.ToUnixTimeMilliseconds()));
+        var expected = kit.World.RunOnWorldThread(() => kit.World.BuildClientSetTimeNet(kit.Now.ToUnixTimeMilliseconds()));
         Assert.Equal(expected.GameMinutes, decoded.GameMinutes);
     }
 
@@ -47,7 +49,7 @@ public sealed class ClientSetTimeWireTests
         rec.Calls.Clear();
 
         kit.Now = DateTimeOffset.FromUnixTimeMilliseconds(refMs + ZoneGameTime.MillisPerIgDay / (24 * 60));
-        kit.World.RunStepForTest();
+        kit.World.RunSimulationStep();
 
         var fanouts = rec.Of(nameof(IWorldEventPublisher.FanoutClientSetTime));
         Assert.NotEmpty(fanouts);

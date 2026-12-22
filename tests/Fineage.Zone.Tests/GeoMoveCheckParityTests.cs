@@ -7,7 +7,7 @@ namespace Fineage.Zone.Tests;
 /// #1282: <see cref="GeoEngine.MoveCheck"/> must match Mobius <c>GeoEngine.getValidLocation</c> (:431) /
 /// <c>canMoveToTarget</c> (:487) at the pinned commit: axis-major <c>LinePointIterator</c>, NSWE-only gating on the
 /// outgoing cell (<c>checkNearestNsweAntiCornerCut</c> :97, NW branch corrected per the commented original),
-/// chained <c>getNearestZ</c>, final <c>prevZ == nearestToZ</c> gate, no climb gate. The reference implementation
+/// chained <c>getNearestZ</c>, Mobius CT0 destination XY + path Z when floor hints disagree, no climb gate. The reference implementation
 /// below is a direct port of that Mobius pair (doors/fences omitted: the synthetic maps and hall lines carry none),
 /// used as the oracle for both the synthetic cases and the fixed 4650-line hall set.
 /// </summary>
@@ -83,14 +83,14 @@ public sealed class GeoMoveCheckParityTests
     }
 
     [Fact]
-    public void Final_z_gate_refuses_move_when_chain_ends_on_other_layer()
+    public void Multilayer_dest_floor_hint_arrives_on_path_z_not_origin()
     {
-        // Dest cell (1,0) is multilayer (96/296) and tz=296, so nearestToZ=296; the chain arrives on the
-        // 96 layer (prevZ=96). Mobius final gate (prevZ != nearestToZ) refuses the whole move at the origin.
+        // Dest cell (1,0) is multilayer (96/296) and tz=296, so nearestToZ=296; the chain stays on prevZ=96.
+        // Mobius CT0 checkMove still reaches destination XY at path Z (not legacy GeoData's origin rewind).
         var geo = MultiGeo();
         var (x, y, z) = geo.MoveCheck(8, 8, 96, 24, 8, 296, out bool blocked);
-        Assert.True(blocked);
-        Assert.Equal((8, 8, 96), (x, y, z));
+        Assert.False(blocked);
+        Assert.Equal((24, 8, 96), (x, y, z));
     }
 
     [Fact]
@@ -182,7 +182,7 @@ public sealed class GeoMoveCheckParityTests
         }
 
         return geo.HasGeo(GeoEngine.WorldX(prevX), GeoEngine.WorldY(prevY)) && prevZ != nearestToZ
-            ? (ox, oy, nearestFromZ, true)
+            ? (tx, ty, prevZ, false)
             : (tx, ty, nearestToZ, false);
     }
 

@@ -35,19 +35,19 @@ public sealed class CursedWeaponDropTests
             combatRandom: new AlwaysRoll()
 );
         var kit = await bench.EnterAsync(level: 76);
-        var mob = bench.World.SpawnMonsterForTests(Gremlin, kit.Player.X + 40, kit.Player.Y, kit.Player.Z);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, kit.Player.X + 40, kit.Player.Y, kit.Player.Z);
         mob.MaxHp = mob.CurHp = 1;
         bench.Rec.Calls.Clear();
 
-        bench.World.KillForTest(mob, kit.Player);
+        bench.World.KillNpcOnDeathPath(mob, kit.Player);
 
-        var runtime = bench.World.CursedWeaponsForTest.Get(OlympiadProtocol.Zariche);
+        var runtime = bench.World.CursedWeapons.Get(OlympiadProtocol.Zariche);
         Assert.NotNull(runtime);
         Assert.True(runtime!.Dropped);
         Assert.False(runtime.Activated);
         Assert.True(runtime.GroundObjectId > 0);
 
-        Assert.True(bench.World.TryGetEntityForTest(runtime.GroundObjectId, out var ground));
+        Assert.True(bench.World.TryGetEntity(runtime.GroundObjectId, out var ground));
         Assert.Equal(OlympiadProtocol.Zariche, ground!.GroundItemId);
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCursedWeaponList)));
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCursedWeaponLocation)));
@@ -61,14 +61,14 @@ public sealed class CursedWeaponDropTests
         Assert.False(runtime.Dropped);
         Assert.Equal(kit.ObjectId, runtime.OwnerObjectId);
         Assert.Equal(CursedWeaponRuntime.KarmaWhileWielding, kit.Player.Karma);
-        Assert.True(bench.World.WieldsCursedWeaponForTest(kit.Player));
+        Assert.True(bench.World.WieldsCursedWeapon(kit.Player));
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCursedWeaponList)));
         Assert.Equal(ZoneWorld.CursedSysOwnerAppeared, LastSystem(bench.Rec).Id);
         Assert.True(bench.Store.ListCursedWeapons().Single(r => r.ItemId == OlympiadProtocol.Zariche).Activated);
 
         runtime.EndTimeUnixMs = clock.Now.ToUnixTimeMilliseconds() - 1;
         bench.Rec.Calls.Clear();
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
 
         Assert.Equal(ZoneWorld.CursedSysDisappeared, LastSystem(bench.Rec).Id);
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutCursedWeaponList)));
@@ -84,9 +84,9 @@ public sealed class CursedWeaponDropTests
         bench.Rec.Calls.Clear();
 
         const int QueenAntGrandBoss = 29001;
-        var grandBoss = bench.World.SpawnMonsterForTests(QueenAntGrandBoss, kit.Player.X + 40, kit.Player.Y, kit.Player.Z);
+        var grandBoss = bench.World.SpawnMonsterAt(QueenAntGrandBoss, kit.Player.X + 40, kit.Player.Y, kit.Player.Z);
         grandBoss.MaxHp = grandBoss.CurHp = 1;
-        bench.World.KillForTest(grandBoss, kit.Player);
+        bench.World.KillNpcOnDeathPath(grandBoss, kit.Player);
 
         foreach (var call in bench.Rec.Of(nameof(IWorldEventPublisher.FanoutDropItem)))
         {
@@ -95,6 +95,6 @@ public sealed class CursedWeaponDropTests
             Assert.NotEqual(OlympiadProtocol.Akamanah, drop.ItemId);
         }
 
-        Assert.False(bench.World.CursedWeaponsForTest.Get(OlympiadProtocol.Zariche)?.Dropped ?? false);
+        Assert.False(bench.World.CursedWeapons.Get(OlympiadProtocol.Zariche)?.Dropped ?? false);
     }
 }

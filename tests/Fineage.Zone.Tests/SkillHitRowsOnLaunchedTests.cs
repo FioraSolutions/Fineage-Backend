@@ -34,7 +34,7 @@ public sealed class SkillHitRowsOnLaunchedTests
         Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var caster));
         caster.KnownSkills[PowerStrike] = 1;
         caster.Inventory!.Equip(caster.Inventory.Add(SquiresSword));
-        int gremlinId = bench.World.NpcInfoByTemplateForTests(TalkingIsland.GremlinNpcId).ObjectId;
+        int gremlinId = bench.World.BuildNpcInfoByTemplate(TalkingIsland.GremlinNpcId).ObjectId;
         Assert.True(bench.World.TryGetEntityById(gremlinId, out var gremlin));
         Assert.Null(await bench.World.TryMoveAsync(actor.Session, gremlin.X, gremlin.Y, gremlin.Z, CancellationToken.None));
         Assert.Null(await bench.World.TrySelectTargetAsync(actor.Session, gremlinId, CancellationToken.None));
@@ -44,7 +44,7 @@ public sealed class SkillHitRowsOnLaunchedTests
         gremlin.CurHp = 50_000;
         bench.Rec.Calls.Clear();
         Assert.Null(await bench.World.TrySkillUseAsync(actor.Session, PowerStrike, gremlinId, CancellationToken.None));
-        await bench.World.CompleteCastForTestAsync(actor.Session);
+        await bench.World.CompleteCastNowAsync(actor.Session);
         return (bench, actor, caster, gremlin);
     }
 

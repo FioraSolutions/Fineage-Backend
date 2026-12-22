@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -22,7 +23,7 @@ public sealed class EnterLoadClanPenaltyThreadTests
         Assert.True(bench.Store.TrySetCharacterClanState(
             new CharacterClanState(player.Ticket.Account, player.ObjectId, 0, join, create)));
 
-        bench.World.DriveForTest();
+        bench.World.DriveRegenAffinity();
         using var shutdown = new CancellationTokenSource();
         bench.World.StartSimulation(shutdown.Token);
         try
@@ -32,7 +33,7 @@ public sealed class EnterLoadClanPenaltyThreadTests
                 .WaitAsync(TimeSpan.FromSeconds(30));
 
             Assert.True(entered, relog.EnterRefusal);
-            Assert.True(bench.World.TryGetClanCreateExpiryForTests(player.ObjectId, out long remembered));
+            Assert.True(bench.World.TryGetClanCreateExpiry(player.ObjectId, out long remembered));
             Assert.Equal(create, remembered);
         }
         finally
@@ -41,11 +42,6 @@ public sealed class EnterLoadClanPenaltyThreadTests
         }
     }
 
-    static ZoneSession Relog(BenchPlayer player)
-    {
-        var session = new ZoneSession();
-        session.Bind(player.Ticket.CharacterId, player.Ticket.Account, player.Ticket.CharacterName,
-            player.Ticket.ClassId, player.Ticket.Race, player.Ticket.Sex);
-        return session;
-    }
+    static ZoneSession Relog(BenchPlayer player) =>
+        ZoneHandoffTestKit.NewRelogSession(player, DateTimeOffset.UtcNow);
 }

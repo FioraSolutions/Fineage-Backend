@@ -923,7 +923,7 @@ public sealed partial class ZoneWorld
 
     // ---------------------------------------------------------------- test hooks
 
-    internal void TickPetFeedForTest(ZoneEntity player)
+    internal void AdvancePetFeed(ZoneEntity player)
     {
         using (_affinity.Step())
         {
@@ -932,7 +932,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void AddPetExpForTest(ZoneEntity player, long exp)
+    internal void AddPetExp(ZoneEntity player, long exp)
     {
         using (_affinity.Step())
         {
@@ -941,13 +941,13 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal void KillSummonForTest(ZoneEntity summon)
+    internal void KillSummon(ZoneEntity summon)
     {
         using (_affinity.Step())
             SummonDied(summon, null, NowUnixMs());
     }
 
-    internal StoredPet? LoadPetForTest(int controlObjectId)
+    internal StoredPet? LoadPetOnStep(int controlObjectId)
     {
         using (_affinity.Step())
             return LoadPet(controlObjectId);

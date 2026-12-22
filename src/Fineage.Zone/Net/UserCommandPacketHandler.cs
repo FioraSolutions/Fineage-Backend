@@ -26,11 +26,6 @@ public sealed class UserCommandPacketHandler
     {
         if (!conn.HelloCompleted)
             throw new InvalidOperationException("hello_required");
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var req = NetCodec.DecodeBypassUserCmd(envelope.Payload);
         string? error = await _world.ExecuteAsync(

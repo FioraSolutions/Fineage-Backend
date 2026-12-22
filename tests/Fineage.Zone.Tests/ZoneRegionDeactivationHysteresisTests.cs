@@ -53,7 +53,7 @@ public sealed class ZoneRegionDeactivationHysteresisTests
 
         // Teleport (not a coordinate poke): the AOI forgets the mob, so the watcher clause stops holding it awake and
         // only the WorldRegion lease keeps the pawn alive — the Mobius areNeighborsEmpty() state.
-        kit.World.TeleportPlayerForTests(session, BaseX + 200_000, BaseY + 200_000, Z);
+        kit.World.TeleportPlayer(session, BaseX + 200_000, BaseY + 200_000, Z);
         long leaseStart = kit.Now.ToUnixTimeMilliseconds();
         await kit.World.RunCombatTickAsync(CancellationToken.None);
         Assert.Contains(MobRegion(mob), kit.World.PlayerActiveRegions);
@@ -98,7 +98,7 @@ public sealed class ZoneRegionDeactivationHysteresisTests
         // A live debuff is one of the things switchAI(false) drops via stopAllEffects().
         var wind = kit.Game.Skills.Find(1204)!;
         Assert.True(wind.TryLevelData(1, out var windLevel));
-        Assert.True(kit.World.ApplyAbnormalFromSkillForTest(wind, windLevel, mob));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(wind, windLevel, mob));
         Assert.NotEmpty(mob.Abnormals);
 
         mob.HateList[7] = 5;
@@ -136,7 +136,7 @@ public sealed class ZoneRegionDeactivationHysteresisTests
 
         // Mobius startActivation: cancel _neighborsTask and keep self active. Entering at 60 s is inside the 90 s lease.
         At(kit, start + 60_000);
-        kit.World.TeleportPlayerForTests(session, BaseX, BaseY, Z);
+        kit.World.TeleportPlayer(session, BaseX, BaseY, Z);
         await kit.World.RunCombatTickAsync(CancellationToken.None);
         Assert.Contains(region, kit.World.PlayerActiveRegions);
         Assert.True(Thinking(mob));

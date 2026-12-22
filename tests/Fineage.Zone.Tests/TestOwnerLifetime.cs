@@ -6,7 +6,8 @@ using Xunit.Sdk;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// One lifetime for every harness that starts world threads (<see cref="WorldBench"/>, <see cref="NetTestKit"/>): the owner
+/// One lifetime for every harness that starts world threads (<see cref="WorldBench"/>, <see cref="NetTestKit"/>,
+/// <see cref="TestZoneWorld"/>): the owner
 /// registers itself on construction and is disposed when the test that built it ends, so no world loop outlives its test
 /// and no test has to clean up by hand (#1222).
 /// <para>

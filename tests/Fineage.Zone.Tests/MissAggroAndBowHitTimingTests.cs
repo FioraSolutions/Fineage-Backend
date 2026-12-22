@@ -73,7 +73,7 @@ public sealed class MissAggroAndBowHitTimingTests
         Assert.Null(await kit.World.TryAttackAsync(session, MobObjectId, CancellationToken.None));
         player.Intent.AutoAttackTargetId = 0;
         int hitMs = (int)(ZoneCombat.AttackTimeMs(kit.World.PlayerStats(player).PAtkSpdPrecise) / 2);
-        kit.World.RunCombatTimersUntilForTest(swingAt + hitMs + 1);
+        kit.World.RunCombatTimersUntil(swingAt + hitMs + 1);
 
         // The swing resolved as a miss the client can see: "You have missed." to the attacker, no damage
         // line, no StatusUpdate for the mob (Mobius sends none on a miss), HP untouched.
@@ -95,7 +95,7 @@ public sealed class MissAggroAndBowHitTimingTests
         Assert.Null(await kit.World.TryAttackAsync(session, MobObjectId, CancellationToken.None));
         player.Intent.AutoAttackTargetId = 0;
         int hitMs = (int)(ZoneCombat.AttackTimeMs(kit.World.PlayerStats(player).PAtkSpdPrecise) / 2);
-        kit.World.RunCombatTimersUntilForTest(swingAt + hitMs + 1);
+        kit.World.RunCombatTimersUntil(swingAt + hitMs + 1);
 
         Assert.True(mob.CurHp < 50_000, "the forced roll must land");
         Assert.Contains(player.ObjectId, mob.HateList.Keys);
@@ -113,7 +113,7 @@ public sealed class MissAggroAndBowHitTimingTests
         // Arrow burned at the swing (reduceArrowCount in doAttackHitByBow), before the hit lands.
         Assert.Equal(4, player.Inventory!.GetEquipped(PaperdollSlot.LHand)!.Count);
         int timeAtk = ZoneCombat.AttackTimeMs(kit.World.PlayerStats(player).PAtkSpdPrecise);
-        kit.World.RunCombatTimersUntilForTest(swingAt + timeAtk + 1);
+        kit.World.RunCombatTimersUntil(swingAt + timeAtk + 1);
 
         Assert.Contains(SystemLinesTo(rec, player.ObjectId), l => l.Key == "combat.missed");
         Assert.Empty(StatusUpdatesFor(rec, mob.ObjectId));
@@ -136,10 +136,10 @@ public sealed class MissAggroAndBowHitTimingTests
         Assert.Null(await kit.World.TryAttackAsync(session, MobObjectId, CancellationToken.None));
         player.Intent.AutoAttackTargetId = 0;
 
-        kit.World.RunCombatTimersUntilForTest(swingAt + timeAtk - 1);
+        kit.World.RunCombatTimersUntil(swingAt + timeAtk - 1);
         Assert.Empty(StatusUpdatesFor(rec, mob.ObjectId));
         Assert.Equal(50_000, mob.CurHp);
-        kit.World.RunCombatTimersUntilForTest(swingAt + timeAtk);
+        kit.World.RunCombatTimersUntil(swingAt + timeAtk);
         var status = Assert.Single(StatusUpdatesFor(rec, mob.ObjectId));
         Assert.Contains(InterludeStatus.CurHp, status.AttributeIds);
         Assert.True(mob.CurHp < 50_000);

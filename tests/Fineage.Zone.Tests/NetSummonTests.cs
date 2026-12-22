@@ -66,10 +66,10 @@ public sealed class NetSummonTests
         bench.Rec.Calls.Clear();
 
         Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, SummonKat, 0, Ct));
-        Assert.Null(bench.World.SummonOfForTest(owner.Player)); // still casting
-        bench.World.ResolvePendingHitForTest(owner.Player);
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player)); // still casting
+        bench.World.ResolvePendingHitNow(owner.Player);
 
-        var kat = bench.World.SummonOfForTest(owner.Player);
+        var kat = bench.World.SummonOfOnStep(owner.Player);
         Assert.NotNull(kat);
         Assert.Equal(14111, kat!.NpcId);
         Assert.Equal(7, owner.Inventory.CountOf(CrystalD));
@@ -103,7 +103,7 @@ public sealed class NetSummonTests
         Assert.Equal(SkillProtocol.UnsuitableTerms,
             await bench.World.TrySkillUseAsync(owner.Session, SummonKat, 0, Ct));
         Assert.Equal(ZoneWorld.SysMsgNotEnoughItems, Lines(bench).Last().Id);
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
     }
 
     [Fact]
@@ -111,18 +111,18 @@ public sealed class NetSummonTests
     {
         var (bench, _) = Open();
         var owner = await SummonerAsync(bench, "Necro", new StoredItem(CrystalC, 10, -1));
-        var mob = bench.World.SpawnMonsterForTests(Gremlin, X + 50, Y, Z);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 50, Y, Z);
 
         Assert.Equal(SkillProtocol.UnsuitableTerms,
             await bench.World.TrySkillUseAsync(owner.Session, SummonReanimated, mob.ObjectId, Ct));
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.Empty(owner.Player.SkillReuseUntilMs); // refused before the cast
 
         mob.CurHp = 0;
         bench.World.SetDecayAtMs(mob, bench.Now().ToUnixTimeMilliseconds() + 60_000);
         Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, SummonReanimated, mob.ObjectId, Ct));
-        bench.World.ResolvePendingHitForTest(owner.Player);
-        var man = bench.World.SummonOfForTest(owner.Player);
+        bench.World.ResolvePendingHitNow(owner.Player);
+        var man = bench.World.SummonOfOnStep(owner.Player);
         Assert.NotNull(man);
         Assert.Equal(14001, man!.NpcId);
         Assert.Equal(8, owner.Inventory.CountOf(CrystalC));
@@ -135,12 +135,12 @@ public sealed class NetSummonTests
         var (bench, _) = Open();
         var owner = await SummonerAsync(bench, "Buffer");
         owner.Player.KnownSkills[MightBuff] = 1;
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         bench.Rec.Calls.Clear();
 
         // Mobius checkUseMagicConditions: a Summon is Playable, not a Monster, so effectPoint > 0 needs no Ctrl.
         Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, MightBuff, kat.ObjectId, Ct));
-        bench.World.ResolvePendingHitForTest(owner.Player);
+        bench.World.ResolvePendingHitNow(owner.Player);
 
         Assert.Contains(kat.Abnormals, a => a.Id == MightBuff);
         Assert.False(owner.Player.PvpFlagged);
@@ -154,7 +154,7 @@ public sealed class NetSummonTests
     {
         var (bench, _) = Open();
         var owner = await SummonerAsync(bench, "Talker");
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         bench.Rec.Calls.Clear();
 
         // Mobius SummonAction: the owner's own summon answers PetStatusShow (0xB0) instead of first-talk HTML.
@@ -170,8 +170,8 @@ public sealed class NetSummonTests
     {
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "Tamer", 1);
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
-        var mob = bench.World.SpawnMonsterForTests(Gremlin, X + 150, Y, Z);
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 150, Y, Z);
         long exp0 = owner.Player.Exp;
 
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
@@ -187,10 +187,10 @@ public sealed class NetSummonTests
 
         // Same kill without the servitor pays 1 / 0.7 of that.
         var solo = await bench.EnterAsync("solo", "Solo", level: 1, x: X, y: Y + 300, z: Z);
-        var mob2 = bench.World.SpawnMonsterForTests(Gremlin, X, Y + 350, Z);
+        var mob2 = bench.World.SpawnMonsterAt(Gremlin, X, Y + 350, Z);
         long soloExp0 = solo.Player.Exp;
         mob2.DamageBy[solo.ObjectId] = mob2.MaxHp;
-        bench.World.GrantKillRewardForTest(solo.Player, mob2);
+        bench.World.ApplyQuestKillReward(solo.Player, mob2);
         long soloGain = solo.Player.Exp - soloExp0;
         Assert.Equal(Math.Round(soloGain * 0.7), gained, 1d);
     }
@@ -200,7 +200,7 @@ public sealed class NetSummonTests
     {
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "Walker");
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
 
         owner.MoveTo(X + 600, Y, Z);
         await RunAsync(bench, clock, 50);
@@ -232,13 +232,13 @@ public sealed class NetSummonTests
     {
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "Engineer", new StoredItem(Gemstone, 100, -1));
-        var golem = bench.World.SpawnServitorForTest(owner.Player, SummonSiegeGolem, 1)!;
+        var golem = bench.World.SpawnServitor(owner.Player, SummonSiegeGolem, 1)!;
         Assert.Equal(14737, golem.NpcId);
 
         for (int i = 0; i < 48; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(ZoneWorld.SummonLifeTickMs);
-            bench.World.TickSummonsForTest();
+            bench.World.AdvanceSummons();
         }
         Assert.Equal(30, owner.Inventory.CountOf(Gemstone));
         Assert.Contains(Lines(bench), l => l.Id == ZoneWorld.SysMsgSummonedMonsterUses);
@@ -246,9 +246,9 @@ public sealed class NetSummonTests
         for (int i = 0; i < 48; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(ZoneWorld.SummonLifeTickMs);
-            bench.World.TickSummonsForTest();
+            bench.World.AdvanceSummons();
         }
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.Equal(ZoneWorld.SysMsgServitorUpkeepFailed, Lines(bench).Last().Id);
         var gone = (SummonGoneNetMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSummonGone)).Last()[1]!;
         Assert.Equal((golem.ObjectId, 2), (gone.ObjectId, gone.Reason));
@@ -260,13 +260,13 @@ public sealed class NetSummonTests
     {
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "Timer");
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         for (int i = 0; i <= 1200 / 5; i++)
         {
             clock.Now = clock.Now.AddMilliseconds(ZoneWorld.SummonLifeTickMs);
-            bench.World.TickSummonsForTest();
+            bench.World.AdvanceSummons();
         }
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.Equal(ZoneWorld.SysMsgServitorPassedAway, Lines(bench).Last().Id);
         var gone = (SummonGoneNetMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSummonGone)).Last()[1]!;
         Assert.Equal((kat.ObjectId, 1), (gone.ObjectId, gone.Reason));
@@ -277,8 +277,8 @@ public sealed class NetSummonTests
     {
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "Bait");
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
-        var mob = bench.World.SpawnMonsterForTests(20218, X + 120, Y, Z); // Premo lv45
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        var mob = bench.World.SpawnMonsterAt(20218, X + 120, Y, Z); // Premo lv45
         kat.CurHp = 1;
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
             new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = mob.ObjectId }, Ct));
@@ -301,7 +301,7 @@ public sealed class NetSummonTests
         var owner = await SummonerAsync(bench, "Rogue");
         var victim = await bench.EnterAsync("victim", "Victim", level: 40, x: X + 150, y: Y, z: Z, clearRecorder: false);
         victim.Player.CurHp = victim.Player.MaxHp = 50_000;
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
 
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
             new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = victim.ObjectId }, Ct));
@@ -329,16 +329,16 @@ public sealed class NetSummonTests
     {
         var (bench, _) = Open();
         var owner = await SummonerAsync(bench, "Leaver");
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session, new SummonCommandNetMsg { Kind = SummonCommandKind.Unsummon }, Ct));
-        Assert.Null(bench.World.SummonOfForTest(owner.Player));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
         Assert.Contains(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSummonGone)), a => ((SummonGoneNetMsg)a[1]!).Reason == 0);
 
-        var kat2 = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
-        Assert.Equal(1, bench.World.CountNpcTemplateForTest(14111));
+        var kat2 = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        Assert.Equal(1, bench.World.CountNpcByTemplate(14111));
         await bench.World.LeaveAsync(owner.Session, Ct);
-        Assert.Equal(0, bench.World.CountNpcTemplateForTest(14111));
-        Assert.False(bench.World.TryGetEntityForTest(kat2.ObjectId, out _));
+        Assert.Equal(0, bench.World.CountNpcByTemplate(14111));
+        Assert.False(bench.World.TryGetEntity(kat2.ObjectId, out _));
     }
 
     [Fact]
@@ -346,10 +346,10 @@ public sealed class NetSummonTests
     {
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "Mechanic", 1);
-        var golem = bench.World.SpawnServitorForTest(owner.Player, 25, 1)!; // Mechanic Golem: Hammer Crush 4068
+        var golem = bench.World.SpawnServitor(owner.Player, 25, 1)!; // Mechanic Golem: Hammer Crush 4068
         var info = (SummonInfoNetMsg)bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSummonInfo)).Last()[1]!;
         Assert.Contains(4068, info.SkillIds);
-        var mob = bench.World.SpawnMonsterForTests(20003, X + 200, Y, Z);
+        var mob = bench.World.SpawnMonsterAt(20003, X + 200, Y, Z);
 
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
             new SummonCommandNetMsg { Kind = SummonCommandKind.UseSkill, SkillId = 9999, TargetObjectId = mob.ObjectId }, Ct));

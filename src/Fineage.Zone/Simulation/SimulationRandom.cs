@@ -19,6 +19,8 @@ public enum RandomPurpose
     Respawn = 14,
     Boss = 15,
     MonsterRace = 16,
+    /// <summary>Mobius <c>RandomAnimationTaskManager</c> / <c>Npc.onRandomAnimation</c> (idle social, greeting).</summary>
+    NpcAnimation = 17,
 }
 
 /// <summary>

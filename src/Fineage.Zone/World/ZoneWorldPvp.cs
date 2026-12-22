@@ -232,8 +232,7 @@ public sealed partial class ZoneWorld
         if (player.Session == null)
             return;
         _persist.SaveKarmaPk(
-            player.Session.Account,
-            player.ObjectId,
+            player.Session,
             player.Karma,
             player.PkKills,
             player.PvpKills);
@@ -326,14 +325,14 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: apply PvP status as if <paramref name="attacker"/> damaged <paramref name="target"/>.</summary>
-    internal void UpdatePvPStatusForTest(ZoneEntity attacker, ZoneEntity target)
+    internal void UpdatePvPStatusOnHit(ZoneEntity attacker, ZoneEntity target)
     {
         using (_affinity.Step())
             UpdatePvPStatus(attacker, target, NowUnixMs());
     }
 
     /// <summary>Test hook: run kill karma/PK rules.</summary>
-    internal void OnKillUpdatePvPKarmaForTest(ZoneEntity killer, ZoneEntity victim)
+    internal void UpdatePvPKarmaOnKill(ZoneEntity killer, ZoneEntity victim)
     {
         using (_affinity.Step())
             OnKillUpdatePvPKarma(killer, victim, victim.PvpFlagged);

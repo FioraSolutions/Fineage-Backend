@@ -73,7 +73,7 @@ public sealed class WorldStateLegacyLayoutTests
         string directory = TempStateDirectory();
         try
         {
-            var store = MemoryAccountStore.InMemory();
+            var store = MemoryAccountStore.Empty();
             string path = Path.Combine(directory, "seven-signs.json");
             File.WriteAllText(path, LegacySevenSigns);
 
@@ -206,7 +206,7 @@ public sealed class WorldStateLegacyLayoutTests
         string directory = TempStateDirectory();
         try
         {
-            var store = MemoryAccountStore.InMemory();
+            var store = MemoryAccountStore.Empty();
             string path = Path.Combine(directory, fileName);
             File.WriteAllText(path, json);
 
@@ -230,7 +230,7 @@ public sealed class WorldStateLegacyLayoutTests
         string directory = TempStateDirectory();
         try
         {
-            var store = MemoryAccountStore.InMemory();
+            var store = MemoryAccountStore.Empty();
             File.WriteAllText(Path.Combine(directory, "fishing-championship.json"),
                 "{ \"Version\": 1, \"Current\": [ { \"Name\": \"Anglerfish\", \"Length\": 41.5, \"Claimed\": false } ], \"Winners\": [] }");
 
@@ -260,7 +260,7 @@ public sealed class WorldStateLegacyLayoutTests
         string directory = TempStateDirectory();
         try
         {
-            var store = MemoryAccountStore.InMemory();
+            var store = MemoryAccountStore.Empty();
             string path = Path.Combine(directory, "seven-signs.json");
             File.WriteAllText(path, json);
 
@@ -286,7 +286,7 @@ public sealed class WorldStateLegacyLayoutTests
         string directory = TempStateDirectory();
         try
         {
-            var store = MemoryAccountStore.InMemory();
+            var store = MemoryAccountStore.Empty();
             string path = Path.Combine(directory, "boss-schedule.json");
             File.WriteAllText(path, """{ "version": 1, "bosses": [] }""");
             Assert.Equal(WorldStateCutoverAction.Imported, CutOver(store, directory, WorldStateSystems.BossSchedule).Action);

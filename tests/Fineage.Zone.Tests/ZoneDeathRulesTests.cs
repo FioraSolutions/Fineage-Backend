@@ -337,7 +337,7 @@ public sealed class ZoneDeathRulesTests
         var (session, player) = await kit.EnterAsync();
         Assert.Equal(0, player.DeathPenaltyLevel);
 
-        Assert.True(kit.Store.TrySaveDeathPenalty(session.Account, session.ObjectId, 7));
+        Assert.True(kit.Store.TrySaveDeathPenalty(session.Account, session.ObjectId, default, 7));
         Assert.True(await kit.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(kit.World.TryGetLivePlayer(session, out var again));
         Assert.Equal(7, again.DeathPenaltyLevel);
@@ -362,7 +362,7 @@ public sealed class ZoneDeathRulesTests
 
         // Skill 141 row 3 has getLevel 15, so a delevel to 19 is still nine levels inside the window.
         player.LearnedSkills[141] = 3;
-        kit.World.RefreshKnownSkillsForTest(player);
+        kit.World.RefreshKnownSkills(player);
 
         await KillPlayerAsync(kit, session, player);
 
@@ -384,17 +384,17 @@ public sealed class ZoneDeathRulesTests
         // Skill 141 rows are getLevel 5 / 10 / 15. At level 1 the nine-level window reaches down to getLevel 10
         // (1 >= 10 - 9), so a learned row 3 falls back to row 2 — Mobius' "highest row still in range".
         player.LearnedSkills[141] = 3;
-        kit.World.DecreaseSkillsOnDelevelForTest(player);
+        kit.World.DecreaseSkillsOnDelevelOnStep(player);
         Assert.Equal(2, player.LearnedSkills[141]);
 
         // Skill 1405's only rows sit at getLevel 61/76: nothing is in range at level 1, so it leaves the book.
         player.LearnedSkills[1405] = 1;
-        kit.World.DecreaseSkillsOnDelevelForTest(player);
+        kit.World.DecreaseSkillsOnDelevelOnStep(player);
         Assert.False(player.LearnedSkills.ContainsKey(1405));
     }
 
     static DeathRuleCatalog AlwaysRoll(bool raise) =>
-        DeathRuleCatalog.ForTest(chance: raise ? 100 : 0, respawnHp: 0.65, respawnMp: 0.0);
+        DeathRuleCatalog.WithFixedPenalty(chance: raise ? 100 : 0, respawnHp: 0.65, respawnMp: 0.0);
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player)> EnterAsync()
     {
@@ -412,7 +412,7 @@ public sealed class ZoneDeathRulesTests
         int npcId = killerNpcId != 0 ? killerNpcId : kit.World.NpcObjectIds.First();
         Assert.True(kit.World.TryGetEntityById(npcId, out var npc));
 
-        kit.World.KillPlayerByNpcForTest(player, npc);
+        kit.World.KillPlayerByNpcOnStep(player, npc);
         Assert.True(player.Dead, $"player {player.ObjectId} did not die from npc {npcId}");
 
         if (revive)

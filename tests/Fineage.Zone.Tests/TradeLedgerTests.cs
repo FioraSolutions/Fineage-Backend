@@ -49,7 +49,7 @@ public sealed class TradeLedgerTests
             settle.Postings.Select(posting =>
                 (posting.Account, posting.ItemId, posting.Amount, string.Join(",", posting.InstanceIds))));
 
-        var ledger = kit.World.LedgerForTests;
+        var ledger = kit.World.Ledger;
         Assert.Equal(buyerBag, ledger.OwnerOf(piece.ObjectId));
         Assert.Equal(sellerStackBefore + 200, ledger.HoldingsOf(sellerBag).CountOf(stackItem));
         var grant = Assert.Single(kit.Ledger.Entries, e => e.Transaction.Kind == LedgerTxKind.GmGrant).Transaction;

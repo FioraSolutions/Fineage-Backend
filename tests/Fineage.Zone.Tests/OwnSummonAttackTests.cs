@@ -40,7 +40,7 @@ public sealed class OwnSummonAttackTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, clock: () => clock.Now, geo: GeoEngine.Empty);
         var owner = await bench.EnterAsync("tamer", "Tamer", [new StoredItem(57, 1000, -1)], x: X, y: Y, z: Z);
         owner.Player.KnownSkills[SummonKat] = 1;
-        var kat = bench.World.SpawnServitorForTest(owner.Player, SummonKat, 1)!;
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
         bench.Rec.Calls.Clear();
         return (bench, owner, kat);
     }

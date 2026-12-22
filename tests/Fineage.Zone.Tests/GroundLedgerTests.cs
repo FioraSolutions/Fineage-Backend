@@ -53,8 +53,8 @@ public sealed class GroundLedgerTests
         var pickup = Assert.Single(Moves(kit, LedgerTxKind.Pickup));
         Assert.Equal((player.ObjectId, id), (pickup.CausedBy, pickup.Reference));
         Assert.Equal([Line(bag, Harvester, 1, id), Line(ground, Harvester, -1, id)], Lines(pickup));
-        Assert.Equal(bag, kit.World.LedgerForTests.OwnerOf(id));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(ground).SameAs(new LedgerHoldings()));
+        Assert.Equal(bag, kit.World.Ledger.OwnerOf(id));
+        Assert.True(kit.World.Ledger.HoldingsOf(ground).SameAs(new LedgerHoldings()));
     }
 
     [Fact]
@@ -64,7 +64,7 @@ public sealed class GroundLedgerTests
         var (session, picker) = await kit.EnterAsync();
         var (_, second) = await kit.EnterAsync();
         var (_, third) = await kit.EnterAsync();
-        kit.World.JoinPartyForTest(picker, second, third);
+        kit.World.FormQuestParty(picker, second, third);
         Assert.Null(await kit.World.TryGiveItemAsync(session, Adena, 500, default));
         var adena = picker.Inventory!.Items.Single(item => item.ItemId == Adena);
 
@@ -94,7 +94,7 @@ public sealed class GroundLedgerTests
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (_, killer) = await kit.EnterAsync();
-        kit.World.DropDeathLootForTest(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
+        kit.World.DropDeathLoot(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
 
         var loot = Assert.Single(Moves(kit, LedgerTxKind.Loot));
         Assert.Equal((killer.ObjectId, MobiusDropTestSeed.TrainingHallGremlinNpcId), (loot.CausedBy, loot.Reference));
@@ -138,11 +138,12 @@ public sealed class GroundLedgerTests
         Assert.Equal([Line(bag, WoodenArrow, -3), Line(Destroyed, WoodenArrow, 3)], Lines(destroyed[0]));
         Assert.Equal([Line(bag, Harvester, -1, piece.ObjectId), Line(Destroyed, Harvester, 1)], Lines(destroyed[1]));
 
-        int herb = kit.World.PlaceGroundForTest(player, HerbOfLife);
+        int herb = kit.World.PlaceGround(player, HerbOfLife);
         Assert.Null(await kit.World.TryPickupAsync(session, herb, default));
         var used = Assert.Single(Moves(kit, LedgerTxKind.Pickup));
         Assert.Contains(Line(Destroyed, HerbOfLife, 1), Lines(used));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(LedgerAccount.Ground(herb)).SameAs(new LedgerHoldings()));
-        Assert.True(kit.World.LedgerForTests.HoldingsOf(bag).SameAs(kit.World.LedgerHoldingsForTests(bag)));
+        Assert.True(kit.World.Ledger.HoldingsOf(LedgerAccount.Ground(herb)).SameAs(new LedgerHoldings()));
+        var onScheduler = kit.World.RunOnWorldThread(() => kit.World.LedgerHoldingsOf(bag));
+        Assert.True(kit.World.Ledger.HoldingsOf(bag).SameAs(onScheduler));
     }
 }

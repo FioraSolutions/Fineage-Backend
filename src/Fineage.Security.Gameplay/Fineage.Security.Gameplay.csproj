@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Fineage.Security.Gameplay</RootNamespace>
+    <Description>Bounded gameplay security telemetry and server-authoritative anti-cheat guards (#1192).</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Fineage.Security.Gameplay.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Fineage.Accounts\Fineage.Accounts.csproj" />
+    <ProjectReference Include="..\Fineage.Protocol\Fineage.Protocol.csproj" />
+  </ItemGroup>
+</Project>

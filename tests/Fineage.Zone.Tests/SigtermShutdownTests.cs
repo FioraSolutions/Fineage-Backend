@@ -11,6 +11,7 @@ namespace Fineage.Zone.Tests;
 /// and checks that the zone actually saves online characters, flushes the auditable economy ledger
 /// and commits the nine <c>world_state</c> documents, then exits 0.
 /// </summary>
+[Collection(nameof(ZoneProcessIntegrationCollection))]
 [Trait("Category", "Integration")]
 public sealed class SigtermShutdownTests
 {

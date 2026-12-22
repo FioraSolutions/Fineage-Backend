@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Zone.World;
 using Xunit;
@@ -13,26 +14,26 @@ public sealed class EconomyPersistWorkerTests
     {
         var gate = new BlockingAccountStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "loadbot", "Bot", 0);
-        bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
+        bench.World.StageDeferredInventory(session, new PlayerInventory(bench.Game.Items));
 
         int simThread = Environment.CurrentManagedThreadId;
         var flush = Task.Run(() =>
         {
-            Assert.True(bench.World.FlushDirtyInventoriesForTests());
-            return bench.World.DrainEconomyPersistForTests();
+            Assert.True(bench.World.TryFlushLedger());
+            return bench.World.DrainEconomyPersist();
         });
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)));
         Assert.NotEqual(simThread, gate.WorkerThreadId);
 
         gate.Release.Set();
         Assert.True(await flush);
-        Assert.NotEqual(simThread, bench.World.EconomyPersistWriterThreadForTests);
-        bench.World.StopEconomyPersistForTests();
+        Assert.NotEqual(simThread, bench.World.EconomyPersistWriterThreadId);
+        bench.World.StopEconomyPersist();
     }
 
     /// <summary>
@@ -45,17 +46,17 @@ public sealed class EconomyPersistWorkerTests
     {
         var gate = new BlockingAccountStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "loadbot", "Bot", 0);
-        bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
+        bench.World.StageDeferredInventory(session, new PlayerInventory(bench.Game.Items));
 
-        var commit = Task.Run(() => bench.World.CommitEconomyOffStepForTests(session.ObjectId));
+        var commit = Task.Run(() => bench.World.CommitEconomyOffStep(session.ObjectId));
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)));
 
-        var step = Task.Run(() => bench.World.RunStepForTest(() => { }));
+        var step = Task.Run(() => bench.World.RunOnWorldThread(() => { }));
         bool stepRan = step.Wait(TimeSpan.FromSeconds(5));
         bool commitWaiting = !commit.IsCompleted;
         gate.Release.Set();
@@ -63,7 +64,7 @@ public sealed class EconomyPersistWorkerTests
         Assert.True(commitWaiting, "the logout commit returned before its batch was durable");
         Assert.True(await commit.WaitAsync(TimeSpan.FromSeconds(30)));
         await step.WaitAsync(TimeSpan.FromSeconds(30));
-        bench.World.StopEconomyPersistForTests();
+        bench.World.StopEconomyPersist();
     }
 
     /// <summary>
@@ -74,41 +75,41 @@ public sealed class EconomyPersistWorkerTests
     public async Task Step_answers_its_own_replies_while_an_unrelated_logout_batch_is_in_flight()
     {
         var gate = new BlockingAccountStore { Armed = false };
-        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
-        bench.World.StartEconomyPersistForTests();
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
+        bench.World.StartEconomyPersist();
         var player = await bench.EnterAsync();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var leaver = new ZoneSession();
-        leaver.Bind(created!.Id, "loadbot", "Bot", 0);
-        bench.World.StageDeferredInventoryForTest(leaver, new PlayerInventory(bench.Game.Items));
+        ZoneHandoffTestKit.BindSessionWithLease(leaver, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
+        bench.World.StageDeferredInventory(leaver, new PlayerInventory(bench.Game.Items));
 
         gate.Armed = true;
-        var logout = Task.Run(() => bench.World.CommitEconomyOffStepForTests(leaver.ObjectId));
+        var logout = Task.Run(() => bench.World.CommitEconomyOffStep(leaver.ObjectId));
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)));
 
         var reply = bench.World.ExecuteAsync(player.Session, new CancelTargetCommand(), CancellationToken.None);
-        bench.World.StepSimulationRawForTests();
+        bench.World.StepSimulationWithoutEconomyWait();
         bool answered = reply.Wait(TimeSpan.FromSeconds(5));
         gate.Release.Set();
         Assert.True(answered, "a command with no economy write waited on someone else's logout batch");
         Assert.Null(await reply);
         Assert.True(await logout.WaitAsync(TimeSpan.FromSeconds(30)));
-        bench.World.StopEconomyPersistForTests();
+        bench.World.StopEconomyPersist();
     }
 
     [Fact]
     public void Blocking_wait_on_simulation_thread_throws()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        bench.World.StartEconomyPersistForTests();
-        bench.World.DriveForTest();
-        bench.World.RunStepForTest(() =>
+        bench.World.StartEconomyPersist();
+        bench.World.DriveRegenAffinity();
+        bench.World.RunOnWorldThread(() =>
         {
             Assert.Throws<InvalidOperationException>(() =>
-                bench.World.EconomyPersistBlockingWaitForTests());
+                bench.World.WaitForEconomyPersistBatches());
         });
-        bench.World.StopEconomyPersistForTests();
+        bench.World.StopEconomyPersist();
     }
 
     /// <summary>
@@ -138,7 +139,7 @@ public sealed class EconomyPersistWorkerTests
             var player = await bench.EnterAsync("loadbot", "Bot", items: [new StoredItem(1000, 1, -1)]);
 
             // Dirty the economy by adding item 1001 inside a step body.
-            bench.World.RunStepForTest(() =>
+            bench.World.RunOnWorldThread(() =>
             {
                 if (bench.World.TryGetLivePlayer(player.Session, out var live))
                     live.Inventory!.AddPieces(1001, 1);
@@ -149,7 +150,7 @@ public sealed class EconomyPersistWorkerTests
             using var stepEntered = new ManualResetEventSlim(false);
             var backgroundStep = Task.Run(() =>
             {
-                bench.World.RunStepForTest(() =>
+                bench.World.RunOnWorldThread(() =>
                 {
                     stepEntered.Set();
                     Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "economy commit never reached the store");
@@ -187,7 +188,7 @@ public sealed class EconomyPersistWorkerTests
         finally
         {
             gate.Release.Set();
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 

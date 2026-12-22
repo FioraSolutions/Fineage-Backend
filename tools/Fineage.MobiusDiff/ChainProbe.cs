@@ -62,27 +62,26 @@ public static class ChainProbe
             if (status != CreateCharacterStatus.Ok || character == null)
                 throw new InvalidOperationException(
                     $"{scene.Id}: could not create actor '{actor.Key}' ({status}).");
+            AccountSessionFence fence = AcquireSessionLease(store, account, character.Id, worlds.World);
             if (actor.Sp > 0)
-                store.TrySaveProgress(account, character.Id, actor.Level, character.Exp, actor.Sp,
+                store.TrySaveProgress(account, character.Id, fence, actor.Level, character.Exp, actor.Sp,
                     character.MaxHp, character.Hp, character.MaxMp, character.Mp, character.MaxCp, character.Cp);
             if (actor.LearnedSkills.Count > 0)
             {
-                store.TryReplaceLearnedSkills(account, character.Id,
-                    actor.LearnedSkills.Select(p => new StoredSkill(int.Parse(p.Key, CultureInfo.InvariantCulture), p.Value)).ToList());
+                store.TryReplaceLearnedSkills(account, character.Id, fence, actor.LearnedSkills.Select(p => new StoredSkill(int.Parse(p.Key, CultureInfo.InvariantCulture), p.Value)).ToList());
             }
             if (actor.KnownRecipes.Count > 0)
-                store.TryReplaceKnownRecipes(account, character.Id, actor.KnownRecipes);
+                store.TryReplaceKnownRecipes(account, character.Id, fence, actor.KnownRecipes);
             if (actor.Quests.Count > 0)
             {
-                store.TryReplaceQuests(account, character.Id,
-                    actor.Quests.Select(q => new QuestSaveRow(
+                store.TryReplaceQuests(account, character.Id, fence, actor.Quests.Select(q => new QuestSaveRow(
                         int.Parse(q.Key, CultureInfo.InvariantCulture),
                         (int)QuestPhase.Started,
                         [new QuestSaveVar("cond", q.Value.ToString(CultureInfo.InvariantCulture))])).ToList());
             }
             if (actor.Subclass is { } sub)
             {
-                store.TrySaveClassState(account, character.Id, new CharacterClassState
+                store.TrySaveClassState(account, character.Id, fence, new CharacterClassState
                 {
                     BaseClassId = actor.ClassId,
                     ClassIndex = 0,
@@ -95,7 +94,7 @@ public static class ChainProbe
                 worlds.World.GrantNoblesse(character.Id);
 
             var session = new ZoneSession();
-            session.Bind(character.Id, account, name, character.ClassId, actor.Race);
+            session.BindAuth(character.Id, account, name, character.ClassId, fence, actor.Race);
             if (!await worlds.EnterAsync(session, cancellationToken))
                 throw new InvalidOperationException($"{scene.Id}: actor '{actor.Key}' could not enter the world.");
             if (!worlds.World.TryGetLivePlayer(session, out var live))
@@ -108,6 +107,25 @@ public static class ChainProbe
             rows.AddRange(await RunStepAsync(scene, worlds, step, players, entities, recorder, store, cancellationToken));
 
         return rows;
+    }
+
+    internal static AccountSessionFence AcquireSessionLease(
+        MemoryAccountStore store,
+        string account,
+        int characterId,
+        ZoneWorld world)
+    {
+        AccountSessionLeaseAcquireStatus status = store.TryAcquireAccountSessionLease(
+            account,
+            characterId,
+            world.SessionOwner,
+            Guid.NewGuid(),
+            AccountSessionLeaseCaptureMode.Exclusive,
+            out AccountSessionFence fence);
+        if (status != AccountSessionLeaseAcquireStatus.Acquired)
+            throw new InvalidOperationException(
+                $"could not acquire session lease account={account} character={characterId} zone={world.SessionOwner}: {status}");
+        return fence;
     }
 
     static async Task<IReadOnlyList<ChainDiffRow>> RunStepAsync(
@@ -125,7 +143,7 @@ public static class ChainProbe
             throw new InvalidDataException($"{scene.Id}/{step.Key}: unknown actor '{step.Actor}'.");
 
         recorder.Clear();
-        worlds.World.ClearRefusalsForTest();
+        worlds.World.ClearRefusals();
         string? code = await ExecuteAsync(scene, worlds, step, session, players, entities, ct);
 
         rows.Add(Row(step.Key, "code", step.ExpectCode ?? "<null>", code ?? "<null>", code == step.ExpectCode));
@@ -134,20 +152,20 @@ public static class ChainProbe
         rows.Add(Row(step.Key, "line", step.ExpectLine.ToString(CultureInfo.InvariantCulture),
             lineId.ToString(CultureInfo.InvariantCulture), lineId == step.ExpectLine));
 
-        if (step.ExpectCode != null)
+        if (step.ExpectCode is { } refusalCode and not "bad_request")
         {
-            var refusal = worlds.World.RefusalsForTest.LastOrDefault();
+            var refusal = worlds.World.Refusals.LastOrDefault();
             rows.Add(Row(step.Key, "refusal",
-                step.ExpectRefusal ?? step.ExpectCode,
+                step.ExpectRefusal ?? refusalCode,
                 refusal?.Code ?? "<none>",
-                string.Equals(refusal?.Code, step.ExpectRefusal ?? step.ExpectCode, StringComparison.Ordinal)));
+                string.Equals(refusal?.Code, step.ExpectRefusal ?? refusalCode, StringComparison.Ordinal)));
             // A refusal that reached the player must also reach the log with the same code (no silent refusal).
             rows.Add(Row(step.Key, "refusal-logged", "true",
                 (refusal != null).ToString().ToLowerInvariant(), refusal != null));
         }
         else
         {
-            var refusal = worlds.World.RefusalsForTest.LastOrDefault();
+            var refusal = worlds.World.Refusals.LastOrDefault();
             // A success step must not leave a refusal behind; that would mean the code refused and still said it worked.
             bool unexpected = refusal != null && refusal.Action == step.Action;
             rows.Add(Row(step.Key, "unexpected-refusal", "<none>", refusal?.Code ?? "<none>", !unexpected));
@@ -207,7 +225,7 @@ public static class ChainProbe
         {
             case "learn-skill":
                 // Mobius RequestAcquireSkill at a trainer: SP is taken, the skill enters the book, the list refreshes.
-                return worlds.World.TrainerServiceForTest(session, NpcServiceIntent.LearnSkill, Int("skillId"));
+                return worlds.World.TrainerService(session, NpcServiceIntent.LearnSkill, Int("skillId"));
 
             case "bypass":
                 {
@@ -222,23 +240,23 @@ public static class ChainProbe
                         ObjectId = 0,
                         NpcType = Arg("npcType") is { Length: > 0 } type ? type : "VillageMasterFighter"
                     };
-                    return worlds.World.ApplyNpcServiceForTest(session, npc, Arg("intent"), serviceId, Arg("arg"));
+                    return worlds.World.ApplyNpcService(session, npc, Arg("intent"), serviceId, Arg("arg"));
                 }
 
             case "village-master":
                 // Mobius village_master scripts (Quest FirstClassTransferTalk / *Change1 / *Change2) as data.
-                return worlds.World.VillageMasterForTest(session, Int("npcId"), Arg("script"), Arg("evt"));
+                return worlds.World.VillageMaster(session, Int("npcId"), Arg("script"), Arg("evt"));
 
             case "quest-event":
                 {
                     // Mobius Quest.onTalk / onEvent at an NPC: the same entry the talk packet and a bypass reach.
-                    int npcObjectId = worlds.World.SpawnFolkForTests(Int("npcId"), entities[step.Actor].X + 20,
+                    int npcObjectId = worlds.World.SpawnFolkNpc(Int("npcId"), entities[step.Actor].X + 20,
                         entities[step.Actor].Y, entities[step.Actor].Z).ObjectId;
                     return await worlds.World.TryQuestEventAsync(session, npcObjectId, Int("questId"), Arg("event"), ct);
                 }
 
             case "subclass-activate":
-                return worlds.World.ActivateSubclassForTest(session, Int("index")) ? null : "subclass_activate";
+                return worlds.World.ActivateSubclass(session, Int("index")) ? null : "subclass_activate";
 
             case "crystallize":
                 {
@@ -280,7 +298,7 @@ public static class ChainProbe
                 return null;
 
             case "lottery":
-                return worlds.World.LotoForTest(session, Int("value"), Int("npcId"));
+                return worlds.World.Loto(session, Int("value"), Int("npcId"));
 
             case "olympiad-status":
                 return await worlds.World.TryOlympiadStatusAsync(session, ct);
@@ -302,7 +320,7 @@ public static class ChainProbe
 
             case "raid-points":
                 // Mobius RaidBossPointsManager: the killer's contribution is recorded on the boss death row.
-                worlds.World.NoteRaidBossPointsForTest(Actor(Arg("boss")), Actor(step.Actor));
+                worlds.World.NoteRaidBossPointsOnStep(Actor(Arg("boss")), Actor(step.Actor));
                 return null;
 
             case "siege-start":
@@ -390,8 +408,8 @@ public static class ChainProbe
                 regionExecutor: executor,
                 includeEnabledMaps: false,
                 allowAmbientBoats: false
-);
-            World.StartEconomyPersistForTests();
+, adminPolicy: MobiusDiffAdminPolicy.DefaultWorldGate);
+            World.StartEconomyPersist();
             var bridge = DispatchProxy.Create<IWorldEventPublisher, ChainBridge>();
             ((ChainBridge)(object)bridge).Attach(recorder);
             World.NetBridge = bridge;
@@ -403,10 +421,10 @@ public static class ChainProbe
         public void Advance(TimeSpan by)
         {
             _now += by;
-            World.TickLotteryForTests();
-            World.TickManorForTests();
-            World.TickMammonForTests();
-            World.TickSiegesForTests();
+            World.AdvanceLottery();
+            World.AdvanceManor();
+            World.AdvanceMammon();
+            World.AdvanceSieges();
         }
 
         public string Describe() => _last;

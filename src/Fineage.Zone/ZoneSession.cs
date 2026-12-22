@@ -1,3 +1,4 @@
+using Fineage.Accounts;
 using Fineage.Zone.Net;
 
 namespace Fineage.Zone;
@@ -16,6 +17,21 @@ public sealed class ZoneSession
     public int Race { get; private set; }
     public int Sex { get; private set; }
     public int WireSessionId { get; set; }
+
+    /// <summary>Account session lease fence from zone auth (SEC-4). Required for durable character writes.</summary>
+    public AccountSessionFence SessionFence { get; private set; }
+
+    public bool HasValidSessionFence => SessionFence.IsValid;
+
+    internal void SetSessionFence(AccountSessionFence fence)
+    {
+        if (!fence.IsValid)
+            throw new ArgumentException("session fence is invalid", nameof(fence));
+        SessionFence = fence;
+    }
+
+    /// <summary>Logout after a handoff takeover: durable writes use the offline fence path (store default fence).</summary>
+    internal void ClearSessionFenceForEvictFlush() => SessionFence = default;
     public ushort LastPacketId { get; set; }
     internal bool FailureRecorded { get; set; }
     public bool InWorld { get; internal set; }
@@ -94,6 +110,19 @@ public sealed class ZoneSession
         InWorld = false;
     }
 
+    public void BindAuth(
+        int objectId,
+        string account,
+        string name,
+        int classId,
+        AccountSessionFence fence,
+        int race = 0,
+        int sex = 0)
+    {
+        Bind(objectId, account, name, classId, race, sex);
+        SetSessionFence(fence);
+    }
+
     /// <summary>Mobius <c>setClassId</c> after a village-master transfer.</summary>
     internal void ChangeClass(int classId) => ClassId = classId;
 
@@ -113,6 +142,7 @@ public sealed class ZoneSession
         ClassId = 0;
         Race = 0;
         Sex = 0;
+        SessionFence = default;
         InWorld = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;
@@ -128,6 +158,7 @@ public sealed class ZoneSession
         ClassId = 0;
         Race = 0;
         Sex = 0;
+        SessionFence = default;
         InWorld = false;
         SelectedTargetId = 0;
         TrainerNpcId = 0;

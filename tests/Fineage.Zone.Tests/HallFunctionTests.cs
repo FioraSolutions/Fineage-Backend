@@ -34,17 +34,17 @@ public sealed class HallFunctionTests
             [new ClanMemberRecord(leader.Ticket.CharacterId, "fnlord", "FnLord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("fnlord", leader.Ticket.CharacterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan!.Id);
-        bench.World.AddClanWarehouseItemForTest(clan.Id, PledgeProtocol.AdenaItemId, 1_000_000);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan!.Id);
+        bench.World.AddClanWarehouseItem(clan.Id, PledgeProtocol.AdenaItemId, 1_000_000);
 
         var npc = ManagerNpc(-84495, 155208);
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         leader.MoveTo(-84495, 155208, -3150);
 
-        Assert.Null(bench.World.HallFunctionCommandForTest(
+        Assert.Null(bench.World.HallFunctionCommand(
             leader.Session, leader.Player, npc, "manage recovery hp 80"));
-        var fn = bench.World.HallFunctionForTest(HallId, HallFunctionProtocol.FuncRestoreHp);
+        var fn = bench.World.HallFunction(HallId, HallFunctionProtocol.FuncRestoreHp);
         Assert.NotNull(fn);
         Assert.Equal(80, fn!.Level);
         Assert.True(fn.EndUnixMs > bench.Now().ToUnixTimeMilliseconds());
@@ -65,17 +65,17 @@ public sealed class HallFunctionTests
             new CharacterClanState("fnlead", leader.Ticket.CharacterId, 0, 0, 0));
         Assert.True(bench.Store.TrySetCharacterClanState(
             new CharacterClanState("fnmem", member.Ticket.CharacterId, clan!.Id, 0, 0)));
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan.Id);
-        bench.World.AddClanWarehouseItemForTest(clan.Id, PledgeProtocol.AdenaItemId, 500_000);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan.Id);
+        bench.World.AddClanWarehouseItem(clan.Id, PledgeProtocol.AdenaItemId, 500_000);
 
         var npc = ManagerNpc(-84495, 155208);
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         member.MoveTo(-84495, 155208, -3150);
 
-        Assert.NotNull(bench.World.HallFunctionCommandForTest(
+        Assert.NotNull(bench.World.HallFunctionCommand(
             member.Session, member.Player, npc, "manage recovery hp 40"));
-        Assert.Null(bench.World.HallFunctionForTest(HallId, HallFunctionProtocol.FuncRestoreHp));
+        Assert.Null(bench.World.HallFunction(HallId, HallFunctionProtocol.FuncRestoreHp));
     }
 
     [Fact]
@@ -87,20 +87,20 @@ public sealed class HallFunctionTests
             0, "TickClan", 4, leader.Ticket.CharacterId, 0, 0, 0,
             [new ClanMemberRecord(leader.Ticket.CharacterId, "ticklord", "TickLord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("ticklord", leader.Ticket.CharacterId, 0, 0, 0));
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan!.Id);
-        bench.World.AddClanWarehouseItemForTest(clan.Id, PledgeProtocol.AdenaItemId, 5_000);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan!.Id);
+        bench.World.AddClanWarehouseItem(clan.Id, PledgeProtocol.AdenaItemId, 5_000);
 
         var npc = ManagerNpc(-84495, 155208);
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         leader.MoveTo(-84495, 155208, -3150);
-        Assert.Null(bench.World.HallFunctionCommandForTest(
+        Assert.Null(bench.World.HallFunctionCommand(
             leader.Session, leader.Player, npc, "manage recovery mp 15"));
 
-        bench.World.SetHallWarehouseAdenaForTest(clan.Id, 0);
-        long end = bench.World.HallFunctionForTest(HallId, HallFunctionProtocol.FuncRestoreMp)!.EndUnixMs;
-        bench.World.TickHallFunctionsForTest(end + 1);
-        Assert.Null(bench.World.HallFunctionForTest(HallId, HallFunctionProtocol.FuncRestoreMp));
+        bench.World.SetHallWarehouseAdena(clan.Id, 0);
+        long end = bench.World.HallFunction(HallId, HallFunctionProtocol.FuncRestoreMp)!.EndUnixMs;
+        bench.World.AdvanceHallFunctions(end + 1);
+        Assert.Null(bench.World.HallFunction(HallId, HallFunctionProtocol.FuncRestoreMp));
     }
 
     [Fact]
@@ -121,18 +121,18 @@ public sealed class HallFunctionTests
             0, "ItemClan", 4, leader.Ticket.CharacterId, 0, 0, 0,
             [new ClanMemberRecord(leader.Ticket.CharacterId, "itemlord", "ItemLord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("itemlord", leader.Ticket.CharacterId, 0, 0, 0));
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan!.Id);
-        bench.World.AddClanWarehouseItemForTest(clan.Id, PledgeProtocol.AdenaItemId, 500_000);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan!.Id);
+        bench.World.AddClanWarehouseItem(clan.Id, PledgeProtocol.AdenaItemId, 500_000);
 
         var npc = ManagerNpc(-84495, 155208);
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         leader.MoveTo(-84495, 155208, -3150);
-        Assert.Null(bench.World.HallFunctionCommandForTest(
+        Assert.Null(bench.World.HallFunctionCommand(
             leader.Session, leader.Player, npc, "manage other item 1"));
-        Assert.NotNull(bench.World.HallFunctionForTest(HallId, HallFunctionProtocol.FuncItemCreate));
+        Assert.NotNull(bench.World.HallFunction(HallId, HallFunctionProtocol.FuncItemCreate));
 
-        Assert.Null(bench.World.HallItemCreateCommandForTest(
+        Assert.Null(bench.World.HallItemCreateCommand(
             leader.Session, leader.Player, npc, "functions item_creation 28"));
         Assert.NotEmpty(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutMultiSellList)));
     }

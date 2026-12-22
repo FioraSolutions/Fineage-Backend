@@ -14,6 +14,7 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\Fineage.Testing\Fineage.Testing.csproj" />
     <ProjectReference Include="..\..\src\Fineage.Zone\Fineage.Zone.csproj" />
     <!-- Test fixtures seed via LoginService / LoginHttpHost; production Zone references Accounts only. -->
     <ProjectReference Include="../../src/Fineage.Login/Fineage.Login.csproj" />
@@ -23,7 +24,9 @@
     <ProjectReference Include="../../src/Fineage.Agent.Contracts/Fineage.Agent.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\Fineage.Game.Tests\Fixtures\skill-combat-snapshot.json" Link="Fixtures\skill-combat-snapshot.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Fixtures\zone-admin\admin-characters.json" Link="Fixtures\zone-admin\admin-characters.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
 

@@ -38,7 +38,7 @@ public sealed class NetSagaTests
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76, items: [new StoredItem(Ticket, 1, -1)]);
-        var master = bench.World.SpawnFolkForTests(Master, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var master = bench.World.SpawnFolkNpc(Master, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 19);
 
         Assert.Null(await p.QuestEvent(master.ObjectId, Saga, "0-2"));
@@ -58,11 +58,11 @@ public sealed class NetSagaTests
         // Mobius addSpawn(_mob[0], _npcSpawnLocations[0]) puts the foe at its fixed saga spot, far from the master:
         // {164650, -74121, -2871}. autoChat is npc.broadcastPacket, so only a player who can see the foe hears it.
         var witness = await bench.EnterAsync(classId: Gladiator, level: 76, x: 164_650, y: -74_121);
-        var spirit = bench.World.SpawnFolkForTests(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var spirit = bench.World.SpawnFolkNpc(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 8, ("spawned", "0"));
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
-        Assert.Equal(1, bench.World.CountNpcTemplateForTest(FirstFoe));
+        Assert.Equal(1, bench.World.CountNpcByTemplate(FirstFoe));
         Assert.Equal("1", p.Player.Quests.Find(Saga)!.Get("spawned"));
         // The arrival line is what the client receives: Mobius NpcSay with PLAYERNAME filled in, in general chat,
         // sent to the players who know the NPC (World.forEachVisibleObject) — not to the owner standing elsewhere.
@@ -71,17 +71,17 @@ public sealed class NetSagaTests
         var say = Assert.IsType<CreatureSayMsg>(said[1]);
         Assert.Contains(witness.ObjectId, audience);
         Assert.DoesNotContain(p.ObjectId, audience);
-        Assert.Equal(bench.World.FindNpcTemplateForTest(FirstFoe)!.ObjectId, say.ObjectId);
+        Assert.Equal(bench.World.FindNpcByTemplate(FirstFoe)!.ObjectId, say.ObjectId);
         Assert.StartsWith(p.Player.Name + "!", say.Text, StringComparison.Ordinal);
         Assert.Equal(ChatProtocol.All, say.ChatType);
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
-        Assert.Equal(1, bench.World.CountNpcTemplateForTest(FirstFoe));
+        Assert.Equal(1, bench.World.CountNpcByTemplate(FirstFoe));
 
-        bench.World.TickQuestSpawnsForTest(Now(bench) + 299_000);
-        Assert.Equal(1, bench.World.CountNpcTemplateForTest(FirstFoe));
-        bench.World.TickQuestSpawnsForTest(Now(bench) + 301_000);
-        Assert.Equal(0, bench.World.CountNpcTemplateForTest(FirstFoe));
+        bench.World.AdvanceQuestSpawns(Now(bench) + 299_000);
+        Assert.Equal(1, bench.World.CountNpcByTemplate(FirstFoe));
+        bench.World.AdvanceQuestSpawns(Now(bench) + 301_000);
+        Assert.Equal(0, bench.World.CountNpcByTemplate(FirstFoe));
         Assert.Equal("0", p.Player.Quests.Find(Saga)!.Get("spawned"));
     }
 
@@ -91,18 +91,18 @@ public sealed class NetSagaTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(classId: Gladiator, level: 76);
         var other = await bench.EnterAsync(classId: Gladiator, level: 76, clearRecorder: false);
-        var spirit = bench.World.SpawnFolkForTests(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
+        var spirit = bench.World.SpawnFolkNpc(Spirit, p.Player.X + 30, p.Player.Y, p.Player.Z);
         Seed(p, 8, ("spawned", "0"));
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
-        var foe = bench.World.FindNpcTemplateForTest(FirstFoe)!;
-        bench.World.QuestKillEntityForTest(other.Player, foe);
+        var foe = bench.World.FindNpcByTemplate(FirstFoe)!;
+        bench.World.ApplyQuestKillEntity(other.Player, foe);
         Assert.Equal(8, p.Player.Quests.Find(Saga)!.Cond);
         Assert.Equal("0", p.Player.Quests.Find(Saga)!.Get("spawned"));
 
         Assert.Null(await p.QuestEvent(spirit.ObjectId, Saga, "7-1"));
-        foe = bench.World.FindNpcTemplateForTest(FirstFoe)!;
-        bench.World.QuestKillEntityForTest(p.Player, foe);
+        foe = bench.World.FindNpcByTemplate(FirstFoe)!;
+        bench.World.ApplyQuestKillEntity(p.Player, foe);
         Assert.Equal(9, p.Player.Quests.Find(Saga)!.Cond);
         Assert.Equal(1, p.Inventory.CountOf(FoeProof));
     }
@@ -115,16 +115,16 @@ public sealed class NetSagaTests
         var other = await bench.EnterAsync(classId: Gladiator, level: 76, clearRecorder: false);
         Seed(p, 15);
 
-        bench.World.QuestKillForTest(p.Player, 21646);
+        bench.World.ApplyQuestKillByNpcId(p.Player, 21646);
         Assert.Equal(680, p.Inventory.CountOf(Marks));
-        var archon = bench.World.FindNpcTemplateForTest(Archon)!;
+        var archon = bench.World.FindNpcByTemplate(Archon)!;
         Assert.Equal(p.Player.X, archon.X);
         Assert.Equal("1", p.Player.Quests.Find(Saga)!.Get("spawned"));
 
-        bench.World.QuestAttackForTest(other.Player, archon);
+        bench.World.ApplyQuestAttackHit(other.Player, archon);
         Assert.Equal("0", p.Player.Quests.Find(Saga)!.Get("spawned"));
-        bench.World.TickQuestSpawnsForTest();
-        Assert.Equal(0, bench.World.CountNpcTemplateForTest(Archon));
+        bench.World.AdvanceQuestSpawns();
+        Assert.Equal(0, bench.World.CountNpcByTemplate(Archon));
     }
 
     [Fact]
@@ -134,11 +134,11 @@ public sealed class NetSagaTests
         var p = await bench.EnterAsync(classId: Gladiator, level: 76, items: [new StoredItem(Marks, 700, -1)]);
         var other = await bench.EnterAsync(classId: Gladiator, level: 76, clearRecorder: false);
         Seed(p, 15);
-        bench.World.QuestKillForTest(p.Player, 21646);
-        var archon = bench.World.FindNpcTemplateForTest(Archon)!;
-        Assert.True(bench.World.ApplyOwnedSkillSeeForTest(other.Player, archon));
-        bench.World.TickQuestSpawnsForTest();
-        Assert.Equal(0, bench.World.CountNpcTemplateForTest(Archon));
+        bench.World.ApplyQuestKillByNpcId(p.Player, 21646);
+        var archon = bench.World.FindNpcByTemplate(Archon)!;
+        Assert.True(bench.World.ApplyOwnedSkillSee(other.Player, archon));
+        bench.World.AdvanceQuestSpawns();
+        Assert.Equal(0, bench.World.CountNpcByTemplate(Archon));
     }
 
     [Fact]
@@ -146,18 +146,18 @@ public sealed class NetSagaTests
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var p = await bench.EnterAsync(level: 40);
-        bench.World.QuestSpawnNearForTest(p.Player, 30001, p.Player.X, p.Player.Y, p.Player.Z, [27088]);
-        var mob = bench.World.FindNpcTemplateForTest(27088)!;
+        bench.World.SpawnQuestNpcNear(p.Player, 30001, p.Player.X, p.Player.Y, p.Player.Z, [27088]);
+        var mob = bench.World.FindNpcByTemplate(27088)!;
 
-        bench.World.TickQuestSpawnsForTest(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 1) * 1000L);
+        bench.World.AdvanceQuestSpawns(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 1) * 1000L);
         if (mob.AggroTargetId != 0)
         {
             // Still fighting: it waits, then leaves once nobody is engaged.
-            Assert.Equal(1, bench.World.CountNpcTemplateForTest(27088));
+            Assert.Equal(1, bench.World.CountNpcByTemplate(27088));
             bench.World.SetAggroTarget(mob, 0);
-            bench.World.TickQuestSpawnsForTest(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 120) * 1000L);
+            bench.World.AdvanceQuestSpawns(Now(bench) + (ZoneWorld.DefaultQuestDespawnSeconds + 120) * 1000L);
         }
 
-        Assert.Equal(0, bench.World.CountNpcTemplateForTest(27088));
+        Assert.Equal(0, bench.World.CountNpcByTemplate(27088));
     }
 }

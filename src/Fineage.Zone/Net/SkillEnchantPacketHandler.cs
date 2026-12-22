@@ -20,11 +20,6 @@ public sealed class SkillEnchantPacketHandler
     public async Task OnInfoAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var msg = NetCodec.DecodeEnchantSkillRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(
@@ -38,11 +33,6 @@ public sealed class SkillEnchantPacketHandler
     public async Task OnEnchantAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
-        if (!zoneSession.Bound || !zoneSession.InWorld)
-        {
-            await _reject(conn, "not_in_world", "Enter world first.", ct).ConfigureAwait(false);
-            return;
-        }
 
         var msg = NetCodec.DecodeEnchantSkillRequest(envelope.Payload);
         string? error = await _world.ExecuteAsync(

@@ -207,10 +207,10 @@ public sealed class NetDungeonTests
         // The fee leaves the bag, so the client must see the row it lost. A fully spent stack reports 0 left.
         // The bag write commits on the persist worker, so the row is published when that batch drains.
         Console.WriteLine("[diag] about to drain");
-        Assert.True(bench.World.DrainEconomyPersistForTests());
+        Assert.True(bench.World.DrainEconomyPersist());
         Console.WriteLine("[diag] updates=" + bench.Rec.Of("FanoutInventoryUpdate").Count
             + " allCalls=" + string.Join(",", bench.Rec.Calls.Select(c => c.Method).Distinct())
-            + " pending=" + bench.World.LedgerForTests.PendingFlushCount
+            + " pending=" + bench.World.Ledger.PendingFlushCount
             + " adena=" + member.Inventory?.CountOf(DungeonProtocol.AdenaItemId)
             + " storeAdena=" + member.Store.FindById(member.Session.Account, member.Session.ObjectId)?.Items?
                 .Where(i => i.ItemId == DungeonProtocol.AdenaItemId).Sum(i => i.Count));
@@ -277,7 +277,7 @@ public sealed class NetDungeonTests
         Assert.Equal(NpcServiceIntent.DungeonEnter, reply.Service);
         Assert.Equal("necro", reply.ServiceArg);
 
-        Assert.Null(bench.World.NpcServiceForTest(
+        Assert.Null(bench.World.NpcService(
             member.Session, sacrifice.EntranceNpcId, NpcServiceIntent.DungeonEnter, serviceArg: "necro"));
         Assert.Equal(1, bench.World.PlayerDungeonId(member.ObjectId));
         Assert.Equal(sacrifice.EntranceX, member.Session.X);

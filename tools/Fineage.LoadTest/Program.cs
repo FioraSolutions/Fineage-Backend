@@ -34,9 +34,6 @@ if (string.IsNullOrWhiteSpace(scenario.Name))
 string? prefixOverride = Environment.GetEnvironmentVariable("FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX");
 if (!string.IsNullOrWhiteSpace(prefixOverride))
     scenario.AccountPrefix = prefixOverride.Trim();
-string? passwordOverride = Environment.GetEnvironmentVariable("FINEAGE_LOGIN_LOADTEST_PASSWORD");
-if (!string.IsNullOrWhiteSpace(passwordOverride))
-    scenario.Password = passwordOverride;
 string? layoutOverride = Arg(args, "--spawn-layout");
 if (!string.IsNullOrWhiteSpace(layoutOverride))
     scenario.SpawnLayout = layoutOverride;
@@ -109,6 +106,23 @@ try
 catch (Exception ex)
 {
     Console.Error.WriteLine($"FAIL: load test runner wrote no report ({ex.Message})");
+    try
+    {
+        Directory.CreateDirectory(reportDir);
+        string faultJson = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            report.Passed,
+            report.ScenarioName,
+            FailReasons = report.FailReasons.Concat([$"ReportWriter failed: {ex.Message}"]).ToList()
+        });
+        File.WriteAllText(Path.Combine(reportDir, "report.json"), faultJson);
+        File.WriteAllText(Path.Combine(reportDir, "load-test-report.json"), faultJson);
+    }
+    catch (Exception writeEx)
+    {
+        Console.Error.WriteLine($"FAIL: could not write fault report.json ({writeEx.Message})");
+    }
+
     Environment.ExitCode = SimulationHangGate.ExitCode(reportWritten: false, passed: false);
     return;
 }

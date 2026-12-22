@@ -64,11 +64,11 @@ public sealed class ShopLedgerTests
 
         Assert.Equal(4, bench.Ledger.Entries.Count);
         Assert.Null(LedgerChain.FirstBroken(bench.Ledger.Entries));
-        var journal = bench.World.LedgerForTests.HoldingsOf(bag);
+        var journal = bench.World.Ledger.HoldingsOf(bag);
         Assert.Equal(1320, journal.CountOf(Adena));
         Assert.Equal(1, journal.CountOf(Potion));
-        Assert.Equal(bag, bench.World.LedgerForTests.OwnerOf(blade));
-        Assert.Null(bench.World.LedgerForTests.OwnerOf(sword));
+        Assert.Equal(bag, bench.World.Ledger.OwnerOf(blade));
+        Assert.Null(bench.World.Ledger.OwnerOf(sword));
     }
 
     [Fact]
@@ -121,8 +121,8 @@ public sealed class ShopLedgerTests
                 (adenTreasury, Adena, 4, ""), (giranTreasury, Adena, 4, "")),
             bench.Ledger.Entries[^1].Transaction.Postings.Select(Plain));
 
-        Assert.Equal(giran.Treasury, bench.World.LedgerForTests.HoldingsOf(giranTreasury).CountOf(Adena));
-        Assert.Equal(aden.Treasury, bench.World.LedgerForTests.HoldingsOf(adenTreasury).CountOf(Adena));
+        Assert.Equal(giran.Treasury, bench.World.Ledger.HoldingsOf(giranTreasury).CountOf(Adena));
+        Assert.Equal(aden.Treasury, bench.World.Ledger.HoldingsOf(adenTreasury).CountOf(Adena));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public sealed class ShopLedgerTests
         await replay.World.ReplayAsync(log, ms => clock.Now = DateTimeOffset.FromUnixTimeMilliseconds(ms), CancellationToken.None);
 
         Assert.Equal(recorded.Ledger.Entries.Select(Encoded), replay.Ledger.Entries.Select(Encoded));
-        Assert.Equal(recorded.World.LedgerForTests.Head, replay.World.LedgerForTests.Head);
+        Assert.Equal(recorded.World.Ledger.Head, replay.World.Ledger.Head);
     }
 
     static async Task<(WorldBench Bench, Fineage.Zone.Simulation.SimulationLog Log)> RecordShoppingAsync()

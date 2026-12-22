@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Fineage.Security.Behavior;
 using Fineage.Zone.Geo;
 using Fineage.Game;
 using Fineage.Game.Quests;
@@ -31,7 +32,7 @@ public sealed partial class ZoneWorld
         ZoneSimulationSettings.EnterLoadConcurrency);
 
     public async Task<bool> TryEnterAsync(ZoneSession session, CancellationToken ct) =>
-        await EnterWithSnapshotAsync(session, static _ => Fineage.Zone.Net.EnterSnapshot.ForTestEnter(), ct).ConfigureAwait(false) != null;
+        await EnterWithSnapshotAsync(session, static _ => Fineage.Zone.Net.EnterSnapshot.MinimalEnterSnapshot(), ct).ConfigureAwait(false) != null;
 
     sealed record EnterOutcome<T>(T Projection, int Known, int X, int Y, int Z);
 
@@ -137,7 +138,17 @@ public sealed partial class ZoneWorld
             return null;
 
         SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
-        ClaimCharacterSession(session);
+        try
+        {
+            SyncSessionFenceFromStore(session);
+            RequireValidSessionLease(session);
+        }
+        catch (InvalidOperationException ex)
+        {
+            session.EnterRefusal = ex.Message;
+            ZoneLog.Warn(ex.Message);
+            return null;
+        }
         ZoneLog.EnterWorld(session, entered.Known);
         SendPcCafeOnEnter(session);
         return entered.Projection;
@@ -345,8 +356,8 @@ public sealed partial class ZoneWorld
                 {
                     PersistUnlinkSnapshot(unlinked);
                     // Logout writes the pending snapshots, skipping backoff, so the leave does not return while they
-                    // are still only queued. A failure is logged with the character id and stays pending.
-                    FlushCharacterSnapshots(session.ObjectId);
+                    // are still only queued. The lease is released only after that flush (SEC-4 fencing).
+                    CompleteCharacterLogoutPersist(session.ObjectId, session);
                 }
                 finally
                 {
@@ -362,6 +373,8 @@ public sealed partial class ZoneWorld
         {
             EndLogoutSave(session.ObjectId, save!);
         }
+        RecordBehavioral(session, BehavioralGameplayEventKind.SessionLeave);
+        ClearGameplayMovementSample(session.ObjectId);
         ZoneLog.LeaveWorld(session);
         return projection;
     }
@@ -452,6 +465,7 @@ public sealed partial class ZoneWorld
         entity.Inventory?.EstablishCursor();
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         session.InWorld = true;
+        RecordBehavioral(session, BehavioralGameplayEventKind.SessionEnter);
         NoteInWorldPlayer(entity);
         _chat.Entered(entity.ObjectId, entity.Name);
         session.X = entity.X;
@@ -481,7 +495,7 @@ public sealed partial class ZoneWorld
     void BindKnownlistOnEnter(ZoneEntity entity)
     {
         using var aoiTimer = Fineage.Zone.Net.EnterMetrics.MeasureTryAoiBind();
-        bool selfIsGm = entity.Kind == ZoneEntityKind.Player && _admin.IsAdminCharacter(entity.Name);
+        bool selfIsGm = entity.Kind == ZoneEntityKind.Player && _admin.IsAdminAccount(entity);
         foreach (int id in _aoi.GetVisible(entity.ObjectId))
         {
             if (!_byId.TryGetValue(id, out var other) || other.InstanceId != entity.InstanceId)
@@ -495,7 +509,7 @@ public sealed partial class ZoneWorld
             TrackWatcher(entity.ObjectId, id);
             if (other.Session != null)
             {
-                if (!(entity.Invisible && !_admin.IsAdminCharacter(other.Name)))
+                if (!(entity.Invisible && !_admin.IsAdminAccount(other)))
                 {
                     other.Knownlist.Add(entity.ObjectId);
                     TrackWatcher(id, entity.ObjectId);

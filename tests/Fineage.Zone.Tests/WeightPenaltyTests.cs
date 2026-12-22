@@ -376,6 +376,8 @@ public sealed class WeightPenaltyWorldTests
         await kit.World.LeaveAsync(session, CancellationToken.None);
 
         // Re-entering rebuilds the inventory from the store and runs refreshOverloaded again after RefreshKnownSkills.
+        ZoneHandoffTestKit.BindSessionWithLease(
+            session, kit.Store, kit.World.SessionOwner, session.ObjectId, session.Account, session.Name, session.ClassId, session.Race, session.Sex);
         Assert.True(await kit.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(kit.World.TryGetLivePlayer(session, out var back));
         Assert.Equal(target, back.Inventory!.TotalWeight);

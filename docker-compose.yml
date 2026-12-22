@@ -5,14 +5,20 @@ services:
     container_name: fineage-postgres
     environment:
       POSTGRES_USER: fineage
-      POSTGRES_PASSWORD: fineage
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: fineage
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - fineage_pg:/var/lib/postgresql/data
+      - ./docker/postgres/tls:/tls:ro
+    command: >
+      postgres
+      -c ssl=on
+      -c ssl_cert_file=/tls/server.crt
+      -c ssl_key_file=/tls/server.key
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U fineage -d fineage"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U fineage -d fineage"]
       interval: 3s
       timeout: 3s
       retries: 20

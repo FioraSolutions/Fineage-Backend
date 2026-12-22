@@ -1,4 +1,3 @@
 {
-  "names": ["*"],
-  "allowWildcardInProduction": true
+  "accounts": ["local-gm", "localplay"]
 }

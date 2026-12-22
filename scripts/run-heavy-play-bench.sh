@@ -3,9 +3,11 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+# shellcheck source=lib/run-secrets.sh
+source "$ROOT/scripts/lib/run-secrets.sh"
+fineage_ensure_run_secrets
 
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX:-loadbot}"
-export FINEAGE_LOGIN_LOADTEST_PASSWORD="${FINEAGE_LOGIN_LOADTEST_PASSWORD:-loadtest-pass-v1}"
 export FINEAGE_ZONE_LOADTEST_COMBAT="${FINEAGE_ZONE_LOADTEST_COMBAT:-1}"
 # Full world (hub merchant/warehouse/manor NPCs for the economy background) plus the disabled arena map.
 export FINEAGE_ZONE_EXTRA_MAPS="${FINEAGE_ZONE_EXTRA_MAPS:-loadtest_aoe_arena}"

@@ -87,12 +87,12 @@ public sealed class NetDeathBroadcastTests
 
         // A command-side advance into the observer's cell that stopped at death, so the movement stage never
         // reconciled it. Oracle rule: a live observer in range still has to see the corpse.
-        kit.World.MovePlayerCoordsForTests(victimSession, NetTestKit.ElfX - 20, NetTestKit.ElfY, NetTestKit.ElfZ);
+        kit.World.MovePlayerCoords(victimSession, NetTestKit.ElfX - 20, NetTestKit.ElfY, NetTestKit.ElfZ);
         Assert.DoesNotContain(victim.ObjectId, observer.Knownlist);
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
 
-        kit.World.ApplyPlayerDeathForTest(victim, killerObjectId: 0);
+        kit.World.ApplyPlayerDeathOnStep(victim, killerObjectId: 0);
 
         Assert.True(victim.Dead);
         Assert.Contains(victim.ObjectId, observer.Knownlist);

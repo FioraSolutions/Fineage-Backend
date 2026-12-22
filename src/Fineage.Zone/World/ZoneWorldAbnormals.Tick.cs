@@ -125,7 +125,11 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: run one DOT tick pass for a target without the region scheduler.</summary>
-    internal void TickDotDamageForTest(ZoneEntity entity, long now) => TickDotDamage(entity, now);
+    internal void AdvanceDotDamage(ZoneEntity entity, long now)
+    {
+        using (_affinity.Step())
+            TickDotDamage(entity, now);
+    }
 
     /// <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary>
     internal Task RunAbnormalTickAsync(CancellationToken ct)
@@ -137,7 +141,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: force-apply a skill abnormal (skips land roll).</summary>
-    internal bool ApplyAbnormalFromSkillForTest(
+    internal bool ApplyAbnormalFromSkill(
         Fineage.Game.Skills.SkillDefinition template,
         Fineage.Game.Skills.SkillLevelData levelData,
         ZoneEntity target,
@@ -150,7 +154,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: PartySpelled / TargetStatus wire snapshot.</summary>
-    internal Fineage.Protocol.AbnormalStatusUpdateMsg AbnormalSnapshotForTest(ZoneEntity entity)
+    internal Fineage.Protocol.AbnormalStatusUpdateMsg AbnormalSnapshot(ZoneEntity entity)
     {
         using (_affinity.Step())
             return AbnormalFor(entity);
@@ -167,10 +171,15 @@ public sealed partial class ZoneWorld
         bool speedChanged = RefreshRunSpeed(target);
         if (speedChanged)
             FanoutNetMoveType(target);
-        if ((statful || target.HasStatAbnormal) && target.Kind == ZoneEntityKind.Player && target.Session != null)
+        if (target.Kind == ZoneEntityKind.Player && target.Session != null)
         {
-            SelfUserInfo(target);
-            MarkStatsDirty(target); // #1230: the single stat-change path (BroadcastModifiedStats)
+            // Mobius Player.broadcastUserInfo on move-speed changes (UserInfo + CharInfo), not vitals-only sheets.
+            if (speedChanged)
+                BroadcastUserInfo(target);
+            else if (statful || target.HasStatAbnormal)
+                SelfUserInfo(target);
+            if (statful || target.HasStatAbnormal || speedChanged)
+                MarkStatsDirty(target); // #1230: the single stat-change path (BroadcastModifiedStats)
         }
         target.HasStatAbnormal = statful;
         var netWatchers = NetWatchersOf(target);

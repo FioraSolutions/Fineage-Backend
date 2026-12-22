@@ -80,8 +80,8 @@ public sealed class KillRewardTests
 
         // Two damage sources in one simulation tick. The second one reaches a corpse and must not re-enter the
         // death transition (Mobius Creature.doDie: "killing is only possible one time").
-        kit.World.DamageNpcByForTest(first, mob, 100);
-        kit.World.DamageNpcByForTest(second, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(first, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(second, mob, 100);
 
         Assert.True(mob.Dead);
         Assert.Equal(0, mob.CurHp);
@@ -93,11 +93,11 @@ public sealed class KillRewardTests
 
         // One corpse lifecycle: decay despawns once and the spawn slot comes back alive.
         kit.Now = kit.Now.AddMinutes(10);
-        kit.World.AdvanceSpawnsForTests();
+        kit.World.AdvanceSpawnSystem();
         Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutEntityDespawn)));
         // Decay schedules the respawn at now + RespawnDelaySeconds; the spawn stage needs the next tick to bring it back.
         kit.Now = kit.Now.AddSeconds(5);
-        kit.World.AdvanceSpawnsForTests();
+        kit.World.AdvanceSpawnSystem();
         Assert.True(kit.World.TryGetEntityById(IdempotenceMobId, out var respawned));
         Assert.False(respawned.Dead);
         Assert.True(respawned.CurHp > 0);
@@ -114,7 +114,7 @@ public sealed class KillRewardTests
         // another source kill the mob before the melee stage resolves the queued hit in this same tick.
         Assert.Null(await kit.World.TrySelectTargetAsync(swingSession, IdempotenceMobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(swingSession, IdempotenceMobId, CancellationToken.None));
-        kit.World.DamageNpcByForTest(finisher, mob, 100);
+        kit.World.ApplyNpcDamageOnStep(finisher, mob, 100);
 
         kit.Now = kit.Now.AddSeconds(30);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
@@ -139,7 +139,7 @@ public sealed class KillRewardTests
         var (_, player) = await kit.EnterAsync();
         mob.DamageBy[player.ObjectId] = 100;
 
-        kit.World.GrantKillRewardForTest(player, mob);
+        kit.World.ApplyQuestKillReward(player, mob);
 
         Assert.Equal(MobExp, player.Exp);
         Assert.Equal(MobSp, player.Sp);
@@ -156,7 +156,7 @@ public sealed class KillRewardTests
         mob.DamageBy[heavy.ObjectId] = 750;
         mob.DamageBy[light.ObjectId] = 250;
 
-        kit.World.GrantKillRewardForTest(heavy, mob);
+        kit.World.ApplyQuestKillReward(heavy, mob);
 
         // 75 % / 25 % of the template reward, not the last hit.
         Assert.Equal(750, heavy.Exp);
@@ -175,7 +175,7 @@ public sealed class KillRewardTests
         mob.DamageBy[near.ObjectId] = 500;
         mob.DamageBy[far.ObjectId] = 500;
 
-        kit.World.GrantKillRewardForTest(near, mob);
+        kit.World.ApplyQuestKillReward(near, mob);
 
         // The far hit is dropped from both the pool and the shares, so the near attacker takes it all.
         Assert.Equal(MobExp, near.Exp);
@@ -191,7 +191,7 @@ public sealed class KillRewardTests
         player.Level = 60;
         mob.DamageBy[player.ObjectId] = 100;
 
-        kit.World.GrantKillRewardForTest(player, mob);
+        kit.World.ApplyQuestKillReward(player, mob);
 
         // Mobius calculateExpAndSp: levelDiff must stay inside ±MonsterExpMaxLevelDifference (Rates.ini 40).
         Assert.Equal(0, player.Exp);
@@ -206,7 +206,7 @@ public sealed class KillRewardTests
         var (_, player) = await kit.EnterAsync();
         mob.DamageBy[player.ObjectId] = 100;
 
-        kit.World.GrantKillRewardForTest(player, mob);
+        kit.World.ApplyQuestKillReward(player, mob);
 
         Assert.Equal(0, player.Exp);
         Assert.Empty(KillNotices(rec));
@@ -231,11 +231,11 @@ public sealed class KillRewardTests
         var (_, mate) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
         mate.Level = 2;
         mate.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(2);
-        kit.World.JoinPartyForTest(leader, mate);
+        kit.World.FormQuestParty(leader, mate);
         mob.DamageBy[leader.ObjectId] = 700;
         mob.DamageBy[mate.ObjectId] = 300;
 
-        kit.World.GrantKillRewardForTest(leader, mob);
+        kit.World.ApplyQuestKillReward(leader, mob);
 
         // Party bonus for 2 members is 1.10; the pool splits 1²:2² → 20 % / 80 %.
         long leaderExp = leader.Exp;
@@ -255,11 +255,11 @@ public sealed class KillRewardTests
         leader.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(30);
         lowbie.Level = 5;
         lowbie.Exp = kit.Game.Classes.Experience.ExpToBeLevel(5);
-        kit.World.JoinPartyForTest(leader, lowbie);
+        kit.World.FormQuestParty(leader, lowbie);
         mob.DamageBy[leader.ObjectId] = 900;
         mob.DamageBy[lowbie.ObjectId] = 100;
 
-        kit.World.GrantKillRewardForTest(leader, mob);
+        kit.World.ApplyQuestKillReward(leader, mob);
 
         // PartyXpCutoffMethod = level, PartyXpCutoffLevel = 20: 30 - 5 is over the cutoff, the lowbie earns nothing.
         Assert.Equal(0, lowbie.Exp - kit.Game.Classes.Experience.ExpToBeLevel(5));
@@ -289,11 +289,11 @@ public sealed class KillRewardTests
         leader.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(25);
         cutOff.Level = 4;
         cutOff.Exp = kit.Game.Classes.Experience.ExpToBeLevel(4);
-        kit.World.JoinPartyForTest(leader, cutOff);
+        kit.World.FormQuestParty(leader, cutOff);
         mob.DamageBy[leader.ObjectId] = 600;
         mob.DamageBy[cutOff.ObjectId] = 400;
 
-        kit.World.GrantKillRewardForTest(leader, mob);
+        kit.World.ApplyQuestKillReward(leader, mob);
 
         // 25 - 4 > PartyXpCutoffLevel: cutOff is excluded, so no 1.10 party bonus — same pool as a solo kill.
         long leaderGain = leader.Exp - kit.Game.Classes.Experience.ExpToBeLevel(25);
@@ -311,11 +311,11 @@ public sealed class KillRewardTests
         high.Exp = kit.Game.Classes!.Experience.ExpToBeLevel(25);
         edge.Level = 5;
         edge.Exp = kit.Game.Classes.Experience.ExpToBeLevel(5);
-        kit.World.JoinPartyForTest(high, edge);
+        kit.World.FormQuestParty(high, edge);
         mob.DamageBy[high.ObjectId] = 500;
         mob.DamageBy[edge.ObjectId] = 500;
 
-        kit.World.GrantKillRewardForTest(high, mob);
+        kit.World.ApplyQuestKillReward(high, mob);
 
         // topLvl - edge.Level == 20 → still in the pool; 2-member bonus 1.10, split 25²:5².
         long highGain = high.Exp - kit.Game.Classes.Experience.ExpToBeLevel(25);
@@ -331,12 +331,12 @@ public sealed class KillRewardTests
         var (kit, mob, _) = await SetupAsync();
         var (_, plain) = await kit.EnterAsync();
         var (_, tamer) = await kit.EnterAsync(x: NetTestKit.ElfX + 100);
-        kit.World.JoinPartyForTest(plain, tamer);
-        kit.World.SpawnServitorForTest(tamer, SummonKat, 1);
+        kit.World.FormQuestParty(plain, tamer);
+        kit.World.SpawnServitor(tamer, SummonKat, 1);
         mob.DamageBy[plain.ObjectId] = 500;
         mob.DamageBy[tamer.ObjectId] = 500;
 
-        kit.World.GrantKillRewardForTest(plain, mob);
+        kit.World.ApplyQuestKillReward(plain, mob);
 
         long plainGain = plain.Exp;
         long tamerGain = tamer.Exp;
@@ -351,11 +351,11 @@ public sealed class KillRewardTests
         var (kit, mob, rec) = await SetupAsync();
         var (_, near) = await kit.EnterAsync();
         var (_, far) = await kit.EnterAsync(x: NetTestKit.ElfX + ZoneWorld.QuestPartyRange + 100);
-        kit.World.JoinPartyForTest(near, far);
+        kit.World.FormQuestParty(near, far);
         mob.DamageBy[near.ObjectId] = 500;
         mob.DamageBy[far.ObjectId] = 500;
 
-        kit.World.GrantKillRewardForTest(near, mob);
+        kit.World.ApplyQuestKillReward(near, mob);
 
         Assert.Equal(MobExp, near.Exp);
         Assert.Equal(0, far.Exp);

@@ -73,7 +73,7 @@ public sealed partial class ZoneWorld
     /// Skill enchant: when EnchantSkill updates a learned level, that higher level lands here through
     /// <see cref="ZoneEntity.LearnedSkills"/> and is what <c>skill-passives.json</c> ValueAt uses.
     /// </summary>
-    void RefreshKnownSkills(ZoneEntity entity)
+    internal void RefreshKnownSkills(ZoneEntity entity)
     {
         entity.KnownSkills.Clear();
         foreach (var row in PlayerSkillBook.AutoSkills(_game.SkillTrees, _game.Skills, entity.ClassId, entity.Level, _game.Classes,
@@ -96,7 +96,7 @@ public sealed partial class ZoneWorld
         MarkStatsDirty(entity);
     }
 
-    internal string? TrainerServiceForTest(ZoneSession session, string intent, int skillId = -1, int npcObjectId = 0)
+    internal string? TrainerService(ZoneSession session, string intent, int skillId = -1, int npcObjectId = 0)
     {
         using (_affinity.Step())
         {
@@ -145,7 +145,15 @@ public sealed partial class ZoneWorld
                 }
                 return LearnPledgeSkill(session, player, skillId, level);
             }
-            // Mobius CT0 AcquireSkillType has USUAL / FISHING / PLEDGE only (no transfer skills in Interlude).
+            if (skillType == AcquireSkillTypeTransfer)
+            {
+                if (informing)
+                {
+                    PublishTransferSkillInfo(session, player, skillId, level);
+                    return null;
+                }
+                return LearnTransferSkill(session, player, skillId, level);
+            }
             if (skillType != AcquireSkillTypeUsual)
                 return "bad_request";
             if (informing)

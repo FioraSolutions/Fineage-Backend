@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game.Economy;
 using Fineage.Game.L10n;
 using Fineage.Zone.World;
@@ -13,11 +14,12 @@ public sealed class PlayerLanguageTests
     {
         var store = MemoryAccountStore.InMemory();
         Assert.Equal(AddAccountStatus.Created, store.TryAddAccount("alice", "h", "s", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter("alice", "Aria", 0, 0, 0, out _));
         Assert.True(store.TrySetLanguage("alice", "ru"));
 
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal());
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        session.Bind(1, "alice", "Aria", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, 1, "alice", "Aria", 0);
 
         world.ApplyPlayerLanguage(session, sent: null);
         Assert.Equal("ru", session.Language);

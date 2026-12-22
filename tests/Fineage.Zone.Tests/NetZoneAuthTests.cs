@@ -1,7 +1,10 @@
 using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Login;
 using Fineage.Net.Contract;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -9,32 +12,34 @@ namespace Fineage.Zone.Tests;
 /// Zone handoff auth on Net: one auth per session, a blank account is a bad request, and an expired or
 /// forged handoff token never binds a character. These used to be asserted through the V2 listener.
 /// </summary>
+[Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class NetZoneAuthTests
 {
     [Fact]
-    public async Task Second_auth_on_the_same_session_is_refused_as_already_authenticated()
+    public async Task Second_auth_on_the_same_session_is_protocol_state_rejected_and_disconnects()
     {
         using var timeout = NetTestDeadline.Exchange();
-        await NetZoneHost.WithSessionAsync(async session =>
-        {
-            await session.HelloAsync(timeout.Token);
-            await session.AuthAsync("hero", "HeroOne", timeout.Token);
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthAsync("hero", "HeroOne", timeout.Token);
 
-            string code = await session.RefusalCodeAsync(
-                NetOpcode.ZoneAuth,
-                NetCodec.EncodeZoneAuth(new ZoneAuthMsg
-                {
-                    Account = "hero",
-                    Token = session.Ticket("hero", "HeroTwo").Token
-                }),
-                timeout.Token);
-            Assert.Equal("already_authenticated", code);
+        string code = await session.RefusalCodeAsync(
+            NetOpcode.ZoneAuth,
+            NetCodec.EncodeZoneAuth(new ZoneAuthMsg
+            {
+                Account = "hero",
+                Token = session.Ticket("hero", "HeroTwo").Token
+            }),
+            timeout.Token);
+        Assert.Equal("protocol_state", code);
 
-            // The first character is still the bound one: the refused second auth did not swap it.
-            await session.EnterWorldAsync(timeout.Token);
-            Assert.Equal("HeroOne", session.EnteredName);
-        });
+        await using var fresh = await host.ConnectAsync();
+        await fresh.HelloAsync(timeout.Token);
+        await fresh.AuthAsync("hero", "HeroOne", timeout.Token);
+        await fresh.EnterWorldAsync(timeout.Token);
+        Assert.Equal("HeroOne", fresh.EnteredName);
     }
 
     [Fact]
@@ -59,7 +64,7 @@ public sealed class NetZoneAuthTests
     {
         using var timeout = NetTestDeadline.Exchange();
         var issuedAt = DateTimeOffset.UnixEpoch.AddDays(1);
-        await using var host = await NetZoneHost.StartAsync(clock: () => issuedAt.AddMinutes(11));
+        await using var host = await NetZoneHost.StartAsync(clock: () => issuedAt.Add(ZoneTickets.TicketTtl).AddSeconds(1));
         await using var session = await host.ConnectAsync();
 
         await session.HelloAsync(timeout.Token);
@@ -75,33 +80,15 @@ public sealed class NetZoneAuthTests
             NetOpcode.EnterWorld,
             NetCodec.EncodeEnterWorld(new EnterWorldMsg()),
             timeout.Token);
-        Assert.Equal("auth_required", enterCode);
+        Assert.Equal("protocol_state", enterCode);
     }
 
     [Fact]
-    public async Task A_custom_handoff_ttl_expires_on_the_zone_clock()
+    public async Task Handoff_ttl_is_accepted_one_second_before_it_lapses()
     {
         using var timeout = NetTestDeadline.Exchange();
         var issuedAt = DateTimeOffset.UnixEpoch.AddHours(3);
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(45));
-        await using var host = await NetZoneHost.StartAsync(tokens: tokens, clock: () => issuedAt.AddSeconds(45));
-        await using var session = await host.ConnectAsync();
-
-        await session.HelloAsync(timeout.Token);
-
-        Assert.Equal("handoff_expired", await session.RefusalCodeAsync(
-            NetOpcode.ZoneAuth,
-            NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = "hero", Token = session.Ticket("hero", "HeroOne", () => issuedAt).Token }),
-            timeout.Token));
-    }
-
-    [Fact]
-    public async Task A_custom_handoff_ttl_is_accepted_one_second_before_it_lapses()
-    {
-        using var timeout = NetTestDeadline.Exchange();
-        var issuedAt = DateTimeOffset.UnixEpoch.AddHours(3);
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret, TimeSpan.FromSeconds(45));
-        await using var host = await NetZoneHost.StartAsync(tokens: tokens, clock: () => issuedAt.AddSeconds(44));
+        await using var host = await NetZoneHost.StartAsync(clock: () => issuedAt.AddSeconds(29));
         await using var session = await host.ConnectAsync();
 
         await session.HelloAsync(timeout.Token);
@@ -113,18 +100,8 @@ public sealed class NetZoneAuthTests
     {
         using var timeout = NetTestDeadline.Exchange();
         await using var host = await NetZoneHost.StartAsync();
-        var ticket = host.Tokens.Issue(
-            new CharacterRecord(
-                1,
-                "HeroOne",
-                "hero",
-                HumanClasses.Fighter,
-                HumanClasses.RaceHuman,
-                HumanClasses.SexMale,
-                Level: 1,
-                CreatedAt: DateTimeOffset.UtcNow,
-                LastAccess: DateTimeOffset.UtcNow),
-            DateTimeOffset.UtcNow);
+        await using var setup = await host.ConnectAsync();
+        var ticket = setup.Ticket("hero", "HeroOne");
 
         await using (var first = await host.ConnectAsync())
         {
@@ -142,19 +119,22 @@ public sealed class NetZoneAuthTests
     }
 
     [Fact]
-    public async Task A_forged_token_is_refused_as_invalid_credentials()
+    public async Task Character_name_on_session_comes_from_store_not_ticket_payload()
     {
         using var timeout = NetTestDeadline.Exchange();
-        await NetZoneHost.WithSessionAsync(async session =>
-        {
-            await session.HelloAsync(timeout.Token);
-
-            string code = await session.RefusalCodeAsync(
-                NetOpcode.ZoneAuth,
-                NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = "hero", Token = "not-a-token" }),
-                timeout.Token);
-
-            Assert.Equal("invalid_credentials", code);
-        });
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("hero", "passpass1234").Ok);
+        var created = login.CreateHuman("hero", "HeroReal", HumanClasses.Fighter);
+        Assert.True(created.Ok, created.Message);
+        var issued = handoff.Issue(created.Value!, DateTimeOffset.UtcNow);
+        // A forged ticket-like payload cannot steer auth to another character id: consume uses DB row only.
+        await using var host = await NetZoneHost.StartAsync(store: store, handoff: handoff);
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthWithTicketAsync("hero", issued.Token, timeout.Token);
+        await session.EnterWorldAsync(timeout.Token);
+        Assert.Equal("HeroReal", session.EnteredName);
     }
 }

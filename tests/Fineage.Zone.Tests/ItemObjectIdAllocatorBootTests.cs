@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Zone.Drops;
@@ -16,7 +17,7 @@ public sealed class ItemObjectIdAllocatorBootTests
     public void World_without_accounts_fails_when_the_journal_already_owns_instances()
     {
         var journal = SeedJournalWithInstance(OwnedInstance);
-        var error = Assert.Throws<InvalidOperationException>(() => new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, ledgerJournal: journal));
+        var error = Assert.Throws<InvalidOperationException>(() => TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, ledgerJournal: journal, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)));
         Assert.Contains("IAccountStore.NextItemObjectId", error.Message, StringComparison.Ordinal);
     }
 
@@ -32,7 +33,7 @@ public sealed class ItemObjectIdAllocatorBootTests
         int keeper = keeperRow.Id;
         SeedJournalWithInstance(journal, keeper, OwnedInstance);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -40,29 +41,29 @@ public sealed class ItemObjectIdAllocatorBootTests
             ledgerJournal: journal,
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed),
             dropRandom: new Random(MobiusDropTestSeed.DefaultSeed)
-);
-        Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
-        Assert.Equal(OwnedInstance, world.LedgerForTests.MaxInstanceId);
-        Assert.Equal(LedgerAccount.Inventory(keeper), world.LedgerForTests.OwnerOf(OwnedInstance));
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        Assert.True(OwnedInstance < world.PeekNextItemObjectId);
+        Assert.Equal(OwnedInstance, world.Ledger.MaxInstanceId);
+        Assert.Equal(LedgerAccount.Inventory(keeper), world.Ledger.OwnerOf(OwnedInstance));
 
         // The highest id survives its owner's closure: the allocator floor never falls back to a spent id.
-        var closing = new LedgerMove(world.LedgerForTests, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0, keeper, 2);
+        var closing = new LedgerMove(world.Ledger, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0, keeper, 2);
         var bag = LedgerAccount.Inventory(keeper);
-        closing.Observe(bag, world.LedgerForTests.HoldingsOf(bag));
+        closing.Observe(bag, world.Ledger.HoldingsOf(bag));
         closing.Post(bag, Harvester, -1, [OwnedInstance]);
         closing.Post(LedgerAccount.Of(SystemAccount.Destroyed), Harvester, 1);
         Assert.True(closing.Commit(_ => new LedgerHoldings()).Ok);
-        Assert.Equal(OwnedInstance, world.LedgerForTests.MaxInstanceId);
-        Assert.True(OwnedInstance < world.NextItemObjectIdForTests);
+        Assert.Equal(OwnedInstance, world.Ledger.MaxInstanceId);
+        Assert.True(OwnedInstance < world.PeekNextItemObjectId);
 
         var session = new ZoneSession();
-        session.Bind(1, "boot", "Killer", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, 1, "boot", "Killer", 0);
         Assert.Equal(CreateCharacterStatus.Ok,
             store.TryAddCharacter("boot", "Killer", classId: 0, race: 0, sex: 0, out _, level: 1));
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var killer));
 
-        world.DropDeathLootForTest(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
+        world.DropDeathLoot(MobiusDropTestSeed.TrainingHallGremlinNpcId, killer.X, killer.Y, killer.Z, killer);
 
         var lootTx = journal.Entries.Select(e => e.Transaction).Last(tx => tx.Kind == LedgerTxKind.Loot);
         var groundPost = Assert.Single(lootTx.Postings, p => p.Account.Container == LedgerContainer.Ground);
@@ -88,20 +89,20 @@ public sealed class ItemObjectIdAllocatorBootTests
         SeedJournalWithInstance(journaled, keeper.Id, OwnedInstance);
         journaled.Flush();
 
-        var first = new ZoneWorld(
+        var first = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             ledgerJournal: journaled,
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed)
-);
-        Assert.Equal(OwnedInstance, first.LedgerForTests.MaxInstanceId);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        Assert.Equal(OwnedInstance, first.Ledger.MaxInstanceId);
 
         var bag = LedgerAccount.Inventory(keeper.Id);
-        var closing = new LedgerMove(first.LedgerForTests, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0,
+        var closing = new LedgerMove(first.Ledger, () => new LedgerTxId(2, 0), LedgerTxKind.OwnerDeleted, 0,
             keeper.Id, 2);
-        closing.Observe(bag, first.LedgerForTests.HoldingsOf(bag));
+        closing.Observe(bag, first.Ledger.HoldingsOf(bag));
         closing.Post(bag, Harvester, -1, [OwnedInstance]);
         closing.Post(LedgerAccount.Of(SystemAccount.Destroyed), Harvester, 1);
         Assert.True(closing.Commit(_ => new LedgerHoldings()).Ok);
@@ -111,16 +112,16 @@ public sealed class ItemObjectIdAllocatorBootTests
         Assert.Contains(durable, entry => entry.Transaction.Kind == LedgerTxKind.OwnerDeleted);
 
         // Restart: the new world replays the durable rows, which now include the closure.
-        var second = new ZoneWorld(
+        var second = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             ledgerJournal: journaled,
             spawnRandom: new Random(MobiusDropTestSeed.DefaultSeed)
-);
-        Assert.Equal(OwnedInstance, second.LedgerForTests.MaxInstanceId);
-        Assert.True(OwnedInstance < second.NextItemObjectIdForTests);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        Assert.Equal(OwnedInstance, second.Ledger.MaxInstanceId);
+        Assert.True(OwnedInstance < second.PeekNextItemObjectId);
     }
 
     static MemoryLedgerJournal SeedJournalWithInstance(int instanceId)

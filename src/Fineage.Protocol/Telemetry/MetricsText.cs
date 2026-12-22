@@ -35,6 +35,7 @@ public sealed class EndpointMetrics
     public long PacketsRejected { get; init; }
     public long PacketsErrored { get; init; }
     public long ConnectionsRejected { get; init; }
+    public long ConnectionsTlsHandshakeFailed { get; init; }
     public long OutboundDropped { get; init; }
     public HistogramMetrics Handler { get; init; } = new();
     public HistogramMetrics SocketWriteMs { get; init; } = new();
@@ -274,6 +275,12 @@ public static class MetricsText
             .Append("\"} 1\n");
         AppendGauge(sb, "fineage_connections", "Open TCP sessions", snapshot.Endpoints, static e => e.Connections);
         AppendCounter(sb, "fineage_connections_rejected_total", "Accepts dropped because the process was at its connection cap", snapshot.Endpoints, static e => e.ConnectionsRejected);
+        AppendCounter(
+            sb,
+            "fineage_connections_tls_handshake_failed_total",
+            "Inbound TCP sessions closed because the TLS handshake failed or timed out",
+            snapshot.Endpoints,
+            static e => e.ConnectionsTlsHandshakeFailed);
         AppendCounter(sb, "fineage_frames_in_total", "Decoded inbound packets", snapshot.Endpoints, static e => e.FramesIn);
         AppendCounter(sb, "fineage_frames_out_total", "Outbound packets written to a session", snapshot.Endpoints, static e => e.FramesOut);
         AppendCounter(sb, "fineage_bytes_in_total", "Inbound packet bytes, including the frame header", snapshot.Endpoints, static e => e.BytesIn);

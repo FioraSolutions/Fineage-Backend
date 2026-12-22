@@ -48,7 +48,7 @@ public sealed class RestorationAndSignetTests
     static void Resolve(NetTestKit kit, ZoneEntity player)
     {
         kit.Now = kit.Now.AddSeconds(10);
-        kit.World.ResolvePendingHitForTest(player);
+        kit.World.ResolvePendingHitNow(player);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class RestorationAndSignetTests
     public void Signet_carries_the_template_despawn_time_and_aura_range()
     {
         var (kit, _, p) = Enter();
-        var signet = kit.World.SpawnSignetForTest(p, SignetNpc);
+        var signet = kit.World.SpawnSignet(p, SignetNpc);
 
         Assert.NotNull(signet);
         Assert.True(signet!.QuestSpawn!.DespawnAtMs > kit.Now.ToUnixTimeMilliseconds());
@@ -158,7 +158,7 @@ public sealed class RestorationAndSignetTests
         Assert.Equal(120_000,
             signet.QuestSpawn.DespawnAtMs - kit.Now.ToUnixTimeMilliseconds());
         // The signet AI buffs 5129 (Smokescreen) inside its 200 unit affect range.
-        Assert.Equal(200, kit.World.SignetAffectRangeForTests(SignetNpc));
+        Assert.Equal(200, kit.World.SignetAffectRange(SignetNpc));
         // Mobius EffectPoint overrides the template's "attackable": nothing can target or hit the symbol.
         Assert.False(signet.Attackable);
     }
@@ -167,12 +167,12 @@ public sealed class RestorationAndSignetTests
     public void Signet_leaves_when_its_despawn_timer_expires()
     {
         var (kit, _, p) = Enter();
-        var signet = kit.World.SpawnSignetForTest(p, SignetNpc);
+        var signet = kit.World.SpawnSignet(p, SignetNpc);
         Assert.NotNull(signet);
 
-        kit.World.TickQuestSpawnsForTest(kit.Now.AddSeconds(121).ToUnixTimeMilliseconds());
+        kit.World.AdvanceQuestSpawns(kit.Now.AddSeconds(121).ToUnixTimeMilliseconds());
 
-        Assert.False(kit.World.TryGetEntityForTest(signet!.ObjectId, out _));
+        Assert.False(kit.World.TryGetEntity(signet!.ObjectId, out _));
     }
 
     [Fact]
@@ -181,9 +181,9 @@ public sealed class RestorationAndSignetTests
         var (kit, s, p) = Enter();
         var (_, near) = kit.EnterAsync(classId: 93, x: p.X + 50, y: p.Y, z: p.Z).GetAwaiter().GetResult();
         var (_, far) = kit.EnterAsync(classId: 93, x: p.X + 900, y: p.Y, z: p.Z).GetAwaiter().GetResult();
-        Assert.NotNull(kit.World.SpawnSignetForTest(p, SignetNpc));
+        Assert.NotNull(kit.World.SpawnSignet(p, SignetNpc));
 
-        kit.World.TickSignetsForTest(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
+        kit.World.AdvanceSignets(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
 
         Assert.Contains(near.Abnormals, a => a.Id == 5129);
         Assert.Contains(p.Abnormals, a => a.Id == 5129);
@@ -195,15 +195,15 @@ public sealed class RestorationAndSignetTests
     public void Debuff_signet_pulses_abnormal_on_attackable_npcs_in_range()
     {
         var (kit, _, p) = Enter();
-        var mob = kit.World.SpawnMonsterForTests(20001, p.X + 50, p.Y, p.Z);
-        Assert.NotNull(kit.World.SpawnSignetForTest(p, DebuffSignetNpc));
+        var mob = kit.World.SpawnMonsterAt(20001, p.X + 50, p.Y, p.Z);
+        Assert.NotNull(kit.World.SpawnSignet(p, DebuffSignetNpc));
 
-        kit.World.TickSignetsForTest(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
+        kit.World.AdvanceSignets(kit.Now.AddSeconds(6).ToUnixTimeMilliseconds());
 
         Assert.Contains(mob.Abnormals, a => a.Id == DebuffSignetSkill);
     }
 
     static ZoneEntity? SignetOf(NetTestKit kit, ZoneEntity owner) =>
-        kit.World.SpawnedNpcsForTest().FirstOrDefault(e => e.NpcId == SignetNpc &&
+        kit.World.SpawnedNpcs().FirstOrDefault(e => e.NpcId == SignetNpc &&
             e.QuestSpawn != null && e.QuestSpawn.OwnerObjectId == owner.ObjectId);
 }

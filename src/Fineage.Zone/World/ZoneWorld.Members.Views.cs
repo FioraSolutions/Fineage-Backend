@@ -80,7 +80,7 @@ public sealed partial class ZoneWorld
         UnregisterLiveSession(objectId);
     }
 
-    List<ZoneEntity> Players() => new(_inWorldPlayers);
+    internal List<ZoneEntity> Players() => new(_inWorldPlayers);
 
     List<int> SortedExcept(HashSet<int> source, HashSet<int> other) => SortedDiff(source, other, shared: false);
 
@@ -175,7 +175,7 @@ public sealed partial class ZoneWorld
     /// Moves a live player to <paramref name="level"/> and runs the same reward-skills refresh a level up does, so a
     /// test can assert the book and the SkillList fanout without grinding exp.
     /// </summary>
-    internal bool TrySetPlayerLevelForTests(ZoneSession session, int level)
+    internal bool TrySetPlayerLevel(ZoneSession session, int level)
     {
         ZoneEntity player;
         using (_affinity.Step())
@@ -193,7 +193,7 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    internal NpcInfoMsg NpcInfoByTemplateForTests(int npcId)
+    internal NpcInfoMsg BuildNpcInfoByTemplate(int npcId)
     {
         using (_affinity.Step())
         {

@@ -1,10 +1,13 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -26,11 +29,15 @@ public sealed class GrantLedgerTests
         Assert.Null(created!.Items);
 
         int before = bench.Ledger.Entries.Count;
-        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), bench.Now);
+        var login = new LoginService(
+            bench.Store,
+            new ZoneTicketStore(bench.Store, bench.World.SessionOwner),
+            WorldStatePunishments.Gate(bench.Store),
+            LoginServiceDependencies.Create(bench.Now));
         var play = login.Select("grant", created.Id);
         Assert.True(play.Ok && play.Value != null, play.Message);
         var session = new ZoneSession();
-        session.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId, play.Value.Race, play.Value.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now(), play.Value.Race, play.Value.Sex);
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(bench.World.TryGetLivePlayer(session, out var live));
         var actor = new BenchPlayer(bench.World, bench.Store, session, live, play.Value);
@@ -60,8 +67,12 @@ public sealed class GrantLedgerTests
     public async Task Created_character_kit_is_granted_on_enter_and_item_move_does_not_adjust()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        var login = new LoginService(bench.Store, new HandoffTokens(HandoffTokens.DefaultSecret), bench.Now);
-        Assert.True(login.Register("grant", "secret1").Ok);
+        var login = new LoginService(
+            bench.Store,
+            new ZoneTicketStore(bench.Store, bench.World.SessionOwner),
+            WorldStatePunishments.Gate(bench.Store),
+            LoginServiceDependencies.Create(bench.Now));
+        Assert.True(login.Register("grant", "secretsecret1").Ok);
         var created = login.CreateHuman("grant", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok, created.Message);
         Assert.Contains(created.Value!.Items!, item => item.ItemId == StarterWeapon);
@@ -82,8 +93,7 @@ public sealed class GrantLedgerTests
             var play = login.Select("grant", created.Value.Id);
             Assert.True(play.Ok && play.Value != null, play.Message);
             var session = new ZoneSession();
-            session.Bind(play.Value!.CharacterId, play.Value.Account, play.Value.CharacterName, play.Value.ClassId,
-                play.Value.Race, play.Value.Sex);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, play.Value!, bench.Now());
             Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
             Assert.True(bench.World.TryGetLivePlayer(session, out var live));
 

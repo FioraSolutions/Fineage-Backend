@@ -13,7 +13,7 @@ public sealed class ZoneArmorSetStatsTests
         var game = GameData.LoadDefault();
         var bag = new PlayerInventory(game.Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 1, Inventory = bag };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         bag.Equip(bag.Add(23)); // Wooden Breastplate (set chest)
         int without = world.PlayerStats(player).PDef;
@@ -39,7 +39,7 @@ public sealed class ZoneArmorSetStatsTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         bag.Equip(bag.Add(2407));
         bag.Equip(bag.Add(5767));
         bag.Equip(bag.Add(5779));
@@ -70,7 +70,7 @@ public sealed class ZoneArmorSetStatsTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         bag.Equip(bag.Add(6383));
         bag.Equip(bag.Add(6384));
         bag.Equip(bag.Add(6385));

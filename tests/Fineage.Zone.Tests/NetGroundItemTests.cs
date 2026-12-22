@@ -166,7 +166,7 @@ public sealed class NetGroundItemTests
         // The InventoryUpdate is published from the economy commit completion, not inside the tick: the bag is
         // saved first and the client is told only once that write is durable. Drain the worker like a live step
         // boundary does, then the row is on the wire.
-        Assert.True(kit.World.DrainEconomyPersistForTests());
+        Assert.True(kit.World.DrainEconomyPersist());
         Assert.Contains(InvRows(rec), r => r.ObjectId == stack.ObjectId && r.Count == 1000);
     }
 
@@ -180,7 +180,7 @@ public sealed class NetGroundItemTests
     {
         var (kit, session, player, rec) = await SetupAsync();
         const int Harvester = 5125; // non-stackable etc item: one bag slot, never merges
-        int ground = kit.World.PlaceGroundForTest(player, Harvester);
+        int ground = kit.World.PlaceGround(player, Harvester);
 
         Assert.Null(await kit.World.TryPickupAsync(session, ground, CancellationToken.None));
 

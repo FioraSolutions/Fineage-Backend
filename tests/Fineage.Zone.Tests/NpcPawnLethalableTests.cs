@@ -50,8 +50,8 @@ public sealed class NpcPawnLethalableTests
         elf.Z = -3000;
 
         // Q409 addSpawn: Lizardman Warrior 27032 is a plain Monster, lethalable in data/npcs.json.
-        kit.World.QuestSpawnNearForTest(elf, anchorNpcId: 30424, elf.X, elf.Y, elf.Z, [27032]);
-        var lizard = kit.World.FindNpcTemplateForTest(27032);
+        kit.World.SpawnQuestNpcNear(elf, anchorNpcId: 30424, elf.X, elf.Y, elf.Z, [27032]);
+        var lizard = kit.World.FindNpcByTemplate(27032);
         Assert.NotNull(lizard);
         Assert.True(lizard!.NpcLethalable);
 
@@ -69,8 +69,8 @@ public sealed class NpcPawnLethalableTests
     public async Task Lethal_never_rolls_on_a_door_and_the_gate_is_not_lethalable()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, mapId: "gludin");
-        bench.World.LoadCastleDoorsForTests(HallDoorTable());
-        var door = bench.World.CastleDoorForTests(HallDoorId);
+        bench.World.LoadCastleDoorsFromTable(HallDoorTable());
+        var door = bench.World.FindCastleDoorEntity(HallDoorId);
         Assert.NotNull(door);
 
         // Mobius Door.java:82 clears lethalability in the constructor, so the gate answers false here whatever the
@@ -105,8 +105,8 @@ public sealed class NpcPawnLethalableTests
         var optedOut = templates.ById.Values.FirstOrDefault(t => !t.Lethalable && t.Type is "Monster" or "Folk");
         Assert.NotNull(optedOut);
 
-        kit.World.QuestSpawnNearForTest(elf, anchorNpcId: 30424, elf.X, elf.Y, elf.Z, [optedOut!.NpcId]);
-        var pawn = kit.World.FindNpcTemplateForTest(optedOut.NpcId);
+        kit.World.SpawnQuestNpcNear(elf, anchorNpcId: 30424, elf.X, elf.Y, elf.Z, [optedOut!.NpcId]);
+        var pawn = kit.World.FindNpcByTemplate(optedOut.NpcId);
         Assert.NotNull(pawn);
         Assert.False(pawn!.NpcLethalable);
         Assert.Equal(ZoneCombat.LethalOutcome.None,

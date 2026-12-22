@@ -25,7 +25,7 @@ public sealed class CursedWeaponsTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var kit = await bench.EnterAsync();
         Assert.Null(await kit.World.TryGiveItemAsync(kit.Session, OlympiadProtocol.Zariche, 1, default));
-        kit.World.RunStepForTest(() => kit.World.ActivateCursedWeaponForTest(kit.Player, OlympiadProtocol.Zariche));
+        kit.World.RunOnWorldThread(() => kit.World.ActivateCursedWeapon(kit.Player, OlympiadProtocol.Zariche));
 
         Assert.Equal(CursedWeaponRuntime.KarmaWhileWielding, kit.Player.Karma);
         Assert.True(kit.Player.CursedSkills.ContainsKey(3603));
@@ -39,9 +39,9 @@ public sealed class CursedWeaponsTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var kit = await bench.EnterAsync(level: 25);
         Assert.Null(await kit.World.TryGiveItemAsync(kit.Session, OlympiadProtocol.Zariche, 1, default));
-        kit.World.RunStepForTest(() => kit.World.ActivateCursedWeaponForTest(kit.Player, OlympiadProtocol.Zariche));
+        kit.World.RunOnWorldThread(() => kit.World.ActivateCursedWeapon(kit.Player, OlympiadProtocol.Zariche));
 
-        Assert.True(kit.World.WieldsCursedWeaponForTest(kit.Player));
+        Assert.True(kit.World.WieldsCursedWeapon(kit.Player));
         Assert.True(PlayableAttackRules.Refused(
             bothPlayers: true,
             attackerLevel: 25,

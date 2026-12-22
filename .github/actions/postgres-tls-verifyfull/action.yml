@@ -1,0 +1,11 @@
+name: PostgreSQL TLS (VerifyFull)
+description: Start postgres:16-alpine with TLS on 127.0.0.1:5432 and set FINEAGE_DATABASE_* for VerifyFull (GITHUB_ENV).
+runs:
+  using: composite
+  steps:
+    - name: Start PostgreSQL with TLS and export connection env
+      shell: bash
+      run: |
+        set -euo pipefail
+        chmod +x scripts/ci-start-postgres-tls.sh scripts/postgres-generate-tls.sh scripts/ci-github-env-set.sh
+        ./scripts/ci-start-postgres-tls.sh --write-github-env

@@ -17,6 +17,9 @@ public static class NetTelemetry
     public static void ConnectionRejected(string endpoint) =>
         FineageTelemetry.ConnectionsRejected.Add(1, Tag(endpoint));
 
+    public static void TlsHandshakeFailed(string endpoint) =>
+        FineageTelemetry.ConnectionsTlsHandshakeFailed.Add(1, Tag(endpoint));
+
     public static void FrameIn(string endpoint, int bytes)
     {
         var tag = Tag(endpoint);

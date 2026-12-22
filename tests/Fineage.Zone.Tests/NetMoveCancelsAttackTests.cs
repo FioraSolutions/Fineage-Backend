@@ -56,7 +56,7 @@ public sealed class NetMoveCancelsAttackTests
 
         // At the swing end the saved move replaces the ATTACK intention (and no further swing starts).
         kit.AdvanceToTickCovering(swingEnd);
-        kit.World.RunCombatTimersUntilForTest(swingEnd);
+        kit.World.RunCombatTimersUntil(swingEnd);
         Assert.Null(player.Intent.QueuedMove);
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
         Assert.Equal(0, player.Intent.ApproachTargetId);

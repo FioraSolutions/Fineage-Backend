@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Game;
 using Xunit;
 
@@ -16,22 +17,22 @@ public sealed class EconomyCommitLockTests
     {
         var gate = new BlockingAccountStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         Assert.Equal(AddAccountStatus.Created, gate.Store.TryAddAccount("loadbot", "hash", "salt", 1, null));
         Assert.Equal(CreateCharacterStatus.Ok, gate.Store.TryAddCharacter("loadbot", "Bot", 0, 0, 0, out var created));
         var session = new ZoneSession();
-        session.Bind(created!.Id, "loadbot", "Bot", 0);
-        bench.World.StageDeferredInventoryForTest(session, new PlayerInventory(bench.Game.Items));
+        ZoneHandoffTestKit.BindSessionWithLease(session, gate.Store, bench.World.SessionOwner, created!.Id, "loadbot", "Bot", 0);
+        bench.World.StageDeferredInventory(session, new PlayerInventory(bench.Game.Items));
 
         var logout = Task.Run(() =>
         {
-            Assert.True(bench.World.FlushDirtyInventoriesForTests());
-            return bench.World.DrainEconomyPersistForTests();
+            Assert.True(bench.World.TryFlushLedger());
+            return bench.World.DrainEconomyPersist();
         });
         var entered = Task.Run(() => gate.Entered.Wait(TimeSpan.FromSeconds(10)));
         Assert.True(await entered, "logout commit did not reach the store");
 
-        var stepFlush = Task.Run(() => bench.World.FlushDirtyInventoriesForTests());
+        var stepFlush = Task.Run(() => bench.World.TryFlushLedger());
         var finished = await Task.WhenAny(stepFlush, Task.Delay(500));
         Assert.True(
             finished == stepFlush,
@@ -40,7 +41,7 @@ public sealed class EconomyCommitLockTests
         gate.Release.Set();
         Assert.True(await logout);
         Assert.True(await stepFlush);
-        bench.World.StopEconomyPersistForTests();
+        bench.World.StopEconomyPersist();
     }
 
     sealed class BlockingAccountStore

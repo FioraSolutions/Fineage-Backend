@@ -20,7 +20,7 @@ public sealed class WorldFanoutDispatcherOrderTests
         {
             var reply = kit.World.ExecuteAsync(session, new SelectTargetCommand(peer.ObjectId), CancellationToken.None);
             Assert.False(reply.IsCompleted);
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
             Assert.True(reply.IsCompleted, "handler reply completes once the command batch is sealed");
             Assert.Null(await reply);
             barriers.Add(step);
@@ -56,7 +56,7 @@ public sealed class WorldFanoutDispatcherOrderTests
         foreach (int target in sequence)
         {
             var reply = kit.World.ExecuteAsync(session, new SelectTargetCommand(target), CancellationToken.None);
-            kit.World.RunStepForTest();
+            kit.World.RunSimulationStep();
             Assert.Null(await reply);
         }
 

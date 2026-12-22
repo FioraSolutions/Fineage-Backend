@@ -44,7 +44,7 @@ public sealed class NetFishingTests
         public required MutableClock Clock { get; init; }
         public required ScriptRandom Rnd { get; init; }
         public ZoneWorld World => Bench.World;
-        public void Advance(int ms) { Clock.Now = Clock.Now.AddMilliseconds(ms); World.TickFishingForTests(); }
+        public void Advance(int ms) { Clock.Now = Clock.Now.AddMilliseconds(ms); World.AdvanceFishing(); }
     }
 
     static Rig Open(int fallback = 0, bool day = true)
@@ -115,7 +115,7 @@ public sealed class NetFishingTests
         Assert.Null(await Cast(rig, p, FishingProtocol.FishingSkillId));
         Assert.True(p.Player.Fishing);
         Assert.Equal(4, p.Inventory.FindByItemId(GreenLure)!.Count);
-        var line = rig.World.FishingLineForTests(p.ObjectId)!.Value;
+        var line = rig.World.FishingLineState(p.ObjectId)!.Value;
         Assert.Equal((1, 1, X + 90, Y, Z - 20), line);
         var start = Events(rig.Bench).Single();
         Assert.Equal(FishingProtocol.EventStart, start.Msg.Kind);
@@ -132,9 +132,9 @@ public sealed class NetFishingTests
         // First bite check 10 s after the cast: guts 50 beats roll 0; the fish rests (mode roll 0).
         rig.Rnd.Push(0, 0);
         rig.Advance(9_999);
-        Assert.Null(rig.World.FishFightForTests(p.ObjectId));
+        Assert.Null(rig.World.FishFightState(p.ObjectId));
         rig.Advance(1);
-        Assert.Equal((100, 100, 0, 0, 24), rig.World.FishFightForTests(p.ObjectId));
+        Assert.Equal((100, 100, 0, 0, 24), rig.World.FishFightState(p.ObjectId));
         var combat = Events(rig.Bench).Last().Msg;
         Assert.Equal((FishingProtocol.EventCombat, 100, 1), (combat.Kind, combat.Hp, combat.LureType));
         Assert.Contains(FishingProtocol.CombatBite, Lines(rig.Bench, p.ObjectId));
@@ -142,7 +142,7 @@ public sealed class NetFishingTests
         // (20 rod + 0.66 expertise + 0.66 power) · 2.0 grade bonus = 42 per good pump.
         rig.Rnd.Push(0, 0, 0, 99); // three pulls not resisted, then the monster roll misses
         await Pull(rig, p, FishingProtocol.PumpingSkillId);
-        Assert.Equal(58, rig.World.FishFightForTests(p.ObjectId)!.Value.Hp);
+        Assert.Equal(58, rig.World.FishFightState(p.ObjectId)!.Value.Hp);
         var pump = Events(rig.Bench).Last();
         Assert.Equal((FishingProtocol.EventHp, 58, 1, 1), (pump.Msg.Kind, pump.Msg.Hp, pump.Msg.GoodUse, pump.Msg.Anim));
         Assert.Contains(watcher.ObjectId, pump.To);
@@ -174,24 +174,24 @@ public sealed class NetFishingTests
 
         // Resting fish (mode 0): a reel fails and the fish heals by the damage.
         await Pull(rig, p, FishingProtocol.ReelingSkillId);
-        Assert.Equal(142, rig.World.FishFightForTests(p.ObjectId)!.Value.Hp);
+        Assert.Equal(142, rig.World.FishFightState(p.ObjectId)!.Value.Hp);
         Assert.Contains(FishingProtocol.ReelFailed, Lines(rig.Bench, p.ObjectId));
         Assert.Equal(2, Events(rig.Bench).Last().Msg.GoodUse);
 
         // Deceptive resting fish: the reel works.
-        rig.World.SetFishModeForTests(p.ObjectId, mode: 0, deceptive: 1);
+        rig.World.SetFishFightMode(p.ObjectId, mode: 0, deceptive: 1);
         await Pull(rig, p, FishingProtocol.ReelingSkillId);
-        Assert.Equal(100, rig.World.FishFightForTests(p.ObjectId)!.Value.Hp);
+        Assert.Equal(100, rig.World.FishFightState(p.ObjectId)!.Value.Hp);
         Assert.Contains(FishingProtocol.ReelSuccess, Lines(rig.Bench, p.ObjectId));
 
         // A resisting fish (roll above 90) takes nothing.
         rig.Rnd.Push(95);
         await Pull(rig, p, FishingProtocol.ReelingSkillId);
-        Assert.Equal(100, rig.World.FishFightForTests(p.ObjectId)!.Value.Hp);
+        Assert.Equal(100, rig.World.FishFightState(p.ObjectId)!.Value.Hp);
         Assert.Contains(FishingProtocol.FishResisted, Lines(rig.Bench, p.ObjectId));
 
         // Pulling the fish to twice its HP loses it.
-        rig.World.SetFishModeForTests(p.ObjectId, mode: 1, deceptive: 0);
+        rig.World.SetFishFightMode(p.ObjectId, mode: 1, deceptive: 0);
         await Pull(rig, p, FishingProtocol.PumpingSkillId);
         await Pull(rig, p, FishingProtocol.PumpingSkillId);
         await Pull(rig, p, FishingProtocol.PumpingSkillId);
@@ -210,7 +210,7 @@ public sealed class NetFishingTests
         rig.Rnd.Push(0, 0);
         rig.Advance(10_000);
         rig.Advance(1000);
-        Assert.Equal(23, rig.World.FishFightForTests(p.ObjectId)!.Value.Time);
+        Assert.Equal(23, rig.World.FishFightState(p.ObjectId)!.Value.Time);
         var tick = Events(rig.Bench).Last();
         Assert.Equal(new[] { p.ObjectId }, tick.To); // a plain HP tick only reaches the fisher
         rig.Advance(30_000);
@@ -299,7 +299,7 @@ public sealed class NetFishingTests
         rig.Rnd.Push(0, 0);
         rig.Advance(10_000);
         await Pull(rig, p, FishingProtocol.PumpingSkillId);
-        Assert.Equal(100 - 85, rig.World.FishFightForTests(p.ObjectId)!.Value.Hp);
+        Assert.Equal(100 - 85, rig.World.FishFightState(p.ObjectId)!.Value.Hp);
         Assert.False(p.Player.FishShotCharged);
     }
 
@@ -317,7 +317,7 @@ public sealed class NetFishingTests
             await Pull(rig, p, FishingProtocol.PumpingSkillId);
         Assert.Contains(FishingProtocol.CaughtMonster, Lines(rig.Bench, p.ObjectId));
         Assert.Equal(0, p.Inventory.CountOf(GreenFish));
-        Assert.NotNull(rig.World.FindNpcTemplateForTest(18319));
+        Assert.NotNull(rig.World.FindNpcByTemplate(18319));
     }
 
     [Fact]
@@ -325,7 +325,7 @@ public sealed class NetFishingTests
     {
         var rig = Open();
         var p = await FisherAsync(rig, learn: false, level: 5);
-        Assert.Null(rig.World.NpcServiceForTest(p.Session, Fisherman, NpcServiceIntent.FishSkillList));
+        Assert.Null(rig.World.NpcService(p.Session, Fisherman, NpcServiceIntent.FishSkillList));
         var list = (AcquireSkillListMsg)rig.Bench.Rec.Of("FanoutAcquireSkillList").Last()[1]!;
         Assert.Equal(FishingProtocol.AcquireSkillTypeFishing, list.SkillType);
         Assert.Contains(list.Skills, s => s.SkillId == FishingProtocol.FishingSkillId && s.NextLevel == 1);

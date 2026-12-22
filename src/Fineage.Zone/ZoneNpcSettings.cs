@@ -72,6 +72,43 @@ public static class ZoneNpcSettings
 
     public static bool NpcRegenEnabled =>
         ParseBool(Environment.GetEnvironmentVariable(NpcRegenVariable), DefaultNpcRegenEnabled);
+
+    public const string MaxNpcAnimationVariable = "FINEAGE_MAX_NPC_ANIMATION";
+    public const string MinNpcAnimationVariable = "FINEAGE_MIN_NPC_ANIMATION";
+    public const string MaxMonsterAnimationVariable = "FINEAGE_MAX_MONSTER_ANIMATION";
+    public const string MinMonsterAnimationVariable = "FINEAGE_MIN_MONSTER_ANIMATION";
+
+    /// <summary>Mobius <c>General.ini MaxNpcAnimation = 60</c>; 0 disables the task manager.</summary>
+    public const int DefaultMaxNpcAnimation = 60;
+    /// <summary>Mobius <c>General.ini MinNpcAnimation = 5</c>.</summary>
+    public const int DefaultMinNpcAnimation = 5;
+    /// <summary>Mobius monster animation range uses the same ini keys on attackables.</summary>
+    public const int DefaultMaxMonsterAnimation = 60;
+    public const int DefaultMinMonsterAnimation = 5;
+
+    /// <summary>Mobius <c>Npc.MINIMUM_SOCIAL_INTERVAL</c> (ms).</summary>
+    public const int MinimumSocialIntervalMs = 6000;
+
+    public static int MaxNpcAnimation =>
+        ParseNonNegativeInt(Environment.GetEnvironmentVariable(MaxNpcAnimationVariable), DefaultMaxNpcAnimation);
+
+    public static int MinNpcAnimation =>
+        ParsePositiveInt(Environment.GetEnvironmentVariable(MinNpcAnimationVariable), DefaultMinNpcAnimation);
+
+    public static int MaxMonsterAnimation =>
+        ParseNonNegativeInt(Environment.GetEnvironmentVariable(MaxMonsterAnimationVariable), DefaultMaxMonsterAnimation);
+
+    public static int MinMonsterAnimation =>
+        ParsePositiveInt(Environment.GetEnvironmentVariable(MinMonsterAnimationVariable), DefaultMinMonsterAnimation);
+
+    static int ParseNonNegativeInt(string? text, int fallback)
+    {
+        if (string.IsNullOrWhiteSpace(text)
+            || !int.TryParse(text.Trim(), System.Globalization.NumberStyles.Integer,
+                System.Globalization.CultureInfo.InvariantCulture, out int value))
+            return fallback;
+        return value >= 0 ? value : fallback;
+    }
     /// <summary>Mobius reads ini booleans as <c>true</c>/<c>false</c>; a bad value keeps the shipped default.</summary>
     public static bool ParseBool(string? text, bool fallback)
     {

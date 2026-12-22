@@ -65,6 +65,68 @@ public sealed class NewbieTutorialZoneTests
     }
 
     [Fact]
+    public async Task First_enter_sets_uc_memo_to_one_so_relog_does_not_replay_welcome_QT()
+    {
+        // First enter sets ucMemo=1 immediately so the welcome dialog does not replay on every relog.
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer first = await bench.EnterAsync("greetonce", "Greeter", quests: [Tutorial()]);
+        await RunWelcomeThroughPageTwoAsync(bench, first);
+
+        await bench.World.LeaveAsync(first.Session, CancellationToken.None);
+        Assert.Equal("1", first.SavedRecord().Quests!.Single(q => q.QuestId == TutorialScript.QuestId).Vars!
+            .Single(v => v.Key == "ucMemo").Value);
+
+        bench.Rec.Calls.Clear();
+        BenchPlayer relog = await bench.EnterAsync("greetonce", "Greeter", clearRecorder: false);
+        bench.World.NetEnterWorldTutorial(relog.Session);
+        bench.World.AdvanceQuestTimers(long.MaxValue / 4);
+        Assert.DoesNotContain(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+    }
+
+    [Fact]
+    public async Task RequestTutorialClientEvent_8_persists_uc_memo_and_relog_skips_welcome_QT_arm()
+    {
+        // Mobius RequestTutorialClientEvent (retail 0x7E) → CE8 → ucMemo=1; UC switch no longer arms QT on enter.
+        // Net: NetOpcode.RequestTutorialClientEvent 0x03FF, int event id 8 → TutorialScript.ClientEvent(8) → CE8 row.
+        // Same zone id for both worlds: restart clears the crashed lease row; a parallel test must not change FINEAGE_ZONE_ID mid-test.
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, zoneId: zoneId);
+        BenchPlayer first = await bench.EnterAsync("ce8persist", "CeEighter", quests: [Tutorial()]);
+        await RunWelcomeThroughPageTwoAsync(bench, first);
+        Assert.Null(await bench.World.TryTutorialRequestAsync(first.Session, NetOpcode.RequestTutorialClientEvent, null, 8, CancellationToken.None));
+        Assert.Equal("1", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("ucMemo"));
+        Assert.Equal("tutorial_voice_007", Assert.Single(bench.Rec.Of(FanoutPlaySound).Select(c => (string)c[2]!),
+            v => v == "tutorial_voice_007"));
+
+        await bench.World.LeaveAsync(first.Session, CancellationToken.None);
+        Assert.Equal("1", first.SavedRecord().Quests!.Single(q => q.QuestId == TutorialScript.QuestId).Vars!
+            .Single(v => v.Key == "ucMemo").Value);
+
+        bench.Rec.Calls.Clear();
+        BenchPlayer relog = await bench.EnterAsync("ce8persist", "CeEighter", clearRecorder: false);
+        bench.World.NetEnterWorldTutorial(relog.Session);
+        bench.World.AdvanceQuestTimers(long.MaxValue / 4);
+        Assert.Equal("1", relog.Player.Quests.Find(TutorialScript.QuestId)!.Get("ucMemo"));
+        Assert.DoesNotContain(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+
+        var restarted = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, store: bench.Store, zoneId: zoneId);
+        BenchPlayer afterRestart = await restarted.EnterAsync("ce8persist", "CeEighter", clearRecorder: false);
+        restarted.World.NetEnterWorldTutorial(afterRestart.Session);
+        restarted.World.AdvanceQuestTimers(long.MaxValue / 4);
+        Assert.DoesNotContain(restarted.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a");
+    }
+
+    static async Task RunWelcomeThroughPageTwoAsync(WorldBench bench, BenchPlayer actor)
+    {
+        bench.World.NetEnterWorldTutorial(actor.Session);
+        bench.World.AdvanceQuestTimers(long.MaxValue / 4);
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialLinkHtml, "TE02", 0, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 1, CancellationToken.None));
+        Assert.Null(await bench.World.TryTutorialRequestAsync(actor.Session, NetOpcode.RequestTutorialClientEvent, null, 2, CancellationToken.None));
+        bench.Rec.Calls.Clear();
+    }
+
+    [Fact]
     public async Task Enter_world_timer_and_tutorial_links_drive_the_tutorial_window()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
@@ -76,7 +138,7 @@ public sealed class NewbieTutorialZoneTests
 
         // The 10 s QT timer: class voice and the welcome page (original Mobius file; its `link TE02` anchor ships as
         // `TE02` because the retail client strips the `link` verb and Fineage sends the action verbatim).
-        bench.World.TickQuestTimersForTest(long.MaxValue / 4);
+        bench.World.AdvanceQuestTimers(long.MaxValue / 4);
         Assert.Contains(bench.Rec.Of(FanoutPlaySound), c => (string)c[2]! == "tutorial_voice_001a" && (int)c[1]! == 2);
         var page = Ui(bench, TutorialUiKind.ShowHtml);
         Assert.Contains("action=\"TE02\"", page.Html, StringComparison.Ordinal);
@@ -141,8 +203,7 @@ public sealed class NewbieTutorialZoneTests
         BenchPlayer first = await bench.EnterAsync("relogin", "Relogin", level: 5, quests: [Tutorial()]);
         await bench.World.LeaveAsync(first.Session, CancellationToken.None);
         int storedHp = Math.Max(1, first.Player.MaxHp / 4);
-        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId,
-            hp: storedHp, mp: first.Player.MaxMp, cp: 0));
+        Assert.True(bench.Store.TrySaveVitals(first.Ticket.Account, first.Ticket.CharacterId, default, storedHp, first.Player.MaxMp, 0));
 
         bench.Rec.Calls.Clear();
         BenchPlayer again = await bench.EnterAsync("relogin", "Relogin", clearRecorder: false);
@@ -189,7 +250,7 @@ public sealed class NewbieTutorialZoneTests
         var p = actor.Player;
         var tutorial = p.Quests.Find(TutorialScript.QuestId)!;
 
-        bench.World.DriveForTest();
+        bench.World.DriveRegenAffinity();
         bench.Rec.Calls.Clear();
 
         // "off" thread write: the world affinity belongs to no thread here, so this is exactly the handler case.
@@ -197,7 +258,7 @@ public sealed class NewbieTutorialZoneTests
         Assert.Empty(bench.Rec.Of(FanoutTutorialUi));
         Assert.Null(tutorial.Get("HP"));
 
-        bench.World.RunStepForTest();
+        bench.World.RunSimulationStep();
         var mark = Ui(bench, TutorialUiKind.QuestionMark);
         Assert.Equal(10, mark.EventId);
         Assert.Equal("1", tutorial.Get("HP"));
@@ -225,14 +286,14 @@ public sealed class NewbieTutorialZoneTests
 
         // Only the first player's QT is due. Reaching Ex -2 → -3 runs cancelQuestTimers("QT") and re-arms "QT".
         Interlocked.Add(ref now, 5_000);
-        bench.World.TickQuestTimersForTest(now);
+        bench.World.AdvanceQuestTimers(now);
         Assert.Equal("-3", first.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
         Assert.Equal("-2", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
 
         // The second player's QT must still fire and deliver the same first step to that player.
         bench.Rec.Calls.Clear();
         Interlocked.Add(ref now, 5_000);
-        bench.World.TickQuestTimersForTest(now);
+        bench.World.AdvanceQuestTimers(now);
         Assert.Equal("-3", second.Player.Quests.Find(TutorialScript.QuestId)!.Get("Ex"));
         var voice = Assert.Single(bench.Rec.Of(FanoutPlaySound));
         Assert.Equal((second.Session.ObjectId, "tutorial_voice_001a"),
@@ -251,13 +312,13 @@ public sealed class NewbieTutorialZoneTests
             new QuestSaveRow(TutorialScript.T0QuestId, (int)QuestPhase.Started, [new QuestSaveVar("step", "1")])
         ]);
         var p = actor.Player;
-        var mob = bench.World.SpawnMonsterForTests(Gremlin, p.X + 20, p.Y, p.Z);
-        int before = bench.World.GroundItemCountForTest();
-        bench.World.QuestKillEntityForTest(p, mob);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, p.X + 20, p.Y, p.Z);
+        int before = bench.World.GroundItemCount();
+        bench.World.ApplyQuestKillEntity(p, mob);
 
-        Assert.Equal(before + 1, bench.World.GroundItemCountForTest());
+        Assert.Equal(before + 1, bench.World.GroundItemCount());
         Assert.Equal(0, actor.Inventory.CountOf(Gem));
-        Assert.True(bench.World.TryGetEntityById(bench.World.FindGroundObjectIdForTest(), out var ground));
+        Assert.True(bench.World.TryGetEntityById(bench.World.FindGroundObjectId(), out var ground));
         Assert.Equal(Gem, ground.GroundItemId);
 
         // Mobius Npc.dropItem scatters the stack up to 70 units around the mob: stand on it to pick it up.

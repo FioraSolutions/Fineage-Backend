@@ -82,8 +82,6 @@ public sealed partial class ZoneWorld
             case NpcServiceIntent.NoblesSelect:
                 SendNoblesPage(session, player, npc, player.Noble);
                 return null;
-            case NpcServiceIntent.RequestNobless:
-                return RequestNoblessBypass(session, player, npc);
             case NpcServiceIntent.Olympiad:
                 return OlympiadNpcBypass(session, player, npc, reply.ServiceArg);
             case NpcServiceIntent.RaidBossRanking:
@@ -138,7 +136,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test: run one bypass command against the first spawned NPC with this template id.</summary>
-    internal string? NpcServiceForTest(
+    internal string? NpcService(
         ZoneSession session,
         int npcId,
         string intent,
@@ -167,7 +165,7 @@ public sealed partial class ZoneWorld
     /// Test: run one service intent with an explicit service id against a stand-in NPC. Subclass and noblesse read the
     /// id (the page number) and the trailing text separately, so the chain probe must set both.
     /// </summary>
-    internal string? ApplyNpcServiceForTest(
+    internal string? ApplyNpcService(
         ZoneSession session,
         ZoneEntity npc,
         string intent,

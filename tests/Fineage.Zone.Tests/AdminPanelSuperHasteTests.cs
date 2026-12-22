@@ -1,5 +1,6 @@
 using Fineage.Protocol;
 using Fineage.Zone;
+using Fineage.Zone.Combat;
 using Fineage.Zone.Net;
 using Fineage.Zone.Security;
 using Fineage.Zone.World;
@@ -17,12 +18,12 @@ namespace Fineage.Zone.Tests;
 public sealed class AdminPanelSuperHasteTests
 {
     // Bare names parse to AdminRole.Admin; spell the GM role out where the test asserts a sub-Master gate.
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
-    static readonly ZoneAdminPolicy KukGm = ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["KuK"] = "gm" });
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukGm = ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["KuK"] = "gm" });
     static readonly ZoneAdminPolicy HelperPolicy =
-        ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["HelperOne"] = "helper" });
+        ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["HelperOne"] = "helper" });
     static readonly ZoneAdminPolicy MasterPolicy =
-        ZoneAdminPolicy.FromGrants([], new Dictionary<string, string> { ["MasterOne"] = "admin" });
+        ZoneTestAdminPolicy.FromGrants([], new Dictionary<string, string> { ["MasterOne"] = "admin" });
 
     const int SuperHasteId = 7029;
 
@@ -37,7 +38,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Admin_panel_opens_main_menu_and_gm_menu()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, "admin_admin"));
         Assert.Contains("admin_admin7", LastPage(kit), StringComparison.OrdinalIgnoreCase);
@@ -50,7 +51,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Admin_panel_slots_route_to_their_pages()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         // Mobius AdminAdmin.showMainPage: 2=game, 3=effects, 4=server, 5=mods, 6=char, 7=gm.
         Assert.Null(await gm.BypassAsync(0, "admin_admin2"));
@@ -64,7 +65,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Admin_chat_verb_opens_the_same_panel()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Null(await kit.World.TrySayAsync(gm.Session, "//admin", ChatProtocol.All, kit.Now(), CancellationToken.None));
         Assert.Empty(kit.Rec.Says());
@@ -91,7 +92,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Superhaste_applies_abnormal_and_raises_run_speed()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         float before = gm.Player.RunSpeed;
         Assert.True(before > 0, "player must have a live run speed before the buff");
 
@@ -106,11 +107,63 @@ public sealed class AdminPanelSuperHasteTests
         Assert.DoesNotContain(gm.Player.Abnormals, a => a.Id == SuperHasteId);
     }
 
+    /// <summary>
+    /// Mobius 07000-07099.xml:240-268 — runSpd PER +400% at level 4 (×5); PlayerStat caps at MaxRunSpeed 250.
+    /// </summary>
+    [Fact]
+    public async Task Superhaste_level_4_reaches_mobius_cap_and_fans_out_move_speed_on_the_wire()
+    {
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
+        float before = gm.Player.RunSpeed;
+        kit.Rec.Calls.Clear();
+
+        Assert.Null(await gm.BypassAsync(0, "admin_superhaste 4"));
+        Assert.Equal(4, Assert.Single(gm.Player.Abnormals, a => a.Id == SuperHasteId).SkillLevel);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.RunSpeed, 3);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.WalkSpeed, 3);
+        Assert.True(before * 5f > ZoneCombat.MaxRunSpeed, "level 4 mul must exceed the cap so the test proves folding happened");
+
+        var userInfos = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutUserInfo));
+        Assert.NotEmpty(userInfos);
+        var lastInfo = Assert.IsType<UserInfoMsg>(userInfos[^1][1]);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, lastInfo.RunSpeed, 3);
+        Assert.Equal(ZoneCombat.MaxRunSpeed, lastInfo.WalkSpeed, 3);
+
+        var moveTypes = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType));
+        Assert.Contains(moveTypes, m => (int)m[1]! == gm.Player.ObjectId
+            && (float)m[3]! == ZoneCombat.MaxRunSpeed && (float)m[4]! == ZoneCombat.MaxRunSpeed);
+    }
+
+    [Fact]
+    public async Task Superhaste_level_4_shortens_travel_while_moving()
+    {
+        var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
+        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true,
+            clock: () => clock.Now);
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
+        float baseRun = gm.Player.RunSpeed;
+        int destX = gm.Player.X + 800;
+
+        Assert.Null(await kit.World.TryMoveAsync(gm.Session, destX, gm.Player.Y, gm.Player.Z, CancellationToken.None));
+        Assert.True(gm.Player.MoveActive);
+
+        Assert.Null(await gm.BypassAsync(0, "admin_superhaste 4"));
+        Assert.Equal(ZoneCombat.MaxRunSpeed, gm.Player.RunSpeed, 3);
+
+        int startX = gm.Player.X;
+        clock.Now = clock.Now.AddSeconds(1);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        int travelled = gm.Player.X - startX;
+        Assert.InRange(travelled, (int)(ZoneCombat.MaxRunSpeed - 40), (int)(ZoneCombat.MaxRunSpeed + 40));
+        Assert.True(travelled > baseRun + 50, $"buffed travel {travelled} should dominate unbuffed ~{baseRun}");
+    }
+
     [Fact]
     public async Task Superhaste_level_selects_the_stat_table_and_time_overrides_duration()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         long now = kit.Now().ToUnixTimeMilliseconds();
 
         Assert.Null(await gm.BypassAsync(0, "admin_superhaste 2 30"));
@@ -123,7 +176,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Superhaste_rejects_out_of_range_levels_and_never_applies()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_superhaste 5"));
         Assert.Equal("bad_request", await gm.BypassAsync(0, "admin_superhaste -1"));
@@ -146,7 +199,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Gmspeed_sets_persistent_multiplier_and_zero_resets_it()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         float before = gm.Player.RunSpeed;
 
         // Mobius AdminGmSpeed.java:45-103 (UseSuperHasteAsGMSpeed=False in General.ini:93): a persistent
@@ -171,7 +224,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Teleto_arms_click_teleport_and_the_next_move_lands_instantly()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         int destX = gm.Player.X + 5000, destY = gm.Player.Y + 3000, destZ = gm.Player.Z;
 
         // Mobius AdminTeleport.java:81-84: a bare admin_teleto arms mode 1 silently.
@@ -192,7 +245,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Teleto_end_disarms_click_teleport()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         int destX = gm.Player.X + 5000;
 
         Assert.Null(await gm.BypassAsync(0, "admin_instant_move"));
@@ -205,7 +258,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Teleto_r_arms_persistent_mode_2()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
         int destX = gm.Player.X + 3000, destY = gm.Player.Y + 2000, destZ = gm.Player.Z;
 
         // Mobius AdminTeleport.java:90-94 + MoveBackwardToLocation.java:115-127: mode 2 is not consumed
@@ -226,7 +279,7 @@ public sealed class AdminPanelSuperHasteTests
     {
         // Mobius AdminCommands.xml:489 gives admin_walk to Master (accessLevel 100) only.
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: MasterPolicy, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "MasterOne");
+        BenchPlayer gm = await kit.EnterAsync(account: "MasterOne", name: "MasterOne");
         int destX = gm.Player.X + 200, destY = gm.Player.Y + 120;
 
         Assert.Null(await gm.BypassAsync(0, $"admin_walk {destX} {destY} {gm.Player.Z}"));
@@ -240,7 +293,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Show_moves_other_opens_existing_page()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Null(await gm.BypassAsync(0, "admin_show_moves_other"));
         Assert.NotEmpty(LastPage(kit));
@@ -250,7 +303,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Gm_below_master_cannot_admin_walk()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukGm, includeEnabledMaps: true);
-        BenchPlayer gm = await kit.EnterAsync(name: "KuK");
+        BenchPlayer gm = await kit.EnterAsync(account: "KuK", name: "KuK");
 
         Assert.Equal("forbidden", await gm.BypassAsync(0, $"admin_walk {gm.Player.X + 100} {gm.Player.Y} {gm.Player.Z}"));
     }
@@ -274,7 +327,7 @@ public sealed class AdminPanelSuperHasteTests
     public async Task Helper_may_use_loc_and_towns_but_not_teleport_chat()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: HelperPolicy, includeEnabledMaps: true);
-        BenchPlayer helper = await kit.EnterAsync(name: "HelperOne");
+        BenchPlayer helper = await kit.EnterAsync(account: "HelperOne", name: "HelperOne");
 
         Assert.Null(await kit.World.TrySayAsync(helper.Session, "//loc", ChatProtocol.All, kit.Now(), CancellationToken.None));
         Assert.Contains("heading", LastSystem(kit).Text, StringComparison.OrdinalIgnoreCase);

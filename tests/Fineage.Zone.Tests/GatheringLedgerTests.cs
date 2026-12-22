@@ -44,8 +44,8 @@ public sealed class GatheringLedgerTests
         owner.Player.CastingUntilMs = 0;
         owner.Player.CombatUntilUnixMs = 0;
         Assert.Null(await bench.World.TryUseItemAsync(owner.Session, CollarOf(owner), Ct));
-        bench.World.ResolvePendingHitForTest(owner.Player);
-        Assert.NotNull(bench.World.SummonOfForTest(owner.Player));
+        bench.World.ResolvePendingHitNow(owner.Player);
+        Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
     }
 
     static Task<string?> Order(WorldBench bench, BenchPlayer owner, SummonCommandKind kind, int item = 0, int count = 0) =>
@@ -56,10 +56,10 @@ public sealed class GatheringLedgerTests
     public async Task Sweep_loot_is_journaled_from_the_drop_source()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
-        Assert.True(kit.World.SpoilForTest(player, mob));
-        kit.World.KillForTest(mob, player);
+        Assert.True(kit.World.TrySpoilNpc(player, mob));
+        kit.World.KillNpcOnDeathPath(mob, player);
         const int Stem = 1864;
         mob.SweepItems.Clear();
         mob.SweepItems.Add(new Fineage.Zone.Drops.DropStack(Stem, 3));
@@ -79,12 +79,12 @@ public sealed class GatheringLedgerTests
         var bench = OpenPetBench();
         var owner = await OwnerAsync(bench, "feeder", new StoredItem(WolfFood, 5, -1));
         await SummonAsync(bench, owner);
-        var pet = bench.World.SummonOfForTest(owner.Player)!.Summon!.Pet!;
+        var pet = bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!;
         int foodObj = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
         Assert.Null(await Order(bench, owner, SummonCommandKind.GiveItem, foodObj, 1));
         int before = bench.Ledger.Entries.Count;
         pet.Fed = 500;
-        bench.World.TickPetFeedForTest(owner.Player);
+        bench.World.AdvancePetFeed(owner.Player);
         var feed = Assert.Single(bench.Ledger.Entries.Skip(before), e => e.Transaction.Kind == LedgerTxKind.PetFeed).Transaction;
         var petAcct = LedgerAccount.Pet(pet.ControlObjectId);
         Assert.Contains(feed.Postings, p => p.Account == petAcct && p.ItemId == WolfFood && p.Amount == -1);
@@ -97,7 +97,7 @@ public sealed class GatheringLedgerTests
         var bench = OpenPetBench();
         var owner = await OwnerAsync(bench, "xfer", new StoredItem(WolfFood, 4, -1));
         await SummonAsync(bench, owner);
-        var pet = bench.World.SummonOfForTest(owner.Player)!.Summon!.Pet!;
+        var pet = bench.World.SummonOfOnStep(owner.Player)!.Summon!.Pet!;
         int foodObj = owner.Inventory.Items.Single(i => i.ItemId == WolfFood).ObjectId;
         int before = bench.Ledger.Entries.Count;
         Assert.Null(await Order(bench, owner, SummonCommandKind.GiveItem, foodObj, 2));

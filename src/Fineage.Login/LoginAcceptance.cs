@@ -1,6 +1,8 @@
 using System.Net;
+using System.Net.Security;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
+using Fineage.Net.Client;
 using Fineage.Net.Host;
 using Fineage.Login.Net;
 using Fineage.Accounts;
@@ -14,18 +16,16 @@ public static class LoginAcceptance
 {
     public static async Task<AcceptanceResult> RunAsync()
     {
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-        var fighter = await RunFighterOverNetAsync(tokens).ConfigureAwait(false);
-        var mystic = RunMystic(tokens);
-        if (!tokens.TryValidate(fighter.Token, DateTimeOffset.UtcNow, out var fighterClaims))
-            throw new InvalidOperationException("fighter handoff token did not validate");
-        if (fighterClaims.CharacterName != "HumanOne" || fighterClaims.ClassId != HumanClasses.Fighter)
+        var store = MemoryAccountStore.InMemory();
+        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var fighter = await RunFighterOverNetAsync(store, handoff).ConfigureAwait(false);
+        var mystic = RunMystic(store, handoff);
+        if (fighter.CharacterName != "HumanOne" || fighter.ClassId != HumanClasses.Fighter)
             throw new InvalidOperationException("fighter claims mismatch");
-        if (fighter.ZoneHost != ZoneHandoff.Host || fighter.ZonePort != ZoneHandoff.Port)
+        if (fighter.ZoneHost != ZoneHandoff.AdvertiseHost)
+            throw new InvalidOperationException("fighter zone host mismatch");
+        if (fighter.ZonePort != ZoneHandoff.AdvertisePort)
             throw new InvalidOperationException("fighter zone endpoint mismatch");
-        if (!tokens.TryValidate(mystic.Token, DateTimeOffset.UtcNow, out var mysticClaims) ||
-            mysticClaims.ClassId != HumanClasses.Mystic)
-            throw new InvalidOperationException("mystic handoff token did not validate");
 
         var zoneAuth = mystic.ToZoneAuth();
         if (zoneAuth.Account != mystic.Account || zoneAuth.Password != mystic.Token)
@@ -58,49 +58,65 @@ public static class LoginAcceptance
         output.WriteLine($"ZONE_AUTH account={account} password={token}");
     }
 
-    static HandoffTicket RunMystic(HandoffTokens tokens)
+    static HandoffTicket RunMystic(IAccountStore store, IHandoffStore handoff)
     {
-        var service = new LoginService(MemoryAccountStore.InMemory(), tokens);
-        var result = service.Play("selftest2", "pass1234", "HumanTwo", HumanClasses.Mystic);
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var result = service.Play("selftest2", "passpass1234", "HumanTwo", HumanClasses.Mystic);
         if (!result.Ok || result.Value == null)
             throw new InvalidOperationException($"mystic play failed: {result.Code} {result.Message}");
         return result.Value;
     }
 
-    static async Task<HandoffMsg> RunFighterOverNetAsync(HandoffTokens tokens)
+    static async Task<HandoffMsg> RunFighterOverNetAsync(IAccountStore store, IHandoffStore handoff)
     {
-        var service = new LoginService(MemoryAccountStore.InMemory(), tokens);
+        var service = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         // Net has no Register opcode: the lobby authenticates existing accounts only, so the
         // selftest account is seeded directly in the store before the socket opens.
-        if (!service.Register("selftest", "pass1234").Ok)
+        if (!service.Register("selftest", "passpass1234").Ok)
             throw new InvalidOperationException("selftest account could not be registered");
-        var server = new NetLoginServer(service);
-        var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start();
-        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        var login = new NetLoginServer(service, TimeProvider.System);
+        TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();
+        TimeSpan netTlsHandshakeDeadline = NetTcpTlsSettings.RequireHandshakeDeadline();
+        var netTcp = new NetTcpServer(
+            TimeProvider.System,
+            TcpConnectionAdmissionSettings.HighConnectionFanout,
+            netTls,
+            netTlsHandshakeDeadline)
+        { Endpoint = "login-selftest" };
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 
-        var serverTask = Task.Run(async () =>
+        var serverTask = Task.Run(
+            () => netTcp.RunAsync(
+                IPAddress.Loopback.ToString(),
+                0,
+                login.HandleAsync,
+                cts.Token,
+                maxConnections: 4,
+                inboxCapacity: 64,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
+            cts.Token);
+
+        int port = 0;
+        for (int i = 0; i < 200 && port == 0; i++)
         {
-            using var accepted = await listener.AcceptTcpClientAsync(cts.Token).ConfigureAwait(false);
-            await using var conn = new NetConnection(accepted, 256);
-            Task read = conn.RunReadLoopAsync(cts.Token);
-            try
-            {
-                await server.HandleAsync(conn, cts.Token).ConfigureAwait(false);
-            }
-            finally
-            {
-                await cts.CancelAsync().ConfigureAwait(false);
-                try { await read.ConfigureAwait(false); } catch { /* shutdown */ }
-            }
-        });
+            await Task.Delay(10, cts.Token).ConfigureAwait(false);
+            port = netTcp.BoundPort;
+        }
+
+        if (port == 0)
+            throw new InvalidOperationException("login net selftest server did not bind a port");
 
         try
         {
             using var client = new TcpClient();
             await client.ConnectAsync(IPAddress.Loopback, port, cts.Token).ConfigureAwait(false);
-            await using var conn = new NetConnection(client, 256);
+            NetTlsSpkiPins pins = NetTlsSpkiPins.LoadFromConfigured();
+            await using SslStream ssl = await NetTlsClient.ConnectAsync(
+                client,
+                targetHost: "localhost",
+                pins,
+                cts.Token).ConfigureAwait(false);
+            await using var conn = new NetClientConnection(client, ssl, inboxCapacity: 256);
             Task read = conn.RunReadLoopAsync(cts.Token);
             try
             {
@@ -117,7 +133,7 @@ public static class LoginAcceptance
                 await link.SendAsync(NetOpcode.Auth, NetCodec.EncodeAuth(new AuthMsg
                 {
                     Account = "selftest",
-                    Password = "pass1234"
+                    Password = "passpass1234"
                 })).ConfigureAwait(false);
                 if (!NetCodec.DecodeAuthResult(await link.ExpectAsync(NetOpcode.AuthResult).ConfigureAwait(false)).Ok)
                     throw new InvalidOperationException("selftest auth was rejected");
@@ -152,13 +168,12 @@ public static class LoginAcceptance
         {
             if (!cts.IsCancellationRequested)
                 await cts.CancelAsync().ConfigureAwait(false);
-            listener.Stop();
             try { await serverTask.ConfigureAwait(false); } catch { /* shutdown */ }
         }
     }
 
-    /// <summary>Minimal request/response client over <see cref="NetConnection"/> for the selftest.</summary>
-    sealed class NetLink(NetConnection conn)
+    /// <summary>Minimal request/response client for the selftest.</summary>
+    sealed class NetLink(NetClientConnection conn)
     {
         public Task SendAsync(ushort opcode, byte[] payload) =>
             conn.SendAsync(opcode, payload, ct: CancellationToken.None);

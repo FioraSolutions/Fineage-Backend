@@ -395,11 +395,20 @@ Source: `ref/mobius-ct0-interlude/java/org/l2jmobius/gameserver/model/actor/stat
   `TRANSFER_DAMAGE_TO_PLAYER` to `TransferDamageToObjectId` (party + range checks, `reduceCp` (which mutates the transferred amount when CP cannot cover it) then
   `reduceCurrentHp(share)` on the caster, same integer split as `PlayerStatus` / `SummonStatus`). Tests:
   `IncomingDamagePlanTests`, `IncomingDamageWorldTests`.
-- Still open for #979: CP-damage effect coverage beyond `CpDamPercent`, full-server verification of the differential
-  oracle, remaining golden categories (stats, crit, bow, shots, buff/debuff, cast-break), and the physical
-  remaining golden categories still listed below. DOT still stores the effector object id
-  and routes the CT0 five-argument `reduceCurrentHpByDOT` path with that attacker (playable → CP first, NPC/missing →
-  HP); a persisted abnormal with no effector keeps the no-attacker bypass.
+- DOT stores the effector object id and routes the CT0 five-argument `reduceCurrentHpByDOT` path with that
+  attacker (playable → CP first, NPC/missing → HP); a persisted abnormal with no effector keeps the
+  no-attacker bypass.
+- **#979 closure (dev, formula + zone goldens):** 52 Java-traced differential scenarios under
+  `tools/Fineage.MobiusDiff/scenarios/` (catalog guard: `Combat979GoldenCatalogTests`), unified
+  `ApplyTargetDamage` + `DirectHpWriteGuardTests`, CP pilot `cp-reducehp-human-fighter-40`, PvP melee CP
+  regression `NetPvpCpBarrierRegressionTests`, incoming redirects `IncomingDamage*Tests`, cast-break
+  `CastInterruptTests` / `TargetDamagePipelineTests` / `DebuffApplyMatrixTests`, abnormal stack
+  `ZoneAbnormalStackTests`, soulshot/auto-charge `ZoneAutoShotTests` + bow/SS cells in
+  `PhysAutoMatrixTests`, buff stat fold via `physical-attack-human-fighter-40` (Might/Focus/Haste) and
+  `AttrStatsMatrixTests` (enchant + passives). **Intentionally out of scope for #979:** full GameServer
+  boot oracle (`fullServerVerified=false` in the harness), every CP-damage skill effect beyond
+  `CpDamPercent`, Lethal DEATH-trait / attribute multipliers (see blow slice), and a complete Interlude
+  buff/debuff cartesian (lifecycle is covered in zone tests, not a second differential matrix).
 
 ## Physical auto-attack differential matrix (#979)
 
@@ -488,12 +497,13 @@ stats. Mobius stores `CreatureTemplate` P.Atk / M.Atk / P.Def / M.Def as `int` (
 Gremlin M.Def is `(int)29.59 · 1.11 · 0.9 = 28.97`, not 29.56. The new fold truncates first and the slice-2 oracles
 were regenerated.
 
-Out of this slice (still open for #979): ~~blow/lethal~~ (done, see "Blow / Lethal differential matrix"); buffs/debuffs apply/remove/expire/stack-overwrite;
-shots consume/auto-charge/grade; cast-break from damage/stun/target death; a full-server oracle
-(Java driver is not a GameServer; `dist/libs` absent). DualFist as a distinct type (Interlude
-catalog folds cestus into `Fist`) and servitor features beyond auto-attack stay out of scope.
-Arrow consume/wrong-grade/last-arrow already has Mobius-traced world tests in
-`NetBowArrowTests.cs`.
+Zone-traced (not a second differential matrix): buff/debuff apply/remove/expire/stack-overwrite
+(`ZoneAbnormalStackTests`, `ZoneBuffStatTests`, `ZoneEffectPersistTests`, `DebuffApplyMatrixTests`);
+shots consume/auto-charge/grade (`ZoneAutoShotTests`, `ZoneNpcSoulshotTests`); cast-break from
+damage/stun/target death (`CastInterruptTests`, `DeferredEffectTests`, `DebuffApplyMatrixTests`).
+Still out of scope: full-server oracle (Java driver is not a GameServer; `dist/libs` absent).
+DualFist as a distinct type (Interlude catalog folds cestus into `Fist`) and servitor features
+beyond auto-attack. Arrow consume/wrong-grade/last-arrow: `NetBowArrowTests.cs`.
 
 ### NPC stat fold (#979 NPC-stat slice)
 

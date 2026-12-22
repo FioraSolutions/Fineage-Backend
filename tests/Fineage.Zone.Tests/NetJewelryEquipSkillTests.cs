@@ -34,7 +34,7 @@ public sealed class NetJewelryEquipSkillTests
             Level = 80,
             Inventory = bag
         };
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: game);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, game: game, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         int accWithout = world.PlayerStats(player).Accuracy;
         double critWithout = world.PlayerStats(player).CritDmg;
 

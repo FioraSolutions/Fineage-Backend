@@ -92,7 +92,7 @@ public sealed partial class ZoneWorld
     };
 
     void SaveClassState(ZoneSession session, ZoneEntity player) =>
-        _persist.SaveClassState(session.Account, session.ObjectId, ClassStateOf(player));
+        _persist.SaveClassState(session, ClassStateOf(player));
 
     /// <summary>Subclasses only (Mobius <c>getSubClasses</c>), ordered by index, including the active one.</summary>
     internal IReadOnlyList<(int Index, int ClassId, int Level)> SubclassesOf(ZoneEntity player)
@@ -113,7 +113,7 @@ public sealed partial class ZoneWorld
     /// Test: enter with a sub class slot already active, so a rule that needs an active sub class at 75 can be reached
     /// without first adding one through the village master. Runs the same switch path a "Subclass 5 N" bypass does.
     /// </summary>
-    internal bool ActivateSubclassForTest(ZoneSession session, int index)
+    internal bool ActivateSubclass(ZoneSession session, int index)
     {
         using (_affinity.Step())
         {
@@ -512,11 +512,11 @@ public sealed partial class ZoneWorld
         // Mobius setActiveClass exits Q422 Repent Your Sins.
         player.Quests.Remove(422);
 
-        _persist.SaveClass(session.Account, session.ObjectId, player.ClassId);
-        _persist.ReplaceLearnedSkills(session.Account, session.ObjectId,
+        _persist.SaveClass(session, player.ClassId);
+        _persist.ReplaceLearnedSkills(session,
             player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
-        _persist.SaveHenna(session.Account, session.ObjectId, player.HennaDye1, player.HennaDye2, player.HennaDye3);
-        _persist.ReplaceShortcuts(session.Account, session.ObjectId, player.Shortcuts.Values.ToList());
+        _persist.SaveHenna(session, player.HennaDye1, player.HennaDye2, player.HennaDye3);
+        _persist.ReplaceShortcuts(session, player.Shortcuts.Values.ToList());
         SaveQuestProgress(session, player); // level / exp / sp / vitals + quests
         SaveClassState(session, player);
         ZoneLog.Info($"subclass-switch object={player.ObjectId} index={index} class={player.ClassId} level={player.Level}");

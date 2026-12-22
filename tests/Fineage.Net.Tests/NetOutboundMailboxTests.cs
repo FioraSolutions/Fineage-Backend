@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Fineage.Protocol.Telemetry;
 using Xunit;
 
@@ -159,7 +160,12 @@ public sealed class NetOutboundMailboxTests
         await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint!, ct);
         var serverSide = await accept;
         listener.Stop();
-        var conn = new NetConnection(serverSide, inboxCapacity: 8, endpoint, outboundCapacity: 8);
+        NetServerSession session = NetServerTestPeer.OpenAuthenticated(
+            serverSide,
+            endpoint: endpoint,
+            inboxCapacity: 8,
+            outboundCapacity: 8);
+        NetConnection conn = session.Connection;
         conn.BindPresence(1, 1);
         var frames = new List<PacketEnvelope>();
         _ = Task.Run(async () =>

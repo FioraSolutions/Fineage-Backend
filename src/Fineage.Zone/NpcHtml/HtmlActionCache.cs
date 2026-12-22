@@ -15,14 +15,16 @@ public enum HtmlActionScope
 }
 
 /// <summary>
-/// Port of Mobius <c>Util.buildHtmlBypassCache</c>/<c>buildHtmlLinkCache</c> (Util.java:468-540): extract the
-/// action targets an <c>action="bypass -h ..."</c> / <c>action="bypass ..."</c> / <c>action="link ..."</c>
-/// attribute carries. A target parameterised with a <c>$var</c> is truncated at the first <c>$</c>
-/// (AbstractHtmlPacket.VAR_PARAM_START_CHAR) — the client fills the value in, so validation later accepts
-/// any command starting with the cached prefix (Player.java:10493-10510).
+/// Port of Mobius <c>Util.buildHtmlBypassCache</c>/<c>buildHtmlLinkCache</c> (Util.java:468-540), extended for
+/// Fineage quest datapack links: every <c>action="…"</c> the Interlude client can click (bypass, link, or bare
+/// <c>quest_talk:</c> / <c>quest_event:</c> from generated and imported quest HTML). Bypass targets strip an
+/// optional <c>-h</c> and truncate at the first <c>$</c> (AbstractHtmlPacket.VAR_PARAM_START_CHAR) so validation
+/// accepts client-filled prefixes (Player.java:10493-10510).
 /// </summary>
 public static class HtmlActionExtractor
 {
+    const string ActionNeedle = "action=\"";
+
     public static List<string> Extract(string? html)
     {
         var actions = new List<string>();
@@ -30,46 +32,61 @@ public static class HtmlActionExtractor
             return actions;
 
         string lower = html.ToLowerInvariant();
-        ExtractKind(html, lower, "=\"bypass ", 9, actions);
-        ExtractKind(html, lower, "=\"link ", 7, actions, prefixLink: true);
-        return actions;
-    }
-
-    static void ExtractKind(string html, string lower, string needle, int skip, List<string> actions, bool prefixLink = false)
-    {
-        int end = 0;
-        int start = lower.IndexOf(needle, end, StringComparison.Ordinal);
-        while (start != -1)
+        int searchFrom = 0;
+        while (true)
         {
-            int valueStart = start + skip;
-            end = lower.IndexOf('"', valueStart);
-            if (end == -1)
+            int start = lower.IndexOf(ActionNeedle, searchFrom, StringComparison.Ordinal);
+            if (start < 0)
+                break;
+
+            int valueStart = start + ActionNeedle.Length;
+            int end = html.IndexOf('"', valueStart);
+            if (end < 0)
                 break;
 
             string value = html[valueStart..end].Trim();
-            if (prefixLink)
-            {
-                // Mobius skips empty / traversing links; the cache keeps the "link " literal.
-                if (value.Length == 0 || value.Contains("..", StringComparison.Ordinal))
-                {
-                    start = lower.IndexOf(needle, end, StringComparison.Ordinal);
-                    continue;
-                }
-                actions.Add("link " + value);
-            }
-            else
-            {
-                int hPos = lower.IndexOf("-h ", valueStart, end - valueStart, StringComparison.Ordinal);
-                string bypass = hPos != -1 ? html[(hPos + 3)..end].Trim() : value;
-                int dollar = bypass.IndexOf('$');
-                if (dollar != -1)
-                    bypass = bypass[..(dollar + 1)];
-                actions.Add(bypass);
-            }
+            searchFrom = end + 1;
+            if (value.Length == 0)
+                continue;
 
-            start = lower.IndexOf(needle, end, StringComparison.Ordinal);
+            string? cached = CacheableAction(value);
+            if (cached != null)
+                actions.Add(cached);
         }
+
+        return actions;
     }
+
+    /// <summary>Null when the action must not be cached (empty traversing link).</summary>
+    static string? CacheableAction(string value)
+    {
+        if (Starts(value, "bypass "))
+        {
+            string bypass = value["bypass ".Length..].Trim();
+            if (Starts(bypass, "-h "))
+                bypass = bypass[3..].Trim();
+            int dollar = bypass.IndexOf('$');
+            if (dollar != -1)
+                bypass = bypass[..(dollar + 1)];
+            return bypass;
+        }
+
+        if (Starts(value, "link "))
+        {
+            string path = value["link ".Length..].Trim();
+            // Mobius skips empty / traversing links; the cache keeps the "link " literal.
+            if (path.Length == 0 || path.Contains("..", StringComparison.Ordinal))
+                return null;
+            return "link " + path;
+        }
+
+        // Quest list / dialog, tutorial TE* events, etc. — sent as-is in RequestBypassToServer.
+        return value;
+    }
+
+    static bool Starts(string text, string prefix) =>
+        text.Length >= prefix.Length &&
+        text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 }
 
 /// <summary>
@@ -112,7 +129,11 @@ public sealed class HtmlActionCache
     {
         SetOrigin(scope, npcObjId);
         foreach (string action in HtmlActionExtractor.Extract(html))
-            Add(scope, action);
+        {
+            string canonical = HtmlActionCommands.Canonicalize(action);
+            if (canonical.Length > 0)
+                Add(scope, canonical);
+        }
     }
 
     /// <summary>

@@ -30,5 +30,4 @@ public sealed partial class ZoneWorld
         }
     }
 
-    internal string? LastLedgerInvariantMessageForTests => _lastLedgerInvariantMessage;
 }

@@ -14,7 +14,7 @@ namespace Fineage.Zone.Tests;
 [Collection("Zone admin gate")]
 public sealed class AdminSetLevelSkillPruneTests
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
     const int BodyToMind = 1157;   // Necromancer/Sorcerer line only — never a Knight row
     const int SpellsingerClass = 27;
     const int KnightClass = 4;
@@ -23,7 +23,7 @@ public sealed class AdminSetLevelSkillPruneTests
     public async Task Setlevel_drops_skills_that_belong_to_another_profession()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
-        BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 70, classId: SpellsingerClass);
+        BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK", level: 70, classId: SpellsingerClass);
 
         // A row of a mystic profession the character does not have; both an active and a passive of that family.
         int passiveFromAnotherTree = kit.Game.SkillTrees.FindClass(13)!.Skills
@@ -32,7 +32,7 @@ public sealed class AdminSetLevelSkillPruneTests
             .SkillId;
         me.Player.LearnedSkills[BodyToMind] = 1;
         me.Player.LearnedSkills[passiveFromAnotherTree] = 1;
-        kit.World.RefreshKnownSkillsForTest(me.Player);
+        kit.World.RefreshKnownSkills(me.Player);
         Assert.True(me.Player.KnownSkills.ContainsKey(BodyToMind));
 
         Assert.Null(await me.BypassAsync(0, "admin_setlevel 70"));
@@ -49,9 +49,9 @@ public sealed class AdminSetLevelSkillPruneTests
     public async Task Setclass_drops_the_previous_profession_book()
     {
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin);
-        BenchPlayer me = await kit.EnterAsync(name: "KuK", level: 40, classId: SpellsingerClass);
+        BenchPlayer me = await kit.EnterAsync(account: "KuK", name: "KuK", level: 40, classId: SpellsingerClass);
         me.Player.LearnedSkills[BodyToMind] = 1;
-        kit.World.RefreshKnownSkillsForTest(me.Player);
+        kit.World.RefreshKnownSkills(me.Player);
         Assert.True(me.Player.KnownSkills.ContainsKey(BodyToMind));
 
         Assert.Null(await me.BypassAsync(0, $"admin_setclass {KnightClass}"));

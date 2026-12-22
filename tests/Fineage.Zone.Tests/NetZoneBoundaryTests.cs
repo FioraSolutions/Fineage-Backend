@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using Fineage.Testing;
 using Fineage.Accounts;
 using Fineage.Login;
 using Fineage.Net.Contract;
@@ -19,7 +20,7 @@ namespace Fineage.Zone.Tests;
 public sealed class NetZoneBoundaryTests
 {
     [Fact]
-    public async Task EnterWorld_before_auth_is_refused_with_auth_required()
+    public async Task EnterWorld_before_auth_is_protocol_state_rejected_and_disconnects()
     {
         using var timeout = NetTestDeadline.Exchange();
         await using var link = await NetZoneLink.OpenAsync();
@@ -30,11 +31,12 @@ public sealed class NetZoneBoundaryTests
             NetCodec.EncodeEnterWorld(new EnterWorldMsg()),
             timeout.Token);
 
-        Assert.Equal("auth_required", code);
+        Assert.Equal("protocol_state", code);
+        Assert.Null(await link.ReadAfterRejectAsync(timeout.Token));
     }
 
     [Fact]
-    public async Task Move_before_auth_is_refused_with_not_in_world()
+    public async Task Move_before_auth_is_protocol_state_rejected_and_disconnects()
     {
         using var timeout = NetTestDeadline.Exchange();
         await using var link = await NetZoneLink.OpenAsync();
@@ -45,7 +47,8 @@ public sealed class NetZoneBoundaryTests
             NetCodec.EncodeMoveInput(new MoveInputMsg { DestX = 1, DestY = 1, DestZ = 0 }),
             timeout.Token);
 
-        Assert.Equal("not_in_world", code);
+        Assert.Equal("protocol_state", code);
+        Assert.Null(await link.ReadAfterRejectAsync(timeout.Token));
     }
 
     [Fact]
@@ -68,13 +71,42 @@ public sealed class NetZoneBoundaryTests
     }
 
     [Fact]
-    public async Task An_unknown_opcode_is_refused_with_unknown_opcode()
+    public async Task Move_immediately_after_RequestRestart_is_protocol_state_rejected_and_disconnects()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var link = await NetZoneLink.OpenAsync();
+        await link.HelloAsync(timeout.Token);
+        await link.AuthAsync("rstgate1", "RstGate", timeout.Token);
+        await link.EnterWorldAsync(timeout.Token);
+
+        await link.SendOnlyAsync(NetOpcode.RequestRestart, [], timeout.Token);
+        await link.SendOnlyAsync(
+            NetOpcode.MoveInput,
+            NetCodec.EncodeMoveInput(new MoveInputMsg { DestX = 2, DestY = 2, DestZ = 0 }),
+            timeout.Token);
+
+        string? moveReject = null;
+        while (true)
+        {
+            PacketEnvelope? envelope = await link.ReadAfterRejectAsync(timeout.Token);
+            if (envelope == null)
+                break;
+            if (envelope.Opcode == NetOpcode.Reject)
+                moveReject = NetCodec.DecodeReject(envelope.Payload).Code;
+        }
+
+        Assert.Equal("protocol_state", moveReject);
+    }
+
+    [Fact]
+    public async Task An_unknown_opcode_is_refused_with_unknown_opcode_and_disconnects()
     {
         using var timeout = NetTestDeadline.Exchange();
         await using var link = await NetZoneLink.OpenAsync();
         await link.HelloAsync(timeout.Token);
 
         Assert.Equal("unknown_opcode", await link.RejectCodeAsync(0x0FFE, [], timeout.Token));
+        Assert.Null(await link.ReadAfterRejectAsync(timeout.Token));
     }
 
     /// <summary>Loopback Net zone session for boundary assertions that need no world traffic.</summary>
@@ -82,12 +114,12 @@ public sealed class NetZoneBoundaryTests
     {
         readonly CancellationTokenSource _cts;
         readonly TcpClient _client;
-        readonly NetworkStream _stream;
+        readonly Stream _stream;
         readonly Task _serve;
         readonly MemoryAccountStore _store;
         uint _sequence;
 
-        NetZoneLink(CancellationTokenSource cts, TcpClient client, NetworkStream stream, Task serve, MemoryAccountStore store)
+        NetZoneLink(CancellationTokenSource cts, TcpClient client, Stream stream, Task serve, MemoryAccountStore store)
         {
             _cts = cts;
             _client = client;
@@ -101,12 +133,21 @@ public sealed class NetZoneBoundaryTests
             var cts = new CancellationTokenSource();
             var store = MemoryAccountStore.InMemory();
             var zone = new NetZoneServer(
-                new HandoffTokens(HandoffTokens.DefaultSecret),
-                new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal()),
+                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+                TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)),
+                TimeProvider.System,
+                new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
                 store);
-            var server = new NetTcpServer();
+            var server = NetTcpTestServer.Create("zone-boundary");
             var serve = Task.Run(
-                () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, cts.Token, maxConnections: 4, inboxCapacity: 64),
+                () => server.RunAsync(
+                    "127.0.0.1",
+                    0,
+                    zone.HandleAsync,
+                    cts.Token,
+                    maxConnections: 4,
+                    inboxCapacity: 64,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity),
                 cts.Token);
 
             int port = 0;
@@ -120,7 +161,8 @@ public sealed class NetZoneBoundaryTests
 
             var client = new TcpClient();
             await client.ConnectAsync("127.0.0.1", port, cts.Token);
-            return new NetZoneLink(cts, client, client.GetStream(), serve, store);
+            var ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
+            return new NetZoneLink(cts, client, ssl, serve, store);
         }
 
         public async Task HelloAsync(CancellationToken ct)
@@ -135,11 +177,11 @@ public sealed class NetZoneBoundaryTests
         /// <summary>Handoff auth for a throwaway in-memory character, so handler-level paths are reachable.</summary>
         public async Task AuthAsync(string account, string name, CancellationToken ct)
         {
-            var login = new LoginService(_store, new HandoffTokens(HandoffTokens.DefaultSecret));
-            Assert.True(login.Register(account, "pass1234").Ok);
+            var login = new LoginService(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store), LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.True(login.Register(account, "passpass1234").Ok);
             var created = login.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok);
-            var ticket = login.Play(account, "pass1234", created.Value!.Name, HumanClasses.Fighter);
+            var ticket = login.Play(account, "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             Assert.True(ticket.Ok && ticket.Value != null);
 
             PacketEnvelope reply = await ExchangeAsync(
@@ -157,15 +199,29 @@ public sealed class NetZoneBoundaryTests
             return NetCodec.DecodeReject(reply.Payload).Code;
         }
 
-        async Task<PacketEnvelope> ExchangeAsync(ushort opcode, byte[] payload, CancellationToken ct)
+        public async Task<PacketEnvelope?> ReadAfterRejectAsync(CancellationToken ct)
         {
-            await NetFraming.WriteAsync(_stream, new PacketEnvelope
+            try
+            {
+                return await NetFraming.ReadAsync(_stream, ct).ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
+
+        public Task SendOnlyAsync(ushort opcode, byte[] payload, CancellationToken ct) =>
+            NetFraming.WriteAsync(_stream, new PacketEnvelope
             {
                 Opcode = opcode,
                 RequestSequence = unchecked(++_sequence),
                 Payload = payload
-            }, ct).ConfigureAwait(false);
+            }, ct);
 
+        async Task<PacketEnvelope> ExchangeAsync(ushort opcode, byte[] payload, CancellationToken ct)
+        {
+            await SendOnlyAsync(opcode, payload, ct).ConfigureAwait(false);
             return Assert.IsType<PacketEnvelope>(await NetFraming.ReadAsync(_stream, ct).ConfigureAwait(false));
         }
 

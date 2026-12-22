@@ -69,8 +69,8 @@ public sealed class WorldStateDurabilityTests
             Assert.Equal(WorldStateSystems.All, bench.World.StateFlushSystems);
 
             bench.World.ShutdownGracefully();
-            bench.World.FlushDirtyInventoriesForTests();
-            Assert.True(bench.World.DrainEconomyPersistForTests());
+            bench.World.TryFlushLedger();
+            Assert.True(bench.World.DrainEconomyPersist());
 
             Assert.Empty(bench.World.LastStateFlushFailures);
             Assert.False(state.HasDirty);
@@ -308,10 +308,10 @@ public sealed class WorldStateDurabilityTests
 
     static void Buy(Lottery rig, BenchPlayer player)
     {
-        Assert.Null(rig.Bench.World.LotoForTest(player.Session, 0));
+        Assert.Null(rig.Bench.World.Loto(player.Session, 0));
         foreach (int n in new[] { 1, 2, 3, 4, 5 })
-            Assert.Null(rig.Bench.World.LotoForTest(player.Session, n));
-        Assert.Null(rig.Bench.World.LotoForTest(player.Session, LotteryProtocol.PageConfirm));
+            Assert.Null(rig.Bench.World.Loto(player.Session, n));
+        Assert.Null(rig.Bench.World.Loto(player.Session, LotteryProtocol.PageConfirm));
     }
 
     static List<LotteryTicket> SavedTickets(DurableStore store) =>
@@ -319,6 +319,37 @@ public sealed class WorldStateDurabilityTests
 
     static int StoredTickets(DurableStore store, int characterId) =>
         store.Inner.FindByCharacterId(characterId)!.Items!.Count(row => row.ItemId == LotteryProtocol.TicketItemId);
+
+    /// <summary>
+    /// #995: idempotent recovery — two consecutive boots after a graceful shutdown still pass stored-state audit
+    /// (ledger ↔ store ↔ world_state) and economy reconcile with zero errors.
+    /// </summary>
+    [Fact]
+    public async Task Graceful_double_restart_keeps_stored_state_audit_and_startup_reconcile_clean()
+    {
+        var durable = new List<LedgerEntry>();
+        var store = new DurableStore();
+        var first = OpenLottery(store, durable);
+        first.Bench.World.StartEconomyPersist();
+        var player = await first.Bench.EnterAsync(items: [new StoredItem(57, 10_000, -1)]);
+        Buy(first, player);
+        Assert.True(first.Bench.World.TryFlushLedger());
+        Assert.True(first.Bench.World.DrainEconomyPersist());
+
+        first.Bench.World.ShutdownGracefully();
+        first.Bench.World.FlushLedgerOnShutdown();
+
+        foreach (string phase in new[] { "boot-after-shutdown", "boot-idempotent" })
+        {
+            var boot = OpenLottery(store, durable);
+            var audit = boot.Bench.World.AuditStoredStateAtStartup(_ => "log");
+            Assert.Empty(audit.Errors);
+            var reconcile = boot.Bench.World.ReconcileEconomyAndLog(phase, _ => "log");
+            Assert.True(reconcile.Ok);
+            Assert.Equal(1, boot.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, boot.Board.Number).Moves);
+            Assert.Single(SavedTickets(store), ticket => ticket.Number == boot.Board.Number);
+        }
+    }
 
     [Fact]
     public async Task Lottery_buy_killed_after_its_commit_restarts_with_the_ticket_in_both_the_bag_and_the_lottery()
@@ -328,8 +359,8 @@ public sealed class WorldStateDurabilityTests
         var first = OpenLottery(store, durable);
         var player = await first.Bench.EnterAsync(items: [new StoredItem(57, 10_000, -1)]);
         Buy(first, player);
-        Assert.True(first.Bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.Bench.World.DrainEconomyPersistForTests());
+        Assert.True(first.Bench.World.TryFlushLedger());
+        Assert.True(first.Bench.World.DrainEconomyPersist());
 
         // kill -9: no leave, no shutdown flush; the second world reads only what was committed.
         var second = OpenLottery(store, durable);
@@ -337,7 +368,7 @@ public sealed class WorldStateDurabilityTests
         Assert.Equal(1, StoredTickets(store, player.ObjectId));
         var ticket = Assert.Single(store.Inner.FindByCharacterId(player.ObjectId)!.Items!, row => row.ItemId == LotteryProtocol.TicketItemId);
         Assert.NotNull(second.Board.Ticket(ticket.EnchantLevel));
-        Assert.Equal(1, second.Bench.World.LedgerForTests.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
+        Assert.Equal(1, second.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
         var report = second.Bench.World.AuditStoredState();
         Assert.DoesNotContain(report.Issues, issue => issue.Code.StartsWith("world-state", StringComparison.Ordinal));
     }
@@ -349,15 +380,15 @@ public sealed class WorldStateDurabilityTests
         var store = new DurableStore();
         var first = OpenLottery(store, durable);
         var player = await first.Bench.EnterAsync(items: [new StoredItem(57, 10_000, -1)]);
-        Assert.True(first.Bench.World.FlushDirtyInventoriesForTests());
-        Assert.True(first.Bench.World.DrainEconomyPersistForTests());
+        Assert.True(first.Bench.World.TryFlushLedger());
+        Assert.True(first.Bench.World.DrainEconomyPersist());
         int rows = durable.Count;
         long revision = store.Inner.LoadWorldState(WorldStateSystems.Lottery)?.Revision ?? 0;
 
         store.FailCommits = true;
         Buy(first, player);
-        first.Bench.World.FlushDirtyInventoriesForTests();
-        first.Bench.World.DrainEconomyPersistForTests();
+        first.Bench.World.TryFlushLedger();
+        first.Bench.World.DrainEconomyPersist();
 
         Assert.True(store.Failed > 0);
         Assert.Equal(rows, durable.Count);
@@ -367,14 +398,14 @@ public sealed class WorldStateDurabilityTests
         store.FailCommits = false;
         var second = OpenLottery(store, durable);
         Assert.Empty(SavedTickets(store));
-        Assert.Equal(0, second.Bench.World.LedgerForTests.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
+        Assert.Equal(0, second.Bench.World.Ledger.TallyOf(LedgerTxKind.LotteryBuy, second.Board.Number).Moves);
         Assert.DoesNotContain(second.Bench.World.AuditStoredState().Issues,
             issue => issue.Code.StartsWith("world-state", StringComparison.Ordinal));
 
         // The same world retries once the store is back: everything lands together.
-        Assert.True(first.Bench.World.DrainEconomyPersistForTests());
-        first.Bench.World.FlushDirtyInventoriesForTests();
-        Assert.True(first.Bench.World.DrainEconomyPersistForTests());
+        Assert.True(first.Bench.World.DrainEconomyPersist());
+        first.Bench.World.TryFlushLedger();
+        Assert.True(first.Bench.World.DrainEconomyPersist());
         Assert.Equal(1, StoredTickets(store, player.ObjectId));
         Assert.Contains(durable, entry => entry.Transaction.Kind == LedgerTxKind.LotteryBuy);
         Assert.NotEmpty(SavedTickets(store));

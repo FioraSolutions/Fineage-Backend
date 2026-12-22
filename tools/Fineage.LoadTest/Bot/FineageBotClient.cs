@@ -75,7 +75,9 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     /// reply arrives (or whose registration deadlocks server-side) blocks <see cref="LoadTestRunner"/> forever and
     /// no failure report is written.
     /// </summary>
-    public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(30);
+    public const double DefaultHandshakeSeconds = 30;
+
+    public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(DefaultHandshakeSeconds);
 
     public int BotId { get; }
     public LoadScenario Scenario { get; }

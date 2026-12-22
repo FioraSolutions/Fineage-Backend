@@ -81,7 +81,7 @@ public sealed partial class ZoneWorld
         else if (_pendingPresenceAccess.TryGetValue(session.ObjectId, out var known))
             access = known;
 
-        _persist.SavePresence(session.Account, session.ObjectId, x, y, z, access);
+        _persist.SavePresence(session, x, y, z, access);
     }
 
     PlayerInventory LoadInventory(ZoneSession session, CharacterRecord? stored = null)
@@ -306,7 +306,7 @@ public sealed partial class ZoneWorld
     readonly HashSet<int> _economyTouched = [];
 
     /// <summary>Tests: whether a stolen, not yet durable batch holds this character's economy.</summary>
-    internal bool IsEconomyInFlightForTests(int characterId)
+    internal bool IsEconomyInFlight(int characterId)
     {
         using (_economyLock.Enter())
             return _economyInFlight.ContainsKey(characterId);
@@ -401,7 +401,7 @@ public sealed partial class ZoneWorld
         _dirtyWarehouses.Clear();
         _dirtyFreight.Clear();
         _dirtyOfflineBags.Clear();
-        stolen.Bags = BagsOf(stolen);
+        SyncStolenSessionFences(stolen);
         stolen.WorldState = _worldState.Steal();
         // Taken with the bags, under the economy lock: the rows up to here are exactly the moves these bags show.
         stolen.LedgerThrough = _ledger.Position;
@@ -430,6 +430,39 @@ public sealed partial class ZoneWorld
         }
     }
 
+    /// <summary>
+    /// Batches are stolen on the simulation thread but applied later; the account lease is canonical in the store.
+    /// </summary>
+    void SyncStolenSessionFences(EconomyPersistBatch stolen)
+    {
+        if (_accounts == null)
+            return;
+        foreach (var (_, session, _) in stolen.Inventories)
+            SyncSessionFenceFromStore(session);
+        foreach (var (_, player) in stolen.Warehouses)
+        {
+            if (player.Session != null)
+                SyncSessionFenceFromStore(player.Session);
+        }
+
+        foreach (var (_, player) in stolen.Freight)
+        {
+            if (player.Session != null)
+                SyncSessionFenceFromStore(player.Session);
+        }
+
+        stolen.Bags = BagsOf(stolen);
+    }
+
+    void SyncSessionFenceFromStore(ZoneSession session)
+    {
+        if (_accounts == null || !session.HasValidSessionFence)
+            return;
+        // Only refresh the heartbeat for this session's own fence. A newer handoff on the same account must not
+        // rewrite another live session object's fence — that made a superseded logout release the new lease (#1309).
+        _accounts.TryRefreshAccountSessionLease(session.Account, session.SessionFence);
+    }
+
     static List<EconomyBagWrite> BagsOf(EconomyPersistBatch stolen)
     {
         var byId = new Dictionary<int, EconomyBagWrite>();
@@ -438,6 +471,7 @@ public sealed partial class ZoneWorld
             byId[objectId] = new EconomyBagWrite(session.Account, objectId)
             {
                 Inventory = CharacterInventory.Rows(inventory),
+                SessionFence = session.SessionFence,
             };
         }
 
@@ -445,14 +479,18 @@ public sealed partial class ZoneWorld
         {
             if (player.Session == null || player.Warehouse == null)
                 continue;
-            BagFor(byId, player.Session.Account, objectId).Warehouse = WarehouseRows(player.Warehouse);
+            var warehouseBag = BagFor(byId, player.Session.Account, objectId);
+            warehouseBag.Warehouse = WarehouseRows(player.Warehouse);
+            warehouseBag.SessionFence = player.Session.SessionFence;
         }
 
         foreach (var (objectId, player) in stolen.Freight)
         {
             if (player.Session == null || player.Freight == null)
                 continue;
-            BagFor(byId, player.Session.Account, objectId).Freight = WarehouseRows(player.Freight);
+            var freightBag = BagFor(byId, player.Session.Account, objectId);
+            freightBag.Freight = WarehouseRows(player.Freight);
+            freightBag.SessionFence = player.Session.SessionFence;
         }
 
         foreach (var extra in stolen.OfflineBags)

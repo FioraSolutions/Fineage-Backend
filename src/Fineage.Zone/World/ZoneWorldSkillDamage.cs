@@ -53,6 +53,9 @@ public sealed partial class ZoneWorld
             CastTimeMs = times.CastMs,
             ReuseDelayMs = reuse
         };
+        if (combat.OverHit && target.Kind == ZoneEntityKind.Npc && ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
+            ArmOverhit(target);
+
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
 

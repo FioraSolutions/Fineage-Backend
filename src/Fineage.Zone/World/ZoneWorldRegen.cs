@@ -42,7 +42,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: production affinity (handlers must go through the ingress) without starting the loop.</summary>
-    internal void DriveForTest() => _affinity.Drive();
+    internal void DriveRegenAffinity() => _affinity.Drive();
 
     /// <summary>
     /// What the watchdog logs when the current step outlasts <see cref="ZoneSimulationSettings.StepWatchdogSeconds"/>:
@@ -280,10 +280,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius <c>Formulas.calcHpRegen</c> / <c>calcMpRegen</c> flat mother-tree add-ons after rate × multiplier.</summary>
-    internal (double Hp, double Mp) MotherTreeRegenBonusForTest(ZoneEntity player) =>
-        MotherTreeRegenBonus(player);
-
-    (double Hp, double Mp) MotherTreeRegenBonus(ZoneEntity player)
+    internal (double Hp, double Mp) MotherTreeRegenBonus(ZoneEntity player)
     {
         if (MotherTree.Count == 0)
             return (0, 0);

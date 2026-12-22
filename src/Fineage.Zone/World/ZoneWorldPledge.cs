@@ -208,7 +208,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: set a clan's reputation (persisted, broadcast).</summary>
-    internal bool SetClanReputationForTest(int clanId, int reputation)
+    internal bool SetClanReputation(int clanId, int reputation)
     {
         using (_affinity.Step())
         {
@@ -220,7 +220,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: set a clan's level directly (persisted, broadcast).</summary>
-    internal bool SetClanLevelForTest(int clanId, int level)
+    internal bool SetClanLevel(int clanId, int level)
     {
         using (_affinity.Step())
         {
@@ -234,19 +234,19 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: the live clan details (copy).</summary>
-    internal ClanDetails? ClanDetailsForTest(int clanId)
+    internal ClanDetails? ClanDetails(int clanId)
     {
         using (_affinity.Step())
             return _clan.TryGet(clanId, out var clan) ? clan.D.Clone() : null;
     }
 
-    internal (int Level, int LeaderId, int CrestId, int MemberCount)? ClanSummaryForTest(int clanId)
+    internal (int Level, int LeaderId, int CrestId, int MemberCount)? ClanSummary(int clanId)
     {
         using (_affinity.Step())
             return _clan.TryGet(clanId, out var c) ? (c.Level, c.LeaderId, c.CrestId, c.Members.Count) : null;
     }
 
-    internal int PledgeTypeOfForTest(int characterId)
+    internal int PledgeTypeOf(int characterId)
     {
         using (_affinity.Step())
             return ClanOf(characterId) is { } c ? MemberOf(c, characterId)?.PledgeType ?? 0 : 0;

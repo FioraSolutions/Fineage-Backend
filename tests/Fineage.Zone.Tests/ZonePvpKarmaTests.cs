@@ -20,19 +20,21 @@ public sealed class ZonePvpKarmaTests
         const int x = 49000;
         const int y = 50000;
         const int z = -3000;
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        // Wind Strike is magic: a failed Mobius magic-success roll can resist (0 damage) while still flagging PvP.
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: new AlwaysLandCombatRandom());
         var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, x: x, y: y, z: z);
         var (_, victim) = await kit.EnterAsync(classId: 10, race: 0, x: x + 40, y: y, z: z);
         int hp = victim.CurHp;
 
         // A white victim needs Ctrl (Mobius Player.useMagic: not auto-attackable and no forceUse → ActionFailed).
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, 1177, victim.ObjectId, CancellationToken.None));
-        await kit.World.CompleteCastForTestAsync(attacker.Session!);
+        await kit.World.CompleteCastNowAsync(attacker.Session!);
         Assert.Equal(hp, victim.CurHp);
         Assert.False(attacker.PvpFlagged);
 
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, 1177, victim.ObjectId, CancellationToken.None, ctrlPressed: true));
-        await kit.World.CompleteCastForTestAsync(attacker.Session!);
+        await kit.World.CompleteCastNowAsync(attacker.Session!);
 
         Assert.True(victim.CurHp < hp);
         Assert.True(attacker.PvpFlagged);
@@ -46,7 +48,7 @@ public sealed class ZonePvpKarmaTests
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: attacker.X + 20, y: attacker.Y, z: attacker.Z);
 
         Assert.False(attacker.PvpFlagged);
-        kit.World.UpdatePvPStatusForTest(attacker, victim);
+        kit.World.UpdatePvPStatusOnHit(attacker, victim);
         Assert.True(attacker.PvpFlagged);
         Assert.True(attacker.PvpFlagUntilMs > 0);
         Assert.False(victim.PvpFlagged);
@@ -59,7 +61,7 @@ public sealed class ZonePvpKarmaTests
         var (_, killer) = await kit.EnterAsync(classId: 54, race: 4);
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: killer.X + 20, y: killer.Y, z: killer.Z);
 
-        kit.World.OnKillUpdatePvPKarmaForTest(killer, victim);
+        kit.World.UpdatePvPKarmaOnKill(killer, victim);
         Assert.Equal(720, killer.Karma);
         Assert.Equal(1, killer.PkKills);
         Assert.Equal(0, killer.PvpKills);
@@ -78,7 +80,7 @@ public sealed class ZonePvpKarmaTests
         var (_, victim) = await kit.EnterAsync(classId: 54, race: 4, x: killer.X + 20, y: killer.Y, z: killer.Z);
         victim.PvpFlagged = true;
 
-        kit.World.OnKillUpdatePvPKarmaForTest(killer, victim);
+        kit.World.UpdatePvPKarmaOnKill(killer, victim);
         Assert.Equal(0, killer.Karma);
         Assert.Equal(0, killer.PkKills);
         Assert.Equal(1, killer.PvpKills);
@@ -90,12 +92,20 @@ public sealed class ZonePvpKarmaTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var who = kit.Create(classId: 54, race: 4);
         var (session, player) = await kit.EnterAsync(who);
-        Assert.True(kit.Store.TrySaveKarmaPk(session.Account, player.ObjectId, 1500, 2, 3));
+        Assert.True(kit.Store.TrySaveKarmaPk(session.Account, player.ObjectId, default, 1500, 2, 3));
 
         var kit2 = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting", store: kit.Store);
         var (_, again) = await kit2.EnterAsync(who);
         Assert.Equal(1500, again.Karma);
         Assert.Equal(2, again.PkKills);
         Assert.Equal(3, again.PvpKills);
+    }
+
+    /// <summary>Combat rolls always succeed so magic damage and PvP assertions are not RNG-flaky.</summary>
+    sealed class AlwaysLandCombatRandom : Random
+    {
+        public override int Next(int maxValue) => 0;
+
+        public override int Next(int minValue, int maxValue) => minValue;
     }
 }

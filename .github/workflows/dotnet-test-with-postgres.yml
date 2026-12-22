@@ -8,6 +8,10 @@ on:
         description: dotnet test --verbosity
         type: string
         default: normal
+      test_filter:
+        description: Optional dotnet test --filter expression; empty runs the full non-perf, non-Load suite
+        type: string
+        default: ''
 
 jobs:
   test:
@@ -18,25 +22,17 @@ jobs:
     # inside the 24-player enter loop and used to hold this job until the six-hour
     # runner cap. Blame names the test; the job cap is the backstop.
     timeout-minutes: 60
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: fineage
-          POSTGRES_PASSWORD: fineage
-          POSTGRES_DB: fineage
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U fineage -d fineage"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
     env:
-      FINEAGE_DATABASE_URL: >-
-        Host=127.0.0.1;Port=5432;Database=fineage;Username=fineage;Password=fineage
+      FINEAGE_ENV: development
+      FINEAGE_ZONE_ID: zone-ci
+      FINEAGE_SECURITY_LOG_IP_KEY: M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==
+      FINEAGE_DEVICE_TOKEN_HASH_KEY: M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==
+      FINEAGE_DEVICE_TOKEN_TTL_DAYS: "30"
     steps:
       - uses: actions/checkout@v4
+
+      - name: PostgreSQL with TLS (VerifyFull)
+        uses: ./.github/actions/postgres-tls-verifyfull
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4
@@ -54,11 +50,17 @@ jobs:
       # (p50=0.30) on promotion PR #1136, while zone-simulation-perf passed.
       # Category=Load has its own workflows. Slow and Integration stay here.
       - name: Test
-        run: >-
-          dotnet test Fineage.Backend.slnx
-          --configuration Release
-          --verbosity ${{ inputs.verbosity }}
-          --filter "Category!=perf&Category!=Load"
-          --blame-hang
-          --blame-hang-timeout 15m
-          --blame-hang-dump-type none
+        env:
+          TEST_FILTER: ${{ inputs.test_filter }}
+        run: |
+          filter='Category!=perf&Category!=Load'
+          if [ -n "$TEST_FILTER" ]; then
+            filter="($filter)&($TEST_FILTER)"
+          fi
+          dotnet test Fineage.Backend.slnx \
+            --configuration Release \
+            --verbosity ${{ inputs.verbosity }} \
+            --filter "$filter" \
+            --blame-hang \
+            --blame-hang-timeout 15m \
+            --blame-hang-dump-type none

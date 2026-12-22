@@ -17,12 +17,12 @@ namespace Fineage.Net.Contract
 
         public static HelloMsg DecodeHello(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
+            var r = new Reader(p, "Hello");
             return new HelloMsg
             {
                 Major = r.ReadByte(),
                 Minor = r.ReadByte(),
-                ClientName = r.ReadString(),
+                ClientName = r.ReadString(NetCodecLimits.MaxHelloClientNameUtf8Bytes),
                 FeatureFlags = r.ReadUInt32()
             };
         }
@@ -71,15 +71,15 @@ namespace Fineage.Net.Contract
 
         public static AuthMsg DecodeAuth(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
+            var r = new Reader(p, "Auth");
             var msg = new AuthMsg
             {
-                Account = r.ReadString(),
-                Password = r.ReadString(),
+                Account = r.ReadString(NetCodecLimits.MaxAuthAccountUtf8Bytes),
+                Password = r.ReadString(NetCodecLimits.MaxAuthPasswordUtf8Bytes),
                 RegisterIfMissing = r.ReadByte() != 0
             };
             if (r.Remaining > 0)
-                msg.Language = r.ReadString();
+                msg.Language = r.ReadString(NetCodecLimits.MaxAuthAccountUtf8Bytes);
             return msg;
         }
 
@@ -124,15 +124,25 @@ namespace Fineage.Net.Contract
             w.WriteUInt16((ushort)m.Characters.Length);
             foreach (var c in m.Characters)
                 WriteSummary(w, c);
+            // Backward-compatible weapon enchant tail: older decoders stop after the rows.
+            w.WriteUInt16((ushort)m.Characters.Length);
+            for (int i = 0; i < m.Characters.Length; i++)
+                w.WriteInt32(m.Characters[i].WeaponEnchant);
         });
 
         public static CharacterRosterMsg DecodeCharacterRoster(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
-            int n = r.ReadUInt16();
+            var r = new Reader(p, "CharacterRoster");
+            int n = r.ReadUInt16CollectionCount(NetCodecLimits.MaxCharacterRosterEntries, "characters");
             var rows = new CharacterSummaryNet[n];
             for (int i = 0; i < n; i++)
                 rows[i] = ReadSummary(ref r);
+            if (r.Remaining >= 2)
+            {
+                int tail = r.ReadUInt16();
+                for (int i = 0; i < tail && i < n && r.Remaining >= 4; i++)
+                    rows[i].WeaponEnchant = r.ReadInt32();
+            }
             return new CharacterRosterMsg { Characters = rows };
         }
 
@@ -149,10 +159,10 @@ namespace Fineage.Net.Contract
 
         public static CreateCharacterMsg DecodeCreateCharacter(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
+            var r = new Reader(p, "CreateCharacter");
             return new CreateCharacterMsg
             {
-                Name = r.ReadString(),
+                Name = r.ReadString(NetCodecLimits.MaxCharacterNameUtf8Bytes),
                 ClassId = r.ReadInt32(),
                 Race = r.ReadInt32(),
                 Sex = r.ReadInt32(),
@@ -169,7 +179,10 @@ namespace Fineage.Net.Contract
             w.WriteString(m.Message);
             w.WriteByte(m.Character != null ? (byte)1 : (byte)0);
             if (m.Character != null)
+            {
                 WriteSummary(w, m.Character);
+                w.WriteInt32(m.Character.WeaponEnchant);
+            }
         });
 
         public static CreateResultMsg DecodeCreateResult(ReadOnlySpan<byte> p)
@@ -182,7 +195,11 @@ namespace Fineage.Net.Contract
                 Message = r.ReadString()
             };
             if (r.ReadByte() != 0)
+            {
                 msg.Character = ReadSummary(ref r);
+                if (r.Remaining >= 4)
+                    msg.Character.WeaponEnchant = r.ReadInt32();
+            }
             return msg;
         }
 
@@ -290,8 +307,12 @@ namespace Fineage.Net.Contract
 
         public static ZoneAuthMsg DecodeZoneAuth(ReadOnlySpan<byte> p)
         {
-            var r = new Reader(p);
-            return new ZoneAuthMsg { Account = r.ReadString(), Token = r.ReadString() };
+            var r = new Reader(p, "ZoneAuth");
+            return new ZoneAuthMsg
+            {
+                Account = r.ReadString(NetCodecLimits.MaxAuthAccountUtf8Bytes),
+                Token = r.ReadString(NetCodecLimits.MaxHandoffTokenUtf8Bytes)
+            };
         }
 
         public static byte[] EncodeZoneAuthResult(ZoneAuthResultMsg m) => Write(w =>

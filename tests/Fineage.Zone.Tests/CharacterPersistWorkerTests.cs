@@ -4,8 +4,12 @@ using Fineage.Accounts;
 using Fineage.Game.Economy;
 using Fineage.Login;
 using Fineage.Protocol.Telemetry;
+using Fineage.Testing;
+using Fineage.Zone;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -20,17 +24,18 @@ public sealed class CharacterPersistWorkerTests
         var warnings = new List<string>();
         var worker = new CharacterPersistWorker(counting.Proxy, warnings.Add, warnings.Add);
         var persist = new ZoneCharacterPersist(counting.Proxy, worker);
+        var session = BoundSession(created, store);
         worker.Start();
-        worker.PauseForTests();
+        worker.Pause();
 
-        persist.SavePresence(created.Account, created.Id, 1, 2, 3, null);
-        persist.SavePresence(created.Account, created.Id, 4, 5, 6, null);
-        persist.SavePresence(created.Account, created.Id, 7, 8, 9, null);
+        persist.SavePresence(session, 1, 2, 3, null);
+        persist.SavePresence(session, 4, 5, 6, null);
+        persist.SavePresence(session, 7, 8, 9, null);
         Assert.Equal(1, worker.PendingCount);
         Assert.Equal(0, counting.PresenceWrites);
         Assert.NotEqual(7, store.FindById(created.Account, created.Id)!.X);
 
-        worker.ResumeForTests();
+        worker.Resume();
         worker.Drain(TimeSpan.FromSeconds(5));
         worker.Stop();
 
@@ -51,13 +56,13 @@ public sealed class CharacterPersistWorkerTests
         var worker = new CharacterPersistWorker(store);
         var persist = new ZoneCharacterPersist(store, worker);
         worker.Start();
-        worker.PauseForTests();
+        worker.Pause();
 
-        persist.SaveVitals(created.Account, created.Id, hp: 11, mp: 22, cp: 33);
-        persist.SaveProgress(created.Account, created.Id, level: 4, exp: 50, sp: 6,
-            maxHp: 400, hp: 90, maxMp: 200, mp: 80, maxCp: 100, cp: 70);
+        ZoneSession session = BoundSession(created, store);
+        persist.SaveVitals(session, 11, 22, 33);
+        persist.SaveProgress(session, 4, 50, 6, 400, 90, 200, 80, 100, 70);
 
-        worker.ResumeForTests();
+        worker.Resume();
         worker.Drain(TimeSpan.FromSeconds(5));
         worker.Stop();
 
@@ -79,13 +84,14 @@ public sealed class CharacterPersistWorkerTests
         var persist = new ZoneCharacterPersist(flaky.Proxy, worker);
         worker.Start();
 
-        persist.SavePresence(created.Account, created.Id, 1, 2, 3, null);
+        var session = BoundSession(created, store);
+        persist.SavePresence(session, 1, 2, 3, null);
         var until = Stopwatch.GetTimestamp() + Stopwatch.Frequency * 2;
         while (flaky.Attempts < 1 && Stopwatch.GetTimestamp() < until)
             Thread.Sleep(5);
         Assert.True(flaky.Attempts >= 1, "the store failure was not attempted");
 
-        persist.SavePresence(created.Account, created.Id, 7, 8, 9, null);
+        persist.SavePresence(session, 7, 8, 9, null);
         flaky.FailuresLeft = 0;
         Assert.True(worker.Drain(TimeSpan.FromSeconds(5)));
         worker.Stop();
@@ -110,8 +116,8 @@ public sealed class CharacterPersistWorkerTests
         var worker = new CharacterPersistWorker(store);
         var persist = new ZoneCharacterPersist(store, worker);
         worker.Start();
-        worker.PauseForTests();
-        persist.SavePresence(created.Account, created.Id, 4, 5, 6, null);
+        worker.Pause();
+        persist.SavePresence(BoundSession(created, store), 4, 5, 6, null);
         Thread.Sleep(40);
 
         Assert.Equal(1, worker.PendingCount);
@@ -124,7 +130,7 @@ public sealed class CharacterPersistWorkerTests
         Assert.Contains("fineage_persist_pending 1\n", text, StringComparison.Ordinal);
         Assert.Contains("fineage_persist_oldest_age_ms ", text, StringComparison.Ordinal);
 
-        worker.ResumeForTests();
+        worker.Resume();
         worker.Stop();
         Assert.Equal(4, store.FindById(created.Account, created.Id)!.X);
         Assert.Equal(0, worker.PendingCount);
@@ -137,8 +143,8 @@ public sealed class CharacterPersistWorkerTests
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, ledgerJournal: journal);
         var player = await bench.EnterAsync(items: [new StoredItem(57, 50, -1)]);
         var other = await bench.EnterAsync();
-        bench.World.StartCharacterSnapshotsForTests();
-        bench.World.PauseCharacterSnapshotsForTests();
+        bench.World.StartCharacterSnapshots();
+        bench.World.PauseCharacterSnapshots();
         journal.FailFlush = true;
 
         var destroyed = bench.World.ExecuteAsync(
@@ -150,8 +156,8 @@ public sealed class CharacterPersistWorkerTests
         Assert.Equal(ZoneWorld.EconomyCommitFailed, await destroyed);
         Assert.Null(await selected);
         Assert.Equal(50, player.Saved().Single(item => item.ItemId == 57).Count);
-        bench.World.ResumeCharacterSnapshotsForTests();
-        bench.World.StopCharacterSnapshotsForTests();
+        bench.World.ResumeCharacterSnapshots();
+        bench.World.StopCharacterSnapshots();
     }
 
     [Fact]
@@ -172,10 +178,18 @@ public sealed class CharacterPersistWorkerTests
         Assert.Contains("commands.reply_completion", stages);
     }
 
+    static ZoneSession BoundSession(CharacterRecord created, MemoryAccountStore store)
+    {
+        AccountSessionFence fence = AccountSessionLeaseTestKit.AcquireLease(store, created.Account, created.Id);
+        var session = new ZoneSession();
+        session.BindAuth(created.Id, created.Account, created.Name, created.ClassId, fence);
+        return session;
+    }
+
     static CharacterRecord Character(MemoryAccountStore store, string account, string name)
     {
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        var ticket = login.Play(account, "secret1", name, HumanClasses.Fighter).Value!;
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var ticket = login.Play(account, "secretsecret1", name, HumanClasses.Fighter).Value!;
         return store.FindById(ticket.Account, ticket.CharacterId)!;
     }
 

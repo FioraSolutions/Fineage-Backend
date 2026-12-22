@@ -21,7 +21,7 @@ public sealed partial class ZoneWorld
     public Task<string?> TryEnchantSkillAsync(ZoneSession session, int skillId, int skillLevel, CancellationToken ct) =>
         Task.FromResult(WithDeferredInventoryPersist(() => TryEnchantSkill(session, skillId, skillLevel)));
 
-    internal string? EnchantSkillForTest(ZoneSession session, int skillId, int skillLevel, bool informing) =>
+    internal string? EnchantSkill(ZoneSession session, int skillId, int skillLevel, bool informing) =>
         informing ? TryEnchantSkillInfo(session, skillId, skillLevel) : TryEnchantSkill(session, skillId, skillLevel);
 
     string? TryEnchantSkillInfo(ZoneSession session, int skillId, int skillLevel)
@@ -135,9 +135,7 @@ public sealed partial class ZoneWorld
         {
             player.LearnedSkills[skillId] = skillLevel;
             RefreshKnownSkills(player);
-            _persist.ReplaceLearnedSkills(
-                session.Account,
-                session.ObjectId,
+            _persist.ReplaceLearnedSkills(session,
                 player.LearnedSkills.Select(p => new Fineage.Accounts.StoredSkill(p.Key, p.Value)).ToList());
             SaveQuestProgress(session, player);
             NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
@@ -149,9 +147,7 @@ public sealed partial class ZoneWorld
             {
                 player.LearnedSkills[skillId] = route.BaseLevel;
                 RefreshKnownSkills(player);
-                _persist.ReplaceLearnedSkills(
-                    session.Account,
-                    session.ObjectId,
+                _persist.ReplaceLearnedSkills(session,
                     player.LearnedSkills.Select(p => new Fineage.Accounts.StoredSkill(p.Key, p.Value)).ToList());
                 NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
             }

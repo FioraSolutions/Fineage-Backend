@@ -61,7 +61,7 @@ public sealed class BossCombatStatsTests
         Assert.Equal(template.Level, boss.Level);
         Assert.True(boss.PDef > 0);
 
-        _ = world.NpcPDefForTest(boss);
+        _ = world.NpcPDef(boss);
 
         var player = new ZoneEntity
         {
@@ -77,8 +77,8 @@ public sealed class BossCombatStatsTests
             MaxMp = 200,
             CurMp = 200
         };
-        world.PlaceForTests(player);
-        var (damage, _) = world.RollPlayerMeleeForTest(player, boss);
+        world.PlaceEntity(player);
+        var (damage, _) = world.RollPlayerMeleeOnStep(player, boss);
         Assert.True(damage > 0);
     }
 

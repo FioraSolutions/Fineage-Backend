@@ -44,17 +44,17 @@ public sealed class AgitDecoInfoZoneTests
             0, "DecoClan", 4, leader.Ticket.CharacterId, 0, 0, 0,
             [new ClanMemberRecord(leader.Ticket.CharacterId, "decolord", "DecoLord", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("decolord", leader.Ticket.CharacterId, 0, 0, 0));
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan!.Id);
-        bench.World.AddClanWarehouseItemForTest(clan.Id, PledgeProtocol.AdenaItemId, 1_000_000);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan!.Id);
+        bench.World.AddClanWarehouseItem(clan.Id, PledgeProtocol.AdenaItemId, 1_000_000);
 
         var npc = ManagerNpc(-84495, 155208);
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         leader.MoveTo(-84495, 155208, -3150);
-        Assert.Null(bench.World.HallFunctionCommandForTest(
+        Assert.Null(bench.World.HallFunctionCommand(
             leader.Session, leader.Player, npc, "manage recovery hp 80"));
 
-        bench.World.TickHallDecoEnterForTest();
+        bench.World.AdvanceHallDecoEnter();
         var deco = Assert.IsType<AgitDecoInfoNetMsg>(
             bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAgitDecoInfo)).Last()[1]);
         Assert.Equal(HallId, deco.HallId);
@@ -81,18 +81,18 @@ public sealed class AgitDecoInfoZoneTests
             new CharacterClanState("deco2", leader.Ticket.CharacterId, 0, 0, 0));
         Assert.True(bench.Store.TrySetCharacterClanState(
             new CharacterClanState("deco2mem", member.Ticket.CharacterId, clan!.Id, 0, 0)));
-        Assert.True(bench.World.ReloadClansForTests());
-        bench.World.SetClanHallOwnerForTests(HallId, clan.Id);
-        bench.World.AddClanWarehouseItemForTest(clan.Id, PledgeProtocol.AdenaItemId, 2_000_000);
+        Assert.True(bench.World.ReloadClansFromStore());
+        bench.World.SetClanHallOwner(HallId, clan.Id);
+        bench.World.AddClanWarehouseItem(clan.Id, PledgeProtocol.AdenaItemId, 2_000_000);
 
         var npc = ManagerNpc(-84495, 155208);
-        bench.World.PlaceForTests(npc);
+        bench.World.PlaceEntity(npc);
         leader.MoveTo(-84495, 155208, -3150);
         member.MoveTo(-84490, 155200, -3150);
-        bench.World.TickHallDecoEnterForTest();
+        bench.World.AdvanceHallDecoEnter();
         int before = bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAgitDecoInfo)).Count;
 
-        Assert.Null(bench.World.HallFunctionCommandForTest(
+        Assert.Null(bench.World.HallFunctionCommand(
             leader.Session, leader.Player, npc, "manage recovery mp 30"));
         Assert.True(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAgitDecoInfo)).Count > before);
     }

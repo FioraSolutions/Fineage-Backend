@@ -1,11 +1,14 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Zone.Net;
 using Fineage.Zone.Spawns;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -33,16 +36,17 @@ public sealed class ZoneAggroTests
     [Fact]
     public async Task Aggressive_mob_attacks_in_range_calls_clan_and_sends_stance()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("aggro", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("aggro", "passpass1234").Ok);
         var created = login.CreateHuman("aggro", "Bait", HumanClasses.Fighter);
         Assert.True(created.Ok);
 
         async Task<(ZoneWorld, ZoneEntity)> Enter(SpawnCatalog spawns)
         {
-            var ticket = login.Play("aggro", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-            var world = new ZoneWorld(
+            var ticket = login.Play("aggro", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+            var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -50,9 +54,10 @@ public sealed class ZoneAggroTests
             spawnCatalog: spawns,
             activeMapId: "aggro",
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
-            session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+            world.SessionOwner = zoneId;
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);
@@ -106,16 +111,17 @@ public sealed class ZoneAggroTests
     [Fact]
     public async Task Fresh_aggressive_mob_does_not_aggro_for_ten_seconds()
     {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("fresh", "pass1234").Ok);
+        var login = new LoginService(store, new ZoneTicketStore(store, zoneId), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("fresh", "passpass1234").Ok);
         var created = login.CreateHuman("fresh", "Fresh", HumanClasses.Fighter);
         Assert.True(created.Ok);
         static SpawnCatalog Map(params SpawnNpcDefinition[] npcs) =>
             SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition> { ["fresh"] = new("fresh", true, npcs) });
 
-        var ticket = login.Play("fresh", "pass1234", created.Value!.Name, HumanClasses.Fighter);
-        var probeWorld = new ZoneWorld(
+        var ticket = login.Play("fresh", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        var probeWorld = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -123,18 +129,21 @@ public sealed class ZoneAggroTests
         spawnCatalog: Map(),
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        probeWorld.SessionOwner = zoneId;
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await probeWorld.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probeWorld.TryGetLivePlayer(session, out var player));
+        int px = player.X, py = player.Y, pz = player.Z;
+        await probeWorld.LeaveAsync(session, CancellationToken.None);
 
         var mob = new SpawnNpcDefinition(
-            9_100_010, 20001, "Gremlin", player.X + 50, player.Y, player.Z, 0,
+            9_100_010, 20001, "Gremlin", px + 50, py, pz, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
         var catalog = Map(mob);
-        var ticket2 = login.Play("fresh", "pass1234", created.Value.Name, HumanClasses.Fighter);
-        var world2 = new ZoneWorld(
+        var ticket2 = login.Play("fresh", "passpass1234", created.Value.Name, HumanClasses.Fighter);
+        var world2 = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -142,9 +151,10 @@ public sealed class ZoneAggroTests
         spawnCatalog: catalog,
         activeMapId: "fresh",
         ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        world2.SessionOwner = zoneId;
         var session2 = new ZoneSession();
-        session2.Bind(ticket2.Value!.CharacterId, ticket2.Value.Account, ticket2.Value.CharacterName, ticket2.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session2, store, zoneId, ticket2.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world2.TryEnterAsync(session2, CancellationToken.None));
         await world2.RunCombatTickAsync(CancellationToken.None);
         Assert.True(world2.TryGetEntityById(9_100_010, out var spawned));

@@ -1,7 +1,17 @@
 name: backup-restore-drill
 
-# Heavy #987 drill: scheduled + manual only (not on ordinary dev PRs).
+# Heavy #987 disposable backup/restore drill: nightly, manual, and dev PRs that touch backup assets.
 on:
+  pull_request:
+    branches: [dev]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'scripts/backup-state.sh'
+      - 'scripts/restore-drill.sh'
+      - 'scripts/postgres-wait-tcp.sh'
+      - 'scripts/backup/**'
+      - 'docs/operations/backup-restore.md'
+      - '.github/workflows/backup-restore-drill.yml'
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
@@ -45,6 +55,9 @@ jobs:
           FINEAGE_DRILL_REQUIRE_SMOKE: ${{ inputs.require_world_entry && '1' || '0' }}
           FINEAGE_BACKUP_RETENTION_DAYS: '14'
           FINEAGE_BACKUP_RETENTION_COUNT: '7'
+          FINEAGE_DRILL_RTO_SERVICES_BUDGET_SECONDS: '120'
+          FINEAGE_ZONE_ID: zone-restore-drill
+          FINEAGE_ENV: development
         run: ./scripts/restore-drill.sh
 
       - name: Upload drill report

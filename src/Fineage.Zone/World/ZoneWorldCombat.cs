@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Protocol;
+using Fineage.Security.Gameplay;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Drops;
 
@@ -85,14 +86,18 @@ public sealed partial class ZoneWorld
                 // Mobius onEvtArrived -> doAttack: the first swing on arrival.
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = outcome.ReadyUnixMs;
+                RecordBehavioralAttack(session, session.SelectedTargetId);
                 return null;
             case AttackOutcomeKind.Swung:
+                RecordBehavioralAttack(session, session.SelectedTargetId);
+                intent.QueuedMove = null;
+                intent.AutoAttackTargetId = session.SelectedTargetId;
+                intent.NextAutoAttackUnixMs = 0;
+                return null;
             case AttackOutcomeKind.Waiting:
                 // A newer attack order replaces a move saved during this swing (latest click wins; Mobius keeps
                 // _savedMoveTo here, which made "click ground, then click the mob" run off at the swing end).
                 intent.QueuedMove = null;
-                // The next swing comes from the ready-to-act timer at the swing end (or the auto-attack stage once a
-                // cast is over), never from the request itself.
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
                 return null;
@@ -257,7 +262,7 @@ public sealed partial class ZoneWorld
         HasEffectAbnormal(entity, PlayableAttackRules.ProtectionBlessingEffect);
 
     /// <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary>
-    internal bool ProtectionBlessingRefusesForTest(ZoneEntity attacker, ZoneEntity target) =>
+    internal bool ProtectionBlessingRefusesAttack(ZoneEntity attacker, ZoneEntity target) =>
         PlayableAttackRules.Refused(
             bothPlayers: true,
             attacker.Level, target.Level, attacker.Karma, target.Karma,
@@ -308,7 +313,7 @@ public sealed partial class ZoneWorld
         target = targetPc;
         if (attacker.Kind != ZoneEntityKind.Player || target.Kind != ZoneEntityKind.Player)
             return false;
-        if (attacker.InstanceId != 0 || _admin.AllowPeaceAttack(attacker.Name))
+        if (attacker.InstanceId != 0 || _admin.AllowPeaceAttack(attacker))
             return false;
         if (!Peace.Contains(attacker.X, attacker.Y, attacker.Z) && !Peace.Contains(target.X, target.Y, target.Z))
             return false;
@@ -463,6 +468,7 @@ public sealed partial class ZoneWorld
         // A new attack replaces AI_INTENTION_INTERACT.
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
+        EndNpcTalkSession(player);
         if (player.CastingUntilMs > NowUnixMs())
             return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
 
@@ -520,7 +526,7 @@ public sealed partial class ZoneWorld
         ReconcileKnownlistAfterCommandAdvance(player);
         var armed = PlayerStats(player);
         // Mobius doAttack: isAttackWeapon false (datapack: the six fishing rods) refuses the swing unless GM.
-        if (armed.Weapon == Fineage.Game.WeaponType.FishingRod && !_admin.AllowPeaceAttack(player.Name))
+        if (armed.Weapon == Fineage.Game.WeaponType.FishingRod && !_admin.AllowPeaceAttack(player))
         {
             ShotNotice(session, SysMsgFishingPole,
                 "You look oddly at the fishing pole in disbelief and realize that you can't attack anything with this.");
@@ -536,8 +542,22 @@ public sealed partial class ZoneWorld
         }
         if (!ZoneCombat.Within(player.X, player.Y, target.X, target.Y, PlayerReach(player, target)))
         {
-            long approachMs = ApproachTarget(player, target, PlayerReach(player, target));
-            return approachMs < 0 ? AttackOutcome.Refused("attack") : AttackOutcome.Approaching(NowUnixMs() + approachMs);
+            int reach = PlayerReach(player, target);
+            int dist = ZoneCombat.DistanceXy(player.X, player.Y, target.X, target.Y);
+            if (dist > GameplayCombatGuard.MaxLegitimateEngageDistance)
+            {
+                EvaluateGameplayCombatSecurity(session, targetId, dist, reach, approachFailed: false);
+                return AttackOutcome.Refused("attack");
+            }
+
+            long approachMs = ApproachTarget(player, target, reach);
+            if (approachMs < 0)
+            {
+                EvaluateGameplayCombatSecurity(session, targetId, dist, reach, approachFailed: true);
+                return AttackOutcome.Refused("attack");
+            }
+
+            return AttackOutcome.Approaching(NowUnixMs() + approachMs);
         }
         if (player.MoveActive)
         {

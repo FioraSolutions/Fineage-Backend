@@ -584,7 +584,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: place the holy artifact of <paramref name="castleId"/> next to the given point.</summary>
-    internal ZoneEntity SpawnArtifactForTests(int castleId, int x, int y, int z)
+    internal ZoneEntity SpawnSiegeArtifact(int castleId, int x, int y, int z)
     {
         using (_affinity.Step())
         {
@@ -600,7 +600,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: worlds with injected geo start without doors; give them a door table and spawn the gates.</summary>
-    internal void LoadCastleDoorsForTests(DoorTable table)
+    internal void LoadCastleDoorsFromTable(DoorTable table)
     {
         using (_affinity.Step())
         {
@@ -611,25 +611,25 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Test hook: one landed hit of <paramref name="damage"/> through the siege structure gate.</summary>
-    internal bool SiegeHitForTests(ZoneEntity attacker, ZoneEntity target, int damage)
+    internal bool ApplySiegeStructureHit(ZoneEntity attacker, ZoneEntity target, int damage)
     {
         using (_affinity.Step())
             return SiegeNpcHit(attacker, target, damage, NowUnixMs());
     }
 
-    internal ZoneEntity? CastleDoorForTests(int doorId)
+    internal ZoneEntity? FindCastleDoorEntity(int doorId)
     {
         using (_affinity.Step())
             return _liveDoors.TryGetValue(doorId, out int id) && _byId.TryGetValue(id, out var door) ? door : null;
     }
 
-    internal bool GeoDoorOpenForTests(int doorId)
+    internal bool IsCastleGeoDoorOpen(int doorId)
     {
         using (_affinity.Step())
             return Doors.Get(doorId)?.Open == true;
     }
 
-    internal DoorStatusNetMsg? DoorStatusForTests(int doorId)
+    internal DoorStatusNetMsg? BuildCastleDoorStatus(int doorId)
     {
         using (_affinity.Step())
             return _liveDoors.TryGetValue(doorId, out int oid) && _byId.TryGetValue(oid, out var door)

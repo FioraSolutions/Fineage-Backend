@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Interest;
@@ -6,6 +7,8 @@ using Fineage.Zone.Spawns;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -18,16 +21,22 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int playerX, int playerY, int playerZ, params SpawnNpcDefinition[] npcs)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        Assert.True(login.Register("sleep", "pass1234").Ok);
+        string zoneId = ZoneIdentity.Resolve();
+        var login = new LoginService(
+            store,
+            new ZoneTicketStore(store, zoneId),
+            WorldStatePunishments.Gate(store),
+            LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("sleep", "passpass1234").Ok);
         var created = login.CreateHuman("sleep", "Scout", HumanClasses.Fighter);
         Assert.True(created.Ok);
-        var ticket = login.Play("sleep", "pass1234", created.Value!.Name, HumanClasses.Fighter);
+        var ticket = login.Play("sleep", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
+        Assert.True(ticket.Ok, ticket.Message);
         var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
         {
             ["sleep"] = new("sleep", true, npcs)
         });
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -37,9 +46,10 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
             activeMapId: "sleep",
             geo: GeoEngine.Empty,
             ledgerJournal: new MemoryLedgerJournal()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        world.SessionOwner = zoneId;
         var session = new ZoneSession();
-        session.Bind(ticket.Value!.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         player.X = playerX;
@@ -48,7 +58,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         session.X = playerX;
         session.Y = playerY;
         session.Z = playerZ;
-        world.TeleportPlayerForTests(session, playerX, playerY, playerZ);
+        world.TeleportPlayer(session, playerX, playerY, playerZ);
         return (world, player, session);
     }
 
@@ -69,7 +79,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         Assert.Equal(spawnX, sleeping.X);
         Assert.Equal(spawnY, sleeping.Y);
 
-        world.TeleportPlayerForTests(session, spawnX + 200, spawnY, spawnZ);
+        world.TeleportPlayer(session, spawnX + 200, spawnY, spawnZ);
         await world.RunCombatTickAsync(CancellationToken.None);
         Assert.True(world.PlayerActiveRegions.Count > 0);
         Assert.True(world.TryGetLivePlayer(session, out var nearPlayer));
@@ -78,7 +88,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         sleeping.ProactiveAggroAtMs = 0;
         sleeping.GlobalAggro = 0;
         sleeping.NextAggroScanMs = 0;
-        world.DamageNpcByForTest(nearPlayer, sleeping, 1);
+        world.ApplyNpcDamageOnStep(nearPlayer, sleeping, 1);
         for (int i = 0; i < 20 && sleeping.AggroTargetId <= 0; i++)
             await world.RunCombatTickAsync(CancellationToken.None);
         Assert.Equal(nearPlayer.ObjectId, sleeping.AggroTargetId);
@@ -100,7 +110,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         mob.AttackTimeoutAtMs = long.MaxValue;
         world.NoteNpcThinkJob(mob);
 
-        world.TeleportPlayerForTests(player.Session!, mob.X - 2_500, y0, z);
+        world.TeleportPlayer(player.Session!, mob.X - 2_500, y0, z);
         int xBefore = mob.X;
         bool moved = false;
         for (int i = 0; i < 40; i++)
@@ -134,7 +144,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         mob.HomeX = homeX;
         mob.HomeY = homeY;
         mob.HomeZ = z;
-        world.BumpNpcThinkForTests(mob);
+        world.BumpNpcThink(mob);
 
         await world.RunCombatTickAsync(CancellationToken.None);
         Assert.True(mob.ReturningHome || mob.MoveActive);

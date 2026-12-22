@@ -6,6 +6,7 @@ using Fineage.Net.Host;
 using Fineage.Zone.Net;
 using Fineage.Game.Economy;
 using Fineage.Zone.World;
+using Fineage.Testing;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -24,22 +25,34 @@ public sealed class NetEnterWorldOrderTests
     {
         using var timeout = NetTestDeadline.Exchange();
         var store = MemoryAccountStore.InMemory();
-        var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-        var login = new LoginService(store, tokens);
-        var ticket = login.Play("wireorder", "pass1234", "Orderly", HumanClasses.Fighter);
+        var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+        var login = new LoginService(store, tokens, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var ticket = login.Play("wireorder", "passpass1234", "Orderly", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
 
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
         accounts: store,
         ledgerJournal: new MemoryLedgerJournal()
-);
-        var zone = new NetZoneServer(tokens, world);
-        var server = new NetTcpServer();
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        var zone = new NetZoneServer(
+            tokens,
+            world,
+            TimeProvider.System,
+            new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
+            store);
+        var server = NetTcpTestServer.Create("enter-world-order");
         var host = Task.Run(
-            () => server.RunAsync("127.0.0.1", 0, zone.HandleAsync, timeout.Token, maxConnections: 4, inboxCapacity: 64),
+            () => server.RunAsync(
+                "127.0.0.1",
+                0,
+                zone.HandleAsync,
+                timeout.Token,
+                maxConnections: 4,
+                inboxCapacity: 64,
+                outboundCapacity: NetConnection.DefaultOutboundCapacity),
             timeout.Token);
 
         int port = 0;
@@ -53,7 +66,7 @@ public sealed class NetEnterWorldOrderTests
 
         using var client = new TcpClient();
         await client.ConnectAsync("127.0.0.1", port, timeout.Token);
-        await using var stream = client.GetStream();
+        await using var stream = await NetTcpTestServer.ConnectTlsAsync(client, timeout.Token);
 
         await NetFraming.WriteAsync(stream, new PacketEnvelope
         {

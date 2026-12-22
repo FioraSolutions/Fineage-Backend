@@ -1,5 +1,6 @@
 using System.Reflection;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -21,7 +22,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
         var gate = new GatedEconomyStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         try
         {
             var leave = HoldLogoutSaveInFlight(bench, gate, player);
@@ -39,12 +40,12 @@ public sealed class RelogChainsAfterLogoutSaveTests
             Assert.True(bench.World.TryGetLivePlayer(relog, out var live));
             Assert.Equal(49, live.Inventory!.Items.Single(item => item.ItemId == Adena).Count);
             Assert.Equal(49, player.Saved().Single(item => item.ItemId == Adena).Count);
-            Assert.False(bench.World.IsLogoutSavePendingForTests(player.ObjectId));
+            Assert.False(bench.World.IsLogoutSavePending(player.ObjectId));
         }
         finally
         {
             gate.Release.Set();
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 
@@ -54,7 +55,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
         var gate = new GatedEconomyStore();
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, accounts: gate.Store, store: gate.Inner);
         var player = await bench.EnterAsync(items: [new StoredItem(Adena, 50, -1)]);
-        bench.World.StartEconomyPersistForTests();
+        bench.World.StartEconomyPersist();
         bench.World.EnterChainBudget = TimeSpan.FromMilliseconds(300);
         Task? leave = null;
         try
@@ -74,7 +75,7 @@ public sealed class RelogChainsAfterLogoutSaveTests
             gate.Release.Set();
             if (leave != null)
                 await leave.WaitAsync(TimeSpan.FromSeconds(30));
-            bench.World.StopEconomyPersistForTests();
+            bench.World.StopEconomyPersist();
         }
     }
 
@@ -86,24 +87,19 @@ public sealed class RelogChainsAfterLogoutSaveTests
     {
         gate.Armed = true;
         _ = bench.World.ExecuteAsync(player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
-        bench.World.StepSimulationRawForTests();
+        bench.World.StepSimulationWithoutEconomyWait();
         Assert.True(gate.Entered.Wait(TimeSpan.FromSeconds(10)), "the economy commit never reached the store");
 
         var leave = Task.Run(() => bench.World.LeaveAsync(player.Session, CancellationToken.None));
         var deadline = DateTime.UtcNow.AddSeconds(10);
-        while (!bench.World.IsLogoutSavePendingForTests(player.ObjectId) && DateTime.UtcNow < deadline)
+        while (!bench.World.IsLogoutSavePending(player.ObjectId) && DateTime.UtcNow < deadline)
             Thread.Sleep(5);
-        Assert.True(bench.World.IsLogoutSavePendingForTests(player.ObjectId), "the logout save was never registered");
+        Assert.True(bench.World.IsLogoutSavePending(player.ObjectId), "the logout save was never registered");
         return leave;
     }
 
-    static ZoneSession Relog(BenchPlayer player)
-    {
-        var session = new ZoneSession();
-        session.Bind(player.Ticket.CharacterId, player.Ticket.Account, player.Ticket.CharacterName,
-            player.Ticket.ClassId, player.Ticket.Race, player.Ticket.Sex);
-        return session;
-    }
+    static ZoneSession Relog(BenchPlayer player) =>
+        ZoneHandoffTestKit.NewRelogSession(player, player.Store.Clock());
 
     /// <summary>Holds every economy commit after <see cref="Armed"/> until <see cref="Release"/>.</summary>
     sealed class GatedEconomyStore

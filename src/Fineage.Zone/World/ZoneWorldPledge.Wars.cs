@@ -316,19 +316,13 @@ public sealed partial class ZoneWorld
 
     /// <summary>Test hook: both clans declare on each other (skips the size rules), relations re-sent.</summary>
     /// <summary>Test hook: relation bits <paramref name="subject"/> shows to <paramref name="viewer"/>.</summary>
-    internal int RelationOfForTest(ZoneEntity subject, ZoneEntity viewer)
+    internal int RelationBitsOnStep(ZoneEntity subject, ZoneEntity viewer)
     {
         using (_affinity.Step())
             return RelationOf(subject, viewer);
     }
 
-    internal double ClanWarDeathExpShareForTest(ZoneEntity victim, ZoneEntity killer)
-    {
-        using (_affinity.Step())
-            return ClanWarDeathExpShare(victim, killer);
-    }
-
-    internal bool SetMutualWarForTest(int a, int b)
+    internal bool SetMutualWar(int a, int b)
     {
         using (_affinity.Step())
         {

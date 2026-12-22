@@ -1,6 +1,7 @@
 using Fineage.Game.Services;
 using Fineage.Accounts;
 using Fineage.Login;
+using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Interest;
@@ -10,6 +11,8 @@ using Fineage.Game.Economy;
 using Fineage.Zone.World;
 using Fineage.Zone.NpcHtml;
 using Xunit;
+
+using Fineage.Net.Host;
 
 namespace Fineage.Zone.Tests;
 
@@ -62,8 +65,9 @@ public sealed class NetTeleportFanoutTests
         int marker = session.ObjectId;
         // The gatekeeper's first page links Chat 1, whose list page carries the teleport link (#1271).
         Assert.Null(await world.TryNpcTalkAsync(session, GateObjectId, CancellationToken.None));
-        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_Chat 1", CancellationToken.None));
-        Assert.Null(await world.TryBypassAsync(session, 0, $"npc_{GateObjectId}_teleport NORMAL 0", CancellationToken.None));
+        // Load-test gatekeeper bots send the verb with NpcObjectId on the packet (Mobius client form).
+        Assert.Null(await world.TryBypassAsync(session, GateObjectId, "Chat 1", CancellationToken.None));
+        Assert.Null(await world.TryBypassAsync(session, GateObjectId, "teleport NORMAL 0", CancellationToken.None));
 
         var frames = rec.Of(nameof(IWorldEventPublisher.FanoutTeleportToLocation));
         var only = Assert.Single(frames);
@@ -101,18 +105,18 @@ public sealed class NetTeleportFanoutTests
     static async Task<(ZoneWorld World, ZoneSession Session)> GatekeeperWorldAsync(int destinationX)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new HandoffTokens(HandoffTokens.DefaultSecret));
-        var ticket = login.Play("gate", "secret1", "Rook", HumanClasses.Fighter);
+        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var ticket = login.Play("gate", "secretsecret1", "Rook", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
-        Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, [new StoredItem(57, 50_000, -1)]));
-        Assert.True(store.TrySavePresence(ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));
+        Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, [new StoredItem(57, 50_000, -1)]));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));
 
         var map = new SpawnMapDefinition(
             SpawnCatalog.DefaultMapId,
             true,
             [new SpawnNpcDefinition(GateObjectId, 30006, "Roxxy", 0, 0, 0, 0, false, 100, 80f, 40f, 60, 0, "Gatekeeper", "Teleporter",
                  Lethalable: true)]);
-        var world = new ZoneWorld(
+        var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -123,10 +127,10 @@ public sealed class NetTeleportFanoutTests
             teleportOffset: 0,
             ledgerJournal: new MemoryLedgerJournal(),
             html: NpcHtmlCatalog.LoadDefault()
-);
+, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
         var session = new ZoneSession();
-        session.Bind(ticket.Value.CharacterId, ticket.Value.Account, ticket.Value.CharacterName, ticket.Value.ClassId);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value, DateTimeOffset.UtcNow);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         return (world, session);
     }

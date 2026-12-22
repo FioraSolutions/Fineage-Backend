@@ -11,10 +11,11 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     /// <summary>Test/diagnostics: sizes of the Mobius-style active registries.</summary>
-    internal (int Moving, int Thinking, int AiBusy, int PendingHit, int Decaying, int NeedRegen, int WithAbnormals) ActiveSetCounts =>
+    internal (int Moving, int Thinking, int AiBusy, int PendingHit, int Decaying, int NeedRegen, int WithAbnormals, int Walking, int RandomAnimation) ActiveSetCounts =>
         (_byId.CountOf(ActiveSets.Moving), _byId.CountOf(ActiveSets.Thinking), _byId.CountOf(ActiveSets.AiBusy),
             _byId.CountOf(ActiveSets.PendingHit), _byId.CountOf(ActiveSets.Decaying), _byId.CountOf(ActiveSets.NeedRegen),
-            _byId.CountOf(ActiveSets.WithAbnormals));
+            _byId.CountOf(ActiveSets.WithAbnormals), _byId.CountOf(ActiveSets.Walking),
+            _byId.CountOf(ActiveSets.RandomAnimation));
 
     /// <summary>Counts included in simulation overrun warnings.</summary>
     int _spawnedNpcCount;
@@ -146,6 +147,7 @@ public sealed partial class ZoneWorld
             ScheduleNextThink(npc, now);
         _byId.Join(npc, ActiveSets.Thinking);
         EnqueueThink(npc);
+        SyncRandomAnimationTrack(npc);
     }
 
     /// <summary>
@@ -176,6 +178,7 @@ public sealed partial class ZoneWorld
 
         DequeueThink(npc);
         _byId.Leave(npc, ActiveSets.Thinking);
+        SyncRandomAnimationTrack(npc);
     }
 
     bool DriftedBeyondMaxRange(ZoneEntity npc)

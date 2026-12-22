@@ -113,6 +113,7 @@ public sealed partial class ZoneWorld
         if (!entity.MoveActive)
             entity.Z = destZ;
         SyncSession(entity, session);
+        RecordBehavioralMove(session, destX, destY, destZ);
         return null;
     }
 
@@ -209,7 +210,11 @@ public sealed partial class ZoneWorld
         {
             allowXy += MoveSpeedOf(e) * ValidateLagSeconds;
         }
-        return dxy > allowXy || dz > (geo ? ValidateMaxZDriftGeo : ValidateMaxZDrift);
+
+        bool drifted = dxy > allowXy || dz > (geo ? ValidateMaxZDriftGeo : ValidateMaxZDrift);
+        if (drifted)
+            EvaluateGameplayMovementSecurity(session, e, clientX, clientY, clientZ, dxy, dz, allowXy);
+        return drifted;
     }
 
     /// <summary>

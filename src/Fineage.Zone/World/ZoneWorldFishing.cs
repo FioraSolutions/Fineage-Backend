@@ -617,7 +617,7 @@ public sealed partial class ZoneWorld
 
         player.LearnedSkills[row.SkillId] = row.Level;
         RefreshKnownSkills(player);
-        _persist.ReplaceLearnedSkills(session.Account, session.ObjectId,
+        _persist.ReplaceLearnedSkills(session,
             player.LearnedSkills.Select(p => new Fineage.Accounts.StoredSkill(p.Key, p.Value)).ToList());
         NetBridge?.FanoutSkillList([player.ObjectId], Fineage.Zone.Net.NetEnterWorldProjector.BuildSkills(player, NowUnixMs()));
         string name = _game.Skills.Require(row.SkillId).Name;
@@ -626,25 +626,25 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    internal void TickFishingForTests()
+    internal void AdvanceFishing()
     {
         using (_affinity.Step())
             TickFishing(NowUnixMs());
     }
 
-    internal (int Hp, int MaxHp, int Mode, int Deceptive, int Time)? FishFightForTests(int objectId)
+    internal (int Hp, int MaxHp, int Mode, int Deceptive, int Time)? FishFightState(int objectId)
     {
         using (_affinity.Step())
             return _fishers.TryGetValue(objectId, out var l) && l.Fight is { } f ? (f.Hp, f.MaxHp, f.Mode, f.Deceptive, f.Time) : null;
     }
 
-    internal (int FishId, int Group, int BaitX, int BaitY, int BaitZ)? FishingLineForTests(int objectId)
+    internal (int FishId, int Group, int BaitX, int BaitY, int BaitZ)? FishingLineState(int objectId)
     {
         using (_affinity.Step())
             return _fishers.TryGetValue(objectId, out var l) ? (l.Fish.FishId, l.Group, l.BaitX, l.BaitY, l.BaitZ) : null;
     }
 
-    internal void SetFishModeForTests(int objectId, int mode, int deceptive)
+    internal void SetFishFightMode(int objectId, int mode, int deceptive)
     {
         using (_affinity.Step())
         {

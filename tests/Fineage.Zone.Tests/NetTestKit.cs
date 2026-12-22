@@ -95,7 +95,7 @@ internal sealed class NetTestKit : IDisposable
     {
         AdvanceToTickCovering(Now.ToUnixTimeMilliseconds() + ActionProtocol.SitTransitionMillis);
         // The production scheduler step (the same stage list the live loop runs), not the test-only combat aggregate.
-        World.StepSimulationRawForTests();
+        World.StepSimulationWithoutEconomyWait();
         await Task.CompletedTask;
     }
 
@@ -131,13 +131,19 @@ internal sealed class NetTestKit : IDisposable
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
         ZoneAdminPolicy? adminPolicy = null,
         bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
-        bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn)
+        bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
+        /// <summary>
+        /// When false (default), NetTestKit always uses <see cref="SequentialRegionExecutor"/> so parallel xUnit
+        /// cases are not affected by another test's <c>FINEAGE_ZONE_REGION_WORKERS</c>. Opt in only when exercising
+        /// that env wiring.
+        /// </summary>
+        bool honorRegionWorkersEnvironment = false)
     {
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
-            (combatRandom != null || dropRandom != null || spawnRandom != null
-                ? SequentialRegionExecutor.Instance
-                : ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers));
+            (honorRegionWorkersEnvironment
+                ? ZoneSimulationSettings.RegionExecutor(ZoneSimulationSettings.RegionWorkers)
+                : SequentialRegionExecutor.Instance);
         World = new ZoneWorld(
             loadTestCombat: loadTestCombat,
             expertisePenalty: expertisePenalty,
@@ -166,9 +172,9 @@ internal sealed class NetTestKit : IDisposable
             allowAmbientBoats: allowAmbientBoats,
             gameTime: gameTime,
             skillEffects: skillEffects,
-            adminPolicy: adminPolicy
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
 );
-        World.StartEconomyPersistForTests();
+        World.StartEconomyPersist();
         DisposeTestOwnersAttribute.Own(this);
     }
 
@@ -202,7 +208,7 @@ internal sealed class NetTestKit : IDisposable
     public async Task<(ZoneSession Session, ZoneEntity Entity)> EnterAsync(Character who)
     {
         var session = new ZoneSession();
-        session.Bind(who.CharacterId, who.Account, who.Name, who.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, Store, World.SessionOwner, who.CharacterId, who.Account, who.Name, who.ClassId);
         Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(World.TryGetLivePlayer(session, out var entity));
         return (session, entity);

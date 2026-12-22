@@ -16,10 +16,8 @@ public sealed class FanoutDispatcherBackpressureTests
     public void Enqueue_never_blocks_or_delivers_inline_and_keeps_order()
     {
         using var holdWorker = new ManualResetEventSlim(false);
-        using var dispatcher = new FanoutDispatcher(softBacklogBatches: 64, hardBacklogBatches: 128)
-        {
-            HoldWorkerBeforeReadForTest = holdWorker,
-        };
+        using var dispatcher = new FanoutDispatcher(softBacklogBatches: 64, hardBacklogBatches: 128,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = holdWorker });
         var delivered = new ConcurrentQueue<ulong>();
         int inlineDeliveries = 0;
 
@@ -118,10 +116,8 @@ public sealed class FanoutDispatcherBackpressureTests
             softBacklogBatches: 1,
             hardBacklogBatches: 2,
             softBacklogWork: 100,
-            hardBacklogWork: 100)
-        {
-            HoldWorkerBeforeReadForTest = holdWorker,
-        };
+            hardBacklogWork: 100,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = holdWorker });
         var delivered = new List<ulong>();
         using var metrics = new MetricsCollector();
         var before = metrics.Snapshot();
@@ -162,10 +158,8 @@ public sealed class FanoutDispatcherBackpressureTests
             softBacklogBatches: 1000,
             hardBacklogBatches: 2000,
             softBacklogWork: 20,
-            hardBacklogWork: 20)
-        {
-            HoldWorkerBeforeReadForTest = holdWorker,
-        };
+            hardBacklogWork: 20,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = holdWorker });
 
         dispatcher.Enqueue(WorkBatch(1, work: 20));
         Assert.Equal(20, dispatcher.RetainedWork);
@@ -226,10 +220,8 @@ public sealed class FanoutDispatcherBackpressureTests
             softBacklogBatches: 2,
             hardBacklogBatches: 4,
             softBacklogWork: 4,
-            hardBacklogWork: 4)
-        {
-            HoldWorkerBeforeReadForTest = holdWorker,
-        };
+            hardBacklogWork: 4,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = holdWorker });
         var delivered = new List<ulong>();
 
         for (ulong id = 1; id <= 8; id++)
@@ -264,9 +256,12 @@ public sealed class FanoutDispatcherBackpressureTests
         using var client3 = new TcpClient();
         await client3.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
         using var server3 = listener.AcceptTcpClient();
-        await using var conn1 = new NetConnection(server1, 4, endpoint: "fanout-charge");
-        await using var conn2 = new NetConnection(server2, 4, endpoint: "fanout-charge");
-        await using var conn3 = new NetConnection(server3, 4, endpoint: "fanout-charge");
+        await using var session1 = Fineage.Testing.NetServerTestPeer.OpenAuthenticated(server1, endpoint: "fanout-charge", inboxCapacity: 4);
+        await using var session2 = Fineage.Testing.NetServerTestPeer.OpenAuthenticated(server2, endpoint: "fanout-charge", inboxCapacity: 4);
+        await using var session3 = Fineage.Testing.NetServerTestPeer.OpenAuthenticated(server3, endpoint: "fanout-charge", inboxCapacity: 4);
+        NetConnection conn1 = session1.Connection;
+        NetConnection conn2 = session2.Connection;
+        NetConnection conn3 = session3.Connection;
         conn1.BindPresence(1, 1);
         conn2.BindPresence(2, 1);
         conn3.BindPresence(3, 1);
@@ -285,10 +280,8 @@ public sealed class FanoutDispatcherBackpressureTests
             hardBacklogBatches: 100,
             softBacklogWork: 3,
             hardBacklogWork: 3,
-            reliableAdmission: admission)
-        {
-            HoldWorkerBeforeReadForTest = holdWorker,
-        };
+            reliableAdmission: admission,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = holdWorker });
         var delivered = new List<ulong>();
 
         dispatcher.Enqueue(PreparedBatch(1, [1], () => delivered.Add(1)));
@@ -378,10 +371,8 @@ public sealed class FanoutDispatcherBackpressureTests
             softBacklogBatches: 1000,
             hardBacklogBatches: 2000,
             softBacklogWork: 10,
-            hardBacklogWork: 20)
-        {
-            HoldWorkerBeforeReadForTest = holdWorker,
-        };
+            hardBacklogWork: 20,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = holdWorker });
 
         // Fills the retained work to its hard limit with a reliable write, which is never dropped for one client.
         dispatcher.Enqueue(WorkBatch(1, work: 20));
@@ -408,10 +399,8 @@ public sealed class FanoutDispatcherBackpressureTests
             softBacklogBatches: 1000,
             hardBacklogBatches: 2000,
             softBacklogWork: 10,
-            hardBacklogWork: 20)
-        {
-            HoldWorkerBeforeReadForTest = holdWorker,
-        };
+            hardBacklogWork: 20,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = holdWorker });
 
         dispatcher.Enqueue(WorkBatch(1, work: 10));
         Assert.Equal(10, dispatcher.BacklogWork);
@@ -437,11 +426,8 @@ public sealed class FanoutDispatcherBackpressureTests
             softBacklogBatches: 16,
             hardBacklogBatches: 32,
             softBacklogWork: 200,
-            hardBacklogWork: 400)
-        {
-            // 20 ms per batch: the worker is far slower than the producer below, so the hand-off must fall behind.
-            BatchDelayForTest = TimeSpan.FromMilliseconds(20),
-        };
+            hardBacklogWork: 400,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { BatchDelay = TimeSpan.FromMilliseconds(20) });
 
         const int batches = 400;
         long worstEnqueueTicks = 0;
@@ -480,10 +466,8 @@ public sealed class FanoutDispatcherBackpressureTests
             softBacklogBatches: 8,
             hardBacklogBatches: 16,
             softBacklogWork: 16,
-            hardBacklogWork: 16)
-        {
-            BatchDelayForTest = TimeSpan.FromMilliseconds(10),
-        };
+            hardBacklogWork: 16,
+            workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { BatchDelay = TimeSpan.FromMilliseconds(10) });
 
         long worstEnqueueTicks = 0;
         for (ulong id = 1; id <= 400; id++)
@@ -525,7 +509,7 @@ public sealed class FanoutDispatcherBackpressureTests
     }
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    static WeakReference CreateWorldReference() => new(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true));
+    static WeakReference CreateWorldReference() => new(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
 
     static SealedWorldFanoutBatch Batch(ulong sequence, Action send)
     {

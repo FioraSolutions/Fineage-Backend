@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.IO;
 using System.Text;
 using System.Text.Json;
 using Fineage.Zone.Time;
@@ -69,7 +70,7 @@ public sealed class GmAuditLog
         _gate = PathGates.GetOrAdd(_pathKey, static _ => new object());
     }
 
-    public string PathForTests => _path;
+    public string AuditFilePath => _path;
 
     public static GmAuditLog ForStateDirectory(string stateDirectory, IZoneTime? time = null)
     {

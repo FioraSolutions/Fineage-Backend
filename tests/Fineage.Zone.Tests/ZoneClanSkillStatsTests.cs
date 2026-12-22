@@ -1,3 +1,4 @@
+using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
@@ -21,7 +22,7 @@ public sealed class ZoneClanSkillStatsTests
         var bag = new PlayerInventory(GameData.LoadDefault().Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 1, Inventory = bag };
         bag.Equip(bag.Add(219));
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         int before = world.PlayerStats(player).PAtk;
 
         // Clan Might 376 L3 = pAtk ×1.06 (L1 ×1.03 truncates away on small bases).
@@ -40,8 +41,8 @@ public sealed class ZoneClanSkillStatsTests
             leaderSession, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
         int clanId = leaderEntity.ClanId;
         // Mobius Clan.addSkillEffects: Clan Might needs social class KNIGHT (pledge class 3+ → clan level 6).
-        Assert.True(kit.World.SetClanLevelForTest(clanId, 6));
-        Assert.True(kit.World.TrySetClanSkillForTest(clanId, ClanMight, 3));
+        Assert.True(kit.World.SetClanLevel(clanId, 6));
+        Assert.True(kit.World.TrySetClanSkill(clanId, ClanMight, 3));
         Assert.Equal(3, leaderEntity.ClanSkills[ClanMight]);
 
         var (memberSession, memberEntity) = await kit.EnterAsync(memberTicket);
@@ -59,15 +60,22 @@ public sealed class ZoneClanSkillStatsTests
     [Fact]
     public async Task Clan_skill_book_survives_zone_restart_and_enter()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        var leaderTicket = kit.Create(level: ClanCreateLevel);
-        var (session, entity) = await kit.EnterAsync(leaderTicket);
-        Assert.Null(await kit.World.TryClanCreateAsync(
-            session, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
-        Assert.True(kit.World.SetClanLevelForTest(entity.ClanId, 6));
-        Assert.True(kit.World.TrySetClanSkillForTest(entity.ClanId, ClanMight, 2));
+        using var zonePin = ZoneHandoffTestKit.PinZoneId(out _);
+        MemoryAccountStore store;
+        NetTestKit.Character leaderTicket;
+        using (var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled))
+        {
+            store = kit.Store;
+            leaderTicket = kit.Create(level: ClanCreateLevel);
+            var (session, entity) = await kit.EnterAsync(leaderTicket);
+            Assert.Null(await kit.World.TryClanCreateAsync(
+                session, new ClanCreateRequestMsg { Name = "Fine" }, kit.Now, default));
+            Assert.True(kit.World.SetClanLevel(entity.ClanId, 6));
+            Assert.True(kit.World.TrySetClanSkill(entity.ClanId, ClanMight, 2));
+            await kit.World.LeaveAsync(session, default);
+        }
 
-        var restarted = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: kit.Store);
+        using var restarted = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, store: store);
         var (_, again) = await restarted.EnterAsync(leaderTicket);
         Assert.Equal(2, again.ClanSkills[ClanMight]);
     }
@@ -92,8 +100,8 @@ public sealed class ZoneClanSkillStatsTests
         var bag = new PlayerInventory(GameData.LoadDefault().Items);
         var player = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, ClassId = 0, Level = 40, Inventory = bag };
         bag.Equip(bag.Add(23));
-        var world = new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true);
-        world.RefreshKnownSkillsForTest(player);
+        var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        world.RefreshKnownSkills(player);
         player.KnownSkills[142] = 1;
         int low = world.PlayerStats(player).PDef;
         player.KnownSkills[142] = 5; // stand-in for an enchanted / higher rank

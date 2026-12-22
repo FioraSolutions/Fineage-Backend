@@ -20,7 +20,7 @@ public sealed class DeferredEffectTests
         Assert.Null(await Cast(kit, s, 1011));
         Assert.Equal(10, p.CurHp);
         Assert.NotNull(p.PendingHit);
-        await kit.World.CompleteCastForTestAsync(s);
+        await kit.World.CompleteCastNowAsync(s);
         Assert.True(p.CurHp > 10);
     }
 
@@ -37,9 +37,9 @@ public sealed class DeferredEffectTests
             p.CurMp = 500;
             kit.Now = kit.Now.AddSeconds(10);
             Assert.Null(await Cast(kit, s, 1040));
-            kit.World.HitPlayerForTest(p, 100_000); // 99 % break
+            kit.World.ApplyPlayerHitOnStep(p, 100_000); // 99 % break
             broken = p.PendingHit == null;
-            await kit.World.CompleteCastForTestAsync(s);
+            await kit.World.CompleteCastNowAsync(s);
             if (broken)
                 Assert.DoesNotContain(p.Abnormals, a => a.Id == 1040);
             else
@@ -53,13 +53,13 @@ public sealed class DeferredEffectTests
     public async Task Debuff_on_a_target_that_escaped_is_aborted_and_spoil_ignores_hits()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
-        var mob = kit.World.AttackableForTest()!;
+        var mob = kit.World.FirstAttackableNpc()!;
         var (s, p) = await kit.EnterAsync(classId: 25, x: mob.X + 100, y: mob.Y, z: mob.Z);
         p.KnownSkills[1164] = 1; // Curse: Weakness
         p.CurMp = 500;
         Assert.Null(await Cast(kit, s, 1164, mob.ObjectId));
         mob.X += 5000;
-        await kit.World.CompleteCastForTestAsync(s);
+        await kit.World.CompleteCastNowAsync(s);
         Assert.DoesNotContain(mob.Abnormals, a => a.Id == 1164);
         mob.X -= 5000;
 
@@ -73,9 +73,9 @@ public sealed class DeferredEffectTests
         Assert.Null(await Cast(kit, s, 254, mob.ObjectId));
         Assert.Equal(0, mob.SpoilerObjectId);
         p.CurHp = p.MaxHp = 100_000;
-        kit.World.HitPlayerForTest(p, 100_000);
+        kit.World.ApplyPlayerHitOnStep(p, 100_000);
         Assert.NotNull(p.PendingHit);
-        await kit.World.CompleteCastForTestAsync(s);
+        await kit.World.CompleteCastNowAsync(s);
         Assert.Equal(p.ObjectId, mob.SpoilerObjectId);
     }
 }

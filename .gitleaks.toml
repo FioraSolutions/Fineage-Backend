@@ -1,0 +1,20 @@
+title = "Fineage-Backend gitleaks"
+
+[extend]
+useDefault = true
+
+# Global allowlist: CI-only fixture for FINEAGE_SECURITY_LOG_IP_KEY (base64 of a public test
+# label, ≥32 bytes decoded). Not production credentials.
+[allowlist]
+description = "FINEAGE_SECURITY_LOG_IP_KEY CI fixture in workflow env blocks"
+paths = [
+  '''^\.github/workflows/build-and-test\.yml$''',
+  '''^\.github/workflows/dotnet-test-with-postgres\.yml$''',
+  # Loopback PKI helpers only; generic-api-key false-positives on X509Certificate2 in signatures.
+  '''^tests/Fineage\.Net\.Tests/NetTlsSpkiPinTests\.cs$''',
+  '''^\.github/workflows/backup-restore-drill\.yml$''',
+]
+regexTarget = "line"
+regexes = [
+  '''FINEAGE_SECURITY_LOG_IP_KEY:\s*M0dTZWN1cml0eUxvZ0lwS2V5Rm9yQ0lPdGhlc2VBcmU0NGJ5dGVzTG9uZw==''',
+]

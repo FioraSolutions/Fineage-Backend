@@ -41,7 +41,7 @@ public sealed partial class ZoneWorld
             }
 
             player.LearnedSkills[RecipeCatalog.CreateDwarvenSkillId] = 1;
-            RefreshKnownSkillsForTest(player);
+            RefreshKnownSkills(player);
             if (!player.KnownRecipes.Contains(EconomyHammerRecipeId))
                 player.KnownRecipes.Add(EconomyHammerRecipeId);
             PersistKnownRecipes(session, player);

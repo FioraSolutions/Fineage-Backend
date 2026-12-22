@@ -9,7 +9,7 @@ namespace Fineage.Zone.Tests;
 
 public sealed class SevenSignsFestivalTests
 {
-    static readonly ZoneAdminPolicy KukAdmin = ZoneAdminPolicy.FromGrants(["KuK"]);
+    static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
 
     static readonly DateTimeOffset Start = new(2026, 10, 26, 18, 0, 0, TimeSpan.Zero);
 
@@ -36,10 +36,10 @@ public sealed class SevenSignsFestivalTests
         Assert.Equal(SevenSignsPeriod.Competition, engine.Period);
 
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled, adminPolicy: KukAdmin, clock: () => clock.UtcNow, sevenSigns: engine, festivalRuntime: festival);
-        var leader = await bench.EnterAsync(name: "KuK");
+        var leader = await bench.EnterAsync(account: "KuK", name: "KuK");
         var mate = await bench.EnterAsync(name: "Mate");
 
-        bench.World.JoinPartyForTest(leader.Player, mate.Player);
+        bench.World.FormQuestParty(leader.Player, mate.Player);
         Assert.Null(await bench.World.TryGiveItemAsync(leader.Session, catalog.OfferingItemId, 5, default));
         Assert.Null(await bench.World.TryGiveItemAsync(mate.Session, catalog.OfferingItemId, 5, default));
 

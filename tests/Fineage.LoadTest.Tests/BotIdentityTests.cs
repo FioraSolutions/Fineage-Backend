@@ -6,6 +6,8 @@ using Fineage.LoadTest.Models;
 using Fineage.Login;
 using Fineage.Login.Net;
 using Fineage.Net.Host;
+using Fineage.Testing;
+using Fineage.Testing.Postgres;
 using Xunit;
 
 namespace Fineage.LoadTest.Tests;
@@ -17,7 +19,7 @@ namespace Fineage.LoadTest.Tests;
 /// </summary>
 public sealed class BotIdentityTests
 {
-    const string Password = "loadtest-pass-v1";
+    const string Password = HandoffTestSecrets.LoadTestPassword;
 
     [Fact]
     public void Independent_prefixes_get_distinct_character_names_for_the_same_bot()
@@ -148,6 +150,7 @@ public sealed class BotIdentityTests
         Name = "bot-identity",
         BotCount = 1,
         AccountPrefix = prefix,
+        Password = Password,
         LoginHost = IPAddress.Loopback.ToString(),
         LoginPort = loginPort,
         GatekeeperTravelShare = 0
@@ -182,8 +185,13 @@ public sealed class BotIdentityTests
         public static Task<SharedLoginHarness> StartAsync(params string[] accounts)
         {
             var store = MemoryAccountStore.InMemory();
-            var tokens = new HandoffTokens(HandoffTokens.DefaultSecret);
-            var service = new LoginService(store, tokens, create: new CharacterCreateOptions());
+            var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+            var service = new LoginService(
+                store,
+                tokens,
+                WorldStatePunishments.Gate(store),
+                LoginServiceDependencies.Create(TimeProvider.System),
+                create: new CharacterCreateOptions());
             foreach (string account in accounts)
                 Assert.True(service.Register(account, Password).Ok, $"failed to register {account}");
 
@@ -191,7 +199,7 @@ public sealed class BotIdentityTests
             listener.Start();
             int port = ((IPEndPoint)listener.LocalEndpoint).Port;
             var harness = new SharedLoginHarness(listener, port, store);
-            var server = new NetLoginServer(service, zonePort: UnusedPort());
+            var server = new NetLoginServer(service, TimeProvider.System, zonePort: UnusedPort());
             harness._serve = Task.Run(() => harness.ServeAsync(server), CancellationToken.None);
             return Task.FromResult(harness);
         }
@@ -219,18 +227,23 @@ public sealed class BotIdentityTests
             using (accepted)
             {
                 using var connectionCts = CancellationTokenSource.CreateLinkedTokenSource(_cts.Token);
-                await using var conn = new NetConnection(accepted, 256);
-                Task read = conn.RunReadLoopAsync(connectionCts.Token);
+                await using var serverSession = NetServerTestPeer.Open(
+                    accepted,
+                    settings: TcpConnectionAdmissionSettings.HighConnectionFanout,
+                    endpoint: "loadtest-login",
+                    inboxCapacity: 256,
+                    outboundCapacity: NetConnection.DefaultOutboundCapacity);
+                Task read = serverSession.RunReadLoopAsync();
                 try
                 {
-                    await server.HandleAsync(conn, connectionCts.Token);
+                    await server.HandleAsync(serverSession.Connection, serverSession.Token);
                 }
                 catch (OperationCanceledException)
                 {
                 }
                 finally
                 {
-                    await connectionCts.CancelAsync();
+                    await serverSession.CancelSessionAsync();
                     try { await read; } catch { /* shutdown */ }
                 }
             }

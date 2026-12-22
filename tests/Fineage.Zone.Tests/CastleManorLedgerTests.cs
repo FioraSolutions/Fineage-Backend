@@ -54,7 +54,7 @@ public sealed class CastleManorLedgerTests
             withdraw.Postings.Select(p => Line(p.Account, p.ItemId, p.Amount, p.InstanceIds.ToArray())).Order());
         Assert.Equal(600_000, bench.World.Sieges.Find(Gludio)!.Treasury);
         Assert.Equal(bench.World.Sieges.Find(Gludio)!.Treasury,
-            bench.World.LedgerForTests.HoldingsOf(Vault).CountOf(Adena));
+            bench.World.Ledger.HoldingsOf(Vault).CountOf(Adena));
     }
 
     [Fact]
@@ -97,9 +97,9 @@ public sealed class CastleManorLedgerTests
         var lord = await LordManorAsync(bench, 1_000_000);
         Assert.Null(await ManorCmd(bench, lord, ManorCommandKind.SetSeeds,
             new ManorRowNet { ItemId = DarkCodaSeed, Count = 100, Price = 10 }));
-        bench.World.ChangeManorModeForTests();
-        bench.World.ChangeManorModeForTests();
-        bench.World.ChangeManorModeForTests();
+        bench.World.AdvanceManorMode();
+        bench.World.AdvanceManorMode();
+        bench.World.AdvanceManorMode();
 
         var farmer = await bench.EnterAsync("farmer", "Farmer", [new StoredItem(Adena, 10_000, -1)],
             level: 18, x: Gx, y: Gy, z: Gz);
@@ -146,7 +146,7 @@ public sealed class CastleManorLedgerTests
                 [new ClanMemberRecord(characterId, account, account + "L", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState(account, characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
         return leader;
     }
@@ -160,7 +160,7 @@ public sealed class CastleManorLedgerTests
                 [new ClanMemberRecord(characterId, "lord", "LordL", HumanClasses.Fighter, 40, 0)]),
             new CharacterClanState("lord", characterId, 0, 0, 0));
         Assert.NotNull(clan);
-        Assert.True(bench.World.ReloadClansForTests());
+        Assert.True(bench.World.ReloadClansFromStore());
         lord.ClanId = clan!.Id;
         var castle = bench.World.FindCastle(Gludio)!;
         castle.OwnerClanId = clan.Id;
@@ -181,14 +181,14 @@ public sealed class CastleManorLedgerTests
 
     static void Park(WorldBench bench, BenchPlayer player)
     {
-        var chamberlain = bench.World.FindNpcTemplateForTest(35100);
+        var chamberlain = bench.World.FindNpcByTemplate(35100);
         if (chamberlain != null)
             player.MoveTo(chamberlain.X + 20, chamberlain.Y, chamberlain.Z);
     }
 
     static int ManagerNpc(WorldBench bench, BenchPlayer player)
     {
-        var npc = bench.World.FindNpcTemplateForTest(35103);
+        var npc = bench.World.FindNpcByTemplate(35103);
         if (npc == null)
             return 0;
         player.MoveTo(npc.X + 20, npc.Y, npc.Z);

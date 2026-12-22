@@ -109,8 +109,8 @@ public sealed partial class ZoneWorld
     ZoneEntity? ActorOf(ZoneSession session) =>
         _byId.TryGetValue(session.ObjectId, out var actor) ? actor : null;
 
-    /// <summary>Test hook: run the boss actor's stage now, without the simulation loop.</summary>
-    internal void AdvanceBossesForTests()
+    /// <summary>Run the boss actor's stage now, without waiting for the simulation loop.</summary>
+    internal void AdvanceBosses()
     {
         using (_affinity.Step())
             AtHookTick(tick =>
@@ -122,7 +122,7 @@ public sealed partial class ZoneWorld
 
     internal void SaveBosses() => _bosses.Schedule.Save();
 
-    internal (int Hp, int Mp) BossVitalsForTests(int npcId)
+    internal (int Hp, int Mp) BossVitals(int npcId)
     {
         using (_affinity.Step())
         {
