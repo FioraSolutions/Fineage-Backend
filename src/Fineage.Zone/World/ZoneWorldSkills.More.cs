@@ -178,6 +178,8 @@ public sealed partial class ZoneWorld
             levelDataOk = true;
         }
         long now = NowUnixMs();
+        // The previous cast's hit must land before anything below can start a new cast over its PendingHit.
+        ResolveDuePendingHit(player, now);
         // A toggle that is already running is switched OFF by this press, and Mobius handles that in
         // checkUseMagicConditions before the reuse / MP gates (isSkillDisabled is checked much later), so the active
         // toggle's own reuse delay must not refuse the second press.

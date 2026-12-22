@@ -16,6 +16,18 @@ public sealed partial class ZoneWorld
 {
     bool IsCasting(ZoneEntity player, long now) => player.CastingUntilMs > now;
 
+    /// <summary>
+    /// Mobius onMagicHitTimer always runs before the cast ends (hitTime &lt;= cast time). The zone resolves pending hits
+    /// on its step, so a hit can still be waiting when the cast window has closed and the next UseSkill arrives; the new
+    /// cast's SetPendingHit then replaced it and the hit was lost without a trace (no damage, no MagicSkillLaunched, no
+    /// FocusEnergy charge: Sonic Rage spam). A due hit is resolved before a new cast may start.
+    /// </summary>
+    void ResolveDuePendingHit(ZoneEntity player, long now)
+    {
+        if (player.PendingHit is { } hit && hit.DueUnixMs <= now)
+            ResolvePendingHit(player, now);
+    }
+
     /// <summary>Mobius thinkCast: clientStopMoving(null) + doCast heading. Watchers get a zero-length move = stop.</summary>
     void StopForCast(ZoneEntity player, ZoneEntity target, long now)
     {
