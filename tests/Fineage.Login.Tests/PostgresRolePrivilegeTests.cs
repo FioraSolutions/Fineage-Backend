@@ -71,6 +71,10 @@ public sealed class PostgresRolePrivilegeTests
     public void Zone_role_has_no_direct_zone_tickets_table_privilege()
     {
         using var db = PostgresTestSchema.Create();
+        using (var store = db.OpenStore())
+        {
+        }
+
         using var conn = db.OpenConnection();
         using (var set = conn.CreateCommand())
         {

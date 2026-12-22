@@ -22,19 +22,18 @@ public sealed partial class PostgresAccountStore
     public int ReserveItemObjectIds(int count)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
-        long first;
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
             using var tx = conn.BeginTransaction();
-            first = NormalizedStoreMeta.ReserveItemObjectIds(conn, tx, _inner.NextItemObjectId, count);
+            long first = NormalizedStoreMeta.ReserveItemObjectIds(conn, tx, _inner.NextItemObjectId, count);
             tx.Commit();
+            ConcurrencyTestHooks.ReserveAfterSqlCommitBeforeMemorySync?.Invoke();
+            if (first + count > int.MaxValue)
+                throw new InvalidOperationException($"item object id space exhausted (reserved {first}+{count}).");
+            _inner.SyncAllocationCounters(0, 0, first + count);
+            return (int)first;
         }
-
-        if (first + count > int.MaxValue)
-            throw new InvalidOperationException($"item object id space exhausted (reserved {first}+{count}).");
-        _inner.SyncAllocationCounters(0, 0, first + count);
-        return (int)first;
     }
 
     public bool AccountExists(string account) => _inner.AccountExists(account);
@@ -131,43 +130,82 @@ public sealed partial class PostgresAccountStore
     }
 
     public bool TryReplaceItems(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        RunSilent(
-            () => _inner.TryReplaceItems(account, characterId, fence, items),
-            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Items ?? []));
+        TryReplaceItemContainerDurable(account, characterId, fence, items, _inner.TryPrepareReplaceItems,
+            MemoryAccountStore.PreparedItemContainerKind.Inventory);
 
     public bool TryReplaceWarehouse(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        RunSilent(
-            () => _inner.TryReplaceWarehouse(account, characterId, fence, items),
-            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Warehouse ?? [], warehouse: true));
+        TryReplaceItemContainerDurable(account, characterId, fence, items, _inner.TryPrepareReplaceWarehouse,
+            MemoryAccountStore.PreparedItemContainerKind.Warehouse);
 
     public bool TryReplaceFreight(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        RunSilent(
-            () => _inner.TryReplaceFreight(account, characterId, fence, items),
-            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Freight ?? [], freight: true));
+        TryReplaceItemContainerDurable(account, characterId, fence, items, _inner.TryPrepareReplaceFreight,
+            MemoryAccountStore.PreparedItemContainerKind.Freight);
 
-    bool ReplaceItemsSql(
-        NpgsqlConnection conn,
+    bool TryReplaceItemContainerDurable(
         string account,
         int characterId,
         AccountSessionFence fence,
-        Func<CharacterRecord, IReadOnlyList<StoredItem>> rows,
-        bool warehouse = false,
-        bool freight = false)
+        IReadOnlyList<StoredItem> items,
+        TryPrepareItemContainer prepare,
+        MemoryAccountStore.PreparedItemContainerKind kind)
     {
-        var record = _inner.FindById(account, characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} missing after item replace.");
-        if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, null, characterId, fence))
-            return false;
-        EnsureCharacterRow(conn, record);
-        var items = rows(record);
-        if (freight)
-            NormalizedStoreWriter.ReplaceFreightOnly(conn, characterId, items);
-        else if (warehouse)
-            NormalizedStoreWriter.ReplaceWarehouseOnly(conn, characterId, items);
-        else
-            NormalizedStoreWriter.ReplaceInventoryOnly(conn, characterId, items);
-        return true;
+        using (EnterPersist())
+        {
+            if (!prepare(account, characterId, fence, items, out var prepared))
+                return false;
+
+            IReadOnlyList<StoredItem> sqlItems = _inner.MaterializePreparedItems(prepared);
+
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, tx, characterId, prepared.Fence))
+                return false;
+            EnsureCharacterRow(conn, account, characterId, tx);
+            switch (kind)
+            {
+                case MemoryAccountStore.PreparedItemContainerKind.Inventory:
+                    NormalizedStoreWriter.ReplaceInventory(conn, tx, characterId, sqlItems);
+                    break;
+                case MemoryAccountStore.PreparedItemContainerKind.Warehouse:
+                    NormalizedStoreWriter.ReplaceWarehouse(conn, tx, characterId, sqlItems);
+                    break;
+                case MemoryAccountStore.PreparedItemContainerKind.Freight:
+                    NormalizedStoreWriter.ReplaceFreight(conn, tx, characterId, sqlItems);
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+            }
+
+            if (prepared.ItemObjectIdCounterAdvanced)
+            {
+                NormalizedStoreMeta.WriteAllocationCounters(
+                    conn,
+                    tx,
+                    new NormalizedStoreMeta.AllocationCounters(
+                        prepared.NextCharacterId,
+                        prepared.NextClanId,
+                        prepared.NextItemObjectId));
+            }
+
+            tx.Commit();
+            ConcurrencyTestHooks.ReplaceAfterSqlCommitBeforeApply?.Invoke();
+            if (!_inner.TryApplyPreparedItemContainer(account, characterId, prepared, kind, emitSnapshot: false))
+            {
+                throw new InvalidOperationException(
+                    $"durable item replace for character {characterId} committed in SQL but memory apply was rejected " +
+                    "(session fence must remain stable while the persist gate is held)");
+            }
+
+            return true;
+        }
     }
+
+    delegate bool TryPrepareItemContainer(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        IReadOnlyList<StoredItem> items,
+        out MemoryAccountStore.PreparedItemContainerReplace prepared);
 
     public void CommitEconomy(
         IReadOnlyList<LedgerEntry> entries,
@@ -517,15 +555,18 @@ public sealed partial class PostgresAccountStore
           AccountSessionLeaseCaptureMode mode,
           out AccountSessionFence fence)
     {
-        using var conn = _dataSource.OpenConnection();
-        using var tx = conn.BeginTransaction();
-        long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
-        var status = NormalizedStoreWriter.TryAcquireAccountSessionLease(
-            conn, tx, account, characterId, zoneId, sessionId, mode, nowUnixMs, out fence);
-        tx.Commit();
-        if (status == AccountSessionLeaseAcquireStatus.Acquired)
-            _inner.MirrorAccountSessionLease(account, characterId, zoneId, fence, nowUnixMs);
-        return status;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            long nowUnixMs = NormalizedStoreWriter.ReadDatabaseUnixMs(conn, tx);
+            var status = NormalizedStoreWriter.TryAcquireAccountSessionLease(
+                conn, tx, account, characterId, zoneId, sessionId, mode, nowUnixMs, out fence);
+            tx.Commit();
+            if (status == AccountSessionLeaseAcquireStatus.Acquired)
+                _inner.MirrorAccountSessionLease(account, characterId, zoneId, fence, nowUnixMs);
+            return status;
+        }
     }
 
     /// <inheritdoc />
@@ -535,21 +576,27 @@ public sealed partial class PostgresAccountStore
     /// <inheritdoc />
     public bool TryRefreshAccountSessionLease(string account, AccountSessionFence fence)
     {
-        using var conn = _dataSource.OpenConnection();
-        bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
-        if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
-            refreshed = false;
-        return refreshed;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            bool refreshed = NormalizedStoreWriter.TryRefreshAccountSessionLease(conn, account, fence);
+            if (refreshed && !_inner.TryRefreshAccountSessionLease(account, fence))
+                refreshed = false;
+            return refreshed;
+        }
     }
 
     /// <inheritdoc />
     public bool TryReleaseAccountSessionLease(string account, int characterId, AccountSessionFence fence)
     {
-        using var conn = _dataSource.OpenConnection();
-        bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
-        if (released)
-            _inner.TryReleaseAccountSessionLease(account, characterId, fence);
-        return released;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            bool released = NormalizedStoreWriter.TryReleaseAccountSessionLease(conn, account, characterId, fence);
+            if (released)
+                _inner.TryReleaseAccountSessionLease(account, characterId, fence);
+            return released;
+        }
     }
 
     /// <inheritdoc />
