@@ -4,17 +4,20 @@ namespace Fineage.Net.Host;
 public sealed class MessageRateGate
 {
     readonly int _maxPerSecond;
-    int _windowStart = Environment.TickCount;
+    readonly Func<int> _tickMs;
+    int _windowStart;
     int _count;
 
-    public MessageRateGate(int maxPerSecond)
+    public MessageRateGate(int maxPerSecond, Func<int>? tickMs = null)
     {
         _maxPerSecond = Math.Max(1, maxPerSecond);
+        _tickMs = tickMs ?? (static () => Environment.TickCount);
+        _windowStart = _tickMs();
     }
 
     public bool TryConsume()
     {
-        int now = Environment.TickCount;
+        int now = _tickMs();
         if (unchecked(now - _windowStart) >= 1000)
         {
             _windowStart = now;

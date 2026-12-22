@@ -16,7 +16,7 @@ namespace Fineage.Zone.Tests;
 public sealed class SigtermShutdownTests
 {
     [Fact]
-    public void Sigterm_to_the_zone_process_saves_online_characters_flushes_the_ledger_and_commits_world_state()
+    public async Task Sigterm_to_the_zone_process_saves_online_characters_flushes_the_ledger_and_commits_world_state()
     {
         // The drill creates its own database (fineage_drill_sigterm) and drops it afterwards; it never touches
         // the database FINEAGE_DATABASE_URL names.
@@ -46,18 +46,40 @@ public sealed class SigtermShutdownTests
         start.Environment["FINEAGE_DRILL_KEEP"] = "0";
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException("failed to start " + script);
-        string stdout = process.StandardOutput.ReadToEnd();
-        string stderr = process.StandardError.ReadToEnd();
-        if (!process.WaitForExit(300_000))
+        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+        Task<string> stderrTask = process.StandardError.ReadToEndAsync(timeout.Token);
+        try
+        {
+            await process.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { /* best effort */ }
-            throw new TimeoutException("sigterm-shutdown.test.sh did not finish in 5 minutes.\n" + stdout + stderr);
+            string partialOut = await SafeReadAsync(stdoutTask);
+            string partialErr = await SafeReadAsync(stderrTask);
+            throw new TimeoutException("sigterm-shutdown.test.sh did not finish in 5 minutes.\n" + partialOut + partialErr);
         }
+
+        string stdout = await stdoutTask;
+        string stderr = await stderrTask;
 
         Assert.True(process.ExitCode == 0, $"SIGTERM shutdown drill exited {process.ExitCode}\n{stdout}\n{stderr}");
         Assert.Contains("PASS: SIGTERM saved the online character", stdout, StringComparison.Ordinal);
         Assert.Contains("Zone SIGTERM exit=0", stdout, StringComparison.Ordinal);
         Assert.Contains("Login SIGTERM exit=0", stdout, StringComparison.Ordinal);
+    }
+
+    static async Task<string> SafeReadAsync(Task<string> read)
+    {
+        try
+        {
+            return await read;
+        }
+        catch
+        {
+            return "";
+        }
     }
 
     static bool PostgresReachable()
