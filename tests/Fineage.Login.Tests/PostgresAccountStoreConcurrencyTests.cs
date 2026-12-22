@@ -91,8 +91,8 @@ public sealed class PostgresAccountStoreConcurrencyTests
                 Assert.Null(replaceError);
 
                 assignedObjectId = store.FindById(account, characterId)!.Items!.Single().ObjectId;
-                Assert.True(reservedFirst > assignedObjectId,
-                    $"reserved block start {reservedFirst} overlaps assigned item id {assignedObjectId}");
+                Assert.True(assignedObjectId >= reservedFirst + 4,
+                    $"assigned item id {assignedObjectId} overlaps reserved block [{reservedFirst}, {reservedFirst + 3}]");
                 long meta = db.ScalarLong("SELECT value_bigint FROM store_meta WHERE key = 'next_item_object_id'");
                 Assert.True(meta > assignedObjectId);
                 Assert.True(meta >= reservedFirst + 4);
