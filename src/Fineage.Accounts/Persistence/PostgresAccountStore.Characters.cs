@@ -131,41 +131,106 @@ public sealed partial class PostgresAccountStore
     }
 
     public bool TryReplaceItems(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        RunSilent(
-            () => _inner.TryReplaceItems(account, characterId, fence, items),
-            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Items ?? []));
+        TryReplaceItemContainerDurable(
+            account,
+            characterId,
+            fence,
+            items,
+            _inner.TryPrepareReplaceItems,
+            (conn, id, sqlItems) => NormalizedStoreWriter.ReplaceInventoryOnly(conn, id, sqlItems),
+            MemoryAccountStore.PreparedItemContainerKind.Inventory);
 
     public bool TryReplaceWarehouse(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        RunSilent(
-            () => _inner.TryReplaceWarehouse(account, characterId, fence, items),
-            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Warehouse ?? [], warehouse: true));
+        TryReplaceItemContainerDurable(
+            account,
+            characterId,
+            fence,
+            items,
+            _inner.TryPrepareReplaceWarehouse,
+            (conn, id, sqlItems) => NormalizedStoreWriter.ReplaceWarehouseOnly(conn, id, sqlItems),
+            MemoryAccountStore.PreparedItemContainerKind.Warehouse);
 
     public bool TryReplaceFreight(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
-        RunSilent(
-            () => _inner.TryReplaceFreight(account, characterId, fence, items),
-            conn => ReplaceItemsSql(conn, account, characterId, fence, record => record.Freight ?? [], freight: true));
+        TryReplaceItemContainerDurable(
+            account,
+            characterId,
+            fence,
+            items,
+            _inner.TryPrepareReplaceFreight,
+            (conn, id, sqlItems) => NormalizedStoreWriter.ReplaceFreightOnly(conn, id, sqlItems),
+            MemoryAccountStore.PreparedItemContainerKind.Freight);
+
+    bool TryReplaceItemContainerDurable(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        IReadOnlyList<StoredItem> items,
+        TryPrepareItemContainer prepare,
+        Action<NpgsqlConnection, int, IReadOnlyList<StoredItem>> writeSql,
+        MemoryAccountStore.PreparedItemContainerKind kind)
+    {
+        if (!prepare(account, characterId, fence, items, out var prepared))
+            return false;
+
+        var sqlItems = _inner.MaterializePreparedItems(prepared);
+        bool sqlOk;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            sqlOk = ReplaceItemsSql(conn, account, characterId, fence, sqlItems, writeSql);
+            if (sqlOk && prepared.NextItemObjectIdBefore != _inner.AllocationCounters().NextItemObjectId)
+            {
+                using var tx = conn.BeginTransaction();
+                var counters = _inner.AllocationCounters();
+                NormalizedStoreMeta.WriteAllocationCounters(
+                    conn,
+                    tx,
+                    new NormalizedStoreMeta.AllocationCounters(counters.NextCharacterId, counters.NextClanId, counters.NextItemObjectId));
+                tx.Commit();
+            }
+        }
+
+        if (!sqlOk)
+        {
+            _inner.RollbackPreparedItemContainerReplace(prepared);
+            return false;
+        }
+
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        try
+        {
+            _inner.ApplyPreparedItemContainer(account, characterId, prepared, kind);
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
+
+        return true;
+    }
+
+    delegate bool TryPrepareItemContainer(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        IReadOnlyList<StoredItem> items,
+        out MemoryAccountStore.PreparedItemContainerReplace prepared);
 
     bool ReplaceItemsSql(
         NpgsqlConnection conn,
         string account,
         int characterId,
         AccountSessionFence fence,
-        Func<CharacterRecord, IReadOnlyList<StoredItem>> rows,
-        bool warehouse = false,
-        bool freight = false)
+        IReadOnlyList<StoredItem> items,
+        Action<NpgsqlConnection, int, IReadOnlyList<StoredItem>> write)
     {
         var record = _inner.FindById(account, characterId)
-            ?? throw new InvalidOperationException($"Character {characterId} missing after item replace.");
+            ?? throw new InvalidOperationException($"Character {characterId} missing during item replace.");
         if (!NormalizedStoreWriter.TryBeginCharacterWrite(conn, null, characterId, fence))
             return false;
         EnsureCharacterRow(conn, record);
-        var items = rows(record);
-        if (freight)
-            NormalizedStoreWriter.ReplaceFreightOnly(conn, characterId, items);
-        else if (warehouse)
-            NormalizedStoreWriter.ReplaceWarehouseOnly(conn, characterId, items);
-        else
-            NormalizedStoreWriter.ReplaceInventoryOnly(conn, characterId, items);
+        write(conn, characterId, items);
         return true;
     }
 

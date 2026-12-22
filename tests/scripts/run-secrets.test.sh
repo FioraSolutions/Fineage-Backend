@@ -23,6 +23,10 @@ umask 077
 } >"$FINEAGE_RUN_SECRETS_FILE"
 chmod 600 "$FINEAGE_RUN_SECRETS_FILE"
 
+# CI jobs export FINEAGE_DATABASE_* for integration tests; this fixture must exercise
+# legacy migration from the file alone (production still honors an explicit migrate URL).
+unset FINEAGE_DATABASE_URL FINEAGE_DATABASE_MIGRATE_URL FINEAGE_DATABASE_SSL_ROOT_CERT
+
 fineage_load_or_ensure_run_secrets "$ROOT"
 
 [[ "$FINEAGE_HANDOFF_SECRET" == "$LEGACY_HANDOFF" ]] || {

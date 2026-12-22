@@ -232,7 +232,7 @@ public sealed partial class MemoryAccountStore
         public int PledgeType { get; set; }
     }
 
-    sealed class StoredItemDto
+    internal sealed class StoredItemDto
     {
         public int ItemId { get; set; }
         public int Count { get; set; }
