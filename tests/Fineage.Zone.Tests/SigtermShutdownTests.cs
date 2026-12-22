@@ -47,8 +47,8 @@ public sealed class SigtermShutdownTests
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException("failed to start " + script);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
-        Task<string> stderrTask = process.StandardError.ReadToEndAsync(timeout.Token);
+        Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
+        Task<string> stderrTask = process.StandardError.ReadToEndAsync();
         try
         {
             await process.WaitForExitAsync(timeout.Token);
@@ -56,8 +56,8 @@ public sealed class SigtermShutdownTests
         catch (OperationCanceledException)
         {
             try { process.Kill(entireProcessTree: true); } catch { /* best effort */ }
-            string partialOut = await SafeReadAsync(stdoutTask);
-            string partialErr = await SafeReadAsync(stderrTask);
+            string partialOut = await DrainCapturedOutputAsync(stdoutTask);
+            string partialErr = await DrainCapturedOutputAsync(stderrTask);
             throw new TimeoutException("sigterm-shutdown.test.sh did not finish in 5 minutes.\n" + partialOut + partialErr);
         }
 
@@ -70,15 +70,18 @@ public sealed class SigtermShutdownTests
         Assert.Contains("Login SIGTERM exit=0", stdout, StringComparison.Ordinal);
     }
 
-    static async Task<string> SafeReadAsync(Task<string> read)
+    static readonly TimeSpan OutputDrainGrace = TimeSpan.FromSeconds(5);
+
+    /// <summary>After killing the process tree, give pipe readers time to flush without tying them to the exit timeout.</summary>
+    static async Task<string> DrainCapturedOutputAsync(Task<string> read)
     {
         try
         {
-            return await read;
+            return await read.WaitAsync(OutputDrainGrace);
         }
-        catch
+        catch (TimeoutException)
         {
-            return "";
+            return "(stdout/stderr read did not finish within drain grace)\n";
         }
     }
 
