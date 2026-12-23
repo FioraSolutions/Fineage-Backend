@@ -7,6 +7,9 @@ cd "$ROOT"
 source "$ROOT/scripts/lib/run-secrets.sh"
 fineage_ensure_run_secrets
 fineage_ensure_database_url
+# shellcheck source=ensure-dev-net-tls.sh
+source "$ROOT/scripts/ensure-dev-net-tls.sh"
+fineage_ensure_loadtest_net_tls
 
 export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
 export PATH="${DOTNET_ROOT}:$PATH"

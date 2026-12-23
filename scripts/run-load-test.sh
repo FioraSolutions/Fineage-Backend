@@ -19,7 +19,7 @@ source "$ROOT/scripts/lib/run-secrets.sh"
 fineage_load_or_ensure_run_secrets "$ROOT"
 # shellcheck source=ensure-dev-net-tls.sh
 source "$ROOT/scripts/ensure-dev-net-tls.sh"
-fineage_ensure_dev_net_tls
+fineage_ensure_loadtest_net_tls
 export PATH="${HOME}/.dotnet:${PATH}"
 
 MODE="${1:-profile}"
