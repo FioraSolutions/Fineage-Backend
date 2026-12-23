@@ -51,7 +51,7 @@ jobs:
           - id: mobiusdiff
             project: tests/Fineage.MobiusDiff.Tests/Fineage.MobiusDiff.Tests.csproj
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -103,7 +103,7 @@ jobs:
             contains(github.event.pull_request.labels.*.name, 'perf')) }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -130,7 +130,7 @@ jobs:
     env:
       FINEAGE_ZONE_REGION_WORKERS: '4'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -158,7 +158,7 @@ jobs:
     env:
       CI_LOAD_TEST_SIEGE: '0'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: PostgreSQL with TLS (VerifyFull)
         uses: ./.github/actions/postgres-tls-verifyfull

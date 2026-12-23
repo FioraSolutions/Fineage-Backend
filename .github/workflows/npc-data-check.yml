@@ -35,7 +35,7 @@ jobs:
     name: npc-data-check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Fetch pinned Mobius CT 0 (stats/npcs + stats/skills only)
         run: |

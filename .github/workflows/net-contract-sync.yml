@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout backend
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           path: Fineage-Backend
 
@@ -28,7 +28,7 @@ jobs:
       # scripts/sync-net-contract.py and its in-assets contract copy. A full client checkout
       # (160k files, ~3.5 min) was the whole cost of this required check.
       - name: Checkout Unity client (blobless, sparse)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: FioraSolutions/Fineage
           ref: dev
