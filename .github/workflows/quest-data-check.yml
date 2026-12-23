@@ -30,7 +30,7 @@ jobs:
     name: quest-data-check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # No ref/ and no .cache on a runner: the pages must come from the tracked snapshot alone. A generator that
       # still reached for ref/ would fail here with a missing page, which is the point of the check.

@@ -32,7 +32,7 @@ jobs:
     name: validate-parity-matrix
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Validate evidence links, statuses and counters
         run: python3 tools/check_parity_matrix.py

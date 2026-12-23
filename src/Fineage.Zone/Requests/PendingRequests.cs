@@ -215,9 +215,11 @@ internal sealed class PendingRequestBoard
         _byRequestor.TryGetValue(objectId, out var sent) && sent.Any(pending => !pending.Expired(nowUnixMs));
 
     /// <summary>
-    /// Records the ask and its deadline. Callers gate on <see cref="Busy"/> first; under parallel commands two asks
-    /// can still race for the same target — <see cref="TryAdd"/> returns false so the loser is refused like Mobius 153
-    /// instead of becoming a handler error.
+    /// Records the ask and its deadline. Callers gate on <see cref="Busy"/> first, but <see cref="Busy"/> ignores
+    /// expired asks while this board still holds them until the request-expiry stage runs later in the tick.
+    /// Commands therefore execute before that sweep: a new ask for the same target must use <see cref="TryAdd"/>,
+    /// which returns false when an expired-but-not-yet-removed entry still occupies the slot, so the loser is refused
+    /// like Mobius 153 instead of throwing from <see cref="Add"/>.
     /// </summary>
     public bool TryAdd(PendingRequest pending)
     {

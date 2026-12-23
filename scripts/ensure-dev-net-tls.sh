@@ -55,7 +55,7 @@ fineage_ensure_dev_net_tls() {
   else
     export FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS="10000"
   fi
-  stamp="$TLS_DIR/.net-server-cert-mtime"
+  stamp="$(dirname "$CERT")/.net-server-cert-mtime"
   current="$(stat -c %Y "$CERT" 2>/dev/null || stat -f %m "$CERT")"
   need_pin_refresh=0
   if [[ -n "${FINEAGE_NET_TLS_SPKI_PINS+x}" ]]; then
@@ -82,7 +82,7 @@ fineage_ensure_dev_net_tls() {
 # subprocess). Use one ephemeral cert+pin per CI run; locally reuse local-data/tls unless overridden.
 fineage_ensure_loadtest_net_tls() {
   local ROOT
-  ROOT="$(cd "$(dirname "${BASH_SOURCE[1]:-${BASH_SOURCE[0]}}")/.." && pwd)"
+  ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
   if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
     if [[ -n "${FINEAGE_NET_TLS_DIR+x}" && -z "${FINEAGE_NET_TLS_DIR}" ]]; then
       echo "FINEAGE_NET_TLS_DIR is set but empty" >&2

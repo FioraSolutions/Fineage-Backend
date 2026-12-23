@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Net.Security;
 using System.Net.Sockets;
-using System.Security.Authentication;
 using Fineage.Accounts;
 using Fineage.LoadTest.Models;
 using Fineage.LoadTest.Travel;

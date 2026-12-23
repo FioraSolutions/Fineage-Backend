@@ -43,7 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: PostgreSQL with TLS (VerifyFull)
         uses: ./.github/actions/postgres-tls-verifyfull
@@ -51,7 +51,7 @@ jobs:
       - name: Ephemeral run secrets
         run: bash .github/scripts/write-ephemeral-loadtest-env.sh
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
           cache: true
@@ -80,7 +80,7 @@ jobs:
 
       - name: Upload endurance artifacts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: load-test-endurance
           path: local-logs/loadtest-runs/
@@ -100,12 +100,12 @@ jobs:
           echo "::error::8-24h stability needs a self-hosted runner with a local Postgres/Zone stack; GitHub-hosted jobs are capped at 6h."
           exit 1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Ephemeral run secrets
         run: bash .github/scripts/write-ephemeral-loadtest-env.sh
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
           cache: true
@@ -149,7 +149,7 @@ jobs:
 
       - name: Upload stability artifacts
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: load-test-stability
           path: local-logs/loadtest-runs/
