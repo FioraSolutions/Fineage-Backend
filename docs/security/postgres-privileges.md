@@ -7,8 +7,8 @@ Fineage shares one PostgreSQL database between Login and Zone. Production must u
 | Role | Purpose |
 |------|---------|
 | `fineage_migrate` | Applies `src/Fineage.Accounts/Persistence/Migrations/*.sql`, owns `fineage_consume_zone_ticket` |
-| `fineage_login` | Login runtime: accounts (full), characters, `zone_tickets` insert/prune, ledger, world state |
-| `fineage_zone` | Zone runtime: gameplay tables; **no** direct DML on `zone_tickets`; **no** read of `accounts.password_hash` / `password_salt` / `iterations` |
+| `fineage_login` | Login runtime: accounts (full), characters, `zone_tickets` insert/prune, ledger, world state, `store_snapshot` backup (scrubbed — login reads credentials from `accounts` only) |
+| `fineage_zone` | Zone runtime: gameplay tables; **no** direct DML on `zone_tickets`; **no** read of `accounts.password_hash` / `password_salt` / `iterations`; **no** access to `store_snapshot` (clan/castle graph loads from normalized SQL; migration `033`) |
 
 Migration `030_postgres_roles_zone_consume.sql` creates roles and grants. Set passwords outside the migration (fail-closed: roles cannot log in until provisioned).
 

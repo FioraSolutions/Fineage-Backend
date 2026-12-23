@@ -59,11 +59,33 @@ public sealed partial class PostgresAccountStore
         return status;
     }
 
-    public bool TryGetCredentialByEmail(string email, out AccountCredential credential) =>
-        _inner.TryGetCredentialByEmail(email, out credential);
+    public bool TryGetCredentialByEmail(string email, out AccountCredential credential)
+    {
+        using var conn = OpenReadConnection();
+        var row = NormalizedStoreReader.TryLoadAccountByEmail(conn, email);
+        if (row is not { } loaded)
+        {
+            credential = new AccountCredential("", "", "", 0);
+            return false;
+        }
 
-    public bool TryGetCredential(string account, out AccountCredential credential) =>
-        _inner.TryGetCredential(account, out credential);
+        credential = new AccountCredential(loaded.Name, loaded.PasswordHash, loaded.PasswordSalt, loaded.Iterations);
+        return true;
+    }
+
+    public bool TryGetCredential(string account, out AccountCredential credential)
+    {
+        using var conn = OpenReadConnection();
+        var row = NormalizedStoreReader.TryLoadAccount(conn, account);
+        if (row is not { } loaded)
+        {
+            credential = new AccountCredential("", "", "", 0);
+            return false;
+        }
+
+        credential = new AccountCredential(loaded.Name, loaded.PasswordHash, loaded.PasswordSalt, loaded.Iterations);
+        return true;
+    }
 
     public CreateCharacterStatus TryAddCharacter(
         string account,

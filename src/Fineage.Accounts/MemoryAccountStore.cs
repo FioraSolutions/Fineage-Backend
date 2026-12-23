@@ -356,6 +356,20 @@ public sealed partial class MemoryAccountStore : IAccountStore
             return JsonSerializer.Serialize(_data, JsonOptions);
     }
 
+    /// <summary>Clears credential fields from the in-memory mirror (SQL <c>accounts</c> is authoritative).</summary>
+    public void ClearCredentialSecretsInMemory()
+    {
+        using (EnterStore())
+        {
+            foreach (var account in _data.Accounts)
+            {
+                account.PasswordHash = "";
+                account.PasswordSalt = "";
+                account.Iterations = 0;
+            }
+        }
+    }
+
     public bool AccountExists(string account)
     {
         using (EnterStore())
