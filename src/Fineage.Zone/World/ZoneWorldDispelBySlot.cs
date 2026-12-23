@@ -63,7 +63,7 @@ public sealed partial class ZoneWorld
         // Mobius onMagicFinalizer: a cleanse is a positive support skill → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = targetId;
+        SetPlayerCombatTarget(session, player, target);
 
         // Mobius DispelBySlot.onStart at hitTime: slot-by-slot removal, then one abnormal refresh.
         var slots = pairs.ToArray();

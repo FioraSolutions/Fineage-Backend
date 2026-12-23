@@ -61,7 +61,7 @@ public sealed partial class ZoneWorld
 
         // Mobius onMagicFinalizer: attack/stance only for isBad() (negative effectPoint, non-SELF target type).
         EnterCombatStanceOnCast(player, template, level, now);
-        session.SelectedTargetId = target.ObjectId;
+        SetPlayerCombatTarget(session, player, target);
         player.CastingUntilMs = now + times.CastMs;
         var pending = new PendingSkillHit(target.ObjectId, 0, now + hitTime, combat, level)
         {

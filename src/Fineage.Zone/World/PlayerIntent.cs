@@ -30,6 +30,12 @@ public sealed class PlayerIntent
     }
 
     /// <summary>
+    /// Whether the queued auto-attack came from a Ctrl / force <c>AttackRequest</c>. Preserved through cast-wait so
+    /// <see cref="ZoneWorldCombat.TickAutoAttack"/> does not upgrade a plain click to forced after the cast ends.
+    /// </summary>
+    public bool AutoAttackForced { get; set; }
+
+    /// <summary>
     /// When the auto-attack re-checks an approach: arrival of the run to the target, or the end of a failed-approach
     /// backoff. Not the swing cadence: that is the attacker's <see cref="ZoneEntity.Attack"/> state.
     /// </summary>

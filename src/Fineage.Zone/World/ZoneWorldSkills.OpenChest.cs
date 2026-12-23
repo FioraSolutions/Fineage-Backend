@@ -117,7 +117,7 @@ public sealed partial class ZoneWorld
             if (travelMs < 0)
                 return SkillProtocol.Range;
             player.Intent.AutoAttackTargetId = 0;
-            session.SelectedTargetId = targetId;
+            SetPlayerCombatTarget(session, player, target);
             player.Intent.PendingCastSkillId = request.SkillId;
             player.Intent.PendingCastTargetId = targetId;
             player.Intent.PendingCastAtUnixMs = now + travelMs;
@@ -143,7 +143,7 @@ public sealed partial class ZoneWorld
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = targetId;
+        SetPlayerCombatTarget(session, player, target);
 
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) =>
         {

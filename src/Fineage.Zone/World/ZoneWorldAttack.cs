@@ -105,6 +105,7 @@ public sealed partial class ZoneWorld
         if (entity.Kind == ZoneEntityKind.Player)
         {
             entity.Intent.AutoAttackTargetId = 0;
+            entity.Intent.AutoAttackForced = false;
             entity.Intent.ClearApproach();
         }
         if (dropSwingInFlight)
