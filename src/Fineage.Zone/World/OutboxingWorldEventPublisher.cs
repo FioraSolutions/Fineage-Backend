@@ -62,7 +62,7 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
 
     void IWorldEventPublisher.FanoutKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
-        var prepared = inner.PrepareKnownlistDiff(selfObjectId, added, removed);
+        var prepared = inner.PrepareKnownlistDiff(selfObjectId, added, removed) ?? PreparedFanout.Empty;
         RecordPrepared(prepared.Send, prepared.AudienceIds);
     }
 
