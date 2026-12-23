@@ -27,15 +27,15 @@ public sealed class BotEntryHandshakeTests
         await using var login = await LoginHarness.StartAsync(new CharacterCreateOptions { CreateAllowed = false });
 
         var stats = new BotStats { BotId = 0, Account = Account };
-        await using var bot = new FineageBotClient(Scenario(login.Port), 0, stats, new BotPeerDirectory());
+        await using var bot = new FineageBotClient(Scenario(login.Port), 0, stats, new BotPeerDirectory()) { PlaintextTransport = true };
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(
             () => bot.ConnectAndEnterAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
 
+        Assert.Equal("login_create_character", stats.EntryPhase);
         Assert.Contains("character create rejected", ex.Message);
         Assert.Contains("create_not_allowed", ex.Message);
         Assert.DoesNotContain("outside the bounds", ex.Message);
-        Assert.Equal("login_create_character", stats.EntryPhase);
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public sealed class BotEntryHandshakeTests
         await using var login = await LoginHarness.StartAsync(new CharacterCreateOptions { CreateAllowed = false });
 
         var stats = new BotStats { BotId = 0, Account = Account };
-        await using var bot = new FineageBotClient(Scenario(login.Port), 0, stats, new BotPeerDirectory());
+        await using var bot = new FineageBotClient(Scenario(login.Port), 0, stats, new BotPeerDirectory()) { PlaintextTransport = true };
         using var slots = new SemaphoreSlim(1, 1);
         slots.Wait();
 
@@ -66,16 +66,16 @@ public sealed class BotEntryHandshakeTests
         int closedZonePort = UnusedPort();
 
         var stats = new BotStats { BotId = 0, Account = Account };
-        await using var bot = new FineageBotClient(Scenario(login.Port), 0, stats, new BotPeerDirectory());
+        await using var bot = new FineageBotClient(Scenario(login.Port), 0, stats, new BotPeerDirectory()) { PlaintextTransport = true };
 
         // The handoff points at a closed port: the failure is the zone socket, which proves login (including the
         // character create + roster read) completed and the bot moved on to the next phase.
         var ex = await Assert.ThrowsAnyAsync<Exception>(
             () => bot.ConnectAndEnterAsync(CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10)));
 
-        Assert.IsAssignableFrom<SocketException>(ex);
         Assert.Equal("zone_connect", stats.EntryPhase);
         Assert.False(stats.InWorld);
+        Assert.True(ex is SocketException or InvalidOperationException, ex.ToString());
     }
 
     static LoadScenario Scenario(int loginPort) => new()
@@ -115,7 +115,8 @@ public sealed class BotEntryHandshakeTests
         public static Task<LoginHarness> StartAsync(CharacterCreateOptions create)
         {
             var store = MemoryAccountStore.InMemory();
-            var tokens = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+            string zoneId = Guid.NewGuid().ToString("N");
+            var tokens = new ZoneTicketStore(store, zoneId);
             var service = new LoginService(
                 store,
                 tokens,

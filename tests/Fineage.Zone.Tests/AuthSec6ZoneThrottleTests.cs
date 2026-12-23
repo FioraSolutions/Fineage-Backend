@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using Fineage.Accounts;
@@ -41,8 +42,7 @@ public sealed class AuthSec6ZoneThrottleTests
                 timeout.Token);
             Assert.Equal("invalid_credentials", code);
 
-            PacketEnvelope? afterClose = await NetFraming.ReadAsync(session.Stream, timeout.Token);
-            Assert.Null(afterClose);
+            await Assert.ThrowsAsync<IOException>(() => session.ReceiveAsync(timeout.Token));
         });
     }
 }

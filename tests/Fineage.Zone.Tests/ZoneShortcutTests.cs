@@ -32,7 +32,7 @@ public sealed class ZoneShortcutTests
     static (MemoryAccountStore Store, int CharacterId) NewCharacter()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, ZoneHandoffTestKit.HandoffStore(store, ZoneHandoffTestKit.AllocateZoneId()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("bar", "passpass1234").Ok);
         var created = login.CreateHuman("bar", "Hotbar", HumanClasses.Fighter);
         return (store, created.Value!.Id);

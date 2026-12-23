@@ -105,12 +105,7 @@ public sealed class NetTeleportFanoutTests
     static async Task<(ZoneWorld World, ZoneSession Session)> GatekeeperWorldAsync(int destinationX)
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
-        var ticket = login.Play("gate", "secretsecret1", "Rook", HumanClasses.Fighter);
-        Assert.True(ticket.Ok && ticket.Value != null);
-        Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, [new StoredItem(57, 50_000, -1)]));
-        Assert.True(AccountSessionLeaseTestKit.SavePresence(store, ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null));
-
+        string zoneId = ZoneHandoffTestKit.AllocateZoneId();
         var map = new SpawnMapDefinition(
             SpawnCatalog.DefaultMapId,
             true,
@@ -128,6 +123,13 @@ public sealed class NetTeleportFanoutTests
             ledgerJournal: new MemoryLedgerJournal(),
             html: NpcHtmlCatalog.LoadDefault()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        world.SessionOwner = zoneId;
+        var login = new LoginService(store, ZoneHandoffTestKit.HandoffStore(store, world), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var ticket = login.Play("gate", "secretsecret1", "Rook", HumanClasses.Fighter);
+        Assert.True(ticket.Ok && ticket.Value != null);
+        Assert.True(store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, [new StoredItem(57, 50_000, -1)]));
+        Assert.True(AccountSessionLeaseTestKit.SavePresence(
+            store, ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null, zoneId));
 
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value, DateTimeOffset.UtcNow);

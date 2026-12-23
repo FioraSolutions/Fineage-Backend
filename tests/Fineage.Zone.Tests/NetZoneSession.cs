@@ -1,4 +1,6 @@
+using System.IO;
 using System.Net.Sockets;
+using System.Threading.Channels;
 using Fineage.Testing;
 using Fineage.Accounts;
 using Fineage.Login;
@@ -98,13 +100,15 @@ internal sealed class NetZoneHost : IAsyncDisposable
         bool? adminCommands = null)
     {
         store ??= MemoryAccountStore.InMemory();
-        handoff ??= new ZoneTicketStore(store, ZoneIdentity.Resolve());
         world ??= TestZoneWorld.Own(new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        handoff ??= ZoneHandoffTestKit.HandoffStore(store, world);
+        if (handoff is ZoneTicketStore ticketStore)
+            world.SessionOwner = ticketStore.ZoneId;
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();
@@ -191,6 +195,11 @@ internal sealed class NetZoneSession : IAsyncDisposable
 {
     readonly TcpClient _client;
     readonly Stream _stream;
+    readonly Channel<PacketEnvelope> _inbox;
+    readonly CancellationTokenSource _readCts;
+    readonly Task _readLoop;
+    Exception? _transportError;
+    bool _transportClosed;
     uint _sequence;
     bool _registered;
 
@@ -199,6 +208,14 @@ internal sealed class NetZoneSession : IAsyncDisposable
         _client = client;
         _stream = stream;
         Host = host;
+        _inbox = Channel.CreateBounded<PacketEnvelope>(new BoundedChannelOptions(256)
+        {
+            FullMode = BoundedChannelFullMode.Wait,
+            SingleReader = true,
+            SingleWriter = true
+        });
+        _readCts = new CancellationTokenSource();
+        _readLoop = Task.Run(() => RunReadLoopAsync(_readCts.Token));
     }
 
     public NetZoneHost Host { get; }
@@ -276,8 +293,12 @@ internal sealed class NetZoneSession : IAsyncDisposable
         return NetCodec.DecodeReject(reply.Payload).Code;
     }
 
+    /// <summary>Next inbound frame from the transport reader (throws when the socket is closed).</summary>
+    public Task<PacketEnvelope> ReceiveAsync(CancellationToken ct) => ReadNextEnvelopeAsync(ct);
+
     public async Task<PacketEnvelope> ExchangeAsync(ushort opcode, byte[] payload, CancellationToken ct)
     {
+        ThrowIfTransportClosed();
         await NetFraming.WriteAsync(_stream, new PacketEnvelope
         {
             Opcode = opcode,
@@ -285,7 +306,55 @@ internal sealed class NetZoneSession : IAsyncDisposable
             Payload = payload
         }, ct).ConfigureAwait(false);
 
-        return Assert.IsType<PacketEnvelope>(await NetFraming.ReadAsync(_stream, ct).ConfigureAwait(false));
+        return await ReadNextEnvelopeAsync(ct).ConfigureAwait(false);
+    }
+
+    async Task<PacketEnvelope> ReadNextEnvelopeAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await _inbox.Reader.ReadAsync(ct).ConfigureAwait(false);
+        }
+        catch (ChannelClosedException)
+        {
+            throw _transportError ?? new IOException("zone closed the connection");
+        }
+    }
+
+    void ThrowIfTransportClosed()
+    {
+        if (_transportClosed)
+            throw _transportError ?? new IOException("zone closed the connection");
+    }
+
+    async Task RunReadLoopAsync(CancellationToken ct)
+    {
+        try
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                PacketEnvelope? envelope = await NetFraming.ReadAsync(_stream, ct).ConfigureAwait(false);
+                if (envelope == null)
+                {
+                    _transportError ??= new IOException("zone closed the connection");
+                    break;
+                }
+
+                await _inbox.Writer.WriteAsync(envelope, ct).ConfigureAwait(false);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            _transportError = ex;
+        }
+        finally
+        {
+            _transportClosed = true;
+            _inbox.Writer.TryComplete(_transportError);
+        }
     }
 
     /// <summary>
@@ -312,11 +381,15 @@ internal sealed class NetZoneSession : IAsyncDisposable
             PacketEnvelope? envelope;
             try
             {
-                envelope = await NetFraming.ReadAsync(_stream, quiet.Token).ConfigureAwait(false);
+                envelope = await ReadNextEnvelopeAsync(quiet.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (sawWelcome && !ct.IsCancellationRequested)
             {
                 return;
+            }
+            catch (IOException)
+            {
+                throw new InvalidOperationException("zone closed during the enter burst");
             }
 
             if (envelope == null)
@@ -353,7 +426,16 @@ internal sealed class NetZoneSession : IAsyncDisposable
 
         while (true)
         {
-            PacketEnvelope? envelope = await NetFraming.ReadAsync(_stream, ct).ConfigureAwait(false);
+            PacketEnvelope envelope;
+            try
+            {
+                envelope = await ReadNextEnvelopeAsync(ct).ConfigureAwait(false);
+            }
+            catch (IOException)
+            {
+                throw new InvalidOperationException($"zone closed while waiting for 0x{expected:X4}");
+            }
+
             if (envelope == null)
                 throw new InvalidOperationException($"zone closed while waiting for 0x{expected:X4}");
             if (envelope.Opcode == expected)
@@ -407,9 +489,13 @@ internal sealed class NetZoneSession : IAsyncDisposable
             PacketEnvelope? envelope;
             try
             {
-                envelope = await NetFraming.ReadAsync(_stream, quiet.Token).ConfigureAwait(false);
+                envelope = await ReadNextEnvelopeAsync(quiet.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+            {
+                return frames;
+            }
+            catch (IOException)
             {
                 return frames;
             }
@@ -442,9 +528,11 @@ internal sealed class NetZoneSession : IAsyncDisposable
             await Task.Delay(10);
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
+        try { await _readCts.CancelAsync().ConfigureAwait(false); } catch { /* ignore */ }
+        try { await _readLoop.ConfigureAwait(false); } catch { /* ignore */ }
+        _readCts.Dispose();
         try { _client.Dispose(); } catch { /* ignore */ }
-        return ValueTask.CompletedTask;
     }
 }

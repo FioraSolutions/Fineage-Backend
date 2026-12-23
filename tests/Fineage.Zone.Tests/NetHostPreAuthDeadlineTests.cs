@@ -19,7 +19,6 @@ public sealed class NetHostPreAuthDeadlineTests
         TcpConnectionAdmissionSettings settings = TcpConnectionAdmissionSettings.ProductionListen;
         var server = NetTcpTestServer.Create(clock, settings, endpoint: "zone");
         var store = MemoryAccountStore.InMemory();
-        var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
         var world = TestZoneWorld.Own(new ZoneWorld(
             LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
@@ -27,6 +26,9 @@ public sealed class NetHostPreAuthDeadlineTests
             accounts: store,
             ledgerJournal: new Fineage.Game.Economy.MemoryLedgerJournal(),
             adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        string zoneId = ZoneHandoffTestKit.AllocateZoneId();
+        world.SessionOwner = zoneId;
+        var handoff = ZoneHandoffTestKit.HandoffStore(store, world);
         world.StartSimulation(cts.Token);
         var zone = new NetZoneServer(handoff, world, clock, new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock), store);
         int port = await StartZoneAsync(server, zone, clock, cts.Token);

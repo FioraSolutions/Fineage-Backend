@@ -17,6 +17,8 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
+# shellcheck source=../scripts/ensure-dev-net-tls.sh
+source "$ROOT/scripts/ensure-dev-net-tls.sh"
 CFG="${FINEAGE_BUILD_CONFIGURATION:-Debug}"
 LOGIN_BIN="$ROOT/src/Fineage.Login/bin/$CFG/net10.0/Fineage.Login"
 ZONE_BIN="$ROOT/src/Fineage.Zone/bin/$CFG/net10.0/Fineage.Zone"
@@ -224,6 +226,8 @@ done
 if [[ "$in_world" != 1 ]]; then
   echo "bot did not enter the world; bot log:" >&2
   tail -n 60 "$BOT_LOG" >&2
+  echo "login log:" >&2
+  tail -n 40 "$LOGIN_LOG" >&2
   echo "zone log:" >&2
   tail -n 40 "$ZONE_LOG" >&2
   exit 1

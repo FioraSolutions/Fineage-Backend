@@ -104,7 +104,7 @@ public sealed class LeaveWorldSessionLeasePersistTests
     {
         var login = new LoginService(
             store,
-            new ZoneTicketStore(store, ZoneIdentity.Resolve()),
+            ZoneHandoffTestKit.HandoffStore(store, ZoneHandoffTestKit.AllocateZoneId()),
             WorldStatePunishments.Gate(store),
             LoginServiceDependencies.Create(TimeProvider.System));
         var played = login.Play(account, "secretsecret1", name, HumanClasses.Fighter);
