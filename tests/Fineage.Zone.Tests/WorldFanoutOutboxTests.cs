@@ -253,8 +253,12 @@ public sealed class WorldFanoutOutboxTests
             switch (method?.Name)
             {
                 case nameof(IWorldEventPublisher.PrepareKnownlistDiff):
-                    string seen = WorldState;
-                    return (Action)(() => Add($"diff {args[0]} seen {seen}"));
+                    {
+                        string seen = WorldState;
+                        Action send = () => Add($"diff {args[0]} seen {seen}");
+                        int self = (int)args[0]!;
+                        return new PreparedFanout(send, [self]);
+                    }
                 case nameof(IWorldEventPublisher.FanoutAttackStance):
                     if ((int)args[1]! == Throws)
                         throw new InvalidOperationException("send failed");

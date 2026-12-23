@@ -171,12 +171,15 @@ public sealed partial class ZoneWorld
 
         if (netWatchers is { Count: > 0 } && NetBridge != null && ack != null)
         {
-            NetBridge.FanoutMoveState(
-                netWatchers,
-                entity.ObjectId,
-                ack.OriginX, ack.OriginY, ack.OriginZ,
-                ack.DestX, ack.DestY, ack.DestZ,
-                entity.Running);
+            if (_knownlistDiffActive)
+                CapturePendingPacketMoveFanout(netWatchers, ack, entity.Running);
+            else
+                NetBridge.FanoutMoveState(
+                    netWatchers,
+                    entity.ObjectId,
+                    ack.OriginX, ack.OriginY, ack.OriginZ,
+                    ack.DestX, ack.DestY, ack.DestZ,
+                    entity.Running);
         }
     }
 

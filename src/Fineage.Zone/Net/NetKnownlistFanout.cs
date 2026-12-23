@@ -11,12 +11,6 @@ namespace Fineage.Zone.Net;
 /// </summary>
 sealed class NetKnownlistFanout
 {
-    /// <summary>Spawn or drop, its follow-ups, the reciprocal player spawn, and that spawn's follow-ups.</summary>
-    const int FramesPerEnter = 2 + 2 * NetEnterWorldProjector.MaxPresenceFollowUps;
-
-    /// <summary>Despawn on the mover, and the mover's despawn on a player who left the knownlist.</summary>
-    const int FramesPerLeave = 2;
-
     static readonly List<NetFrame> NoDiff = new(0);
 
     readonly ZoneWorld _world;
@@ -39,25 +33,106 @@ sealed class NetKnownlistFanout
         _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnMAtkSpd));
     }
 
+    /// <summary>EntitySpawn frames emitted at the last <see cref="PrepareKnownlistDiff"/> (tests).</summary>
+    internal int LastSpawnCount { get; private set; }
+
+    /// <summary>
+    /// On the simulation thread: encode every knownlist diff frame and return a send that only delivers pre-encoded payloads.
+    /// </summary>
+    public PreparedFanout PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
+    {
+        LastSpawnCount = 0;
+        var frames = new PreparedFrames(_presence);
+        var audience = new HashSet<int> { selfObjectId };
+        var removedSet = new HashSet<int>(removed);
+        var addedIds = added as int[] ?? added.ToArray();
+
+        if (removed.Count > 0)
+        {
+            if (Fineage.Zone.Combat.CombatTrace.Enabled)
+                Fineage.Zone.Combat.CombatTrace.Write("aoi.forget",
+                    ("self", selfObjectId), ("left", removed.Count), ("entered", added.Count), ("path", "knownlist-diff"),
+                    ("ids", string.Join(',', removed.Take(16))));
+            var self = _ids.AllocateOrGet(selfObjectId);
+            var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+            {
+                EntityValue = self.Value,
+                EntityGeneration = self.Generation
+            });
+            foreach (int id in removed)
+            {
+                var forgotten = _ids.AllocateOrGet(id);
+                frames.Critical(selfObjectId, NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+                {
+                    EntityValue = forgotten.Value,
+                    EntityGeneration = forgotten.Generation
+                }));
+                if (_world.TryGetLivePlayerById(id, out _))
+                {
+                    audience.Add(id);
+                    frames.Critical(id, NetOpcode.EntityDespawn, despawnSelf);
+                }
+            }
+        }
+
+        if (!_world.TryGetEntityById(selfObjectId, out var selfEntity))
+        {
+            ZoneLog.Warn($"knownlist diff drain skip spawns self={selfObjectId}: observer no longer in world");
+        }
+        else
+        {
+            var self = _ids.AllocateOrGet(selfObjectId);
+            foreach (int id in addedIds)
+            {
+                if (removedSet.Contains(id))
+                {
+                    ZoneLog.Warn($"knownlist diff skip spawn object {id}: despawned same tick as add");
+                    continue;
+                }
+
+                if (!_world.TryGetEntityById(id, out var seen))
+                {
+                    ZoneLog.Warn($"knownlist diff skip spawn object {id}: entity no longer in world at drain");
+                    continue;
+                }
+
+                EmitEnter(frames, audience, selfObjectId, selfEntity, self, id, seen);
+            }
+        }
+
+        int[] audienceIds = [.. audience];
+        if (audienceIds.Length > 1)
+            Array.Sort(audienceIds, 1, audienceIds.Length - 1);
+        return new PreparedFanout(frames.Send, audienceIds);
+    }
+
     /// <summary>
     /// On the simulation thread: the spawn and despawn frames for a knownlist change from <paramref name="before"/> to
-    /// <paramref name="after"/>, for the mover and the peers that start or stop seeing it.
-    /// Ids are copied into pooled buffers, sorted, and merged. Enters are emitted in ascending id order, then leaves,
-    /// which is the same order as sorting each set. Frames are staged in a pooled buffer and copied into one result
-    /// list. An empty diff returns a shared empty list; callers must not mutate it.
+    /// <paramref name="after"/>. Used by tests that inspect raw <see cref="NetFrame"/> rows.
     /// </summary>
     public List<NetFrame> PlanDiff(ZoneSession zoneSession, EntityId self, HashSet<int> before, HashSet<int> after)
     {
-        ArgumentNullException.ThrowIfNull(before);
-        ArgumentNullException.ThrowIfNull(after);
+        _ = self;
+        if (before.Count == after.Count)
+        {
+            bool same = true;
+            foreach (int id in before)
+            {
+                if (!after.Contains(id))
+                {
+                    same = false;
+                    break;
+                }
+            }
+
+            if (same)
+                return NoDiff;
+        }
 
         int beforeCount = before.Count;
         int afterCount = after.Count;
         int[] beforeBuf = ArrayPool<int>.Shared.Rent(beforeCount);
         int[] afterBuf = ArrayPool<int>.Shared.Rent(afterCount);
-        NetFrame[]? frameBuf = null;
-        int written = 0;
-        int frameLimit = 0;
         try
         {
             Fill(before, beforeBuf.AsSpan(0, beforeCount));
@@ -72,39 +147,69 @@ sealed class NetKnownlistFanout
             CountDiff(beforeIds, afterIds, out int entered, out int left);
             if (entered == 0 && left == 0)
                 return NoDiff;
-            if (left > 0 && Fineage.Zone.Combat.CombatTrace.Enabled)
-                Fineage.Zone.Combat.CombatTrace.Write("aoi.forget",
-                    ("self", zoneSession.ObjectId), ("left", left), ("entered", entered), ("before", beforeCount), ("after", afterCount),
-                    ("x", zoneSession.X), ("y", zoneSession.Y), ("path", "move-diff"));
 
-            frameLimit = entered * FramesPerEnter + left * FramesPerLeave;
-            frameBuf = ArrayPool<NetFrame>.Shared.Rent(frameLimit);
-            var staged = frameBuf.AsSpan(0, frameLimit);
-            written = EmitEnters(staged, 0, zoneSession, self, beforeIds, afterIds);
-            written = EmitLeaves(staged, written, self, beforeIds, afterIds);
-            if (written == 0)
-                return NoDiff;
-
-            var frames = new List<NetFrame>(written);
-            for (int i = 0; i < written; i++)
-                frames.Add(staged[i]);
-            return frames;
+            var added = new List<int>(entered);
+            var removed = new List<int>(left);
+            MergeDiffLists(beforeIds, afterIds, added, removed);
+            var frames = BuildNetFrameList(zoneSession.ObjectId, added, removed);
+            return frames.Count == 0 ? NoDiff : frames;
         }
         finally
         {
-            if (frameBuf != null)
-            {
-                frameBuf.AsSpan(0, Math.Min(frameLimit, frameBuf.Length)).Clear();
-                ArrayPool<NetFrame>.Shared.Return(frameBuf);
-            }
-
             ArrayPool<int>.Shared.Return(beforeBuf);
             ArrayPool<int>.Shared.Return(afterBuf);
         }
     }
 
-    public Task SendAsync(NetConnection conn, IEnumerable<NetFrame> frames, CancellationToken ct) =>
-        NetFrame.SendAsync(conn, _presence, frames, ct);
+    List<NetFrame> BuildNetFrameList(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
+    {
+        var frames = new List<NetFrame>();
+        AppendLeavesAsNetFrames(frames, selfObjectId, removed);
+        if (_world.TryGetEntityById(selfObjectId, out var selfEntity))
+        {
+            var selfId = _ids.AllocateOrGet(selfObjectId);
+            var removedSet = new HashSet<int>(removed);
+            foreach (int id in added)
+            {
+                if (removedSet.Contains(id) || !_world.TryGetEntityById(id, out var seen))
+                    continue;
+                AppendEnterAsNetFrames(frames, selfObjectId, selfEntity, selfId, id, seen);
+            }
+        }
+
+        return frames;
+    }
+
+    static void MergeDiffLists(ReadOnlySpan<int> before, ReadOnlySpan<int> after, List<int> added, List<int> removed)
+    {
+        int i = 0;
+        int j = 0;
+        while (i < before.Length && j < after.Length)
+        {
+            int b = before[i];
+            int a = after[j];
+            if (b == a)
+            {
+                i++;
+                j++;
+            }
+            else if (b < a)
+            {
+                removed.Add(b);
+                i++;
+            }
+            else
+            {
+                added.Add(a);
+                j++;
+            }
+        }
+
+        while (i < before.Length)
+            removed.Add(before[i++]);
+        while (j < after.Length)
+            added.Add(after[j++]);
+    }
 
     static void Fill(HashSet<int> source, Span<int> dest)
     {
@@ -153,116 +258,136 @@ sealed class NetKnownlistFanout
         entered += after.Length - j;
     }
 
-    static void Add(Span<NetFrame> dest, ref int count, NetFrame frame)
+    public Task SendAsync(NetConnection conn, IEnumerable<NetFrame> frames, CancellationToken ct) =>
+        NetFrame.SendAsync(conn, _presence, frames, ct);
+
+    internal static void DiffSets(HashSet<int> before, HashSet<int> after, out List<int> added, out List<int> removed)
     {
-        if ((uint)count >= (uint)dest.Length)
-            throw new InvalidOperationException(
-                $"knownlist diff emitted more than {dest.Length} frames");
-        dest[count++] = frame;
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(after);
+        added = [];
+        removed = [];
+        foreach (int id in after)
+            if (!before.Contains(id))
+                added.Add(id);
+        foreach (int id in before)
+            if (!after.Contains(id))
+                removed.Add(id);
+        added.Sort();
+        removed.Sort();
     }
 
-    int EmitEnters(
-        Span<NetFrame> dest,
-        int count,
-        ZoneSession zoneSession,
+    void EmitEnter(
+        PreparedFrames frames,
+        HashSet<int> audience,
+        int selfObjectId,
+        ZoneEntity selfEntity,
         EntityId self,
-        ReadOnlySpan<int> before,
-        ReadOnlySpan<int> after)
+        int id,
+        ZoneEntity seen)
     {
-        int i = 0;
-        for (int j = 0; j < after.Length; j++)
-        {
-            int id = after[j];
-            while (i < before.Length && before[i] < id)
-                i++;
-            if (i < before.Length && before[i] == id)
-                continue;
-            count = EmitEnter(dest, count, zoneSession, self, id);
-        }
-
-        return count;
-    }
-
-    int EmitLeaves(Span<NetFrame> dest, int count, EntityId self, ReadOnlySpan<int> before, ReadOnlySpan<int> after)
-    {
-        byte[]? despawnSelf = null;
-        int j = 0;
-        for (int i = 0; i < before.Length; i++)
-        {
-            int id = before[i];
-            while (j < after.Length && after[j] < id)
-                j++;
-            if (j < after.Length && after[j] == id)
-                continue;
-
-            var forgottenId = _ids.AllocateOrGet(id);
-            Add(dest, ref count, NetFrame.ToSelf(
-                NetOpcode.EntityDespawn,
-                NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
-                {
-                    EntityValue = forgottenId.Value,
-                    EntityGeneration = forgottenId.Generation
-                })));
-            if (!_world.TryGetLivePlayerById(id, out _))
-                continue;
-
-            despawnSelf ??= NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
-            {
-                EntityValue = self.Value,
-                EntityGeneration = self.Generation
-            });
-            Add(dest, ref count, new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
-        }
-
-        return count;
-    }
-
-    int EmitEnter(Span<NetFrame> dest, int count, ZoneSession zoneSession, EntityId self, int id)
-    {
-        if (!_world.TryGetEntityById(id, out var newlySeen))
-        {
-            ZoneLog.Error(
-                $"knownlist enter missing entity objectId={id} session={zoneSession.WireSessionId} self={self.Value}/{self.Generation}");
-            return count;
-        }
-
         var otherId = _ids.AllocateOrGet(id);
-        if (newlySeen.Kind == ZoneEntityKind.GroundItem)
+        if (seen.Kind == ZoneEntityKind.GroundItem)
         {
-            Add(dest, ref count, NetFrame.ToSelf(
-                NetOpcode.DropItem,
-                NetCodec.EncodeDropItem(new DropItemNetMsg
-                {
-                    DropperObjectId = 0,
-                    EntityValue = otherId.Value,
-                    EntityGeneration = otherId.Generation,
-                    ItemId = newlySeen.GroundItemId,
-                    X = newlySeen.X,
-                    Y = newlySeen.Y,
-                    Z = newlySeen.Z,
-                    Stackable = newlySeen.GroundStackable,
-                    Count = newlySeen.GroundCount
-                })));
-            return count;
+            frames.Normal(selfObjectId, NetOpcode.DropItem, NetCodec.EncodeDropItem(new DropItemNetMsg
+            {
+                DropperObjectId = 0,
+                EntityValue = otherId.Value,
+                EntityGeneration = otherId.Generation,
+                ItemId = seen.GroundItemId,
+                X = seen.X,
+                Y = seen.Y,
+                Z = seen.Z,
+                Stackable = seen.GroundStackable,
+                Count = seen.GroundCount
+            }));
+            return;
         }
 
-        var spawn = NetCodec.EncodeEntitySpawn(
-            NetEnterWorldProjector.BuildPresenceSpawn(newlySeen, otherId, _playerSpawnPAtkSpd(newlySeen), _playerSpawnMAtkSpd(newlySeen)));
-        Add(dest, ref count, NetFrame.ToSelf(NetOpcode.EntitySpawn, spawn));
-        count = AppendFollowUps(dest, count, peerObjectId: 0, newlySeen, otherId);
-        if (newlySeen.Kind == ZoneEntityKind.Player &&
-            _world.TryGetLivePlayer(zoneSession, out var selfEntity))
+        LastSpawnCount++;
+        frames.Critical(selfObjectId, NetOpcode.EntitySpawn,
+            NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildPresenceSpawn(seen, otherId, _playerSpawnPAtkSpd(seen), _playerSpawnMAtkSpd(seen))));
+        foreach (var (opcode, payload) in NetEnterWorldProjector.BuildPresenceFollowUps(seen, otherId, _world))
+            frames.Critical(selfObjectId, opcode, payload);
+        if (_world.SpawnRelationFrame(seen, selfEntity) is { } seenRelation)
+            frames.Critical(selfObjectId, NetOpcode.RelationChanged, seenRelation);
+        if (seen.Kind == ZoneEntityKind.Player && seen.Session is { InWorld: true })
         {
-            var toPeer = NetCodec.EncodeEntitySpawn(
-                NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, _playerSpawnPAtkSpd(selfEntity), _playerSpawnMAtkSpd(selfEntity)));
-            Add(dest, ref count, new NetFrame(id, NetOpcode.EntitySpawn, toPeer));
-            count = AppendFollowUps(dest, count, id, selfEntity, self);
+            audience.Add(id);
+            frames.Critical(id, NetOpcode.EntitySpawn,
+                NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, _playerSpawnPAtkSpd(selfEntity), _playerSpawnMAtkSpd(selfEntity))));
+            foreach (var (opcode, payload) in NetEnterWorldProjector.BuildPresenceFollowUps(selfEntity, self, _world))
+                frames.Critical(id, opcode, payload);
+            if (_world.SpawnRelationFrame(selfEntity, seen) is { } selfRelation)
+                frames.Critical(id, NetOpcode.RelationChanged, selfRelation);
         }
-
-        return count;
     }
 
-    int AppendFollowUps(Span<NetFrame> dest, int count, int peerObjectId, ZoneEntity entity, EntityId id)
+    void AppendLeavesAsNetFrames(List<NetFrame> dest, int selfObjectId, IReadOnlyList<int> removed)
+    {
+        if (removed.Count == 0)
+            return;
+        var self = _ids.AllocateOrGet(selfObjectId);
+        var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+        {
+            EntityValue = self.Value,
+            EntityGeneration = self.Generation
+        });
+        foreach (int id in removed)
+        {
+            var forgotten = _ids.AllocateOrGet(id);
+            dest.Add(NetFrame.ToSelf(NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+            {
+                EntityValue = forgotten.Value,
+                EntityGeneration = forgotten.Generation
+            })));
+            if (_world.TryGetLivePlayerById(id, out _))
+                dest.Add(new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
+        }
+    }
+
+    void AppendEnterAsNetFrames(
+        List<NetFrame> dest,
+        int selfObjectId,
+        ZoneEntity selfEntity,
+        EntityId self,
+        int id,
+        ZoneEntity seen)
+    {
+        var otherId = _ids.AllocateOrGet(id);
+        if (seen.Kind == ZoneEntityKind.GroundItem)
+        {
+            dest.Add(NetFrame.ToSelf(NetOpcode.DropItem, NetCodec.EncodeDropItem(new DropItemNetMsg
+            {
+                DropperObjectId = 0,
+                EntityValue = otherId.Value,
+                EntityGeneration = otherId.Generation,
+                ItemId = seen.GroundItemId,
+                X = seen.X,
+                Y = seen.Y,
+                Z = seen.Z,
+                Stackable = seen.GroundStackable,
+                Count = seen.GroundCount
+            })));
+            return;
+        }
+
+        dest.Add(NetFrame.ToSelf(NetOpcode.EntitySpawn,
+            NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildPresenceSpawn(seen, otherId, _playerSpawnPAtkSpd(seen), _playerSpawnMAtkSpd(seen)))));
+        AppendFollowUps(dest, peerObjectId: 0, seen, otherId);
+        if (_world.SpawnRelationFrame(seen, selfEntity) is { } seenRelation)
+            dest.Add(NetFrame.ToSelf(NetOpcode.RelationChanged, seenRelation));
+        if (seen.Kind == ZoneEntityKind.Player && seen.Session is { InWorld: true })
+        {
+            dest.Add(new NetFrame(id, NetOpcode.EntitySpawn,
+                NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, _playerSpawnPAtkSpd(selfEntity), _playerSpawnMAtkSpd(selfEntity)))));
+            AppendFollowUps(dest, id, selfEntity, self);
+            if (_world.SpawnRelationFrame(selfEntity, seen) is { } selfRelation)
+                dest.Add(new NetFrame(id, NetOpcode.RelationChanged, selfRelation));
+        }
+    }
+
+    void AppendFollowUps(List<NetFrame> dest, int peerObjectId, ZoneEntity entity, EntityId id)
     {
         var rented = ArrayPool<PresenceWireSlot>.Shared.Rent(NetEnterWorldProjector.MaxPresenceFollowUps);
         try
@@ -272,12 +397,10 @@ sealed class NetKnownlistFanout
             for (int i = 0; i < followUps; i++)
             {
                 byte[] payload = EnterWire.EncodePresence(rented[i]);
-                Add(dest, ref count, peerObjectId == 0
+                dest.Add(peerObjectId == 0
                     ? NetFrame.ToSelf(rented[i].Opcode, payload)
                     : new NetFrame(peerObjectId, rented[i].Opcode, payload));
             }
-
-            return count;
         }
         finally
         {

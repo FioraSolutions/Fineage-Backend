@@ -62,11 +62,11 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
 
     void IWorldEventPublisher.FanoutKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
-        // Knownlist drain reads live world to encode spawns; it runs on the simulation thread, not the fan-out worker.
-        inner.PrepareKnownlistDiff(selfObjectId, added, removed)();
+        var prepared = inner.PrepareKnownlistDiff(selfObjectId, added, removed) ?? PreparedFanout.Empty;
+        RecordPrepared(prepared.Send, prepared.AudienceIds);
     }
 
-    Action IWorldEventPublisher.PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed) =>
+    PreparedFanout IWorldEventPublisher.PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed) =>
         inner.PrepareKnownlistDiff(selfObjectId, added, removed);
 
     Action IWorldEventPublisher.PrepareCharInfo(IReadOnlyList<int> watcherObjectIds, int objectId) =>

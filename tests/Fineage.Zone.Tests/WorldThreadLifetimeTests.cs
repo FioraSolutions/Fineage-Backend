@@ -89,7 +89,9 @@ public sealed class WorldThreadLifetimeTests
             expertisePenalty: true,
             trainerSpLearn: true,
             adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
-        world.NetBridge = new NetWorldEventPublisher(world, new EntityIdMap(), hub, _ => 300, _ => 0);
+        var ids = new EntityIdMap();
+        var knownlist = new NetKnownlistFanout(world, ids, hub, _ => 300, _ => 0);
+        world.NetBridge = new NetWorldEventPublisher(world, ids, hub, knownlist, _ => 300, _ => 0);
         world.NetBridge.FanoutAttackStance([1], 2, true);
         Assert.True(Live("fanout-dispatch") > before, "async fan-out should have started the dispatcher worker");
         world.Dispose();
