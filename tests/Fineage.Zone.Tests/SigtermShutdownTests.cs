@@ -42,16 +42,28 @@ public sealed class SigtermShutdownTests
         string? url = Environment.GetEnvironmentVariable(AccountStoreFactory.DatabaseUrlEnv);
         if (!string.IsNullOrWhiteSpace(url))
             start.Environment[AccountStoreFactory.DatabaseUrlEnv] = url;
+        string? sslRoot = Environment.GetEnvironmentVariable(PostgresConnectionStrings.SslRootCertEnv);
+        if (!string.IsNullOrWhiteSpace(sslRoot))
+            start.Environment[PostgresConnectionStrings.SslRootCertEnv] = sslRoot;
+#if DEBUG
         start.Environment["FINEAGE_BUILD_CONFIGURATION"] = "Debug";
+#else
+        start.Environment["FINEAGE_BUILD_CONFIGURATION"] = "Release";
+#endif
         start.Environment["FINEAGE_DRILL_KEEP"] = "0";
+        start.Environment["FINEAGE_DRILL_NO_BUILD"] = "1";
 
         using var process = Process.Start(start) ?? throw new InvalidOperationException("failed to start " + script);
         using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
         Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
         Task<string> stderrTask = process.StandardError.ReadToEndAsync();
+        string stdout;
+        string stderr;
         try
         {
             await process.WaitForExitAsync(timeout.Token);
+            stdout = await stdoutTask.WaitAsync(timeout.Token);
+            stderr = await stderrTask.WaitAsync(timeout.Token);
         }
         catch (OperationCanceledException)
         {
@@ -60,9 +72,6 @@ public sealed class SigtermShutdownTests
             string partialErr = await DrainCapturedOutputAsync(stderrTask);
             throw new TimeoutException("sigterm-shutdown.test.sh did not finish in 5 minutes.\n" + partialOut + partialErr);
         }
-
-        string stdout = await stdoutTask;
-        string stderr = await stderrTask;
 
         Assert.True(process.ExitCode == 0, $"SIGTERM shutdown drill exited {process.ExitCode}\n{stdout}\n{stderr}");
         Assert.Contains("PASS: SIGTERM saved the online character", stdout, StringComparison.Ordinal);

@@ -60,11 +60,19 @@ if ! psql "$(base_db_url)" -Atqc 'SELECT 1' >/dev/null 2>&1; then
 fi
 
 if [[ ! -x "$LOGIN_BIN" || ! -x "$ZONE_BIN" || ! -f "$LOADTEST_DLL" ]]; then
-  echo "building $CFG Login, Zone, LoadTest..."
+  if [[ "${FINEAGE_DRILL_NO_BUILD:-0}" == "1" ]]; then
+    echo "missing build outputs under bin/$CFG/net10.0 (run dotnet build on Fineage.Zone.Tests first; FINEAGE_DRILL_NO_BUILD=1)" >&2
+    exit 1
+  fi
+  echo "building $CFG Login, Zone, LoadTest (standalone drill; output in ${TMPDIR:-/tmp}/fineage-sigterm-build-$$.log)..."
   export PATH="${HOME}/.dotnet:${HOME}/.dotnet/tools:${PATH:-}"
-  dotnet build src/Fineage.Login -c "$CFG" -v q -nologo
-  dotnet build src/Fineage.Zone -c "$CFG" -v q -nologo
-  dotnet build tools/Fineage.LoadTest -c "$CFG" -v q -nologo
+  build_log="${TMPDIR:-/tmp}/fineage-sigterm-build-$$.log"
+  dotnet build src/Fineage.Login -c "$CFG" -v q -nologo \
+    --disable-build-servers -p:UseSharedCompilation=false >>"$build_log" 2>&1
+  dotnet build src/Fineage.Zone -c "$CFG" -v q -nologo \
+    --disable-build-servers -p:UseSharedCompilation=false >>"$build_log" 2>&1
+  dotnet build tools/Fineage.LoadTest -c "$CFG" -v q -nologo \
+    --disable-build-servers -p:UseSharedCompilation=false >>"$build_log" 2>&1
 fi
 [[ -x "$LOGIN_BIN" && -x "$ZONE_BIN" && -f "$LOADTEST_DLL" ]] || { echo "missing build outputs under bin/$CFG/net10.0" >&2; exit 1; }
 
@@ -84,16 +92,26 @@ BOT_LOG="$RUN/bot.log"
 LOGIN_PID=""
 ZONE_PID=""
 BOT_PID=""
+# Timers fit inside SigtermShutdownTests' 5-minute outer budget (60+90+30+45+15 + migrate/psql slack).
+LOGIN_READY_SECONDS=60
+ZONE_READY_SECONDS=90
+BOT_IN_WORLD_SECONDS=30
+ZONE_SIGTERM_SECONDS=45
+LOGIN_SIGTERM_SECONDS=15
 
 cleanup() {
   local status=$?
   set +e
   for pid in "$BOT_PID" "$ZONE_PID" "$LOGIN_PID"; do
-    [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null
+    [[ -n "$pid" ]] && kill -9 "$pid" 2>/dev/null
   done
-  wait "$BOT_PID" "$ZONE_PID" "$LOGIN_PID" 2>/dev/null
-  psql "$(base_db_url)" -qc "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB';" >/dev/null 2>&1
-  psql "$(base_db_url)" -qc "DROP DATABASE IF EXISTS ${DB};" >/dev/null 2>&1
+  for pid in "$BOT_PID" "$ZONE_PID" "$LOGIN_PID"; do
+    [[ -n "$pid" ]] && wait "$pid" 2>/dev/null
+  done
+  if [[ -n "${DB:-}" ]]; then
+    psql "$(base_db_url)" -qc "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = '$DB';" >/dev/null 2>&1 || true
+    psql "$(base_db_url)" -qc "DROP DATABASE IF EXISTS ${DB};" >/dev/null 2>&1 || true
+  fi
   if [[ "${FINEAGE_DRILL_KEEP:-0}" == "1" ]]; then
     echo "keeping $RUN (FINEAGE_DRILL_KEEP=1)"
   else
@@ -172,8 +190,8 @@ wait_http() {
   return 1
 }
 
-wait_http "http://127.0.0.1:${HTTP_PORT}/health/ready" 200 60
-wait_http "http://127.0.0.1:${STATUS_PORT}/health/ready" 200 180
+wait_http "http://127.0.0.1:${HTTP_PORT}/health/ready" 200 "$LOGIN_READY_SECONDS"
+wait_http "http://127.0.0.1:${STATUS_PORT}/health/ready" 200 "$ZONE_READY_SECONDS"
 echo "both processes ready"
 
 cat > "$RUN/one-bot.yaml" <<YAML
@@ -194,7 +212,7 @@ BOT_PID=$!
 
 # Wait until the bot is in the world (zone status playersOnline, or a character row appears).
 in_world=0
-for i in $(seq 1 45); do
+for i in $(seq 1 "$BOT_IN_WORLD_SECONDS"); do
   online="$(curl -s "http://127.0.0.1:${STATUS_PORT}/status" | python3 -c 'import sys,json; d=json.load(sys.stdin); print(d.get("playersOnline") or d.get("online") or 0)' 2>/dev/null || echo 0)"
   if [[ "$online" != "0" && "$online" != "" ]]; then
     in_world=1
@@ -237,17 +255,17 @@ wait_term() {  # pid seconds name outfile
   return 1
 }
 
-wait_term "$ZONE_PID" 60 Zone "$RUN/zone.exit" || true
-ZONE_PID=""
-wait_term "$LOGIN_PID" 20 Login "$RUN/login.exit" || true
-LOGIN_PID=""
+wait_term "$ZONE_PID" "$ZONE_SIGTERM_SECONDS" Zone "$RUN/zone.exit" || true
+wait_term "$LOGIN_PID" "$LOGIN_SIGTERM_SECONDS" Login "$RUN/login.exit" || true
 zone_exit="$(cat "$RUN/zone.exit")"
 login_exit="$(cat "$RUN/login.exit")"
 
 # The bot will fail once the zone is gone; that is expected.
-kill -TERM "$BOT_PID" 2>/dev/null || true
-wait "$BOT_PID" 2>/dev/null || true
-BOT_PID=""
+if [[ -n "$BOT_PID" ]]; then
+  kill -TERM "$BOT_PID" 2>/dev/null || true
+  wait "$BOT_PID" 2>/dev/null || true
+  BOT_PID=""
+fi
 
 AFTER_JSON="$RUN/after.json"
 psql "$(psql_url "$DB")" -Atqc "SELECT json_agg(row_to_json(t)) FROM (SELECT id, account, name, has_position, x, y, z, updated_at, last_access FROM characters) t;" >"$AFTER_JSON"
