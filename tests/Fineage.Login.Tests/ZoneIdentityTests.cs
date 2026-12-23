@@ -4,6 +4,7 @@ using Xunit;
 
 namespace Fineage.Login.Tests;
 
+[Collection(nameof(ZoneIdentityEnvCollection))]
 public sealed class ZoneIdentityTests
 {
     [Fact]

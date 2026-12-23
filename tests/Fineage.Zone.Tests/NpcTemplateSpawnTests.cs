@@ -234,7 +234,7 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal(info.Heading, presence.Heading);
         Assert.False(presence.Attackable);
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, ZoneHandoffTestKit.HandoffStore(store, world.SessionOwner), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("merchant", "secretsecret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);

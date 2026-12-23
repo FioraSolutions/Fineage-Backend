@@ -27,6 +27,9 @@ public sealed class ZoneTicketStore : IHandoffStore
         _zoneId = ZoneTicketIds.Require(zoneId);
     }
 
+    /// <summary>Zone id written into issued tickets and required at consume (must match the world's <c>SessionOwner</c>).</summary>
+    public string ZoneId => _zoneId;
+
     public static ZoneTicketStore ForEnvironment(IAccountStore store) => new(store, ZoneIdentity.Resolve());
 
     public HandoffTicket Issue(CharacterRecord character, DateTimeOffset now)

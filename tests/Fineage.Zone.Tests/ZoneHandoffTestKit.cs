@@ -10,25 +10,41 @@ namespace Fineage.Zone.Tests;
 /// <summary>SEC-4 test helper: zone sessions entered in tests must hold a valid account session fence.</summary>
 static class ZoneHandoffTestKit
 {
+    /// <summary>Unique zone id for one test world — no process env mutation, safe under parallel xUnit.</summary>
+    public static string AllocateZoneId() => Guid.NewGuid().ToString("N");
+
     /// <summary>
-    /// Pin <c>FINEAGE_ZONE_ID</c> for the test scope so parallel tests cannot desync ticket issue from consume.
+    /// Returns a fresh zone id for the test scope. Does not mutate <c>FINEAGE_ZONE_ID</c>; assign
+    /// <see cref="ZoneWorld.SessionOwner"/> explicitly on each world and pass the same id into handoff stores.
     /// </summary>
     public static IDisposable PinZoneId(out string zoneId)
     {
-        zoneId = Guid.NewGuid().ToString("N");
-        string? prev = Environment.GetEnvironmentVariable(ZoneWorld.SessionOwnerVariable);
-        Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, zoneId);
-        return new PinZoneIdScope(prev);
+        zoneId = AllocateZoneId();
+        return NoopScope.Instance;
     }
 
-    public static void ReassertZoneId(string zoneId) =>
-        Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, zoneId);
+    public static ZoneTicketStore HandoffStore(IAccountStore store, ZoneWorld world) =>
+        new(store, world.SessionOwner);
 
-    sealed class PinZoneIdScope(string? previous) : IDisposable
+    public static ZoneTicketStore HandoffStore(IAccountStore store, string zoneId) =>
+        new(store, zoneId);
+
+    /// <summary>Registers a world whose <see cref="ZoneWorld.SessionOwner"/> matches ticket stores built with <paramref name="zoneId"/>.</summary>
+    public static ZoneWorld OwnForZone(string zoneId, ZoneWorld world)
     {
-        public void Dispose() =>
-            Environment.SetEnvironmentVariable(ZoneWorld.SessionOwnerVariable, previous);
+        world.SessionOwner = zoneId;
+        return TestZoneWorld.Own(world);
     }
+
+    /// <summary>No-op: zone ids are passed explicitly per world; nothing is pinned in the process environment.</summary>
+    public static void ReassertZoneId(string zoneId) { }
+
+    sealed class NoopScope : IDisposable
+    {
+        public static readonly NoopScope Instance = new();
+        public void Dispose() { }
+    }
+
     public static void BindSessionWithLease(
         ZoneSession session,
         IAccountStore store,

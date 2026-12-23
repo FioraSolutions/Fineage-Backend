@@ -37,7 +37,7 @@ public sealed class ZoneCommunityBoardTests
     static (MemoryAccountStore Store, LoginService Login) NewStore()
     {
         var store = MemoryAccountStore.InMemory();
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, ZoneHandoffTestKit.HandoffStore(store, ZoneHandoffTestKit.AllocateZoneId()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         Assert.True(login.Register("bbsboard", "passpass1234").Ok);
         return (store, login);
     }

@@ -32,11 +32,10 @@ namespace Fineage.Zone.Tests;
 [Trait("Category", "Integration")]
 public sealed class EnterBurstHpTests
 {
-    static CancellationToken Ct => CancellationToken.None;
-
     sealed class Rig : IAsyncDisposable
     {
         readonly IHandoffStore _handoff;
+        readonly CancellationTokenSource _exchange = NetTestDeadline.Exchange();
 
         Rig(MemoryAccountStore store, NetZoneHost host, IHandoffStore handoff)
         {
@@ -44,6 +43,8 @@ public sealed class EnterBurstHpTests
             Host = host;
             _handoff = handoff;
         }
+
+        CancellationToken Ct => _exchange.Token;
 
         public MemoryAccountStore Store { get; }
         public NetZoneHost Host { get; }
@@ -54,7 +55,7 @@ public sealed class EnterBurstHpTests
         {
             // One store for the lobby and the zone: the character the lobby creates is the row the zone loads.
             var store = MemoryAccountStore.InMemory();
-            var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
+            string zoneId = ZoneHandoffTestKit.AllocateZoneId();
             var world = TestZoneWorld.Own(new ZoneWorld(
                 loadTestCombat,
                 expertisePenalty: true,
@@ -68,6 +69,8 @@ public sealed class EnterBurstHpTests
                 geo: GeoEngine.Empty,
                 ledgerJournal: new MemoryLedgerJournal(),
                 allowAmbientBoats: false, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+            world.SessionOwner = zoneId;
+            var handoff = ZoneHandoffTestKit.HandoffStore(store, world);
             var host = await NetZoneHost.StartAsync(world, store, handoff);
             return new Rig(store, host, handoff);
         }
@@ -114,7 +117,11 @@ public sealed class EnterBurstHpTests
             Assert.False(Host.IsRegistered(objectId), $"leave for {objectId} never detached");
         }
 
-        public async ValueTask DisposeAsync() => await Host.DisposeAsync();
+        public async ValueTask DisposeAsync()
+        {
+            _exchange.Dispose();
+            await Host.DisposeAsync();
+        }
     }
 
     /// <summary>The self row of the burst, keyed by the entity value the session entered as.</summary>

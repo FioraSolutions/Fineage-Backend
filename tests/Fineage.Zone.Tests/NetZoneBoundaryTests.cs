@@ -118,24 +118,28 @@ public sealed class NetZoneBoundaryTests
         readonly Stream _stream;
         readonly Task _serve;
         readonly MemoryAccountStore _store;
+        readonly string _zoneId;
         uint _sequence;
 
-        NetZoneLink(CancellationTokenSource cts, TcpClient client, Stream stream, Task serve, MemoryAccountStore store)
+        NetZoneLink(CancellationTokenSource cts, TcpClient client, Stream stream, Task serve, MemoryAccountStore store, string zoneId)
         {
             _cts = cts;
             _client = client;
             _stream = stream;
             _serve = serve;
             _store = store;
+            _zoneId = zoneId;
         }
 
         public static async Task<NetZoneLink> OpenAsync()
         {
             var cts = new CancellationTokenSource();
             var store = MemoryAccountStore.InMemory();
+            var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+            string zoneId = world.SessionOwner;
             var zone = new NetZoneServer(
-                new ZoneTicketStore(store, ZoneIdentity.Resolve()),
-                TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate)),
+                ZoneHandoffTestKit.HandoffStore(store, world),
+                world,
                 TimeProvider.System,
                 new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
                 store);
@@ -163,7 +167,7 @@ public sealed class NetZoneBoundaryTests
             var client = new TcpClient();
             await client.ConnectAsync("127.0.0.1", port, cts.Token);
             var ssl = await NetTcpTestServer.ConnectTlsAsync(client, cts.Token);
-            return new NetZoneLink(cts, client, ssl, serve, store);
+            return new NetZoneLink(cts, client, ssl, serve, store, zoneId);
         }
 
         public async Task HelloAsync(CancellationToken ct)
@@ -178,7 +182,7 @@ public sealed class NetZoneBoundaryTests
         /// <summary>Handoff auth for a throwaway in-memory character, so handler-level paths are reachable.</summary>
         public async Task AuthAsync(string account, string name, CancellationToken ct)
         {
-            var login = new LoginService(_store, new ZoneTicketStore(_store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(_store), LoginServiceDependencies.Create(TimeProvider.System));
+            var login = new LoginService(_store, ZoneHandoffTestKit.HandoffStore(_store, _zoneId), WorldStatePunishments.Gate(_store), LoginServiceDependencies.Create(TimeProvider.System));
             Assert.True(login.Register(account, "passpass1234").Ok);
             var created = login.CreateHuman(account, name, HumanClasses.Fighter);
             Assert.True(created.Ok);

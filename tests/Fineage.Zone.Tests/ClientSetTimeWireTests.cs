@@ -18,7 +18,7 @@ public sealed class ClientSetTimeWireTests
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
         var handler = new SessionLifecyclePacketHandler(
-            new ZoneTicketStore(kit.Store, ZoneIdentity.Resolve()),
+            ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World),
             kit.Store,
             kit.World,
             new EntityIdMap(),
