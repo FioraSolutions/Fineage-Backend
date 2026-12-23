@@ -35,7 +35,13 @@ BEGIN
          WHERE n.nspname = v_schema
            AND c.relkind = 'S'
     LOOP
-        EXECUTE format('ALTER SEQUENCE %s OWNER TO fineage_migrate', v_seq.seq_name);
+        -- Identity-column sequences stay owned by their table; GRANT is enough for runtime setval.
+        BEGIN
+            EXECUTE format('ALTER SEQUENCE %s OWNER TO fineage_migrate', v_seq.seq_name);
+        EXCEPTION
+            WHEN sqlstate '0A000' THEN
+                NULL;
+        END;
         EXECUTE format(
             'GRANT USAGE, SELECT, UPDATE ON SEQUENCE %s TO fineage_login, fineage_zone',
             v_seq.seq_name);
