@@ -19,6 +19,9 @@ public interface IAoi
     /// <summary>Appends what <see cref="GetVisible"/> returns to <paramref name="into"/> without allocating a result.</summary>
     void CollectVisible(int objectId, List<int> into) => into.AddRange(GetVisible(objectId));
 
+    /// <summary>Whether <paramref name="targetObjectId"/> is in <see cref="GetVisible"/>(<paramref name="observerObjectId"/>). O(1); does not include self.</summary>
+    bool CanSee(int observerObjectId, int targetObjectId);
+
     /// <summary>
     /// Mobius knownlist hysteresis (distanceToWatch &lt; distanceToForget): an id already known stays known
     /// until it is past the forget radius, so chase/approach jitter at the edge never sends DeleteObject.

@@ -125,8 +125,8 @@ cover them.
 | `ApplyOpenChestOnStep` | `src/Fineage.Zone/World/ZoneWorldSkills.OpenChest.cs:226` | <summary>Test hook: run the open payload (keys already assumed spent).</summary> |
 | `SoulAbsorb` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:161` | <summary>Test hook: the Soul Crystal skill landed on <paramref name="npc"/> from <paramref name="player"/>.</summary> |
 | `ApplySoulCrystalOnKill` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:168` | <summary>Test hook: <paramref name="npc"/> died to <paramref name="killer"/> (soul crystal step only).</summary> |
-| `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:166` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
-| `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:173` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
+| `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:171` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
+| `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:178` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
 | `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
 | `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:768` | test hooks |
 

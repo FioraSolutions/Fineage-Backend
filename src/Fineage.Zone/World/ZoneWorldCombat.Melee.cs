@@ -320,12 +320,6 @@ public sealed partial class ZoneWorld
     {
         if (!SameInstance(observerId, otherId))
             return false;
-        foreach (int id in _aoi.GetVisible(observerId))
-        {
-            if (id == otherId)
-                return true;
-        }
-
-        return false;
+        return _aoi.CanSee(observerId, otherId);
     }
 }
