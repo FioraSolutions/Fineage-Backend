@@ -194,7 +194,9 @@ public sealed partial class ZoneWorld
             return;
         }
         player.Intent.ClearApproach();
-        var outcome = TryAttack(session, targetId, player.Intent.AutoAttackForced, advanceMoves: !settledByStage);
+        // Mobius thinkAttack: Ctrl / forced is decided on the initial attack click only; the running ATTACK
+        // intention keeps swinging with the forced path until it is cleared.
+        var outcome = TryAttack(session, targetId, forced: true, advanceMoves: !settledByStage);
         if (outcome.Kind == AttackOutcomeKind.Refused && outcome.Error != null)
             AbortAttack(player, "swing-refused:" + outcome.Error);
 
