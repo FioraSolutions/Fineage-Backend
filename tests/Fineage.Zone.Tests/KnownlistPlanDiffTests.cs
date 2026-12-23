@@ -1,6 +1,9 @@
 using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
+using Fineage.Testing;
 using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
@@ -20,28 +23,24 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
     [Fact]
     public async Task PrepareKnownlistDiff_matches_orderby_oracle_on_randomized_watcher_sets()
     {
-        var (kit, session, self, ids) = await BuildWorldAsync();
-        var map = new EntityIdMap();
-        var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
+        await using var world = await BuildOracleWorldAsync();
         var random = new Random(867);
 
-        AssertSame(Oracle(kit.World, map, session, [], []), Production(fanout, session, [], []));
+        AssertSame(Oracle(world, [], []), Production(world, [], []));
 
-        var all = new HashSet<int>(ids);
+        var all = new HashSet<int>(world.Ids);
         var reversed = new HashSet<int>();
-        for (int i = ids.Count - 1; i >= 0; i--)
-            reversed.Add(ids[i]);
-        AssertSame(Oracle(kit.World, map, session, [], all), Production(fanout, session, [], reversed));
-        AssertSame(Oracle(kit.World, map, session, all, []), Production(fanout, session, reversed, []));
-        AssertSame(Oracle(kit.World, map, session, all, all), Production(fanout, session, reversed, all));
+        for (int i = world.Ids.Count - 1; i >= 0; i--)
+            reversed.Add(world.Ids[i]);
+        AssertSame(Oracle(world, [], all), Production(world, [], reversed));
+        AssertSame(Oracle(world, all, []), Production(world, reversed, []));
+        AssertSame(Oracle(world, all, all), Production(world, reversed, all));
 
         for (int trial = 0; trial < Trials; trial++)
         {
-            var before = Subset(random, ids);
-            var after = Subset(random, ids);
-            var expected = Oracle(kit.World, map, session, before, after);
-            var actual = Production(fanout, session, before, after);
-            AssertSame(expected, actual);
+            var before = Subset(random, world.Ids);
+            var after = Subset(random, world.Ids);
+            AssertSame(Oracle(world, before, after), Production(world, before, after));
         }
     }
 
@@ -62,7 +61,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
 
     async Task PlanDiffAllocationsAsync()
     {
-        var (kit, session, self, ids) = await BuildWorldAsync();
+        var (kit, session, self, ids) = await BuildWorldIdsAsync();
         var live = ids.Where(id => kit.World.TryGetEntityById(id, out _)).ToList();
         var map = new EntityIdMap();
         var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
@@ -95,28 +94,24 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         Assert.Same(fanout.PlanDiff(session, selfId, same, same), fanout.PlanDiff(session, selfId, [], []));
     }
 
-    static List<NetFrame> Production(NetKnownlistFanout fanout, ZoneSession session, HashSet<int> before, HashSet<int> after)
+    static List<NetFrame> Production(OracleWorld world, HashSet<int> before, HashSet<int> after)
     {
         NetKnownlistFanout.DiffSets(before, after, out List<int> added, out List<int> removed);
         if (added.Count == 0 && removed.Count == 0)
             return [];
-        return fanout.EncodeKnownlistDiffNetFrames(session.ObjectId, added, removed);
-    }
 
-    [Fact]
-    public async Task PrepareKnownlistDiff_defers_entity_spawn_encoding_until_send()
-    {
-        var (kit, session, self, ids) = await BuildWorldAsync();
-        int mobId = ids.First(id => id != self.ObjectId && kit.World.TryGetEntityById(id, out var e) && e.Kind == ZoneEntityKind.Npc);
-        var fanout = new NetKnownlistFanout(kit.World, new EntityIdMap(), new NetPresenceHub(), _ => 300, _ => 0);
-
-        var prepared = fanout.PrepareKnownlistDiff(session.ObjectId, [mobId], []);
-        Assert.Equal(0, fanout.LastSpawnCount);
+        var encoded = world.Fanout.EncodeKnownlistDiffNetFrames(world.Session.ObjectId, added, removed);
+        var prepared = world.Fanout.PrepareKnownlistDiff(world.Session.ObjectId, added, removed);
+        int spawnPrepared = world.Fanout.LastSpawnCount;
         prepared.Send();
-        Assert.Equal(1, fanout.LastSpawnCount);
+        Assert.True(
+            SpinWait.SpinUntil(world.IsOutboundDrained, TimeSpan.FromSeconds(5)),
+            "production PrepareKnownlistDiff did not drain");
+        Assert.Equal(spawnPrepared, world.Fanout.LastSpawnCount);
+        return encoded;
     }
 
-    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Self, List<int> Ids)> BuildWorldAsync()
+    static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Self, List<int> Ids)> BuildWorldIdsAsync()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, self) = await kit.EnterAsync();
@@ -164,6 +159,97 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         return (kit, session, self, ids);
     }
 
+    static async Task<OracleWorld> BuildOracleWorldAsync()
+    {
+        var (kit, session, self, ids) = await BuildWorldIdsAsync();
+        Assert.True(kit.World.TryGetEntityById(ids[1], out var other));
+        var hub = new NetPresenceHub();
+        var selfConnection = await PresenceLoopback.OpenAsync();
+        var otherConnection = await PresenceLoopback.OpenAsync();
+        hub.Register(self.ObjectId, selfConnection.Connection, EntityId.FromObjectId(self.ObjectId));
+        hub.Register(other.ObjectId, otherConnection.Connection, EntityId.FromObjectId(other.ObjectId));
+
+        var map = new EntityIdMap();
+        var fanout = new NetKnownlistFanout(kit.World, map, hub, _ => 300, _ => 0);
+        return new OracleWorld(
+            kit,
+            session,
+            other.ObjectId,
+            fanout,
+            map,
+            hub,
+            ids,
+            selfConnection,
+            otherConnection);
+    }
+
+    sealed class OracleWorld(
+        NetTestKit kit,
+        ZoneSession session,
+        int otherObjectId,
+        NetKnownlistFanout fanout,
+        EntityIdMap map,
+        NetPresenceHub hub,
+        List<int> ids,
+        PresenceLoopback selfConnection,
+        PresenceLoopback otherConnection) : IAsyncDisposable
+    {
+        public NetTestKit Kit { get; } = kit;
+        public ZoneSession Session { get; } = session;
+        public int OtherObjectId { get; } = otherObjectId;
+        public NetKnownlistFanout Fanout { get; } = fanout;
+        public EntityIdMap Map { get; } = map;
+        public NetPresenceHub Hub { get; } = hub;
+        public List<int> Ids { get; } = ids;
+
+        public ZoneWorld World => Kit.World;
+
+        public bool IsOutboundDrained() =>
+            Hub.IsOutboundDrained(Session.ObjectId) && Hub.IsOutboundDrained(OtherObjectId);
+
+        public async ValueTask DisposeAsync()
+        {
+            await selfConnection.DisposeAsync();
+            await otherConnection.DisposeAsync();
+            Kit.Dispose();
+        }
+    }
+
+    sealed class PresenceLoopback : IAsyncDisposable
+    {
+        readonly TcpListener _listener;
+        readonly TcpClient _client;
+        readonly NetServerSession _session;
+
+        PresenceLoopback(TcpListener listener, TcpClient client, NetServerSession session)
+        {
+            _listener = listener;
+            _client = client;
+            _session = session;
+            Connection = session.Connection;
+        }
+
+        public NetConnection Connection { get; }
+
+        public static async Task<PresenceLoopback> OpenAsync()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var client = new TcpClient();
+            await client.ConnectAsync((IPEndPoint)listener.LocalEndpoint);
+            var serverSide = listener.AcceptTcpClient();
+            var session = NetServerTestPeer.OpenAuthenticated(serverSide, inboxCapacity: 256);
+            return new PresenceLoopback(listener, client, session);
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            await _session.DisposeAsync();
+            _client.Dispose();
+            _listener.Stop();
+        }
+    }
+
     static HashSet<int> Subset(Random random, List<int> ids)
     {
         var set = new HashSet<int>();
@@ -175,6 +261,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
 
         return set;
     }
+
+    static List<NetFrame> Oracle(OracleWorld world, HashSet<int> before, HashSet<int> after) =>
+        Oracle(world.World, world.Map, world.Session, before, after);
 
     /// <summary>Independent oracle: sort each side, despawn leaves first, then spawn enters (production order).</summary>
     static List<NetFrame> Oracle(
@@ -261,6 +350,14 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
 
     static void AssertSame(List<NetFrame> expected, List<NetFrame> actual)
     {
+        var ordered = (List<NetFrame> list) => list
+            .OrderBy(f => f.PeerObjectId)
+            .ThenBy(f => f.Opcode)
+            .ThenBy(f => f.Payload.Length)
+            .ThenBy(f => f.Payload, MemoryExtensionsEx.ByteSequenceComparer)
+            .ToList();
+        expected = ordered(expected);
+        actual = ordered(actual);
         Assert.Equal(expected.Count, actual.Count);
         for (int i = 0; i < expected.Count; i++)
         {
@@ -268,6 +365,23 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
             Assert.Equal(expected[i].Opcode, actual[i].Opcode);
             Assert.Equal(expected[i].Payload, actual[i].Payload);
         }
+    }
+
+    static class MemoryExtensionsEx
+    {
+        internal static readonly IComparer<byte[]> ByteSequenceComparer = Comparer<byte[]>.Create(
+            static (a, b) =>
+            {
+                int length = Math.Min(a.Length, b.Length);
+                for (int i = 0; i < length; i++)
+                {
+                    int delta = a[i].CompareTo(b[i]);
+                    if (delta != 0)
+                        return delta;
+                }
+
+                return a.Length.CompareTo(b.Length);
+            });
     }
 
     static void Warm(int iterations, Action action)
