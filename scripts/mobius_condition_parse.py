@@ -21,6 +21,25 @@ def parse_int(raw: str | None) -> int | None:
         return None
 
 
+def parse_inside_zone_ids(raw: str | None) -> int | list[int] | None:
+    """Mobius <player insideZoneId="10501,10502,..."/> — one id or a comma-separated OR list."""
+    if raw is None or not str(raw).strip():
+        return None
+    text = str(raw).strip()
+    parts = [p.strip() for p in text.replace(";", ",").split(",") if p.strip()]
+    if not parts:
+        return None
+    if len(parts) == 1:
+        return parse_int(parts[0])
+    ids: list[int] = []
+    for part in parts:
+        n = parse_int(part)
+        if n is None:
+            raise ValueError(f"insideZoneId list contains non-integer {part!r} in {text!r}")
+        ids.append(n)
+    return ids
+
+
 def table_values(skill: ET.Element, ref: str) -> list[str] | None:
     ref = (ref or "").strip()
     if not ref.startswith("#"):
@@ -82,9 +101,13 @@ def player_node(el: ET.Element, skill: ET.Element | None = None) -> dict | None:
                 if lo is not None and hi is not None:
                     out["levelRange"] = [lo, hi]
         elif key == "insidezoneid":
-            n = parse_int(val)
-            if n is not None:
-                out["insideZoneId"] = n
+            parsed = parse_inside_zone_ids(val)
+            if isinstance(parsed, int):
+                out["insideZoneId"] = parsed
+            elif isinstance(parsed, list):
+                out["insideZoneIds"] = parsed
+            elif val and str(val).strip():
+                raise ValueError(f"insideZoneId could not be parsed: {val!r}")
         elif key == "races":
             out["races"] = [r.strip().upper() for r in val.split(",") if r.strip()]
         elif key == "elementseeds":

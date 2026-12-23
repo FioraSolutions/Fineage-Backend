@@ -3,6 +3,7 @@ using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Punishment;
 
 namespace Fineage.Zone.World;
 
@@ -99,6 +100,41 @@ public sealed partial class ZoneWorld
     internal bool InSiegeZone(ZoneEntity player) =>
         CastleAtEntity(player) > 0 || SiegeAreas.CastleAt(player.X, player.Y, player.Z) > 0;
 
+    /// <summary>
+    /// Mobius <c>ConditionPlayerCanEscape</c> for skill casts (Return, Party Recall, …). Item Scroll of Escape uses
+    /// <see cref="ZoneWorldConsumables.TryUseItemAsync"/> and does not consult this gate.
+    /// </summary>
+    internal bool CanEscapeForSkillCheck(ZoneEntity player)
+    {
+        if (player.Dead)
+            return false;
+        if (player.DuelId != 0)
+            return false;
+        if (PlayerIsFeared(player))
+            return false;
+        if (player.Mount is { WyvernRent: true })
+            return false;
+        if (PlayerZoneChecks.IsPlayerJailed(this, player.ObjectId))
+            return false;
+        if (InOlympiadArena(player.ObjectId) || PlayerInOlympiad(player))
+            return false;
+        if (OlympiadObserving(player.ObjectId))
+            return false;
+        if (PlayerZoneChecks.IsInGrandBossZone(this, player.ObjectId))
+            return false;
+        return true;
+    }
+
+    internal bool PlayerIsFeared(ZoneEntity player)
+    {
+        foreach (var ab in player.Abnormals)
+        {
+            if (ab.Slot.Equals("TURN_FLEE", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     sealed class SkillCastCtx(ZoneWorld world, ZoneEntity player, ZoneEntity? target, int skillId, int skillLevel)
         : SkillCastConditionContext
     {
@@ -165,7 +201,7 @@ public sealed partial class ZoneWorld
         public override bool CanSummonSiegeGolem() => world.CanSummonSiegeGolemForSkillCheck(player);
         public override bool CanCreateSiegeBase() => world.CanCreateSiegeBaseForSkillCheck(player);
         public override bool CanTakeCastle() => world.CanTakeCastleForSkillCheck(player);
-        public override bool CanEscape() => false;
+        public override bool CanEscape() => world.CanEscapeForSkillCheck(player);
         public override bool CanResurrect() => world.CanResurrectForSkillCheck(player, target);
         public override bool CanCallPc() => false;
         public override bool InSiegeZone() => world.InSiegeZone(player);
@@ -176,7 +212,7 @@ public sealed partial class ZoneWorld
         public override bool Running => player.Running;
         public override bool Standing => !player.Sitting && !player.MoveActive;
         public override bool Chaotic => player.Karma > 0;
-        public override int ClanHallId => 0;
+        public override int ClanHallId => world.PlayerHallId(player);
         public override bool BehindTarget => target != null &&
             ZoneCombat.IsBehind(player.X, player.Y, target.X, target.Y, target.Heading);
         public override bool FrontOfTarget => target != null &&

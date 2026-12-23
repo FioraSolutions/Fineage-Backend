@@ -163,6 +163,23 @@ public sealed class SkillEffectCatalog
         return false;
     }
 
+    /// <summary>Mobius <c>Escape</c> instant effect (Return 1050, scroll skills, Party Return …).</summary>
+    public bool TryEscape(int skillId, out Effect effect)
+    {
+        effect = default;
+        if (!_byId.TryGetValue(skillId, out var rows))
+            return false;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (rows[i].Name.Equals("Escape", StringComparison.OrdinalIgnoreCase))
+            {
+                effect = rows[i];
+                return true;
+            }
+        }
+        return false;
+    }
+
     public static SkillEffectCatalog LoadDefault()
     {
         var path = TeleportCatalog.FindFile(FileName)
