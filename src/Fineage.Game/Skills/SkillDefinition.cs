@@ -37,8 +37,22 @@ public sealed class SkillDefinition
     /// <summary>Mobius effectRange (escape range at launch); 0 = use <see cref="CastRange"/>.</summary>
     public int EffectRange { get; init; }
 
-    /// <summary>Mobius <c>affectRange</c> for AURA / AREA / FRONT_AREA. 0 = use the family default.</summary>
+    /// <summary>Mobius <c>affectRange</c> when the datapack uses one radius for every rank.</summary>
     public int AffectRange { get; init; }
+
+    /// <summary>Per-rank <c>affectRange</c> table when Mobius uses <c>#affectRange</c> (e.g. Provoke 500/700/900).</summary>
+    public int[] AffectRangeLevels { get; init; } = [];
+
+    /// <summary>Mobius <c>affectRange</c> at <paramref name="skillLevel"/>; 0 when unset (caller applies the family default).</summary>
+    public int AffectRangeAt(int skillLevel)
+    {
+        if (AffectRangeLevels.Length > 0)
+        {
+            int index = Math.Clamp(Math.Max(1, skillLevel), 1, AffectRangeLevels.Length) - 1;
+            return Math.Max(0, AffectRangeLevels[index]);
+        }
+        return Math.Max(0, AffectRange);
+    }
 
     public string Name { get; }
 

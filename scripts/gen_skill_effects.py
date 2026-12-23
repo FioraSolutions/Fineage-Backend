@@ -8,8 +8,16 @@ Usage: gen_skill_effects.py <mobius dist/game/data/stats/skills dir>
 """
 import json, sys, pathlib, xml.etree.ElementTree as ET
 
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import mobius_pin  # noqa: E402
+
+if len(sys.argv) < 2:
+    raise SystemExit("usage: gen_skill_effects.py <mobius dist/game/data/stats/skills dir>")
 src = pathlib.Path(sys.argv[1])
-root = pathlib.Path(__file__).resolve().parent.parent
+mobius_pin.require_pinned_ct0(src, "dist/game/data/stats/skills")
+
+root = ROOT
 skills_path = root / "data" / "skills.json"
 out_path = root / "data" / "skill-effects.json"
 
@@ -95,6 +103,7 @@ for rows in effects_by_id.values():
         c[r["name"]] += 1
 print(f"skill-effects.json: {len(effects_by_id)} skills, reuseDelay patched={reuse_patched}")
 print("top:", c.most_common(15))
+print("286 in output:", 286 in effects_by_id, effects_by_id.get(286))
 cancel = effects_by_id.get(1056)
 burn = effects_by_id.get(1398)
 print("1056", cancel)

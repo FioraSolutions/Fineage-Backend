@@ -81,9 +81,9 @@ public sealed partial class ZoneWorld
     /// Mobius does the same: the <c>Aura</c> / <c>Area</c> target handlers read <c>World.getVisibleObjectsInRange</c>,
     /// the caster's surrounding <c>WorldRegion</c>s. Ids stay in ascending object-id order, Mobius' iteration order.
     /// </remarks>
-    List<ZoneEntity> HostileAffectTargets(ZoneEntity caster, ZoneEntity? primary, SkillDefinition template)
+    List<ZoneEntity> HostileAffectTargets(ZoneEntity caster, ZoneEntity? primary, SkillDefinition template, int skillLevel)
     {
-        int range = ResolveAffectRange(template);
+        int range = ResolveAffectRange(template, skillLevel);
         int cx, cy;
         if (IsAuraTarget(template) || IsFrontAreaTarget(template) || primary == null)
         {
@@ -139,7 +139,10 @@ public sealed partial class ZoneWorld
     {
         var template = _game.Skills.Find(skillId)
             ?? throw new InvalidOperationException($"skill {skillId} is not in the catalog");
-        return HostileAffectTargets(caster, primary, template).ConvertAll(static e => e.ObjectId);
+        int level = 1;
+        if (caster.KnownSkills.TryGetValue(skillId, out var known) && known > 0)
+            level = known;
+        return HostileAffectTargets(caster, primary, template, level).ConvertAll(static e => e.ObjectId);
     }
 
     /// <summary>Test hook: puts an entity into the AOI, which a spawn does through <c>MaterializeSpawn</c>.</summary>
@@ -159,7 +162,7 @@ public sealed partial class ZoneWorld
             return;
         int effectPoint = template.EffectPointAt(level);
         var targets = IsMultiHostileTarget(template)
-            ? HostileAffectTargets(caster, primary, template).ToList()
+            ? HostileAffectTargets(caster, primary, template, level).ToList()
             : (primary != null ? new List<ZoneEntity> { primary } : new List<ZoneEntity>());
         foreach (var t in targets)
         {

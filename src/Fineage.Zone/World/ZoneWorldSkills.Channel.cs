@@ -40,7 +40,7 @@ public sealed partial class ZoneWorld
 
         int tickMs = template.ChannelingTickMs > 0 ? template.ChannelingTickMs : 2000;
         int duration = Math.Max(tickMs, template.HitTimeMsAt(level) > 0 ? template.HitTimeMsAt(level) : 15_000);
-        int range = ResolveAffectRange(template);
+        int range = ResolveAffectRange(template, level);
         if (range <= 0)
             range = 200;
 
