@@ -8,11 +8,11 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    /// <summary>Mobius <c>affectRange</c>: stored on the template when present, else 200 for AURA/AREA.</summary>
-    static int ResolveAffectRange(SkillDefinition template)
+    /// <summary>Mobius <c>affectRange</c>: per-rank table or template scalar when present, else 200 for AURA/AREA.</summary>
+    static int ResolveAffectRange(SkillDefinition template, int skillLevel = 1)
     {
-        if (template.AffectRange > 0)
-            return template.AffectRange;
+        if (template.AffectRangeAt(skillLevel) > 0)
+            return template.AffectRangeAt(skillLevel);
         // skills.json historically stored Mobius effectRange (escape) on some AREA skills (Poisonous Cloud 200).
         if (template.EffectRange > 0 && template.EffectRange <= 400)
             return template.EffectRange;
@@ -183,7 +183,7 @@ public sealed partial class ZoneWorld
             SetPlayerCombatTarget(session, player, primary);
         int power = Math.Max(1, levelData.Power);
         var victims = IsMultiHostileTarget(template)
-            ? HostileAffectTargets(player, primary, template).ToList()
+            ? HostileAffectTargets(player, primary, template, level).ToList()
             : [primary!];
         ScheduleEffect(player, anim, template, level, now, hitMs, (_, at) =>
         {

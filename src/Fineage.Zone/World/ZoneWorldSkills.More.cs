@@ -324,6 +324,11 @@ public sealed partial class ZoneWorld
             return TrySkillUseHostileUtility(session, player, request, liveTemplate, liveLevelData, level, now);
         }
 
+        // Mobius AURA hate with only negative effectPoint and no &lt;for&gt; block (Provoke 286): no skill-combat row,
+        // power 0, no abnormal — hate is applied through ApplyEffectPointHate in the hostile-utility pipeline.
+        if (IsEffectPointAreaHateUtility(liveTemplate, level))
+            return TrySkillUseHostileUtility(session, player, request, liveTemplate, liveLevelData, level, now);
+
         if (liveTemplate.IsBuffSkill)
             return TrySkillUseBuff(session, player, request, liveTemplate, liveLevelData, level, now);
         if (liveTemplate.IsDebuffSkill)
@@ -376,6 +381,12 @@ public sealed partial class ZoneWorld
     /// and <c>Bluff</c> (turn the victim's back). Without this test they fell into <see cref="SkillDefinition.IsInstantSupportSkill"/>
     /// because the datapack says targetType ONE, and the support handler refused the hostile monster.
     /// </summary>
+    static bool IsEffectPointAreaHateUtility(SkillDefinition template, int level) =>
+        !template.Passive && !template.AppliesAbnormal &&
+        template.EffectPointAt(level) < 0 &&
+        IsMultiHostileTarget(template) &&
+        template.TryLevelData(level, out var lv) && lv.Power <= 0;
+
     static bool HasDerangementPayload(SkillEffectCatalog.Effect[] rows)
     {
         foreach (var row in rows)

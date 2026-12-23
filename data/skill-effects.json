@@ -2097,15 +2097,6 @@
       ]
     },
     {
-      "skillId": 286,
-      "effects": [
-        {
-          "name": "TargetMe",
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
       "skillId": 287,
       "effects": [
         {

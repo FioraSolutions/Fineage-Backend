@@ -543,12 +543,17 @@ def apply_definition(row: dict, ms: dict) -> list[str]:
                 changed.append("level.itemConsume")
 
     if ms.get("hasAffectRange") and ms.get("affectRange") is not None:
-        ar = int(first_or_scalar(ms["affectRange"]))
-        if (row.get("affectRange") or 0) != ar:
-            if ar:
-                row["affectRange"] = ar
-            else:
-                row.pop("affectRange", None)
+        ar_vals = as_int_list(ms["affectRange"])
+        if len(set(ar_vals)) == 1:
+            ar = ar_vals[0]
+            if row.get("affectRange") != ar:
+                if ar:
+                    row["affectRange"] = ar
+                else:
+                    row.pop("affectRange", None)
+                changed.append("affectRange")
+        elif row.get("affectRange") != ar_vals:
+            row["affectRange"] = ar_vals
             changed.append("affectRange")
     if ms.get("channelingTickInterval") is not None:
         tick = int(ms["channelingTickInterval"])
