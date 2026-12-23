@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Login;
 using Fineage.Testing;
 using Xunit;
@@ -351,6 +352,47 @@ public sealed class LoginHttpSecurityTests
         });
         Assert.Equal(HttpStatusCode.Forbidden, call.Status);
         Assert.Equal("origin_not_allowed", call.Body.GetProperty("error").GetString());
+    }
+
+    [Fact]
+    public void ResolveForListen_uses_loopback_defaults_in_development_when_http_env_is_unset()
+    {
+        string? prevEnv = Environment.GetEnvironmentVariable("FINEAGE_ENV");
+        string? prevOrigins = Environment.GetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_ENV", "development");
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable, null);
+
+            var settings = LoginHttpSecuritySettings.ResolveForListen(52699);
+            Assert.Contains("http://127.0.0.1:52699", settings.AllowedOrigins);
+            Assert.Contains("http://localhost:52699", settings.AllowedOrigins);
+            Assert.False(settings.TerminatesTls);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_ENV", prevEnv);
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable, prevOrigins);
+        }
+    }
+
+    [Fact]
+    public void ResolveForListen_requires_explicit_origins_in_production()
+    {
+        string? prevEnv = Environment.GetEnvironmentVariable("FINEAGE_ENV");
+        string? prevOrigins = Environment.GetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable);
+        try
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_ENV", "production");
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable, null);
+            var ex = Assert.Throws<InvalidOperationException>(() => LoginHttpSecuritySettings.ResolveForListen(5080));
+            Assert.Contains(LoginHttpSecuritySettings.AllowedOriginsVariable, ex.Message);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_ENV", prevEnv);
+            Environment.SetEnvironmentVariable(LoginHttpSecuritySettings.AllowedOriginsVariable, prevOrigins);
+        }
     }
 
     static Task<LoginHttpHost> Start(LoginHttpSecuritySettings security) =>
