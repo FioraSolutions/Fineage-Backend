@@ -55,7 +55,7 @@ fineage_ensure_dev_net_tls() {
   else
     export FINEAGE_NET_TLS_HANDSHAKE_DEADLINE_MS="10000"
   fi
-  stamp="$TLS_DIR/.net-server-cert-mtime"
+  stamp="$(dirname "$CERT")/.net-server-cert-mtime"
   current="$(stat -c %Y "$CERT" 2>/dev/null || stat -f %m "$CERT")"
   need_pin_refresh=0
   if [[ -n "${FINEAGE_NET_TLS_SPKI_PINS+x}" ]]; then
