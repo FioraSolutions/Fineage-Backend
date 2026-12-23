@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Net.Security;
 using System.Net.Sockets;
+using System.Security.Authentication;
 using Fineage.Accounts;
 using Fineage.LoadTest.Models;
 using Fineage.LoadTest.Travel;
@@ -754,7 +755,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     /// </summary>
     async Task<(TcpClient Tcp, Stream Transport)> OpenTransportAsync(TcpClient tcp, string host, int port, CancellationToken ct)
     {
-        const int attempts = 4;
+        const int attempts = 8;
+        Exception? lastFailure = null;
         for (int attempt = 1; attempt <= attempts; attempt++)
         {
             tcp.Dispose();
@@ -767,15 +769,18 @@ public sealed partial class FineageBotClient : IAsyncDisposable
                 Stream transport = await ConnectNetTlsAsync(tcp, TlsTargetHost(host), ct).ConfigureAwait(false);
                 return (tcp, transport);
             }
-            catch (IOException) when (attempt < attempts)
+            catch (Exception ex) when (IsTransientTransportFailure(ex) && attempt < attempts)
             {
-                await Task.Delay(TimeSpan.FromMilliseconds(75 * attempt), ct).ConfigureAwait(false);
+                lastFailure = ex;
+                await Task.Delay(TimeSpan.FromMilliseconds(125 * attempt), ct).ConfigureAwait(false);
             }
         }
 
-        Stream last = await ConnectNetTlsAsync(tcp, TlsTargetHost(host), ct).ConfigureAwait(false);
-        return (tcp, last);
+        throw lastFailure ?? new IOException($"Net transport to {host}:{port} failed after {attempts} attempts");
     }
+
+    static bool IsTransientTransportFailure(Exception ex) =>
+        ex is IOException or AuthenticationException;
 
     async Task ZoneWriteAsync(ushort opcode, byte[] payload, CancellationToken ct)
     {
