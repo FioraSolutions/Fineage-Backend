@@ -1,4 +1,3 @@
-using System.Globalization;
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Testing.Postgres;
@@ -120,7 +119,7 @@ public sealed class PostgresClanWorldPersistenceTests
 
         try
         {
-            NormalizedStoreWriter.TestFailCastleInsertAfterCount = 4;
+            PostgresPersistenceTestHooks.TestFailCastleInsertAfterCount.Value = 4;
             using var zone = db.OpenStoreAsZoneRole();
             var ex = Assert.Throws<InvalidOperationException>(() =>
                 zone.SaveSiege(attempted, [], new Dictionary<int, int>()));
@@ -128,45 +127,13 @@ public sealed class PostgresClanWorldPersistenceTests
         }
         finally
         {
-            NormalizedStoreWriter.TestFailCastleInsertAfterCount = null;
+            PostgresPersistenceTestHooks.TestFailCastleInsertAfterCount.Value = null;
         }
 
         Assert.Equal(3, db.ScalarLong("SELECT count(*) FROM castles"));
         Assert.Equal(100, db.ScalarLong("SELECT treasury FROM castles WHERE id = 1"));
         Assert.Equal(200, db.ScalarLong("SELECT treasury FROM castles WHERE id = 2"));
         Assert.Equal(300, db.ScalarLong("SELECT treasury FROM castles WHERE id = 3"));
-    }
-
-    [Fact]
-    [Trait("Category", "Integration")]
-    public void Clan_world_resync_replaces_stale_castles_from_store_snapshot()
-    {
-        using var db = PostgresTestSchema.Create();
-        db.EnsureMigrated();
-        const int ownerClanId = 42;
-        const long treasury = 5_000_000L;
-        string snapshotJson =
-            $$"""{"castles":[{"id":1,"ownerClanId":{{ownerClanId}},"taxPercent":15,"treasury":{{treasury.ToString(CultureInfo.InvariantCulture)}},"siegeUnixMs":0}]}""";
-
-        db.Execute(
-            """
-            INSERT INTO store_snapshot (id, payload) VALUES (1, @payload::jsonb)
-            ON CONFLICT (id) DO UPDATE SET payload = excluded.payload
-            """,
-            ("payload", snapshotJson));
-        db.Execute(
-            """
-            INSERT INTO castles (id, owner_clan_id, tax_percent, treasury, siege_unix_ms, payload)
-            VALUES (1, 0, 0, 0, 0, '{}'::jsonb)
-            ON CONFLICT (id) DO UPDATE SET owner_clan_id = 0, tax_percent = 0, treasury = 0
-            """);
-
-        using (var conn = db.OpenConnection())
-            NormalizedStoreWriter.ResyncClanWorldFromSnapshot(conn, snapshotJson);
-
-        Assert.Equal(ownerClanId, db.ScalarLong("SELECT owner_clan_id FROM castles WHERE id = 1"));
-        Assert.Equal(treasury, db.ScalarLong("SELECT treasury FROM castles WHERE id = 1"));
-        Assert.Equal(15, db.ScalarLong("SELECT tax_percent FROM castles WHERE id = 1"));
     }
 
     [Fact]
@@ -206,7 +173,7 @@ public sealed class PostgresClanWorldPersistenceTests
 
             try
             {
-                PostgresAccountStore.TestFailClanUpsert = true;
+                PostgresPersistenceTestHooks.TestFailClanUpsert.Value = true;
                 using var zone = db.OpenStoreAsZoneRole();
                 Assert.Throws<InvalidOperationException>(() => zone.InsertClan(
                     new ClanRecord(
@@ -219,14 +186,15 @@ public sealed class PostgresClanWorldPersistenceTests
                         0,
                         [new ClanMemberRecord(leaderId, account, leaderName, HumanClasses.Fighter, 40, 0)]),
                     new CharacterClanState(account, leaderId, 0, 0, 0)));
+                Assert.Null(zone.FindClanByName(clanName));
             }
             finally
             {
-                PostgresAccountStore.TestFailClanUpsert = false;
+                PostgresPersistenceTestHooks.TestFailClanUpsert.Value = false;
             }
         }
 
         using (var zoneAgain = db.OpenStoreAsZoneRole())
-            Assert.DoesNotContain(zoneAgain.ListClans(), clan => clan.Name == clanName);
+            Assert.Null(zoneAgain.FindClanByName(clanName));
     }
 }

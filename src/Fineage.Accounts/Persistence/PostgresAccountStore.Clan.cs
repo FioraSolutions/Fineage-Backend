@@ -212,11 +212,9 @@ public sealed partial class PostgresAccountStore
             () => _inner.TrySetCharacterTitle(account, characterId, fence, title),
             conn => NormalizedStoreWriter.UpdateCharacterTitle(conn, characterId, fence, title ?? ""));
 
-    internal static bool TestFailClanUpsert;
-
     static void UpsertClanRow(NpgsqlConnection conn, NpgsqlTransaction? tx, ClanRecord clan)
     {
-        if (TestFailClanUpsert)
+        if (PostgresPersistenceTestHooks.TestFailClanUpsert.Value)
             throw new InvalidOperationException("PostgresAccountStore test hook: simulated clan SQL upsert failure.");
 
         using var cmd = conn.CreateCommand();

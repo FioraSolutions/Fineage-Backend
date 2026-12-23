@@ -32,9 +32,15 @@ BEGIN
         RETURN;
     END IF;
 
+  -- Non-empty castles means store_snapshot owns all five clan-world mirrors (arrays may be empty → clear only).
   IF jsonb_typeof(v_payload -> 'castles') = 'array'
      AND jsonb_array_length(v_payload -> 'castles') > 0 THEN
     DELETE FROM castles;
+    DELETE FROM siege_clans;
+    DELETE FROM castle_manor_production;
+    DELETE FROM castle_manor_procure;
+    DELETE FROM siegable_clan_halls;
+
     INSERT INTO castles (id, owner_clan_id, tax_percent, treasury, siege_unix_ms, payload)
     SELECT
         (elem ->> 'id')::int,
@@ -44,58 +50,50 @@ BEGIN
         COALESCE((elem ->> 'siegeUnixMs')::bigint, 0),
         elem
     FROM jsonb_array_elements(v_payload -> 'castles') AS elem;
-  END IF;
 
-  IF jsonb_typeof(v_payload -> 'siegeClans') = 'array'
-     AND jsonb_array_length(v_payload -> 'siegeClans') > 0 THEN
-    DELETE FROM siege_clans;
-    INSERT INTO siege_clans (castle_id, clan_id, side)
-    SELECT
-        (elem ->> 'castleId')::int,
-        (elem ->> 'clanId')::int,
-        COALESCE((elem ->> 'side')::smallint, 0::smallint)
-    FROM jsonb_array_elements(v_payload -> 'siegeClans') AS elem;
-  END IF;
+    IF jsonb_typeof(v_payload -> 'siegeClans') = 'array' THEN
+        INSERT INTO siege_clans (castle_id, clan_id, side)
+        SELECT
+            (elem ->> 'castleId')::int,
+            (elem ->> 'clanId')::int,
+            COALESCE((elem ->> 'side')::smallint, 0::smallint)
+        FROM jsonb_array_elements(v_payload -> 'siegeClans') AS elem;
+    END IF;
 
-  IF jsonb_typeof(v_payload -> 'manorProduction') = 'array'
-     AND jsonb_array_length(v_payload -> 'manorProduction') > 0 THEN
-    DELETE FROM castle_manor_production;
-    INSERT INTO castle_manor_production (castle_id, seed_id, amount, start_amount, price, next_period)
-    SELECT
-        (elem ->> 'castleId')::int,
-        (elem ->> 'seedId')::int,
-        COALESCE((elem ->> 'amount')::bigint, 0),
-        COALESCE((elem ->> 'startAmount')::bigint, 0),
-        COALESCE((elem ->> 'price')::bigint, 0),
-        COALESCE((elem ->> 'nextPeriod')::boolean, false)
-    FROM jsonb_array_elements(v_payload -> 'manorProduction') AS elem;
-  END IF;
+    IF jsonb_typeof(v_payload -> 'manorProduction') = 'array' THEN
+        INSERT INTO castle_manor_production (castle_id, seed_id, amount, start_amount, price, next_period)
+        SELECT
+            (elem ->> 'castleId')::int,
+            (elem ->> 'seedId')::int,
+            COALESCE((elem ->> 'amount')::bigint, 0),
+            COALESCE((elem ->> 'startAmount')::bigint, 0),
+            COALESCE((elem ->> 'price')::bigint, 0),
+            COALESCE((elem ->> 'nextPeriod')::boolean, false)
+        FROM jsonb_array_elements(v_payload -> 'manorProduction') AS elem;
+    END IF;
 
-  IF jsonb_typeof(v_payload -> 'manorProcure') = 'array'
-     AND jsonb_array_length(v_payload -> 'manorProcure') > 0 THEN
-    DELETE FROM castle_manor_procure;
-    INSERT INTO castle_manor_procure (castle_id, crop_id, amount, start_amount, price, reward_type, next_period)
-    SELECT
-        (elem ->> 'castleId')::int,
-        (elem ->> 'cropId')::int,
-        COALESCE((elem ->> 'amount')::bigint, 0),
-        COALESCE((elem ->> 'startAmount')::bigint, 0),
-        COALESCE((elem ->> 'price')::bigint, 0),
-        COALESCE((elem ->> 'rewardType')::smallint, 0::smallint),
-        COALESCE((elem ->> 'nextPeriod')::boolean, false)
-    FROM jsonb_array_elements(v_payload -> 'manorProcure') AS elem;
-  END IF;
+    IF jsonb_typeof(v_payload -> 'manorProcure') = 'array' THEN
+        INSERT INTO castle_manor_procure (castle_id, crop_id, amount, start_amount, price, reward_type, next_period)
+        SELECT
+            (elem ->> 'castleId')::int,
+            (elem ->> 'cropId')::int,
+            COALESCE((elem ->> 'amount')::bigint, 0),
+            COALESCE((elem ->> 'startAmount')::bigint, 0),
+            COALESCE((elem ->> 'price')::bigint, 0),
+            COALESCE((elem ->> 'rewardType')::smallint, 0::smallint),
+            COALESCE((elem ->> 'nextPeriod')::boolean, false)
+        FROM jsonb_array_elements(v_payload -> 'manorProcure') AS elem;
+    END IF;
 
-  IF jsonb_typeof(v_payload -> 'siegableClanHalls') = 'array'
-     AND jsonb_array_length(v_payload -> 'siegableClanHalls') > 0 THEN
-    DELETE FROM siegable_clan_halls;
-    INSERT INTO siegable_clan_halls (id, owner_clan_id, next_siege_unix_ms, payload)
-    SELECT
-        (elem ->> 'id')::int,
-        COALESCE((elem ->> 'ownerClanId')::int, 0),
-        COALESCE((elem ->> 'nextSiegeUnixMs')::bigint, 0),
-        elem
-    FROM jsonb_array_elements(v_payload -> 'siegableClanHalls') AS elem;
+    IF jsonb_typeof(v_payload -> 'siegableClanHalls') = 'array' THEN
+        INSERT INTO siegable_clan_halls (id, owner_clan_id, next_siege_unix_ms, payload)
+        SELECT
+            (elem ->> 'id')::int,
+            COALESCE((elem ->> 'ownerClanId')::int, 0),
+            COALESCE((elem ->> 'nextSiegeUnixMs')::bigint, 0),
+            elem
+        FROM jsonb_array_elements(v_payload -> 'siegableClanHalls') AS elem;
+    END IF;
   END IF;
 END;
 $fineage_clan_world_backfill$;

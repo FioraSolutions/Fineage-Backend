@@ -7,9 +7,6 @@ static partial class NormalizedStoreWriter
 {
     static readonly JsonSerializerOptions ClanWorldJson = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Test hook: when set, <see cref="ReplaceCastles"/> throws after this many INSERT attempts (1-based).</summary>
-    internal static int? TestFailCastleInsertAfterCount;
-
     /// <summary>
     /// One-time safety net: legacy imports marked <c>snapshot_imported</c> before castle/manor rows were mirrored on
     /// every zone write. Re-project clan-world SQL from backup JSON when those tables are still empty.
@@ -22,24 +19,6 @@ static partial class NormalizedStoreWriter
         using var doc = JsonDocument.Parse(snapshotJson);
         var root = doc.RootElement;
         if (!ClanWorldSqlEmpty(conn) || !SnapshotHasClanWorld(root))
-            return;
-
-        using var tx = conn.BeginTransaction();
-        SyncClanWorldFromSnapshot(conn, tx, root);
-        tx.Commit();
-    }
-
-    /// <summary>
-    /// Replace clan-world mirror tables from backup JSON when snapshot arrays are non-empty (migration 035 / stale SQL repair).
-    /// </summary>
-    public static void ResyncClanWorldFromSnapshot(NpgsqlConnection conn, string snapshotJson)
-    {
-        if (string.IsNullOrWhiteSpace(snapshotJson))
-            return;
-
-        using var doc = JsonDocument.Parse(snapshotJson);
-        var root = doc.RootElement;
-        if (!SnapshotHasClanWorld(root))
             return;
 
         using var tx = conn.BeginTransaction();
@@ -80,6 +59,11 @@ static partial class NormalizedStoreWriter
         if (root.TryGetProperty("castles", out var castles) && castles.ValueKind == JsonValueKind.Array && castles.GetArrayLength() > 0)
         {
             Exec(conn, tx, "DELETE FROM castles");
+            Exec(conn, tx, "DELETE FROM siege_clans");
+            Exec(conn, tx, "DELETE FROM castle_manor_production");
+            Exec(conn, tx, "DELETE FROM castle_manor_procure");
+            Exec(conn, tx, "DELETE FROM siegable_clan_halls");
+
             foreach (var castle in castles.EnumerateArray())
             {
                 using var ins = conn.CreateCommand();
@@ -97,30 +81,89 @@ static partial class NormalizedStoreWriter
                 ins.Parameters.AddWithValue("payload", castle.GetRawText());
                 ins.ExecuteNonQuery();
             }
+
+            if (root.TryGetProperty("siegeClans", out var siegeClans) && siegeClans.ValueKind == JsonValueKind.Array)
+                InsertSiegeClansFromJson(conn, tx, siegeClans);
+
+            SyncManorArraysFromSnapshot(conn, tx, root);
+
+            if (root.TryGetProperty("siegableClanHalls", out var siegable) && siegable.ValueKind == JsonValueKind.Array)
+                ReplaceSiegableClanHallsFromJson(conn, tx, siegable);
+
+            return;
         }
 
         if (root.TryGetProperty("manorProduction", out _) || root.TryGetProperty("manorProcure", out _))
-            SyncManor(conn, tx, root);
+            SyncManorArraysFromSnapshot(conn, tx, root);
 
-        if (root.TryGetProperty("siegeClans", out var siegeClans) && siegeClans.ValueKind == JsonValueKind.Array && siegeClans.GetArrayLength() > 0)
+        if (root.TryGetProperty("siegeClans", out var legacySiege) && legacySiege.ValueKind == JsonValueKind.Array && legacySiege.GetArrayLength() > 0)
         {
             Exec(conn, tx, "DELETE FROM siege_clans");
-            foreach (var row in siegeClans.EnumerateArray())
+            InsertSiegeClansFromJson(conn, tx, legacySiege);
+        }
+
+        if (root.TryGetProperty("siegableClanHalls", out var legacySiegable) && legacySiegable.ValueKind == JsonValueKind.Array && legacySiegable.GetArrayLength() > 0)
+            ReplaceSiegableClanHallsFromJson(conn, tx, legacySiegable);
+    }
+
+    static void SyncManorArraysFromSnapshot(NpgsqlConnection conn, NpgsqlTransaction tx, JsonElement root)
+    {
+        if (root.TryGetProperty("manorProduction", out var production) && production.ValueKind == JsonValueKind.Array)
+        {
+            Exec(conn, tx, "DELETE FROM castle_manor_production");
+            foreach (var row in production.EnumerateArray())
             {
                 using var ins = conn.CreateCommand();
                 ins.Transaction = tx;
                 ins.CommandText =
-                    "INSERT INTO siege_clans (castle_id, clan_id, side) VALUES (@castle, @clan, @side) " +
-                    "ON CONFLICT (castle_id, clan_id) DO NOTHING";
+                    "INSERT INTO castle_manor_production (castle_id, seed_id, amount, start_amount, price, next_period) " +
+                    "VALUES (@castle, @seed, @amount, @start, @price, @next) ON CONFLICT DO NOTHING";
                 ins.Parameters.AddWithValue("castle", row.GetProperty("castleId").GetInt32());
-                ins.Parameters.AddWithValue("clan", row.GetProperty("clanId").GetInt32());
-                ins.Parameters.AddWithValue("side", (short)row.GetProperty("side").GetInt32());
+                ins.Parameters.AddWithValue("seed", row.GetProperty("seedId").GetInt32());
+                ins.Parameters.AddWithValue("amount", row.GetProperty("amount").GetInt64());
+                ins.Parameters.AddWithValue("start", row.GetProperty("startAmount").GetInt64());
+                ins.Parameters.AddWithValue("price", row.GetProperty("price").GetInt64());
+                ins.Parameters.AddWithValue("next", row.GetProperty("nextPeriod").GetBoolean());
                 ins.ExecuteNonQuery();
             }
         }
 
-        if (root.TryGetProperty("siegableClanHalls", out var siegable) && siegable.ValueKind == JsonValueKind.Array && siegable.GetArrayLength() > 0)
-            ReplaceSiegableClanHallsFromJson(conn, tx, siegable);
+        if (root.TryGetProperty("manorProcure", out var procure) && procure.ValueKind == JsonValueKind.Array)
+        {
+            Exec(conn, tx, "DELETE FROM castle_manor_procure");
+            foreach (var row in procure.EnumerateArray())
+            {
+                using var ins = conn.CreateCommand();
+                ins.Transaction = tx;
+                ins.CommandText =
+                    "INSERT INTO castle_manor_procure (castle_id, crop_id, amount, start_amount, price, reward_type, next_period) " +
+                    "VALUES (@castle, @crop, @amount, @start, @price, @reward, @next) ON CONFLICT DO NOTHING";
+                ins.Parameters.AddWithValue("castle", row.GetProperty("castleId").GetInt32());
+                ins.Parameters.AddWithValue("crop", row.GetProperty("cropId").GetInt32());
+                ins.Parameters.AddWithValue("amount", row.GetProperty("amount").GetInt64());
+                ins.Parameters.AddWithValue("start", row.GetProperty("startAmount").GetInt64());
+                ins.Parameters.AddWithValue("price", row.GetProperty("price").GetInt64());
+                ins.Parameters.AddWithValue("reward", (short)row.GetProperty("rewardType").GetInt32());
+                ins.Parameters.AddWithValue("next", row.GetProperty("nextPeriod").GetBoolean());
+                ins.ExecuteNonQuery();
+            }
+        }
+    }
+
+    static void InsertSiegeClansFromJson(NpgsqlConnection conn, NpgsqlTransaction tx, JsonElement siegeClans)
+    {
+        foreach (var row in siegeClans.EnumerateArray())
+        {
+            using var ins = conn.CreateCommand();
+            ins.Transaction = tx;
+            ins.CommandText =
+                "INSERT INTO siege_clans (castle_id, clan_id, side) VALUES (@castle, @clan, @side) " +
+                "ON CONFLICT (castle_id, clan_id) DO NOTHING";
+            ins.Parameters.AddWithValue("castle", row.GetProperty("castleId").GetInt32());
+            ins.Parameters.AddWithValue("clan", row.GetProperty("clanId").GetInt32());
+            ins.Parameters.AddWithValue("side", (short)row.GetProperty("side").GetInt32());
+            ins.ExecuteNonQuery();
+        }
     }
 
     public static void ReplaceCastles(NpgsqlConnection conn, NpgsqlTransaction tx, IReadOnlyList<CastleSave> castles)
@@ -130,7 +173,8 @@ static partial class NormalizedStoreWriter
         foreach (var castle in castles)
         {
             insertIndex++;
-            if (TestFailCastleInsertAfterCount == insertIndex)
+            int? failAfter = PostgresPersistenceTestHooks.TestFailCastleInsertAfterCount.Value;
+            if (failAfter == insertIndex)
             {
                 throw new InvalidOperationException(
                     $"NormalizedStoreWriter test hook: simulated failure on castle INSERT {insertIndex}");
