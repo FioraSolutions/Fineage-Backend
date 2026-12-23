@@ -91,12 +91,12 @@ public sealed class KnownlistDiffFanoutOrderingTests
             switch (method?.Name)
             {
                 case nameof(IWorldEventPublisher.PrepareKnownlistDiff):
-                {
-                    string tick = WorldState;
-                    return new PreparedFanout(
-                        () => Deliveries.Enqueue(string.IsNullOrEmpty(tick) ? "knownlist-diff" : $"knownlist-diff {tick}"),
-                        [.. new[] { (int)args[0]! }.Concat((IReadOnlyList<int>)args[1]!).Concat((IReadOnlyList<int>)args[2]!)]);
-                }
+                    {
+                        string tick = WorldState;
+                        return new PreparedFanout(
+                            () => Deliveries.Enqueue(string.IsNullOrEmpty(tick) ? "knownlist-diff" : $"knownlist-diff {tick}"),
+                            [.. new[] { (int)args[0]! }.Concat((IReadOnlyList<int>)args[1]!).Concat((IReadOnlyList<int>)args[2]!)]);
+                    }
                 case nameof(IWorldEventPublisher.PrepareCharInfo):
                     return (Action)(() => Deliveries.Enqueue("char-info"));
                 case nameof(IWorldEventPublisher.FanoutStatusUpdate):

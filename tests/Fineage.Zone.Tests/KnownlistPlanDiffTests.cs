@@ -166,8 +166,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         HashSet<int> after)
     {
         var fanout = new NetKnownlistFanout(world, ids, new NetPresenceHub(), _ => 300, _ => 0);
-        NetKnownlistFanout.DiffSets(before, after, out List<int> added, out List<int> removed);
-        return fanout.BuildNetFramesForTests(zoneSession.ObjectId, added, removed);
+        return fanout.PlanDiff(zoneSession, self, before, after);
     }
 
     static void AssertSame(List<NetFrame> expected, List<NetFrame> actual)

@@ -151,7 +151,7 @@ sealed class NetKnownlistFanout
             var added = new List<int>(entered);
             var removed = new List<int>(left);
             MergeDiffLists(beforeIds, afterIds, added, removed);
-            var frames = BuildNetFramesForTests(zoneSession.ObjectId, added, removed);
+            var frames = BuildNetFrameList(zoneSession.ObjectId, added, removed);
             return frames.Count == 0 ? NoDiff : frames;
         }
         finally
@@ -161,7 +161,7 @@ sealed class NetKnownlistFanout
         }
     }
 
-    internal List<NetFrame> BuildNetFramesForTests(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
+    List<NetFrame> BuildNetFrameList(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
         var frames = new List<NetFrame>();
         AppendLeavesAsNetFrames(frames, selfObjectId, removed);
