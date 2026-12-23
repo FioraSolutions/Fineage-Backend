@@ -112,6 +112,18 @@ public sealed class PostgresTestSchema : IDisposable
         return PostgresAccountStore.Open(ConnectionString);
     }
 
+    /// <summary>Applies SQL migrations into this schema without Login backfill (does not set <c>snapshot_imported</c>).</summary>
+    public void EnsureMigrated()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var migrate = new NpgsqlConnectionStringBuilder(ConnectionString);
+        PostgresConnectionStrings.EnforceTlsPolicy(migrate);
+        string migrateUrl = PostgresConnectionStrings.ResolveMigrate(null, migrate.ConnectionString);
+        MigrationRunner runner = MigrationRunner.CreateDefault();
+        using var conn = PostgresConnectionStrings.OpenMigrationConnection(migrateUrl);
+        runner.Apply(new NpgsqlMigrationDatabase(conn));
+    }
+
     /// <summary>Opens <see cref="PostgresAccountStore"/> as the <c>fineage_zone</c> runtime role (SEC-12 integration tests).</summary>
     public PostgresAccountStore OpenStoreAsZoneRole()
     {
@@ -122,10 +134,8 @@ public sealed class PostgresTestSchema : IDisposable
         };
         PostgresConnectionStrings.EnforceTlsPolicy(migrate);
 
-        // Migrations (incl. cluster roles from 030) must run before ALTER ROLE fineage_zone.
-        using (var bootstrap = PostgresAccountStore.Open(ConnectionString))
-        {
-        }
+        // Migrations (incl. cluster roles from 030) must run before ALTER ROLE fineage_zone; must not run Login backfill.
+        EnsureMigrated();
 
         string password = migrate.Password ?? string.Empty;
         if (!string.IsNullOrEmpty(password))

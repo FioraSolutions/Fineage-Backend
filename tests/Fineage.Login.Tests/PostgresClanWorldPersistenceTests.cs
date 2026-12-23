@@ -84,10 +84,7 @@ public sealed class PostgresClanWorldPersistenceTests
     public void Zone_cannot_open_uninitialized_empty_database()
     {
         using var db = PostgresTestSchema.Create();
-        using (db.OpenStore())
-        {
-        }
-
+        db.EnsureMigrated();
         db.Execute("DELETE FROM store_meta WHERE key = 'snapshot_imported'");
 
         var ex = Assert.Throws<InvalidOperationException>(() => db.OpenStoreAsZoneRole());
