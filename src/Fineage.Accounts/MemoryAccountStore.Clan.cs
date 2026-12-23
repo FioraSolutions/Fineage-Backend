@@ -28,6 +28,7 @@ public sealed partial class MemoryAccountStore
 
             _data.ManorProduction = graph.ManorProduction.ToList();
             _data.ManorProcure = graph.ManorProcure.ToList();
+            _data.SiegableClanHalls = graph.SiegableClanHalls.Select(CloneSiegableHall).ToList();
             if (graph.NextClanId > _data.NextClanId)
                 _data.NextClanId = graph.NextClanId;
             if (graph.NextCrestId > _data.NextCrestId)
@@ -56,6 +57,33 @@ public sealed partial class MemoryAccountStore
         {
             var clan = FindClanDto(name);
             return clan == null ? null : ToClan(clan);
+        }
+    }
+
+    /// <summary>Undo <see cref="InsertClan"/> when the SQL mirror failed (memory-only; does not emit snapshot).</summary>
+    internal bool RevertClanCreation(int clanId, CharacterClanState leader)
+    {
+        using (EnterStore())
+        {
+            int index = _data.Clans.FindIndex(c => c.Id == clanId);
+            if (index < 0)
+                return false;
+            _data.Clans.RemoveAt(index);
+            var character = FindCharacter(leader.Account, leader.CharacterId);
+            if (character != null)
+                ApplyClanState(character, leader with { ClanId = 0 });
+            bool previous = EmitSnapshots;
+            EmitSnapshots = false;
+            try
+            {
+                Save();
+            }
+            finally
+            {
+                EmitSnapshots = previous;
+            }
+
+            return true;
         }
     }
 

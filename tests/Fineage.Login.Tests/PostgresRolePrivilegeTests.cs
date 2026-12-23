@@ -107,7 +107,7 @@ public sealed class PostgresRolePrivilegeTests
                 out _));
         }
 
-        using var zoneStore = OpenStoreAsZoneRole(db);
+        using var zoneStore = db.OpenStoreAsZoneRole();
         IReadOnlyList<CharacterRecord> characters = zoneStore.ListAllCharacters();
         Assert.Single(characters);
         Assert.Equal(account, characters[0].Account, StringComparer.OrdinalIgnoreCase);
@@ -167,36 +167,11 @@ public sealed class PostgresRolePrivilegeTests
         }
 
         int before = (int)db.ScalarLong("SELECT last_value FROM item_object_id_seq");
-        using var zoneStore = OpenStoreAsZoneRole(db);
+        using var zoneStore = db.OpenStoreAsZoneRole();
         int first = zoneStore.ReserveItemObjectIds(3);
         Assert.True(first >= PlayerInventory.FirstObjectId);
         long after = db.ScalarLong("SELECT last_value FROM item_object_id_seq");
         Assert.True(after >= before);
     }
 
-    static PostgresAccountStore OpenStoreAsZoneRole(PostgresTestSchema db)
-    {
-        var migrate = new NpgsqlConnectionStringBuilder(AccountStoreFactory.ResolveConnectionString());
-        PostgresConnectionStrings.EnforceTlsPolicy(migrate);
-        migrate.SearchPath = db.Schema;
-        string password = migrate.Password ?? string.Empty;
-        if (!string.IsNullOrEmpty(password))
-        {
-            db.Execute(
-                """
-                DO $set$
-                BEGIN
-                  EXECUTE format('ALTER ROLE fineage_zone WITH LOGIN PASSWORD %L', @password);
-                END
-                $set$;
-                """,
-                ("password", password));
-        }
-
-        var runtime = new NpgsqlConnectionStringBuilder(migrate.ConnectionString)
-        {
-            Username = PostgresConnectionStrings.ZoneRuntimeRole,
-        };
-        return PostgresAccountStore.Open(runtime.ConnectionString, migrateConnectionString: migrate.ConnectionString);
-    }
 }
