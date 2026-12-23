@@ -29,7 +29,7 @@ public sealed partial class ZoneWorld
             return SkillProtocol.EffectMissing;
         }
 
-        var targets = CollectEscapeTargets(session, player, request, template);
+        var targets = CollectEscapeTargets(session, player, request, template, level);
         if (targets.Count == 0)
         {
             IncorrectTarget(session);
@@ -88,10 +88,11 @@ public sealed partial class ZoneWorld
         ZoneSession session,
         ZoneEntity player,
         SkillUseIntent request,
-        SkillDefinition template)
+        SkillDefinition template,
+        int level)
     {
         if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
-            return CollectPartyEscapeTargets(player, template);
+            return CollectPartyEscapeTargets(player, template, level);
 
         int targetId = ResolveFriendlyTargetId(session, player, request, template);
         if (targetId <= 0 || !_byId.TryGetValue(targetId, out var target))
@@ -107,10 +108,10 @@ public sealed partial class ZoneWorld
         return [target];
     }
 
-    List<ZoneEntity> CollectPartyEscapeTargets(ZoneEntity caster, SkillDefinition template)
+    List<ZoneEntity> CollectPartyEscapeTargets(ZoneEntity caster, SkillDefinition template, int level)
     {
         var list = new List<ZoneEntity> { caster };
-        int range = ResolveAffectRange(template);
+        int range = ResolveAffectRange(template, level);
         if (_party.Of(caster.ObjectId) is not { } party)
             return list;
         foreach (int id in party.MemberIds)

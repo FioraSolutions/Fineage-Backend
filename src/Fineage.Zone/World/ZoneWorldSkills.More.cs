@@ -326,7 +326,10 @@ public sealed partial class ZoneWorld
 
         // Mobius AURA hate with only negative effectPoint and no &lt;for&gt; block (Provoke 286): no skill-combat row,
         // power 0, no abnormal — hate is applied through ApplyEffectPointHate in the hostile-utility pipeline.
-        if (IsEffectPointAreaHateUtility(liveTemplate, level))
+        // Skills with rows in skill-effects.json (e.g. Mass Warrior/Mage Bane DispelBySlotProbability) must not be
+        // swallowed here before their real payloads are handled.
+        if (!_skillEffects.TryGet(request.SkillId, out _) &&
+            IsEffectPointAreaHateUtility(liveTemplate, level))
             return TrySkillUseHostileUtility(session, player, request, liveTemplate, liveLevelData, level, now);
 
         if (liveTemplate.IsBuffSkill)
@@ -376,10 +379,8 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius derangement payloads that make an A1 skill hostile despite power 0: <c>DeleteHateOfMe</c> (Trick 11,
-    /// Forget 1156, Bluff 358), <c>RandomizeHate</c> (Switch 12, Confusion 2), <c>TargetCancel</c> (Trick/Switch/Bluff)
-    /// and <c>Bluff</c> (turn the victim's back). Without this test they fell into <see cref="SkillDefinition.IsInstantSupportSkill"/>
-    /// because the datapack says targetType ONE, and the support handler refused the hostile monster.
+    /// Mobius A1 AURA with negative <c>effectPoint</c>, power 0, and no abnormal — Provoke (286) hate only.
+    /// Caller must skip skills that declare payloads in <c>skill-effects.json</c>.
     /// </summary>
     static bool IsEffectPointAreaHateUtility(SkillDefinition template, int level) =>
         !template.Passive && !template.AppliesAbnormal &&
@@ -387,6 +388,12 @@ public sealed partial class ZoneWorld
         IsMultiHostileTarget(template) &&
         template.TryLevelData(level, out var lv) && lv.Power <= 0;
 
+    /// <summary>
+    /// Mobius derangement payloads that make an A1 skill hostile despite power 0: <c>DeleteHateOfMe</c> (Trick 11,
+    /// Forget 1156, Bluff 358), <c>RandomizeHate</c> (Switch 12, Confusion 2), <c>TargetCancel</c> (Trick/Switch/Bluff)
+    /// and <c>Bluff</c> (turn the victim's back). Without this test they fell into <see cref="SkillDefinition.IsInstantSupportSkill"/>
+    /// because the datapack says targetType ONE, and the support handler refused the hostile monster.
+    /// </summary>
     static bool HasDerangementPayload(SkillEffectCatalog.Effect[] rows)
     {
         foreach (var row in rows)

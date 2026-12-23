@@ -9,7 +9,7 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     /// <summary>Mobius <c>affectRange</c>: per-rank table or template scalar when present, else 200 for AURA/AREA.</summary>
-    static int ResolveAffectRange(SkillDefinition template, int skillLevel = 1)
+    static int ResolveAffectRange(SkillDefinition template, int skillLevel)
     {
         if (template.AffectRangeAt(skillLevel) > 0)
             return template.AffectRangeAt(skillLevel);

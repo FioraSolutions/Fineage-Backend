@@ -8,7 +8,8 @@ Usage: gen_skill_effects.py <mobius dist/game/data/stats/skills dir>
 """
 import json, sys, pathlib, xml.etree.ElementTree as ET
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
 import mobius_pin  # noqa: E402
 
 if len(sys.argv) < 2:
@@ -16,7 +17,7 @@ if len(sys.argv) < 2:
 src = pathlib.Path(sys.argv[1])
 mobius_pin.require_pinned_ct0(src, "dist/game/data/stats/skills")
 
-root = pathlib.Path(__file__).resolve().parent.parent
+root = ROOT
 skills_path = root / "data" / "skills.json"
 out_path = root / "data" / "skill-effects.json"
 

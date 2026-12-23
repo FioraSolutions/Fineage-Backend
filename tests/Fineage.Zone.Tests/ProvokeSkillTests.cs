@@ -1,5 +1,6 @@
 using Fineage.Game.Services;
 using Fineage.Game.Skills;
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
@@ -158,6 +159,23 @@ public sealed class ProvokeSkillTests
 
         Assert.Equal(0, peacePlayer.Intent.AutoAttackTargetId);
         Assert.NotEqual(warlord.ObjectId, peacePlayer.AggroTargetId);
+        Assert.False(warlord.PvpFlagged);
+    }
+
+    [Theory]
+    [InlineData(1344)]
+    [InlineData(1345)]
+    public async Task Mass_bane_auras_with_skill_effects_rows_are_not_pure_effect_point_hate(int skillId)
+    {
+        var (kit, session, player) = await EnterWarlordAsync(1);
+        Assert.True(kit.World.TryGetEntityById(NearbyMobId, out var mob));
+        player.KnownSkills[skillId] = 1;
+        player.CurMp = player.MaxMp = 500;
+        session.SelectedTargetId = mob!.ObjectId;
+
+        var error = await kit.World.TrySkillUseAsync(session, skillId, mob.ObjectId, CancellationToken.None);
+        Assert.Equal(SkillProtocol.NoCombat, error);
+        Assert.Empty(mob.HateList);
     }
 
     [Fact]
