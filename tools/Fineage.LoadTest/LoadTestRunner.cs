@@ -142,6 +142,8 @@ public sealed class LoadTestRunner
                 }
             }
 
+            await RetryTransportEnterFailuresAsync(bots, scenario, ct);
+
             if (scenario.HeavyPlay is { IsHeavyPlay: true })
                 await HeavyPlayBehavior.FormPartiesAsync(bots, scenario, ct);
         }
@@ -551,6 +553,30 @@ public sealed class LoadTestRunner
 
         return new ZoneMetricsPreflight(null, null, body);
     }
+
+    static async Task RetryTransportEnterFailuresAsync(
+        IReadOnlyList<FineageBotClient> bots,
+        LoadScenario scenario,
+        CancellationToken ct)
+    {
+        var retry = bots.Where(ShouldRetryTransportEnter).ToList();
+        if (retry.Count == 0)
+            return;
+
+        int concurrency = ResolveEnterConcurrency(scenario);
+        using var slots = new SemaphoreSlim(concurrency);
+        foreach (FineageBotClient bot in retry)
+        {
+            await bot.PrepareForEnterRetryAsync().ConfigureAwait(false);
+            await slots.WaitAsync(ct).ConfigureAwait(false);
+            await EnterOneAsync(bot, slots, ct).ConfigureAwait(false);
+        }
+    }
+
+    static bool ShouldRetryTransportEnter(FineageBotClient bot) =>
+        !bot.Stats.InWorld &&
+        bot.Stats.Disconnected &&
+        bot.Stats.EntryPhase is "login_connect" or "zone_connect";
 
     internal static async Task EnterOneAsync(FineageBotClient bot, SemaphoreSlim slots, CancellationToken ct)
     {

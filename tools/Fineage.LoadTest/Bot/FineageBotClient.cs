@@ -657,6 +657,42 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         _loginStream = null;
     }
 
+    /// <summary>Close a failed TCP/TLS enter attempt so the runner can rerun login+zone once (CI ramp races).</summary>
+    internal async Task PrepareForEnterRetryAsync()
+    {
+        if (_stats.InWorld)
+            return;
+        if (_receiveTask != null)
+            await StopReceiveLoopAsync().ConfigureAwait(false);
+        else
+        {
+            try
+            {
+                await _receiveCts.CancelAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                /* ignore */
+            }
+
+            _receiveCts.Dispose();
+        }
+
+        TearDownConnections();
+        _login = new TcpClient();
+        _zone = new TcpClient();
+        _receiveCts = new CancellationTokenSource();
+        _receiveTask = null;
+        _handoff = null;
+        _selfEntity = 0;
+        _handshakeMarks.Clear();
+        _stats.Disconnected = false;
+        _stats.InWorld = false;
+        _stats.EntryFailure = null;
+        _stats.LastError = null;
+        _stats.EntryPhase = "";
+    }
+
     /// <summary>Weighted pick over the whole mix: weights are relative, so a mix that sums past 1 cannot shadow its tail.</summary>
     internal string PickAction()
     {
