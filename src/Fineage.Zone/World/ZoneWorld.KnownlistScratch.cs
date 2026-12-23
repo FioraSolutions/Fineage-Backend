@@ -1,3 +1,6 @@
+using Fineage.Protocol;
+using Fineage.Zone.Net;
+
 namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
@@ -5,6 +8,12 @@ public sealed partial class ZoneWorld
     readonly HashSet<int> _knownlistDiffBefore = new();
     readonly HashSet<int> _knownlistDiffAfter = new();
     bool _knownlistDiffActive;
+    PendingPacketMoveFanout? _pendingPacketMoveFanout;
+
+    internal readonly record struct PendingPacketMoveFanout(
+        int[] Watchers,
+        MoveToMsg Ack,
+        bool Running);
 
     /// <summary>
     /// Knownlist reconcile scratch: the before/after sets of one move. Region bodies of different regions run at the
@@ -25,6 +34,7 @@ public sealed partial class ZoneWorld
     internal void BeginKnownlistDiff(ZoneSession session)
     {
         _knownlistDiffActive = true;
+        _pendingPacketMoveFanout = null;
         _knownlistDiffBefore.Clear();
         _knownlistDiffAfter.Clear();
         if (TryGetLivePlayer(session, out var self))
@@ -45,4 +55,34 @@ public sealed partial class ZoneWorld
     internal HashSet<int> KnownlistDiffBefore => _knownlistDiffBefore;
 
     internal HashSet<int> KnownlistDiffAfter => _knownlistDiffAfter;
+
+    /// <summary>
+    /// After a packet move inside <see cref="Fineage.Zone.Net.MovementPacketHandler"/>, fans the knownlist diff through
+    /// <see cref="NetBridge"/> while the step batch is still recording.
+    /// </summary>
+    internal void FanoutActiveKnownlistDiff(ZoneSession session)
+    {
+        if (NetBridge == null || !_knownlistDiffActive || !TryGetLivePlayer(session, out _))
+            return;
+        NetKnownlistFanout.DiffSets(_knownlistDiffBefore, _knownlistDiffAfter, out List<int> added, out List<int> removed);
+        if (added.Count > 0 || removed.Count > 0)
+            NetBridge.FanoutKnownlistDiff(session.ObjectId, added, removed);
+        FlushPendingPacketMoveFanout();
+    }
+
+    internal void CapturePendingPacketMoveFanout(List<int> watchers, MoveToMsg ack, bool running) =>
+        _pendingPacketMoveFanout = new PendingPacketMoveFanout([.. watchers], ack, running);
+
+    void FlushPendingPacketMoveFanout()
+    {
+        if (NetBridge == null || _pendingPacketMoveFanout is not { } pending)
+            return;
+        _pendingPacketMoveFanout = null;
+        NetBridge.FanoutMoveState(
+            pending.Watchers,
+            pending.Ack.ObjectId,
+            pending.Ack.OriginX, pending.Ack.OriginY, pending.Ack.OriginZ,
+            pending.Ack.DestX, pending.Ack.DestY, pending.Ack.DestZ,
+            pending.Running);
+    }
 }

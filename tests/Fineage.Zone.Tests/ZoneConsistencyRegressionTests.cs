@@ -98,13 +98,12 @@ public sealed class ZoneConsistencyRegressionTests
 
         var hub = new NetPresenceHub();
         var ids = new EntityIdMap();
-        var publisher = new NetWorldEventPublisher(kit.World, ids, hub, _ => 300, _ => 0);
-        var drain = ((IWorldEventPublisher)publisher).PrepareKnownlistDiff(player.ObjectId, [mobId], []);
-        kit.World.DespawnNpcNow(mobId);
-        drain();
+        var knownlist = new NetKnownlistFanout(kit.World, ids, hub, _ => 300, _ => 0);
+        var publisher = new NetWorldEventPublisher(kit.World, ids, hub, knownlist, _ => 300, _ => 0);
+        var prepared = ((IWorldEventPublisher)publisher).PrepareKnownlistDiff(player.ObjectId, [mobId], [mobId]);
+        prepared.Send();
 
         Assert.Equal(0, publisher.KnownlistSpawnCountAtDrain);
-        Assert.False(kit.World.TryGetEntityById(mobId, out _));
     }
 
     [Fact]

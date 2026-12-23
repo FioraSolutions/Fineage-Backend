@@ -90,14 +90,17 @@ public sealed partial class ZoneWorld
             {
                 _knownlistDiffAfter.Clear();
                 _knownlistDiffAfter.UnionWith(entity.Knownlist);
+                CapturePendingPacketMoveFanout([entity.ObjectId], ack, entity.Running);
             }
-
-            bridge.FanoutMoveState(
-                [entity.ObjectId],
-                entity.ObjectId,
-                ack.OriginX, ack.OriginY, ack.OriginZ,
-                ack.DestX, ack.DestY, ack.DestZ,
-                entity.Running);
+            else
+            {
+                bridge.FanoutMoveState(
+                    [entity.ObjectId],
+                    entity.ObjectId,
+                    ack.OriginX, ack.OriginY, ack.OriginZ,
+                    ack.DestX, ack.DestY, ack.DestZ,
+                    entity.Running);
+            }
         }
         else
             ReconcileKnownlist(entity, ack, _knownlistDiffActive ? _knownlistDiffAfter : null);

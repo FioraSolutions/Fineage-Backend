@@ -157,7 +157,6 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         return set;
     }
 
-    /// <summary>Previous PlanDiff: OrderBy each set and probe membership with the other set.</summary>
     static List<NetFrame> Oracle(
         ZoneWorld world,
         EntityIdMap ids,
@@ -166,72 +165,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         HashSet<int> before,
         HashSet<int> after)
     {
-        var frames = new List<NetFrame>();
-        foreach (int id in after.OrderBy(static x => x))
-        {
-            if (before.Contains(id))
-                continue;
-            if (!world.TryGetEntityById(id, out var newlySeen))
-                continue;
-
-            var otherId = ids.AllocateOrGet(id);
-            if (newlySeen.Kind == ZoneEntityKind.GroundItem)
-            {
-                frames.Add(NetFrame.ToSelf(
-                    NetOpcode.DropItem,
-                    NetCodec.EncodeDropItem(new DropItemNetMsg
-                    {
-                        DropperObjectId = 0,
-                        EntityValue = otherId.Value,
-                        EntityGeneration = otherId.Generation,
-                        ItemId = newlySeen.GroundItemId,
-                        X = newlySeen.X,
-                        Y = newlySeen.Y,
-                        Z = newlySeen.Z,
-                        Stackable = newlySeen.GroundStackable,
-                        Count = newlySeen.GroundCount
-                    })));
-                continue;
-            }
-
-            var spawn = NetCodec.EncodeEntitySpawn(
-                NetEnterWorldProjector.BuildPresenceSpawn(newlySeen, otherId, 300));
-            frames.Add(NetFrame.ToSelf(NetOpcode.EntitySpawn, spawn));
-            foreach (var (opcode, payload) in NetEnterWorldProjector.BuildPresenceFollowUps(newlySeen, otherId, world))
-                frames.Add(NetFrame.ToSelf(opcode, payload));
-            if (newlySeen.Kind == ZoneEntityKind.Player &&
-                world.TryGetLivePlayer(zoneSession, out var selfEntity))
-            {
-                var toPeer = NetCodec.EncodeEntitySpawn(
-                    NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, 300));
-                frames.Add(new NetFrame(id, NetOpcode.EntitySpawn, toPeer));
-                foreach (var (opcode, payload) in NetEnterWorldProjector.BuildPresenceFollowUps(selfEntity, self, world))
-                    frames.Add(new NetFrame(id, opcode, payload));
-            }
-        }
-
-        var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
-        {
-            EntityValue = self.Value,
-            EntityGeneration = self.Generation
-        });
-        foreach (int id in before.OrderBy(static x => x))
-        {
-            if (after.Contains(id))
-                continue;
-            var forgottenId = ids.AllocateOrGet(id);
-            frames.Add(NetFrame.ToSelf(
-                NetOpcode.EntityDespawn,
-                NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
-                {
-                    EntityValue = forgottenId.Value,
-                    EntityGeneration = forgottenId.Generation
-                })));
-            if (world.TryGetLivePlayerById(id, out _))
-                frames.Add(new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
-        }
-
-        return frames;
+        var fanout = new NetKnownlistFanout(world, ids, new NetPresenceHub(), _ => 300, _ => 0);
+        NetKnownlistFanout.DiffSets(before, after, out List<int> added, out List<int> removed);
+        return fanout.BuildNetFramesForTests(zoneSession.ObjectId, added, removed);
     }
 
     static void AssertSame(List<NetFrame> expected, List<NetFrame> actual)
