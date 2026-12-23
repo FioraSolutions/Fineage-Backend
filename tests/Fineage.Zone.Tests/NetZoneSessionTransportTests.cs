@@ -15,9 +15,9 @@ public sealed class NetZoneSessionTransportTests
         var session = await host.ConnectAsync();
         await session.HelloAsync(deadline.Token);
         HandoffTicket ticket = session.Ticket("hero", "Hero");
-        Task auth = session.AuthWithTicketAsync("hero", ticket.Token, deadline.Token);
         await session.DisconnectAsync();
-        await Assert.ThrowsAsync<IOException>(async () => await auth);
+        await Assert.ThrowsAsync<IOException>(
+            () => session.AuthWithTicketAsync("hero", ticket.Token, deadline.Token));
         await session.DisposeAsync();
     }
 }

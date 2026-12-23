@@ -29,6 +29,13 @@ static class ZoneHandoffTestKit
     public static ZoneTicketStore HandoffStore(IAccountStore store, string zoneId) =>
         new(store, zoneId);
 
+    /// <summary>Registers a world whose <see cref="ZoneWorld.SessionOwner"/> matches ticket stores built with <paramref name="zoneId"/>.</summary>
+    public static ZoneWorld OwnForZone(string zoneId, ZoneWorld world)
+    {
+        world.SessionOwner = zoneId;
+        return TestZoneWorld.Own(world);
+    }
+
     /// <summary>No-op: zone ids are passed explicitly per world; nothing is pinned in the process environment.</summary>
     public static void ReassertZoneId(string zoneId) { }
 

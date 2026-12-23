@@ -42,7 +42,7 @@ public sealed class ZoneSpawnRespawnTests
         });
 
         var clock = new SteppedClock(DateTimeOffset.UtcNow);
-        var world = TestZoneWorld.Own(new ZoneWorld(
+        var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
