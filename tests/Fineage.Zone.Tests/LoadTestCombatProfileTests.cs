@@ -70,6 +70,16 @@ public sealed class LoadTestCombatProfileTests
     }
 
     [Fact]
+    public void High_tcp_fanout_follows_account_prefix_or_combat_profile()
+    {
+        Assert.False(LoadTestCombatSettings.Disabled.RequiresHighTcpConnectionFanout);
+        Assert.True(new LoadTestCombatSettings(enabled: false, teleportEnabled: false, accountPrefix: "loadbot")
+            .RequiresHighTcpConnectionFanout);
+        Assert.True(new LoadTestCombatSettings(enabled: true, teleportEnabled: false, accountPrefix: null)
+            .RequiresHighTcpConnectionFanout);
+    }
+
+    [Fact]
     public async Task Teleport_is_unknown_opcode_unless_enabled_for_a_load_test_account()
     {
         // One world per gate shape, configured explicitly: the closed world refuses, the open world whose

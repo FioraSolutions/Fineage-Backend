@@ -21,7 +21,8 @@ export FINEAGE_LOGIN_METRICS_PORT="${FINEAGE_LOGIN_METRICS_PORT:-9464}"
 export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
 export FINEAGE_BUILD_CONFIGURATION="${FINEAGE_BUILD_CONFIGURATION:-Release}"
 export FINEAGE_STARTING_LEVEL="${FINEAGE_STARTING_LEVEL:-5}"
-export FINEAGE_LOADTEST_ENTER_CONCURRENCY="${FINEAGE_LOADTEST_ENTER_CONCURRENCY:-8}"
+# Load-test Net TCP admission (HighConnectionFanout): Login needs prefix+password; Zone needs prefix.
+# fineage_ensure_run_secrets above sets FINEAGE_LOGIN_LOADTEST_PASSWORD when unset.
 
 SCENARIO="${ROOT}/tools/Fineage.LoadTest/scenarios/bots-50-town.yaml"
 LOADTEST_DLL="${ROOT}/tools/Fineage.LoadTest/bin/Release/net10.0/Fineage.LoadTest.dll"

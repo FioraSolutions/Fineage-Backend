@@ -28,6 +28,7 @@ export FINEAGE_BUILD_CONFIGURATION="$BUILD_CONFIGURATION"
 REPORT_ROOT="${REPORT_ROOT:-$ROOT/local-logs/loadtest-runs/${MODE}-$(date -u +%Y%m%dT%H%M%SZ)}"
 mkdir -p "$REPORT_ROOT" "$ROOT/local-logs/loadtest-runs"
 
+# HighConnectionFanout on Login (prefix+password) and Zone (prefix): many bots share loopback.
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX:-loadbot}"
 export FINEAGE_LOGIN_METRICS_PORT="${FINEAGE_LOGIN_METRICS_PORT:-9464}"
 export FINEAGE_ZONE_METRICS_PORT="${FINEAGE_ZONE_METRICS_PORT:-9465}"
