@@ -18,6 +18,8 @@
     <ProjectReference Include="..\..\src\Fineage.Zone\Fineage.Zone.csproj" />
     <!-- Test fixtures seed via LoginService / LoginHttpHost; production Zone references Accounts only. -->
     <ProjectReference Include="../../src/Fineage.Login/Fineage.Login.csproj" />
+    <!-- SigtermShutdownTests runs these executables; MSBuild must build them before the test, not dotnet inside bash. -->
+    <ProjectReference Include="..\..\tools\Fineage.LoadTest\Fineage.LoadTest.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../../src/Fineage.Agent.Observation/Fineage.Agent.Observation.csproj" />
     <ProjectReference Include="../../src/Fineage.Agent.Gate/Fineage.Agent.Gate.csproj" />
     <ProjectReference Include="../../src/Fineage.Agent.Identity/Fineage.Agent.Identity.csproj" />
