@@ -117,15 +117,17 @@ public sealed class PendingHitsAutoShotRechargeTests
         int spsBefore = player.Inventory!.FindByItemId(NoGradeSpiritshot)!.Count;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, DeathSpike, MobId, CancellationToken.None));
-        Assert.Equal(0, player.SpiritshotCharge);
+        Assert.True(player.SpiritshotCharge > 0, "Mobius spends the spiritshot at hit time, not at cast start");
 
         kit.Now = kit.Now.AddMilliseconds(5000);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
 
         Assert.True(mob.CurHp < hpBefore);
         Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillLaunched)));
-        Assert.True(player.SpiritshotCharge > 0);
-        Assert.True(player.Inventory.FindByItemId(NoGradeSpiritshot)!.Count < spsBefore);
+        Assert.Null(player.PendingHit);
+        Assert.True(player.SpiritshotCharge > 0, "barrier recharge after the hit");
+        Assert.True(player.Inventory.FindByItemId(NoGradeSpiritshot)!.Count < spsBefore,
+            "another stack charge was consumed for the recharge");
     }
 
     sealed class AlwaysHit(int value) : Random

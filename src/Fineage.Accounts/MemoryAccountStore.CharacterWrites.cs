@@ -5,6 +5,132 @@ namespace Fineage.Accounts;
 
 public sealed partial class MemoryAccountStore
 {
+    /// <summary>Prepared item container replace for SQL-first durable writes (<see cref="PostgresAccountStore"/>).</summary>
+    internal readonly record struct PreparedItemContainerReplace(
+        List<StoredItemDto> Items,
+        AccountSessionFence Fence,
+        int NextCharacterId,
+        int NextClanId,
+        int NextItemObjectId,
+        bool ItemObjectIdCounterAdvanced);
+
+    internal enum PreparedItemContainerKind
+    {
+        Inventory,
+        Warehouse,
+        Freight,
+    }
+
+    internal IReadOnlyList<StoredItem> MaterializePreparedItems(PreparedItemContainerReplace prepared) =>
+        MaterializeItems(prepared.Items);
+
+    static IReadOnlyList<StoredItem> MaterializeItems(IReadOnlyList<StoredItemDto> items) =>
+        items.Select(d => new StoredItem(
+            d.ItemId,
+            d.Count,
+            d.EquippedSlot,
+            d.EnchantLevel,
+            d.ObjectId,
+            d.CustomType1,
+            d.CustomType2,
+            d.Option1,
+            d.Option2)).ToList();
+
+    internal bool TryPrepareReplaceItems(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        IReadOnlyList<StoredItem> items,
+        out PreparedItemContainerReplace prepared) =>
+        TryPrepareReplaceContainer(account, characterId, fence, items, c => c.Items, out prepared);
+
+    internal bool TryPrepareReplaceWarehouse(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        IReadOnlyList<StoredItem> items,
+        out PreparedItemContainerReplace prepared) =>
+        TryPrepareReplaceContainer(account, characterId, fence, items, c => c.Warehouse, out prepared);
+
+    internal bool TryPrepareReplaceFreight(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        IReadOnlyList<StoredItem> items,
+        out PreparedItemContainerReplace prepared) =>
+        TryPrepareReplaceContainer(account, characterId, fence, items, c => c.Freight, out prepared);
+
+    internal bool TryApplyPreparedItemContainer(
+        string account,
+        int characterId,
+        PreparedItemContainerReplace prepared,
+        PreparedItemContainerKind kind,
+        bool emitSnapshot = false)
+    {
+        using (EnterStore())
+        {
+            var character = FindCharacter(account, characterId);
+            if (!CharacterWriteAllowed(character, prepared.Fence))
+                return false;
+
+            switch (kind)
+            {
+                case PreparedItemContainerKind.Inventory:
+                    character!.Items = prepared.Items;
+                    break;
+                case PreparedItemContainerKind.Warehouse:
+                    character!.Warehouse = prepared.Items;
+                    break;
+                case PreparedItemContainerKind.Freight:
+                    character!.Freight = prepared.Items;
+                    break;
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(kind), kind, null);
+            }
+
+            if (prepared.ItemObjectIdCounterAdvanced)
+                _data.NextItemObjectId = prepared.NextItemObjectId;
+            Save(emitSnapshot);
+            return true;
+        }
+    }
+
+    bool TryPrepareReplaceContainer(
+        string account,
+        int characterId,
+        AccountSessionFence fence,
+        IReadOnlyList<StoredItem> items,
+        Func<CharacterDto, List<StoredItemDto>?> current,
+        out PreparedItemContainerReplace prepared)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        CharacterInventory.Validate(items);
+        using (EnterStore())
+        {
+            var character = FindCharacter(account, characterId);
+            if (!CharacterWriteAllowed(character, fence))
+            {
+                prepared = default;
+                return false;
+            }
+
+            int nextCharacterId = _data.NextCharacterId;
+            int nextClanId = _data.NextClanId;
+            int nextItemBefore = _data.NextItemObjectId;
+            var release = ObjectIdSet(current(character!));
+            (List<StoredItemDto> rows, int nextItemAfter) =
+                CopyItemsAssigningIdsSnapshot(items, release, nextItemBefore);
+            prepared = new PreparedItemContainerReplace(
+                rows,
+                fence,
+                nextCharacterId,
+                nextClanId,
+                nextItemAfter,
+                nextItemAfter != nextItemBefore);
+            return true;
+        }
+    }
+
     bool TryMutateCharacter(string account, int characterId, AccountSessionFence fence, Action<CharacterDto> mutate)
     {
         using (EnterStore())
