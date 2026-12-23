@@ -10,6 +10,7 @@ namespace Fineage.Login.Tests;
 /// <summary>
 /// Deterministic concurrency barriers for <see cref="PostgresAccountStore"/> persist-gate ordering.
 /// </summary>
+[Collection(nameof(PostgresAccountStoreConcurrencyCollection))]
 [Trait("Category", "Integration")]
 public sealed class PostgresAccountStoreConcurrencyTests
 {
@@ -131,31 +132,49 @@ public sealed class PostgresAccountStoreConcurrencyTests
             int starterItemCount;
             using (var store = db.OpenStore())
             {
-                starterItemCount = store.FindById(account, characterId)!.Items!.Count;
+                starterItemCount = store.TestMemoryInventoryItemCount(account, characterId);
 
                 PostgresAccountStore.ConcurrencyTestHooks.ReplaceAfterSqlCommitBeforeApply = () =>
                 {
-                    long sqlRows = db.ScalarLong(
-                        "SELECT count(*) FROM character_items WHERE character_id = @id AND loc = 'inventory'",
-                        ("id", characterId));
-                    Assert.Equal(1L, sqlRows);
-                    Assert.Equal(starterItemCount, store.FindById(account, characterId)!.Items!.Count);
+                    try
+                    {
+                        long sqlRows = db.ScalarLong(
+                            "SELECT count(*) FROM character_items WHERE character_id = @id AND loc = 'inventory'",
+                            ("id", characterId));
+                        Assert.Equal(1L, sqlRows);
+                        Assert.Equal(starterItemCount, store.TestMemoryInventoryItemCount(account, characterId));
 
-                    replaceAtBarrier.Set();
-                    Assert.True(acquireAttemptStarted.Wait(TimeSpan.FromSeconds(30)),
-                        "main thread did not start lease acquire during the replace barrier");
-                    Assert.True(replaceHookMayReturn.Wait(TimeSpan.FromSeconds(30)),
-                        "lease acquire finished before replace memory apply");
+                        replaceAtBarrier.Set();
+                        Assert.True(acquireAttemptStarted.Wait(TimeSpan.FromSeconds(30)),
+                            "main thread did not start lease acquire during the replace barrier");
+                        Assert.True(replaceHookMayReturn.Wait(TimeSpan.FromSeconds(30)),
+                            "lease acquire finished before replace memory apply");
+                    }
+                    finally
+                    {
+                        replaceAtBarrier.Set();
+                    }
                 };
 
+                Exception? replaceError = null;
                 var replaceTask = Task.Run(() =>
                 {
-                    Assert.True(store.TryReplaceItems(account, characterId, fence, [
-                        new StoredItem(57, 99, EquippedSlot: -1)
-                    ]));
+                    try
+                    {
+                        Assert.True(store.TryReplaceItems(account, characterId, fence, [
+                            new StoredItem(57, 99, EquippedSlot: -1)
+                        ]));
+                    }
+                    catch (Exception ex)
+                    {
+                        replaceError = ex;
+                    }
                 });
 
-                Assert.True(replaceAtBarrier.Wait(TimeSpan.FromSeconds(30)));
+                Assert.True(replaceAtBarrier.Wait(TimeSpan.FromSeconds(30)),
+                    "item replace did not reach the post-SQL / pre-memory-apply hook");
+                if (replaceError != null)
+                    throw replaceError;
 
                 var acquireStatuses = new ConcurrentBag<AccountSessionLeaseAcquireStatus>();
                 var acquireTask = Task.Run(() =>
