@@ -9,7 +9,7 @@ using Xunit.Abstractions;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// The sorted-merge knownlist diff must emit the same frames as the previous OrderBy implementation.
+/// Production knownlist diff encoding must match the independent sorted-set oracle.
 /// </summary>
 [Collection(nameof(KnownlistPlanDiffCollection))]
 public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
@@ -18,30 +18,29 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
     const int Trials = 40;
 
     [Fact]
-    public async Task PlanDiff_matches_orderby_oracle_on_randomized_watcher_sets()
+    public async Task PrepareKnownlistDiff_matches_orderby_oracle_on_randomized_watcher_sets()
     {
         var (kit, session, self, ids) = await BuildWorldAsync();
         var map = new EntityIdMap();
         var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
-        var selfId = EntityId.FromObjectId(self.ObjectId);
         var random = new Random(867);
 
-        AssertSame(Oracle(kit.World, map, session, selfId, [], []), fanout.PlanDiff(session, selfId, [], []));
+        AssertSame(Oracle(kit.World, map, session, [], []), Production(fanout, session, [], []));
 
         var all = new HashSet<int>(ids);
         var reversed = new HashSet<int>();
         for (int i = ids.Count - 1; i >= 0; i--)
             reversed.Add(ids[i]);
-        AssertSame(Oracle(kit.World, map, session, selfId, [], all), fanout.PlanDiff(session, selfId, [], reversed));
-        AssertSame(Oracle(kit.World, map, session, selfId, all, []), fanout.PlanDiff(session, selfId, reversed, []));
-        AssertSame(Oracle(kit.World, map, session, selfId, all, all), fanout.PlanDiff(session, selfId, reversed, all));
+        AssertSame(Oracle(kit.World, map, session, [], all), Production(fanout, session, [], reversed));
+        AssertSame(Oracle(kit.World, map, session, all, []), Production(fanout, session, reversed, []));
+        AssertSame(Oracle(kit.World, map, session, all, all), Production(fanout, session, reversed, all));
 
         for (int trial = 0; trial < Trials; trial++)
         {
             var before = Subset(random, ids);
             var after = Subset(random, ids);
-            var expected = Oracle(kit.World, map, session, selfId, before, after);
-            var actual = fanout.PlanDiff(session, selfId, before, after);
+            var expected = Oracle(kit.World, map, session, before, after);
+            var actual = Production(fanout, session, before, after);
             AssertSame(expected, actual);
         }
     }
@@ -49,7 +48,6 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
     [Fact]
     public async Task PlanDiff_reuses_buffers_and_allocates_less_than_orderby()
     {
-        // Allocation budget is for the Release path; the Debug combat trace (aoi.forget lines) allocates per forget.
         bool trace = Fineage.Zone.Combat.CombatTrace.Enabled;
         Fineage.Zone.Combat.CombatTrace.Enabled = false;
         try
@@ -75,14 +73,14 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
 
         const int iterations = 2_000;
         Warm(iterations / 10, () => fanout.PlanDiff(session, selfId, same, same));
-        Warm(iterations / 10, () => Oracle(kit.World, map, session, selfId, same, same));
+        Warm(iterations / 10, () => Oracle(kit.World, map, session, same, same));
         Warm(iterations / 10, () => fanout.PlanDiff(session, selfId, before, after));
-        Warm(iterations / 10, () => Oracle(kit.World, map, session, selfId, before, after));
+        Warm(iterations / 10, () => Oracle(kit.World, map, session, before, after));
 
         var steadyNew = Measure(iterations, () => fanout.PlanDiff(session, selfId, same, same));
-        var steadyOld = Measure(iterations, () => Oracle(kit.World, map, session, selfId, same, same));
+        var steadyOld = Measure(iterations, () => Oracle(kit.World, map, session, same, same));
         var churnNew = Measure(iterations, () => fanout.PlanDiff(session, selfId, before, after));
-        var churnOld = Measure(iterations, () => Oracle(kit.World, map, session, selfId, before, after));
+        var churnOld = Measure(iterations, () => Oracle(kit.World, map, session, before, after));
 
         output.WriteLine(
             $"plandiff n={live.Count} iterations={iterations} " +
@@ -95,6 +93,27 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         Assert.True(steadyOld.Bytes > steadyNew.Bytes, $"order-by steady bytes {steadyOld.Bytes} should exceed the pooled diff");
         Assert.True(churnNew.Bytes < churnOld.Bytes, $"churn bytes new={churnNew.Bytes} old={churnOld.Bytes}");
         Assert.Same(fanout.PlanDiff(session, selfId, same, same), fanout.PlanDiff(session, selfId, [], []));
+    }
+
+    static List<NetFrame> Production(NetKnownlistFanout fanout, ZoneSession session, HashSet<int> before, HashSet<int> after)
+    {
+        NetKnownlistFanout.DiffSets(before, after, out List<int> added, out List<int> removed);
+        if (added.Count == 0 && removed.Count == 0)
+            return [];
+        return fanout.EncodeKnownlistDiffNetFrames(session.ObjectId, added, removed);
+    }
+
+    [Fact]
+    public async Task PrepareKnownlistDiff_defers_entity_spawn_encoding_until_send()
+    {
+        var (kit, session, self, ids) = await BuildWorldAsync();
+        int mobId = ids.First(id => id != self.ObjectId && kit.World.TryGetEntityById(id, out var e) && e.Kind == ZoneEntityKind.Npc);
+        var fanout = new NetKnownlistFanout(kit.World, new EntityIdMap(), new NetPresenceHub(), _ => 300, _ => 0);
+
+        var prepared = fanout.PrepareKnownlistDiff(session.ObjectId, [mobId], []);
+        Assert.Equal(0, fanout.LastSpawnCount);
+        prepared.Send();
+        Assert.Equal(1, fanout.LastSpawnCount);
     }
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Self, List<int> Ids)> BuildWorldAsync()
@@ -157,16 +176,87 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         return set;
     }
 
+    /// <summary>Independent oracle: sort each side, despawn leaves first, then spawn enters (production order).</summary>
     static List<NetFrame> Oracle(
         ZoneWorld world,
         EntityIdMap ids,
         ZoneSession zoneSession,
-        EntityId self,
         HashSet<int> before,
         HashSet<int> after)
     {
-        var fanout = new NetKnownlistFanout(world, ids, new NetPresenceHub(), _ => 300, _ => 0);
-        return fanout.PlanDiff(zoneSession, self, before, after);
+        NetKnownlistFanout.DiffSets(before, after, out List<int> added, out List<int> removed);
+        if (added.Count == 0 && removed.Count == 0)
+            return [];
+
+        var frames = new List<NetFrame>();
+        var self = EntityId.FromObjectId(zoneSession.ObjectId);
+        var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+        {
+            EntityValue = self.Value,
+            EntityGeneration = self.Generation
+        });
+        foreach (int id in removed)
+        {
+            var forgottenId = ids.AllocateOrGet(id);
+            frames.Add(NetFrame.ToSelf(
+                NetOpcode.EntityDespawn,
+                NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+                {
+                    EntityValue = forgottenId.Value,
+                    EntityGeneration = forgottenId.Generation
+                })));
+            if (world.TryGetLivePlayerById(id, out _))
+                frames.Add(new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
+        }
+
+        if (!world.TryGetEntityById(zoneSession.ObjectId, out var selfEntity))
+            return frames;
+
+        foreach (int id in added)
+        {
+            if (!world.TryGetEntityById(id, out var newlySeen))
+                continue;
+
+            var otherId = ids.AllocateOrGet(id);
+            if (newlySeen.Kind == ZoneEntityKind.GroundItem)
+            {
+                frames.Add(NetFrame.ToSelf(
+                    NetOpcode.DropItem,
+                    NetCodec.EncodeDropItem(new DropItemNetMsg
+                    {
+                        DropperObjectId = 0,
+                        EntityValue = otherId.Value,
+                        EntityGeneration = otherId.Generation,
+                        ItemId = newlySeen.GroundItemId,
+                        X = newlySeen.X,
+                        Y = newlySeen.Y,
+                        Z = newlySeen.Z,
+                        Stackable = newlySeen.GroundStackable,
+                        Count = newlySeen.GroundCount
+                    })));
+                continue;
+            }
+
+            frames.Add(NetFrame.ToSelf(
+                NetOpcode.EntitySpawn,
+                NetCodec.EncodeEntitySpawn(NetEnterWorldProjector.BuildPresenceSpawn(newlySeen, otherId, 300, 0))));
+            foreach (var (opcode, payload) in NetEnterWorldProjector.BuildPresenceFollowUps(newlySeen, otherId, world))
+                frames.Add(NetFrame.ToSelf(opcode, payload));
+            if (world.SpawnRelationFrame(newlySeen, selfEntity) is { } seenRelation)
+                frames.Add(NetFrame.ToSelf(NetOpcode.RelationChanged, seenRelation));
+            if (newlySeen.Kind == ZoneEntityKind.Player && newlySeen.Session is { InWorld: true })
+            {
+                var toPeer = NetCodec.EncodeEntitySpawn(
+                    NetEnterWorldProjector.BuildRemoteSpawn(selfEntity, self, 300, 0));
+                frames.Add(new NetFrame(id, NetOpcode.EntitySpawn, toPeer));
+                foreach (var (opcode, payload) in NetEnterWorldProjector.BuildPresenceFollowUps(selfEntity, self, world))
+                    frames.Add(new NetFrame(id, opcode, payload));
+                if (world.SpawnRelationFrame(selfEntity, newlySeen) is { } selfRelation)
+                    frames.Add(new NetFrame(id, NetOpcode.RelationChanged, selfRelation));
+            }
+        }
+
+        return frames;
     }
 
     static void AssertSame(List<NetFrame> expected, List<NetFrame> actual)
