@@ -571,6 +571,9 @@ public sealed partial class ZoneWorld
             int reach = ZoneCombat.AttackReach(ps.AttackRange, attackerRadius, CollisionRadiusOf(entity));
             if (!ZoneCombat.Within(player.X, player.Y, entity.X, entity.Y, reach))
                 continue;
+            // Mobius doAttackHitByPole: splash victims must be in the attacker's frontal arc (120°).
+            if (!ZoneCombat.IsInFrontOf(entity.X, entity.Y, player.X, player.Y, player.Heading))
+                continue;
             var (damage, flags) = RollPlayerMelee(player, ps, entity, soulshot);
             // Mobius onHitTimer -> sendDamageMessage per splash target, at hit time.
             hits.Add(new PendingMeleeHit(player.ObjectId, entity.ObjectId, damage, due, flags, AttackerLine: true));

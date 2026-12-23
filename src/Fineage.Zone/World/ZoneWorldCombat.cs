@@ -672,6 +672,10 @@ public sealed partial class ZoneWorld
         // Mobius doAttackHitByPole ORs splash hits into hitted before the discharge (Creature.java:1456-1517,
         // 1218-1226). Collect them first so a splash hit still spends the charge, a total miss does not.
         var splash = CollectPoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
+        if (splash.Count > 0)
+        {
+            attack.TrailHits = splash.ConvertAll(h => (h.Damage, h.Flags)).ToArray();
+        }
         bool landed = ZoneCombat.HitLanded(flags)
             || (dual && ZoneCombat.HitLanded(flags2))
             || splash.Exists(h => ZoneCombat.HitLanded(h.Flags));

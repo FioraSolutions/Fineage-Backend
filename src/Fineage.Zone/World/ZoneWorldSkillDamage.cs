@@ -12,9 +12,10 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    string? CastMobiusAttack(ZoneSession session, ZoneEntity player, ZoneEntity target, int skillId, int level,
+    string? CastMobiusAttack(ZoneSession session, ZoneEntity player, ZoneEntity? target, int skillId, int level,
         SkillCombatData combat, SkillDefinition template, SkillLevelData levelData, long now)
     {
+        var anim = target ?? player;
         int mpInitial = SkillMpCost(player, template, combat.MpInitialAt(level));
         int mpLaunch = SkillMpCost(player, template, combat.MpAt(level));
         if (player.CurMp < mpInitial + mpLaunch)
@@ -45,25 +46,27 @@ public sealed partial class ZoneWorld
         {
             CasterObjectId = player.ObjectId,
             CasterPos = player.ToWorldPoint(),
-            TargetObjectId = target.ObjectId,
-            TargetPos = target.ToWorldPoint(),
+            TargetObjectId = anim.ObjectId,
+            TargetPos = anim.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTime,
             CastTimeMs = times.CastMs,
             ReuseDelayMs = reuse
         };
-        if (combat.OverHit && target.Kind == ZoneEntityKind.Npc && ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
+        if (combat.OverHit && target?.Kind == ZoneEntityKind.Npc &&
+            ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
             ArmOverhit(target);
 
-        StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        StopForCast(player, anim, now);
+        FanoutSkill(player, anim, cast, targetStatus: null, CasterMpStatus(player));
 
         // Mobius onMagicFinalizer: attack/stance only for isBad() (negative effectPoint, non-SELF target type).
         EnterCombatStanceOnCast(player, template, level, now);
-        SetPlayerCombatTarget(session, player, target);
+        if (target != null)
+            SetPlayerCombatTarget(session, player, target);
         player.CastingUntilMs = now + times.CastMs;
-        var pending = new PendingSkillHit(target.ObjectId, 0, now + hitTime, combat, level)
+        var pending = new PendingSkillHit(target?.ObjectId ?? 0, 0, now + hitTime, combat, level)
         {
             HpConsume = Math.Max(0, levelData.HpConsume)
         };
@@ -213,6 +216,77 @@ public sealed partial class ZoneWorld
             case ZoneCombat.MagicOutcome.Resisted:
                 ShotNotice(session, SysMsgResisted, $"{target.Name} has resisted your {combat.Name}.");
                 break;
+        }
+    }
+
+    /// <summary>
+    /// Mobius <c>onMagicHitTimer</c> for AURA / FRONT_AREA / AREA damage skills: one roll and damage application per
+    /// <see cref="HostileAffectTargets"/> victim, one <c>MagicSkillLaunched</c> with every row, mpConsume once.
+    /// </summary>
+    void ResolveHostileAreaSkillDamage(ZoneEntity player, PendingSkillHit hit, SkillDefinition template, long now)
+    {
+        var combat = hit.Combat!;
+        ZoneEntity? primary = null;
+        if (hit.TargetId > 0 && _byId.TryGetValue(hit.TargetId, out var picked) && picked.CurHp > 0 &&
+            picked.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player)
+            primary = picked;
+
+        if (primary != null)
+        {
+            int escape = Fineage.Game.Combat.CastRules.EscapeRange(combat.CastRange, combat.EffectRange);
+            if (escape > 0 &&
+                !ZoneCombat.Within(player.X, player.Y, primary.X, primary.Y, SkillCastReach(escape, player, primary)))
+            {
+                AbortCast(player, "escaped", notify: false);
+                return;
+            }
+
+            if (!CanSeeTarget(player, primary))
+            {
+                AbortCast(player, "no-los", notify: false);
+                return;
+            }
+        }
+
+        PayCastHpAtHit(player, hit);
+        var victims = HostileAffectTargets(player, primary, template, hit.Level);
+        if (victims.Count == 0)
+        {
+            PaySkillMpConsumeAtHit(player, combat, hit.Level);
+            FanoutSkillLaunched(player, combat.SkillId, hit.Level, [], []);
+            ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
+            return;
+        }
+
+        var rows = new SkillHitRow[victims.Count];
+        bool consumeResources = true;
+        for (int i = 0; i < victims.Count; i++)
+        {
+            var victim = victims[i];
+            var roll = RollSkillDamage(player, victim, combat, hit.Level, consumeResources);
+            consumeResources = false;
+            rows[i] = new SkillHitRow(victim.ObjectId, roll.Damage, roll.Flags);
+            if (roll.Damage > 0)
+                QueueAttackerDamageLine(player, victim, roll.Damage);
+            Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, roll.Damage, combat.SkillId, hit.Level, now,
+                roll.Lethal));
+            if (victim.Summon == null && (roll.Damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
+                template.AppliesAbnormal && template.TryLevelData(hit.Level, out _))
+                Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now));
+        }
+
+        FanoutSkillLaunched(player, combat.SkillId, hit.Level, victims.ToArray(), rows);
+        ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
+        ZoneHotPathLogs.MobSkillHit(combat.SkillId, hit.Level, victims[0].ObjectId, rows[0].Damage);
+    }
+
+    void PaySkillMpConsumeAtHit(ZoneEntity player, SkillCombatData combat, int level)
+    {
+        player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
+        if (combat.IsPhysical && player.SoulshotCharged)
+        {
+            player.SoulshotCharged = false;
+            RechargeAutoShots(player);
         }
     }
 }
