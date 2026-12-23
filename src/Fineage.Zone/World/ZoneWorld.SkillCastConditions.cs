@@ -100,10 +100,19 @@ public sealed partial class ZoneWorld
     internal bool InSiegeZone(ZoneEntity player) =>
         CastleAtEntity(player) > 0 || SiegeAreas.CastleAt(player.X, player.Y, player.Z) > 0;
 
-    /// <summary>Mobius <c>ConditionPlayerCanEscape</c> / unstuck-style eligibility for recall and Scroll skills.</summary>
+    /// <summary>
+    /// Mobius <c>ConditionPlayerCanEscape</c> for skill casts (Return, Party Recall, …). Item Scroll of Escape uses
+    /// <see cref="ZoneWorldConsumables.TryUseItemAsync"/> and does not consult this gate.
+    /// </summary>
     internal bool CanEscapeForSkillCheck(ZoneEntity player)
     {
         if (player.Dead)
+            return false;
+        if (player.DuelId != 0)
+            return false;
+        if (PlayerIsFeared(player))
+            return false;
+        if (player.Mount is { WyvernRent: true })
             return false;
         if (PlayerZoneChecks.IsPlayerJailed(this, player.ObjectId))
             return false;
@@ -111,11 +120,19 @@ public sealed partial class ZoneWorld
             return false;
         if (OlympiadObserving(player.ObjectId))
             return false;
-        if (PlayerZoneChecks.IsInFestivalArena(this, player.ObjectId))
-            return false;
-        if (PlayerZoneChecks.IsInDimensionalRift(this, player.ObjectId))
+        if (PlayerZoneChecks.IsInGrandBossZone(this, player.ObjectId))
             return false;
         return true;
+    }
+
+    internal bool PlayerIsFeared(ZoneEntity player)
+    {
+        foreach (var ab in player.Abnormals)
+        {
+            if (ab.Slot.Equals("TURN_FLEE", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
     }
 
     sealed class SkillCastCtx(ZoneWorld world, ZoneEntity player, ZoneEntity? target, int skillId, int skillLevel)

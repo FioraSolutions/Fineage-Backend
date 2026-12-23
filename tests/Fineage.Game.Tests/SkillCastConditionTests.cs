@@ -34,14 +34,16 @@ public sealed class SkillCastConditionTests
         public override int ElementSeedCount(string element) => 0;
         public override bool HasActiveEffect(int skillId, int level) => false;
         public override bool HasActiveSkill(int skillId, int level) => false;
-        public override bool InsideZone(int zoneId) => false;
+        public HashSet<int> InsideZones = [];
+        public override bool InsideZone(int zoneId) => InsideZones.Contains(zoneId);
         public override bool CanSweep() => false;
         public override bool CanSummon() => false;
         public override bool HasSummon => false;
         public override bool CanSummonSiegeGolem() => false;
         public override bool CanCreateSiegeBase() => false;
         public override bool CanTakeCastle() => false;
-        public override bool CanEscape() => false;
+        public bool CanEscapeValue { get; set; }
+        public override bool CanEscape() => CanEscapeValue;
         public override bool CanResurrect() => false;
         public override bool CanCallPc() => false;
         public override bool InSiegeZone() => false;
@@ -131,6 +133,33 @@ public sealed class SkillCastConditionTests
         var ctx = new TestCtx { Kinds = ["DAGGER"] };
         Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
         ctx.Kinds = ["SWORD"];
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void Not_insideZoneIds_refuses_when_caster_is_in_any_listed_zone()
+    {
+        var json = """
+        {"op":"and","items":[
+          {"op":"player","canescape":true},
+          {"op":"not","item":{"op":"player","insideZoneIds":[10501,10502,10503]}}
+        ]}
+        """;
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx { CanEscapeValue = true, InsideZones = [10502] };
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.InsideZones = [];
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void InsideZoneIds_matches_any_id_in_the_list()
+    {
+        var json = """{"op":"player","insideZoneIds":[10501,10508]}""";
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx { InsideZones = [10508] };
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.InsideZones = [2234];
         Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
     }
 

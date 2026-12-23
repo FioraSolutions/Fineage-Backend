@@ -21,15 +21,30 @@ public static class SkillCastConditionZones
         if (root == null)
             yield break;
 
-        if (string.Equals(root.Op, "player", StringComparison.OrdinalIgnoreCase) && root.Player != null
-            && root.Player.TryGetValue("insideZoneId", out var el))
+        if (string.Equals(root.Op, "player", StringComparison.OrdinalIgnoreCase) && root.Player != null)
         {
-            if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out int id))
-                yield return (id, el.GetRawText());
-            else if (el.ValueKind == JsonValueKind.String && int.TryParse(el.GetString(), out id))
-                yield return (id, el.GetString() ?? "");
-            else
-                yield return (null, el.ValueKind == JsonValueKind.String ? el.GetString() ?? "" : el.GetRawText());
+            if (root.Player.TryGetValue("insideZoneId", out var el))
+            {
+                if (el.ValueKind == JsonValueKind.Number && el.TryGetInt32(out int id))
+                    yield return (id, el.GetRawText());
+                else if (el.ValueKind == JsonValueKind.String && int.TryParse(el.GetString(), out id))
+                    yield return (id, el.GetString() ?? "");
+                else
+                    yield return (null, el.ValueKind == JsonValueKind.String ? el.GetString() ?? "" : el.GetRawText());
+            }
+
+            if (root.Player.TryGetValue("insideZoneIds", out var list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var idEl in list.EnumerateArray())
+                {
+                    if (idEl.ValueKind == JsonValueKind.Number && idEl.TryGetInt32(out int id))
+                        yield return (id, idEl.GetRawText());
+                    else if (idEl.ValueKind == JsonValueKind.String && int.TryParse(idEl.GetString(), out id))
+                        yield return (id, idEl.GetString() ?? "");
+                    else
+                        yield return (null, idEl.GetRawText());
+                }
+            }
         }
 
         if (root.Items != null)

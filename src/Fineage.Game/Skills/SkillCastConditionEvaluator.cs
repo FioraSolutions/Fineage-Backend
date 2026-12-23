@@ -127,6 +127,18 @@ public static class SkillCastConditionEvaluator
                 return true;
             case "insidezoneid":
                 return Int(val, out int zoneId) && ctx.InsideZone(zoneId);
+            case "insidezoneids":
+                if (val.ValueKind != JsonValueKind.Array || val.GetArrayLength() == 0)
+                {
+                    ctx.LogUnsupported("skill-cast-condition player.insideZoneIds requires a non-empty array");
+                    return false;
+                }
+                foreach (var idEl in val.EnumerateArray())
+                {
+                    if (Int(idEl, out int id) && ctx.InsideZone(id))
+                        return true;
+                }
+                return false;
             case "cansweep":
                 return Bool(val) && ctx.CanSweep();
             case "cansummon":

@@ -45018,6 +45018,22 @@
           {
             "op": "player",
             "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
           }
         ]
       }
@@ -62047,6 +62063,22 @@
           {
             "op": "player",
             "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
           }
         ]
       }
@@ -73109,7 +73141,32 @@
           "coolTimeMs": 0,
           "hitTimeMs": 20000
         }
-      ]
+      ],
+      "castCondition": {
+        "op": "and",
+        "items": [
+          {
+            "op": "player",
+            "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "skillId": 2014,
@@ -73266,7 +73323,32 @@
           "coolTimeMs": 0,
           "hitTimeMs": 200
         }
-      ]
+      ],
+      "castCondition": {
+        "op": "and",
+        "items": [
+          {
+            "op": "player",
+            "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "skillId": 2037,

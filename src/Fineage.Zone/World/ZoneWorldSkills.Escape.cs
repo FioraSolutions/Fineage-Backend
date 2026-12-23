@@ -7,8 +7,8 @@ using Fineage.Zone.Siege;
 namespace Fineage.Zone.World;
 
 /// <summary>
-/// Mobius <c>Escape</c> effect on player skills (Return 1050, Party Return 1255, scroll templates in skills.json).
-/// Item scrolls use <see cref="ZoneWorldConsumables.Members"/>; this path is <c>RequestMagicSkillUse</c>.
+/// Mobius <c>Escape</c> effect on player skills (Return 1050, Party Return 1255). Item scrolls use
+/// <see cref="ZoneWorldConsumables"/> (<c>TryUseEscapeTown</c>); only <c>RequestMagicSkillUse</c> lands here.
 /// </summary>
 public sealed partial class ZoneWorld
 {
@@ -55,28 +55,29 @@ public sealed partial class ZoneWorld
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
-        var primary = targets[0];
-        var cast = BuildCast(player, primary, request.SkillId, level, hitMs, castMs, reuseMs);
-        StopForCast(player, primary, now);
-        FanoutSkill(player, primary, cast, targetStatus: null, casterStatus!);
+        // Mobius Escape on PARTY skills: the caster is always the primary target for the cast bar / deferred hit;
+        // party mates are extra relocation subjects at hit time.
+        var affectedIds = targets.ConvertAll(static t => t.ObjectId);
+        var cast = BuildCast(player, player, request.SkillId, level, hitMs, castMs, reuseMs);
+        StopForCast(player, player, now);
+        FanoutSkill(player, player, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
 
         string loggedType = escapeType.ToUpperInvariant();
-        ScheduleEffect(player, primary, template, level, now, hitMs, (_, __) =>
+        ScheduleEffect(player, player, template, level, now, hitMs, (_, __) =>
         {
-            foreach (var target in targets)
+            foreach (int objectId in affectedIds)
             {
-                if (target.Dead || target.Session == null)
+                if (!_byId.TryGetValue(objectId, out var target) || target.Dead || target.Session == null)
                     continue;
                 if (ResolveEscapeDestination(target, escapeType) is not { } dest)
                     continue;
-                Relocate(target, dest.X, dest.Y, dest.Z);
+                Relocate(target, dest.X, dest.Y, dest.Z, instanceId: 0);
                 SelfUserInfo(target);
-                if (target.Session != null)
-                    SaveVitals(target.Session, target);
+                SaveVitals(target.Session, target);
                 ZoneLog.Info(
-                    $"escape_skill object={target.ObjectId} skill={request.SkillId} type={loggedType} -> {dest.X},{dest.Y},{dest.Z}");
+                    $"escape_skill object={objectId} skill={request.SkillId} type={loggedType} -> {dest.X},{dest.Y},{dest.Z}");
             }
         });
 
@@ -108,18 +109,19 @@ public sealed partial class ZoneWorld
 
     List<ZoneEntity> CollectPartyEscapeTargets(ZoneEntity caster, SkillDefinition template)
     {
-        var list = new List<ZoneEntity>();
+        var list = new List<ZoneEntity> { caster };
+        int range = ResolveAffectRange(template);
         if (_party.Of(caster.ObjectId) is not { } party)
             return list;
         foreach (int id in party.MemberIds)
         {
+            if (id == caster.ObjectId)
+                continue;
             if (!_byId.TryGetValue(id, out var member) || member.Dead || member.Session == null)
                 continue;
-            if (template.CastRange > 0 &&
-                id != caster.ObjectId &&
-                !InSkillCastRange(caster, member, template.CastRange))
+            if (!ZoneCombat.InCastRange(caster.X, caster.Y, member.X, member.Y, range))
                 continue;
-            if (id != caster.ObjectId && !VisibleTo(caster.ObjectId, id))
+            if (!VisibleTo(caster.ObjectId, id))
                 continue;
             list.Add(member);
         }
