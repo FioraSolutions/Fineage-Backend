@@ -271,13 +271,18 @@ public sealed partial class ZoneWorld
             }
         }
 
-        AddPendingRequest(new PendingPartyInvite(
-            inviter.ObjectId,
-            targetObjectId,
-            targetEntity.Name,
-            RequestDeadline(now),
-            partyId,
-            distribution));
+        if (!TryAddPendingRequest(new PendingPartyInvite(
+                inviter.ObjectId,
+                targetObjectId,
+                targetEntity.Name,
+                RequestDeadline(now),
+                partyId,
+                distribution)))
+        {
+            SelfLine(inviter, SysMsgTargetBusy, $"{targetEntity.Name} is busy. Please try again later.", targetEntity.Name);
+            return "party_busy";
+        }
+
         FanPartyAsk([targetEntity.ObjectId], new PartyAskJoinMsg
         {
             RequestorObjectId = inviter.ObjectId,

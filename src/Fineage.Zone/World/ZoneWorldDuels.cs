@@ -183,7 +183,11 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        AddPendingRequest(new PendingDuelAsk(player.ObjectId, target.ObjectId, target.Name, RequestDeadline(now), party));
+        if (!TryAddPendingRequest(new PendingDuelAsk(player.ObjectId, target.ObjectId, target.Name, RequestDeadline(now), party)))
+        {
+            SelfLine(session, DuelSysBusy, $"{target.Name} is busy. Please try again later.", target.Name);
+            return;
+        }
         NetBridge?.FanoutDuelEvent([target.ObjectId], new DuelEventNetMsg { Kind = DuelEventKind.Ask, Party = party, Name = player.Name });
         if (party)
         {

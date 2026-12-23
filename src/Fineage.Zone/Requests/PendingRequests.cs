@@ -215,22 +215,32 @@ internal sealed class PendingRequestBoard
         _byRequestor.TryGetValue(objectId, out var sent) && sent.Any(pending => !pending.Expired(nowUnixMs));
 
     /// <summary>
-    /// Records the ask and its deadline. Throws when the target already holds one: every caller gates on
-    /// <see cref="Busy"/> first, so a duplicate means a request was recorded twice instead of refused. An asker may
-    /// hold several asks it waits on — Mobius resets <c>_requestExpireTime</c> per ask and party invites a new party
-    /// member by member (<c>RequestJoinParty.createNewParty</c>), so the asker side is a list.
+    /// Records the ask and its deadline. Callers gate on <see cref="Busy"/> first; under parallel commands two asks
+    /// can still race for the same target — <see cref="TryAdd"/> returns false so the loser is refused like Mobius 153
+    /// instead of becoming a handler error.
     /// </summary>
-    public void Add(PendingRequest pending)
+    public bool TryAdd(PendingRequest pending)
     {
         ArgumentNullException.ThrowIfNull(pending);
-        if (_byTarget.TryGetValue(pending.TargetObjectId, out var received))
-            throw new InvalidOperationException(
-                $"player {pending.TargetObjectId} already has a pending {received.Kind} request from {received.RequestorObjectId}; " +
-                $"it cannot also receive the {pending.Kind} request from {pending.RequestorObjectId}");
+        if (_byTarget.ContainsKey(pending.TargetObjectId))
+            return false;
         _byTarget[pending.TargetObjectId] = pending;
         if (!_byRequestor.TryGetValue(pending.RequestorObjectId, out var sent))
             _byRequestor[pending.RequestorObjectId] = sent = [];
         sent.Add(pending);
+        return true;
+    }
+
+    /// <summary>Test-only: records or throws when the target already holds an ask.</summary>
+    public void Add(PendingRequest pending)
+    {
+        if (!TryAdd(pending))
+        {
+            _byTarget.TryGetValue(pending.TargetObjectId, out var received);
+            throw new InvalidOperationException(
+                $"player {pending.TargetObjectId} already has a pending {received?.Kind} request from {received?.RequestorObjectId}; " +
+                $"it cannot also receive the {pending.Kind} request from {pending.RequestorObjectId}");
+        }
     }
 
     /// <summary>

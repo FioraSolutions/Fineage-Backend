@@ -140,17 +140,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     async Task ConnectAndEnterCoreAsync(CancellationToken ct)
     {
         EnterPhase("login_connect");
-        await _login.ConnectAsync(Scenario.LoginHost, Scenario.LoginPort, ct);
-        _loginStream = PlaintextTransport
-            ? _login.GetStream()
-            : await ConnectNetTlsAsync(_login, TlsTargetHost(Scenario.LoginHost), ct);
+        (_login, _loginStream) = await OpenTransportAsync(_login, Scenario.LoginHost, Scenario.LoginPort, ct);
         await LoginHandshakeAsync(ct);
 
         EnterPhase("zone_connect");
-        await _zone.ConnectAsync(_handoff!.ZoneHost, _handoff.ZonePort, ct);
-        _zoneStream = PlaintextTransport
-            ? _zone.GetStream()
-            : await ConnectNetTlsAsync(_zone, TlsTargetHost(_handoff.ZoneHost), ct);
+        (_zone, _zoneStream) = await OpenTransportAsync(_zone, _handoff!.ZoneHost, _handoff.ZonePort, ct);
         _zoneReader = new NetFrameReader(_zoneStream);
 
         EnterPhase("zone_hello");
@@ -595,16 +589,10 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         try
         {
             EnterPhase("login_connect");
-            await _login.ConnectAsync(Scenario.LoginHost, Scenario.LoginPort, handshake.Token);
-            _loginStream = PlaintextTransport
-                ? _login.GetStream()
-                : await ConnectNetTlsAsync(_login, TlsTargetHost(Scenario.LoginHost), handshake.Token);
+            (_login, _loginStream) = await OpenTransportAsync(_login, Scenario.LoginHost, Scenario.LoginPort, handshake.Token);
             await LoginHandshakeAsync(handshake.Token);
             EnterPhase("zone_connect");
-            await _zone.ConnectAsync(_handoff!.ZoneHost, _handoff.ZonePort, handshake.Token);
-            _zoneStream = PlaintextTransport
-                ? _zone.GetStream()
-                : await ConnectNetTlsAsync(_zone, TlsTargetHost(_handoff.ZoneHost), handshake.Token);
+            (_zone, _zoneStream) = await OpenTransportAsync(_zone, _handoff!.ZoneHost, _handoff.ZonePort, handshake.Token);
             _zoneReader = new NetFrameReader(_zoneStream);
             EnterPhase("zone_hello");
             await ZoneWriteAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "loadtest" }), handshake.Token);
@@ -759,6 +747,34 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         NetTlsSpkiPins pins = NetTlsSpkiPins.LoadFromConfigured();
         SslStream ssl = await NetTlsClient.ConnectAsync(tcp, targetHost, pins, ct);
         return ssl;
+    }
+
+    /// <summary>
+    /// TCP plus optional TLS with short retries on handshake EOF/timeouts when many bots ramp together under CI load.
+    /// </summary>
+    async Task<(TcpClient Tcp, Stream Transport)> OpenTransportAsync(TcpClient tcp, string host, int port, CancellationToken ct)
+    {
+        const int attempts = 4;
+        for (int attempt = 1; attempt <= attempts; attempt++)
+        {
+            tcp.Dispose();
+            tcp = new TcpClient();
+            await tcp.ConnectAsync(host, port, ct).ConfigureAwait(false);
+            if (PlaintextTransport)
+                return (tcp, tcp.GetStream());
+            try
+            {
+                Stream transport = await ConnectNetTlsAsync(tcp, TlsTargetHost(host), ct).ConfigureAwait(false);
+                return (tcp, transport);
+            }
+            catch (IOException) when (attempt < attempts)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(75 * attempt), ct).ConfigureAwait(false);
+            }
+        }
+
+        Stream last = await ConnectNetTlsAsync(tcp, TlsTargetHost(host), ct).ConfigureAwait(false);
+        return (tcp, last);
     }
 
     async Task ZoneWriteAsync(ushort opcode, byte[] payload, CancellationToken ct)

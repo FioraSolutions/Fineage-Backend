@@ -77,11 +77,12 @@ public sealed partial class ZoneWorld
             return gate;
         }
 
-        AddPendingRequest(new PendingCommandChannelAsk(
-            inviter.ObjectId,
-            targetLeaderId,
-            target.Name,
-            RequestDeadline(NowUnixMs())));
+        if (!TryAddPendingRequest(new PendingCommandChannelAsk(
+                inviter.ObjectId,
+                targetLeaderId,
+                target.Name,
+                RequestDeadline(NowUnixMs()))))
+            return "busy";
         FanCommandChannelAsk([targetLeaderId], new CommandChannelAskJoinMsg
         {
             RequestorName = inviter.Name,
