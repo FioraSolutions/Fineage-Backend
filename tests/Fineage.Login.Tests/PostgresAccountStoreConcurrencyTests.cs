@@ -144,6 +144,7 @@ public sealed class PostgresAccountStoreConcurrencyTests
                         Assert.Equal(1L, sqlRows);
                         Assert.Equal(starterItemCount, store.TestMemoryInventoryItemCount(account, characterId));
 
+                        replaceAtBarrier.Set();
                         Assert.True(acquireAttemptStarted.Wait(TimeSpan.FromSeconds(30)),
                             "main thread did not start lease acquire during the replace barrier");
                         Assert.True(replaceHookMayReturn.Wait(TimeSpan.FromSeconds(30)),
