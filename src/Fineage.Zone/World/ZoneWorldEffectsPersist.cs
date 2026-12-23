@@ -89,8 +89,6 @@ public sealed partial class ZoneWorld
                 slot: slot);
         }
 
-        if (entity.Abnormals.Count > 0)
-            ReapplyControlFromAbnormals(entity);
         RefreshRunSpeed(entity);
     }
 }

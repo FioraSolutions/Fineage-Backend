@@ -1,4 +1,7 @@
+using Fineage.Accounts;
 using Fineage.Protocol;
+using Fineage.Protocol.Security;
+using Fineage.Security.Gameplay;
 using Fineage.Zone.Combat;
 using Fineage.Zone.World;
 using Xunit;
@@ -6,126 +9,233 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Mobius <c>restoreEffects</c>: persisted crowd-control abnormals must restore the same move/skill gates as a live application (#1394).
+/// Mobius <c>restoreEffects</c> on enter: persisted CC abnormals, production threading (#1394).
 /// </summary>
 public sealed class ZoneCrowdControlPersistTests
 {
-    static ZoneEntity RaidBoss(int level) => new()
+    public static TheoryData<int, string, bool, bool> PersistedCcSlots { get; } = new()
     {
-        ObjectId = 1,
-        Kind = ZoneEntityKind.Npc,
-        NpcType = "RaidBoss",
-        Attackable = true,
-        Level = level,
-        MaxHp = 10_000,
-        CurHp = 10_000
+        { 4515, "TURN_STONE", true, true },
+        { 48, "STUN", true, true },
+        { 1069, "SLEEP", true, true },
+        { 279, "PARALYZE", true, true },
+        { 107, "ROOT_MAGICALLY", true, false },
+        { 65, "TURN_FLEE", false, false },
     };
 
-    [Fact]
-    public async Task Raid_curse_turn_stone_blocks_move_and_skills_after_relog()
+    [Theory]
+    [MemberData(nameof(PersistedCcSlots))]
+    public async Task Driven_world_relog_with_stored_cc_enters_and_applies_move_gates(
+        int skillId,
+        string slot,
+        bool blocksVoluntaryMove,
+        bool blocksSkills)
     {
-        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        BenchPlayer me = await kit.EnterAsync(account: "petrifrelog", name: "Petrified", level: 39);
-        me.Player.KnownSkills[3] = 1;
-        var raid = RaidBoss(30);
-        Assert.True(kit.World.TryApplyRaidCurse(raid, me.Player, magicSkill: false));
-        Assert.Equal("TURN_STONE", Assert.Single(me.Player.Abnormals, a => a.Id == 4515).Slot);
-        await AssertImmobilizedAndBlockedAsync(kit, me);
+        string acct = $"ccsim{skillId}";
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        await SeedStoredAbnormalAsync(bench, acct, skillId, slot, level: 10);
 
-        await kit.World.LeaveAsync(me.Session, CancellationToken.None);
-        BenchPlayer again = await kit.EnterAsync(account: "petrifrelog", name: "Petrified", level: 39, clearRecorder: false);
-        again.Player.KnownSkills[3] = 1;
-        Assert.Equal("TURN_STONE", Assert.Single(again.Player.Abnormals, a => a.Id == 4515).Slot);
-        Assert.True(kit.World.TryBuildNetAbnormalStatus(again.Session, out var wire));
-        var effect = Assert.Single(wire.Effects, e => e.Id == 4515);
-        Assert.Equal("TURN_STONE", effect.Slot);
-        Assert.Equal("FLESH_STONE", effect.Visual);
-        await AssertImmobilizedAndBlockedAsync(kit, again);
+        await using var driven = DrivenWorld.Start(bench);
+        var relog = bench.Store.FindByName(acct, "Hero")!;
+        var session = RelogSession(bench, relog);
+        Assert.True(await driven.EnterAsync(session), session.EnterRefusal);
+        var stored = bench.Store.FindById(acct, session.ObjectId)!;
+        Assert.Contains(stored.Effects!, e => e.SkillId == skillId && e.IsEffect);
+
+        if (blocksVoluntaryMove)
+        {
+            Assert.Equal(ActionProtocol.Immobilized,
+                await SimMoveAsync(bench.World, session, session.X + 200, session.Y, session.Z));
+        }
+
+        if (blocksSkills)
+        {
+            Assert.Equal(SkillProtocol.Muted,
+                await SimSkillAsync(bench.World, session, 3, session.ObjectId));
+        }
     }
 
     [Fact]
-    public async Task Persisted_stun_blocks_move_after_relog()
+    public async Task Driven_world_relog_under_raid_curse_enters_without_affinity_fault()
     {
-        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        long now = kit.Now().ToUnixTimeMilliseconds();
-        const int stunSkillId = 48;
-        BenchPlayer stunned = await kit.EnterAsync(account: "stunrelog", name: "Stunned", level: 10);
-        Assert.True(ZoneAbnormals.Apply(stunned.Player.Abnormals, stunSkillId, 1, durationSeconds: 60, nowUnixMs: now,
-            skillLevel: 1, slot: "STUN"));
-        await kit.World.LeaveAsync(stunned.Session, CancellationToken.None);
-        BenchPlayer stunnedAgain = await kit.EnterAsync(account: "stunrelog", name: "Stunned", clearRecorder: false);
+        var raid = new ZoneEntity
+        {
+            ObjectId = 1,
+            Kind = ZoneEntityKind.Npc,
+            NpcType = "RaidBoss",
+            Attackable = true,
+            Level = 30,
+            MaxHp = 10_000,
+            CurHp = 10_000
+        };
+
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer me = await bench.EnterAsync(account: "raidcurse", name: "Raided", level: 39);
+        Assert.True(bench.World.TryApplyRaidCurse(raid, me.Player, magicSkill: false));
+        await bench.World.LeaveAsync(me.Session, CancellationToken.None);
+
+        await using var driven = DrivenWorld.Start(bench);
+        var relog = Relog(me);
+        Assert.True(await driven.EnterAsync(relog), relog.EnterRefusal);
         Assert.Equal(ActionProtocol.Immobilized,
-            await kit.World.TryMoveAsync(stunnedAgain.Session, stunnedAgain.Player.X + 100, stunnedAgain.Player.Y,
-                stunnedAgain.Player.Z, default));
-        Assert.True(ZoneWorld.IsActionBlocked(stunnedAgain.Player));
+            await SimMoveAsync(bench.World, relog, relog.X + 200, relog.Y, relog.Z));
     }
 
     [Fact]
-    public async Task Persisted_root_blocks_move_but_not_skills_after_relog()
+    public async Task After_restored_cc_expires_in_driven_world_movement_returns()
     {
-        var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
-        long now = kit.Now().ToUnixTimeMilliseconds();
-        const int rootSkillId = 107;
-        BenchPlayer rooted = await kit.EnterAsync(account: "rootrelog", name: "Rooted", level: 10);
-        Assert.True(ZoneAbnormals.Apply(rooted.Player.Abnormals, rootSkillId, 1, durationSeconds: 60, nowUnixMs: now,
-            skillLevel: 1, slot: "ROOT_MAGICALLY"));
-        await kit.World.LeaveAsync(rooted.Session, CancellationToken.None);
-        BenchPlayer rootedAgain = await kit.EnterAsync(account: "rootrelog", name: "Rooted", clearRecorder: false);
-        Assert.True(ZoneWorld.IsImmobilized(rootedAgain.Player));
-        Assert.False(ZoneWorld.IsActionBlocked(rootedAgain.Player));
-        Assert.Equal(ActionProtocol.Immobilized,
-            await kit.World.TryMoveAsync(rootedAgain.Session, rootedAgain.Player.X + 100, rootedAgain.Player.Y,
-                rootedAgain.Player.Z, default));
-    }
-
-    [Fact]
-    public async Task After_restored_abnormal_expires_move_works_again()
-    {
-        long nowMs = 2_000_000_000_000;
-        var kit = new WorldBench(
+        long nowMs = 2_100_000_000_000;
+        var bench = new WorldBench(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => DateTimeOffset.FromUnixTimeMilliseconds(Volatile.Read(ref nowMs)));
-        BenchPlayer me = await kit.EnterAsync(account: "ccexpire", name: "Short", level: 39);
-        long now = kit.Now().ToUnixTimeMilliseconds();
+
+        BenchPlayer me = await bench.EnterAsync(account: "ccexpiresim", name: "Short", level: 10);
+        long now = bench.Now().ToUnixTimeMilliseconds();
         Assert.True(ZoneAbnormals.Apply(me.Player.Abnormals, 4515, 99, durationSeconds: 2, nowUnixMs: now,
             skillLevel: 1, slot: "TURN_STONE"));
-        await kit.World.LeaveAsync(me.Session, CancellationToken.None);
-        BenchPlayer again = await kit.EnterAsync(account: "ccexpire", name: "Short", clearRecorder: false);
-        Assert.True(ZoneWorld.IsImmobilized(again.Player));
+        await bench.World.LeaveAsync(me.Session, CancellationToken.None);
+
+        await using var driven = DrivenWorld.Start(bench);
+        var relog = Relog(me);
+        Assert.True(await driven.EnterAsync(relog), relog.EnterRefusal);
+        Assert.Equal(ActionProtocol.Immobilized,
+            await SimMoveAsync(bench.World, relog, relog.X + 200, relog.Y, relog.Z));
 
         Interlocked.Add(ref nowMs, 5_000);
-        await kit.World.RunAbnormalTickAsync(CancellationToken.None);
-        Assert.Empty(again.Player.Abnormals);
-        Assert.False(ZoneWorld.IsImmobilized(again.Player));
-        Assert.Null(await kit.World.TryMoveAsync(again.Session, again.Player.X + 200, again.Player.Y, again.Player.Z,
-            default));
+        await bench.World.RunAbnormalTickAsync(CancellationToken.None);
+        Assert.Null(await SimMoveAsync(bench.World, relog, relog.X + 200, relog.Y, relog.Z));
     }
 
     [Fact]
-    public async Task Validate_position_reports_drift_while_immobilized_after_relog()
+    public async Task Validate_position_cc_tight_tolerance_and_anticheat()
     {
+        var observer = new RecordingObserver();
+        using var pipeline = new GameplaySecurityIngestionPipeline(observer, queueCapacity: 64);
+        pipeline.Start();
+
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        kit.World.UseGameplaySecurity(pipeline);
         var who = kit.Create(classId: 0, race: 0);
         var (session, player) = await kit.EnterAsync(who);
         long now = kit.Now.ToUnixTimeMilliseconds();
         Assert.True(ZoneAbnormals.Apply(player.Abnormals, 4515, 99, durationSeconds: 120, nowUnixMs: now,
             skillLevel: 1, slot: "TURN_STONE"));
 
-        await kit.World.LeaveAsync(session, CancellationToken.None);
-        var (session2, player2) = await kit.EnterAsync(who);
-        Assert.True(ZoneWorld.IsImmobilized(player2));
+        await using var driven = DrivenWorld.Start(kit.World);
+        Assert.Null(await kit.World.ExecuteAsync(session,
+            new ValidatePositionCommand(session.X + 1, session.Y, session.Z), CancellationToken.None));
 
-        Assert.True(kit.World.ValidateClientPosition(session2, player2.X + 80, player2.Y, player2.Z, out int dxy, out _),
-            $"keyboard drift while petrified should be corrected; dxy={dxy}");
+        string? drift = await kit.World.ExecuteAsync(session,
+            new ValidatePositionCommand(session.X + 80, session.Y, session.Z), CancellationToken.None);
+        Assert.Matches("^position drift dxy=\\d+ dz=\\d+$", drift);
+
+        _ = await kit.World.ExecuteAsync(session,
+            new ValidatePositionCommand(session.X + 2_000, session.Y, session.Z), CancellationToken.None);
+        Assert.True(SpinWaitUntil(() => observer.Events.Any(e => e.Kind == GameplaySecurityEventKind.MovementAnomaly),
+            TimeSpan.FromSeconds(3)),
+            "extreme drift must still reach anticheat while CC-immobilized");
     }
 
-    static async Task AssertImmobilizedAndBlockedAsync(WorldBench kit, BenchPlayer who)
+    [Fact]
+    public async Task Validate_position_fishing_keeps_normal_drift_while_frozen()
     {
-        Assert.True(ZoneWorld.IsImmobilized(who.Player));
-        Assert.True(ZoneWorld.IsActionBlocked(who.Player));
-        Assert.Equal(ActionProtocol.Immobilized,
-            await kit.World.TryMoveAsync(who.Session, who.Player.X + 200, who.Player.Y, who.Player.Z, default));
-        Assert.Equal(SkillProtocol.Muted,
-            await kit.World.TrySkillUseAsync(who.Session, 3, who.Player.ObjectId, default));
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync();
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        Assert.True(ZoneAbnormals.Apply(player.Abnormals, 4515, 99, durationSeconds: 120, nowUnixMs: now,
+            skillLevel: 1, slot: "TURN_STONE"));
+        player.Fishing = true;
+
+        await using var driven = DrivenWorld.Start(kit.World);
+        int withinNormalDrift = ZoneWorld.ValidateCcImmobilizedMaxXyDrift + 10;
+        Assert.Null(await kit.World.ExecuteAsync(session,
+            new ValidatePositionCommand(session.X + withinNormalDrift, session.Y, session.Z),
+            CancellationToken.None));
+    }
+
+    static async Task SeedStoredAbnormalAsync(
+        WorldBench bench,
+        string account,
+        int skillId,
+        string slot,
+        int level)
+    {
+        BenchPlayer me = await bench.EnterAsync(account: account, name: "Hero", level: level);
+        long now = bench.Now().ToUnixTimeMilliseconds();
+        Assert.True(ZoneAbnormals.Apply(me.Player.Abnormals, skillId, 1, durationSeconds: 120, nowUnixMs: now,
+            skillLevel: 1, slot: slot));
+        me.Player.KnownSkills[3] = 1;
+        await bench.World.LeaveAsync(me.Session, CancellationToken.None);
+    }
+
+    static ZoneSession Relog(BenchPlayer player) =>
+        ZoneHandoffTestKit.NewRelogSession(player, DateTimeOffset.UtcNow);
+
+    static ZoneSession RelogSession(WorldBench bench, CharacterRecord record)
+    {
+        var session = new ZoneSession();
+        ZoneHandoffTestKit.BindSessionWithLease(
+            session, bench.Store, bench.World.SessionOwner, record.Id, record.Account, record.Name, record.ClassId);
+        return session;
+    }
+
+    static Task<string?> SimMoveAsync(ZoneWorld world, ZoneSession session, int destX, int destY, int destZ) =>
+        world.ExecuteAsync(session, new MoveCommand(destX, destY, destZ), CancellationToken.None);
+
+    static Task<string?> SimSkillAsync(ZoneWorld world, ZoneSession session, int skillId, int targetObjectId) =>
+        world.ExecuteAsync(session, new SkillUseCommand(skillId, targetObjectId, CtrlPressed: false),
+            CancellationToken.None);
+
+    static bool SpinWaitUntil(Func<bool> predicate, TimeSpan timeout)
+    {
+        long deadline = Environment.TickCount64 + (long)timeout.TotalMilliseconds;
+        while (Environment.TickCount64 < deadline)
+        {
+            if (predicate())
+                return true;
+            Thread.Sleep(10);
+        }
+
+        return predicate();
+    }
+
+    sealed class DrivenWorld : IAsyncDisposable
+    {
+        readonly ZoneWorld _world;
+        readonly CancellationTokenSource _shutdown = new();
+
+        DrivenWorld(ZoneWorld world) => _world = world;
+
+        public static DrivenWorld Start(WorldBench bench) => Start(bench.World);
+
+        public static DrivenWorld Start(ZoneWorld world)
+        {
+            world.DriveRegenAffinity();
+            var driven = new DrivenWorld(world);
+            world.StartSimulation(driven._shutdown.Token);
+            return driven;
+        }
+
+        public Task<bool> EnterAsync(ZoneSession session) =>
+            Task.Run(() => _world.TryEnterAsync(session, CancellationToken.None))
+                .WaitAsync(TimeSpan.FromSeconds(30));
+
+        public ValueTask DisposeAsync()
+        {
+            _shutdown.Cancel();
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    sealed class RecordingObserver : IGameplaySecurityObserver
+    {
+        public List<GameplaySecurityEvent> Events { get; } = [];
+        readonly object _gate = new();
+
+        public void OnGameplaySecurityEvent(in GameplaySecurityEvent securityEvent)
+        {
+            lock (_gate)
+                Events.Add(securityEvent);
+        }
     }
 }

@@ -312,7 +312,14 @@ public sealed partial class ZoneWorld
     };
 
     internal static bool IsImmobilized(ZoneEntity entity) =>
-        entity.Fishing || entity.Abnormals.Any(a => a.Slot.Length > 0 && ImmobilizeSlots.Contains(a.Slot));
+        entity.Fishing || IsCrowdControlImmobilized(entity);
+
+    /// <summary>
+    /// CC slots that stop voluntary movement (<see cref="ImmobilizeSlots"/>). Excludes fishing — a fisher is
+    /// immobilized via <see cref="IsImmobilized"/> but still uses normal ValidatePosition drift tolerance.
+    /// </summary>
+    internal static bool IsCrowdControlImmobilized(ZoneEntity entity) =>
+        entity.Abnormals.Any(a => a.Slot.Length > 0 && ImmobilizeSlots.Contains(a.Slot));
 
     internal static bool IsActionBlocked(ZoneEntity entity) =>
         entity.DuelState == DuelFighterState.Dead || // Mobius onPlayerDefeat: disableAllSkills until the duel ends
@@ -359,23 +366,6 @@ public sealed partial class ZoneWorld
 
         if (ImmobilizeSlots.Contains(slot))
             StopTimedMove(target);
-    }
-
-    /// <summary>
-    /// Mobius <c>Effect.restoreEffects</c> re-runs each effect's <c>onStart</c> control hooks (stop move, abort cast).
-    /// Live application does that via <see cref="ApplyControlFromSlot"/>; login restore must use the same path.
-    /// </summary>
-    void ReapplyControlFromAbnormals(ZoneEntity target)
-    {
-        if (target.Abnormals.Count == 0)
-            return;
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var ab in target.Abnormals)
-        {
-            if (ab.Slot.Length == 0 || !seen.Add(ab.Slot))
-                continue;
-            ApplyControlFromSlot(target, ab.Slot);
-        }
     }
 
     bool CastNpcSupportSkill(
