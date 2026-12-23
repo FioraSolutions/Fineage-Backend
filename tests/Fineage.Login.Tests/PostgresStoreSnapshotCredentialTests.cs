@@ -122,9 +122,14 @@ public sealed class PostgresStoreSnapshotCredentialTests
         string zoneAccount = "late" + db.Suffix;
         string leaderName = "Leader" + db.Suffix;
 
-        using (var zoneStore = db.OpenStoreAsZoneRole())
+        using (var loginInit = db.OpenStore())
         {
-            Assert.Empty(zoneStore.ListClans());
+            Assert.Empty(loginInit.ListClans());
+        }
+
+        using (var zoneBoot = db.OpenStoreAsZoneRole())
+        {
+            Assert.Empty(zoneBoot.ListClans());
         }
 
         (string hash, string salt, int iterations) = PasswordHasher.Hash(password);
