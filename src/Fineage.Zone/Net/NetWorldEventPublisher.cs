@@ -75,8 +75,13 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
     PreparedFanout IWorldEventPublisher.PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
         var prepared = _knownlist.PrepareKnownlistDiff(selfObjectId, added, removed);
-        KnownlistSpawnCountAtDrain = _knownlist.LastSpawnCount;
-        return prepared;
+        return new PreparedFanout(
+            () =>
+            {
+                prepared.Send();
+                KnownlistSpawnCountAtDrain = _knownlist.LastSpawnCount;
+            },
+            prepared.AudienceIds);
     }
 
     void IWorldEventPublisher.FanoutChangeMoveType(IReadOnlyList<int> watcherObjectIds, int moverObjectId, bool running, float runSpeed, float walkSpeed, bool inWater)
