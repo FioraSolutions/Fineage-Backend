@@ -2100,8 +2100,7 @@
       "skillId": 286,
       "effects": [
         {
-          "name": "DefenceTrait",
-          "POLE": "#trait_pole",
+          "name": "TargetMe",
           "scope": "GENERAL"
         }
       ]

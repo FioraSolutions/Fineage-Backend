@@ -33022,6 +33022,7 @@
       "passive": false,
       "operateType": "A1",
       "targetType": "AURA",
+      "affectRange": 500,
       "castRange": 40,
       "reuseDelayMs": 15000,
       "levelData": [
