@@ -35,7 +35,7 @@ jobs:
         uses: ./.github/actions/postgres-tls-verifyfull
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
           cache: true
