@@ -1,4 +1,5 @@
 using System.Net;
+using Fineage.Game;
 
 namespace Fineage.Login;
 
@@ -126,6 +127,32 @@ public sealed class LoginHttpSecuritySettings
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Listen boot: honor explicit HTTP security env when set; otherwise non-production uses the same loopback defaults
+    /// as <c>scripts/run-local-net.sh</c> so integration drills and CI do not start Net-only without <c>/health/ready</c>.
+    /// </summary>
+    public static LoginHttpSecuritySettings ResolveForListen(int httpPort)
+    {
+        if (httpPort is < 1 or > 65535)
+            throw new ArgumentOutOfRangeException(nameof(httpPort));
+
+        string? originsText = Environment.GetEnvironmentVariable(AllowedOriginsVariable);
+        if (!string.IsNullOrWhiteSpace(originsText))
+            return FromEnvironment();
+
+        if (FineageEnvironment.Resolve() == FineageDeployment.Production)
+        {
+            throw new InvalidOperationException(
+                $"{AllowedOriginsVariable} is required in production; set a comma-separated list of allowed Origin values");
+        }
+
+        return LoopbackTrustsForwardedHeaders(
+        [
+            $"http://127.0.0.1:{httpPort}",
+            $"http://localhost:{httpPort}",
+        ]);
     }
 
     public static LoginHttpSecuritySettings FromEnvironment()

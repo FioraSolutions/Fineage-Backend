@@ -150,7 +150,7 @@ public static partial class Cli
             var loginHealth = LoginHealth(accounts);
             // #992: /metrics exports the same liveness/readiness the HTTP host serves.
             Fineage.Protocol.Telemetry.FineageTelemetry.Health = loginHealth;
-            LoginHttpSecuritySettings httpSecurity = LoginHttpSecuritySettings.FromEnvironment();
+            LoginHttpSecuritySettings httpSecurity = LoginHttpSecuritySettings.ResolveForListen(httpPort);
             http = await LoginHttpHost.StartAsync(
                 service,
                 bindAddress,
@@ -164,13 +164,23 @@ public static partial class Cli
         catch (Exception ex)
         {
             zoneProbe?.Dispose();
-            if (netTask == null)
+            error.WriteLine(
+                $"[LOGIN] http {httpPort} failed; Login will not run without HTTP (/health/ready and play landing).");
+            WriteExceptionChain(error, ex);
+            shutdown.Cancel();
+            try
             {
-                error.WriteLine($"listen failed on {bindDisplay} http={httpPort}: {ex.Message}");
-                return false;
+                await netTask.ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception netEx)
+            {
+                error.WriteLine($"[LOGIN] net stopped after http failure: {netEx.Message}");
             }
 
-            error.WriteLine($"[LOGIN] http {httpPort} failed ({ex.Message}); continuing with Net only");
+            return false;
         }
 
         output.WriteLine(

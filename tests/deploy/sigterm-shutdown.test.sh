@@ -179,14 +179,14 @@ wait_http() {
     # A process that has already died cannot become ready.
     if ! kill -0 "$ZONE_PID" 2>/dev/null || ! kill -0 "$LOGIN_PID" 2>/dev/null; then
       echo "a process died while waiting for $url (last HTTP $code)" >&2
-      tail -40 "$ZONE_LOG" "$LOGIN_LOG" >&2 || true
+      tail -n 40 "$ZONE_LOG" "$LOGIN_LOG" >&2 || true
       return 1
     fi
     sleep 1
   done
   echo "timed out waiting for $url to return $want (last HTTP $code)" >&2
   cat /tmp/fineage-health-body.$$ 2>/dev/null || true
-  tail -40 "$ZONE_LOG" "$LOGIN_LOG" >&2 || true
+  tail -n 40 "$ZONE_LOG" "$LOGIN_LOG" >&2 || true
   return 1
 }
 
@@ -223,9 +223,9 @@ for i in $(seq 1 "$BOT_IN_WORLD_SECONDS"); do
 done
 if [[ "$in_world" != 1 ]]; then
   echo "bot did not enter the world; bot log:" >&2
-  tail -60 "$BOT_LOG" >&2
+  tail -n 60 "$BOT_LOG" >&2
   echo "zone log:" >&2
-  tail -40 "$ZONE_LOG" >&2
+  tail -n 40 "$ZONE_LOG" >&2
   exit 1
 fi
 
@@ -321,9 +321,9 @@ PY
 
 if [[ "$fail" != 0 ]]; then
   echo "---- zone log (tail) ----" >&2
-  tail -80 "$ZONE_LOG" >&2
+  tail -n 80 "$ZONE_LOG" >&2
   echo "---- login log (tail) ----" >&2
-  tail -40 "$LOGIN_LOG" >&2
+  tail -n 40 "$LOGIN_LOG" >&2
   exit 1
 fi
 
@@ -336,6 +336,6 @@ if [[ -n "${FINEAGE_SIGTERM_REPORT:-}" ]]; then
     echo "world_state_rows=$WORLD_ROWS"
     echo "world_state_systems=$WORLD_SYSTEMS"
     echo "characters_after=$(cat "$AFTER_JSON")"
-    echo "zone_shutdown_reconcile=$(grep -n 'economy reconcile phase=shutdown' "$ZONE_LOG" | tail -1)"
+    echo "zone_shutdown_reconcile=$(grep -n 'economy reconcile phase=shutdown' "$ZONE_LOG" | tail -n 1)"
   } >"$FINEAGE_SIGTERM_REPORT"
 fi
