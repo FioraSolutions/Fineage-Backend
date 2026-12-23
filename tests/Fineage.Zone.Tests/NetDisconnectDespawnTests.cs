@@ -60,21 +60,7 @@ public sealed class NetDisconnectDespawnTests
         await watcher.ExpectAsync(NetOpcode.EntityDespawn, timeout.Token);
 
         // Nothing further about the leaver reaches the watcher: one despawn, not a re-spawn or a status line.
-        using var quiet = CancellationTokenSource.CreateLinkedTokenSource(timeout.Token);
-        quiet.CancelAfter(TimeSpan.FromMilliseconds(400));
-        while (true)
-        {
-            PacketEnvelope? trailing;
-            try
-            {
-                trailing = await NetFraming.ReadAsync(watcher.Stream, quiet.Token);
-            }
-            catch (OperationCanceledException) when (!timeout.IsCancellationRequested)
-            {
-                break;
-            }
-
-            Assert.NotEqual(NetOpcode.EntityDespawn, trailing?.Opcode);
-        }
+        var trailing = await watcher.DrainAsync(timeout.Token, quietMs: 400);
+        Assert.DoesNotContain(trailing, f => f.Opcode == NetOpcode.EntityDespawn);
     }
 }

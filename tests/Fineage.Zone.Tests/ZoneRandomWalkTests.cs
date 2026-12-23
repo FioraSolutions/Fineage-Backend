@@ -40,7 +40,7 @@ public sealed class ZoneRandomWalkTests
         {
             var ticket = login.Play("walk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             ZoneHandoffTestKit.ReassertZoneId(zoneId);
-            var world = TestZoneWorld.Own(new ZoneWorld(
+            var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -68,7 +68,7 @@ public sealed class ZoneRandomWalkTests
 
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
-        var world = TestZoneWorld.Own(new ZoneWorld(
+        var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
             trainerSpLearn: true,
@@ -119,7 +119,7 @@ public sealed class ZoneRandomWalkTests
         Assert.True(created.Ok);
         var ticket = login.Play("far", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
-        var probe = TestZoneWorld.Own(new ZoneWorld(
+        var probe = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -143,7 +143,7 @@ public sealed class ZoneRandomWalkTests
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         var clock = new MutableClock { Now = ManualSimulationDriver.FixedStartUtc };
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
-        var world = TestZoneWorld.Own(new ZoneWorld(
+        var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -184,7 +184,7 @@ public sealed class ZoneRandomWalkTests
         Assert.True(created.Ok);
         var ticket = login.Play("min", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
-        var probe = TestZoneWorld.Own(new ZoneWorld(
+        var probe = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -206,7 +206,7 @@ public sealed class ZoneRandomWalkTests
         var minion = new SpawnNpcDefinition(9_200_021, 20001, "Minion", player.X + 120, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1);
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
-        var world = TestZoneWorld.Own(new ZoneWorld(
+        var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -248,7 +248,7 @@ public sealed class ZoneRandomWalkTests
         Assert.True(created.Ok);
         var ticket = login.Play("tout", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
-        var probe = TestZoneWorld.Own(new ZoneWorld(
+        var probe = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,
@@ -269,7 +269,7 @@ public sealed class ZoneRandomWalkTests
         var mob = new SpawnNpcDefinition(id, 20001, "Gremlin", player.X + 80, player.Y, player.Z, 0,
             true, 80, 80f, 40f, 30, 0, NpcType: "Monster", Level: 1, Aggressive: true, AggroRange: 400);
         ZoneHandoffTestKit.ReassertZoneId(zoneId);
-        var world = TestZoneWorld.Own(new ZoneWorld(
+        var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
         loadTestCombat: LoadTestCombatSettings.Disabled,
         expertisePenalty: true,
         trainerSpLearn: true,

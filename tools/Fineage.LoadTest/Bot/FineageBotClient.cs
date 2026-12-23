@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Net.Security;
 using System.Net.Sockets;
 using Fineage.Accounts;
 using Fineage.LoadTest.Models;
@@ -12,8 +13,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
 {
     TcpClient _login = new();
     TcpClient _zone = new();
-    NetworkStream? _loginStream;
-    NetworkStream? _zoneStream;
+    Stream? _loginStream;
+    Stream? _zoneStream;
     /// <summary>
     /// One per zone socket. A cancelled read (the enter-settle timer) must not drop the bytes it already took,
     /// otherwise the next read starts mid-frame and the connection dies with <c>bad_frame_length</c>.
@@ -79,6 +80,9 @@ public sealed partial class FineageBotClient : IAsyncDisposable
 
     public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(DefaultHandshakeSeconds);
 
+    /// <summary>Loopback unit tests only; production Login/Zone listeners require TLS.</summary>
+    internal bool PlaintextTransport { get; set; }
+
     public int BotId { get; }
     public LoadScenario Scenario { get; }
     public string Account { get; }
@@ -137,12 +141,16 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     {
         EnterPhase("login_connect");
         await _login.ConnectAsync(Scenario.LoginHost, Scenario.LoginPort, ct);
-        _loginStream = _login.GetStream();
+        _loginStream = PlaintextTransport
+            ? _login.GetStream()
+            : await ConnectNetTlsAsync(_login, TlsTargetHost(Scenario.LoginHost), ct);
         await LoginHandshakeAsync(ct);
 
         EnterPhase("zone_connect");
         await _zone.ConnectAsync(_handoff!.ZoneHost, _handoff.ZonePort, ct);
-        _zoneStream = _zone.GetStream();
+        _zoneStream = PlaintextTransport
+            ? _zone.GetStream()
+            : await ConnectNetTlsAsync(_zone, TlsTargetHost(_handoff.ZoneHost), ct);
         _zoneReader = new NetFrameReader(_zoneStream);
 
         EnterPhase("zone_hello");
@@ -588,11 +596,15 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         {
             EnterPhase("login_connect");
             await _login.ConnectAsync(Scenario.LoginHost, Scenario.LoginPort, handshake.Token);
-            _loginStream = _login.GetStream();
+            _loginStream = PlaintextTransport
+                ? _login.GetStream()
+                : await ConnectNetTlsAsync(_login, TlsTargetHost(Scenario.LoginHost), handshake.Token);
             await LoginHandshakeAsync(handshake.Token);
             EnterPhase("zone_connect");
             await _zone.ConnectAsync(_handoff!.ZoneHost, _handoff.ZonePort, handshake.Token);
-            _zoneStream = _zone.GetStream();
+            _zoneStream = PlaintextTransport
+                ? _zone.GetStream()
+                : await ConnectNetTlsAsync(_zone, TlsTargetHost(_handoff.ZoneHost), handshake.Token);
             _zoneReader = new NetFrameReader(_zoneStream);
             EnterPhase("zone_hello");
             await ZoneWriteAsync(NetOpcode.Hello, NetCodec.EncodeHello(new HelloMsg { ClientName = "loadtest" }), handshake.Token);
@@ -737,6 +749,16 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         var env = await NetFraming.ReadAsync(_loginStream!, ct)
             ?? throw new InvalidOperationException("login closed");
         return (env.Opcode, env.Payload);
+    }
+
+    static string TlsTargetHost(string host) =>
+        host is "127.0.0.1" or "::1" ? "localhost" : host;
+
+    static async Task<Stream> ConnectNetTlsAsync(TcpClient tcp, string targetHost, CancellationToken ct)
+    {
+        NetTlsSpkiPins pins = NetTlsSpkiPins.LoadFromConfigured();
+        SslStream ssl = await NetTlsClient.ConnectAsync(tcp, targetHost, pins, ct);
+        return ssl;
     }
 
     async Task ZoneWriteAsync(ushort opcode, byte[] payload, CancellationToken ct)

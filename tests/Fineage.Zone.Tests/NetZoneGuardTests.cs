@@ -82,7 +82,6 @@ public sealed class NetZoneGuardTests
         {
             var cts = new CancellationTokenSource();
             var store = MemoryAccountStore.InMemory();
-            var handoff = new ZoneTicketStore(store, ZoneIdentity.Resolve());
             var world = TestZoneWorld.Own(new ZoneWorld(
             loadTestCombat: LoadTestCombatSettings.Disabled,
             expertisePenalty: true,
@@ -90,6 +89,7 @@ public sealed class NetZoneGuardTests
             accounts: store,
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+            var handoff = ZoneHandoffTestKit.HandoffStore(store, world);
             world.StartSimulation(cts.Token);
             var zone = new NetZoneServer(
                 handoff,
@@ -147,7 +147,7 @@ public sealed class NetZoneGuardTests
                     HumanClasses.SexMale,
                     out var created));
             string token = ZoneTickets.IssueToken();
-            _store.IssueZoneTicket(created!, token, DateTimeOffset.UtcNow, ZoneIdentity.Resolve());
+            _store.IssueZoneTicket(created!, token, DateTimeOffset.UtcNow, _world.SessionOwner);
             await SendAsync(
                 NetOpcode.ZoneAuth,
                 NetCodec.EncodeZoneAuth(new ZoneAuthMsg { Account = account, Token = token }),

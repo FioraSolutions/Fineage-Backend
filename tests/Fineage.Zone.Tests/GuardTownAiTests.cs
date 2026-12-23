@@ -50,7 +50,7 @@ public sealed class GuardTownAiTests
         {
             var ticket = login.Play("gpk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             ZoneHandoffTestKit.ReassertZoneId(zoneId);
-            var world = TestZoneWorld.Own(new ZoneWorld(
+            var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,
@@ -99,7 +99,7 @@ public sealed class GuardTownAiTests
             {
                 var ticket = login.Play("gmob", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
                 ZoneHandoffTestKit.ReassertZoneId(zoneId);
-                var world = TestZoneWorld.Own(new ZoneWorld(
+                var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
                     loadTestCombat: LoadTestCombatSettings.Disabled,
                     expertisePenalty: true,
                     trainerSpLearn: true,
@@ -146,7 +146,7 @@ public sealed class GuardTownAiTests
         {
             var ticket = login.Play("ghelp", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
             ZoneHandoffTestKit.ReassertZoneId(zoneId);
-            var world = TestZoneWorld.Own(new ZoneWorld(
+            var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
                 loadTestCombat: LoadTestCombatSettings.Disabled,
                 expertisePenalty: true,
                 trainerSpLearn: true,

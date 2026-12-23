@@ -188,7 +188,7 @@ public sealed class CharacterPersistWorkerTests
 
     static CharacterRecord Character(MemoryAccountStore store, string account, string name)
     {
-        var login = new LoginService(store, new ZoneTicketStore(store, ZoneIdentity.Resolve()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
+        var login = new LoginService(store, ZoneHandoffTestKit.HandoffStore(store, ZoneHandoffTestKit.AllocateZoneId()), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play(account, "secretsecret1", name, HumanClasses.Fighter).Value!;
         return store.FindById(ticket.Account, ticket.CharacterId)!;
     }

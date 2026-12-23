@@ -21,7 +21,7 @@ public sealed class ZoneNpcRegionSleepBehaviorTests
         int playerX, int playerY, int playerZ, params SpawnNpcDefinition[] npcs)
     {
         var store = MemoryAccountStore.InMemory();
-        string zoneId = ZoneIdentity.Resolve();
+        string zoneId = ZoneHandoffTestKit.AllocateZoneId();
         var login = new LoginService(
             store,
             new ZoneTicketStore(store, zoneId),
