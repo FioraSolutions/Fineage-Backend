@@ -213,9 +213,19 @@ public sealed partial class ZoneWorld
         _affinity.Drive();
         try
         {
+            Task submitted = _ingress.WaitForSubmissionAsync(ct);
+            Task completed = _economyPersist?.WaitForCompletionSignalAsync(ct)
+                ?? Task.Delay(Timeout.Infinite, ct);
+
             while (true)
             {
-                await _ingress.WaitForSubmissionAsync(ct).ConfigureAwait(false);
+                Task first = await Task.WhenAny(submitted, completed).ConfigureAwait(false);
+                await first.ConfigureAwait(false);
+                if (first == submitted)
+                    submitted = _ingress.WaitForSubmissionAsync(ct);
+                else
+                    completed = _economyPersist!.WaitForCompletionSignalAsync(ct);
+
                 RunStep(wall => _simulationTicks.RunNow(CommandsStage, wall));
                 using (_affinity.Step())
                     _economyPersist?.DrainCompletions(this);

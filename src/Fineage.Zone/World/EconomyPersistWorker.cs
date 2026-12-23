@@ -33,6 +33,8 @@ internal sealed class EconomyPersistService
     readonly EconomyReservation _reservations;
     readonly Channel<EconomyPersistWork> _queue;
     readonly ConcurrentQueue<EconomyPersistCompletion> _completions = new();
+    readonly Channel<bool> _completed = Channel.CreateBounded<bool>(
+        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
     // One count per queued work item, plus one at Stop. The worker blocks on it on its own thread; waiting on the
     // channel's WaitToReadAsync there resumed through the thread pool, so a starved pool left queued batches
     // unwritten until their logout callers timed out (#1110).
@@ -72,6 +74,9 @@ internal sealed class EconomyPersistService
     }
 
     public EconomyReservation Reservations => _reservations;
+
+    public Task WaitForCompletionSignalAsync(CancellationToken ct) =>
+        _completed.Reader.ReadAsync(ct).AsTask();
 
     public bool IsRunning => Volatile.Read(ref _running) == 1;
 
@@ -161,6 +166,7 @@ internal sealed class EconomyPersistService
             var inlinePending = new PendingBatch(batch, discardWithoutPublish, heldReplies?.ToList(), []);
             _pending[inlineId] = inlinePending;
             _completions.Enqueue(new EconomyPersistCompletion(inlineId, committed));
+            _completed.Writer.TryWrite(true);
             finished = inlinePending.Finished.Task;
             return EconomyFlushResult.Queued;
         }
@@ -389,6 +395,7 @@ internal sealed class EconomyPersistService
                 if (!ok)
                     Interlocked.Increment(ref _commitFailures);
                 _completions.Enqueue(new EconomyPersistCompletion(work.BatchId, ok));
+                _completed.Writer.TryWrite(true);
                 Interlocked.Decrement(ref _inFlight);
             }
 
@@ -409,6 +416,7 @@ internal sealed class EconomyPersistService
             if (!ok)
                 Interlocked.Increment(ref _commitFailures);
             _completions.Enqueue(new EconomyPersistCompletion(work.BatchId, ok));
+            _completed.Writer.TryWrite(true);
         }
     }
 
