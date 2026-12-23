@@ -257,9 +257,10 @@ public sealed partial class ZoneWorld
 
     void StartAutoAttackOn(ZoneEntity attacker, ZoneEntity victim)
     {
-        if (attacker.Session == null || victim.Dead)
+        if (attacker.Session is not { } session || victim.Dead)
             return;
-        attacker.Session.SelectedTargetId = victim.ObjectId;
+        SetPlayerCombatTarget(session, attacker, victim);
+        attacker.Intent.AutoAttackForced = true;
         attacker.Intent.AutoAttackTargetId = victim.ObjectId;
     }
 
@@ -420,7 +421,7 @@ public sealed partial class ZoneWorld
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = targetId;
+        SetPlayerCombatTarget(session, player, target);
 
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) =>
         {
@@ -518,7 +519,7 @@ public sealed partial class ZoneWorld
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         if (target != null)
-            session.SelectedTargetId = target.ObjectId;
+            SetPlayerCombatTarget(session, player, target);
         ScheduleEffect(player, anim, template, level, now, hitMs, (_, at) =>
         {
             ApplyHostileAffect(player, target, template, levelData, level, at);
@@ -639,7 +640,7 @@ public sealed partial class ZoneWorld
         else if (target.Session is { } session)
         {
             target.Intent.AutoAttackTargetId = pick.ObjectId;
-            session.SelectedTargetId = pick.ObjectId;
+            SetPlayerCombatTarget(session, target, pick);
         }
     }
 

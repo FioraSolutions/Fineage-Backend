@@ -194,7 +194,7 @@ public sealed partial class ZoneWorld
             return;
         }
         player.Intent.ClearApproach();
-        var outcome = TryAttack(session, targetId, forced: true, advanceMoves: !settledByStage);
+        var outcome = TryAttack(session, targetId, player.Intent.AutoAttackForced, advanceMoves: !settledByStage);
         if (outcome.Kind == AttackOutcomeKind.Refused && outcome.Error != null)
             AbortAttack(player, "swing-refused:" + outcome.Error);
 

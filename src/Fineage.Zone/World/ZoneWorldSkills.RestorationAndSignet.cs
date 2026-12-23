@@ -91,7 +91,7 @@ public sealed partial class ZoneWorld
         StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, casterStatus!);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = player.ObjectId;
+        SetPlayerCombatTarget(session, player, player);
 
         var groups = levelData.Extractable;
         ScheduleEffect(player, player, template, level, now, hitMs, (t, at) =>
@@ -241,7 +241,7 @@ public sealed partial class ZoneWorld
         StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, casterStatus!);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = player.ObjectId;
+        SetPlayerCombatTarget(session, player, player);
 
         ScheduleEffect(player, player, template, level, now, hitMs, (t, at) =>
         {

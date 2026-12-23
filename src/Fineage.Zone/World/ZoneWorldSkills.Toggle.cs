@@ -105,7 +105,7 @@ public sealed partial class ZoneWorld
         var cast = BuildCast(player, player, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, player, now);
         FanoutSkill(player, player, cast, targetStatus: null, casterStatus);
-        session.SelectedTargetId = player.ObjectId;
+        SetPlayerCombatTarget(session, player, player);
 
         // Mobius: a toggle is applied straight away (no distance/land roll) and lasts until it is switched off.
         ApplyToggleAbnormal(player, template, levelData, level, now, request.SkillId);

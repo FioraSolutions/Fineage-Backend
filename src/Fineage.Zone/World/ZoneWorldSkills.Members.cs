@@ -154,7 +154,7 @@ public sealed partial class ZoneWorld
         player.Intent.AutoAttackTargetId = 0;
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
-        session.SelectedTargetId = target.ObjectId;
+        SetPlayerCombatTarget(session, player, target);
         player.Intent.PendingCastSkillId = request.SkillId;
         player.Intent.PendingCastTargetId = target.ObjectId;
         player.Intent.PendingCastAtUnixMs = now + travelMs;

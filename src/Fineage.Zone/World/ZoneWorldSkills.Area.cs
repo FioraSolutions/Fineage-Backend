@@ -101,7 +101,7 @@ public sealed partial class ZoneWorld
         // Mobius onMagicFinalizer: Cancellation is isBad() (negative effectPoint, non-SELF) → attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = targetId;
+        SetPlayerCombatTarget(session, player, target);
         if (levelData.MagicLevel <= 0)
             throw new InvalidOperationException(
                 $"skill {request.SkillId} lv{levelData.Level} missing magicLevel for calcCancelSuccess");
@@ -179,7 +179,8 @@ public sealed partial class ZoneWorld
         FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = primary?.ObjectId ?? session.SelectedTargetId;
+        if (primary != null)
+            SetPlayerCombatTarget(session, player, primary);
         int power = Math.Max(1, levelData.Power);
         var victims = IsMultiHostileTarget(template)
             ? HostileAffectTargets(player, primary, template).ToList()
