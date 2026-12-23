@@ -9,6 +9,8 @@ namespace Fineage.Accounts;
 /// </summary>
 static partial class NormalizedStoreReader
 {
+    public readonly record struct AccountMetadataRow(string Name, string? Email, string Language);
+
     public readonly record struct AccountCredentialRow(
         string Name,
         string PasswordHash,
@@ -16,6 +18,31 @@ static partial class NormalizedStoreReader
         int Iterations,
         string? Email);
 
+    /// <summary>
+    /// Non-secret account columns allowed for <c>fineage_zone</c>
+    /// (see migration <c>030_postgres_roles_zone_consume.sql</c>).
+    /// </summary>
+    public static AccountMetadataRow? TryLoadAccountMetadata(NpgsqlConnection conn, string account)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT name, email, language
+            FROM accounts
+            WHERE lower(name) = lower(@name)
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("name", account.Trim());
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return new AccountMetadataRow(
+            reader.GetString(0),
+            reader.IsDBNull(1) ? null : reader.GetString(1),
+            reader.IsDBNull(2) ? Fineage.Game.L10n.PlayerLocale.Default : reader.GetString(2));
+    }
+
+    /// <summary>Full credential row for <c>fineage_login</c> only; Zone hydration must use <see cref="TryLoadAccountMetadata"/>.</summary>
     public static AccountCredentialRow? TryLoadAccount(NpgsqlConnection conn, string account)
     {
         using var cmd = conn.CreateCommand();
