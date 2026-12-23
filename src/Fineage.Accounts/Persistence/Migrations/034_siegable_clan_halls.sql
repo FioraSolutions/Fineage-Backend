@@ -104,3 +104,35 @@ BEGIN
   END IF;
 END;
 $fineage_clan_world_backfill$;
+
+-- Table is created after 030 granted existing tables; grant runtime roles explicitly.
+DO $fineage_sec12_034_grants$
+DECLARE
+    v_schema text;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fineage_login') THEN
+        RETURN;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fineage_zone') THEN
+        RETURN;
+    END IF;
+
+    SELECT n.nspname
+      INTO v_schema
+      FROM pg_catalog.pg_class c
+      JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+     WHERE c.relname = 'siegable_clan_halls'
+       AND c.relkind = 'r'
+       AND n.nspname = ANY (current_schemas(false))
+     ORDER BY array_position(current_schemas(false), n.nspname)
+     LIMIT 1;
+
+    IF v_schema IS NULL OR v_schema = '' THEN
+        RETURN;
+    END IF;
+
+    EXECUTE format(
+        'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE %I.siegable_clan_halls TO fineage_login, fineage_zone',
+        v_schema);
+END;
+$fineage_sec12_034_grants$;

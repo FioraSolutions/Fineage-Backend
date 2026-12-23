@@ -121,6 +121,12 @@ public sealed class PostgresTestSchema : IDisposable
             SearchPath = Schema,
         };
         PostgresConnectionStrings.EnforceTlsPolicy(migrate);
+
+        // Migrations (incl. cluster roles from 030) must run before ALTER ROLE fineage_zone.
+        using (var bootstrap = PostgresAccountStore.Open(ConnectionString))
+        {
+        }
+
         string password = migrate.Password ?? string.Empty;
         if (!string.IsNullOrEmpty(password))
         {
