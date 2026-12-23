@@ -639,6 +639,7 @@ public sealed partial class ZoneWorld
         }
         else if (target.Session is { } session)
         {
+            target.Intent.AutoAttackForced = true;
             target.Intent.AutoAttackTargetId = pick.ObjectId;
             SetPlayerCombatTarget(session, target, pick);
         }

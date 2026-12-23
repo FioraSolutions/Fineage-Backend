@@ -1,6 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Protocol;
+using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
@@ -125,5 +126,96 @@ public sealed class CombatCastAttackSyncTests
         Assert.Contains(
             rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected)),
             a => Equals(a[1], MobB));
+    }
+
+    sealed class AlwaysRoll : Random
+    {
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
+        public override double NextDouble() => 0d;
+    }
+
+    [Fact]
+    public async Task Confuse_on_a_player_forces_an_attack_on_a_white_target()
+    {
+        const int Madness = 1105;
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+            {
+                ["pvp"] = new("pvp", true, [])
+            }),
+            "pvp",
+            geo: GeoEngine.Empty,
+            combatRandom: new AlwaysRoll());
+        kit.World.NetBridge = bridge;
+        var (_, caster) = await kit.EnterAsync(classId: 0, race: 0, level: 80);
+        var (victimSession, victim) = await kit.EnterAsync(classId: 0, race: 0, level: 80);
+        var (whiteSession, white) = await kit.EnterAsync(classId: 0, race: 0, level: 80);
+        victim.X = victimSession.X = 0;
+        victim.Y = victimSession.Y = 0;
+        victim.Z = victimSession.Z = 0;
+        white.X = whiteSession.X = 40;
+        white.Y = whiteSession.Y = 0;
+        white.Z = whiteSession.Z = 0;
+        white.MaxHp = white.CurHp = 100_000;
+        caster.X = 5_000;
+        caster.Y = 0;
+        caster.Z = 0;
+        victim.Knownlist.Add(white.ObjectId);
+        white.Knownlist.Add(victim.ObjectId);
+        kit.World.MoveAoiNow(victim.ObjectId, victim.X, victim.Y);
+        kit.World.MoveAoiNow(white.ObjectId, white.X, white.Y);
+        kit.World.MoveAoiNow(caster.ObjectId, caster.X, caster.Y);
+
+        var effect = new SkillEffectCatalog.Effect("Confuse", "", 100, 1)
+        {
+            Extra = new Dictionary<string, string> { ["abnormalTime"] = "20", ["chance"] = "100" }
+        };
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        kit.World.ApplyConfuse(caster, victim, effect, Madness, now);
+
+        Assert.True(victim.Intent.AutoAttackForced, "Confuse must force the swing against a white pick");
+        Assert.Equal(white.ObjectId, victim.Intent.AutoAttackTargetId);
+        Assert.Equal(white.ObjectId, victimSession.SelectedTargetId);
+
+        kit.Now = kit.Now.AddMilliseconds(3_000);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
+            a => ((AttackMsg)a[1]!).AttackerObjectId == victim.ObjectId &&
+                 ((AttackMsg)a[1]!).TargetObjectId == white.ObjectId);
+    }
+
+    [Fact]
+    public async Task Auto_attack_keeps_swinging_after_the_targets_pvp_flag_expires()
+    {
+        var (kit, session, attacker, _, victim, _) = await NetPvpTests.SetupAsync();
+        victim.PvpFlagged = true;
+        victim.MaxHp = victim.CurHp = 100_000;
+        attacker.MaxHp = attacker.CurHp = 100_000;
+
+        Assert.Null(await kit.World.TryAttackAsync(session, victim.ObjectId, CancellationToken.None, forced: false));
+        Assert.False(attacker.Intent.AutoAttackForced, "plain attack on a flagged player is not a Ctrl click");
+        Assert.Equal(victim.ObjectId, attacker.Intent.AutoAttackTargetId);
+
+        kit.Now = kit.Now.AddMilliseconds(3_000);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        int hpAfterFirstSwing = victim.CurHp;
+
+        victim.PvpFlagged = false;
+        victim.PvpFlagUntilMs = 0;
+
+        for (int i = 0; i < 12 && victim.CurHp >= hpAfterFirstSwing && attacker.Intent.AutoAttackTargetId == victim.ObjectId; i++)
+        {
+            kit.Now = kit.Now.AddMilliseconds(3_000);
+            await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        }
+
+        Assert.Equal(victim.ObjectId, attacker.Intent.AutoAttackTargetId);
+        Assert.True(victim.CurHp < hpAfterFirstSwing,
+            $"thinkAttack must keep swinging after the flag drops; HP stayed at {victim.CurHp}");
     }
 }
