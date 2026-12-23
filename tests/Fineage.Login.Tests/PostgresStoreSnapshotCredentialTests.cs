@@ -65,9 +65,14 @@ public sealed class PostgresStoreSnapshotCredentialTests
         string password = "LegacyPw1!";
         (string hash, string salt, int iterations) = PasswordHasher.Hash(password);
 
+        using (db.OpenStore())
+        {
+        }
+
         db.Execute("DELETE FROM store_meta WHERE key = 'snapshot_imported'");
         db.Execute("DELETE FROM accounts");
         db.Execute("DELETE FROM characters");
+        db.Execute("DELETE FROM store_snapshot");
 
         const string snapshotTemplate = """
             {

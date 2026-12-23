@@ -126,8 +126,9 @@ public sealed class PostgresTestSchema : IDisposable
         {
             using var conn = OpenConnection();
             using var cmd = conn.CreateCommand();
-            cmd.CommandText = "ALTER ROLE fineage_zone WITH LOGIN PASSWORD @password";
-            cmd.Parameters.AddWithValue("password", password);
+            // ALTER ROLE does not accept bind parameters for PASSWORD in PostgreSQL.
+            cmd.CommandText =
+                "ALTER ROLE fineage_zone WITH LOGIN PASSWORD '" + password.Replace("'", "''", StringComparison.Ordinal) + "'";
             cmd.ExecuteNonQuery();
         }
 
