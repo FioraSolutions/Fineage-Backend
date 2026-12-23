@@ -15,6 +15,7 @@ static partial class NormalizedStoreReader
         IReadOnlyList<SiegeClanSave> SiegeClans,
         IReadOnlyList<ManorProductionSave> ManorProduction,
         IReadOnlyList<ManorProcureSave> ManorProcure,
+        IReadOnlyList<SiegableClanHallSave> SiegableClanHalls,
         int NextClanId,
         int NextCrestId);
 
@@ -27,9 +28,11 @@ static partial class NormalizedStoreReader
         var siegeClans = LoadSiegeClans(conn);
         var manorProduction = LoadManorProduction(conn);
         var manorProcure = LoadManorProcure(conn);
+        var siegableHalls = LoadSiegableClanHalls(conn);
         int nextClan = Math.Max((int)ReadMetaLong(conn, "next_clan_id", 1), clans.Count == 0 ? 1 : clans.Max(c => c.Id) + 1);
         int nextCrest = crests.Count == 0 ? 1 : crests.Max(c => c.Id) + 1;
-        return new ClanWorldGraph(clans, crests, halls, castles, siegeClans, manorProduction, manorProcure, nextClan, nextCrest);
+        return new ClanWorldGraph(
+            clans, crests, halls, castles, siegeClans, manorProduction, manorProcure, siegableHalls, nextClan, nextCrest);
     }
 
     static long ReadMetaLong(NpgsqlConnection conn, string key, long defaultValue)
@@ -186,6 +189,37 @@ static partial class NormalizedStoreReader
                 reader.GetInt64(4),
                 reader.GetInt32(5),
                 reader.GetBoolean(6)));
+        }
+
+        return rows;
+    }
+
+    static List<SiegableClanHallSave> LoadSiegableClanHalls(NpgsqlConnection conn)
+    {
+        var rows = new List<SiegableClanHallSave>();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT id, owner_clan_id, next_siege_unix_ms, payload::text
+            FROM siegable_clan_halls
+            ORDER BY id
+            """;
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            int id = reader.GetInt32(0);
+            int owner = reader.GetInt32(1);
+            long nextSiege = reader.GetInt64(2);
+            string payload = reader.IsDBNull(3) ? "{}" : reader.GetString(3);
+            SiegableClanHallSave? fromPayload = JsonSerializer.Deserialize<SiegableClanHallSave>(payload, ClanJson);
+            rows.Add(fromPayload is null
+                ? new SiegableClanHallSave(id, owner, nextSiege, false, false, 0)
+                : fromPayload with
+                {
+                    Id = id,
+                    OwnerClanId = owner,
+                    NextSiegeUnixMs = nextSiege > 0 ? nextSiege : fromPayload.NextSiegeUnixMs
+                });
         }
 
         return rows;

@@ -13,7 +13,9 @@ public sealed partial class PostgresAccountStore
             if (graph.Clans.Count == 0
                 && graph.Crests.Count == 0
                 && graph.ClanHalls.Count == 0
-                && graph.Castles.Count == 0)
+                && graph.Castles.Count == 0
+                && graph.SiegableClanHalls.Count == 0
+                && graph.ManorProduction.Count == 0)
             {
                 return;
             }

@@ -58,6 +58,58 @@ public sealed class PostgresStoreSnapshotCredentialTests
 
     [Fact]
     [Trait("Category", "Integration")]
+    public void Legacy_snapshot_import_preserves_password_hash_when_memory_was_scrubbed_before_backfill()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "legacypw" + db.Suffix;
+        string password = "LegacyPw1!";
+        (string hash, string salt, int iterations) = PasswordHasher.Hash(password);
+
+        db.Execute("DELETE FROM store_meta WHERE key = 'snapshot_imported'");
+        db.Execute("DELETE FROM accounts");
+        db.Execute("DELETE FROM characters");
+
+        const string snapshotTemplate = """
+            {
+              "version": 1,
+              "nextCharacterId": 2,
+              "accounts": [
+                {
+                  "name": "{{ACCOUNT}}",
+                  "passwordHash": "{{HASH}}",
+                  "passwordSalt": "{{SALT}}",
+                  "iterations": {{ITER}},
+                  "characters": []
+                }
+              ]
+            }
+            """;
+        string snapshot = snapshotTemplate
+            .Replace("{{ACCOUNT}}", account, StringComparison.Ordinal)
+            .Replace("{{HASH}}", hash, StringComparison.Ordinal)
+            .Replace("{{SALT}}", salt, StringComparison.Ordinal)
+            .Replace("{{ITER}}", iterations.ToString(), StringComparison.Ordinal);
+
+        db.Execute(
+            "INSERT INTO store_snapshot (id, version, payload) VALUES (1, 1, @payload::jsonb)",
+            ("payload", snapshot));
+
+        using (var store = db.OpenStore())
+        {
+            Assert.True(store.TryGetCredential(account, out var cred));
+            Assert.Equal(hash, cred.PasswordHash);
+            Assert.Equal(salt, cred.PasswordSalt);
+            Assert.Equal(iterations, cred.Iterations);
+        }
+
+        string rowHash = db.ScalarText(
+            "SELECT password_hash FROM accounts WHERE lower(name) = lower(@account)",
+            ("account", account)) ?? "";
+        Assert.Equal(hash, rowHash);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public void Account_created_after_zone_boot_and_clan_write_still_logs_in_after_login_restart()
     {
         using var db = PostgresTestSchema.Create();
@@ -65,7 +117,7 @@ public sealed class PostgresStoreSnapshotCredentialTests
         string zoneAccount = "late" + db.Suffix;
         string leaderName = "Leader" + db.Suffix;
 
-        using (var zoneStore = OpenStoreAsZoneRole(db))
+        using (var zoneStore = db.OpenStoreAsZoneRole())
         {
             Assert.Empty(zoneStore.ListClans());
         }
@@ -86,7 +138,7 @@ public sealed class PostgresStoreSnapshotCredentialTests
             characterId = created!.Id;
         }
 
-        using (var zoneStore = OpenStoreAsZoneRole(db))
+        using (var zoneStore = db.OpenStoreAsZoneRole())
         {
             var clan = zoneStore.InsertClan(
                 new ClanRecord(
@@ -117,29 +169,4 @@ public sealed class PostgresStoreSnapshotCredentialTests
         }
     }
 
-    static PostgresAccountStore OpenStoreAsZoneRole(PostgresTestSchema db)
-    {
-        var migrate = new NpgsqlConnectionStringBuilder(AccountStoreFactory.ResolveConnectionString());
-        PostgresConnectionStrings.EnforceTlsPolicy(migrate);
-        migrate.SearchPath = db.Schema;
-        string password = migrate.Password ?? string.Empty;
-        if (!string.IsNullOrEmpty(password))
-        {
-            db.Execute(
-                """
-                DO $set$
-                BEGIN
-                  EXECUTE format('ALTER ROLE fineage_zone WITH LOGIN PASSWORD %L', @password);
-                END
-                $set$;
-                """,
-                ("password", password));
-        }
-
-        var runtime = new NpgsqlConnectionStringBuilder(migrate.ConnectionString)
-        {
-            Username = PostgresConnectionStrings.ZoneRuntimeRole,
-        };
-        return PostgresAccountStore.Open(runtime.ConnectionString, migrateConnectionString: migrate.ConnectionString);
-    }
 }

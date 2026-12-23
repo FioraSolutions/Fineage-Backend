@@ -28,6 +28,7 @@ public sealed partial class MemoryAccountStore
 
             _data.ManorProduction = graph.ManorProduction.ToList();
             _data.ManorProcure = graph.ManorProcure.ToList();
+            _data.SiegableClanHalls = graph.SiegableClanHalls.Select(CloneSiegableHall).ToList();
             if (graph.NextClanId > _data.NextClanId)
                 _data.NextClanId = graph.NextClanId;
             if (graph.NextCrestId > _data.NextCrestId)

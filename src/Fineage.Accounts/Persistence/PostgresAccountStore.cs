@@ -60,14 +60,24 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             bool imported;
             using (var conn = dataSource.OpenConnection())
                 imported = NormalizedStoreMeta.HasImportedSnapshot(conn);
+
+            if (zoneRuntime && !imported)
+            {
+                throw new InvalidOperationException(
+                    "PostgreSQL is not initialized for Zone: store_meta.snapshot_imported is missing. "
+                    + "Start Fineage.Login first so it imports store_snapshot into normalized tables.");
+            }
+
             string? existing = zoneRuntime ? null : LoadSnapshot(dataSource);
             var inner = string.IsNullOrWhiteSpace(existing)
                 ? MemoryAccountStore.InMemory()
                 : MemoryAccountStore.FromSnapshot(existing);
-            inner.ClearCredentialSecretsInMemory();
             var store = new PostgresAccountStore(dataSource, inner, zoneRuntime);
             if (!imported)
                 store.BackfillNormalizedFromSnapshot();
+            else if (!zoneRuntime)
+                store.EnsureClanWorldMirroredFromDatabase();
+            inner.ClearCredentialSecretsInMemory();
             if (zoneRuntime)
                 store.HydrateClanWorldFromNormalized();
             else
@@ -95,6 +105,18 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// leave the database thinking it never imported and import again.
     /// </para>
     /// </summary>
+    void EnsureClanWorldMirroredFromDatabase()
+    {
+        string? json = LoadSnapshot(_dataSource);
+        if (string.IsNullOrWhiteSpace(json))
+            return;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            NormalizedStoreWriter.EnsureClanWorldMirroredFromSnapshot(conn, json);
+        }
+    }
+
     public void BackfillNormalizedFromSnapshot()
     {
         string snapshotJson = _inner.ExportSnapshot();

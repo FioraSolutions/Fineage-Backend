@@ -112,6 +112,32 @@ public sealed class PostgresTestSchema : IDisposable
         return PostgresAccountStore.Open(ConnectionString);
     }
 
+    /// <summary>Opens <see cref="PostgresAccountStore"/> as the <c>fineage_zone</c> runtime role (SEC-12 integration tests).</summary>
+    public PostgresAccountStore OpenStoreAsZoneRole()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var migrate = new NpgsqlConnectionStringBuilder(AccountStoreFactory.ResolveConnectionString())
+        {
+            SearchPath = Schema,
+        };
+        PostgresConnectionStrings.EnforceTlsPolicy(migrate);
+        string password = migrate.Password ?? string.Empty;
+        if (!string.IsNullOrEmpty(password))
+        {
+            using var conn = OpenConnection();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = "ALTER ROLE fineage_zone WITH LOGIN PASSWORD @password";
+            cmd.Parameters.AddWithValue("password", password);
+            cmd.ExecuteNonQuery();
+        }
+
+        var runtime = new NpgsqlConnectionStringBuilder(migrate.ConnectionString)
+        {
+            Username = PostgresConnectionStrings.ZoneRuntimeRole,
+        };
+        return PostgresAccountStore.Open(runtime.ConnectionString, migrateConnectionString: migrate.ConnectionString);
+    }
+
     /// <summary>Runs SQL against this test's schema.</summary>
     public void Execute(string sql, params (string Name, object Value)[] parameters)
     {
