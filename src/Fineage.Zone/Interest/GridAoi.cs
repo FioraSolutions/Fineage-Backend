@@ -89,6 +89,17 @@ public sealed class GridAoi : IAoi
         }
     }
 
+    public bool CanSee(int observerObjectId, int targetObjectId)
+    {
+        if (observerObjectId == targetObjectId)
+            return false;
+        if (!_entityCell.TryGetValue(observerObjectId, out long a) || !_entityCell.TryGetValue(targetObjectId, out long b))
+            return false;
+        Unpack(a, out int ax, out int ay);
+        Unpack(b, out int bx, out int by);
+        return Math.Abs(ax - bx) <= 1 && Math.Abs(ay - by) <= 1;
+    }
+
     public bool StillKnown(int objectId, int otherId)
     {
         if (!_entityCell.TryGetValue(objectId, out long a) || !_entityCell.TryGetValue(otherId, out long b))

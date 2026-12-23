@@ -24,5 +24,7 @@ sealed class RelocationTrackingAoi(IAoi inner, Action<int> relocated) : IAoi
 
     public void CollectVisible(int objectId, List<int> into) => inner.CollectVisible(objectId, into);
 
+    public bool CanSee(int observerObjectId, int targetObjectId) => inner.CanSee(observerObjectId, targetObjectId);
+
     public bool StillKnown(int objectId, int otherId) => inner.StillKnown(objectId, otherId);
 }
