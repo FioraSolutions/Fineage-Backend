@@ -16,6 +16,7 @@ public sealed class RaidCurseTests
 
         Assert.Contains(player.Abnormals, a => a.Id == 4515);
         Assert.True(ZoneWorld.IsActionBlocked(player));
+        Assert.True(ZoneWorld.IsImmobilized(player));
     }
 
     [Fact]
