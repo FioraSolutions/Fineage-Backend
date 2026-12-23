@@ -24,12 +24,22 @@ public sealed partial class PostgresAccountStore
     {
         EnsureClanMembersHydratedFromSql(draft.Members);
         var saved = _inner.InsertClan(draft, leader);
-        if (saved != null)
-            Mirror(conn =>
+        if (saved == null)
+            return null;
+        try
+        {
+            MirrorInTransaction((conn, tx) =>
             {
-                UpsertClanRow(conn, saved);
-                UpdateCharacterClan(conn, leader with { ClanId = saved.Id });
+                UpsertClanRow(conn, tx, saved);
+                UpdateCharacterClan(conn, tx, leader with { ClanId = saved.Id });
             });
+        }
+        catch
+        {
+            _inner.RevertClanCreation(saved.Id, leader);
+            throw;
+        }
+
         return saved;
     }
 
@@ -40,9 +50,9 @@ public sealed partial class PostgresAccountStore
         var saved = _inner.FindClan(clan.Id) ?? clan;
         Mirror(conn =>
         {
-            UpsertClanRow(conn, saved);
+            UpsertClanRow(conn, null, saved);
             foreach (var state in characters)
-                UpdateCharacterClan(conn, state);
+                UpdateCharacterClan(conn, null, state);
         });
         return true;
     }
@@ -60,7 +70,7 @@ public sealed partial class PostgresAccountStore
                 cmd.ExecuteNonQuery();
             }
             foreach (var state in characters)
-                UpdateCharacterClan(conn, state);
+                UpdateCharacterClan(conn, null, state);
         });
         return true;
     }
@@ -69,7 +79,7 @@ public sealed partial class PostgresAccountStore
     {
         if (!_inner.TrySetCharacterClanState(state))
             return false;
-        Mirror(conn => UpdateCharacterClan(conn, state));
+        Mirror(conn => UpdateCharacterClan(conn, null, state));
         return true;
     }
 
@@ -82,15 +92,27 @@ public sealed partial class PostgresAccountStore
         IReadOnlyList<SiegeClanSave> clans,
         IReadOnlyDictionary<int, int> clanCastleIds)
     {
+        var previousCastles = _inner.ListCastles();
+        var previousClans = _inner.ListSiegeClans();
+        var previousCastleIds = _inner.ListClans().ToDictionary(c => c.Id, c => c.CastleId);
         if (!_inner.SaveSiege(castles, clans, clanCastleIds))
             return false;
-        Mirror(conn =>
+        try
         {
-            NormalizedStoreWriter.ReplaceCastles(conn, castles);
-            NormalizedStoreWriter.ReplaceSiegeClans(conn, clans);
-            foreach (var clan in _inner.ListClans())
-                UpsertClanRow(conn, clan);
-        });
+            MirrorInTransaction((conn, tx) =>
+            {
+                NormalizedStoreWriter.ReplaceCastles(conn, tx, castles);
+                NormalizedStoreWriter.ReplaceSiegeClans(conn, tx, clans);
+                foreach (var clan in _inner.ListClans())
+                    UpsertClanRow(conn, tx, clan);
+            });
+        }
+        catch
+        {
+            _ = _inner.SaveSiege(previousCastles, previousClans, previousCastleIds);
+            throw;
+        }
+
         return true;
     }
 
@@ -102,7 +124,7 @@ public sealed partial class PostgresAccountStore
     {
         if (!_inner.SaveManor(production, procure))
             return false;
-        Mirror(conn => NormalizedStoreWriter.ReplaceManor(conn, production, procure));
+        MirrorInTransaction((conn, tx) => NormalizedStoreWriter.ReplaceManor(conn, tx, production, procure));
         return true;
     }
 
@@ -181,7 +203,7 @@ public sealed partial class PostgresAccountStore
     {
         if (!_inner.SaveSiegableClanHalls(halls))
             return false;
-        Mirror(conn => NormalizedStoreWriter.ReplaceSiegableClanHalls(conn, halls));
+        MirrorInTransaction((conn, tx) => NormalizedStoreWriter.ReplaceSiegableClanHalls(conn, tx, halls));
         return true;
     }
 
@@ -190,9 +212,15 @@ public sealed partial class PostgresAccountStore
             () => _inner.TrySetCharacterTitle(account, characterId, fence, title),
             conn => NormalizedStoreWriter.UpdateCharacterTitle(conn, characterId, fence, title ?? ""));
 
-    static void UpsertClanRow(NpgsqlConnection conn, ClanRecord clan)
+    internal static bool TestFailClanUpsert;
+
+    static void UpsertClanRow(NpgsqlConnection conn, NpgsqlTransaction? tx, ClanRecord clan)
     {
+        if (TestFailClanUpsert)
+            throw new InvalidOperationException("PostgresAccountStore test hook: simulated clan SQL upsert failure.");
+
         using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText =
             """
             INSERT INTO clans (id, name, payload, updated_at) VALUES (@id, @name, @payload::jsonb, now())
@@ -204,9 +232,10 @@ public sealed partial class PostgresAccountStore
         cmd.ExecuteNonQuery();
     }
 
-    static void UpdateCharacterClan(NpgsqlConnection conn, CharacterClanState state)
+    static void UpdateCharacterClan(NpgsqlConnection conn, NpgsqlTransaction? tx, CharacterClanState state)
     {
         using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText =
             """
             UPDATE characters
@@ -231,6 +260,26 @@ public sealed partial class PostgresAccountStore
             if (record == null)
                 throw new InvalidOperationException(
                     $"clan member character {member.CharacterId} for account {member.Account} is missing from normalized SQL");
+        }
+    }
+
+    /// <summary>Atomic SQL mirror for castle/siege/manor writes; rolls back the whole replace on any failure.</summary>
+    void MirrorInTransaction(Action<NpgsqlConnection, NpgsqlTransaction> sql)
+    {
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                sql(conn, tx);
+                tx.Commit();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
         }
     }
 

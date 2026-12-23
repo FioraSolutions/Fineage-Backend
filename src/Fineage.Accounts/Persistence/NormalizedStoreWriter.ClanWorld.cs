@@ -7,13 +7,34 @@ static partial class NormalizedStoreWriter
 {
     static readonly JsonSerializerOptions ClanWorldJson = new(JsonSerializerDefaults.Web);
 
+    /// <summary>Test hook: when set, <see cref="ReplaceCastles"/> throws after this many INSERT attempts (1-based).</summary>
+    internal static int? TestFailCastleInsertAfterCount;
+
     /// <summary>
     /// One-time safety net: legacy imports marked <c>snapshot_imported</c> before castle/manor rows were mirrored on
     /// every zone write. Re-project clan-world SQL from backup JSON when those tables are still empty.
     /// </summary>
     public static void EnsureClanWorldMirroredFromSnapshot(NpgsqlConnection conn, string snapshotJson)
     {
-        if (string.IsNullOrWhiteSpace(snapshotJson) || !ClanWorldSqlEmpty(conn))
+        if (string.IsNullOrWhiteSpace(snapshotJson))
+            return;
+
+        using var doc = JsonDocument.Parse(snapshotJson);
+        var root = doc.RootElement;
+        if (!ClanWorldSqlEmpty(conn) || !SnapshotHasClanWorld(root))
+            return;
+
+        using var tx = conn.BeginTransaction();
+        SyncClanWorldFromSnapshot(conn, tx, root);
+        tx.Commit();
+    }
+
+    /// <summary>
+    /// Replace clan-world mirror tables from backup JSON when snapshot arrays are non-empty (migration 035 / stale SQL repair).
+    /// </summary>
+    public static void ResyncClanWorldFromSnapshot(NpgsqlConnection conn, string snapshotJson)
+    {
+        if (string.IsNullOrWhiteSpace(snapshotJson))
             return;
 
         using var doc = JsonDocument.Parse(snapshotJson);
@@ -47,7 +68,7 @@ static partial class NormalizedStoreWriter
         return castles == 0 && siege == 0 && manor == 0 && siegable == 0;
     }
 
-    static bool SnapshotHasClanWorld(JsonElement root) =>
+    internal static bool SnapshotHasClanWorld(JsonElement root) =>
         root.TryGetProperty("castles", out var castles) && castles.ValueKind == JsonValueKind.Array && castles.GetArrayLength() > 0
         || root.TryGetProperty("siegeClans", out var siege) && siege.ValueKind == JsonValueKind.Array && siege.GetArrayLength() > 0
         || root.TryGetProperty("manorProduction", out var prod) && prod.ValueKind == JsonValueKind.Array && prod.GetArrayLength() > 0
@@ -56,7 +77,7 @@ static partial class NormalizedStoreWriter
 
     internal static void SyncClanWorldFromSnapshot(NpgsqlConnection conn, NpgsqlTransaction tx, JsonElement root)
     {
-        if (root.TryGetProperty("castles", out var castles) && castles.ValueKind == JsonValueKind.Array)
+        if (root.TryGetProperty("castles", out var castles) && castles.ValueKind == JsonValueKind.Array && castles.GetArrayLength() > 0)
         {
             Exec(conn, tx, "DELETE FROM castles");
             foreach (var castle in castles.EnumerateArray())
@@ -78,9 +99,10 @@ static partial class NormalizedStoreWriter
             }
         }
 
-        SyncManor(conn, tx, root);
+        if (root.TryGetProperty("manorProduction", out _) || root.TryGetProperty("manorProcure", out _))
+            SyncManor(conn, tx, root);
 
-        if (root.TryGetProperty("siegeClans", out var siegeClans) && siegeClans.ValueKind == JsonValueKind.Array)
+        if (root.TryGetProperty("siegeClans", out var siegeClans) && siegeClans.ValueKind == JsonValueKind.Array && siegeClans.GetArrayLength() > 0)
         {
             Exec(conn, tx, "DELETE FROM siege_clans");
             foreach (var row in siegeClans.EnumerateArray())
@@ -97,16 +119,25 @@ static partial class NormalizedStoreWriter
             }
         }
 
-        if (root.TryGetProperty("siegableClanHalls", out var siegable) && siegable.ValueKind == JsonValueKind.Array)
+        if (root.TryGetProperty("siegableClanHalls", out var siegable) && siegable.ValueKind == JsonValueKind.Array && siegable.GetArrayLength() > 0)
             ReplaceSiegableClanHallsFromJson(conn, tx, siegable);
     }
 
-    public static void ReplaceCastles(NpgsqlConnection conn, IReadOnlyList<CastleSave> castles)
+    public static void ReplaceCastles(NpgsqlConnection conn, NpgsqlTransaction tx, IReadOnlyList<CastleSave> castles)
     {
-        Exec(conn, null, "DELETE FROM castles");
+        Exec(conn, tx, "DELETE FROM castles");
+        int insertIndex = 0;
         foreach (var castle in castles)
         {
+            insertIndex++;
+            if (TestFailCastleInsertAfterCount == insertIndex)
+            {
+                throw new InvalidOperationException(
+                    $"NormalizedStoreWriter test hook: simulated failure on castle INSERT {insertIndex}");
+            }
+
             using var ins = conn.CreateCommand();
+            ins.Transaction = tx;
             ins.CommandText =
                 """
                 INSERT INTO castles (id, owner_clan_id, tax_percent, treasury, siege_unix_ms, payload, updated_at)
@@ -129,12 +160,13 @@ static partial class NormalizedStoreWriter
         }
     }
 
-    public static void ReplaceSiegeClans(NpgsqlConnection conn, IReadOnlyList<SiegeClanSave> clans)
+    public static void ReplaceSiegeClans(NpgsqlConnection conn, NpgsqlTransaction tx, IReadOnlyList<SiegeClanSave> clans)
     {
-        Exec(conn, null, "DELETE FROM siege_clans");
+        Exec(conn, tx, "DELETE FROM siege_clans");
         foreach (var row in clans)
         {
             using var ins = conn.CreateCommand();
+            ins.Transaction = tx;
             ins.CommandText =
                 "INSERT INTO siege_clans (castle_id, clan_id, side) VALUES (@castle, @clan, @side)";
             ins.Parameters.AddWithValue("castle", row.CastleId);
@@ -146,13 +178,15 @@ static partial class NormalizedStoreWriter
 
     public static void ReplaceManor(
         NpgsqlConnection conn,
+        NpgsqlTransaction tx,
         IReadOnlyList<ManorProductionSave> production,
         IReadOnlyList<ManorProcureSave> procure)
     {
-        Exec(conn, null, "DELETE FROM castle_manor_production");
+        Exec(conn, tx, "DELETE FROM castle_manor_production");
         foreach (var row in production)
         {
             using var ins = conn.CreateCommand();
+            ins.Transaction = tx;
             ins.CommandText =
                 """
                 INSERT INTO castle_manor_production (castle_id, seed_id, amount, start_amount, price, next_period)
@@ -167,10 +201,11 @@ static partial class NormalizedStoreWriter
             ins.ExecuteNonQuery();
         }
 
-        Exec(conn, null, "DELETE FROM castle_manor_procure");
+        Exec(conn, tx, "DELETE FROM castle_manor_procure");
         foreach (var row in procure)
         {
             using var ins = conn.CreateCommand();
+            ins.Transaction = tx;
             ins.CommandText =
                 """
                 INSERT INTO castle_manor_procure (castle_id, crop_id, amount, start_amount, price, reward_type, next_period)
@@ -187,12 +222,13 @@ static partial class NormalizedStoreWriter
         }
     }
 
-    public static void ReplaceSiegableClanHalls(NpgsqlConnection conn, IReadOnlyList<SiegableClanHallSave> halls)
+    public static void ReplaceSiegableClanHalls(NpgsqlConnection conn, NpgsqlTransaction tx, IReadOnlyList<SiegableClanHallSave> halls)
     {
-        Exec(conn, null, "DELETE FROM siegable_clan_halls");
+        Exec(conn, tx, "DELETE FROM siegable_clan_halls");
         foreach (var hall in halls)
         {
             using var ins = conn.CreateCommand();
+            ins.Transaction = tx;
             ins.CommandText =
                 """
                 INSERT INTO siegable_clan_halls (id, owner_clan_id, next_siege_unix_ms, payload, updated_at)

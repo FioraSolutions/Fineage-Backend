@@ -40,6 +40,9 @@ public sealed class PostgresTestSchema : IDisposable
     static readonly HashSet<PostgresTestSchema> Live = [];
     static bool _processExitHooked;
 
+    /// <summary>Serializes cluster-wide <c>ALTER ROLE fineage_zone</c> across parallel integration tests.</summary>
+    static readonly object ZoneRolePasswordSync = new();
+
     readonly string _baseConnectionString;
     bool _disposed;
 
@@ -140,12 +143,17 @@ public sealed class PostgresTestSchema : IDisposable
         string password = migrate.Password ?? string.Empty;
         if (!string.IsNullOrEmpty(password))
         {
-            using var conn = OpenConnection();
-            using var cmd = conn.CreateCommand();
-            // ALTER ROLE does not accept bind parameters for PASSWORD in PostgreSQL.
-            cmd.CommandText =
-                "ALTER ROLE fineage_zone WITH LOGIN PASSWORD '" + password.Replace("'", "''", StringComparison.Ordinal) + "'";
-            cmd.ExecuteNonQuery();
+            lock (ZoneRolePasswordSync)
+            {
+                using var conn = OpenConnection();
+                using var cmd = conn.CreateCommand();
+                // ALTER ROLE does not accept bind parameters for PASSWORD in PostgreSQL.
+                cmd.CommandText =
+                    "ALTER ROLE fineage_zone WITH LOGIN PASSWORD '"
+                    + password.Replace("'", "''", StringComparison.Ordinal)
+                    + "'";
+                cmd.ExecuteNonQuery();
+            }
         }
 
         var runtime = new NpgsqlConnectionStringBuilder(migrate.ConnectionString)

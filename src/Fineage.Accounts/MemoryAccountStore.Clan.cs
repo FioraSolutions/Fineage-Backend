@@ -60,6 +60,33 @@ public sealed partial class MemoryAccountStore
         }
     }
 
+    /// <summary>Undo <see cref="InsertClan"/> when the SQL mirror failed (memory-only; does not emit snapshot).</summary>
+    internal bool RevertClanCreation(int clanId, CharacterClanState leader)
+    {
+        using (EnterStore())
+        {
+            int index = _data.Clans.FindIndex(c => c.Id == clanId);
+            if (index < 0)
+                return false;
+            _data.Clans.RemoveAt(index);
+            var character = FindCharacter(leader.Account, leader.CharacterId);
+            if (character != null)
+                ApplyClanState(character, leader with { ClanId = 0 });
+            bool previous = EmitSnapshots;
+            EmitSnapshots = false;
+            try
+            {
+                Save();
+            }
+            finally
+            {
+                EmitSnapshots = previous;
+            }
+
+            return true;
+        }
+    }
+
     public ClanRecord? InsertClan(ClanRecord draft, CharacterClanState leader)
     {
         ArgumentNullException.ThrowIfNull(draft);

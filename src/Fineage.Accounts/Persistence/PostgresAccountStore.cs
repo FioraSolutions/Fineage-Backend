@@ -117,8 +117,20 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         }
     }
 
-    public void BackfillNormalizedFromSnapshot()
+    public void BackfillNormalizedFromSnapshot(bool forceReimport = false)
     {
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            if (NormalizedStoreMeta.HasImportedSnapshot(conn) && !forceReimport)
+            {
+                throw new InvalidOperationException(
+                    "store_meta.snapshot_imported is already set; refusing backfill-normalized because it would "
+                    + "overwrite live clan/castle/manor SQL with possibly stale store_snapshot JSON. "
+                    + "Pass --force to Fineage.Login backfill-normalized only when you intend a full destructive reimport.");
+            }
+        }
+
         string snapshotJson = _inner.ExportSnapshot();
         using var _ = JsonDocument.Parse(snapshotJson);
         using (EnterPersist())
