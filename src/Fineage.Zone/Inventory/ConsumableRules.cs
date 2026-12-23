@@ -19,6 +19,7 @@ public static class ConsumableRules
                 : null;
 
     public const string EscapeNoClanHall = "escape_no_clan_hall";
+    public const string EscapeNoCastle = "escape_no_castle";
 
     public static string? EscapeTownError(bool dead, bool casting) =>
         dead ? InventoryProtocol.Dead : casting ? "busy" : null;
