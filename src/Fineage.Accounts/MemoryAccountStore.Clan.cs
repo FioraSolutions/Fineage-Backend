@@ -7,6 +7,34 @@ namespace Fineage.Accounts;
 
 public sealed partial class MemoryAccountStore
 {
+    /// <summary>Loads clan/castle graph from normalized SQL (zone boot without <c>store_snapshot</c>).</summary>
+    internal void ImportClanWorldGraph(NormalizedStoreReader.ClanWorldGraph graph)
+    {
+        using (EnterStore())
+        {
+            _data.Clans = graph.Clans.Select(clan => ToDto(clan, clan.Id)).ToList();
+            _data.Crests = graph.Crests.Select(crest => new CrestDto
+            {
+                Id = crest.Id,
+                Kind = crest.Kind,
+                Data = crest.Data
+            }).ToList();
+            _data.ClanHalls = graph.ClanHalls.Select(CloneHall).ToList();
+            if (graph.Castles.Count > 0 || graph.SiegeClans.Count > 0)
+            {
+                var clanCastleIds = graph.Clans.ToDictionary(c => c.Id, c => c.CastleId);
+                _ = SaveSiege(graph.Castles, graph.SiegeClans, clanCastleIds);
+            }
+
+            _data.ManorProduction = graph.ManorProduction.ToList();
+            _data.ManorProcure = graph.ManorProcure.ToList();
+            if (graph.NextClanId > _data.NextClanId)
+                _data.NextClanId = graph.NextClanId;
+            if (graph.NextCrestId > _data.NextCrestId)
+                _data.NextCrestId = graph.NextCrestId;
+        }
+    }
+
     public IReadOnlyList<ClanRecord> ListClans()
     {
         using (EnterStore())

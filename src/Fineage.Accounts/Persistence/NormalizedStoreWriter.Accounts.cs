@@ -36,6 +36,11 @@ static partial class NormalizedStoreWriter
         cmd.ExecuteNonQuery();
     }
 
+    static string ReadCredentialString(JsonElement account, string property) =>
+        account.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String
+            ? value.GetString() ?? ""
+            : "";
+
     static void UpsertAccount(NpgsqlConnection conn, NpgsqlTransaction tx, JsonElement account)
     {
         object email = account.TryGetProperty("email", out var e) && e.ValueKind == JsonValueKind.String
@@ -46,14 +51,19 @@ static partial class NormalizedStoreWriter
         string? language = account.TryGetProperty("language", out var lang) && lang.ValueKind == JsonValueKind.String
             ? PlayerLocale.Normalize(lang.GetString())
             : null;
+        string passwordHash = ReadCredentialString(account, "passwordHash");
+        string passwordSalt = ReadCredentialString(account, "passwordSalt");
+        int iterations = account.TryGetProperty("iterations", out var iter) && iter.TryGetInt32(out int it)
+            ? it
+            : 0;
         UpsertAccountRow(
             conn,
             tx,
             account.GetProperty("name").GetString() ?? "",
             email,
-            account.GetProperty("passwordHash").GetString() ?? "",
-            account.GetProperty("passwordSalt").GetString() ?? "",
-            account.GetProperty("iterations").GetInt32(),
+            passwordHash,
+            passwordSalt,
+            iterations,
             language);
     }
 
@@ -80,9 +90,18 @@ static partial class NormalizedStoreWriter
             VALUES (@name, @email, @hash, @salt, @iter, COALESCE(@language, 'en'))
             ON CONFLICT (name) DO UPDATE SET
                 email = EXCLUDED.email,
-                password_hash = EXCLUDED.password_hash,
-                password_salt = EXCLUDED.password_salt,
-                iterations = EXCLUDED.iterations,
+                password_hash = CASE
+                    WHEN EXCLUDED.password_hash = '' THEN accounts.password_hash
+                    ELSE EXCLUDED.password_hash
+                END,
+                password_salt = CASE
+                    WHEN EXCLUDED.password_hash = '' THEN accounts.password_salt
+                    ELSE EXCLUDED.password_salt
+                END,
+                iterations = CASE
+                    WHEN EXCLUDED.password_hash = '' THEN accounts.iterations
+                    ELSE EXCLUDED.iterations
+                END,
                 language = CASE WHEN @language IS NULL THEN accounts.language ELSE EXCLUDED.language END
             """;
         cmd.Parameters.AddWithValue("name", name);

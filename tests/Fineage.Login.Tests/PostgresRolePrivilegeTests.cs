@@ -128,6 +128,28 @@ public sealed class PostgresRolePrivilegeTests
 
     [Fact]
     [Trait("Category", "Integration")]
+    public void Zone_role_cannot_read_store_snapshot()
+    {
+        using var db = PostgresTestSchema.Create();
+        using (var store = db.OpenStore())
+        {
+        }
+
+        using var conn = db.OpenConnection();
+        using (var set = conn.CreateCommand())
+        {
+            set.CommandText = "SET ROLE fineage_zone";
+            set.ExecuteNonQuery();
+        }
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT payload::text FROM store_snapshot WHERE id = 1";
+        var denied = Assert.Throws<PostgresException>(cmd.ExecuteScalar);
+        Assert.Equal("42501", denied.SqlState);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public void Zone_role_can_reserve_item_object_ids_and_bump_item_object_id_seq()
     {
         using var db = PostgresTestSchema.Create();
@@ -162,7 +184,11 @@ public sealed class PostgresRolePrivilegeTests
         {
             db.Execute(
                 """
-                ALTER ROLE fineage_zone WITH LOGIN PASSWORD @password
+                DO $set$
+                BEGIN
+                  EXECUTE format('ALTER ROLE fineage_zone WITH LOGIN PASSWORD %L', @password);
+                END
+                $set$;
                 """,
                 ("password", password));
         }

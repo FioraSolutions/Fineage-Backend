@@ -43,6 +43,29 @@ static partial class NormalizedStoreReader
     }
 
     /// <summary>Full credential row for <c>fineage_login</c> only; Zone hydration must use <see cref="TryLoadAccountMetadata"/>.</summary>
+    public static AccountCredentialRow? TryLoadAccountByEmail(NpgsqlConnection conn, string email)
+    {
+        string canonical = email.Trim().ToLowerInvariant();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT name, password_hash, password_salt, iterations, email
+            FROM accounts
+            WHERE lower(email) = @email
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("email", canonical);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return new AccountCredentialRow(
+            reader.GetString(0),
+            reader.GetString(1),
+            reader.GetString(2),
+            reader.GetInt32(3),
+            reader.IsDBNull(4) ? null : reader.GetString(4));
+    }
+
     public static AccountCredentialRow? TryLoadAccount(NpgsqlConnection conn, string account)
     {
         using var cmd = conn.CreateCommand();
