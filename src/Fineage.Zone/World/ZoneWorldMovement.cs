@@ -205,6 +205,16 @@ public sealed partial class ZoneWorld
         if (geo)
             e.Z = _geo.GetHeight(e.X, e.Y, e.Z);
         SyncSession(e, session);
+        // Mobius ValidatePosition on a movement-disabled pawn: keyboard sync must not advance XY
+        // (click-to-move is already refused by TryMove). Without this, relogged CC looks movable.
+        if (IsImmobilized(e))
+        {
+            int immDx = clientX - e.X;
+            int immDy = clientY - e.Y;
+            dxy = (int)Math.Sqrt((long)immDx * immDx + (long)immDy * immDy);
+            dz = Math.Abs(clientZ - e.Z);
+            return dxy > 0 || dz > (geo ? ValidateMaxZDriftGeo : ValidateMaxZDrift);
+        }
         double dx = clientX - e.X, dy = clientY - e.Y;
         dxy = (int)Math.Sqrt(dx * dx + dy * dy);
         dz = Math.Abs(clientZ - e.Z);

@@ -361,6 +361,23 @@ public sealed partial class ZoneWorld
             StopTimedMove(target);
     }
 
+    /// <summary>
+    /// Mobius <c>Effect.restoreEffects</c> re-runs each effect's <c>onStart</c> control hooks (stop move, abort cast).
+    /// Live application does that via <see cref="ApplyControlFromSlot"/>; login restore must use the same path.
+    /// </summary>
+    void ReapplyControlFromAbnormals(ZoneEntity target)
+    {
+        if (target.Abnormals.Count == 0)
+            return;
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ab in target.Abnormals)
+        {
+            if (ab.Slot.Length == 0 || !seen.Add(ab.Slot))
+                continue;
+            ApplyControlFromSlot(target, ab.Slot);
+        }
+    }
+
     bool CastNpcSupportSkill(
         ZoneEntity npc,
         ZoneEntity target,
