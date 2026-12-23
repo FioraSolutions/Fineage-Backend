@@ -137,18 +137,12 @@ public sealed class ReturnSkillTests
         player.CurHp = player.MaxHp = 50_000;
         int beforeX = player.X, beforeY = player.Y;
 
-        for (int attempt = 0; attempt < 25; attempt++)
-        {
-            rec.Calls.Clear();
-            player.CurHp = player.MaxHp;
-            Assert.Null(await kit.World.TrySkillUseAsync(session, Return, 0, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Return, 0, CancellationToken.None));
+        for (int i = 0; i < 20 && player.PendingHit != null; i++)
             kit.World.ApplyPlayerHitOnStep(player, 40_000);
-            await kit.World.CompleteCastNowAsync(session);
-            if (player.PendingHit == null)
-                break;
-        }
-
         Assert.Null(player.PendingHit);
+
+        await kit.World.CompleteCastNowAsync(session);
         Assert.Equal((beforeX, beforeY), (player.X, player.Y));
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutTeleportToLocation)));
     }

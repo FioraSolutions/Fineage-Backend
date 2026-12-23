@@ -33,16 +33,23 @@ public static class SkillCastConditionZones
                     yield return (null, el.ValueKind == JsonValueKind.String ? el.GetString() ?? "" : el.GetRawText());
             }
 
-            if (root.Player.TryGetValue("insideZoneIds", out var list) && list.ValueKind == JsonValueKind.Array)
+            if (root.Player.TryGetValue("insideZoneIds", out var list))
             {
-                foreach (var idEl in list.EnumerateArray())
+                if (list.ValueKind != JsonValueKind.Array || list.GetArrayLength() == 0)
                 {
-                    if (idEl.ValueKind == JsonValueKind.Number && idEl.TryGetInt32(out int id))
-                        yield return (id, idEl.GetRawText());
-                    else if (idEl.ValueKind == JsonValueKind.String && int.TryParse(idEl.GetString(), out id))
-                        yield return (id, idEl.GetString() ?? "");
-                    else
-                        yield return (null, idEl.GetRawText());
+                    yield return (null, list.GetRawText());
+                }
+                else
+                {
+                    foreach (var idEl in list.EnumerateArray())
+                    {
+                        if (idEl.ValueKind == JsonValueKind.Number && idEl.TryGetInt32(out int id))
+                            yield return (id, idEl.GetRawText());
+                        else if (idEl.ValueKind == JsonValueKind.String && int.TryParse(idEl.GetString(), out id))
+                            yield return (id, idEl.GetString() ?? "");
+                        else
+                            yield return (null, idEl.GetRawText());
+                    }
                 }
             }
         }
