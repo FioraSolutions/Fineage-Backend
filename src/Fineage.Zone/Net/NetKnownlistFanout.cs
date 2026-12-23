@@ -40,8 +40,8 @@ sealed class NetKnownlistFanout
     internal int LastSpawnCount { get; private set; }
 
     /// <summary>
-    /// On the simulation thread: encode despawn frames now and defer spawn encoding until <see cref="PreparedFanout.Send"/>
-    /// so a same-tick despawn after the diff is recorded does not ship a spawn for a removed entity.
+    /// On the simulation thread: encode despawn and spawn frames before hand-off; <see cref="PreparedFanout.Send"/> only
+    /// delivers the prepared snapshot (safe on the fan-out dispatcher).
     /// </summary>
     public PreparedFanout PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
@@ -50,15 +50,12 @@ sealed class NetKnownlistFanout
         var addedIds = added as int[] ?? added.ToArray();
         var audience = BuildAudience(selfObjectId, addedIds, removed);
 
+        LastSpawnCount = 0;
         AppendDespawnPrepared(frames, audience, selfObjectId, addedIds.Length, removed);
+        AppendEnterPrepared(frames, audience, selfObjectId, addedIds, removedSet);
 
         return new PreparedFanout(
-            () =>
-            {
-                LastSpawnCount = 0;
-                AppendEnterPrepared(frames, audience, selfObjectId, addedIds, removedSet);
-                frames.Send();
-            },
+            () => frames.Send(),
             AudienceIds(audience));
     }
 
@@ -326,8 +323,6 @@ sealed class NetKnownlistFanout
         ref byte[]? selfSpawn,
         ref IReadOnlyList<(ushort Opcode, byte[] Payload)>? selfFollowUps)
     {
-        if (removedSet.Contains(id))
-            return count;
         if (!_world.TryGetEntityById(id, out var seen))
             return count;
 
@@ -519,15 +514,9 @@ sealed class NetKnownlistFanout
         ref byte[]? selfSpawn,
         ref IReadOnlyList<(ushort Opcode, byte[] Payload)>? selfFollowUps)
     {
-        if (removedSet.Contains(id))
-        {
-            ZoneLog.Warn($"knownlist diff skip spawn object {id}: despawned same tick as add");
-            return;
-        }
-
         if (!_world.TryGetEntityById(id, out var seen))
         {
-            ZoneLog.Warn($"knownlist diff skip spawn object {id}: entity no longer in world at drain");
+            ZoneLog.Warn($"knownlist diff skip spawn object {id}: entity not in world during prepare");
             return;
         }
 

@@ -19,7 +19,7 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
     readonly Func<ZoneEntity, int> _playerSpawnMAtkSpd;
     internal FanoutReliableAdmission ReliableAudienceAdmission { get; }
 
-    /// <summary>EntitySpawn frames emitted at the last knownlist diff prepare (Fineage.Zone.Tests).</summary>
+    /// <summary>EntitySpawn frames prepared on the last knownlist diff (Fineage.Zone.Tests).</summary>
     internal int KnownlistSpawnCountAtDrain { get; private set; }
 
     public NetWorldEventPublisher(
@@ -75,12 +75,9 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
     PreparedFanout IWorldEventPublisher.PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
         var prepared = _knownlist.PrepareKnownlistDiff(selfObjectId, added, removed);
+        KnownlistSpawnCountAtDrain = _knownlist.LastSpawnCount;
         return new PreparedFanout(
-            () =>
-            {
-                prepared.Send();
-                KnownlistSpawnCountAtDrain = _knownlist.LastSpawnCount;
-            },
+            () => prepared.Send(),
             prepared.AudienceIds);
     }
 
