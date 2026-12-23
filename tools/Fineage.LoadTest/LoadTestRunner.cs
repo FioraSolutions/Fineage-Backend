@@ -52,7 +52,10 @@ public sealed class LoadTestRunner
         ct = runCts.Token;
         SimulationHangVerdict hang = SimulationHangVerdict.Clear;
         Exception? runFault = null;
-        string? metricsPreflightFailure = await ProbeZoneMetricsAsync(ct);
+        ZoneMetricsPreflight metricsPreflight = await ProbeZoneMetricsAsync(ct);
+        string? zonePreflightMetricsText = metricsPreflight.Body;
+        string? metricsPreflightFailure = metricsPreflight.ScrapeUnavailableReason;
+        string? tickPreflightFailure = metricsPreflight.TickCounterMissingReason;
         if (metricsPreflightFailure != null)
             runFault = new InvalidOperationException(metricsPreflightFailure);
 
@@ -231,7 +234,7 @@ public sealed class LoadTestRunner
 
         // Histograms are cumulative for the process, so the last scrape is the run aggregate.
         // A scrape chosen for a high queue gauge can predate those histograms and report them missing.
-        string? peakMetrics = rawScrapes.Count > 0 ? rawScrapes[^1] : null;
+        string? peakMetrics = rawScrapes.Count > 0 ? rawScrapes[^1] : zonePreflightMetricsText;
 
         foreach (var bot in bots)
             await bot.DisposeAsync();
@@ -254,6 +257,8 @@ public sealed class LoadTestRunner
         var bugs = new List<string>();
         if (metricsPreflightFailure != null)
             bugs.Add($"P0: {metricsPreflightFailure}");
+        if (tickPreflightFailure != null)
+            bugs.Add($"P0: {tickPreflightFailure}");
         if (hang.MetricsUnavailable && metricsPreflightFailure == null)
             failReasons.Add(hang.MetricsUnavailableReason ?? "Zone metrics were unavailable during the run.");
 
@@ -493,7 +498,17 @@ public sealed class LoadTestRunner
         return scenario.EnterConcurrency;
     }
 
-    internal static async Task<string?> ProbeZoneMetricsAsync(
+    /// <summary>
+    /// Startup scrape of Zone /metrics. A failed HTTP scrape blocks the run; a missing
+    /// <c>fineage_tick_ms_count</c> is reported separately so <c>fineage_build_info</c> from the same body still
+    /// drives provenance.
+    /// </summary>
+    internal sealed record ZoneMetricsPreflight(
+        string? ScrapeUnavailableReason,
+        string? TickCounterMissingReason,
+        string? Body);
+
+    internal static async Task<ZoneMetricsPreflight> ProbeZoneMetricsAsync(
         CancellationToken ct,
         Func<CancellationToken, Task<string?>>? scrape = null)
     {
@@ -512,20 +527,29 @@ public sealed class LoadTestRunner
         }
         catch (Exception ex)
         {
-            return $"Zone metrics unavailable at {url}: {ex.GetType().Name}: {ex.Message}. Tick progress and Zone provenance cannot be verified.";
+            return new ZoneMetricsPreflight(
+                $"Zone metrics unavailable at {url}: {ex.GetType().Name}: {ex.Message}. Tick progress cannot be verified.",
+                null,
+                null);
         }
 
         if (body == null)
         {
-            return $"Zone metrics unavailable at {url}: no HTTP scrape (connection refused, timeout, or metrics HTTP disabled). Tick progress and Zone provenance cannot be verified.";
+            return new ZoneMetricsPreflight(
+                $"Zone metrics unavailable at {url}: no HTTP scrape (connection refused, timeout, or metrics HTTP disabled). Tick progress cannot be verified.",
+                null,
+                null);
         }
 
         if (SimulationHangGate.ParseTickCount(body) is null)
         {
-            return $"Zone metrics unavailable at {url}: scrape is up but fineage_tick_ms_count is missing. Tick progress and Zone provenance cannot be verified.";
+            return new ZoneMetricsPreflight(
+                null,
+                $"Zone metrics at {url}: scrape is up but fineage_tick_ms_count is missing. Tick progress cannot be verified.",
+                body);
         }
 
-        return null;
+        return new ZoneMetricsPreflight(null, null, body);
     }
 
     internal static async Task EnterOneAsync(FineageBotClient bot, SemaphoreSlim slots, CancellationToken ct)

@@ -17,13 +17,16 @@ cd "$ROOT"
 # shellcheck source=lib/run-secrets.sh
 source "$ROOT/scripts/lib/run-secrets.sh"
 fineage_load_or_ensure_run_secrets "$ROOT"
+# shellcheck source=ensure-dev-net-tls.sh
+source "$ROOT/scripts/ensure-dev-net-tls.sh"
+fineage_ensure_dev_net_tls
 export PATH="${HOME}/.dotnet:${PATH}"
 
 MODE="${1:-profile}"
 BUILD_CONFIGURATION="${FINEAGE_BUILD_CONFIGURATION:-Release}"
 export FINEAGE_BUILD_CONFIGURATION="$BUILD_CONFIGURATION"
 REPORT_ROOT="${REPORT_ROOT:-$ROOT/local-logs/loadtest-runs/${MODE}-$(date -u +%Y%m%dT%H%M%SZ)}"
-mkdir -p "$REPORT_ROOT"
+mkdir -p "$REPORT_ROOT" "$ROOT/local-logs/loadtest-runs"
 
 export FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX="${FINEAGE_LOGIN_LOADTEST_ACCOUNT_PREFIX:-loadbot}"
 export FINEAGE_LOGIN_METRICS_PORT="${FINEAGE_LOGIN_METRICS_PORT:-9464}"

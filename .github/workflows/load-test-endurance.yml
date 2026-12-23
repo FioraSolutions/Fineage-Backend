@@ -70,17 +70,21 @@ jobs:
           dotnet build src/Fineage.Zone -c Release -v q
           dotnet build tools/Fineage.LoadTest -c Release -v q
 
+      - name: Prepare load-test artifact directory
+        run: mkdir -p local-logs/loadtest-runs
+
       - name: Release endurance matrix (5 x 15 min)
         env:
           ENDURANCE_DURATION_SECONDS: '900'
         run: ./scripts/run-load-test.sh endurance
 
       - name: Upload endurance artifacts
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: load-test-endurance
           path: local-logs/loadtest-runs/
+          if-no-files-found: warn
           retention-days: 30
 
   stability:
@@ -120,6 +124,9 @@ jobs:
           dotnet build src/Fineage.Zone -c Release -v q
           dotnet build tools/Fineage.LoadTest -c Release -v q
 
+      - name: Prepare load-test artifact directory
+        run: mkdir -p local-logs/loadtest-runs
+
       # GitHub Actions expressions have no arithmetic operators: `${{ ... * 3600 }}` fails to parse and takes the
       # whole workflow down before any job is created. Convert the hours in the shell instead.
       - name: Release stability run
@@ -141,9 +148,10 @@ jobs:
           ./scripts/run-load-test.sh stability
 
       - name: Upload stability artifacts
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
           name: load-test-stability
           path: local-logs/loadtest-runs/
+          if-no-files-found: warn
           retention-days: 30

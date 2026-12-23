@@ -303,33 +303,40 @@ public sealed class SimulationHangGateTests
     [Fact]
     public async Task Preflight_reports_no_scrape_as_metrics_unavailable()
     {
-        string? reason = await LoadTestRunner.ProbeZoneMetricsAsync(
+        var result = await LoadTestRunner.ProbeZoneMetricsAsync(
             CancellationToken.None,
             _ => Task.FromResult<string?>(null));
 
-        Assert.NotNull(reason);
-        Assert.Contains("Zone metrics unavailable", reason, StringComparison.Ordinal);
-        Assert.Contains("/metrics", reason, StringComparison.Ordinal);
+        Assert.NotNull(result.ScrapeUnavailableReason);
+        Assert.Contains("Zone metrics unavailable", result.ScrapeUnavailableReason, StringComparison.Ordinal);
+        Assert.Contains("/metrics", result.ScrapeUnavailableReason, StringComparison.Ordinal);
+        Assert.Null(result.Body);
     }
 
     [Fact]
-    public async Task Preflight_reports_scrape_without_tick_counter_as_metrics_unavailable()
+    public async Task Preflight_reports_scrape_without_tick_counter_but_keeps_body_for_provenance()
     {
-        string? reason = await LoadTestRunner.ProbeZoneMetricsAsync(
+        const string body = "fineage_build_info{commit=\"abc\",configuration=\"Release\",module_id=\"m\",version=\"1\"} 1\nfineage_zone_online 1\n";
+        var result = await LoadTestRunner.ProbeZoneMetricsAsync(
             CancellationToken.None,
-            _ => Task.FromResult<string?>("fineage_zone_online 1\n"));
+            _ => Task.FromResult<string?>(body));
 
-        Assert.NotNull(reason);
-        Assert.Contains("fineage_tick_ms_count is missing", reason, StringComparison.Ordinal);
+        Assert.Null(result.ScrapeUnavailableReason);
+        Assert.NotNull(result.TickCounterMissingReason);
+        Assert.Contains("fineage_tick_ms_count is missing", result.TickCounterMissingReason, StringComparison.Ordinal);
+        Assert.Equal(body, result.Body);
+        Assert.NotNull(PrometheusParser.ParseBuildInfo(body));
     }
 
     [Fact]
     public async Task Preflight_accepts_a_scrape_with_a_tick_counter()
     {
-        string? reason = await LoadTestRunner.ProbeZoneMetricsAsync(
+        var result = await LoadTestRunner.ProbeZoneMetricsAsync(
             CancellationToken.None,
             _ => Task.FromResult<string?>("fineage_tick_ms_count 42\n"));
 
-        Assert.Null(reason);
+        Assert.Null(result.ScrapeUnavailableReason);
+        Assert.Null(result.TickCounterMissingReason);
+        Assert.NotNull(result.Body);
     }
 }
