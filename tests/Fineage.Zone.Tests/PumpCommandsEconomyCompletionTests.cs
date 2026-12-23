@@ -86,14 +86,14 @@ public sealed class PumpCommandsEconomyCompletionTests
         {
             CommitEntered.Set();
             CommitRelease.Wait();
-            _inner.CommitWith(write);
+            ((ILedgerJournal)_inner).CommitWith(write);
         }
 
         public void CommitThrough(long position, Action<IReadOnlyList<LedgerEntry>> write)
         {
             CommitEntered.Set();
             CommitRelease.Wait();
-            _inner.CommitThrough(position, write);
+            ((ILedgerJournal)_inner).CommitThrough(position, write);
         }
     }
 }
