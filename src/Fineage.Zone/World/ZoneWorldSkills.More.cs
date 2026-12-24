@@ -336,9 +336,19 @@ public sealed partial class ZoneWorld
             return TrySkillUseBuff(session, player, request, liveTemplate, liveLevelData, level, now);
         if (liveTemplate.IsDebuffSkill)
             return TrySkillUseDebuff(session, player, request, liveTemplate, liveLevelData, level, now);
-        // Mobius DispelByCategory (Cancellation) / MagicalAttackMp — must not fall into InstantSupport.
-        if (_skillEffects.TryDispelByCategory(request.SkillId, out var dispel))
-            return TrySkillUseCancel(session, player, request, liveTemplate, liveLevelData, level, now, dispel);
+        // Mobius DispelByCategory: buff slot (Cancellation) is hostile; debuff slot (Cleanse 1409) is friendly support.
+        if (_skillEffects.TryDispelByCategoryRows(request.SkillId, out var dispelRows))
+        {
+            bool hasDebuff = dispelRows.Exists(r => string.Equals(r.Slot, "debuff", StringComparison.OrdinalIgnoreCase));
+            bool hasBuff = dispelRows.Exists(r => string.Equals(r.Slot, "buff", StringComparison.OrdinalIgnoreCase));
+            if (hasDebuff && hasBuff)
+                return TrySkillUseDispelByCategoryDual(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows);
+            if (hasDebuff)
+                return TrySkillUseDispelByCategoryFriendly(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows[0]);
+            return TrySkillUseCancel(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows[0]);
+        }
+        if (_skillEffects.HasRebalanceHp(request.SkillId))
+            return TrySkillUseRebalanceHp(session, player, request, liveTemplate, liveLevelData, level, now);
         // Mobius DispelBySlot: Escape Shackle / Break Duress / Cure Poison / Purify / Servitor cures. Vitalize (1020)
         // also heals, so it takes the cleanse first and its Heal comes back through the support path only when the
         // row carries a real power (it does not — 1020's heal is a #amount table, handled by skill-combat power).

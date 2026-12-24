@@ -69774,7 +69774,8 @@
       "abnormalType": "HERO_DEBUFF",
       "effectPoint": [
         -676
-      ]
+      ],
+      "canBeDispeled": false
     },
     {
       "skillId": 1376,
@@ -69803,7 +69804,8 @@
       "abnormalType": "HERO_DEBUFF",
       "effectPoint": [
         -676
-      ]
+      ],
+      "canBeDispeled": false
     },
     {
       "skillId": 1380,
@@ -95338,7 +95340,8 @@
       "abnormalType": "SILENCE_ALL",
       "activateRate": -1,
       "abnormalVisualEffect": "SILENCE",
-      "magicType": 0
+      "magicType": 0,
+      "canBeDispeled": false
     },
     {
       "skillId": 4220,
@@ -100051,6 +100054,7 @@
       "targetType": "ONE",
       "castRange": 1500,
       "reuseDelayMs": 0,
+      "canBeDispeled": false,
       "levelData": [
         {
           "level": 1,
@@ -118915,7 +118919,8 @@
       "effectRange": 900,
       "magicType": 2,
       "abnormalType": "PK_PROTECT",
-      "abnormalTimeSeconds": 7200
+      "abnormalTimeSeconds": 7200,
+      "canBeDispeled": false
     },
     {
       "skillId": 5185,

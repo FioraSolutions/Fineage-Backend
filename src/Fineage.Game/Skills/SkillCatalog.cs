@@ -169,7 +169,8 @@ public sealed class SkillCatalog
                 PlayerConditions = ReadPlayerConditions(row),
                 ChannelingTickMs = row.ChannelingTickInterval > 0 ? row.ChannelingTickInterval * 1000 : 0,
                 MpPerChanneling = Math.Max(0, row.MpPerChanneling),
-                ChannelingSkillId = Math.Max(0, row.ChannelingSkillId)
+                ChannelingSkillId = Math.Max(0, row.ChannelingSkillId),
+                CanBeDispeled = row.CanBeDispeled
             });
         }
 
@@ -227,6 +228,7 @@ public sealed class SkillCatalog
         public int ReuseDelayMs { get; set; }
         public int AbnormalTimeSeconds { get; set; }
         public bool IsDebuff { get; set; }
+        public bool CanBeDispeled { get; set; } = true;
         public string? AbnormalType { get; set; }
         public string? AbnormalVisualEffect { get; set; }
         public string? Trait { get; set; }
