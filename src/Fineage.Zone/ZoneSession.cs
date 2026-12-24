@@ -84,8 +84,10 @@ public sealed class ZoneSession
     /// <summary>Self enter frames built off the simulation thread. Cleared after CommitEnter.</summary>
     internal EnterProjection? PendingEnterProjection { get; set; }
 
-    /// <summary>Named reason the last enter was refused. Empty after a successful insert.</summary>
+    /// <summary>Detailed log reason the last enter was refused (never sent to clients).</summary>
     internal string? EnterRefusal { get; set; }
+
+    internal EnterFailureKind EnterFailureKind { get; set; }
 
     /// <summary>
     /// Actions of the HTML pages last sent to this player, by Mobius scope, with their origin object id
