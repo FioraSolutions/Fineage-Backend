@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using Fineage.Net.Contract;
+using Fineage.Protocol;
 using Fineage.Protocol.Telemetry;
 
 namespace Fineage.Net.Host;
@@ -54,6 +55,7 @@ sealed class OutboundMailbox
     int _inflightBytes;
     bool _closed;
     bool _loggedClosed;
+    readonly Dictionary<int, StatusUpdateMerge.AuthoritativeHp> _latestHpBySubject = [];
 
     readonly record struct CoalesceKey(ushort Opcode, ulong EntityValue, uint EntityGeneration);
 
@@ -305,17 +307,24 @@ sealed class OutboundMailbox
         if (_open.TryGetValue(key, out LinkedListNode<OpenEntry>? node))
         {
             PacketEnvelope previous = node.Value.Envelope;
-            PacketEnvelope latest = envelope.Opcode == NetOpcode.StatusUpdate ? MergeStatus(previous, envelope) : envelope;
-            int oldSize = FrameBytes(previous);
-            size = FrameBytes(latest);
-            _openBytes += size - oldSize;
-            node.Value.Envelope = latest;
-            // Newest pose goes to the end so it stays after anything coalesced since the superseded one.
-            _openOrder.Remove(node);
-            _openOrder.AddLast(node);
-            OutboundLaneMetrics.Coalesced(OutboundLane.Movement);
-            OutboundLaneMetrics.Shed(OutboundLane.Movement, oldSize);
-            return MailboxAdmit.Accepted;
+            PacketEnvelope latest = envelope;
+            if (envelope.Opcode == NetOpcode.StatusUpdate && !TryMergeStatus(previous, envelope, out latest))
+            {
+                SealOpenEntry(node);
+            }
+            else
+            {
+                int oldSize = FrameBytes(previous);
+                size = FrameBytes(latest);
+                _openBytes += size - oldSize;
+                node.Value.Envelope = latest;
+                // Newest pose goes to the end so it stays after anything coalesced since the superseded one.
+                _openOrder.Remove(node);
+                _openOrder.AddLast(node);
+                OutboundLaneMetrics.Coalesced(OutboundLane.Movement);
+                OutboundLaneMetrics.Shed(OutboundLane.Movement, oldSize);
+                return MailboxAdmit.Accepted;
+            }
         }
 
         size = FrameBytes(envelope);
@@ -337,6 +346,8 @@ sealed class OutboundMailbox
         var created = _openOrder.AddLast(new OpenEntry(key, envelope));
         _open[key] = created;
         _openBytes += size;
+        if (envelope.Opcode == NetOpcode.StatusUpdate)
+            NoteStatusPublished(NetCodec.DecodeStatusUpdate(envelope.Payload));
         return MailboxAdmit.Accepted;
     }
 
@@ -438,30 +449,20 @@ sealed class OutboundMailbox
 
     static OutboundLane OutboundLaneOf(ushort opcode) => OutboundLanePolicy.Classify(opcode);
 
-    static PacketEnvelope MergeStatus(PacketEnvelope previous, PacketEnvelope latest)
+    bool TryMergeStatus(PacketEnvelope previous, PacketEnvelope latest, out PacketEnvelope merged)
     {
         StatusUpdateNetMsg older = NetCodec.DecodeStatusUpdate(previous.Payload);
         StatusUpdateNetMsg newer = NetCodec.DecodeStatusUpdate(latest.Payload);
-        var ids = new List<int>(older.AttributeIds.Length + newer.AttributeIds.Length);
-        var values = new List<int>(ids.Capacity);
-        for (int i = 0; i < older.AttributeIds.Length; i++)
+        int subjectId = (int)(uint)newer.EntityValue;
+        StatusUpdateMerge.AuthoritativeHp? authoritative = StatusUpdateMerge.TryGetLatest(subjectId, _latestHpBySubject);
+        if (!StatusUpdateMerge.TryMerge(ToProtocol(older, subjectId), ToProtocol(newer, subjectId), authoritative, out StatusUpdateMsg protocolMerged))
         {
-            if (Array.IndexOf(newer.AttributeIds, older.AttributeIds[i]) >= 0)
-                continue;
-            ids.Add(older.AttributeIds[i]);
-            values.Add(older.Values[i]);
+            merged = default!;
+            return false;
         }
 
-        ids.AddRange(newer.AttributeIds);
-        values.AddRange(newer.Values);
-        byte[] payload = NetCodec.EncodeStatusUpdate(new StatusUpdateNetMsg
-        {
-            EntityValue = newer.EntityValue,
-            EntityGeneration = newer.EntityGeneration,
-            AttributeIds = [.. ids],
-            Values = [.. values]
-        });
-        return new PacketEnvelope
+        byte[] payload = NetCodec.EncodeStatusUpdate(FromProtocol(protocolMerged, newer.EntityValue, newer.EntityGeneration));
+        merged = new PacketEnvelope
         {
             Major = latest.Major,
             Minor = latest.Minor,
@@ -469,7 +470,6 @@ sealed class OutboundMailbox
             Flags = latest.Flags,
             RequestSequence = latest.RequestSequence,
             Payload = payload,
-            // Queue age is measured from the oldest state this frame carries.
             MailboxQueuedAtTimestamp = previous.MailboxQueuedAtTimestamp > 0 && latest.MailboxQueuedAtTimestamp > 0
                 ? Math.Min(previous.MailboxQueuedAtTimestamp, latest.MailboxQueuedAtTimestamp)
                 : Math.Max(previous.MailboxQueuedAtTimestamp, latest.MailboxQueuedAtTimestamp),
@@ -477,7 +477,43 @@ sealed class OutboundMailbox
                 ? Math.Min(previous.FanoutEnqueuedAtTimestamp, latest.FanoutEnqueuedAtTimestamp)
                 : Math.Max(previous.FanoutEnqueuedAtTimestamp, latest.FanoutEnqueuedAtTimestamp)
         };
+        StatusUpdateMerge.NotePublished(protocolMerged, _latestHpBySubject);
+        return true;
     }
+
+    void NoteStatusPublished(StatusUpdateNetMsg status)
+    {
+        int subjectId = (int)(uint)status.EntityValue;
+        StatusUpdateMerge.NotePublished(ToProtocol(status, subjectId), _latestHpBySubject);
+    }
+
+    void SealOpenEntry(LinkedListNode<OpenEntry> node)
+    {
+        PacketEnvelope envelope = node.Value.Envelope;
+        int size = FrameBytes(envelope);
+        _ordered.Add(new Queued(envelope, size, Visual: false));
+        _orderedBytes += size;
+        _openBytes -= size;
+        _open.Remove(node.Value.Key);
+        _openOrder.Remove(node);
+    }
+
+    static StatusUpdateMsg ToProtocol(StatusUpdateNetMsg net, int objectId) => new()
+    {
+        ObjectId = objectId,
+        AttributeIds = net.AttributeIds ?? [],
+        Values = net.Values ?? [],
+        HpIsSkillCost = net.HpIsSkillCost
+    };
+
+    static StatusUpdateNetMsg FromProtocol(StatusUpdateMsg msg, ulong entityValue, uint entityGeneration) => new()
+    {
+        EntityValue = entityValue,
+        EntityGeneration = entityGeneration,
+        AttributeIds = msg.AttributeIds,
+        Values = msg.Values,
+        HpIsSkillCost = msg.HpIsSkillCost
+    };
 
     MailboxAdmit ClosedOnce()
     {

@@ -229,7 +229,7 @@ public sealed class WorldFanoutOutboxTests
         Values = [.. attributes.Select(a => a.Value)]
     };
 
-    static (IWorldEventPublisher Bridge, FakePublisher Rec, WorldFanoutSequencer Fanout) Outbox(bool failFast = false)
+    internal static (IWorldEventPublisher Bridge, FakePublisher Rec, WorldFanoutSequencer Fanout) Outbox(bool failFast = false)
     {
         var inner = DispatchProxy.Create<IWorldEventPublisher, FakePublisher>();
         var dispatcher = new FanoutDispatcher { FailFast = failFast };
