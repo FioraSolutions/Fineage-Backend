@@ -70,7 +70,7 @@ public static class StatusUpdateMerge
 
         bool injectedHp = false;
         bool injectedHpIsSkillCost = false;
-        if (!latestHasHp && !ids.Contains(InterludeStatus.CurHp) && authoritativeBeforeLatest is { } auth)
+        if (!latestHasHp && !ids.Contains(InterludeStatus.CurHp) && supersededHasHp && authoritativeBeforeLatest is { } auth)
         {
             ids.Add(InterludeStatus.CurHp);
             values.Add(auth.CurHp);

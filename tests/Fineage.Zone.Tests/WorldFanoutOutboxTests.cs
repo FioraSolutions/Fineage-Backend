@@ -271,7 +271,8 @@ public sealed class WorldFanoutOutboxTests
                 case nameof(IWorldEventPublisher.FanoutStatusUpdate):
                     var status = (StatusUpdateMsg)args[1]!;
                     string attributes = string.Join(",", status.AttributeIds.Zip(status.Values, (id, v) => $"{id}={v}"));
-                    Add($"[{string.Join(",", (IReadOnlyList<int>)args[0]!)}] {status.ObjectId} {attributes}");
+                    string skillCost = status.HpIsSkillCost ? " skillcost" : "";
+                    Add($"[{string.Join(",", (IReadOnlyList<int>)args[0]!)}] {status.ObjectId} {attributes}{skillCost}".TrimEnd());
                     return null;
                 default:
                     throw new InvalidOperationException($"unexpected call {method?.Name}");

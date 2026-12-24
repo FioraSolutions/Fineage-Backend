@@ -111,13 +111,8 @@ internal sealed class WorldFanoutBatch
     {
         if (kind == FanoutKind.StatusUpdate)
         {
-            if (TryCoalesceStatusUpdate(subjectId, audience, ref args, out bool addedOrdered))
-            {
-                if (addedOrdered)
-                    return;
-            }
-            else
-                return;
+            AddReplaceableStatusUpdate(subjectId, audience, args);
+            return;
         }
 
         var key = new ReplaceKey(kind, subjectId, audience);
@@ -135,36 +130,62 @@ internal sealed class WorldFanoutBatch
     }
 
     /// <summary>
-    /// Status updates share one CurHp timeline per subject. Incompatible HP semantics stay separate ordered frames;
-    /// compatible coalescing never copies a superseded CurHp that a later audience already published.
+    /// Status updates share one CurHp timeline per subject. A CurHp whose <see cref="StatusUpdateMsg.HpIsSkillCost"/>
+    /// differs from the latest published value seals every open replaceable slot for that subject so later MP-only
+    /// updates cannot merge into pre-damage frames. Incompatible HP semantics stay separate active frames.
     /// </summary>
-    bool TryCoalesceStatusUpdate(int subjectId, AudienceSnapshotId audience, ref FanoutArgs args, out bool addedOrdered)
+    void AddReplaceableStatusUpdate(int subjectId, AudienceSnapshotId audience, FanoutArgs args)
     {
-        addedOrdered = false;
         var incoming = (StatusUpdateMsg)args.Payload!;
-        var authoritative = StatusUpdateMerge.TryGetLatest(subjectId, _latestHpBySubject);
-        var key = new ReplaceKey(FanoutKind.StatusUpdate, subjectId, audience);
-        if (!_replaceable.TryGetValue(key, out int previous))
-            return true;
+        if (StatusUpdateMerge.TryGetCurHp(incoming, out _) &&
+            StatusUpdateMerge.TryGetLatest(subjectId, _latestHpBySubject) is { } published &&
+            incoming.HpIsSkillCost != published.HpIsSkillCost)
+            SealAllStatusReplaceablesForSubject(subjectId);
 
-        var prior = _entries[previous];
-        var superseded = (StatusUpdateMsg)_args[prior.PayloadIndex].Payload!;
-        if (!OutboxingWorldEventPublisher.TryMergeStatus(superseded, incoming, authoritative, out StatusUpdateMsg merged))
+        var key = new ReplaceKey(FanoutKind.StatusUpdate, subjectId, audience);
+        if (_replaceable.TryGetValue(key, out int previous))
         {
-            StatusUpdateMerge.NotePublished(incoming, _latestHpBySubject);
-            AddOrdered(FanoutKind.StatusUpdate, audience, args);
-            addedOrdered = true;
-            return false;
+            var prior = _entries[previous];
+            var superseded = (StatusUpdateMsg)_args[prior.PayloadIndex].Payload!;
+            bool incomingHasHp = StatusUpdateMerge.TryGetCurHp(incoming, out _);
+            bool supersededHasHp = StatusUpdateMerge.TryGetCurHp(superseded, out _);
+            if (incomingHasHp && !supersededHasHp)
+                _replaceable.Remove(key);
+            else
+            {
+                StatusUpdateMerge.AuthoritativeHp? authoritative =
+                    StatusUpdateMerge.TryGetLatest(subjectId, _latestHpBySubject);
+                if (OutboxingWorldEventPublisher.TryMergeStatus(superseded, incoming, authoritative, out StatusUpdateMsg merged))
+                {
+                    _entries[previous] = prior with { Superseded = true };
+                    _superseded++;
+                    Coalesced++;
+                    SendWork -= WorkOf(prior.Audience);
+                    _replaceable.Remove(key);
+                    args = args with { Payload = merged };
+                }
+                else
+                    _replaceable.Remove(key);
+            }
         }
 
-        args = args with { Payload = merged };
-        _entries[previous] = prior with { Superseded = true };
-        _superseded++;
-        Coalesced++;
-        SendWork -= WorkOf(prior.Audience);
-        _replaceable.Remove(key);
         AppendReplaceable(FanoutKind.StatusUpdate, subjectId, audience, key, args);
-        return false;
+    }
+
+    /// <summary>Stops coalescing into earlier per-audience status slots while leaving their frames in send order.</summary>
+    void SealAllStatusReplaceablesForSubject(int subjectId)
+    {
+        List<ReplaceKey>? keys = null;
+        foreach (ReplaceKey key in _replaceable.Keys)
+        {
+            if (key.Kind == FanoutKind.StatusUpdate && key.SubjectId == subjectId)
+                (keys ??= []).Add(key);
+        }
+
+        if (keys is null)
+            return;
+        foreach (ReplaceKey key in keys)
+            _replaceable.Remove(key);
     }
 
     void AppendReplaceable(FanoutKind kind, int subjectId, AudienceSnapshotId audience, ReplaceKey key, FanoutArgs args)

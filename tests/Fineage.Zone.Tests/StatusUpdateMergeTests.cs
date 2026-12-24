@@ -27,6 +27,115 @@ public sealed class StatusUpdateMergeTests
         Assert.Equal(30, FinalCurHpForWatcher(rec.Sent, self, entity));
     }
 
+    [Fact]
+    public void Skill_then_damage_then_mp_on_one_audience_batch_keeps_three_frames()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int watcher = 1;
+        const int entity = 4;
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 90), skillCost: true));
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 70)));
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Mp, 5)));
+        fanout.Seal();
+        fanout.Drain();
+
+        var lines = StatusLinesFor(rec.Sent, watcher, entity);
+        Assert.Equal(2, lines.Count);
+        Assert.Contains("9=90", lines[0]);
+        Assert.Contains("skillcost", lines[0]);
+        Assert.Contains("9=70", lines[1]);
+        Assert.Contains("11=5", lines[1]);
+    }
+
+    [Fact]
+    public void Skill_then_damage_then_mp_self_preserves_three_frames_for_self()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int self = 1;
+        const int other = 2;
+        const int entity = 5;
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([self], Msg(entity, (Hp, 90), skillCost: true));
+        bridge.FanoutStatusUpdate([self, other], Msg(entity, (Hp, 70)));
+        bridge.FanoutStatusUpdate([self], Msg(entity, (Mp, 5)));
+        fanout.Seal();
+        fanout.Drain();
+
+        var lines = StatusLinesFor(rec.Sent, self, entity);
+        Assert.Equal(3, lines.Count);
+        Assert.Contains("9=90", lines[0]);
+        Assert.Contains("skillcost", lines[0]);
+        Assert.Contains("9=70", lines[1]);
+        Assert.DoesNotContain("skillcost", lines[1]);
+        Assert.Contains("11=5", lines[2]);
+        Assert.DoesNotContain("9=", lines[2]);
+    }
+
+    [Fact]
+    public void Skill_then_damage_all_then_skill_self_does_not_merge_across_damage()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int self = 1;
+        const int entity = 8;
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([self], Msg(entity, (Hp, 90), skillCost: true));
+        bridge.FanoutStatusUpdate([self, 2], Msg(entity, (Hp, 70)));
+        bridge.FanoutStatusUpdate([self], Msg(entity, (Hp, 60), skillCost: true));
+        fanout.Seal();
+        fanout.Drain();
+
+        var lines = StatusLinesFor(rec.Sent, self, entity);
+        Assert.Equal(3, lines.Count);
+        Assert.Contains("9=90", lines[0]);
+        Assert.Contains("9=70", lines[1]);
+        Assert.Contains("9=60", lines[2]);
+        Assert.Contains("skillcost", lines[2]);
+    }
+
+    [Fact]
+    public void Mp_on_audience_A_does_not_receive_hp_after_hp_on_audience_B()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int entity = 11;
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([1], Msg(entity, (Mp, 5)));
+        bridge.FanoutStatusUpdate([2], Msg(entity, (Hp, 30)));
+        bridge.FanoutStatusUpdate([1], Msg(entity, (Mp, 4)));
+        fanout.Seal();
+        fanout.Drain();
+
+        var toA = StatusLinesFor(rec.Sent, 1, entity);
+        Assert.Single(toA);
+        Assert.Contains("11=4", toA[0]);
+        Assert.DoesNotContain("9=", toA[0]);
+    }
+
+    [Fact]
+    public void Deferred_target_hp_after_hit_and_mp_only_does_not_inject_hp_before_deferred_update()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int watcher = 1;
+        const int entity = 6;
+
+        fanout.Begin();
+        bridge.FanoutAttackStance([watcher], entity, true);
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Mp, 8)));
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 55)));
+        fanout.Seal();
+        fanout.Drain();
+
+        int stance = rec.Sent.FindIndex(s => s.StartsWith("stance", StringComparison.Ordinal));
+        int mp = rec.Sent.FindIndex(s => s.Contains($"[{watcher}] {entity} 11="));
+        int hp = rec.Sent.FindIndex(s => s.Contains($"[{watcher}] {entity} 9="));
+        Assert.True(stance < mp && mp < hp);
+        Assert.DoesNotContain("9=", rec.Sent[mp]);
+    }
+
     [Theory]
     [InlineData(new[] { 1 }, new[] { 1, 2 }, new[] { 1 })]
     [InlineData(new[] { 1, 2 }, new[] { 1 }, new[] { 1, 2 })]
@@ -68,10 +177,12 @@ public sealed class StatusUpdateMergeTests
         fanout.Seal();
         fanout.Drain();
 
-        var toWatcher = rec.Sent.Where(line => line.StartsWith("[1]")).ToList();
+        var toWatcher = StatusLinesFor(rec.Sent, watcher, entity);
         Assert.Equal(2, toWatcher.Count);
         Assert.Contains("9=90", toWatcher[0]);
+        Assert.Contains("skillcost", toWatcher[0]);
         Assert.Contains("9=70", toWatcher[1]);
+        Assert.DoesNotContain("skillcost", toWatcher[1]);
     }
 
     [Fact]
@@ -100,20 +211,16 @@ public sealed class StatusUpdateMergeTests
         HpIsSkillCost = skillCost
     };
 
-    static StatusUpdateMsg Msg(int objectId, (int Id, int Value) first, (int Id, int Value) second, bool skillCost = false) => new()
-    {
-        ObjectId = objectId,
-        AttributeIds = [first.Id, second.Id],
-        Values = [first.Value, second.Value],
-        HpIsSkillCost = skillCost
-    };
-
     static int Attr(StatusUpdateMsg msg, int id)
     {
         int index = Array.IndexOf(msg.AttributeIds, id);
         Assert.True(index >= 0);
         return msg.Values[index];
     }
+
+    static List<string> StatusLinesFor(List<string> sent, int watcher, int entity) =>
+        sent.Where(line => line.StartsWith('[') && TryParseStatusLine(line, out int[] aud, out int objectId, out _) &&
+                           objectId == entity && aud.Contains(watcher)).ToList();
 
     static int FinalCurHpForWatcher(List<string> sent, int watcher, int entity)
     {
@@ -136,12 +243,13 @@ public sealed class StatusUpdateMergeTests
         audience = [];
         objectId = 0;
         attributes = new Dictionary<int, int>();
-        int endAudience = line.IndexOf(']');
-        if (endAudience < 1 || line[0] != '[')
+        string trimmed = line.Replace(" skillcost", "");
+        int endAudience = trimmed.IndexOf(']');
+        if (endAudience < 1 || trimmed[0] != '[')
             return false;
-        audience = line[1..endAudience].Split(',', StringSplitOptions.RemoveEmptyEntries)
+        audience = trimmed[1..endAudience].Split(',', StringSplitOptions.RemoveEmptyEntries)
             .Select(int.Parse).ToArray();
-        string rest = line[(endAudience + 2)..];
+        string rest = trimmed[(endAudience + 2)..];
         int space = rest.IndexOf(' ');
         if (space < 0)
             return false;
@@ -156,16 +264,5 @@ public sealed class StatusUpdateMergeTests
         }
 
         return true;
-    }
-
-    static StatusUpdateMsg DecodeLine(string line)
-    {
-        Assert.True(TryParseStatusLine(line, out _, out int objectId, out var attributes));
-        return new StatusUpdateMsg
-        {
-            ObjectId = objectId,
-            AttributeIds = [.. attributes.Keys],
-            Values = [.. attributes.Values]
-        };
     }
 }

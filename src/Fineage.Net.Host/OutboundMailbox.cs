@@ -55,7 +55,6 @@ sealed class OutboundMailbox
     int _inflightBytes;
     bool _closed;
     bool _loggedClosed;
-    readonly Dictionary<int, StatusUpdateMerge.AuthoritativeHp> _latestHpBySubject = [];
 
     readonly record struct CoalesceKey(ushort Opcode, ulong EntityValue, uint EntityGeneration);
 
@@ -308,9 +307,26 @@ sealed class OutboundMailbox
         {
             PacketEnvelope previous = node.Value.Envelope;
             PacketEnvelope latest = envelope;
-            if (envelope.Opcode == NetOpcode.StatusUpdate && !TryMergeStatus(previous, envelope, out latest))
+            if (envelope.Opcode == NetOpcode.StatusUpdate)
             {
-                SealOpenEntry(node);
+                bool olderHasHp = StatusPayloadHasCurHp(previous.Payload);
+                bool newerHasHp = StatusPayloadHasCurHp(envelope.Payload);
+                if (newerHasHp && !olderHasHp)
+                    SealOpenThrough(node);
+                else if (!TryMergeStatus(previous, envelope, out latest))
+                    SealOpenThrough(node);
+                else
+                {
+                    int oldSize = FrameBytes(previous);
+                    size = FrameBytes(latest);
+                    _openBytes += size - oldSize;
+                    node.Value.Envelope = latest;
+                    _openOrder.Remove(node);
+                    _openOrder.AddLast(node);
+                    OutboundLaneMetrics.Coalesced(OutboundLane.Movement);
+                    OutboundLaneMetrics.Shed(OutboundLane.Movement, oldSize);
+                    return MailboxAdmit.Accepted;
+                }
             }
             else
             {
@@ -318,7 +334,6 @@ sealed class OutboundMailbox
                 size = FrameBytes(latest);
                 _openBytes += size - oldSize;
                 node.Value.Envelope = latest;
-                // Newest pose goes to the end so it stays after anything coalesced since the superseded one.
                 _openOrder.Remove(node);
                 _openOrder.AddLast(node);
                 OutboundLaneMetrics.Coalesced(OutboundLane.Movement);
@@ -346,8 +361,6 @@ sealed class OutboundMailbox
         var created = _openOrder.AddLast(new OpenEntry(key, envelope));
         _open[key] = created;
         _openBytes += size;
-        if (envelope.Opcode == NetOpcode.StatusUpdate)
-            NoteStatusPublished(NetCodec.DecodeStatusUpdate(envelope.Payload));
         return MailboxAdmit.Accepted;
     }
 
@@ -454,8 +467,8 @@ sealed class OutboundMailbox
         StatusUpdateNetMsg older = NetCodec.DecodeStatusUpdate(previous.Payload);
         StatusUpdateNetMsg newer = NetCodec.DecodeStatusUpdate(latest.Payload);
         int subjectId = (int)(uint)newer.EntityValue;
-        StatusUpdateMerge.AuthoritativeHp? authoritative = StatusUpdateMerge.TryGetLatest(subjectId, _latestHpBySubject);
-        if (!StatusUpdateMerge.TryMerge(ToProtocol(older, subjectId), ToProtocol(newer, subjectId), authoritative, out StatusUpdateMsg protocolMerged))
+        if (!StatusUpdateMerge.TryMerge(ToProtocol(older, subjectId), ToProtocol(newer, subjectId), authoritativeBeforeLatest: null,
+                out StatusUpdateMsg protocolMerged))
         {
             merged = default!;
             return false;
@@ -470,6 +483,7 @@ sealed class OutboundMailbox
             Flags = latest.Flags,
             RequestSequence = latest.RequestSequence,
             Payload = payload,
+            // Queue age is measured from the oldest state this frame carries.
             MailboxQueuedAtTimestamp = previous.MailboxQueuedAtTimestamp > 0 && latest.MailboxQueuedAtTimestamp > 0
                 ? Math.Min(previous.MailboxQueuedAtTimestamp, latest.MailboxQueuedAtTimestamp)
                 : Math.Max(previous.MailboxQueuedAtTimestamp, latest.MailboxQueuedAtTimestamp),
@@ -477,14 +491,21 @@ sealed class OutboundMailbox
                 ? Math.Min(previous.FanoutEnqueuedAtTimestamp, latest.FanoutEnqueuedAtTimestamp)
                 : Math.Max(previous.FanoutEnqueuedAtTimestamp, latest.FanoutEnqueuedAtTimestamp)
         };
-        StatusUpdateMerge.NotePublished(protocolMerged, _latestHpBySubject);
         return true;
     }
 
-    void NoteStatusPublished(StatusUpdateNetMsg status)
+    void SealOpenThrough(LinkedListNode<OpenEntry> through)
     {
-        int subjectId = (int)(uint)status.EntityValue;
-        StatusUpdateMerge.NotePublished(ToProtocol(status, subjectId), _latestHpBySubject);
+        var seal = new List<LinkedListNode<OpenEntry>>();
+        for (LinkedListNode<OpenEntry>? node = _openOrder.First; node != null; node = node.Next)
+        {
+            seal.Add(node);
+            if (node == through)
+                break;
+        }
+
+        foreach (LinkedListNode<OpenEntry> node in seal)
+            SealOpenEntry(node);
     }
 
     void SealOpenEntry(LinkedListNode<OpenEntry> node)
@@ -496,6 +517,12 @@ sealed class OutboundMailbox
         _openBytes -= size;
         _open.Remove(node.Value.Key);
         _openOrder.Remove(node);
+    }
+
+    static bool StatusPayloadHasCurHp(byte[] payload)
+    {
+        StatusUpdateNetMsg net = NetCodec.DecodeStatusUpdate(payload);
+        return StatusUpdateMerge.TryGetCurHp(ToProtocol(net, (int)(uint)net.EntityValue), out _);
     }
 
     static StatusUpdateMsg ToProtocol(StatusUpdateNetMsg net, int objectId) => new()
