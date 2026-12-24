@@ -72,6 +72,53 @@ public sealed partial class ZoneWorld
         IsAuraTarget(template) || IsFrontAreaTarget(template) || IsAreaTarget(template);
 
     /// <summary>
+    /// Party, peace, PvP colour, non-combat NPCs, and summons (via their owner) for hostile AoE / pole splash.
+    /// </summary>
+    bool RefusedHostileSkillVictim(ZoneEntity caster, ZoneEntity entity, ZoneEntity? primary)
+    {
+        if (primary != null && entity.ObjectId == primary.ObjectId)
+            return false;
+
+        if (entity.Kind == ZoneEntityKind.Npc)
+        {
+            if (entity.Summon != null)
+            {
+                if (OwnerOf(entity) is not { } owner)
+                    return true;
+                if (ReferenceEquals(CreditOf(caster), owner))
+                    return true;
+                if (SameParty(caster.ObjectId, owner.ObjectId))
+                    return true;
+                if (!PlayerAutoAttackable(caster, owner))
+                    return true;
+                if (caster.Session != null &&
+                    PeacePlayableRefused(caster.Session, caster, owner, notify: false))
+                    return true;
+                return false;
+            }
+
+            if (entity.SiegeNpc != null)
+                return false;
+
+            if (!ZoneCombat.TakesNpcCombatDamage(entity.NpcType, entity.Attackable))
+                return true;
+            return false;
+        }
+
+        if (entity.Kind == ZoneEntityKind.Player)
+        {
+            if (!PlayerAutoAttackable(caster, entity))
+                return true;
+            if (caster.Session != null &&
+                PeacePlayableRefused(caster.Session, caster, entity, notify: false))
+                return true;
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Mobius AURA (around the caster), AREA (around the primary target) and FRONT_AREA (in front of the caster).
     /// </summary>
     /// <remarks>
@@ -85,16 +132,18 @@ public sealed partial class ZoneWorld
     {
         int range = ResolveAffectRange(template, skillLevel);
         int cx, cy;
-        if (IsAuraTarget(template) || IsFrontAreaTarget(template) || primary == null)
+        if (IsAuraTarget(template) || IsFrontAreaTarget(template))
         {
             cx = caster.X;
             cy = caster.Y;
         }
-        else
+        else if (primary != null)
         {
             cx = primary.X;
             cy = primary.Y;
         }
+        else
+            return [];
 
         var candidates = t_affectCandidates ??= [];
         candidates.Clear();
@@ -113,10 +162,7 @@ public sealed partial class ZoneWorld
                 continue;
             if (!IsAttackable(caster, entity))
                 continue;
-            if (entity.Kind == ZoneEntityKind.Player &&
-                (primary == null || entity.ObjectId != primary.ObjectId) &&
-                (!PlayerAutoAttackable(caster, entity) || (caster.Session != null &&
-                    PeacePlayableRefused(caster.Session, caster, entity, notify: false))))
+            if (RefusedHostileSkillVictim(caster, entity, primary))
                 continue;
             if (!ZoneCombat.InCastRange(cx, cy, entity.X, entity.Y, range))
                 continue;
@@ -485,10 +531,14 @@ public sealed partial class ZoneWorld
             SiegeFriendRefused(session, player, picked) ||
             PeacePlayableRefused(session, player, picked))
             return selfCentered;
+        if (selfCentered)
+        {
+            if (InSkillCastRange(player, picked, template.CastRange))
+                target = picked;
+            return true;
+        }
         if (!TryEnsureHostileSkillRange(session, player, picked, request, template, now, out var rangeError))
         {
-            if (selfCentered)
-                return true;
             error = rangeError;
             return false;
         }
@@ -564,12 +614,13 @@ public sealed partial class ZoneWorld
                 continue;
             if (!IsAttackable(player, entity))
                 continue;
-            if (entity.Kind == ZoneEntityKind.Player &&
-                (!PlayerAutoAttackable(player, entity) || (player.Session != null &&
-                    PeacePlayableRefused(player.Session, player, entity, notify: false))))
+            if (RefusedHostileSkillVictim(player, entity, primary: primary))
                 continue;
             int reach = ZoneCombat.AttackReach(ps.AttackRange, attackerRadius, CollisionRadiusOf(entity));
             if (!ZoneCombat.Within(player.X, player.Y, entity.X, entity.Y, reach))
+                continue;
+            // Mobius doAttackHitByPole: splash victims must be in the attacker's frontal arc (120°).
+            if (!ZoneCombat.IsInFrontOf(entity.X, entity.Y, player.X, player.Y, player.Heading))
                 continue;
             var (damage, flags) = RollPlayerMelee(player, ps, entity, soulshot);
             // Mobius onHitTimer -> sendDamageMessage per splash target, at hit time.
