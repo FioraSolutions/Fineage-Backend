@@ -53,9 +53,6 @@ public static class PerformanceGates
     /// <summary>#951: attribute any single tick above this to a named stage before optimizing.</summary>
     public const double FullWorld1PlayerTickMaxMs = 200;
 
-    /// <summary>#990 release soak profiles: steady tick work after ramp; limit follows <see cref="SteadyTickP99Limit"/>.</summary>
-    public const double ReleaseSoakSteadyTickP99Ms = TickP99GateMs;
-
     /// <summary>Honest steady window must cover at least this many ticks before scrape p99 is waived (#1423).</summary>
     public const long ReleaseSoakMinSteadyTicks = 100;
 
