@@ -4,8 +4,8 @@ using System.Net.Sockets;
 using System.Reflection;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
-using Fineage.Testing;
 using Fineage.Protocol;
+using Fineage.Testing;
 using Fineage.Zone.Interest;
 using Fineage.Zone.Net;
 using Fineage.Zone.World;
@@ -16,6 +16,7 @@ namespace Fineage.Zone.Tests;
 /// <summary>
 /// BE-1 (#1426): knownlist diffs recorded on the simulation batch must stay ordered with other fan-out for each recipient.
 /// </summary>
+[Collection(nameof(NetOutboundTraceCollection))]
 public sealed class KnownlistDiffFanoutOrderingTests
 {
     [Fact]
@@ -107,8 +108,13 @@ public sealed class KnownlistDiffFanoutOrderingTests
         var fanout = new WorldFanoutSequencer(dispatcher);
         IWorldEventPublisher bridge = new OutboxingWorldEventPublisher(inner, fanout);
 
+        NetConnection connection = loopback.Connection;
         var previousTrace = NetConnection.OutboundTrace;
-        NetConnection.OutboundTrace = (_, env) => opcodes.Enqueue(env.Opcode);
+        NetConnection.OutboundTrace = (conn, env) =>
+        {
+            if (ReferenceEquals(conn, connection))
+                opcodes.Enqueue(env.Opcode);
+        };
         try
         {
             fanout.Begin();

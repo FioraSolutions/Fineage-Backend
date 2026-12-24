@@ -13,6 +13,7 @@ namespace Fineage.Zone.Tests;
 /// PR #1432 regression: spawn encoding must happen on the simulation thread; the fan-out dispatcher only delivers
 /// prepared snapshots.
 /// </summary>
+[Collection(nameof(NetOutboundTraceCollection))]
 public sealed class KnownlistDiffLiveSimulationTests
 {
     [Fact]
@@ -32,9 +33,12 @@ public sealed class KnownlistDiffLiveSimulationTests
         kit.World.NetBridge = new NetWorldEventPublisher(kit.World, ids, hub, knownlist, _ => 300, _ => 300);
 
         var spawns = new List<PacketEnvelope>();
+        NetConnection connection = conn.Connection;
         var previousTrace = NetConnection.OutboundTrace;
-        NetConnection.OutboundTrace = (_, env) =>
+        NetConnection.OutboundTrace = (c, env) =>
         {
+            if (!ReferenceEquals(c, connection))
+                return;
             if (env.Opcode == NetOpcode.EntitySpawn)
                 spawns.Add(env);
         };
