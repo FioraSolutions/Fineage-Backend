@@ -252,23 +252,8 @@ sealed partial class NetWorldEventPublisher
 
     static AttackHitNet[] BuildAttackExtraHits(AttackMsg attack)
     {
-        int dual = attack.SecondHit is { } second ? 1 : 0;
-        int trail = attack.TrailHits?.Length ?? 0;
-        if (dual + trail == 0)
+        if (attack.SecondHit is not { } second)
             return [];
-        var extra = new AttackHitNet[Math.Min(8, dual + trail)];
-        int i = 0;
-        if (attack.SecondHit is { } s)
-            extra[i++] = new AttackHitNet { Damage = s.Damage, Flags = s.Flags };
-        if (attack.TrailHits != null)
-        {
-            foreach (var hit in attack.TrailHits)
-            {
-                if (i >= extra.Length)
-                    break;
-                extra[i++] = new AttackHitNet { Damage = hit.Damage, Flags = hit.Flags };
-            }
-        }
-        return extra;
+        return [new AttackHitNet { Damage = second.Damage, Flags = second.Flags }];
     }
 }

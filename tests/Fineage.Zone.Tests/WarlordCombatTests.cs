@@ -1,5 +1,7 @@
 using Fineage.Game;
 using Fineage.Protocol;
+using Fineage.Zone.Combat;
+using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
@@ -21,6 +23,9 @@ public sealed class WarlordCombatTests
     const int MobSide = 9_403_002;
     const int MobBehind = 9_403_003;
     const int MobFar = 9_403_004;
+    const int ShockBlast = 361;
+    const int MerchantNpcId = 9_403_010;
+    const int SummonKat = 1111;
 
     sealed class AlwaysRoll : Random
     {
@@ -47,7 +52,10 @@ public sealed class WarlordCombatTests
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true),
             new(MobFar, 90000 + 3004, "Far",
                 px + 400, py, pz, 0, true, 80_000, 1f, 1f, 60, 0, "", "Monster",
-                Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true)
+                Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true),
+            new(MerchantNpcId, 90000 + 3010, "Trader",
+                px + 30, py, pz, 0, true, 50_000, 1f, 1f, 60, 0, "", "Folk",
+                Level: 70, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true)
         };
         return new NetTestKit(
             LoadTestCombatSettings.Disabled,
@@ -70,6 +78,7 @@ public sealed class WarlordCombatTests
         player.CurMp = player.MaxMp = 5000;
         player.KnownSkills[Whirlwind] = 5;
         player.KnownSkills[WildSweep] = 5;
+        player.KnownSkills[ShockBlast] = 1;
         var bag = player.Inventory!;
         if (pole)
             bag.Equip(bag.Add(GreatSpear));
@@ -136,7 +145,7 @@ public sealed class WarlordCombatTests
     }
 
     [Fact]
-    public async Task Pole_swing_broadcasts_trail_hits_and_splashes_in_front_arc()
+    public async Task Pole_swing_splashes_side_target_without_extra_attack_hits_on_primary_packet()
     {
         var (kit, session, player, rec) = await EnterWarlordAsync();
         rec.Calls.Clear();
@@ -152,26 +161,141 @@ public sealed class WarlordCombatTests
             .Where(a => ((AttackMsg)a[1]!).AttackerObjectId == player.ObjectId)
             .Select(a => (AttackMsg)a[1]!)
             .ToList();
-        var swing = playerSwings.First(s => s.TrailHits is { Length: > 0 });
-        Assert.NotEmpty(swing.TrailHits!);
+        Assert.NotEmpty(playerSwings);
+        Assert.All(playerSwings, s => Assert.Null(s.SecondHit));
         Assert.True(side!.CurHp < hpSide, "side mob in frontal arc should take splash damage");
         Assert.Equal(hpBehind, behind!.CurHp);
     }
 
     [Fact]
-    public async Task Sword_basic_attack_does_not_broadcast_trail_hits()
+    public async Task Shock_blast_aborts_when_area_primary_dies_before_hit()
     {
-        var (kit, session, player, rec) = await EnterWarlordAsync(pole: false);
-        rec.Calls.Clear();
-        session.SelectedTargetId = MobFront;
-        Assert.Null(await kit.World.TryAttackAsync(session, MobFront, CancellationToken.None));
-        kit.Now = kit.Now.AddSeconds(2);
-        await kit.World.RunCombatTickAsync(CancellationToken.None);
-        var playerSwings = rec.Of(nameof(IWorldEventPublisher.FanoutAttackState))
-            .Where(a => ((AttackMsg)a[1]!).AttackerObjectId == player.ObjectId)
-            .Select(a => (AttackMsg)a[1]!)
-            .ToList();
-        Assert.NotEmpty(playerSwings);
-        Assert.All(playerSwings, s => Assert.Null(s.TrailHits));
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        player.MaxHp = player.CurHp = 20_000;
+        int hpNear = kit.World.TryGetEntityById(MobFront, out var near) ? near!.CurHp : 0;
+        Assert.True(kit.World.TryGetEntityById(MobFar, out var far));
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, ShockBlast, MobFar, CancellationToken.None));
+        far!.CurHp = 0;
+        far.Dead = true;
+        kit.Now = kit.Now.AddSeconds(5);
+        kit.World.ResolvePendingHitNow(player);
+
+        Assert.Equal(hpNear, near!.CurHp);
+    }
+
+    [Fact]
+    public async Task Whirlwind_soulshot_applies_to_every_launched_row_and_spends_once()
+    {
+        var (kit, session, player, rec) = await EnterWarlordAsync();
+        player.SoulshotCharged = true;
+        await CastAndResolveAsync(kit, session, player, Whirlwind, targetId: 0);
+
+        var launched = rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillLaunched))
+            .Single(a => (int)a[2]! == Whirlwind);
+        var hits = Assert.IsType<SkillHitRow[]>(launched[5]);
+        Assert.True(hits.Length >= 3);
+        Assert.All(hits, h => Assert.NotEqual(0, h.Flags & ZoneCombat.HitFlagSoulshot));
+        Assert.False(player.SoulshotCharged);
+    }
+
+    [Fact]
+    public async Task Whirlwind_with_distant_selected_target_does_not_queue_approach()
+    {
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        session.SelectedTargetId = MobFar;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Whirlwind, MobFar, CancellationToken.None));
+
+        Assert.Equal(0, player.Intent.ApproachTargetId);
+    }
+
+    [Fact]
+    public async Task Whirlwind_does_not_damage_folk_merchant_or_own_servitor()
+    {
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        var kat = kit.World.SpawnServitor(player, SummonKat, 1)!;
+        kat.MaxHp = kat.CurHp = 50_000;
+        Assert.True(kit.World.TryGetEntityById(MerchantNpcId, out var trader));
+        trader!.MaxHp = trader.CurHp = 50_000;
+        int katHp = kat.CurHp;
+        int traderHp = trader.CurHp;
+
+        await CastAndResolveAsync(kit, session, player, Whirlwind, targetId: 0);
+
+        Assert.Equal(katHp, kat.CurHp);
+        Assert.Equal(traderHp, trader.CurHp);
+    }
+
+    [Fact]
+    public async Task Whirlwind_does_not_damage_party_mate_servitor()
+    {
+        var kit = Kit();
+        var (leaderS, leader) = await kit.EnterAsync(classId: Warlord, race: 0, level: 60);
+        leader.CurMp = leader.MaxMp = 5000;
+        leader.KnownSkills[Whirlwind] = 5;
+        leader.Inventory!.Equip(leader.Inventory.Add(GreatSpear));
+        kit.World.RefreshGearSkills(leader);
+        var (mateS, mate) = await kit.EnterAsync(classId: 0, x: NetTestKit.ElfX + 40, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
+        mate.KnownSkills[SummonKat] = 1;
+        Assert.Null(await kit.World.TryPartyInviteAsync(leaderS, mate.ObjectId, 0, CancellationToken.None));
+        Assert.Null(await kit.World.TryPartyAnswerAsync(mateS, leader.ObjectId, 1, CancellationToken.None));
+        var kat = kit.World.SpawnServitor(mate, SummonKat, 1)!;
+        kat.MaxHp = kat.CurHp = 50_000;
+        foreach (int id in new[] { MobFront, MobSide, MobBehind })
+        {
+            Assert.True(kit.World.TryGetEntityById(id, out var mob));
+            mob!.MaxHp = mob.CurHp = 80_000;
+        }
+        int katHp = kat.CurHp;
+
+        await CastAndResolveAsync(kit, leaderS, leader, Whirlwind, targetId: 0);
+
+        Assert.Equal(katHp, kat.CurHp);
+    }
+
+    [Fact]
+    public async Task Whirlwind_in_peace_zone_does_not_damage_enemy_servitor()
+    {
+        int px = NetTestKit.ElfX;
+        int py = NetTestKit.ElfY;
+        int pz = NetTestKit.ElfZ;
+        var kit = new NetTestKit(
+            LoadTestCombatSettings.Disabled,
+            SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+            {
+                ["peace_warlord"] = new("peace_warlord", true, [])
+            }),
+            "peace_warlord",
+            geo: Fineage.Zone.Geo.GeoEngine.Empty,
+            combatRandom: new AlwaysRoll());
+        kit.World.Peace = new PeaceZones([
+            new PeaceZone
+            {
+                Name = "test_peace",
+                MinZ = pz - 500,
+                MaxZ = pz + 500,
+                Nodes = [(px - 200, py - 200), (px + 200, py - 200), (px + 200, py + 200), (px - 200, py + 200)],
+                MinX = px - 200,
+                MaxX = px + 200,
+                MinY = py - 200,
+                MaxY = py + 200,
+            }
+        ]);
+        var (casterS, caster) = await kit.EnterAsync(classId: Warlord, race: 0, level: 60, x: px, y: py, z: pz);
+        caster.CurMp = caster.MaxMp = 5000;
+        caster.KnownSkills[Whirlwind] = 5;
+        caster.Inventory!.Equip(caster.Inventory.Add(GreatSpear));
+        kit.World.RefreshGearSkills(caster);
+        var (enemyS, enemy) = await kit.EnterAsync(classId: 0, x: px + 60, y: py, z: pz);
+        enemy.KnownSkills[SummonKat] = 1;
+        var kat = kit.World.SpawnServitor(enemy, SummonKat, 1)!;
+        kat.MaxHp = kat.CurHp = 50_000;
+        Assert.True(kit.World.Peace.Contains(caster.X, caster.Y, caster.Z));
+        int katHp = kat.CurHp;
+
+        await CastAndResolveAsync(kit, casterS, caster, Whirlwind, targetId: 0);
+
+        Assert.Equal(katHp, kat.CurHp);
     }
 }

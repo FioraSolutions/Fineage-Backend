@@ -8508,6 +8508,7 @@
         -166,
         -167
       ],
+      "affectRange": 150,
       "abnormalVisualEffect": "STUN",
       "castCondition": {
         "op": "using",
@@ -15311,7 +15312,8 @@
         -318,
         -323,
         -328
-      ]
+      ],
+      "affectRange": 200
     },
     {
       "skillId": 118,
@@ -36863,6 +36865,7 @@
       "abnormalTimeSeconds": 9,
       "isDebuff": true,
       "effectRange": 1000,
+      "affectRange": 150,
       "abnormalType": "STUN",
       "trait": "SHOCK",
       "activateRate": 40,
@@ -41215,6 +41218,7 @@
         -203,
         -203
       ],
+      "affectRange": 200,
       "abnormalVisualEffect": "STUN",
       "castCondition": {
         "op": "using",
