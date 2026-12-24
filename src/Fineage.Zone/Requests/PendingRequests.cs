@@ -215,17 +215,21 @@ internal sealed class PendingRequestBoard
         _byRequestor.TryGetValue(objectId, out var sent) && sent.Any(pending => !pending.Expired(nowUnixMs));
 
     /// <summary>
-    /// Records the ask and its deadline. Callers gate on <see cref="Busy"/> first, but <see cref="Busy"/> ignores
-    /// expired asks while this board still holds them until the request-expiry stage runs later in the tick.
-    /// Commands therefore execute before that sweep: a new ask for the same target must use <see cref="TryAdd"/>,
-    /// which returns false when an expired-but-not-yet-removed entry still occupies the slot, so the loser is refused
-    /// like Mobius 153 instead of throwing from <see cref="Add"/>.
+    /// Records the ask and its deadline. Callers gate on <see cref="Busy"/> first; <see cref="Busy"/> ignores expired
+    /// asks, but command handlers run before the request-expiry stage removes them. Expired entries are dropped here
+    /// so a new ask matches Mobius <c>getActiveRequester()</c> once the prior deadline passed.
+    /// A still-active ask on the target returns false so the loser is refused like Mobius 153.
     /// </summary>
     public bool TryAdd(PendingRequest pending)
     {
         ArgumentNullException.ThrowIfNull(pending);
-        if (_byTarget.ContainsKey(pending.TargetObjectId))
-            return false;
+        long nowUnixMs = pending.ExpiresUnixMs - RequestProtocol.TimeoutMs;
+        if (_byTarget.TryGetValue(pending.TargetObjectId, out var existing))
+        {
+            if (!existing.Expired(nowUnixMs))
+                return false;
+            Remove(existing);
+        }
         _byTarget[pending.TargetObjectId] = pending;
         if (!_byRequestor.TryGetValue(pending.RequestorObjectId, out var sent))
             _byRequestor[pending.RequestorObjectId] = sent = [];
@@ -233,8 +237,8 @@ internal sealed class PendingRequestBoard
         return true;
     }
 
-    /// <summary>Test-only: records or throws when the target already holds an ask.</summary>
-    public void Add(PendingRequest pending)
+    /// <summary>Test-only: records or throws when the target already holds a non-expired ask.</summary>
+    internal void Add(PendingRequest pending)
     {
         if (!TryAdd(pending))
         {

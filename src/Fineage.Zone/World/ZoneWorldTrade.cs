@@ -108,7 +108,10 @@ public sealed partial class ZoneWorld
 
         // Mobius TradeRequest.java:123-128: a busy partner is refused with 153, not a bare code.
         if (!TryAddPendingRequest(new PendingTrade(requestor.ObjectId, request.TargetObjectId, targetEntity.Name, RequestDeadline(now))))
+        {
+            SelfLine(requestor, SysMsgTargetBusy, $"{targetEntity.Name} is busy. Please try again later.", targetEntity.Name);
             return TradeProtocol.Busy;
+        }
         var ask = new TradeAskMsg
         {
             RequestorObjectId = requestor.ObjectId,

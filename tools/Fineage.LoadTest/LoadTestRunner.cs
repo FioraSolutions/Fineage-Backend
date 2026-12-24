@@ -56,8 +56,7 @@ public sealed class LoadTestRunner
         string? zonePreflightMetricsText = metricsPreflight.Body;
         string? metricsPreflightFailure = metricsPreflight.ScrapeUnavailableReason;
         string? tickPreflightFailure = metricsPreflight.TickCounterMissingReason;
-        if (metricsPreflightFailure != null)
-            runFault = new InvalidOperationException(metricsPreflightFailure);
+        runFault = ZoneMetricsPreflightFault(metricsPreflight);
 
         var started = DateTimeOffset.UtcNow;
         var peers = new BotPeerDirectory();
@@ -71,7 +70,7 @@ public sealed class LoadTestRunner
         if (rssSampler != null)
             await rssSampler.StartAsync(ct);
 
-        if (metricsPreflightFailure == null)
+        if (runFault == null)
         {
             var gatekeepers = scenario.ResolvedGatekeeperTravelShare > 0
                 ? GatekeeperDirectory.Load(GatekeeperDirectory.ResolveDataDir(scenario.DataDir))
@@ -153,7 +152,7 @@ public sealed class LoadTestRunner
 
         using var metricsCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         Task<(List<PrometheusSample> samples, List<string> rawScrapes)> metricsTask;
-        if (metricsPreflightFailure == null)
+        if (runFault == null)
         {
             metricsTask = Task.Run(async () =>
             {
@@ -234,7 +233,7 @@ public sealed class LoadTestRunner
 
         // Histograms are cumulative for the process, so the last scrape is the run aggregate.
         // A scrape chosen for a high queue gauge can predate those histograms and report them missing.
-        string? peakMetrics = rawScrapes.Count > 0 ? rawScrapes[^1] : zonePreflightMetricsText;
+        string? peakMetrics = rawScrapes.Count > 0 ? rawScrapes[^1] : null;
 
         foreach (var bot in bots)
             await bot.DisposeAsync();
@@ -309,7 +308,7 @@ public sealed class LoadTestRunner
 
         ConsistencyReport consistency;
         bool oracleRan = false;
-        if (metricsPreflightFailure != null)
+        if (runFault != null)
         {
             consistency = new ConsistencyReport();
             bugs.Add("P0: consistency oracle skipped: Zone metrics preflight failed before bots entered.");
@@ -444,7 +443,8 @@ public sealed class LoadTestRunner
         var skillSamples = bots.SelectMany(b => b.ObservationLog.Tracker.SkillFanoutSamples);
         var legacySamples = bots.SelectMany(b => b.ObservationLog.Tracker.CommandToFanoutSamples);
         ReportEnricher.Enrich(report, scenario, promSamples, rawScrapes, attackSamples, skillSamples, legacySamples,
-            zoneLog, logPaths, runtimeStats, zonePid, zoneDll, expectedZoneCommit, requireCleanProvenance, rssSamples);
+            zoneLog, logPaths, runtimeStats, zonePid, zoneDll, expectedZoneCommit, requireCleanProvenance, rssSamples,
+            provenanceMetricsText: zonePreflightMetricsText);
 
         report.HostPauses = hostPauses.Pauses.ToList();
         report.SimulationStallSeconds = hang.StallSeconds;
@@ -511,6 +511,16 @@ public sealed class LoadTestRunner
         string? ScrapeUnavailableReason,
         string? TickCounterMissingReason,
         string? Body);
+
+    /// <summary>Missing scrape or tick counter at startup must abort the run before behavior loops start.</summary>
+    internal static Exception? ZoneMetricsPreflightFault(ZoneMetricsPreflight preflight)
+    {
+        if (preflight.ScrapeUnavailableReason is { } scrape)
+            return new InvalidOperationException(scrape);
+        if (preflight.TickCounterMissingReason is { } tick)
+            return new InvalidOperationException(tick);
+        return null;
+    }
 
     internal static async Task<ZoneMetricsPreflight> ProbeZoneMetricsAsync(
         CancellationToken ct,

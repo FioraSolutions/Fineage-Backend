@@ -159,7 +159,10 @@ public sealed partial class ZoneWorld
                 _byId[targetObjectId].Name,
                 RequestDeadline(now),
                 clan.D.AllyId)))
+        {
+            SelfLine(session, SysMsgTargetBusy, $"{_byId[targetObjectId].Name} is busy. Please try again later.", _byId[targetObjectId].Name);
             return ClanProtocol.Busy;
+        }
         string ally = clan.D.AllyName ?? "";
         ClanLine([targetObjectId], 527, $"{ally} leader, {session.Name}, has requested an alliance.", ally, session.Name);
         NetBridge?.FanoutAllyAskJoin([targetObjectId], new AllyAskJoinNetMsg

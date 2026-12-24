@@ -21,9 +21,11 @@ public static class ReportEnricher
         string? zoneDll = null,
         string? expectedZoneCommit = null,
         bool requireCleanProvenance = false,
-        IReadOnlyList<RssSample>? rssSamples = null)
+        IReadOnlyList<RssSample>? rssSamples = null,
+        string? provenanceMetricsText = null)
     {
-        ZoneBuildInfo? zoneBuild = report.PeakMetricsText is { } peakText
+        string? buildSource = report.PeakMetricsText ?? provenanceMetricsText;
+        ZoneBuildInfo? zoneBuild = buildSource is { } peakText
             ? PrometheusParser.ParseBuildInfo(peakText)
             : null;
         report.Environment = RunEnvironmentCollector.Collect(zonePid, zoneDll, zoneBuild);

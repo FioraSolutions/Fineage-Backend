@@ -40,7 +40,11 @@ public sealed partial class ZoneWorld
                 RequestDeadline(nowMs),
                 clan!.Id,
                 invite.PledgeType)))
+        {
+            var busy = _byId[invite.TargetObjectId];
+            SelfLine(session, SysMsgTargetBusy, $"{busy.Name} is busy. Please try again later.", busy.Name);
             return ClanProtocol.Busy;
+        }
         var target = _byId[invite.TargetObjectId].Session!;
         // Mobius AskJoinPledge names the sub-unit for a sub-unit invite.
         string unitName = invite.PledgeType == ClanProtocol.MainPledge ? clan.Name : SubPledge(clan, invite.PledgeType)?.Name ?? clan.Name;

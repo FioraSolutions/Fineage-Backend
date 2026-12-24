@@ -82,7 +82,10 @@ public sealed partial class ZoneWorld
                 targetLeaderId,
                 target.Name,
                 RequestDeadline(NowUnixMs()))))
+        {
+            SelfLine(inviter, SysMsgTargetBusy, $"{target.Name} is busy. Please try again later.", target.Name);
             return "busy";
+        }
         FanCommandChannelAsk([targetLeaderId], new CommandChannelAskJoinMsg
         {
             RequestorName = inviter.Name,

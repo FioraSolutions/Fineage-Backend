@@ -85,7 +85,7 @@ jobs:
         run: ./scripts/run-load-test.sh fast
 
       - name: Upload load-test artifacts
-        if: ${{ !cancelled() }}
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: load-test-fast
@@ -145,7 +145,7 @@ jobs:
         run: ./scripts/run-load-test.sh soak
 
       - name: Upload load-test artifacts
-        if: ${{ !cancelled() }}
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: load-test-soak

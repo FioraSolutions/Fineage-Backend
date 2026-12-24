@@ -314,6 +314,16 @@ public sealed class SimulationHangGateTests
     }
 
     [Fact]
+    public void Preflight_tick_counter_missing_is_a_startup_run_fault()
+    {
+        const string body = "fineage_build_info{commit=\"abc\",configuration=\"Release\",module_id=\"m\",version=\"1\"} 1\n";
+        var preflight = new LoadTestRunner.ZoneMetricsPreflight(null, "fineage_tick_ms_count is missing", body);
+        Exception? fault = LoadTestRunner.ZoneMetricsPreflightFault(preflight);
+        Assert.NotNull(fault);
+        Assert.Contains("fineage_tick_ms_count", fault.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task Preflight_reports_scrape_without_tick_counter_but_keeps_body_for_provenance()
     {
         const string body = "fineage_build_info{commit=\"abc\",configuration=\"Release\",module_id=\"m\",version=\"1\"} 1\nfineage_zone_online 1\n";
