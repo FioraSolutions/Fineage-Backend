@@ -194,6 +194,47 @@ public class LoadProfileTests
     }
 
     [Fact]
+    public void Release_soak_profiles_use_steady_tick_histogram_gate()
+    {
+        var pass = ReleaseSoakReport("raid-boss-observe", steadyP99: 58.8, tickMax: 628);
+        var passGates = PerformanceGates.Evaluate(pass);
+        var steady = Assert.Single(passGates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
+        Assert.True(steady.Passed, $"{steady.Gate}: {steady.Observed} ({steady.Note})");
+        var scrape = Assert.Single(passGates, g => g.Gate.StartsWith("tick p99 <=", StringComparison.Ordinal));
+        Assert.True(scrape.Passed, "scrape gate is informative when steady window exists");
+
+        var failPve = ReleaseSoakReport("pve-farming", steadyP99: 215, tickMax: 400);
+        var failGates = PerformanceGates.Evaluate(failPve);
+        var failSteady = Assert.Single(failGates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
+        Assert.False(failSteady.Passed);
+    }
+
+    static RunReport ReleaseSoakReport(string scenario, double steadyP99, double tickMax) =>
+        new()
+        {
+            ScenarioName = scenario,
+            Target = "fineage",
+            BotCount = 100,
+            DurationSeconds = 120,
+            ResourceTrend = HealthyTrend(),
+            TimeSeriesWindows = StableQueues(),
+            Server = new PrometheusAggregate { TickP99Ms = steadyP99 + 20 },
+            TickTrueMaxMs = tickMax,
+            Honest = new HonestLoadSummary
+            {
+                TickSteady = new TickWindowStats
+                {
+                    Rule = "steady window",
+                    Ticks = 125,
+                    P99Ms = steadyP99,
+                    P999Ms = steadyP99 + 10,
+                    MaxMs = tickMax,
+                    MaxExact = false
+                }
+            }
+        };
+
+    [Fact]
     public void Full_world_one_player_gates_use_honest_histogram_windows()
     {
         var pass = FullWorldReport(overallP99: 11.9, steadyP99: 1.9, steadyP999: 7.9, tickMax: 81.7);

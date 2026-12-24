@@ -500,10 +500,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     public int OnlinePlayerCount => Volatile.Read(ref _onlinePlayers);
 
-    void CountOnlinePlayers()
-    {
-        Volatile.Write(ref _onlinePlayers, Players().Count);
-    }
+    void CountOnlinePlayers() => Volatile.Write(ref _onlinePlayers, InWorldPlayerCount);
 
     /// <summary>Live player entity after a successful enter (same object Net enter projects from).</summary>
     internal bool TryGetLivePlayer(ZoneSession session, out ZoneEntity entity)

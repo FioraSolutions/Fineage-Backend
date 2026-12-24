@@ -107,7 +107,7 @@ public sealed partial class ZoneWorld
     void CollectAggression(RegionWorkCollector work)
     {
         // Mobius thinkActive only matters when players exist nearby; empty world → no scan.
-        if (Players().Count == 0)
+        if (InWorldPlayerCount == 0)
             return;
         _byId.Collect(ActiveSets.Thinking, work);
     }
@@ -117,10 +117,13 @@ public sealed partial class ZoneWorld
     /// first valid player in ascending id order within its aggro range, from its own region live and from the
     /// neighbours' border snapshots, and asks for the hate by message so it lands at the barrier.
     /// </summary>
+    [ThreadStatic] static List<ZoneEntity>? t_aggroOwnedScratch;
+    [ThreadStatic] static List<ZonePresence>? t_aggroCandidatesScratch;
+
     void ScanAggression(RegionId region, IReadOnlyList<int> npcIds, long now)
     {
-        var owned = new List<ZoneEntity>();
-        var candidates = new List<ZonePresence>();
+        var owned = t_aggroOwnedScratch ??= [];
+        var candidates = t_aggroCandidatesScratch ??= [];
         foreach (int id in npcIds)
         {
             if (!_byId.TryGetValue(id, out var npc))
