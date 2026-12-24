@@ -52,7 +52,7 @@ public sealed class WarlordCombatTests
                 px - 50, py, pz, 0, true, 80_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true),
             new(MobFar, 90000 + 3004, "Far",
-                px + 400, py, pz, 0, true, 80_000, 1f, 1f, 60, 0, "", "Monster",
+                px + 600, py, pz, 0, true, 80_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, Lethalable: true),
             new(MerchantNpcId, 90000 + 3010, "Trader",
                 px + 30, py, pz, 0, true, 50_000, 1f, 1f, 60, 0, "", "Folk",
@@ -272,7 +272,7 @@ public sealed class WarlordCombatTests
         attacker.Inventory!.Equip(attacker.Inventory.Add(GreatSpear));
         kit.World.RefreshGearSkills(attacker);
         var (enemyS, enemy) = await kit.EnterAsync(classId: 0, x: NetTestKit.ElfX + 50, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
-        enemy.PvpFlagged = true;
+        Assert.False(enemy.PvpFlagged);
         enemy.KnownSkills[SummonKat] = 1;
         var kat = kit.World.SpawnServitor(enemy, SummonKat, 1)!;
         kat.MaxHp = kat.CurHp = 50_000;

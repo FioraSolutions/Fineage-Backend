@@ -1,3 +1,4 @@
+using Fineage.Zone.Combat;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -14,6 +15,29 @@ public sealed class ZoneLoadTestGateCollection;
 public sealed class LoadTestCombatProfileTests
 {
     const int ArenaX = -71100, ArenaY = 258400, ArenaZ = -3148;
+    /// <summary>Mobius CT0 <c>affectRange</c> for Whirlwind (36) and Thunder Storm (48); not the old 200 default.</summary>
+    const int WarlordAoeAffectRange = 150;
+    const int WarlordCastRange = 40;
+
+    static int TotalHpWithinAffect(ZoneWorld world, ZoneEntity player, int range) =>
+        world.RunOnWorldThread(() => world.SpawnedNpcs()
+            .Where(n => n.Attackable && n.CurHp > 0 &&
+                        ZoneCombat.InCastRange(player.X, player.Y, n.X, n.Y, range))
+            .Sum(n => n.CurHp));
+
+    static ZoneEntity? FocusMobInCastRange(ZoneWorld world, ZoneEntity player) =>
+        world.RunOnWorldThread(() => world.SpawnedNpcs()
+            .FirstOrDefault(n => n.Attackable && n.CurHp > 0 &&
+                                 ZoneCombat.InCastRange(player.X, player.Y, n.X, n.Y, WarlordCastRange)));
+
+    /// <summary>Corpse decay and respawn run on the slow spawn stage; tests advance them via <see cref="ZoneWorld.AdvanceSpawnSystem"/>.</summary>
+    static void RepopulateCenterPack(NetTestKit kit)
+    {
+        kit.Now = kit.Now.AddMilliseconds(ZoneCombat.CorpseDecayMs + 500);
+        kit.World.RunOnWorldThread(() => { kit.World.AdvanceSpawnSystem(); return 0; });
+        kit.Now = kit.Now.AddSeconds(9);
+        kit.World.RunOnWorldThread(() => { kit.World.AdvanceSpawnSystem(); return 0; });
+    }
 
     /// <summary>The arena map is disabled in the datapack (hosted worlds never spawn it); tests enable their copy.</summary>
     static NetTestKit Arena(LoadTestCombatSettings loadTestCombat)
@@ -44,17 +68,26 @@ public sealed class LoadTestCombatProfileTests
         Assert.NotNull(spear);
         Assert.True(spear!.IsEquipped);
 
-        foreach (int skill in LoadTestCombatSettings.RequiredSkillIds)
+        for (int i = 0; i < LoadTestCombatSettings.RequiredSkillIds.Count; i++)
         {
-            // Each skill gets a living arena mob: the previous skill's hit really lands now (it used to be dropped
-            // when the next UseSkill replaced the PendingHit), and it can kill its low-HP target.
-            var mob = kit.World.FirstAttackableNpc()!;
-            int hpBefore = mob.CurHp;
-            session.SelectedTargetId = mob.ObjectId;
-            Assert.Null(await kit.World.TrySkillUseAsync(session, skill, mob.ObjectId, CancellationToken.None, ctrlPressed: false));
+            int skill = LoadTestCombatSettings.RequiredSkillIds[i];
+            if (i > 0)
+                RepopulateCenterPack(kit);
+
+            // Each skill resolves its pending hit before the next cast (was: the next UseSkill replaced PendingHit).
+            // AURA damage is centered on the caster with Mobius affectRange 150: the center-train pack out to ~140 uu
+            // is hit; the selected target is only for cast animation when inside castRange (40).
+            int packHpBefore = TotalHpWithinAffect(kit.World, player, WarlordAoeAffectRange);
+            Assert.True(packHpBefore > 0, $"no living mobs within affectRange {WarlordAoeAffectRange} before skill {skill}");
+            var focus = FocusMobInCastRange(kit.World, player);
+            int targetId = focus?.ObjectId ?? 0;
+            session.SelectedTargetId = targetId;
+            Assert.Null(await kit.World.TrySkillUseAsync(session, skill, targetId, CancellationToken.None, ctrlPressed: false));
             kit.Now = kit.Now.AddSeconds(30);
             kit.World.ResolvePendingHitNow(player);
-            Assert.True(mob.CurHp < hpBefore, $"skill {skill} hit did not land on {mob.ObjectId} ({hpBefore} -> {mob.CurHp})");
+            int packHpAfter = TotalHpWithinAffect(kit.World, player, WarlordAoeAffectRange);
+            Assert.True(packHpAfter < packHpBefore,
+                $"skill {skill} did not reduce HP within affectRange {WarlordAoeAffectRange} ({packHpBefore} -> {packHpAfter})");
         }
     }
 
