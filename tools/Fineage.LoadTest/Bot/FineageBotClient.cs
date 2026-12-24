@@ -201,6 +201,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
 
     internal Task StopZoneReceiveLoopForTestAsync() => StopZoneReceiveLoopAsync();
 
+    internal Task? ZoneReceiveLoopTask => _receiveTask;
+
+    internal Task WriteZoneFrameForTestAsync(ushort opcode, byte[] payload, int transportEpoch, CancellationToken ct) =>
+        ZoneWriteAsync(opcode, payload, ct, transportEpoch);
+
     void RetireZoneTransport()
     {
         Interlocked.Increment(ref _zoneTransportEpoch);
@@ -265,7 +270,7 @@ public sealed partial class FineageBotClient : IAsyncDisposable
                 if (opcode == NetOpcode.Reject)
                 {
                     var reject = NetCodec.DecodeReject(payload);
-                    _stats.LastError = FormatReject("zone", reject);
+                    RecordZoneReject(reject);
                     if (Scenario.Economy is { Enabled: true })
                         _stats.RecordEconomyReject(reject.Code);
                 }
@@ -753,7 +758,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         await ZoneWriteAsync(send, payload, ct);
         var (opcode, payloadIn) = await ZoneReadFrameAsync(ct);
         if (opcode == NetOpcode.Reject)
-            throw RejectException("zone", NetCodec.DecodeReject(payloadIn));
+        {
+            var reject = NetCodec.DecodeReject(payloadIn);
+            RecordZoneReject(reject);
+            throw RejectException("zone", reject);
+        }
         if (opcode != expect)
             throw new InvalidOperationException($"expected 0x{expect:X4}, got 0x{opcode:X4}");
         sw.Stop();
@@ -856,7 +865,19 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         _peers.Unregister(BotId);
-        await StopZoneReceiveLoopAsync();
-        TearDownConnections();
+        try
+        {
+            await StopZoneReceiveLoopAsync();
+        }
+        finally
+        {
+            TearDownConnections();
+        }
+    }
+
+    void RecordZoneReject(RejectMsg reject)
+    {
+        _stats.LastErrorCode = reject.Code;
+        _stats.LastError = FormatReject("zone", reject);
     }
 }

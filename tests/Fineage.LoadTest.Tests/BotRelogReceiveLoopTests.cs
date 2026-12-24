@@ -27,15 +27,18 @@ public sealed class BotRelogReceiveLoopTests
         await bot.ConnectZoneForTestAsync(IPAddress.Loopback.ToString(), port, CancellationToken.None);
         Assert.Equal(0, bot.ZoneTransportEpoch);
 
+        Task? receiveLoop = bot.ZoneReceiveLoopTask;
+        Assert.NotNull(receiveLoop);
         using var serverSide = await accept;
         await bot.StopZoneReceiveLoopForTestAsync();
 
         Assert.True(bot.ZoneTransportEpoch >= 1);
+        Assert.True(receiveLoop.IsCompleted);
         listener.Stop();
     }
 
     [Fact]
-    public async Task Party_answer_uses_stale_transport_epoch_without_writing()
+    public async Task Stale_transport_epoch_writes_zero_frames_while_current_epoch_writes_one()
     {
         var stats = new BotStats { BotId = 0 };
         await using var bot = new FineageBotClient(MinimalScenario(), 0, stats, new BotPeerDirectory());
@@ -43,19 +46,29 @@ public sealed class BotRelogReceiveLoopTests
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         int port = ((IPEndPoint)listener.LocalEndpoint).Port;
-        var accept = listener.AcceptTcpClientAsync();
 
+        var accept1 = listener.AcceptTcpClientAsync();
         await bot.ConnectZoneForTestAsync(IPAddress.Loopback.ToString(), port, CancellationToken.None);
         int staleEpoch = bot.ZoneTransportEpoch;
-        using var serverSide = await accept;
+        using var server1 = await accept1;
 
         await bot.StopZoneReceiveLoopForTestAsync();
-        Assert.NotEqual(staleEpoch, bot.ZoneTransportEpoch);
 
-        int readable = serverSide.Available;
-        var payload = NetCodec.EncodePartyAskJoin(new PartyAskJoinNetMsg { RequestorObjectId = 42 });
-        await bot.MaybeAcceptPartyInviteAsync(NetOpcode.PartyAskJoin, payload, staleEpoch);
-        Assert.Equal(readable, serverSide.Available);
+        var accept2 = listener.AcceptTcpClientAsync();
+        await bot.ConnectZoneForTestAsync(IPAddress.Loopback.ToString(), port, CancellationToken.None);
+        int currentEpoch = bot.ZoneTransportEpoch;
+        Assert.NotEqual(staleEpoch, currentEpoch);
+        using var server2 = await accept2;
+        int readableBefore = server2.Available;
+
+        byte[] hello = NetCodec.EncodeHello(new Fineage.Net.Contract.HelloMsg { ClientName = "epoch-test" });
+        await bot.WriteZoneFrameForTestAsync(NetOpcode.Hello, hello, staleEpoch, CancellationToken.None);
+        Assert.Equal(readableBefore, server2.Available);
+
+        await bot.WriteZoneFrameForTestAsync(NetOpcode.Hello, hello, currentEpoch, CancellationToken.None);
+        for (int i = 0; i < 50 && server2.Available == readableBefore; i++)
+            await Task.Delay(10);
+        Assert.True(server2.Available > readableBefore);
 
         listener.Stop();
     }

@@ -51,13 +51,15 @@ public sealed partial class ZoneWorld
     /// from that body, then insert it through the command scheduler. The insert is the same
     /// <c>request:enter</c> admission as every other command.
     /// </summary>
+    static readonly TimeSpan EnterFenceRollbackTimeout = TimeSpan.FromSeconds(5);
+
     internal async Task<Fineage.Zone.Net.EnterSnapshot?> EnterWithSnapshotAsync(
         ZoneSession session,
         Func<ZoneEntity, Fineage.Zone.Net.EnterSnapshot> commit,
         CancellationToken ct,
         Action<ZoneEntity>? projectOffTick = null)
     {
-        session.EnterRefusal = null;
+        ZoneEnterFailure.Clear(session);
         EnterOutcome<Fineage.Zone.Net.EnterSnapshot>? entered = null;
         long deadline = Stopwatch.GetTimestamp() + (long)(EnterChainBudget.TotalSeconds * Stopwatch.Frequency);
         while (true)
@@ -66,7 +68,7 @@ public sealed partial class ZoneWorld
             string? waitRefusal = await AwaitPreviousSaveAsync(session.ObjectId, session.InWorld, deadline, ct).ConfigureAwait(false);
             if (waitRefusal != null)
             {
-                session.EnterRefusal = waitRefusal;
+                ZoneEnterFailure.SetRetryable(session, waitRefusal);
                 ZoneLog.Warn(waitRefusal);
                 return null;
             }
@@ -75,7 +77,7 @@ public sealed partial class ZoneWorld
             if (loaded.Failure != null || loaded.Entity == null)
             {
                 string reason = loaded.Failure ?? $"enter refused: character {session.ObjectId} load produced no player";
-                session.EnterRefusal = reason;
+                ZoneEnterFailure.SetRetryable(session, reason);
                 ZoneLog.Warn(reason);
                 return null;
             }
@@ -92,7 +94,7 @@ public sealed partial class ZoneWorld
                 string frame = ex.StackTrace?.Split('\n', 2)[0].Trim() ?? "";
                 string reason = $"enter refused: character {session.ObjectId} self projection failed: {ex.GetType().Name}: {ex.Message}"
                     + (frame.Length == 0 ? "" : $" ({frame})");
-                session.EnterRefusal = reason;
+                ZoneEnterFailure.SetRetryable(session, reason);
                 ZoneLog.Warn(reason);
                 return null;
             }
@@ -129,13 +131,17 @@ public sealed partial class ZoneWorld
             if (Stopwatch.GetTimestamp() < deadline)
                 continue;
             string changed = $"enter refused: character {session.ObjectId} changed while loading for {EnterChainBudget.TotalSeconds:0.#}s";
-            session.EnterRefusal = changed;
+            ZoneEnterFailure.SetRetryable(session, changed);
             ZoneLog.Warn(changed);
             return null;
         }
 
         if (entered == null)
+        {
+            if (session.EnterFailureKind == EnterFailureKind.None)
+                ZoneEnterFailure.SetRetryable(session, $"enter refused: character {session.ObjectId} insert returned no outcome");
             return null;
+        }
 
         SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
         try
@@ -143,25 +149,64 @@ public sealed partial class ZoneWorld
             SyncSessionFenceFromStore(session);
             RequireValidSessionLease(session);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is InvalidOperationException or OperationCanceledException)
         {
-            session.EnterRefusal = ex.Message;
-            ZoneLog.Warn(ex.Message);
-            if (session.InWorld)
-            {
-                await OnSimulationAsync(session, "enter-fence-rollback", () =>
-                {
-                    TryDetachPlayer(session, capturePersist: true, out _, out _);
-                    CountOnlinePlayers();
-                    return 0;
-                }, ct).ConfigureAwait(false);
-            }
-
+            string log = ex is OperationCanceledException
+                ? $"enter fence check cancelled character={session.ObjectId} account={session.Account}"
+                : ex.Message;
+            ZoneEnterFailure.SetOwnershipLost(session, log);
+            ZoneLog.Warn(log);
+            if (!await RollbackEnterAfterFenceFailureAsync(session).ConfigureAwait(false))
+                ZoneLog.Error(
+                    $"enter fence rollback failed character={session.ObjectId} account={session.Account} inWorld={session.InWorld}");
             return null;
         }
         ZoneLog.EnterWorld(session, entered.Known);
         SendPcCafeOnEnter(session);
         return entered.Projection;
+    }
+
+    /// <summary>
+    /// Detach a player inserted before a post-insert session-fence failure. Uses a bounded rollback token that is
+    /// not linked to the client request (#1422).
+    /// </summary>
+    internal async Task<bool> RollbackEnterAfterFenceFailureAsync(ZoneSession session)
+    {
+        using var rollbackCts = new CancellationTokenSource(EnterFenceRollbackTimeout);
+        try
+        {
+            int result = await OnSimulationAsync(session, "enter-fence-rollback", () =>
+            {
+                if (!session.InWorld)
+                    return 1;
+
+                var watchers = SnapshotKnownPlayers(session).ConvertAll(peer => peer.ObjectId);
+                if (!TryDetachPlayer(session, capturePersist: false, out _, out _))
+                {
+                    ZoneLog.Error(
+                        $"enter fence rollback detach refused character={session.ObjectId} account={session.Account}");
+                    return -1;
+                }
+
+                CountOnlinePlayers();
+                if (watchers.Count > 0 && session.ObjectId != 0)
+                    NetBridge?.FanoutEntityDespawn(watchers, session.ObjectId);
+                return 1;
+            }, rollbackCts.Token).ConfigureAwait(false);
+            return result > 0;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            ZoneLog.Error(
+                $"enter fence rollback threw character={session.ObjectId} account={session.Account}: {ex.GetType().Name}: {ex.Message}");
+            return false;
+        }
+        catch (OperationCanceledException) when (rollbackCts.IsCancellationRequested)
+        {
+            ZoneLog.Error(
+                $"enter fence rollback timed out after {EnterFenceRollbackTimeout.TotalSeconds:0.#}s character={session.ObjectId} account={session.Account}");
+            return false;
+        }
     }
 
     async Task<EnteringPlayer> LoadEnteringPlayerAsync(ZoneSession session, CancellationToken ct)
@@ -422,7 +467,12 @@ public sealed partial class ZoneWorld
 
         long enterNow = NowUnixMs();
         if (PunishmentBlocksEnter(session, enterNow))
+        {
+            ZoneEnterFailure.SetRetryable(
+                session,
+                $"enter refused: object={session.ObjectId} account={session.Account} reason=ban");
             return false;
+        }
         if (_byId.TryGetValue(session.ObjectId, out var occupied) && occupied.Kind != ZoneEntityKind.Player)
             return false;
 

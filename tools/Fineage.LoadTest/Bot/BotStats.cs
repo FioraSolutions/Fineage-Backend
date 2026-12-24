@@ -10,6 +10,7 @@ public sealed class BotStats
     public volatile bool InWorld;
     public volatile bool Disconnected;
     public string? LastError;
+    public volatile string? LastErrorCode;
     /// <summary>
     /// Handshake step the bot was executing when it failed (for example <c>login_create</c> or <c>enter_world</c>).
     /// Without it the runner could only report the exception message, not which protocol step produced it.

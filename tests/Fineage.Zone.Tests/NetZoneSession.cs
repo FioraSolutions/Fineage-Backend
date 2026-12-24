@@ -361,6 +361,26 @@ internal sealed class NetZoneSession : IAsyncDisposable
     /// Drives <c>EnterWorld</c> to the end of its burst. The burst (sheets, shortcuts, welcome, knownlist)
     /// carries no terminator, so it closes once a quiet window passes after the welcome line.
     /// </summary>
+    public bool TransportClosed => _transportClosed;
+
+    /// <summary>Sends EnterWorld and returns the server's reject when enter fails (does not consume an enter burst).</summary>
+    public async Task<RejectMsg> EnterWorldRejectAsync(CancellationToken ct)
+    {
+        await NetFraming.WriteAsync(_stream, new PacketEnvelope
+        {
+            Opcode = NetOpcode.EnterWorld,
+            RequestSequence = unchecked(++_sequence),
+            Payload = NetCodec.EncodeEnterWorld(new EnterWorldMsg())
+        }, ct).ConfigureAwait(false);
+
+        while (true)
+        {
+            PacketEnvelope envelope = await ReadNextEnvelopeAsync(ct).ConfigureAwait(false);
+            if (envelope.Opcode == NetOpcode.Reject)
+                return NetCodec.DecodeReject(envelope.Payload);
+        }
+    }
+
     public async Task EnterWorldAsync(CancellationToken ct)
     {
         await NetFraming.WriteAsync(_stream, new PacketEnvelope

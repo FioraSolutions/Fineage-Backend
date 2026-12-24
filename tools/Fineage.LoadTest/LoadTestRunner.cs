@@ -271,7 +271,11 @@ public sealed class LoadTestRunner
         {
             bugs.Add($"P2: {disconnected} bots disconnected during {scenario.Name} — check rate limits and handoff TTL.");
             foreach (var group in bots.Where(b => b.Stats.Disconnected)
-                         .GroupBy(b => (Error: b.Stats.LastError ?? "(no error recorded)", b.Stats.EntryPhase))
+                         .GroupBy(b => (
+                             Error: !string.IsNullOrEmpty(b.Stats.LastErrorCode)
+                                 ? $"{b.Stats.LastErrorCode}: {b.Stats.LastError ?? ""}"
+                                 : b.Stats.LastError ?? "(no error recorded)",
+                             b.Stats.EntryPhase))
                          .OrderByDescending(g => g.Count())
                          .Take(5))
             {

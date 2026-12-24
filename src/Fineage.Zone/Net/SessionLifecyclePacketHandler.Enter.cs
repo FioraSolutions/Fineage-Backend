@@ -14,6 +14,7 @@ sealed partial class SessionLifecyclePacketHandler
     public async Task OnEnterAsync(
         NetConnection conn, ZoneSession zoneSession, EntityId self, PacketEnvelope envelope, CancellationToken ct)
     {
+        ZoneEnterFailure.Clear(zoneSession);
         RequireHello(conn);
         if (!conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.EnteringWorld))
         {
@@ -35,42 +36,17 @@ sealed partial class SessionLifecyclePacketHandler
                 ct,
                 projectOffTick: entity => ProjectSelf(zoneSession, self, entity))
             .ConfigureAwait(false);
-        if (snapshot == null)
+        if (snapshot == null || !zoneSession.InWorld)
         {
-            string reason = zoneSession.EnterRefusal ?? "Could not enter world.";
-            Console.Error.WriteLine(
-                $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}: {reason}");
-            if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
+            if (snapshot != null && !zoneSession.InWorld
+                && zoneSession.EnterFailureKind == EnterFailureKind.None)
             {
-                await ProtocolSessionViolation.RejectAndDisconnectAsync(
-                    conn,
-                    _reject,
-                    "protocol_state",
-                    "Enter world failed and the session state could not be restored.",
-                    ct).ConfigureAwait(false);
-                return;
+                ZoneEnterFailure.SetOwnershipLost(
+                    zoneSession,
+                    $"enter completed projection but character {zoneSession.ObjectId} is no longer in world");
             }
 
-            await _reject(conn, "enter_failed", reason, ct).ConfigureAwait(false);
-            return;
-        }
-
-        if (!zoneSession.InWorld)
-        {
-            string reason = zoneSession.EnterRefusal
-                ?? "Character left the world before enter completed (for example account session supersede during reconnect).";
-            if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
-            {
-                await ProtocolSessionViolation.RejectAndDisconnectAsync(
-                    conn,
-                    _reject,
-                    "protocol_state",
-                    "Enter world was interrupted and the session state could not be restored.",
-                    ct).ConfigureAwait(false);
-                return;
-            }
-
-            await _reject(conn, "enter_failed", reason, ct).ConfigureAwait(false);
+            await HandleEnterRefusedAsync(conn, zoneSession, ct).ConfigureAwait(false);
             return;
         }
 
@@ -320,6 +296,34 @@ sealed partial class SessionLifecyclePacketHandler
     {
         ProjectSelf(zoneSession, self, entity);
         return CommitEnter(zoneSession, self, entity);
+    }
+
+    async Task HandleEnterRefusedAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
+    {
+        string log = zoneSession.EnterRefusal ?? "Could not enter world.";
+        string client = ZoneEnterFailure.ClientMessage(zoneSession);
+        Console.Error.WriteLine(
+            $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name} kind={zoneSession.EnterFailureKind}: {log}");
+
+        if (zoneSession.EnterFailureKind == EnterFailureKind.OwnershipLost)
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(conn, _reject, "enter_failed", client, ct)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world failed and the session state could not be restored.",
+                ct).ConfigureAwait(false);
+            return;
+        }
+
+        await _reject(conn, "enter_failed", client, ct).ConfigureAwait(false);
     }
 
     static void RequireHello(NetConnection conn)
