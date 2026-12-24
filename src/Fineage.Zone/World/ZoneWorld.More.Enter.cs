@@ -147,6 +147,16 @@ public sealed partial class ZoneWorld
         {
             session.EnterRefusal = ex.Message;
             ZoneLog.Warn(ex.Message);
+            if (session.InWorld)
+            {
+                await OnSimulationAsync(session, "enter-fence-rollback", () =>
+                {
+                    TryDetachPlayer(session, capturePersist: true, out _, out _);
+                    CountOnlinePlayers();
+                    return 0;
+                }, ct).ConfigureAwait(false);
+            }
+
             return null;
         }
         ZoneLog.EnterWorld(session, entered.Known);

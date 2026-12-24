@@ -57,12 +57,20 @@ sealed partial class SessionLifecyclePacketHandler
 
         if (!zoneSession.InWorld)
         {
-            await ProtocolSessionViolation.RejectAndDisconnectAsync(
-                conn,
-                _reject,
-                "protocol_state",
-                "Enter world completed without an in-world character binding.",
-                ct).ConfigureAwait(false);
+            string reason = zoneSession.EnterRefusal
+                ?? "Character left the world before enter completed (for example account session supersede during reconnect).";
+            if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
+            {
+                await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                    conn,
+                    _reject,
+                    "protocol_state",
+                    "Enter world was interrupted and the session state could not be restored.",
+                    ct).ConfigureAwait(false);
+                return;
+            }
+
+            await _reject(conn, "enter_failed", reason, ct).ConfigureAwait(false);
             return;
         }
 

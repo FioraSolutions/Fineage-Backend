@@ -20,6 +20,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     /// otherwise the next read starts mid-frame and the connection dies with <c>bad_frame_length</c>.
     /// </summary>
     NetFrameReader? _zoneReader;
+    /// <summary>
+    /// Bumped before the zone socket is torn down on relog. The background receive loop captures the epoch at start
+    /// and must not read or write once the transport is replaced (#1422).
+    /// </summary>
+    int _zoneTransportEpoch;
     /// <summary>Zone writes come from the behavior loop and the receive loop (party answers), one frame at a time.</summary>
     readonly SemaphoreSlim _zoneWriteGate = new(1, 1);
     uint _loginSeq;
@@ -169,9 +174,40 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         _stats.InWorld = true;
         if (_selfEntity != 0)
             _peers.Register(BotId, SelfObjectId);
-        _receiveTask = Task.Run(() => ReceiveLoopAsync(_receiveCts.Token), CancellationToken.None);
+        StartZoneReceiveLoop();
         EnterPhase("place_at_spawn");
         await PlaceAtScenarioSpawnAsync(ct);
+    }
+
+    void StartZoneReceiveLoop()
+    {
+        int epoch = Volatile.Read(ref _zoneTransportEpoch);
+        NetFrameReader reader = _zoneReader
+            ?? throw new InvalidOperationException($"bot {BotId}: zone reader missing before receive loop");
+        _receiveTask = Task.Run(() => ReceiveLoopAsync(_receiveCts.Token, epoch, reader), CancellationToken.None);
+    }
+
+    /// <summary>Tests assert relog retires the prior epoch before a new handshake reuses shared client state.</summary>
+    internal int ZoneTransportEpoch => Volatile.Read(ref _zoneTransportEpoch);
+
+    internal async Task ConnectZoneForTestAsync(string host, int port, CancellationToken ct)
+    {
+        _zone = new TcpClient();
+        await _zone.ConnectAsync(host, port, ct).ConfigureAwait(false);
+        _zoneStream = _zone.GetStream();
+        _zoneReader = new NetFrameReader(_zoneStream);
+        StartZoneReceiveLoop();
+    }
+
+    internal Task StopZoneReceiveLoopForTestAsync() => StopZoneReceiveLoopAsync();
+
+    void RetireZoneTransport()
+    {
+        Interlocked.Increment(ref _zoneTransportEpoch);
+        try { _zoneStream?.Dispose(); } catch { /* ignore */ }
+        _zoneStream = null;
+        _zoneReader = null;
+        try { _zone.Dispose(); } catch { /* ignore */ }
     }
 
     void EnterPhase(string phase)
@@ -213,23 +249,25 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             "start the zone with FINEAGE_ZONE_LOADTEST_TELEPORT=1");
     }
 
-    async Task ReceiveLoopAsync(CancellationToken ct)
+    async Task ReceiveLoopAsync(CancellationToken ct, int transportEpoch, NetFrameReader reader)
     {
-        while (!ct.IsCancellationRequested)
+        while (!ct.IsCancellationRequested && Volatile.Read(ref _zoneTransportEpoch) == transportEpoch)
         {
             try
             {
-                var (opcode, payload) = await ZoneReadFrameAsync(ct);
+                var (opcode, payload) = await ReadZoneFrameAsync(reader, ct);
+                if (Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
+                    break;
                 _lastRecvOpcode = opcode;
                 _observation.Record(opcode, payload, DateTimeOffset.UtcNow);
                 _traveler?.OnFrame(opcode, payload);
-                await MaybeAcceptPartyInviteAsync(opcode, payload);
+                await MaybeAcceptPartyInviteAsync(opcode, payload, transportEpoch);
                 if (opcode == NetOpcode.Reject)
                 {
-                    string code = NetCodec.DecodeReject(payload).Code;
-                    _stats.LastError = code;
+                    var reject = NetCodec.DecodeReject(payload);
+                    _stats.LastError = FormatReject("zone", reject);
                     if (Scenario.Economy is { Enabled: true })
-                        _stats.RecordEconomyReject(code);
+                        _stats.RecordEconomyReject(reject.Code);
                 }
             }
             catch (OperationCanceledException)
@@ -238,6 +276,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             }
             catch (Exception ex)
             {
+                if (Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
+                    break;
                 LoadTestDisconnectLog.LogBotDisconnect(
                     BotId,
                     SelfObjectId,
@@ -375,7 +415,7 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             _observation.Record(opcode, payload, DateTimeOffset.UtcNow);
             _traveler?.OnFrame(opcode, payload);
             if (opcode == NetOpcode.Reject)
-                throw new InvalidOperationException(NetCodec.DecodeReject(payload).Code);
+                throw RejectException("zone", NetCodec.DecodeReject(payload));
             if (opcode == NetOpcode.SystemMessage && !sawWelcome)
             {
                 sawWelcome = true;
@@ -578,7 +618,7 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     {
         _stats.RelogsAttempted++;
         _peers.Unregister(BotId);
-        await StopReceiveLoopAsync();
+        await StopZoneReceiveLoopAsync();
         TearDownConnections();
         _observation.BeginSession(DateTimeOffset.UtcNow);
 
@@ -587,7 +627,6 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         _loginSeq = 0;
         _zoneSeq = 0;
         _selfEntity = 0;
-        _receiveCts = new CancellationTokenSource();
         _stats.Disconnected = false;
 
         using var handshake = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -627,11 +666,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         _stats.InWorld = true;
         if (_selfEntity != 0)
             _peers.Register(BotId, SelfObjectId);
-        _receiveTask = Task.Run(() => ReceiveLoopAsync(_receiveCts.Token), CancellationToken.None);
+        StartZoneReceiveLoop();
         Interlocked.Increment(ref _stats.RelogsSucceeded);
     }
 
-    async Task StopReceiveLoopAsync()
+    async Task StopZoneReceiveLoopAsync()
     {
         try
         {
@@ -642,19 +681,16 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             /* ignore */
         }
 
-        if (_receiveTask != null)
+        RetireZoneTransport();
+
+        if (_receiveTask is { } task)
         {
-            try
-            {
-                await _receiveTask.WaitAsync(TimeSpan.FromSeconds(5));
-            }
-            catch
-            {
-                /* ignore */
-            }
+            await task.WaitAsync(TimeSpan.FromSeconds(10));
+            _receiveTask = null;
         }
 
         _receiveCts.Dispose();
+        _receiveCts = new CancellationTokenSource();
     }
 
     void TearDownConnections()
@@ -715,9 +751,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     {
         var sw = Stopwatch.StartNew();
         await ZoneWriteAsync(send, payload, ct);
-        ushort opcode = (await ZoneReadFrameAsync(ct)).opcode;
-        if (opcode != expect && opcode != NetOpcode.Reject)
-            throw new InvalidOperationException($"expected 0x{expect:X4}");
+        var (opcode, payloadIn) = await ZoneReadFrameAsync(ct);
+        if (opcode == NetOpcode.Reject)
+            throw RejectException("zone", NetCodec.DecodeReject(payloadIn));
+        if (opcode != expect)
+            throw new InvalidOperationException($"expected 0x{expect:X4}, got 0x{opcode:X4}");
         sw.Stop();
         _stats.RecordRtt(sw.Elapsed.TotalMilliseconds);
     }
@@ -740,7 +778,7 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             if (opcode == expected)
                 return payload;
             if (opcode == NetOpcode.Reject)
-                throw new InvalidOperationException(NetCodec.DecodeReject(payload).Code);
+                throw RejectException("login", NetCodec.DecodeReject(payload));
         }
     }
 
@@ -761,14 +799,19 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         return ssl;
     }
 
-    async Task ZoneWriteAsync(ushort opcode, byte[] payload, CancellationToken ct)
+    async Task ZoneWriteAsync(ushort opcode, byte[] payload, CancellationToken ct, int transportEpoch = -1)
     {
+        if (transportEpoch >= 0 && Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
+            return;
+
         // The behavior loop and the receive loop (party answers) both write to this socket. NetFraming.WriteAsync
         // frames and writes without a lock, so two interleaved writes would splice their bytes and the server
         // would read a bogus length. One writer at a time.
         await _zoneWriteGate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
+            if (transportEpoch >= 0 && Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
+                return;
             await NetFraming.WriteAsync(_zoneStream!, new PacketEnvelope
             {
                 Opcode = opcode,
@@ -790,21 +833,30 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             if (opcode == expected)
                 return payload;
             if (opcode == NetOpcode.Reject)
-                throw new InvalidOperationException(NetCodec.DecodeReject(payload).Code);
+                throw RejectException("zone", NetCodec.DecodeReject(payload));
         }
     }
 
-    async Task<(ushort opcode, byte[] payload)> ZoneReadFrameAsync(CancellationToken ct)
+    async Task<(ushort opcode, byte[] payload)> ZoneReadFrameAsync(CancellationToken ct) =>
+        await ReadZoneFrameAsync(_zoneReader ?? throw new InvalidOperationException("zone reader missing"), ct);
+
+    static async Task<(ushort opcode, byte[] payload)> ReadZoneFrameAsync(NetFrameReader reader, CancellationToken ct)
     {
-        var env = await _zoneReader!.ReadAsync(ct)
+        var env = await reader.ReadAsync(ct)
             ?? throw new InvalidOperationException("zone closed");
         return (env.Opcode, env.Payload);
     }
 
+    static string FormatReject(string side, RejectMsg reject) =>
+        $"{side} reject {reject.Code}: {reject.Message}";
+
+    static InvalidOperationException RejectException(string side, RejectMsg reject) =>
+        new(FormatReject(side, reject));
+
     public async ValueTask DisposeAsync()
     {
         _peers.Unregister(BotId);
-        await StopReceiveLoopAsync();
+        await StopZoneReceiveLoopAsync();
         TearDownConnections();
     }
 }
