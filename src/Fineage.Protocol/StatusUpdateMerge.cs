@@ -36,7 +36,9 @@ public static class StatusUpdateMerge
 
     /// <summary>
     /// Merges attribute subsets. Returns false when both sides carry CurHp with different
-    /// <see cref="StatusUpdateMsg.HpIsSkillCost"/> (hit reaction vs skill cost must stay distinct).
+    /// <see cref="StatusUpdateMsg.HpIsSkillCost"/> (hit reaction vs skill cost must stay distinct), or when
+    /// an MP-only <paramref name="latest"/> would merge into a superseded per-audience CurHp that is stale
+    /// versus <paramref name="authoritativeBeforeLatest"/> (no cross-audience HP injection).
     /// </summary>
     public static bool TryMerge(
         StatusUpdateMsg superseded,
@@ -64,8 +66,6 @@ public static class StatusUpdateMerge
         {
             int attributeId = superseded.AttributeIds[i];
             if (Array.IndexOf(latest.AttributeIds, attributeId) >= 0)
-                continue;
-            if (attributeId == InterludeStatus.CurHp && !latestHasHp && IsStaleHp(supersededHp, authoritativeBeforeLatest))
                 continue;
             ids.Add(attributeId);
             values.Add(superseded.Values[i]);

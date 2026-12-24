@@ -183,7 +183,7 @@ public sealed class StatusUpdateMergeTests
     [Theory]
     [InlineData(new[] { 1 }, new[] { 1, 2 }, new[] { 1 }, 30, 30)]
     [InlineData(new[] { 1, 2 }, new[] { 1 }, new[] { 1, 2 }, 30, 80)]
-    public void Every_watcher_sees_the_latest_cur_hp_after_mixed_audiences(
+    public void Mp_coalesce_does_not_rollback_or_leak_hp_across_watchers(
         int[] first, int[] second, int[] third, int expectedHpWatcher1, int expectedHpWatcher2)
     {
         var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();

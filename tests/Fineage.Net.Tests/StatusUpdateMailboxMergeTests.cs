@@ -38,7 +38,7 @@ public sealed class StatusUpdateMailboxMergeTests
     }
 
     [Fact]
-    public void Skill_then_damage_then_mp_stays_three_frames_on_one_connection()
+    public void Skill_then_damage_then_mp_merges_to_two_frames_on_one_connection()
     {
         var mailbox = Mailbox();
         Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (Hp, 90), hpIsSkillCost: true)));

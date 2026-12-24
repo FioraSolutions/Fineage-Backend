@@ -97,13 +97,11 @@ internal sealed class WorldFanoutBatch
 
     public void AddOrdered(FanoutKind kind, AudienceSnapshotId audience, FanoutArgs args)
     {
-        // StatusUpdate is always coalesced replaceably (same rules as direct fan-out). Absorb and any future
-        // ordered enqueue must not bypass HP sealing or per-subject authoritative tracking.
         if (kind == FanoutKind.StatusUpdate)
         {
             var status = (StatusUpdateMsg)args.Payload!;
-            AddReplaceableStatusUpdate(status.ObjectId, audience, args);
-            return;
+            SealAllStatusReplaceablesForSubject(status.ObjectId);
+            StatusUpdateMerge.NotePublished(status, _latestHpBySubject);
         }
 
         _args.Add(args);
@@ -303,7 +301,9 @@ internal sealed class WorldFanoutBatch
                     continue;
                 var audience = AudienceSnapshots.AddRef(entry.Audience);
                 var args = region._args[entry.PayloadIndex];
-                if (FanoutKinds.IsReplaceable(entry.Kind))
+                if (entry.Kind == FanoutKind.StatusUpdate && entry.SubjectId == 0)
+                    AddOrdered(entry.Kind, audience, args);
+                else if (FanoutKinds.IsReplaceable(entry.Kind))
                     AddReplaceable(entry.Kind, entry.SubjectId, audience, args);
                 else
                     AddOrdered(entry.Kind, audience, args);
