@@ -65,6 +65,8 @@ Login honours `Auth.RegisterIfMissing` only when **both** are set:
 
 Unset either variable and auto-registration is denied. Bots default to `loadbot#####` / `loadtest-pass-v1` in scenario YAML.
 
+With both set, Login and Zone Net listeners use **`TcpConnectionAdmissionSettings.HighConnectionFanout`** (raised per-IP caps for many connections from loopback). Zone only needs the account prefix; Login also requires the password.
+
 ## Heavy-play scenarios (#951)
 
 Warlord pole + AoE trains, multi-party fan-out, and economy-combined loads are documented in [heavy-play-scenarios.md](heavy-play-scenarios.md). Use `FINEAGE_ZONE_LOADTEST_COMBAT=1` and `FINEAGE_ZONE_MAPS=loadtest_aoe_arena` with the `perf-aoe-*.yaml` files.

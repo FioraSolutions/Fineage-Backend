@@ -275,7 +275,7 @@ var netZone = new NetZoneServer(
     new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
     accounts);
 LoadTestCombatSettings loadTestTcpAdmission = LoadTestCombatSettings.FromEnvironment();
-TcpConnectionAdmissionSettings tcpAdmission = loadTestTcpAdmission.Enabled
+TcpConnectionAdmissionSettings tcpAdmission = loadTestTcpAdmission.RequiresHighTcpConnectionFanout
     ? TcpConnectionAdmissionSettings.HighConnectionFanout
     : TcpConnectionAdmissionSettings.ProductionListen;
 TcpServerTlsCredentials netTls = TcpServerTlsCredentials.LoadFromConfiguredPaths();

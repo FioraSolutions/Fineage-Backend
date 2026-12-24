@@ -79,8 +79,8 @@ cover them.
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:517` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
 | `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:585` | test hooks |
 | `ApplyPlayerDeathOnStep` | `src/Fineage.Zone/World/ZoneWorldDeath.cs:41` | <summary>Test hook: full player death pipeline with a killer object id.</summary> |
-| `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:704` | test hooks |
-| `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:719` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
+| `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:708` | test hooks |
+| `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:723` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
 | `SocialListsOf` | `src/Fineage.Zone/World/ZoneWorldFriends.cs:18` | <summary>Test hook: the live lists of a player in the world.</summary> |
 | `DropDeathLoot` | `src/Fineage.Zone/World/ZoneWorldGround.cs:101` | <summary>Test hook: roll + drop death loot for <paramref name="npcId"/> as if <paramref name="killer"/> killed it here.</summary> |
 | `StageCharacterDeletedClosure` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:216` | Test hook: stages one event's closing moves into the journal and hands the rows to the store with the marks, the |

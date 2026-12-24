@@ -1,3 +1,4 @@
+using Fineage.Zone;
 using Fineage.Zone.Combat;
 using Fineage.Zone.World;
 using Xunit;
@@ -100,6 +101,16 @@ public sealed class LoadTestCombatProfileTests
         kit.World.RunOnWorldThread(() => { kit.World.ApplyLoadTestCombatProfile(player); return 0; });
 
         Assert.Single(player.Inventory!.Items, i => i.ItemId == LoadTestCombatSettings.PolearmItemId);
+    }
+
+    [Fact]
+    public void High_tcp_fanout_follows_account_prefix_or_combat_profile()
+    {
+        Assert.False(LoadTestCombatSettings.Disabled.RequiresHighTcpConnectionFanout);
+        Assert.True(new LoadTestCombatSettings(enabled: false, teleportEnabled: false, accountPrefix: "loadbot")
+            .RequiresHighTcpConnectionFanout);
+        Assert.True(new LoadTestCombatSettings(enabled: true, teleportEnabled: false, accountPrefix: null)
+            .RequiresHighTcpConnectionFanout);
     }
 
     [Fact]
