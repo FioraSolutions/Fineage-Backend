@@ -102,6 +102,9 @@ public sealed class SkillDefinition
 
     public bool IsDebuff { get; }
 
+    /// <summary>Mobius <c>canBeDispeled</c> (datapack default true). Cleanse / Cancellation skip when false.</summary>
+    public bool CanBeDispeled { get; init; } = true;
+
     /// <summary>Mobius <c>abnormalType</c> slot (POISON, TURN_FLEE, BLEEDING, …). Empty when unset.</summary>
     public string AbnormalType { get; init; } = "";
 

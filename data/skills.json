@@ -100051,6 +100051,7 @@
       "targetType": "ONE",
       "castRange": 1500,
       "reuseDelayMs": 0,
+      "canBeDispeled": false,
       "levelData": [
         {
           "level": 1,

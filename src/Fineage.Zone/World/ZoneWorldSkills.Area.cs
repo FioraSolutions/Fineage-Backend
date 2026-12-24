@@ -221,6 +221,8 @@ public sealed partial class ZoneWorld
             entry =>
             {
                 var skill = _game.Skills.Require(entry.Id);
+                if (!skill.CanBeDispeled)
+                    return false;
                 return wantBuff ? !skill.IsDebuff : skill.IsDebuff;
             },
             entry =>
@@ -246,7 +248,8 @@ public sealed partial class ZoneWorld
     /// </summary>
     int ResolveFriendlyTargetId(ZoneSession session, ZoneEntity player, SkillUseIntent request, SkillDefinition template)
     {
-        if (string.Equals(template.TargetType, "SELF", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(template.TargetType, "SELF", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(template.TargetType, "PARTY", StringComparison.OrdinalIgnoreCase))
             return player.ObjectId;
 
         int requested = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;

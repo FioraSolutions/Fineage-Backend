@@ -336,9 +336,15 @@ public sealed partial class ZoneWorld
             return TrySkillUseBuff(session, player, request, liveTemplate, liveLevelData, level, now);
         if (liveTemplate.IsDebuffSkill)
             return TrySkillUseDebuff(session, player, request, liveTemplate, liveLevelData, level, now);
-        // Mobius DispelByCategory (Cancellation) / MagicalAttackMp — must not fall into InstantSupport.
+        // Mobius DispelByCategory: buff slot (Cancellation) is hostile; debuff slot (Cleanse 1409) is friendly support.
         if (_skillEffects.TryDispelByCategory(request.SkillId, out var dispel))
+        {
+            if (dispel.Slot.Equals("debuff", StringComparison.OrdinalIgnoreCase))
+                return TrySkillUseDispelByCategoryFriendly(session, player, request, liveTemplate, liveLevelData, level, now, dispel);
             return TrySkillUseCancel(session, player, request, liveTemplate, liveLevelData, level, now, dispel);
+        }
+        if (_skillEffects.HasRebalanceHp(request.SkillId))
+            return TrySkillUseRebalanceHp(session, player, request, liveTemplate, liveLevelData, level, now);
         // Mobius DispelBySlot: Escape Shackle / Break Duress / Cure Poison / Purify / Servitor cures. Vitalize (1020)
         // also heals, so it takes the cleanse first and its Heal comes back through the support path only when the
         // row carries a real power (it does not — 1020's heal is a #amount table, handled by skill-combat power).

@@ -130,6 +130,18 @@ public sealed class SkillEffectCatalog
         return rows.Count > 0;
     }
 
+    public bool HasRebalanceHp(int skillId)
+    {
+        if (!_byId.TryGetValue(skillId, out var rows))
+            return false;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (rows[i].Name.Equals("RebalanceHP", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     public bool HasHeal(int skillId)
     {
         if (!_byId.TryGetValue(skillId, out var rows))
