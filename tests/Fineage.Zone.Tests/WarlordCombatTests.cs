@@ -24,6 +24,7 @@ public sealed class WarlordCombatTests
     const int MobBehind = 9_403_003;
     const int MobFar = 9_403_004;
     const int ShockBlast = 361;
+    const int Tempest = 1176;
     const int MerchantNpcId = 9_403_010;
     const int SummonKat = 1111;
 
@@ -200,14 +201,93 @@ public sealed class WarlordCombatTests
     }
 
     [Fact]
-    public async Task Whirlwind_with_distant_selected_target_does_not_queue_approach()
+    public async Task Whirlwind_with_distant_selected_target_hits_nearby_without_abort()
     {
         var (kit, session, player, _) = await EnterWarlordAsync();
         session.SelectedTargetId = MobFar;
+        int hpFront = kit.World.TryGetEntityById(MobFront, out var front) ? front!.CurHp : 0;
+        int hpFar = kit.World.TryGetEntityById(MobFar, out var far) ? far!.CurHp : 0;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Whirlwind, MobFar, CancellationToken.None));
-
         Assert.Equal(0, player.Intent.ApproachTargetId);
+
+        kit.Now = kit.Now.AddSeconds(3);
+        kit.World.ResolvePendingHitNow(player);
+
+        Assert.Equal(0, player.Intent.PendingCastSkillId);
+        Assert.True(front!.CurHp < hpFront);
+        Assert.Equal(hpFar, far!.CurHp);
+    }
+
+    [Fact]
+    public async Task Wild_sweep_with_distant_selected_target_still_hits_front_mobs()
+    {
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ, CancellationToken.None));
+        session.SelectedTargetId = MobFar;
+        int hpFront = kit.World.TryGetEntityById(MobFront, out var front) ? front!.CurHp : 0;
+        int hpBehind = kit.World.TryGetEntityById(MobBehind, out var behind) ? behind!.CurHp : 0;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, WildSweep, MobFar, CancellationToken.None));
+        Assert.Equal(0, player.Intent.ApproachTargetId);
+        kit.Now = kit.Now.AddSeconds(3);
+        kit.World.ResolvePendingHitNow(player);
+
+        Assert.Equal(0, player.Intent.PendingCastSkillId);
+        Assert.True(front!.CurHp < hpFront);
+        Assert.Equal(hpBehind, behind!.CurHp);
+    }
+
+    [Fact]
+    public async Task Physical_aoe_consumes_only_soulshot_when_both_shots_are_charged()
+    {
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        player.SoulshotCharged = true;
+        player.SpiritshotCharge = 2;
+        await CastAndResolveAsync(kit, session, player, Whirlwind, targetId: 0);
+        Assert.False(player.SoulshotCharged);
+        Assert.Equal(2, player.SpiritshotCharge);
+    }
+
+    [Fact]
+    public async Task Magic_area_consumes_only_spiritshot_when_both_shots_are_charged()
+    {
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        player.KnownSkills[Tempest] = 1;
+        player.SoulshotCharged = true;
+        player.SpiritshotCharge = 2;
+        await CastAndResolveAsync(kit, session, player, Tempest, MobFront);
+        Assert.True(player.SoulshotCharged);
+        Assert.Equal(0, player.SpiritshotCharge);
+    }
+
+    [Fact]
+    public async Task Ctrl_shock_blast_on_flagged_enemy_servitor_hits_the_servitor()
+    {
+        var kit = Kit();
+        var (attackerS, attacker) = await kit.EnterAsync(classId: Warlord, race: 0, level: 77);
+        attacker.MaxHp = attacker.CurHp = 20_000;
+        attacker.CurMp = attacker.MaxMp = 5000;
+        attacker.KnownSkills[ShockBlast] = 1;
+        attacker.Inventory!.Equip(attacker.Inventory.Add(GreatSpear));
+        kit.World.RefreshGearSkills(attacker);
+        var (enemyS, enemy) = await kit.EnterAsync(classId: 0, x: NetTestKit.ElfX + 50, y: NetTestKit.ElfY, z: NetTestKit.ElfZ);
+        enemy.PvpFlagged = true;
+        enemy.KnownSkills[SummonKat] = 1;
+        var kat = kit.World.SpawnServitor(enemy, SummonKat, 1)!;
+        kat.MaxHp = kat.CurHp = 50_000;
+        foreach (int id in new[] { MobFront, MobFar })
+        {
+            Assert.True(kit.World.TryGetEntityById(id, out var mob));
+            mob!.MaxHp = mob.CurHp = 80_000;
+        }
+        int katHp = kat.CurHp;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(attackerS, ShockBlast, kat.ObjectId, CancellationToken.None, ctrlPressed: true));
+        kit.Now = kit.Now.AddSeconds(5);
+        kit.World.ResolvePendingHitNow(attacker);
+
+        Assert.True(kat.CurHp < katHp);
     }
 
     [Fact]
@@ -288,6 +368,7 @@ public sealed class WarlordCombatTests
         caster.Inventory!.Equip(caster.Inventory.Add(GreatSpear));
         kit.World.RefreshGearSkills(caster);
         var (enemyS, enemy) = await kit.EnterAsync(classId: 0, x: px + 60, y: py, z: pz);
+        enemy.PvpFlagged = true;
         enemy.KnownSkills[SummonKat] = 1;
         var kat = kit.World.SpawnServitor(enemy, SummonKat, 1)!;
         kat.MaxHp = kat.CurHp = 50_000;

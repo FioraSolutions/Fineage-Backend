@@ -133,10 +133,16 @@ public sealed partial class ZoneWorld
 
         if (consumeResources && share != null && !share.ShotsCaptured)
         {
-            share.Soulshot = player.SoulshotCharged;
-            share.Spiritshot = player.SpiritshotCharge;
-            player.SoulshotCharged = false;
-            player.SpiritshotCharge = 0;
+            if (combat.IsPhysical)
+            {
+                share.Soulshot = player.SoulshotCharged;
+                player.SoulshotCharged = false;
+            }
+            else
+            {
+                share.Spiritshot = player.SpiritshotCharge;
+                player.SpiritshotCharge = 0;
+            }
             share.ShotsCaptured = true;
         }
 
@@ -273,7 +279,7 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        if (primary != null)
+        if (IsAreaTarget(template) && primary != null)
         {
             int escape = Fineage.Game.Combat.CastRules.EscapeRange(combat.CastRange, combat.EffectRange);
             if (escape > 0 &&

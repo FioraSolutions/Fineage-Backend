@@ -76,6 +76,9 @@ public sealed partial class ZoneWorld
     /// </summary>
     bool RefusedHostileSkillVictim(ZoneEntity caster, ZoneEntity entity, ZoneEntity? primary)
     {
+        if (primary != null && entity.ObjectId == primary.ObjectId)
+            return false;
+
         if (entity.Kind == ZoneEntityKind.Npc)
         {
             if (entity.Summon != null)
@@ -94,6 +97,9 @@ public sealed partial class ZoneWorld
                 return false;
             }
 
+            if (entity.SiegeNpc != null)
+                return false;
+
             if (!ZoneCombat.TakesNpcCombatDamage(entity.NpcType, entity.Attackable))
                 return true;
             return false;
@@ -101,8 +107,6 @@ public sealed partial class ZoneWorld
 
         if (entity.Kind == ZoneEntityKind.Player)
         {
-            if (primary != null && entity.ObjectId == primary.ObjectId)
-                return false;
             if (!PlayerAutoAttackable(caster, entity))
                 return true;
             if (caster.Session != null &&
@@ -527,8 +531,13 @@ public sealed partial class ZoneWorld
             SiegeFriendRefused(session, player, picked) ||
             PeacePlayableRefused(session, player, picked))
             return selfCentered;
-        if (!selfCentered &&
-            !TryEnsureHostileSkillRange(session, player, picked, request, template, now, out var rangeError))
+        if (selfCentered)
+        {
+            if (InSkillCastRange(player, picked, template.CastRange))
+                target = picked;
+            return true;
+        }
+        if (!TryEnsureHostileSkillRange(session, player, picked, request, template, now, out var rangeError))
         {
             error = rangeError;
             return false;
