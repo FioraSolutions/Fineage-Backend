@@ -18,6 +18,9 @@ public sealed partial class ZoneWorld
     const string PhaseSeal = "commands.fanout_seal";
     const string PhaseReply = "commands.reply_completion";
 
+    [ThreadStatic] static List<CommandSubmitMark>? t_commandSubmitMarks;
+    [ThreadStatic] static Dictionary<string, double>? t_applyMsByCommand;
+
     /// <summary>Client-visible failure when the ledger commit did not land. Success is not reported in that case.</summary>
     internal const string EconomyCommitFailed = "economy_commit_failed: auditable economy commit failed";
 
@@ -103,8 +106,10 @@ public sealed partial class ZoneWorld
         int costRemaining = slice.CostRemaining;
         long dequeueTicks = 0;
         long applyTicks = 0;
-        var applyMsByCommand = new Dictionary<string, double>(StringComparer.Ordinal);
-        var submits = new List<CommandSubmitMark>();
+        t_applyMsByCommand?.Clear();
+        Dictionary<string, double>? applyMsByCommand = null;
+        var submits = t_commandSubmitMarks ??= [];
+        submits.Clear();
         try
         {
             while (true)
@@ -139,6 +144,7 @@ public sealed partial class ZoneWorld
                 applyTicks += Stopwatch.GetTimestamp() - oneStart;
                 double oneMs = Stopwatch.GetElapsedTime(oneStart).TotalMilliseconds;
                 string name = submission.Command.Name;
+                applyMsByCommand ??= t_applyMsByCommand ??= new Dictionary<string, double>(StringComparer.Ordinal);
                 applyMsByCommand[name] = applyMsByCommand.GetValueOrDefault(name) + oneMs;
                 FineageTelemetry.CommandApplyMilliseconds.Record(oneMs,
                     new KeyValuePair<string, object?>("command", name));
@@ -176,11 +182,13 @@ public sealed partial class ZoneWorld
             ZoneLog.Info($"commands tick={tick.Tick} sync-io on simulation thread: {syncIo}");
 
         double totalMs = applyMs + flushMs + sealMs + replyMs;
-        if (totalMs >= 100 && (applyMsByCommand.Count > 0 || flushMs + sealMs + replyMs > 0))
+        if (totalMs >= 100 && (applyMsByCommand is { Count: > 0 } || flushMs + sealMs + replyMs > 0))
         {
-            string breakdown = string.Join(", ",
-                applyMsByCommand.OrderByDescending(pair => pair.Value).Take(8)
-                    .Select(pair => $"{pair.Key}={pair.Value.ToString("F1", CultureInfo.InvariantCulture)}ms"));
+            string breakdown = applyMsByCommand is { Count: > 0 }
+                ? string.Join(", ",
+                    applyMsByCommand.OrderByDescending(pair => pair.Value).Take(8)
+                        .Select(pair => $"{pair.Key}={pair.Value.ToString("F1", CultureInfo.InvariantCulture)}ms"))
+                : "";
             ZoneLog.Warn(
                 $"commands stage tick={tick.Tick} total={totalMs.ToString("F1", CultureInfo.InvariantCulture)}ms " +
                 $"apply={applyMs.ToString("F1", CultureInfo.InvariantCulture)}ms " +
@@ -188,6 +196,8 @@ public sealed partial class ZoneWorld
                 $"fanout_seal={sealMs.ToString("F1", CultureInfo.InvariantCulture)}ms " +
                 $"reply_completion={replyMs.ToString("F1", CultureInfo.InvariantCulture)}ms: {breakdown}");
         }
+
+        submits.Clear();
     }
 
     static double RecordCommandPhase(string phase, long started) =>

@@ -107,10 +107,13 @@ public sealed partial class ZoneWorld
     void CollectAggression(RegionWorkCollector work)
     {
         // Mobius thinkActive only matters when players exist nearby; empty world → no scan.
-        if (Players().Count == 0)
+        if (InWorldPlayerCount == 0)
             return;
         _byId.Collect(ActiveSets.Thinking, work);
     }
+
+    [ThreadStatic] static List<ZoneEntity>? t_aggroOwnedScratch;
+    [ThreadStatic] static List<ZonePresence>? t_aggroCandidatesScratch;
 
     /// <summary>
     /// Mobius <c>AttackableAI.thinkActive</c> for the thinking NPCs of one region: each due aggressive NPC takes the
@@ -119,72 +122,82 @@ public sealed partial class ZoneWorld
     /// </summary>
     void ScanAggression(RegionId region, IReadOnlyList<int> npcIds, long now)
     {
-        var owned = new List<ZoneEntity>();
-        var candidates = new List<ZonePresence>();
-        foreach (int id in npcIds)
+        var owned = t_aggroOwnedScratch ??= [];
+        var candidates = t_aggroCandidatesScratch ??= [];
+        owned.Clear();
+        candidates.Clear();
+        try
         {
-            if (!_byId.TryGetValue(id, out var npc))
-                continue;
-            // Mobius AttackableAI.autoAttackCondition: a Guard (attackable=false in the datapack) only auto-aggroes
-            // players carrying karma, inside its template aggro range and line of sight.
-            bool guard = IsGuard(npc);
-            if (npc.Kind != ZoneEntityKind.Npc || !npc.Aggressive || (!npc.Attackable && !guard) ||
-                npc.CurHp <= 0 || npc.AggroTargetId > 0 || npc.ReturningHome || now < npc.NextAggroScanMs ||
-                IsTreasureBox(npc.NpcId) || !TryGetProactiveAggroRange(npc, out int aggroRange))
-                continue;
-            // _globalAggro starts at -10 and climbs once per think. A hit zeroes it.
-            if (npc.GlobalAggro < 0)
-                continue;
-            npc.NextAggroScanMs = now + AggroScanIntervalMs;
+            foreach (int id in npcIds)
+            {
+                if (!_byId.TryGetValue(id, out var npc))
+                    continue;
+                // Mobius AttackableAI.autoAttackCondition: a Guard (attackable=false in the datapack) only auto-aggroes
+                // players carrying karma, inside its template aggro range and line of sight.
+                bool guard = IsGuard(npc);
+                if (npc.Kind != ZoneEntityKind.Npc || !npc.Aggressive || (!npc.Attackable && !guard) ||
+                    npc.CurHp <= 0 || npc.AggroTargetId > 0 || npc.ReturningHome || now < npc.NextAggroScanMs ||
+                    IsTreasureBox(npc.NpcId) || !TryGetProactiveAggroRange(npc, out int aggroRange))
+                    continue;
+                // _globalAggro starts at -10 and climbs once per think. A hit zeroes it.
+                if (npc.GlobalAggro < 0)
+                    continue;
+                npc.NextAggroScanMs = now + AggroScanIntervalMs;
 
+                owned.Clear();
+                candidates.Clear();
+                _byId.OwnedNear(region, npc.X, npc.Y, aggroRange, owned);
+                foreach (var entity in owned)
+                {
+                    if (entity.Kind == ZoneEntityKind.Player)
+                        candidates.Add(PresenceOf(entity));
+                }
+
+                _borders.NeighboursNear(region, npc.X, npc.Y, aggroRange, candidates);
+                candidates.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
+                foreach (var p in candidates)
+                {
+                    if (!p.AggroTarget || p.InstanceId != npc.InstanceId)
+                        continue;
+                    if (guard && p.Karma <= 0)
+                        continue;
+                    // Mobius VarkaKetra.onNpcHate: Ketra / Varka monsters leave their allies alone.
+                    if (QuestMachine.IsAlliedWith(npc.NpcId, p.Alliance))
+                        continue;
+                    if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, p.X, p.Y, p.Z, aggroRange))
+                        continue;
+                    // Mobius isAggressiveTowards → me.isAggressive() && GeoEngine.canSeeTarget(me, target).
+                    if (!CanSeePoint(npc, p.X, p.Y, p.Z))
+                        continue;
+                    ZoneHotPathLogs.AggroOnPlayer(npc.ObjectId, npc.Name, p.ObjectId, aggroRange);
+                    Post(new HateMessage(npc.ObjectId, p.ObjectId, 1));
+                    break;
+                }
+
+                if (!guard || !ZoneNpcSettings.GuardAttackAggroMob)
+                    continue;
+
+                owned.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
+                foreach (var monster in owned)
+                {
+                    if (ReferenceEquals(monster, npc) || monster.Kind != ZoneEntityKind.Npc || !monster.Aggressive ||
+                        !monster.Attackable || monster.CurHp <= 0 || monster.InstanceId != npc.InstanceId ||
+                        IsGuard(monster) || !ZoneCombat.IsCombatNpcType(monster.NpcType))
+                        continue;
+                    if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, monster.X, monster.Y, monster.Z, aggroRange))
+                        continue;
+                    if (!CanSeePoint(npc, monster.X, monster.Y, monster.Z))
+                        continue;
+                    ZoneHotPathLogs.GuardAggroMonster(npc.ObjectId, npc.Name, monster.ObjectId, aggroRange);
+                    Post(new HateMessage(npc.ObjectId, monster.ObjectId, 1, AllowNpcAttacker: true));
+                    break;
+                }
+            }
+        }
+        finally
+        {
             owned.Clear();
             candidates.Clear();
-            _byId.OwnedNear(region, npc.X, npc.Y, aggroRange, owned);
-            foreach (var entity in owned)
-            {
-                if (entity.Kind == ZoneEntityKind.Player)
-                    candidates.Add(PresenceOf(entity));
-            }
-
-            _borders.NeighboursNear(region, npc.X, npc.Y, aggroRange, candidates);
-            candidates.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
-            foreach (var p in candidates)
-            {
-                if (!p.AggroTarget || p.InstanceId != npc.InstanceId)
-                    continue;
-                if (guard && p.Karma <= 0)
-                    continue;
-                // Mobius VarkaKetra.onNpcHate: Ketra / Varka monsters leave their allies alone.
-                if (QuestMachine.IsAlliedWith(npc.NpcId, p.Alliance))
-                    continue;
-                if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, p.X, p.Y, p.Z, aggroRange))
-                    continue;
-                // Mobius isAggressiveTowards → me.isAggressive() && GeoEngine.canSeeTarget(me, target).
-                if (!CanSeePoint(npc, p.X, p.Y, p.Z))
-                    continue;
-                ZoneHotPathLogs.AggroOnPlayer(npc.ObjectId, npc.Name, p.ObjectId, aggroRange);
-                Post(new HateMessage(npc.ObjectId, p.ObjectId, 1));
-                break;
-            }
-
-            if (!guard || !ZoneNpcSettings.GuardAttackAggroMob)
-                continue;
-
-            owned.Sort(static (a, b) => a.ObjectId.CompareTo(b.ObjectId));
-            foreach (var monster in owned)
-            {
-                if (ReferenceEquals(monster, npc) || monster.Kind != ZoneEntityKind.Npc || !monster.Aggressive ||
-                    !monster.Attackable || monster.CurHp <= 0 || monster.InstanceId != npc.InstanceId ||
-                    IsGuard(monster) || !ZoneCombat.IsCombatNpcType(monster.NpcType))
-                    continue;
-                if (!ZoneCombat.WithinProactiveAggroRange(npc.X, npc.Y, npc.Z, monster.X, monster.Y, monster.Z, aggroRange))
-                    continue;
-                if (!CanSeePoint(npc, monster.X, monster.Y, monster.Z))
-                    continue;
-                ZoneHotPathLogs.GuardAggroMonster(npc.ObjectId, npc.Name, monster.ObjectId, aggroRange);
-                Post(new HateMessage(npc.ObjectId, monster.ObjectId, 1, AllowNpcAttacker: true));
-                break;
-            }
         }
     }
 

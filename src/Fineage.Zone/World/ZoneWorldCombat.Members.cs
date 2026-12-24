@@ -97,7 +97,7 @@ public sealed partial class ZoneWorld
     /// <summary>Players swinging this tick, bucketed by owning region for the auto-attacks region stage.</summary>
     void CollectAutoAttackers(TickContext tick, RegionWorkCollector work)
     {
-        foreach (var player in Players())
+        foreach (var player in _inWorldPlayers)
         {
             if (player.Session != null && player.Intent.AutoAttackTargetId > 0)
                 work.Add(_byId.OwnerOf(player).Region, player.ObjectId);
