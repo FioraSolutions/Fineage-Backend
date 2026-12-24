@@ -78,7 +78,7 @@ jobs:
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
     uses: ./.github/workflows/dotnet-test-with-postgres.yml
     with:
-      test_filter: FullyQualifiedName~HandoffConsumeTests|FullyQualifiedName~NetZoneAuthTests
+      test_filter: FullyQualifiedName~HandoffConsumeTests|FullyQualifiedName~NetZoneAuthTests|FullyQualifiedName~PostgresRolePrivilegeTests|FullyQualifiedName~PostgresStoreSnapshotCredentialTests|FullyQualifiedName~PostgresClanWorldPersistenceTests|FullyQualifiedName~ClanWorldMigration034Tests
       verbosity: minimal
 
   integration-tests:

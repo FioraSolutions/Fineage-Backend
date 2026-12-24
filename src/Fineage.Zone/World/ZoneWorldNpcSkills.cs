@@ -312,7 +312,14 @@ public sealed partial class ZoneWorld
     };
 
     internal static bool IsImmobilized(ZoneEntity entity) =>
-        entity.Fishing || entity.Abnormals.Any(a => a.Slot.Length > 0 && ImmobilizeSlots.Contains(a.Slot));
+        entity.Fishing || IsCrowdControlImmobilized(entity);
+
+    /// <summary>
+    /// CC slots that stop voluntary movement (<see cref="ImmobilizeSlots"/>). Excludes fishing — a fisher is
+    /// immobilized via <see cref="IsImmobilized"/> but still uses normal ValidatePosition drift tolerance.
+    /// </summary>
+    internal static bool IsCrowdControlImmobilized(ZoneEntity entity) =>
+        entity.Abnormals.Any(a => a.Slot.Length > 0 && ImmobilizeSlots.Contains(a.Slot));
 
     internal static bool IsActionBlocked(ZoneEntity entity) =>
         entity.DuelState == DuelFighterState.Dead || // Mobius onPlayerDefeat: disableAllSkills until the duel ends

@@ -2097,16 +2097,6 @@
       ]
     },
     {
-      "skillId": 286,
-      "effects": [
-        {
-          "name": "DefenceTrait",
-          "POLE": "#trait_pole",
-          "scope": "GENERAL"
-        }
-      ]
-    },
-    {
       "skillId": 287,
       "effects": [
         {

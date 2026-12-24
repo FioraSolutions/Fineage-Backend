@@ -59,11 +59,33 @@ public sealed partial class PostgresAccountStore
         return status;
     }
 
-    public bool TryGetCredentialByEmail(string email, out AccountCredential credential) =>
-        _inner.TryGetCredentialByEmail(email, out credential);
+    public bool TryGetCredentialByEmail(string email, out AccountCredential credential)
+    {
+        using var conn = OpenReadConnection();
+        var row = NormalizedStoreReader.TryLoadAccountByEmail(conn, email);
+        if (row is not { } loaded)
+        {
+            credential = new AccountCredential("", "", "", 0);
+            return false;
+        }
 
-    public bool TryGetCredential(string account, out AccountCredential credential) =>
-        _inner.TryGetCredential(account, out credential);
+        credential = new AccountCredential(loaded.Name, loaded.PasswordHash, loaded.PasswordSalt, loaded.Iterations);
+        return true;
+    }
+
+    public bool TryGetCredential(string account, out AccountCredential credential)
+    {
+        using var conn = OpenReadConnection();
+        var row = NormalizedStoreReader.TryLoadAccount(conn, account);
+        if (row is not { } loaded)
+        {
+            credential = new AccountCredential("", "", "", 0);
+            return false;
+        }
+
+        credential = new AccountCredential(loaded.Name, loaded.PasswordHash, loaded.PasswordSalt, loaded.Iterations);
+        return true;
+    }
 
     public CreateCharacterStatus TryAddCharacter(
         string account,
@@ -669,16 +691,9 @@ public sealed partial class PostgresAccountStore
         if (rows.Count == 0)
             return [];
 
-        var cred = NormalizedStoreReader.TryLoadAccount(conn, account);
+        var meta = NormalizedStoreReader.TryLoadAccountMetadata(conn, account);
         foreach (var row in rows)
-        {
-            _inner.HydrateCharacter(
-                row,
-                cred?.PasswordHash,
-                cred?.PasswordSalt,
-                cred?.Iterations ?? 0,
-                cred?.Email);
-        }
+            HydrateIntoMemory(row, meta);
 
         // Every expired character was already deleted by the durable path above; this returns the remaining rows.
         return _inner.List(account, now);
@@ -709,12 +724,26 @@ public sealed partial class PostgresAccountStore
 
     void Hydrate(NpgsqlConnection conn, CharacterRecord record)
     {
-        var cred = NormalizedStoreReader.TryLoadAccount(conn, record.Account);
-        _inner.HydrateCharacter(
-            record,
-            cred?.PasswordHash,
-            cred?.PasswordSalt,
-            cred?.Iterations ?? 0,
-            cred?.Email);
+        var meta = NormalizedStoreReader.TryLoadAccountMetadata(conn, record.Account);
+        HydrateIntoMemory(record, meta);
+    }
+
+    /// <summary>Merges normalized SQL into the in-memory mirror without reading account secrets from PostgreSQL.</summary>
+    void HydrateIntoMemory(CharacterRecord record, NormalizedStoreReader.AccountMetadataRow? meta)
+    {
+        _inner.HydrateCharacter(record, email: meta?.Email);
+        if (meta is { } row && !string.IsNullOrWhiteSpace(row.Language))
+        {
+            bool previous = _inner.EmitSnapshots;
+            _inner.EmitSnapshots = false;
+            try
+            {
+                _inner.TrySetLanguage(record.Account, row.Language);
+            }
+            finally
+            {
+                _inner.EmitSnapshots = previous;
+            }
+        }
     }
 }

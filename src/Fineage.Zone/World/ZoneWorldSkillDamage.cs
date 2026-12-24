@@ -12,9 +12,10 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    string? CastMobiusAttack(ZoneSession session, ZoneEntity player, ZoneEntity target, int skillId, int level,
+    string? CastMobiusAttack(ZoneSession session, ZoneEntity player, ZoneEntity? target, int skillId, int level,
         SkillCombatData combat, SkillDefinition template, SkillLevelData levelData, long now)
     {
+        var anim = target ?? player;
         int mpInitial = SkillMpCost(player, template, combat.MpInitialAt(level));
         int mpLaunch = SkillMpCost(player, template, combat.MpAt(level));
         if (player.CurMp < mpInitial + mpLaunch)
@@ -45,25 +46,27 @@ public sealed partial class ZoneWorld
         {
             CasterObjectId = player.ObjectId,
             CasterPos = player.ToWorldPoint(),
-            TargetObjectId = target.ObjectId,
-            TargetPos = target.ToWorldPoint(),
+            TargetObjectId = anim.ObjectId,
+            TargetPos = anim.ToWorldPoint(),
             SkillId = skillId,
             SkillLevel = level,
             HitTimeMs = hitTime,
             CastTimeMs = times.CastMs,
             ReuseDelayMs = reuse
         };
-        if (combat.OverHit && target.Kind == ZoneEntityKind.Npc && ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
+        if (combat.OverHit && target?.Kind == ZoneEntityKind.Npc &&
+            ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable))
             ArmOverhit(target);
 
-        StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        StopForCast(player, anim, now);
+        FanoutSkill(player, anim, cast, targetStatus: null, CasterMpStatus(player));
 
         // Mobius onMagicFinalizer: attack/stance only for isBad() (negative effectPoint, non-SELF target type).
         EnterCombatStanceOnCast(player, template, level, now);
-        session.SelectedTargetId = target.ObjectId;
+        if (target != null)
+            SetPlayerCombatTarget(session, player, target);
         player.CastingUntilMs = now + times.CastMs;
-        var pending = new PendingSkillHit(target.ObjectId, 0, now + hitTime, combat, level)
+        var pending = new PendingSkillHit(target?.ObjectId ?? 0, 0, now + hitTime, combat, level)
         {
             HpConsume = Math.Max(0, levelData.HpConsume)
         };
@@ -89,9 +92,19 @@ public sealed partial class ZoneWorld
     /// </summary>
     internal readonly record struct SkillHitRoll(int Damage, byte Flags, ZoneCombat.LethalOutcome Lethal = ZoneCombat.LethalOutcome.None);
 
-    SkillHitRoll RollSkillDamage(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources = true)
+    /// <summary>One AoE cast: mpConsume and soulshot/spiritshot are captured on the first victim and reused for the rest.</summary>
+    sealed class SkillCastResourceShare
     {
-        var roll = RollSkillDamageCore(player, target, combat, level, consumeResources);
+        public bool MpPaid;
+        public bool ShotsCaptured;
+        public bool Soulshot;
+        public int Spiritshot;
+    }
+
+    SkillHitRoll RollSkillDamage(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level,
+        bool consumeResources = true, SkillCastResourceShare? share = null)
+    {
+        var roll = RollSkillDamageCore(player, target, combat, level, consumeResources, share);
         // A damage skill's Lethal row (Lethal Shot 343: PhysicalAttack + Lethal) rolls against the HP the hit left and
         // travels beside the damage exactly as a blow's does: Mobius writes CP/HP on the victim (Lethal.java:76-106),
         // it never adds that HP to the damage number. The barrier applies it through ApplyLethalOutcome.
@@ -104,10 +117,35 @@ public sealed partial class ZoneWorld
         return roll;
     }
 
-    SkillHitRoll RollSkillDamageCore(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level, bool consumeResources)
+    SkillHitRoll RollSkillDamageCore(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level,
+        bool consumeResources, SkillCastResourceShare? share = null)
     {
         if (consumeResources)
-            player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
+        {
+            if (share == null)
+                player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
+            else if (!share.MpPaid)
+            {
+                player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
+                share.MpPaid = true;
+            }
+        }
+
+        if (consumeResources && share != null && !share.ShotsCaptured)
+        {
+            if (combat.IsPhysical)
+            {
+                share.Soulshot = player.SoulshotCharged;
+                player.SoulshotCharged = false;
+            }
+            else
+            {
+                share.Spiritshot = player.SpiritshotCharge;
+                player.SpiritshotCharge = 0;
+            }
+            share.ShotsCaptured = true;
+        }
+
         var ps = PlayerStats(player);
         double power = combat.PowerAt(level);
         if (_skillEffects.TryGet(combat.SkillId, out var deathRows) && RowsHave(deathRows, "DeathLink"))
@@ -116,8 +154,10 @@ public sealed partial class ZoneWorld
         {
             double mDef = StatMods(target).Apply(CombatStat.MDef, target.MDef > 0 ? target.MDef : Math.Max(1, target.Level) * 30d);
             // Mobius calcMagicDam: blessed spiritshot ×4 M.Atk, spiritshot ×2; the charge fires on this cast.
-            int spirit = consumeResources ? player.SpiritshotCharge : 0;
-            if (consumeResources)
+            int spirit = share != null
+                ? share.Spiritshot
+                : (consumeResources ? player.SpiritshotCharge : 0);
+            if (consumeResources && share == null)
             {
                 player.SpiritshotCharge = 0;
                 if (spirit > 0)
@@ -149,11 +189,16 @@ public sealed partial class ZoneWorld
                 | (magicShield == ZoneCombat.ShieldResult.Block ? ZoneCombat.HitFlagShield : 0)));
         }
 
-        bool ss = player.SoulshotCharged;
-        player.SoulshotCharged = false;
+        bool ss = share != null
+            ? share.Soulshot
+            : player.SoulshotCharged;
+        if (consumeResources && share == null)
+        {
+            player.SoulshotCharged = false;
+            if (ss)
+                RechargeAutoShots(player);
+        }
         byte ssFlag = ss ? ZoneCombat.HitFlagSoulshot : (byte)0;
-        if (ss)
-            RechargeAutoShots(player);
         // FatalBlow / Backstab run calcPhysicalSkillEvasion inside their own calcSuccess, and the Lethal effect of the
         // same skill still rolls afterwards (each instant effect succeeds on its own), so a blow owns its evasion roll.
         if (combat.Kind == SkillDamageKind.Blow && combat.Blow is { } blow)
@@ -214,5 +259,81 @@ public sealed partial class ZoneWorld
                 ShotNotice(session, SysMsgResisted, $"{target.Name} has resisted your {combat.Name}.");
                 break;
         }
+    }
+
+    /// <summary>
+    /// Mobius <c>onMagicHitTimer</c> for AURA / FRONT_AREA / AREA damage skills: one roll and damage application per
+    /// <see cref="HostileAffectTargets"/> victim, one <c>MagicSkillLaunched</c> with every row, mpConsume once.
+    /// </summary>
+    void ResolveHostileAreaSkillDamage(ZoneEntity player, PendingSkillHit hit, SkillDefinition template, long now)
+    {
+        var combat = hit.Combat!;
+        ZoneEntity? primary = null;
+        if (hit.TargetId > 0 && _byId.TryGetValue(hit.TargetId, out var picked) && picked.CurHp > 0 &&
+            picked.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player)
+            primary = picked;
+
+        if (IsAreaTarget(template) && (primary == null || primary.Dead || primary.CurHp <= 0))
+        {
+            AbortCast(player, "area-primary-gone", notify: false);
+            return;
+        }
+
+        if (IsAreaTarget(template) && primary != null)
+        {
+            int escape = Fineage.Game.Combat.CastRules.EscapeRange(combat.CastRange, combat.EffectRange);
+            if (escape > 0 &&
+                !ZoneCombat.Within(player.X, player.Y, primary.X, primary.Y, SkillCastReach(escape, player, primary)))
+            {
+                AbortCast(player, "escaped", notify: false);
+                return;
+            }
+
+            if (!CanSeeTarget(player, primary))
+            {
+                AbortCast(player, "no-los", notify: false);
+                return;
+            }
+        }
+
+        PayCastHpAtHit(player, hit);
+        var victims = HostileAffectTargets(player, primary, template, hit.Level);
+        if (victims.Count == 0)
+        {
+            PaySkillMpConsumeAtHit(player, combat, hit.Level);
+            FanoutSkillLaunched(player, combat.SkillId, hit.Level, [], []);
+            ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
+            return;
+        }
+
+        var rows = new SkillHitRow[victims.Count];
+        var share = new SkillCastResourceShare();
+        bool consumeResources = true;
+        for (int i = 0; i < victims.Count; i++)
+        {
+            var victim = victims[i];
+            var roll = RollSkillDamage(player, victim, combat, hit.Level, consumeResources, share);
+            consumeResources = false;
+            rows[i] = new SkillHitRow(victim.ObjectId, roll.Damage, roll.Flags);
+            if (roll.Damage > 0)
+                QueueAttackerDamageLine(player, victim, roll.Damage);
+            Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, roll.Damage, combat.SkillId, hit.Level, now,
+                roll.Lethal));
+            if (victim.Summon == null && (roll.Damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
+                template.AppliesAbnormal && template.TryLevelData(hit.Level, out _))
+                Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now));
+        }
+
+        if (share.ShotsCaptured && (share.Soulshot || share.Spiritshot > 0))
+            RechargeAutoShots(player);
+
+        FanoutSkillLaunched(player, combat.SkillId, hit.Level, victims.ToArray(), rows);
+        ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
+        ZoneHotPathLogs.MobSkillHit(combat.SkillId, hit.Level, victims[0].ObjectId, rows[0].Damage);
+    }
+
+    void PaySkillMpConsumeAtHit(ZoneEntity player, SkillCombatData combat, int level)
+    {
+        player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
     }
 }

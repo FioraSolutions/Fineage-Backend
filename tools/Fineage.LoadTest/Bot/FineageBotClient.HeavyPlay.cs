@@ -53,9 +53,11 @@ public sealed partial class FineageBotClient
     /// <summary>When the fighter last sent AttackRequest (re-sent after a cast, which drops auto-attack).</summary>
     internal DateTimeOffset LastAttackSentAt { get; set; }
 
-    internal async Task MaybeAcceptPartyInviteAsync(ushort opcode, byte[] payload)
+    internal async Task MaybeAcceptPartyInviteAsync(ushort opcode, byte[] payload, int transportEpoch)
     {
-        if (opcode != NetOpcode.PartyAskJoin || _zoneStream == null)
+        if (opcode != NetOpcode.PartyAskJoin
+            || _zoneStream == null
+            || Volatile.Read(ref _zoneTransportEpoch) != transportEpoch)
             return;
         var ask = NetCodec.DecodePartyAskJoin(payload);
         if (ask.RequestorObjectId <= 0)
@@ -69,7 +71,8 @@ public sealed partial class FineageBotClient
                     RequestorObjectId = ask.RequestorObjectId,
                     Response = 1
                 }),
-                CancellationToken.None);
+                CancellationToken.None,
+                transportEpoch);
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException)
         {

@@ -8508,6 +8508,7 @@
         -166,
         -167
       ],
+      "affectRange": 150,
       "abnormalVisualEffect": "STUN",
       "castCondition": {
         "op": "using",
@@ -15311,7 +15312,8 @@
         -318,
         -323,
         -328
-      ]
+      ],
+      "affectRange": 200
     },
     {
       "skillId": 118,
@@ -33022,6 +33024,11 @@
       "passive": false,
       "operateType": "A1",
       "targetType": "AURA",
+      "affectRange": [
+        500,
+        700,
+        900
+      ],
       "castRange": 40,
       "reuseDelayMs": 15000,
       "levelData": [
@@ -36858,6 +36865,7 @@
       "abnormalTimeSeconds": 9,
       "isDebuff": true,
       "effectRange": 1000,
+      "affectRange": 150,
       "abnormalType": "STUN",
       "trait": "SHOCK",
       "activateRate": 40,
@@ -41210,6 +41218,7 @@
         -203,
         -203
       ],
+      "affectRange": 200,
       "abnormalVisualEffect": "STUN",
       "castCondition": {
         "op": "using",
@@ -45018,6 +45027,22 @@
           {
             "op": "player",
             "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
           }
         ]
       }
@@ -62047,6 +62072,22 @@
           {
             "op": "player",
             "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
           }
         ]
       }
@@ -69733,7 +69774,8 @@
       "abnormalType": "HERO_DEBUFF",
       "effectPoint": [
         -676
-      ]
+      ],
+      "canBeDispeled": false
     },
     {
       "skillId": 1376,
@@ -69762,7 +69804,8 @@
       "abnormalType": "HERO_DEBUFF",
       "effectPoint": [
         -676
-      ]
+      ],
+      "canBeDispeled": false
     },
     {
       "skillId": 1380,
@@ -73109,7 +73152,32 @@
           "coolTimeMs": 0,
           "hitTimeMs": 20000
         }
-      ]
+      ],
+      "castCondition": {
+        "op": "and",
+        "items": [
+          {
+            "op": "player",
+            "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "skillId": 2014,
@@ -73266,7 +73334,32 @@
           "coolTimeMs": 0,
           "hitTimeMs": 200
         }
-      ]
+      ],
+      "castCondition": {
+        "op": "and",
+        "items": [
+          {
+            "op": "player",
+            "canescape": true
+          },
+          {
+            "op": "not",
+            "item": {
+              "op": "player",
+              "insideZoneIds": [
+                10501,
+                10502,
+                10503,
+                10504,
+                10505,
+                10506,
+                10507,
+                10508
+              ]
+            }
+          }
+        ]
+      }
     },
     {
       "skillId": 2037,
@@ -95247,7 +95340,8 @@
       "abnormalType": "SILENCE_ALL",
       "activateRate": -1,
       "abnormalVisualEffect": "SILENCE",
-      "magicType": 0
+      "magicType": 0,
+      "canBeDispeled": false
     },
     {
       "skillId": 4220,
@@ -99960,6 +100054,7 @@
       "targetType": "ONE",
       "castRange": 1500,
       "reuseDelayMs": 0,
+      "canBeDispeled": false,
       "levelData": [
         {
           "level": 1,
@@ -118824,7 +118919,8 @@
       "effectRange": 900,
       "magicType": 2,
       "abnormalType": "PK_PROTECT",
-      "abnormalTimeSeconds": 7200
+      "abnormalTimeSeconds": 7200,
+      "canBeDispeled": false
     },
     {
       "skillId": 5185,

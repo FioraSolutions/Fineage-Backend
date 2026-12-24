@@ -292,6 +292,9 @@ public sealed partial class ZoneWorld
         if (_skillEffects.HasResurrection(request.SkillId))
             return TrySkillUseResurrection(session, player, request, liveTemplate, liveLevelData, level, now);
 
+        if (_skillEffects.TryEscape(request.SkillId, out var escapeEffect))
+            return TrySkillUseEscape(session, player, request, liveTemplate, liveLevelData, level, now, escapeEffect);
+
         if (liveTemplate.IsGroundDamageChannel)
             return TrySkillUseChannel(session, player, request, liveTemplate, liveLevelData, level, now);
 
@@ -321,13 +324,31 @@ public sealed partial class ZoneWorld
             return TrySkillUseHostileUtility(session, player, request, liveTemplate, liveLevelData, level, now);
         }
 
+        // Mobius AURA hate with only negative effectPoint and no &lt;for&gt; block (Provoke 286): no skill-combat row,
+        // power 0, no abnormal — hate is applied through ApplyEffectPointHate in the hostile-utility pipeline.
+        // Skills with rows in skill-effects.json (e.g. Mass Warrior/Mage Bane DispelBySlotProbability) must not be
+        // swallowed here before their real payloads are handled.
+        if (!_skillEffects.TryGet(request.SkillId, out _) &&
+            IsEffectPointAreaHateUtility(liveTemplate, level))
+            return TrySkillUseHostileUtility(session, player, request, liveTemplate, liveLevelData, level, now);
+
         if (liveTemplate.IsBuffSkill)
             return TrySkillUseBuff(session, player, request, liveTemplate, liveLevelData, level, now);
         if (liveTemplate.IsDebuffSkill)
             return TrySkillUseDebuff(session, player, request, liveTemplate, liveLevelData, level, now);
-        // Mobius DispelByCategory (Cancellation) / MagicalAttackMp — must not fall into InstantSupport.
-        if (_skillEffects.TryDispelByCategory(request.SkillId, out var dispel))
-            return TrySkillUseCancel(session, player, request, liveTemplate, liveLevelData, level, now, dispel);
+        // Mobius DispelByCategory: buff slot (Cancellation) is hostile; debuff slot (Cleanse 1409) is friendly support.
+        if (_skillEffects.TryDispelByCategoryRows(request.SkillId, out var dispelRows))
+        {
+            bool hasDebuff = dispelRows.Exists(r => string.Equals(r.Slot, "debuff", StringComparison.OrdinalIgnoreCase));
+            bool hasBuff = dispelRows.Exists(r => string.Equals(r.Slot, "buff", StringComparison.OrdinalIgnoreCase));
+            if (hasDebuff && hasBuff)
+                return TrySkillUseDispelByCategoryDual(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows);
+            if (hasDebuff)
+                return TrySkillUseDispelByCategoryFriendly(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows[0]);
+            return TrySkillUseCancel(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows[0]);
+        }
+        if (_skillEffects.HasRebalanceHp(request.SkillId))
+            return TrySkillUseRebalanceHp(session, player, request, liveTemplate, liveLevelData, level, now);
         // Mobius DispelBySlot: Escape Shackle / Break Duress / Cure Poison / Purify / Servitor cures. Vitalize (1020)
         // also heals, so it takes the cleanse first and its Heal comes back through the support path only when the
         // row carries a real power (it does not — 1020's heal is a #amount table, handled by skill-combat power).
@@ -366,6 +387,16 @@ public sealed partial class ZoneWorld
         }
         return false;
     }
+
+    /// <summary>
+    /// Mobius A1 AURA with negative <c>effectPoint</c>, power 0, and no abnormal — Provoke (286) hate only.
+    /// Caller must skip skills that declare payloads in <c>skill-effects.json</c>.
+    /// </summary>
+    static bool IsEffectPointAreaHateUtility(SkillDefinition template, int level) =>
+        !template.Passive && !template.AppliesAbnormal &&
+        template.EffectPointAt(level) < 0 &&
+        IsMultiHostileTarget(template) &&
+        template.TryLevelData(level, out var lv) && lv.Power <= 0;
 
     /// <summary>
     /// Mobius derangement payloads that make an A1 skill hostile despite power 0: <c>DeleteHateOfMe</c> (Trick 11,

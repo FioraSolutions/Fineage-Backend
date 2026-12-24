@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Testing.Postgres;
 using Npgsql;
 using Xunit;
@@ -87,4 +88,90 @@ public sealed class PostgresRolePrivilegeTests
         var denied = Assert.Throws<PostgresException>(cmd.ExecuteScalar);
         Assert.Equal("42501", denied.SqlState);
     }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Zone_role_can_list_all_characters_and_hydrate_without_reading_password_columns()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "sec12list" + db.Suffix;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 10_000, "z@example.com"));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account,
+                "Hydrate" + db.Suffix,
+                HumanClasses.Fighter,
+                HumanClasses.RaceHuman,
+                HumanClasses.SexMale,
+                out _));
+        }
+
+        using var zoneStore = db.OpenStoreAsZoneRole();
+        IReadOnlyList<CharacterRecord> characters = zoneStore.ListAllCharacters();
+        Assert.Single(characters);
+        Assert.Equal(account, characters[0].Account, StringComparer.OrdinalIgnoreCase);
+
+        using var conn = db.OpenConnection();
+        using (var set = conn.CreateCommand())
+        {
+            set.CommandText = "SET ROLE fineage_zone";
+            set.ExecuteNonQuery();
+        }
+
+        using var probe = conn.CreateCommand();
+        probe.CommandText = "SELECT password_hash FROM accounts WHERE lower(name) = lower(@account)";
+        probe.Parameters.AddWithValue("account", account);
+        var denied = Assert.Throws<PostgresException>(probe.ExecuteScalar);
+        Assert.Equal("42501", denied.SqlState);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Zone_role_cannot_read_store_snapshot()
+    {
+        using var db = PostgresTestSchema.Create();
+        using (var store = db.OpenStore())
+        {
+        }
+
+        using var conn = db.OpenConnection();
+        using (var set = conn.CreateCommand())
+        {
+            set.CommandText = "SET ROLE fineage_zone";
+            set.ExecuteNonQuery();
+        }
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT payload::text FROM store_snapshot WHERE id = 1";
+        var denied = Assert.Throws<PostgresException>(cmd.ExecuteScalar);
+        Assert.Equal("42501", denied.SqlState);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Zone_role_can_reserve_item_object_ids_and_bump_item_object_id_seq()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "sec12seq" + db.Suffix;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                account,
+                "Seq" + db.Suffix,
+                HumanClasses.Fighter,
+                HumanClasses.RaceHuman,
+                HumanClasses.SexMale,
+                out _));
+        }
+
+        int before = (int)db.ScalarLong("SELECT last_value FROM item_object_id_seq");
+        using var zoneStore = db.OpenStoreAsZoneRole();
+        int first = zoneStore.ReserveItemObjectIds(3);
+        Assert.True(first >= PlayerInventory.FirstObjectId);
+        long after = db.ScalarLong("SELECT last_value FROM item_object_id_seq");
+        Assert.True(after >= before);
+    }
+
 }

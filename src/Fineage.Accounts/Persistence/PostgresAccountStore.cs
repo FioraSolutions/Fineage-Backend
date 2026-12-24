@@ -17,18 +17,30 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     readonly MemoryAccountStore _inner;
     readonly object _persistGate = new();
 
-    PostgresAccountStore(NpgsqlDataSource dataSource, MemoryAccountStore inner)
+    readonly bool _zoneRuntime;
+
+    PostgresAccountStore(NpgsqlDataSource dataSource, MemoryAccountStore inner, bool zoneRuntime)
     {
         _dataSource = dataSource;
         _inner = inner;
+        _zoneRuntime = zoneRuntime;
         // Backup JSON only — never UpsertFromSnapshot here (Claude B9 Login residual).
         // Character-domain SQL is written by RunSilent / TryAddCharacter paths.
-        _inner.AfterSaveSnapshot = WriteSnapshotBackup;
+        // Zone never writes store_snapshot (least privilege + avoids clobbering Login backup JSON).
+        if (!zoneRuntime)
+            _inner.AfterSaveSnapshot = WriteSnapshotBackup;
+    }
+
+    static bool IsZoneRuntime(string connectionString)
+    {
+        var builder = new NpgsqlConnectionStringBuilder(connectionString);
+        return builder.Username?.Equals(PostgresConnectionStrings.ZoneRuntimeRole, StringComparison.Ordinal) == true;
     }
 
     public static PostgresAccountStore Open(string connectionString, string? migrateConnectionString = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(connectionString);
+        bool zoneRuntime = IsZoneRuntime(connectionString);
         string migrateUrl = PostgresConnectionStrings.ResolveMigrate(migrateConnectionString, connectionString);
         ApplyMigrations(migrateUrl);
         var dataSource = PostgresConnectionStrings.CreateDataSource(connectionString);
@@ -48,13 +60,28 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             bool imported;
             using (var conn = dataSource.OpenConnection())
                 imported = NormalizedStoreMeta.HasImportedSnapshot(conn);
-            string? existing = LoadSnapshot(dataSource);
+
+            if (zoneRuntime && !imported)
+            {
+                throw new InvalidOperationException(
+                    "PostgreSQL is not initialized for Zone: store_meta.snapshot_imported is missing. "
+                    + "Start Fineage.Login first so it imports store_snapshot into normalized tables.");
+            }
+
+            string? existing = zoneRuntime ? null : LoadSnapshot(dataSource);
             var inner = string.IsNullOrWhiteSpace(existing)
                 ? MemoryAccountStore.InMemory()
                 : MemoryAccountStore.FromSnapshot(existing);
-            var store = new PostgresAccountStore(dataSource, inner);
+            var store = new PostgresAccountStore(dataSource, inner, zoneRuntime);
             if (!imported)
                 store.BackfillNormalizedFromSnapshot();
+            else if (!zoneRuntime)
+                store.EnsureClanWorldMirroredFromDatabase();
+            inner.ClearCredentialSecretsInMemory();
+            if (zoneRuntime)
+                store.HydrateClanWorldFromNormalized();
+            else
+                store.RewriteSnapshotBackupIfCredentialsPresent();
             // Migration 002 seeds store_meta.next_item_object_id from item_object_id_seq (+1), which can sit
             // above an empty in-memory snapshot (100000). Without syncing here, ReserveItemObjectIds and durable
             // item replaces see SQL ahead of memory and tests observe allocator / meta drift.
@@ -78,8 +105,32 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// leave the database thinking it never imported and import again.
     /// </para>
     /// </summary>
-    public void BackfillNormalizedFromSnapshot()
+    void EnsureClanWorldMirroredFromDatabase()
     {
+        string? json = LoadSnapshot(_dataSource);
+        if (string.IsNullOrWhiteSpace(json))
+            return;
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            NormalizedStoreWriter.EnsureClanWorldMirroredFromSnapshot(conn, json);
+        }
+    }
+
+    public void BackfillNormalizedFromSnapshot(bool forceReimport = false)
+    {
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            if (NormalizedStoreMeta.HasImportedSnapshot(conn) && !forceReimport)
+            {
+                throw new InvalidOperationException(
+                    "store_meta.snapshot_imported is already set; refusing backfill-normalized because it would "
+                    + "overwrite live clan/castle/manor SQL with possibly stale store_snapshot JSON. "
+                    + "Pass --force to Fineage.Login backfill-normalized only when you intend a full destructive reimport.");
+            }
+        }
+
         string snapshotJson = _inner.ExportSnapshot();
         using var _ = JsonDocument.Parse(snapshotJson);
         using (EnterPersist())
@@ -175,14 +226,24 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// </summary>
     void WriteSnapshotBackup(string snapshotJson)
     {
-        using var _ = JsonDocument.Parse(snapshotJson);
+        string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(snapshotJson);
+        using var _ = JsonDocument.Parse(scrubbed);
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
             using var tx = conn.BeginTransaction();
-            UpsertSnapshotRow(conn, tx, snapshotJson);
+            UpsertSnapshotRow(conn, tx, scrubbed);
             tx.Commit();
         }
+    }
+
+    /// <summary>One-time scrub for legacy rows that still embed password hashes in backup JSON.</summary>
+    void RewriteSnapshotBackupIfCredentialsPresent()
+    {
+        string? existing = LoadSnapshot(_dataSource);
+        if (string.IsNullOrWhiteSpace(existing) || !StoreSnapshotDocument.ContainsCredentialSecrets(existing))
+            return;
+        WriteSnapshotBackup(existing);
     }
 
     static void UpsertSnapshotRow(NpgsqlConnection conn, NpgsqlTransaction tx, string snapshotJson)

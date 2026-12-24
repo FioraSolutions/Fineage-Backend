@@ -18,13 +18,24 @@ public sealed class SingleCellAoi : IAoi
     public IReadOnlyCollection<int> GetVisible(int objectId)
     {
         var visible = new List<int>(_ids.Count);
+        CollectVisible(objectId, visible);
+        return visible;
+    }
+
+    public void CollectVisible(int objectId, List<int> into)
+    {
         foreach (int id in _ids)
         {
             if (id != objectId)
-                visible.Add(id);
+                into.Add(id);
         }
+    }
 
-        return visible;
+    public bool CanSee(int observerObjectId, int targetObjectId)
+    {
+        if (observerObjectId == targetObjectId)
+            return false;
+        return _ids.Contains(observerObjectId) && _ids.Contains(targetObjectId);
     }
 
     public bool StillKnown(int objectId, int otherId) => _ids.Contains(objectId) && _ids.Contains(otherId);

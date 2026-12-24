@@ -31,7 +31,7 @@ interface IWorldEventPublisher
     /// <see cref="FanoutKnownlistDiff"/> in two halves: the frames are built from world state now (on the simulation
     /// thread) and the returned send touches no world state, so it can run on another thread.
     /// </summary>
-    Action PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed);
+    PreparedFanout PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed);
 
     /// <summary><see cref="FanoutCharInfo"/> in two halves, like <see cref="PrepareKnownlistDiff"/>.</summary>
     Action PrepareCharInfo(IReadOnlyList<int> watcherObjectIds, int objectId);
