@@ -97,6 +97,15 @@ internal sealed class WorldFanoutBatch
 
     public void AddOrdered(FanoutKind kind, AudienceSnapshotId audience, FanoutArgs args)
     {
+        // StatusUpdate is always coalesced replaceably (same rules as direct fan-out). Absorb and any future
+        // ordered enqueue must not bypass HP sealing or per-subject authoritative tracking.
+        if (kind == FanoutKind.StatusUpdate)
+        {
+            var status = (StatusUpdateMsg)args.Payload!;
+            AddReplaceableStatusUpdate(status.ObjectId, audience, args);
+            return;
+        }
+
         _args.Add(args);
         int index = _entries.Count;
         _entries.Add(new FanoutDescriptor(kind, 0, audience, _args.Count - 1, false));
@@ -328,7 +337,7 @@ internal sealed class WorldFanoutBatch
 
     static FanoutArgs Merge(FanoutKind kind, FanoutArgs previous, FanoutArgs next) =>
         kind == FanoutKind.StatusUpdate
-            ? throw new InvalidOperationException("StatusUpdate must coalesce through TryCoalesceStatusUpdate")
+            ? throw new InvalidOperationException("StatusUpdate must coalesce through AddReplaceableStatusUpdate")
             : next;
 
     readonly record struct ReplaceKey(FanoutKind Kind, int SubjectId, AudienceSnapshotId Audience);

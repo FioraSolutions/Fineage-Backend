@@ -52,6 +52,12 @@ public static class StatusUpdateMerge
             return false;
         }
 
+        if (supersededHasHp && !latestHasHp && IsStaleHp(supersededHp, authoritativeBeforeLatest))
+        {
+            merged = default!;
+            return false;
+        }
+
         var ids = new List<int>(superseded.AttributeIds.Length + latest.AttributeIds.Length);
         var values = new List<int>(ids.Capacity);
         for (int i = 0; i < superseded.AttributeIds.Length; i++)
@@ -68,19 +74,9 @@ public static class StatusUpdateMerge
         ids.AddRange(latest.AttributeIds);
         values.AddRange(latest.Values);
 
-        bool injectedHp = false;
-        bool injectedHpIsSkillCost = false;
-        if (!latestHasHp && !ids.Contains(InterludeStatus.CurHp) && supersededHasHp && authoritativeBeforeLatest is { } auth)
-        {
-            ids.Add(InterludeStatus.CurHp);
-            values.Add(auth.CurHp);
-            injectedHp = true;
-            injectedHpIsSkillCost = auth.HpIsSkillCost;
-        }
-
         bool mergedIncludesHp = latestHasHp || ids.Contains(InterludeStatus.CurHp);
         bool hpIsSkillCost = mergedIncludesHp &&
-                             ResolveHpIsSkillCost(supersededHasHp, latestHasHp, superseded.HpIsSkillCost, latest.HpIsSkillCost, injectedHp, injectedHpIsSkillCost);
+                             ResolveHpIsSkillCost(supersededHasHp, latestHasHp, superseded.HpIsSkillCost, latest.HpIsSkillCost);
         merged = new StatusUpdateMsg
         {
             ObjectId = latest.ObjectId,
@@ -94,20 +90,12 @@ public static class StatusUpdateMerge
     static bool IsStaleHp(int supersededHp, AuthoritativeHp? authoritativeBeforeLatest) =>
         authoritativeBeforeLatest is { } auth && auth.CurHp != supersededHp;
 
-    static bool ResolveHpIsSkillCost(
-        bool supersededHasHp,
-        bool latestHasHp,
-        bool supersededFlag,
-        bool latestFlag,
-        bool injectedHp,
-        bool injectedFlag)
+    static bool ResolveHpIsSkillCost(bool supersededHasHp, bool latestHasHp, bool supersededFlag, bool latestFlag)
     {
         if (supersededHasHp && latestHasHp)
             return supersededFlag && latestFlag;
         if (latestHasHp)
             return latestFlag;
-        if (injectedHp)
-            return injectedFlag;
         return supersededFlag;
     }
 }

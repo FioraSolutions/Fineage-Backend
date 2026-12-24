@@ -24,11 +24,17 @@ public sealed class StatusUpdateMergeTests
         fanout.Seal();
         fanout.Drain();
 
+        var lines = StatusLinesFor(rec.Sent, self, entity);
+        Assert.Equal(3, lines.Count);
+        Assert.Contains("9=80", lines[0]);
+        Assert.Contains("9=30", lines[1]);
+        Assert.Contains("11=12", lines[2]);
+        Assert.DoesNotContain("9=", lines[2]);
         Assert.Equal(30, FinalCurHpForWatcher(rec.Sent, self, entity));
     }
 
     [Fact]
-    public void Skill_then_damage_then_mp_on_one_audience_batch_keeps_three_frames()
+    public void Skill_then_damage_then_mp_on_one_audience_batch_keeps_two_frames()
     {
         var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
         const int watcher = 1;
@@ -132,14 +138,53 @@ public sealed class StatusUpdateMergeTests
         int stance = rec.Sent.FindIndex(s => s.StartsWith("stance", StringComparison.Ordinal));
         int mp = rec.Sent.FindIndex(s => s.Contains($"[{watcher}] {entity} 11="));
         int hp = rec.Sent.FindIndex(s => s.Contains($"[{watcher}] {entity} 9="));
+        Assert.True(stance >= 0);
+        Assert.True(mp >= 0);
+        Assert.True(hp >= 0);
         Assert.True(stance < mp && mp < hp);
         Assert.DoesNotContain("9=", rec.Sent[mp]);
     }
 
+    /// <summary>
+    /// Melee hit fan-out: attacker's pre-hit CurHp stays on its audience until the deferred delivery; outsiders get
+    /// CurHp immediately; an MP-only self update in between must not leak outsiders' CurHp to the attacker.
+    /// </summary>
+    [Fact]
+    public void Deferred_target_hp_melee_split_audiences_no_premature_hp_leak()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int attacker = 1;
+        const int other = 2;
+        const int target = 6;
+
+        fanout.Begin();
+        bridge.FanoutAttackStance([attacker, other], target, true);
+        bridge.FanoutStatusUpdate([attacker], Msg(target, (Hp, 80)));
+        bridge.FanoutStatusUpdate([other], Msg(target, (Hp, 30)));
+        bridge.FanoutStatusUpdate([attacker], Msg(target, (Mp, 5)));
+        bridge.FanoutStatusUpdate([attacker], Msg(target, (Hp, 30)));
+        fanout.Seal();
+        fanout.Drain();
+
+        var attackerLines = StatusLinesFor(rec.Sent, attacker, target);
+        Assert.Equal(3, attackerLines.Count);
+        Assert.Contains("9=80", attackerLines[0]);
+        Assert.Contains("11=5", attackerLines[1]);
+        Assert.DoesNotContain("9=", attackerLines[1]);
+        Assert.Contains("9=30", attackerLines[2]);
+        Assert.Equal(30, FinalCurHpForWatcher(rec.Sent, attacker, target));
+
+        var otherLines = StatusLinesFor(rec.Sent, other, target);
+        Assert.Single(otherLines);
+        Assert.Contains("9=30", otherLines[0]);
+        Assert.Equal(30, FinalCurHpForWatcher(rec.Sent, other, target));
+    }
+
     [Theory]
-    [InlineData(new[] { 1 }, new[] { 1, 2 }, new[] { 1 })]
-    [InlineData(new[] { 1, 2 }, new[] { 1 }, new[] { 1, 2 })]
-    public void Every_watcher_sees_the_latest_cur_hp_after_mixed_audiences(int[] first, int[] second, int[] third)
+    [InlineData(new[] { 1 }, new[] { 1, 2 }, new[] { 1 }, 30, 30)]
+    [InlineData(new[] { 1, 2 }, new[] { 1 }, new[] { 1, 2 }, 30, 80)]
+    public void Every_watcher_sees_the_latest_cur_hp_after_mixed_audiences(
+        int[] first, int[] second, int[] third, int expectedHpWatcher1, int expectedHpWatcher2)
     {
         var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
         const int entity = 9;
@@ -151,8 +196,20 @@ public sealed class StatusUpdateMergeTests
         fanout.Seal();
         fanout.Drain();
 
-        foreach (int watcher in new[] { 1, 2 })
-            Assert.Equal(30, FinalCurHpForWatcher(rec.Sent, watcher, entity));
+        Assert.Equal(expectedHpWatcher1, FinalCurHpForWatcher(rec.Sent, 1, entity));
+        Assert.Equal(expectedHpWatcher2, FinalCurHpForWatcher(rec.Sent, 2, entity));
+    }
+
+    [Fact]
+    public void TryMerge_refuses_mp_when_superseded_hp_is_stale_vs_authoritative()
+    {
+        var older = Msg(1, (Hp, 80));
+        var newer = Msg(1, (Mp, 5));
+        var tracker = new Dictionary<int, StatusUpdateMerge.AuthoritativeHp>();
+        StatusUpdateMerge.NotePublished(older, tracker);
+        StatusUpdateMerge.NotePublished(Msg(1, (Hp, 30)), tracker);
+        var authoritative = StatusUpdateMerge.TryGetLatest(1, tracker);
+        Assert.False(OutboxingWorldEventPublisher.TryMergeStatus(older, newer, authoritative, out _));
     }
 
     [Fact]

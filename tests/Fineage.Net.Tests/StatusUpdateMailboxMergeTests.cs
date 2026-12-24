@@ -89,9 +89,10 @@ public sealed class StatusUpdateMailboxMergeTests
         Take(mailbox);
 
         Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 2, (Mp, 6))));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 2, (Mp, 4))));
         var drained = Take(mailbox);
         var update = Assert.Single(drained);
-        Assert.Equal(6, Attrs(update)[Mp]);
+        Assert.Equal(4, Attrs(update)[Mp]);
         Assert.DoesNotContain(Hp, Attrs(update).Keys);
         Assert.False(Decode(update).HpIsSkillCost);
     }
