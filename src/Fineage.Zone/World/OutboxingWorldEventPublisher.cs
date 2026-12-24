@@ -40,22 +40,12 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
     }
 
     /// <summary>StatusUpdate carries a subset of attributes: the merged frame keeps earlier attributes the new one omits.</summary>
-    internal static StatusUpdateMsg MergeStatus(StatusUpdateMsg superseded, StatusUpdateMsg latest)
-    {
-        var ids = new List<int>(superseded.AttributeIds.Length + latest.AttributeIds.Length);
-        var values = new List<int>(ids.Capacity);
-        for (int i = 0; i < superseded.AttributeIds.Length; i++)
-        {
-            if (Array.IndexOf(latest.AttributeIds, superseded.AttributeIds[i]) >= 0)
-                continue;
-            ids.Add(superseded.AttributeIds[i]);
-            values.Add(superseded.Values[i]);
-        }
-
-        ids.AddRange(latest.AttributeIds);
-        values.AddRange(latest.Values);
-        return new StatusUpdateMsg { ObjectId = latest.ObjectId, AttributeIds = [.. ids], Values = [.. values] };
-    }
+    internal static bool TryMergeStatus(
+        StatusUpdateMsg superseded,
+        StatusUpdateMsg latest,
+        StatusUpdateMerge.AuthoritativeHp? authoritativeBeforeLatest,
+        out StatusUpdateMsg merged) =>
+        StatusUpdateMerge.TryMerge(superseded, latest, authoritativeBeforeLatest, out merged);
 
     void IWorldEventPublisher.FanoutMoveState(IReadOnlyList<int> watcherObjectIds, int moverObjectId, int originX, int originY, int originZ, int destX, int destY, int destZ, bool running) =>
         Record(FanoutKind.MoveState, moverObjectId, watcherObjectIds, new FanoutArgs(A: moverObjectId, B: originX, C: originY, D: originZ, E: destX, F: destY, G: destZ, Flag: running), replaceable: true);

@@ -23,6 +23,31 @@ public sealed class WorldFanoutOutboxTests
     }
 
     [Fact]
+    public void Absorbed_batches_keep_ordered_status_between_hits()
+    {
+        var publisher = (IWorldEventPublisher)DispatchProxy.Create<IWorldEventPublisher, FakePublisher>();
+        var rec = (FakePublisher)(object)publisher;
+        const int watcher = 1;
+        const int target = 7;
+
+        WorldFanoutBatch batch1 = OrderedHitThenHp(publisher, watcher, target, hp: 30);
+        WorldFanoutBatch batch2 = OrderedHitThenHp(publisher, watcher, target, hp: 10);
+        var combined = new WorldFanoutBatch();
+        combined.Bind(publisher);
+        combined.Absorb(batch1);
+        combined.Absorb(batch2);
+
+        rec.Sent.Clear();
+        var cursor = combined.OpenCursor();
+        while (cursor.MoveNext())
+            cursor.Send();
+
+        Assert.Equal(
+            ["stance 7", $"[{watcher}] {target} 9=30", "stance 7", $"[{watcher}] {target} 9=10"],
+            rec.Sent);
+    }
+
+    [Fact]
     public void Status_updates_for_one_audience_merge_attributes_with_the_latest_values_at_the_last_write()
     {
         var (bridge, rec, fanout) = Outbox();
@@ -229,7 +254,18 @@ public sealed class WorldFanoutOutboxTests
         Values = [.. attributes.Select(a => a.Value)]
     };
 
-    static (IWorldEventPublisher Bridge, FakePublisher Rec, WorldFanoutSequencer Fanout) Outbox(bool failFast = false)
+    static WorldFanoutBatch OrderedHitThenHp(IWorldEventPublisher publisher, int watcher, int target, int hp)
+    {
+        var batch = new WorldFanoutBatch();
+        batch.Bind(publisher);
+        var audience = AudienceSnapshots.Capture([watcher], sort: false);
+        batch.AddOrdered(FanoutKind.AttackStance, audience, new FanoutArgs(A: target, Flag: true));
+        batch.AddOrdered(FanoutKind.StatusUpdate, audience,
+            new FanoutArgs(Payload: Status(target, (Hp, hp))));
+        return batch;
+    }
+
+    internal static (IWorldEventPublisher Bridge, FakePublisher Rec, WorldFanoutSequencer Fanout) Outbox(bool failFast = false)
     {
         var inner = DispatchProxy.Create<IWorldEventPublisher, FakePublisher>();
         var dispatcher = new FanoutDispatcher { FailFast = failFast };
@@ -271,7 +307,8 @@ public sealed class WorldFanoutOutboxTests
                 case nameof(IWorldEventPublisher.FanoutStatusUpdate):
                     var status = (StatusUpdateMsg)args[1]!;
                     string attributes = string.Join(",", status.AttributeIds.Zip(status.Values, (id, v) => $"{id}={v}"));
-                    Add($"[{string.Join(",", (IReadOnlyList<int>)args[0]!)}] {status.ObjectId} {attributes}");
+                    string skillCost = status.HpIsSkillCost ? " skillcost" : "";
+                    Add($"[{string.Join(",", (IReadOnlyList<int>)args[0]!)}] {status.ObjectId} {attributes}{skillCost}".TrimEnd());
                     return null;
                 default:
                     throw new InvalidOperationException($"unexpected call {method?.Name}");
