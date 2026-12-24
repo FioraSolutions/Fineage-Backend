@@ -4,9 +4,9 @@ namespace Fineage.Zone;
 internal enum EnterFailureKind
 {
     None = 0,
-  /// <summary>Client may remain in <c>CharacterSelected</c> and retry enter after the condition clears.</summary>
+    /// <summary>Client may remain in <c>CharacterSelected</c> and retry enter after the condition clears.</summary>
     Retryable = 1,
-  /// <summary>Account/session ownership was lost (fence supersede). Connection must not retry without re-auth.</summary>
+    /// <summary>Account/session ownership was lost (fence supersede). Connection must not retry without re-auth.</summary>
     OwnershipLost = 2,
 }
 
