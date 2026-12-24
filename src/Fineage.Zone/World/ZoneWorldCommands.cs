@@ -18,6 +18,9 @@ public sealed partial class ZoneWorld
     const string PhaseSeal = "commands.fanout_seal";
     const string PhaseReply = "commands.reply_completion";
 
+    [ThreadStatic] static List<CommandSubmitMark>? t_commandSubmitMarks;
+    [ThreadStatic] static Dictionary<string, double>? t_applyMsByCommand;
+
     /// <summary>Client-visible failure when the ledger commit did not land. Success is not reported in that case.</summary>
     internal const string EconomyCommitFailed = "economy_commit_failed: auditable economy commit failed";
 
@@ -95,9 +98,6 @@ public sealed partial class ZoneWorld
     /// Phase 0: deficit round-robin over per-player queues, inside the wall-clock apply slice. Ordering is per
     /// player; players share the slice. A command cancelled before it is dequeued never reaches this loop.
     /// </summary>
-    [ThreadStatic] static List<CommandSubmitMark>? t_commandSubmitMarks;
-    [ThreadStatic] static Dictionary<string, double>? t_applyMsByCommand;
-
     void ApplyCommands(TickContext tick)
     {
         using var commandScope = _syncIo.CommandScope();
@@ -196,6 +196,8 @@ public sealed partial class ZoneWorld
                 $"fanout_seal={sealMs.ToString("F1", CultureInfo.InvariantCulture)}ms " +
                 $"reply_completion={replyMs.ToString("F1", CultureInfo.InvariantCulture)}ms: {breakdown}");
         }
+
+        submits.Clear();
     }
 
     static double RecordCommandPhase(string phase, long started) =>

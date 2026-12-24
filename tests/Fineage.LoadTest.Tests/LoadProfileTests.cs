@@ -194,22 +194,108 @@ public class LoadProfileTests
     }
 
     [Fact]
-    public void Release_soak_profiles_use_steady_tick_histogram_gate()
+    public void Release_soak_scrape_p99_waived_when_steady_window_is_sufficient_and_within_budget()
     {
-        var pass = ReleaseSoakReport("raid-boss-observe", steadyP99: 58.8, tickMax: 628);
-        var passGates = PerformanceGates.Evaluate(pass);
-        var steady = Assert.Single(passGates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
+        var report = ReleaseSoakReport(
+            "raid-boss-observe",
+            scrapeP99Ms: 738.0,
+            steadyP99Ms: 58.8,
+            steadyTicks: PerformanceGates.ReleaseSoakMinSteadyTicks,
+            tickMaxMs: 628);
+        var gates = PerformanceGates.Evaluate(report);
+        var scrape = Assert.Single(gates, g => g.Gate.StartsWith("tick p99 <=", StringComparison.Ordinal));
+        Assert.True(scrape.Passed, $"scrape must waive when steady is ready: {scrape.Note}");
+        Assert.Contains("informative", scrape.Note ?? "", StringComparison.OrdinalIgnoreCase);
+        var steady = Assert.Single(gates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
         Assert.True(steady.Passed, $"{steady.Gate}: {steady.Observed} ({steady.Note})");
-        var scrape = Assert.Single(passGates, g => g.Gate.StartsWith("tick p99 <=", StringComparison.Ordinal));
-        Assert.True(scrape.Passed, "scrape gate is informative when steady window exists");
-
-        var failPve = ReleaseSoakReport("pve-farming", steadyP99: 215, tickMax: 400);
-        var failGates = PerformanceGates.Evaluate(failPve);
-        var failSteady = Assert.Single(failGates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
-        Assert.False(failSteady.Passed);
+        var tickMax = Assert.Single(gates, g => g.Gate.StartsWith("tick max <=", StringComparison.Ordinal));
+        Assert.True(tickMax.Passed);
     }
 
-    static RunReport ReleaseSoakReport(string scenario, double steadyP99, double tickMax) =>
+    [Fact]
+    public void Release_soak_fails_when_steady_p99_exceeds_budget()
+    {
+        var gates = PerformanceGates.Evaluate(ReleaseSoakReport(
+            "pve-farming",
+            scrapeP99Ms: 230.0,
+            steadyP99Ms: 215,
+            steadyTicks: 125,
+            tickMaxMs: 400));
+        var steady = Assert.Single(gates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
+        Assert.False(steady.Passed);
+    }
+
+    [Fact]
+    public void Release_soak_fails_when_steady_window_missing()
+    {
+        var report = ReleaseSoakReport(
+            "party-farming",
+            scrapeP99Ms: 300,
+            steadyP99Ms: 40,
+            steadyTicks: 125,
+            tickMaxMs: 500,
+            includeSteadyWindow: false);
+        var gates = PerformanceGates.Evaluate(report);
+        var steady = Assert.Single(gates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
+        Assert.False(steady.Passed);
+        Assert.Contains("MISSING", steady.Note ?? "");
+        var scrape = Assert.Single(gates, g => g.Gate.StartsWith("tick p99 <=", StringComparison.Ordinal));
+        Assert.False(scrape.Passed);
+    }
+
+    [Fact]
+    public void Release_soak_fails_when_steady_tick_count_below_minimum()
+    {
+        var gates = PerformanceGates.Evaluate(ReleaseSoakReport(
+            "raid-boss-observe",
+            scrapeP99Ms: 738.0,
+            steadyP99Ms: 58.8,
+            steadyTicks: PerformanceGates.ReleaseSoakMinSteadyTicks - 1,
+            tickMaxMs: 628));
+        var steady = Assert.Single(gates, g => g.Gate.StartsWith("steady tick p99", StringComparison.Ordinal));
+        Assert.False(steady.Passed);
+        var scrape = Assert.Single(gates, g => g.Gate.StartsWith("tick p99 <=", StringComparison.Ordinal));
+        Assert.False(scrape.Passed);
+    }
+
+    [Fact]
+    public void Release_soak_fails_when_tick_max_exceeds_enter_budget()
+    {
+        var gates = PerformanceGates.Evaluate(ReleaseSoakReport(
+            "pve-farming",
+            scrapeP99Ms: 100,
+            steadyP99Ms: 50,
+            steadyTicks: 125,
+            tickMaxMs: PerformanceGates.ReleaseSoakTickMaxMs + 1));
+        var tickMax = Assert.Single(gates, g => g.Gate.StartsWith("tick max <=", StringComparison.Ordinal));
+        Assert.False(tickMax.Passed);
+    }
+
+    [Fact]
+    public void Non_soak_profile_still_fails_high_scrape_p99()
+    {
+        var report = new RunReport
+        {
+            ScenarioName = "bots-50-town",
+            Target = "fineage",
+            BotCount = 50,
+            DurationSeconds = 120,
+            ResourceTrend = null,
+            TimeSeriesWindows = StableQueues(),
+            Server = new PrometheusAggregate { TickP99Ms = 400 }
+        };
+        var scrape = Assert.Single(PerformanceGates.Evaluate(report),
+            g => g.Gate.StartsWith("tick p99 <=", StringComparison.Ordinal));
+        Assert.False(scrape.Passed);
+    }
+
+    static RunReport ReleaseSoakReport(
+        string scenario,
+        double scrapeP99Ms,
+        double steadyP99Ms,
+        long steadyTicks,
+        double tickMaxMs,
+        bool includeSteadyWindow = true) =>
         new()
         {
             ScenarioName = scenario,
@@ -218,20 +304,22 @@ public class LoadProfileTests
             DurationSeconds = 120,
             ResourceTrend = HealthyTrend(),
             TimeSeriesWindows = StableQueues(),
-            Server = new PrometheusAggregate { TickP99Ms = steadyP99 + 20 },
-            TickTrueMaxMs = tickMax,
-            Honest = new HonestLoadSummary
-            {
-                TickSteady = new TickWindowStats
+            Server = new PrometheusAggregate { TickP99Ms = scrapeP99Ms },
+            TickTrueMaxMs = tickMaxMs,
+            Honest = includeSteadyWindow
+                ? new HonestLoadSummary
                 {
-                    Rule = "steady window",
-                    Ticks = 125,
-                    P99Ms = steadyP99,
-                    P999Ms = steadyP99 + 10,
-                    MaxMs = tickMax,
-                    MaxExact = false
+                    TickSteady = new TickWindowStats
+                    {
+                        Rule = "steady window",
+                        Ticks = steadyTicks,
+                        P99Ms = steadyP99Ms,
+                        P999Ms = steadyP99Ms + 10,
+                        MaxMs = tickMaxMs,
+                        MaxExact = false
+                    }
                 }
-            }
+                : new HonestLoadSummary()
         };
 
     [Fact]

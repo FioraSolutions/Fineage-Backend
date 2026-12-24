@@ -53,8 +53,11 @@ public static class PerformanceGates
     /// <summary>#951: attribute any single tick above this to a named stage before optimizing.</summary>
     public const double FullWorld1PlayerTickMaxMs = 200;
 
-    /// <summary>#990 release soak profiles: steady tick work after ramp, same 200 ms budget as the scrape gate.</summary>
+    /// <summary>#990 release soak profiles: steady tick work after ramp; limit follows <see cref="SteadyTickP99Limit"/>.</summary>
     public const double ReleaseSoakSteadyTickP99Ms = TickP99GateMs;
+
+    /// <summary>Honest steady window must cover at least this many ticks before scrape p99 is waived (#1423).</summary>
+    public const long ReleaseSoakMinSteadyTicks = 100;
 
     /// <summary>Single-tick ceiling during bot enter / inventory flush; attribute misses to a named stage.</summary>
     public const double ReleaseSoakTickMaxMs = 2000;
@@ -81,21 +84,23 @@ public static class PerformanceGates
         double tickLimit = TickP99ByScenario.TryGetValue(scenario, out double heavyLimit) ? heavyLimit : TickP99GateMs;
         bool honestSoakProfile = ReleaseSoakHonestTickProfiles.Contains(scenario);
         TickWindowStats? steadyTick = report.Honest?.TickSteady;
-        bool steadyAvailable = steadyTick is { Ticks: > 0 };
+        bool steadyWaiverEligible = honestSoakProfile && SteadyTickWindowReady(steadyTick);
         verdicts.Add(new GateVerdict
         {
             Gate = $"tick p99 <= {tickLimit:0} ms ({scenario})",
             Limit = tickLimit,
             Observed = tickP99,
             Unit = "ms",
-            Passed = honestSoakProfile && steadyAvailable
+            Passed = steadyWaiverEligible
                 || tickP99 <= tickLimit
                 || tickP99 <= 0,
             Note = tickP99 <= 0
                 ? "no scrape data"
-                : honestSoakProfile && steadyAvailable
+                : steadyWaiverEligible
                     ? "informative: peak scrape includes ramp/JIT; steady-state honest gate below is authoritative (#1423)"
-                    : "peak scrape / cumulative-window p99; #951 uses the honest histogram windows below"
+                    : honestSoakProfile && steadyTick is { Ticks: > 0 } && steadyTick.Ticks < ReleaseSoakMinSteadyTicks
+                        ? $"steady window has only {steadyTick.Ticks} ticks (< {ReleaseSoakMinSteadyTicks}); scrape p99 still enforced"
+                        : "peak scrape / cumulative-window p99; #951 uses the honest histogram windows below"
         });
         double tickP50 = report.Server?.TickP50Ms ?? 0;
         double tickMax = report.TickTrueMaxMs ?? report.Server?.TickMaxMs ?? 0;
@@ -409,23 +414,35 @@ public static class PerformanceGates
         scenario.Equals("full-world-1-player", StringComparison.OrdinalIgnoreCase)
         || scenario.Equals("full-world-0-player-idle", StringComparison.OrdinalIgnoreCase);
 
+    internal static bool SteadyTickWindowReady(TickWindowStats? steady) =>
+        steady is { Ticks: >= ReleaseSoakMinSteadyTicks };
+
+    internal static double SteadyTickP99Limit(string scenario) =>
+        TickP99ByScenario.TryGetValue(scenario, out double limit) ? limit : TickP99GateMs;
+
     static void AppendReleaseSoakTickGates(List<GateVerdict> verdicts, RunReport report, double tickMax)
     {
         if (!ReleaseSoakHonestTickProfiles.Contains(report.ScenarioName))
             return;
 
+        string scenario = report.ScenarioName;
+        double steadyLimit = SteadyTickP99Limit(scenario);
         TickWindowStats? steady = report.Honest?.TickSteady;
         bool missingSteady = steady is null || steady.Ticks <= 0;
+        bool tooFewSteadyTicks = steady is { Ticks: > 0 } && steady.Ticks < ReleaseSoakMinSteadyTicks;
+        bool steadyReady = SteadyTickWindowReady(steady);
         string steadyNote = missingSteady
             ? "MISSING: honest TickSteady histogram window"
-            : $"{steady!.Rule}; {steady.Ticks} ticks";
+            : tooFewSteadyTicks
+                ? $"only {steady!.Ticks} steady ticks (< {ReleaseSoakMinSteadyTicks} required)"
+                : $"{steady!.Rule}; {steady.Ticks} ticks";
         verdicts.Add(new GateVerdict
         {
-            Gate = $"steady tick p99 <= {ReleaseSoakSteadyTickP99Ms:0} ms ({report.ScenarioName})",
-            Limit = ReleaseSoakSteadyTickP99Ms,
+            Gate = $"steady tick p99 <= {steadyLimit:0} ms ({scenario})",
+            Limit = steadyLimit,
             Observed = steady?.P99Ms ?? 0,
             Unit = "ms",
-            Passed = !missingSteady && steady!.P99Ms <= ReleaseSoakSteadyTickP99Ms,
+            Passed = steadyReady && steady!.P99Ms <= steadyLimit,
             Note = steadyNote
         });
 
