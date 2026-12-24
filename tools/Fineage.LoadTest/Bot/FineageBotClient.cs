@@ -420,7 +420,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             _observation.Record(opcode, payload, DateTimeOffset.UtcNow);
             _traveler?.OnFrame(opcode, payload);
             if (opcode == NetOpcode.Reject)
-                throw RejectException("zone", NetCodec.DecodeReject(payload));
+            {
+                var reject = NetCodec.DecodeReject(payload);
+                RecordZoneReject(reject);
+                throw RejectException("zone", reject);
+            }
             if (opcode == NetOpcode.SystemMessage && !sawWelcome)
             {
                 sawWelcome = true;
@@ -626,6 +630,8 @@ public sealed partial class FineageBotClient : IAsyncDisposable
         await StopZoneReceiveLoopAsync();
         TearDownConnections();
         _observation.BeginSession(DateTimeOffset.UtcNow);
+        _stats.LastError = null;
+        _stats.LastErrorCode = null;
 
         _login = new TcpClient();
         _zone = new TcpClient();
@@ -787,7 +793,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             if (opcode == expected)
                 return payload;
             if (opcode == NetOpcode.Reject)
-                throw RejectException("login", NetCodec.DecodeReject(payload));
+            {
+                var reject = NetCodec.DecodeReject(payload);
+                RecordLoginReject(reject);
+                throw RejectException("login", reject);
+            }
         }
     }
 
@@ -842,7 +852,11 @@ public sealed partial class FineageBotClient : IAsyncDisposable
             if (opcode == expected)
                 return payload;
             if (opcode == NetOpcode.Reject)
-                throw RejectException("zone", NetCodec.DecodeReject(payload));
+            {
+                var reject = NetCodec.DecodeReject(payload);
+                RecordZoneReject(reject);
+                throw RejectException("zone", reject);
+            }
         }
     }
 
@@ -878,6 +892,12 @@ public sealed partial class FineageBotClient : IAsyncDisposable
     void RecordZoneReject(RejectMsg reject)
     {
         _stats.LastErrorCode = reject.Code;
-        _stats.LastError = FormatReject("zone", reject);
+        _stats.LastError = reject.Message;
+    }
+
+    void RecordLoginReject(RejectMsg reject)
+    {
+        _stats.LastErrorCode = reject.Code;
+        _stats.LastError = reject.Message;
     }
 }

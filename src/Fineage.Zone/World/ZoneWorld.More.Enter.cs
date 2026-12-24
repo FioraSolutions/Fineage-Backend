@@ -31,6 +31,8 @@ public sealed partial class ZoneWorld
         ZoneSimulationSettings.EnterLoadConcurrency,
         ZoneSimulationSettings.EnterLoadConcurrency);
 
+    static readonly TimeSpan EnterFenceRollbackTimeout = TimeSpan.FromSeconds(5);
+
     public async Task<bool> TryEnterAsync(ZoneSession session, CancellationToken ct) =>
         await EnterWithSnapshotAsync(session, static _ => Fineage.Zone.Net.EnterSnapshot.MinimalEnterSnapshot(), ct).ConfigureAwait(false) != null;
 
@@ -51,8 +53,6 @@ public sealed partial class ZoneWorld
     /// from that body, then insert it through the command scheduler. The insert is the same
     /// <c>request:enter</c> admission as every other command.
     /// </summary>
-    static readonly TimeSpan EnterFenceRollbackTimeout = TimeSpan.FromSeconds(5);
-
     internal async Task<Fineage.Zone.Net.EnterSnapshot?> EnterWithSnapshotAsync(
         ZoneSession session,
         Func<ZoneEntity, Fineage.Zone.Net.EnterSnapshot> commit,
@@ -139,21 +139,26 @@ public sealed partial class ZoneWorld
         if (entered == null)
         {
             if (session.EnterFailureKind == EnterFailureKind.None)
-                ZoneEnterFailure.SetRetryable(session, $"enter refused: character {session.ObjectId} insert returned no outcome");
+            {
+                ZoneEnterFailure.SetOwnershipLost(
+                    session,
+                    $"enter refused: character {session.ObjectId} insert returned no outcome");
+            }
+
             return null;
         }
 
-        SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
         try
         {
             SyncSessionFenceFromStore(session);
             RequireValidSessionLease(session);
+            SavePresence(session, entered.X, entered.Y, entered.Z, touchAccess: true);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or OperationCanceledException)
+        catch (Exception ex)
         {
             string log = ex is OperationCanceledException
-                ? $"enter fence check cancelled character={session.ObjectId} account={session.Account}"
-                : ex.Message;
+                ? $"enter fence/presence cancelled character={session.ObjectId} account={session.Account}"
+                : $"enter fence/presence failed character={session.ObjectId} account={session.Account}: {ex.GetType().Name}: {ex.Message}";
             ZoneEnterFailure.SetOwnershipLost(session, log);
             ZoneLog.Warn(log);
             if (!await RollbackEnterAfterFenceFailureAsync(session).ConfigureAwait(false))

@@ -1,3 +1,4 @@
+using System.Reflection;
 using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Game.Economy;
@@ -23,7 +24,9 @@ public sealed class NetEnterFenceRollbackTests
     public async Task Post_insert_fence_failure_unregisters_skips_persist_fanout_despawn_and_disconnects()
     {
         using var timeout = NetTestDeadline.Exchange();
-        await using var host = await NetZoneHost.StartAsync();
+        var inner = MemoryAccountStore.InMemory();
+        var counting = PresenceWriteCountingStore.Wrap(inner);
+        await using var host = await StartHostAsync(counting.Proxy, inner);
         var (bridge, rec) = NetBridgeRecorder.Create();
         host.World.NetBridge = bridge;
 
@@ -36,11 +39,13 @@ public sealed class NetEnterFenceRollbackTests
 
         HandoffTicket ticket = IssuePlayTicket(host, accountViolator, heroV);
         int charId = ticket.CharacterId;
+        CharacterRecord beforeEnter = counting.Inner.FindById(accountViolator, charId)!;
 
         await using var observer = await host.ConnectAsync();
         await observer.HelloAsync(timeout.Token);
         await observer.AuthWithTicketAsync(accountObserver, IssuePlayTicket(host, accountObserver, heroO).Token, timeout.Token);
         await observer.EnterWorldAsync(timeout.Token);
+        int presenceWritesBeforeViolator = counting.PresenceWrites;
 
         await using var violator = await host.ConnectAsync();
         await violator.HelloAsync(timeout.Token);
@@ -54,7 +59,15 @@ public sealed class NetEnterFenceRollbackTests
         for (int i = 0; i < 100 && !violator.TransportClosed; i++)
             await Task.Delay(10, timeout.Token);
         Assert.True(violator.TransportClosed);
+        for (int i = 0; i < 200 && host.IsRegistered(charId); i++)
+            await Task.Delay(10, timeout.Token);
         Assert.False(host.IsRegistered(charId));
+        Assert.Equal(presenceWritesBeforeViolator, counting.PresenceWrites);
+        CharacterRecord afterFail = counting.Inner.FindById(accountViolator, charId)!;
+        Assert.Equal(beforeEnter.X, afterFail.X);
+        Assert.Equal(beforeEnter.Y, afterFail.Y);
+        Assert.Equal(beforeEnter.Z, afterFail.Z);
+        Assert.Equal(beforeEnter.LastAccess, afterFail.LastAccess);
 
         var despawns = rec.Of(nameof(IWorldEventPublisher.FanoutEntityDespawn));
         Assert.Contains(despawns, d => (int)d[1]! == charId);
@@ -62,7 +75,60 @@ public sealed class NetEnterFenceRollbackTests
     }
 
     [Fact]
-    public async Task Fence_rollback_detaches_when_enter_request_token_is_already_cancelled()
+    public async Task Post_insert_store_io_exception_rolls_back_and_disconnects()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        var inner = MemoryAccountStore.InMemory();
+        var throwing = ThrowOnLeaseRefreshStore.Wrap(inner);
+        await using var host = await StartHostAsync(throwing.Proxy, inner);
+        const string account = "ioenter";
+        const string hero = "IoHero";
+        SeedAccount(host, account, hero);
+        HandoffTicket ticket = IssuePlayTicket(host, account, hero);
+
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthWithTicketAsync(account, ticket.Token, timeout.Token);
+
+        RejectMsg reject = await session.EnterWorldRejectAsync(timeout.Token);
+        Assert.Equal("enter_failed", reject.Code);
+        Assert.Equal(ZoneEnterFailure.OwnershipLostClientMessage, reject.Message);
+
+        for (int i = 0; i < 100 && !session.TransportClosed; i++)
+            await Task.Delay(10, timeout.Token);
+        Assert.True(session.TransportClosed);
+        for (int i = 0; i < 200 && host.IsRegistered(ticket.CharacterId); i++)
+            await Task.Delay(10, timeout.Token);
+        Assert.False(host.IsRegistered(ticket.CharacterId));
+        Assert.Equal(0, host.World.OnlinePlayerCount);
+    }
+
+    [Fact]
+    public async Task Disconnect_during_post_insert_fence_enter_still_unregisters_entity()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var host = await NetZoneHost.StartAsync();
+        const string account = "dropenter";
+        const string hero = "DropHero";
+        SeedAccount(host, account, hero);
+        HandoffTicket ticket = IssuePlayTicket(host, account, hero);
+
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthWithTicketAsync(account, ticket.Token, timeout.Token);
+        SupersedeLease(host, account, ticket.CharacterId);
+
+        await session.SendEnterWorldAsync(timeout.Token);
+        await session.DisposeAsync();
+
+        for (int i = 0; i < 200 && host.IsRegistered(ticket.CharacterId); i++)
+            await Task.Delay(10, timeout.Token);
+        Assert.False(host.IsRegistered(ticket.CharacterId));
+        Assert.Equal(0, host.World.OnlinePlayerCount);
+    }
+
+    [Fact]
+    public async Task RollbackEnterAfterFenceFailureAsync_detaches_live_player()
     {
         using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
         var store = MemoryAccountStore.InMemory();
@@ -197,6 +263,19 @@ public sealed class NetEnterFenceRollbackTests
         }
     }
 
+    static async Task<NetZoneHost> StartHostAsync(IAccountStore accounts, MemoryAccountStore inner)
+    {
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: accounts,
+            ledgerJournal: new MemoryLedgerJournal(),
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        var handoff = ZoneHandoffTestKit.HandoffStore(accounts, world);
+        return await NetZoneHost.StartAsync(world: world, store: inner, handoff: handoff);
+    }
+
     static void SupersedeLease(NetZoneHost host, string account, int characterId) =>
         SupersedeLease(host.Store, host.World.SessionOwner, account, characterId);
 
@@ -234,5 +313,49 @@ public sealed class NetEnterFenceRollbackTests
         var play = login.Play(account, "passpass1234", hero, HumanClasses.Fighter);
         Assert.True(play.Ok && play.Value != null);
         return play.Value!;
+    }
+
+    class PresenceWriteCountingStore : DispatchProxy
+    {
+        public MemoryAccountStore Inner = null!;
+        public int PresenceWrites;
+        public IAccountStore Proxy => (IAccountStore)(object)this;
+
+        public static PresenceWriteCountingStore Wrap(MemoryAccountStore inner)
+        {
+            var proxy = DispatchProxy.Create<IAccountStore, PresenceWriteCountingStore>()!;
+            var self = (PresenceWriteCountingStore)(object)proxy;
+            self.Inner = inner;
+            return self;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name == nameof(IAccountStore.TrySavePresence))
+                PresenceWrites++;
+            return targetMethod.Invoke(Inner, args);
+        }
+    }
+
+    class ThrowOnLeaseRefreshStore : DispatchProxy
+    {
+        public MemoryAccountStore Inner = null!;
+        public Exception LeaseRefreshFault { get; set; } = new IOException("lease refresh IO failure");
+        public IAccountStore Proxy => (IAccountStore)(object)this;
+
+        public static ThrowOnLeaseRefreshStore Wrap(MemoryAccountStore inner)
+        {
+            var proxy = DispatchProxy.Create<IAccountStore, ThrowOnLeaseRefreshStore>()!;
+            var self = (ThrowOnLeaseRefreshStore)(object)proxy;
+            self.Inner = inner;
+            return self;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod!.Name == nameof(IAccountStore.TryRefreshAccountSessionLease))
+                throw LeaseRefreshFault;
+            return targetMethod.Invoke(Inner, args);
+        }
     }
 }

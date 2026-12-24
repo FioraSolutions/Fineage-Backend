@@ -305,7 +305,7 @@ sealed partial class SessionLifecyclePacketHandler
         Console.Error.WriteLine(
             $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name} kind={zoneSession.EnterFailureKind}: {log}");
 
-        if (zoneSession.EnterFailureKind == EnterFailureKind.OwnershipLost)
+        if (ZoneEnterFailure.DisconnectSocket(zoneSession))
         {
             await ProtocolSessionViolation.RejectAndDisconnectAsync(conn, _reject, "enter_failed", client, ct)
                 .ConfigureAwait(false);

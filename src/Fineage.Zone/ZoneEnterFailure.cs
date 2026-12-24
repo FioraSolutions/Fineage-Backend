@@ -37,8 +37,10 @@ internal static class ZoneEnterFailure
     public static string ClientMessage(ZoneSession session) =>
         session.EnterFailureKind switch
         {
-            EnterFailureKind.OwnershipLost => OwnershipLostClientMessage,
             EnterFailureKind.Retryable => RetryableClientMessage,
-            _ => RetryableClientMessage,
+            _ => OwnershipLostClientMessage,
         };
+
+    public static bool DisconnectSocket(ZoneSession session) =>
+        session.EnterFailureKind != EnterFailureKind.Retryable;
 }
