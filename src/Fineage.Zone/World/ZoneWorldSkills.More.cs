@@ -337,11 +337,15 @@ public sealed partial class ZoneWorld
         if (liveTemplate.IsDebuffSkill)
             return TrySkillUseDebuff(session, player, request, liveTemplate, liveLevelData, level, now);
         // Mobius DispelByCategory: buff slot (Cancellation) is hostile; debuff slot (Cleanse 1409) is friendly support.
-        if (_skillEffects.TryDispelByCategory(request.SkillId, out var dispel))
+        if (_skillEffects.TryDispelByCategoryRows(request.SkillId, out var dispelRows))
         {
-            if (dispel.Slot.Equals("debuff", StringComparison.OrdinalIgnoreCase))
-                return TrySkillUseDispelByCategoryFriendly(session, player, request, liveTemplate, liveLevelData, level, now, dispel);
-            return TrySkillUseCancel(session, player, request, liveTemplate, liveLevelData, level, now, dispel);
+            bool hasDebuff = dispelRows.Exists(r => string.Equals(r.Slot, "debuff", StringComparison.OrdinalIgnoreCase));
+            bool hasBuff = dispelRows.Exists(r => string.Equals(r.Slot, "buff", StringComparison.OrdinalIgnoreCase));
+            if (hasDebuff && hasBuff)
+                return TrySkillUseDispelByCategoryDual(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows);
+            if (hasDebuff)
+                return TrySkillUseDispelByCategoryFriendly(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows[0]);
+            return TrySkillUseCancel(session, player, request, liveTemplate, liveLevelData, level, now, dispelRows[0]);
         }
         if (_skillEffects.HasRebalanceHp(request.SkillId))
             return TrySkillUseRebalanceHp(session, player, request, liveTemplate, liveLevelData, level, now);

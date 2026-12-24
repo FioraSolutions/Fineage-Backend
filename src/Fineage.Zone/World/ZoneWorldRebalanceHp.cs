@@ -1,5 +1,4 @@
 using Fineage.Game.Skills;
-using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Skills;
 
@@ -23,6 +22,7 @@ public sealed partial class ZoneWorld
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
 
+        FlagForcedSupport(player, player, request.CtrlPressed, now);
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
@@ -30,17 +30,16 @@ public sealed partial class ZoneWorld
         player.CastingUntilMs = now + Math.Max(0, castMs);
 
         int affectRange = ResolveAffectRange(template, level);
-        ScheduleEffect(player, target, template, level, now, hitMs, (_, _) =>
-            ApplyRebalanceHp(player, template, affectRange));
+        ScheduleEffect(player, target, template, level, now, hitMs, (_, at) =>
+            ApplyRebalanceHp(player, affectRange, at));
         return null;
     }
 
     /// <summary>
     /// Mobius <c>RebalanceHP</c>: sum living party members' (and their living summons') HP within
-    /// <paramref name="affectRange"/> of the caster, compute shared %, set each bar to
-    /// <c>maxHp × percent</c> (heals respect <c>CurHp</c> when already above recoverable — we clamp to max).
+    /// <paramref name="affectRange"/> of the caster (3D), compute shared %, set each bar proportionally.
     /// </summary>
-    internal void ApplyRebalanceHp(ZoneEntity caster, SkillDefinition template, int affectRange)
+    internal void ApplyRebalanceHp(ZoneEntity caster, int affectRange, long nowUnixMs)
     {
         if (_party.Of(caster.ObjectId) is null)
             return;
@@ -60,7 +59,7 @@ public sealed partial class ZoneWorld
         if (victims.Count == 0)
             return;
 
-        double fullHp = 0, currentHp = 0;
+        long fullHp = 0, currentHp = 0;
         foreach (var v in victims)
         {
             fullHp += v.MaxHp;
@@ -69,32 +68,32 @@ public sealed partial class ZoneWorld
         if (fullHp <= 0)
             return;
 
-        double percent = currentHp / fullHp;
         foreach (var v in victims)
         {
             int before = v.CurHp;
-            int next = RebalanceHpForEntity(v, percent);
+            int next = RebalanceHpFromPool(v.MaxHp, currentHp, fullHp);
             if (next == before)
                 continue;
             v.CurHp = next;
+            if (v.Kind == ZoneEntityKind.Player)
+                FlagForcedSupport(caster, v, ctrlPressed: false, nowUnixMs);
             FanoutVitals(v, v.Kind == ZoneEntityKind.Player ? PlayerVitalsStatus(v) : StatusFor(v));
         }
     }
 
     static bool InRebalanceRange(ZoneEntity caster, ZoneEntity entity, int affectRange) =>
-        ZoneCombat.InCastRange(caster.X, caster.Y, entity.X, entity.Y, affectRange);
+        ZoneCombat.InAffectRange3D(caster.X, caster.Y, caster.Z, entity.X, entity.Y, entity.Z, affectRange);
 
-    /// <summary>Mobius: when raising HP, do not push above current if already overhealed; cap at max.</summary>
-    internal static int RebalanceHpForEntity(ZoneEntity entity, double percentHp)
+    /// <summary>Mobius integer pool: <c>maxHp * sumCur / sumMax</c>, clamped to [1, maxHp].</summary>
+    internal static int RebalanceHpFromPool(int maxHp, long sumCurHp, long sumMaxHp)
     {
-        double newHp = entity.MaxHp * percentHp;
-        if (newHp > entity.CurHp)
-            newHp = Math.Min(newHp, entity.MaxHp);
-        int clamped = (int)Math.Floor(newHp);
-        if (clamped < 1)
-            clamped = 1;
-        if (clamped > entity.MaxHp)
-            clamped = entity.MaxHp;
-        return clamped;
+        if (sumMaxHp <= 0 || maxHp <= 0)
+            return Math.Max(1, maxHp > 0 ? 1 : 0);
+        int next = (int)(maxHp * sumCurHp / sumMaxHp);
+        if (next < 1)
+            next = 1;
+        if (next > maxHp)
+            next = maxHp;
+        return next;
     }
 }

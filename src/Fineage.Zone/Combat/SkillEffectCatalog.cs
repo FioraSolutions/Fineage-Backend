@@ -91,17 +91,23 @@ public sealed class SkillEffectCatalog
     public bool TryDispelByCategory(int skillId, out Effect effect)
     {
         effect = default;
-        if (!_byId.TryGetValue(skillId, out var rows))
+        if (!TryDispelByCategoryRows(skillId, out var rows) || rows.Count == 0)
             return false;
-        for (int i = 0; i < rows.Length; i++)
+        effect = rows[0];
+        return true;
+    }
+
+    public bool TryDispelByCategoryRows(int skillId, out List<Effect> rows)
+    {
+        rows = [];
+        if (!_byId.TryGetValue(skillId, out var effects))
+            return false;
+        foreach (var e in effects)
         {
-            if (rows[i].Name.Equals("DispelByCategory", StringComparison.OrdinalIgnoreCase))
-            {
-                effect = rows[i];
-                return true;
-            }
+            if (e.Name.Equals("DispelByCategory", StringComparison.OrdinalIgnoreCase))
+                rows.Add(e);
         }
-        return false;
+        return rows.Count > 0;
     }
 
     public bool HasMagicalAttackMp(int skillId)

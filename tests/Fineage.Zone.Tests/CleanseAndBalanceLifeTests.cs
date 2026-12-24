@@ -11,9 +11,11 @@ public sealed class CleanseAndBalanceLifeTests
     const int Cleanse = 1409;
     const int BalanceLife = 1335;
     const int HolySpiritOre = 8874;
-    const int RaidCurse = 4515;
+    const int RaidCurseResist = 4515;
+    const int RaidCurseSilence = 4215;
     const int WindWalk = 1204;
     const int Slow = 1160;
+    const int DryadRoot = 1201;
 
     static async Task<(ZoneSession Leader, ZoneEntity LeaderEntity, ZoneSession Member, ZoneEntity MemberEntity)>
         PartyPairAsync(NetTestKit kit, int x = 0, int y = 0, int z = 0)
@@ -42,6 +44,12 @@ public sealed class CleanseAndBalanceLifeTests
         Assert.True(kit.World.ApplyAbnormalFromSkill(template, data, target, force: true));
     }
 
+    static void ClearBalanceLifeReuse(ZoneEntity player, long nowMs) =>
+        player.SkillReuseUntilMs.Remove(BalanceLife);
+
+    static void AssertCastStarted(ZoneEntity player, long nowMs) =>
+        Assert.True(player.CastingUntilMs > nowMs, "skill cast should have started");
+
     [Fact]
     public void Skill_effect_rows_mark_cleanse_and_balance_life()
     {
@@ -51,12 +59,13 @@ public sealed class CleanseAndBalanceLifeTests
         Assert.Equal(100, dispel.Rate);
         Assert.Equal(10, dispel.Max);
         Assert.True(effects.HasRebalanceHp(BalanceLife));
-        var raid = kitSkills().Find(RaidCurse);
-        Assert.NotNull(raid);
-        Assert.False(raid!.CanBeDispeled);
-
-        static Fineage.Game.Skills.SkillCatalog kitSkills() =>
-            new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled).Game.Skills;
+        var skills = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled).Game.Skills;
+        foreach (int id in new[] { RaidCurseResist, RaidCurseSilence })
+        {
+            var raid = skills.Find(id);
+            Assert.NotNull(raid);
+            Assert.False(raid!.CanBeDispeled);
+        }
     }
 
     [Fact]
@@ -69,21 +78,25 @@ public sealed class CleanseAndBalanceLifeTests
         Assert.Null(await kit.World.TryGiveItemAsync(session, HolySpiritOre, 3, default));
 
         ApplyBuff(kit, player, WindWalk);
-        ApplyDebuff(kit, player, Slow);
         float runBeforeSlow = player.RunSpeed;
+        ApplyDebuff(kit, player, Slow);
+        float runDuringSlow = player.RunSpeed;
         Assert.Contains(player.Abnormals, a => a.Id == Slow);
         Assert.Contains(player.Abnormals, a => a.Id == WindWalk);
+        Assert.True(runDuringSlow < runBeforeSlow * 0.95f, "Slow should reduce run speed before cleanse");
 
+        long now = kit.Now.ToUnixTimeMilliseconds();
         Assert.Null(await kit.World.TrySkillUseAsync(session, Cleanse, player.ObjectId, CancellationToken.None));
+        AssertCastStarted(player, now);
         await kit.World.CompleteCastNowAsync(session);
 
         Assert.DoesNotContain(player.Abnormals, a => a.Id == Slow);
         Assert.Contains(player.Abnormals, a => a.Id == WindWalk);
-        Assert.True(player.RunSpeed > runBeforeSlow * 0.85f, "movement should recover after Slow is cleansed");
+        Assert.InRange(player.RunSpeed, runBeforeSlow * 0.99f, runBeforeSlow * 1.01f);
     }
 
     [Fact]
-    public async Task Cleanse_on_friendly_party_member_removes_debuffs()
+    public async Task Cleanse_on_friendly_party_member_removes_debuffs_and_cc()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (leaderSession, leader, _, member) = await PartyPairAsync(kit);
@@ -92,10 +105,15 @@ public sealed class CleanseAndBalanceLifeTests
         Assert.Null(await kit.World.TryGiveItemAsync(leaderSession, HolySpiritOre, 2, default));
 
         ApplyDebuff(kit, member, Slow);
+        ApplyDebuff(kit, member, DryadRoot);
+        Assert.Contains(member.Abnormals, a => a.Id == DryadRoot);
         leaderSession.SelectedTargetId = member.ObjectId;
+        long now = kit.Now.ToUnixTimeMilliseconds();
         Assert.Null(await kit.World.TrySkillUseAsync(leaderSession, Cleanse, member.ObjectId, CancellationToken.None));
+        AssertCastStarted(leader, now);
         await kit.World.CompleteCastNowAsync(leaderSession);
         Assert.DoesNotContain(member.Abnormals, a => a.Id == Slow);
+        Assert.DoesNotContain(member.Abnormals, a => a.Id == DryadRoot);
     }
 
     [Fact]
@@ -114,8 +132,10 @@ public sealed class CleanseAndBalanceLifeTests
         Assert.Equal(hpBefore, mob.CurHp);
     }
 
-    [Fact]
-    public async Task Cleanse_leaves_raid_curse_when_not_dispellable()
+    [Theory]
+    [InlineData(RaidCurseResist)]
+    [InlineData(RaidCurseSilence)]
+    public async Task Cleanse_leaves_raid_curse_when_not_dispellable(int raidCurseId)
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
         var (leaderSession, leader, _, member) = await PartyPairAsync(kit);
@@ -123,14 +143,14 @@ public sealed class CleanseAndBalanceLifeTests
         leader.CurMp = 500;
         Assert.Null(await kit.World.TryGiveItemAsync(leaderSession, HolySpiritOre, 2, default));
         ApplyDebuff(kit, member, Slow);
-        ApplyDebuff(kit, member, RaidCurse);
+        ApplyDebuff(kit, member, raidCurseId);
         leaderSession.SelectedTargetId = member.ObjectId;
 
         Assert.Null(await kit.World.TrySkillUseAsync(leaderSession, Cleanse, member.ObjectId, CancellationToken.None));
         await kit.World.CompleteCastNowAsync(leaderSession);
 
         Assert.DoesNotContain(member.Abnormals, a => a.Id == Slow);
-        Assert.Contains(member.Abnormals, a => a.Id == RaidCurse);
+        Assert.Contains(member.Abnormals, a => a.Id == raidCurseId);
     }
 
     [Fact]
@@ -144,11 +164,32 @@ public sealed class CleanseAndBalanceLifeTests
         leader.CurHp = 200;
         member.CurHp = 1000;
 
+        long now = kit.Now.ToUnixTimeMilliseconds();
         Assert.Null(await kit.World.TrySkillUseAsync(leaderSession, BalanceLife, leader.ObjectId, CancellationToken.None));
+        AssertCastStarted(leader, now);
         await kit.World.CompleteCastNowAsync(leaderSession);
 
         Assert.Equal(600, leader.CurHp);
         Assert.Equal(600, member.CurHp);
+    }
+
+    [Fact]
+    public async Task Balance_life_uses_proportional_max_hp_pool()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var (leaderSession, leader, _, member) = await PartyPairAsync(kit);
+        leader.KnownSkills[BalanceLife] = 1;
+        leader.CurMp = 500;
+        leader.MaxHp = 2000;
+        member.MaxHp = 1000;
+        leader.CurHp = 400;
+        member.CurHp = 1000;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(leaderSession, BalanceLife, leader.ObjectId, CancellationToken.None));
+        await kit.World.CompleteCastNowAsync(leaderSession);
+
+        Assert.Equal(933, leader.CurHp);
+        Assert.Equal(466, member.CurHp);
     }
 
     [Fact]
@@ -164,7 +205,9 @@ public sealed class CleanseAndBalanceLifeTests
         member.CurHp = 1000;
         member.X = leader.X + 5000;
 
+        long now = kit.Now.ToUnixTimeMilliseconds();
         Assert.Null(await kit.World.TrySkillUseAsync(leaderSession, BalanceLife, leader.ObjectId, CancellationToken.None));
+        AssertCastStarted(leader, now);
         await kit.World.CompleteCastNowAsync(leaderSession);
         Assert.Equal(200, leader.CurHp);
         Assert.Equal(1000, member.CurHp);
@@ -174,7 +217,10 @@ public sealed class CleanseAndBalanceLifeTests
         solo.CurMp = 500;
         solo.MaxHp = 1000;
         solo.CurHp = 200;
+        ClearBalanceLifeReuse(solo, now);
+        now = kit.Now.ToUnixTimeMilliseconds();
         Assert.Null(await kit.World.TrySkillUseAsync(soloSession, BalanceLife, solo.ObjectId, CancellationToken.None));
+        AssertCastStarted(solo, now);
         await kit.World.CompleteCastNowAsync(soloSession);
         Assert.Equal(200, solo.CurHp);
 
@@ -183,7 +229,10 @@ public sealed class CleanseAndBalanceLifeTests
         leader.CurHp = 200;
         member.Dead = true;
         member.CurHp = 0;
+        ClearBalanceLifeReuse(leader, now);
+        now = kit.Now.ToUnixTimeMilliseconds();
         Assert.Null(await kit.World.TrySkillUseAsync(leaderSession, BalanceLife, leader.ObjectId, CancellationToken.None));
+        AssertCastStarted(leader, now);
         await kit.World.CompleteCastNowAsync(leaderSession);
         Assert.Equal(200, leader.CurHp);
     }
@@ -191,9 +240,8 @@ public sealed class CleanseAndBalanceLifeTests
     [Fact]
     public void Rebalance_hp_formula_matches_Mobius_percent_pool()
     {
-        var entity = new ZoneEntity { MaxHp = 1000, CurHp = 400 };
-        Assert.Equal(600, ZoneWorld.RebalanceHpForEntity(entity, 0.6d));
-        entity.CurHp = 900;
-        Assert.Equal(600, ZoneWorld.RebalanceHpForEntity(entity, 0.6d));
+        Assert.Equal(600, ZoneWorld.RebalanceHpFromPool(1000, 1200, 2000));
+        Assert.Equal(600, ZoneWorld.RebalanceHpFromPool(1000, 1500, 2500));
+        Assert.Equal(400, ZoneWorld.RebalanceHpFromPool(1000, 600, 1500));
     }
 }

@@ -112,14 +112,15 @@ public sealed partial class ZoneWorld
             throw new InvalidOperationException($"skill {request.SkillId} DispelByCategory missing rate");
         if (dispel.Max <= 0)
             throw new InvalidOperationException($"skill {request.SkillId} DispelByCategory missing max");
-        string slot = dispel.Slot;
-        int rate = dispel.Rate;
-        int max = dispel.Max;
+        int skillId = request.SkillId;
         ScheduleEffect(player, target, template, level, now, hitMs, (t, _) =>
         {
-            int removed = ApplyDispelByCategory(player, t, slot, rate, max, cancelMl);
+            int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl);
             if (removed > 0)
+            {
+                RefreshRunSpeed(t);
                 FanoutAbnormal(t);
+            }
             if (t.Kind == ZoneEntityKind.Npc)
                 AddHate(t, player, hate: Math.Max(1, removed * 10));
         });
@@ -212,10 +213,26 @@ public sealed partial class ZoneWorld
         return null;
     }
 
-    /// <summary>Mobius calcCancelEffects for buff/debuff categories on a live target.</summary>
+    /// <summary>Mobius calcCancelEffects / calcCancelStealEffects for buff/debuff categories on a live target.</summary>
+    int ApplyDispelByCategoryForSkill(ZoneEntity caster, ZoneEntity target, int skillId, int cancelMagicLevel)
+    {
+        if (!_skillEffects.TryDispelByCategoryRows(skillId, out var rows))
+            return 0;
+        int total = 0;
+        foreach (var row in rows)
+        {
+            if (string.IsNullOrWhiteSpace(row.Slot) || row.Rate <= 0 || row.Max <= 0)
+                continue;
+            total += ApplyDispelByCategory(caster, target, row.Slot, row.Rate, row.Max, cancelMagicLevel);
+        }
+        return total;
+    }
+
     int ApplyDispelByCategory(ZoneEntity caster, ZoneEntity target, string slot, int rate, int max, int cancelMagicLevel)
     {
-        bool wantBuff = slot.Equals("buff", StringComparison.OrdinalIgnoreCase);
+        bool wantBuff = string.Equals(slot, "buff", StringComparison.OrdinalIgnoreCase);
+        bool wantDebuff = string.Equals(slot, "debuff", StringComparison.OrdinalIgnoreCase);
+        var rnd = Rng(_combatRandom, caster);
         return ZoneAbnormals.DispelByCategory(
             target.Abnormals,
             entry =>
@@ -223,15 +240,20 @@ public sealed partial class ZoneWorld
                 var skill = _game.Skills.Require(entry.Id);
                 if (!skill.CanBeDispeled)
                     return false;
-                return wantBuff ? !skill.IsDebuff : skill.IsDebuff;
+                if (wantBuff)
+                    return !skill.IsDebuff;
+                if (wantDebuff)
+                    return skill.IsDebuff;
+                return false;
             },
             entry =>
             {
+                // Mobius debuff dispel (Cleanse): rate roll only. Buff cancel uses calcCancelSuccess.
+                if (wantDebuff)
+                    return rnd.Next(100) < Math.Clamp(rate, 0, 100);
                 var skill = _game.Skills.Require(entry.Id);
-                int buffMl = 0;
-                if (skill.TryLevelData(Math.Max(1, entry.SkillLevel), out var ld))
-                    buffMl = ld.MagicLevel;
-                return ZoneCombat.RollCancelSuccess(Rng(_combatRandom, caster), rate, cancelMagicLevel, buffMl);
+                int buffMl = skill.TryLevelData(Math.Max(1, entry.SkillLevel), out var ld) ? ld.MagicLevel : 0;
+                return ZoneCombat.RollCancelSuccess(rnd, rate, cancelMagicLevel, buffMl);
             },
             max);
     }
@@ -248,8 +270,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     int ResolveFriendlyTargetId(ZoneSession session, ZoneEntity player, SkillUseIntent request, SkillDefinition template)
     {
-        if (string.Equals(template.TargetType, "SELF", StringComparison.OrdinalIgnoreCase) ||
-            string.Equals(template.TargetType, "PARTY", StringComparison.OrdinalIgnoreCase))
+        if (string.Equals(template.TargetType, "SELF", StringComparison.OrdinalIgnoreCase))
             return player.ObjectId;
 
         int requested = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;

@@ -47,9 +47,6 @@ public sealed partial class ZoneWorld
             !InSkillCastRange(player, target, template.CastRange))
             return SkillProtocol.Range;
 
-        if (levelData.MagicLevel <= 0)
-            throw new InvalidOperationException(
-                $"skill {request.SkillId} lv{levelData.Level} missing magicLevel for calcCancelSuccess");
         if (string.IsNullOrWhiteSpace(dispel.Slot))
             throw new InvalidOperationException($"skill {request.SkillId} DispelByCategory missing slot");
         if (dispel.Rate <= 0)
@@ -70,15 +67,15 @@ public sealed partial class ZoneWorld
         player.CastingUntilMs = now + Math.Max(0, castMs);
         session.SelectedTargetId = targetId;
 
-        int cancelMl = levelData.MagicLevel;
-        string slot = dispel.Slot;
-        int rate = dispel.Rate;
-        int max = dispel.Max;
+        int cancelMl = Math.Max(1, levelData.MagicLevel);
+        int skillId = request.SkillId;
         ScheduleEffect(player, target, template, level, now, hitMs, (t, _) =>
         {
-            int removed = ApplyDispelByCategory(player, t, slot, rate, max, cancelMl);
-            if (removed > 0)
-                FanoutAbnormal(t);
+            int removed = ApplyDispelByCategoryForSkill(player, t, skillId, cancelMl);
+            if (removed <= 0)
+                return;
+            RefreshRunSpeed(t);
+            FanoutAbnormal(t);
         });
         return null;
     }
