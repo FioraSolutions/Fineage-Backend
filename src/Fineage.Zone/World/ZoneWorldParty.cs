@@ -277,7 +277,7 @@ public sealed partial class ZoneWorld
                 targetEntity.Name,
                 RequestDeadline(now),
                 partyId,
-                distribution)))
+                distribution), now))
         {
             SelfLine(inviter, SysMsgTargetBusy, $"{targetEntity.Name} is busy. Please try again later.", targetEntity.Name);
             return "party_busy";

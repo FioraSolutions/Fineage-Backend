@@ -57,6 +57,7 @@ public sealed class LoadTestRunner
         string? metricsPreflightFailure = metricsPreflight.ScrapeUnavailableReason;
         string? tickPreflightFailure = metricsPreflight.TickCounterMissingReason;
         runFault = ZoneMetricsPreflightFault(metricsPreflight);
+        bool preflightFailed = runFault != null;
 
         var started = DateTimeOffset.UtcNow;
         var peers = new BotPeerDirectory();
@@ -70,7 +71,7 @@ public sealed class LoadTestRunner
         if (rssSampler != null)
             await rssSampler.StartAsync(ct);
 
-        if (runFault == null)
+        if (!preflightFailed)
         {
             var gatekeepers = scenario.ResolvedGatekeeperTravelShare > 0
                 ? GatekeeperDirectory.Load(GatekeeperDirectory.ResolveDataDir(scenario.DataDir))
@@ -152,7 +153,7 @@ public sealed class LoadTestRunner
 
         using var metricsCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         Task<(List<PrometheusSample> samples, List<string> rawScrapes)> metricsTask;
-        if (runFault == null)
+        if (!preflightFailed)
         {
             metricsTask = Task.Run(async () =>
             {
@@ -308,7 +309,7 @@ public sealed class LoadTestRunner
 
         ConsistencyReport consistency;
         bool oracleRan = false;
-        if (runFault != null)
+        if (preflightFailed)
         {
             consistency = new ConsistencyReport();
             bugs.Add("P0: consistency oracle skipped: Zone metrics preflight failed before bots entered.");

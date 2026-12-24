@@ -81,7 +81,7 @@ public sealed partial class ZoneWorld
                 inviter.ObjectId,
                 targetLeaderId,
                 target.Name,
-                RequestDeadline(NowUnixMs()))))
+                RequestDeadline(NowUnixMs())), NowUnixMs()))
         {
             SelfLine(inviter, SysMsgTargetBusy, $"{target.Name} is busy. Please try again later.", target.Name);
             return "busy";

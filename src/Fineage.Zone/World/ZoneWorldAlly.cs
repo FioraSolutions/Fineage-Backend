@@ -158,7 +158,7 @@ public sealed partial class ZoneWorld
                 targetObjectId,
                 _byId[targetObjectId].Name,
                 RequestDeadline(now),
-                clan.D.AllyId)))
+                clan.D.AllyId), now))
         {
             SelfLine(session, SysMsgTargetBusy, $"{_byId[targetObjectId].Name} is busy. Please try again later.", _byId[targetObjectId].Name);
             return ClanProtocol.Busy;

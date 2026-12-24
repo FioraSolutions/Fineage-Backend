@@ -183,7 +183,7 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        if (!TryAddPendingRequest(new PendingDuelAsk(player.ObjectId, target.ObjectId, target.Name, RequestDeadline(now), party)))
+        if (!TryAddPendingRequest(new PendingDuelAsk(player.ObjectId, target.ObjectId, target.Name, RequestDeadline(now), party), now))
         {
             SelfLine(session, DuelSysBusy, $"{target.Name} is busy. Please try again later.", target.Name);
             return;

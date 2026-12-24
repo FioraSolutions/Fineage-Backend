@@ -216,14 +216,14 @@ internal sealed class PendingRequestBoard
 
     /// <summary>
     /// Records the ask and its deadline. Callers gate on <see cref="Busy"/> first; <see cref="Busy"/> ignores expired
-    /// asks, but command handlers run before the request-expiry stage removes them. Expired entries are dropped here
-    /// so a new ask matches Mobius <c>getActiveRequester()</c> once the prior deadline passed.
+    /// asks, but command handlers run before the request-expiry stage removes them. Expired target entries are
+    /// <see cref="Remove"/>d here without re-running expiry notifications (see <c>TickPendingRequestExpiry</c>), so a new
+    /// ask matches Mobius <c>getActiveRequester()</c> once the prior deadline passed.
     /// A still-active ask on the target returns false so the loser is refused like Mobius 153.
     /// </summary>
-    public bool TryAdd(PendingRequest pending)
+    public bool TryAdd(PendingRequest pending, long nowUnixMs)
     {
         ArgumentNullException.ThrowIfNull(pending);
-        long nowUnixMs = pending.ExpiresUnixMs - RequestProtocol.TimeoutMs;
         if (_byTarget.TryGetValue(pending.TargetObjectId, out var existing))
         {
             if (!existing.Expired(nowUnixMs))
@@ -238,9 +238,9 @@ internal sealed class PendingRequestBoard
     }
 
     /// <summary>Test-only: records or throws when the target already holds a non-expired ask.</summary>
-    internal void Add(PendingRequest pending)
+    internal void Add(PendingRequest pending, long nowUnixMs)
     {
-        if (!TryAdd(pending))
+        if (!TryAdd(pending, nowUnixMs))
         {
             _byTarget.TryGetValue(pending.TargetObjectId, out var received);
             throw new InvalidOperationException(

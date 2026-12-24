@@ -15,9 +15,9 @@ public sealed class PendingRequestBoardTests
         const long expiredDeadlineMs = 1_000;
         const long nowUnixMs = 2_000;
 
-        Assert.True(board.TryAdd(new PendingTrade(firstRequestor, targetObjectId, "Alice", expiredDeadlineMs)));
+        Assert.True(board.TryAdd(new PendingTrade(firstRequestor, targetObjectId, "Alice", expiredDeadlineMs), nowUnixMs));
         Assert.False(board.Busy(targetObjectId, nowUnixMs));
-        Assert.True(board.TryAdd(new PendingTrade(secondRequestor, targetObjectId, "Bob", nowUnixMs + 15_000)));
+        Assert.True(board.TryAdd(new PendingTrade(secondRequestor, targetObjectId, "Bob", nowUnixMs + 15_000), nowUnixMs));
         Assert.Equal(1, board.Count);
         Assert.True(board.TryReceive(targetObjectId, out PendingTrade? live));
         Assert.Equal(secondRequestor, live!.RequestorObjectId);
@@ -31,8 +31,8 @@ public sealed class PendingRequestBoardTests
         long now = 10_000;
         long activeExpiry = now + 15_000;
 
-        Assert.True(board.TryAdd(new PendingTrade(1, targetObjectId, "Alice", activeExpiry)));
+        Assert.True(board.TryAdd(new PendingTrade(1, targetObjectId, "Alice", activeExpiry), now));
         Assert.True(board.Busy(targetObjectId, now));
-        Assert.False(board.TryAdd(new PendingTrade(2, targetObjectId, "Bob", activeExpiry)));
+        Assert.False(board.TryAdd(new PendingTrade(2, targetObjectId, "Bob", activeExpiry), now));
     }
 }

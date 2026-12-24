@@ -39,7 +39,7 @@ public sealed partial class ZoneWorld
                 _byId[invite.TargetObjectId].Name,
                 RequestDeadline(nowMs),
                 clan!.Id,
-                invite.PledgeType)))
+                invite.PledgeType), nowMs))
         {
             var busy = _byId[invite.TargetObjectId];
             SelfLine(session, SysMsgTargetBusy, $"{busy.Name} is busy. Please try again later.", busy.Name);
