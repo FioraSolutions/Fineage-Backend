@@ -74,7 +74,7 @@ public sealed partial class ZoneWorld
             int next = RebalanceHpFromPool(v.MaxHp, currentHp, fullHp);
             if (next == before)
                 continue;
-            v.CurHp = next;
+            v.CurHp = next; // hp-write: Mobius RebalanceHP pool set (proportional %), not incoming damage
             if (v.Kind == ZoneEntityKind.Player)
                 FlagForcedSupport(caster, v, ctrlPressed: false, nowUnixMs);
             FanoutVitals(v, v.Kind == ZoneEntityKind.Player ? PlayerVitalsStatus(v) : StatusFor(v));
