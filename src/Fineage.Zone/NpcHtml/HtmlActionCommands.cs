@@ -42,6 +42,11 @@ public static class HtmlActionCommands
                 s = s[(second + 1)..].Trim();
         }
 
+        if (QuestBypassEvents.TryMobiusClassWireToQuestEvent(s, out string mobiusQuest))
+            s = mobiusQuest;
+        else if (s.StartsWith("quest_event:", StringComparison.OrdinalIgnoreCase))
+            s = QuestBypassEvents.NormalizeQuestEventWire(s);
+
         return s;
     }
 

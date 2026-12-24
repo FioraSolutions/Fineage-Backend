@@ -74,8 +74,12 @@ public sealed class QuestBypassHandler : IBypassHandler
         {
             var rest = command["quest_event:".Length..];
             var parts = rest.Split(':', 2);
-            if (parts.Length == 2 && int.TryParse(parts[0], out int eventId) && eventId > 0 && parts[1].Length > 0)
-                return BypassReply.Quest(eventId, parts[1]);
+            if (parts.Length == 2 && int.TryParse(parts[0], out int eventId) && eventId > 0)
+            {
+                string evt = QuestBypassEvents.NormalizeEvent(parts[1]);
+                if (evt.Length > 0)
+                    return BypassReply.Quest(eventId, evt);
+            }
             return BypassReply.Page(Unavailable);
         }
 
@@ -88,6 +92,16 @@ public sealed class QuestBypassHandler : IBypassHandler
             return BypassReply.QuestList();
         if (!int.TryParse(args[1], out int questId) || questId <= 0)
         {
+            if (QuestBypassEvents.TryParseMobiusQuestClass(args[1], out int mobiusQuestId))
+            {
+                if (args.Length == 2)
+                    return BypassReply.Quest(mobiusQuestId, "");
+                string mobiusEvent = QuestBypassEvents.NormalizeEvent(string.Join(' ', args.Skip(2)));
+                if (mobiusEvent.Length == 0)
+                    return BypassReply.Page(Unavailable);
+                return BypassReply.Quest(mobiusQuestId, mobiusEvent);
+            }
+
             // Named Mobius script (SymbolMaker, village_master, …). Keep the full event tail so
             // "Wear 4453" / "Cancel 1" survive — args[2] alone dropped the dye id.
             if (args[1].Length <= 64 && args[1].All(c => char.IsAsciiLetterOrDigit(c) || c == '_'))
@@ -101,7 +115,7 @@ public sealed class QuestBypassHandler : IBypassHandler
         }
         if (args.Length == 2)
             return BypassReply.Quest(questId, "");
-        return BypassReply.Quest(questId, args[2]);
+        return BypassReply.Quest(questId, QuestBypassEvents.NormalizeEvent(string.Join(' ', args.Skip(2))));
     }
 }
 
