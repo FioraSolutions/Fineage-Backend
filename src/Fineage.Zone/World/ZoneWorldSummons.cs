@@ -185,7 +185,7 @@ public sealed partial class ZoneWorld
             Evasion = (int)Math.Round(NpcEvasion(s)),
             Critical = NpcCritPermille(s) / 10,
             PAtkSpd = NpcPAtkSpd(s),
-            CastSpd = 333,
+            CastSpd = NpcMAtkSpd(s),
             RunSpeed = (int)s.RunSpeed,
             Following = st.Following,
             TargetObjectId = st.TargetId,

@@ -180,6 +180,7 @@ public sealed class SpawnCatalog
         template.PAtk,
         template.PDef,
         template.AttackSpeed,
+        template.CastSpeed,
         template.Accuracy,
         template.Evasion,
         template.Critical,

@@ -20,6 +20,7 @@ readonly record struct NpcPresenceCapture(
     int MaxHp,
     int CurHp,
     int PAtkSpd,
+    int MAtkSpd,
     string Title,
     SummonKindNet SummonKind,
     int OwnerObjectId,

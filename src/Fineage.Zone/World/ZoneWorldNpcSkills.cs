@@ -41,17 +41,18 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// The ONE NPC cast-time function: hit and cool of <paramref name="level"/> from the skills.json template (throws naming skill and
-    /// level when absent), through <see cref="ZoneCombat.SkillCast"/> (physical attack skills, scaled by Pspd) or
-    /// <see cref="ZoneCombat.UnscaledSkillCast"/> (magic and AISkillScope support skills: no NPC Cspd import yet).
+    /// level when absent), through <see cref="ZoneCombat.SkillCast"/> (Pspd for physical, Cspd for magic).
     /// </summary>
     ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level, bool scaleByPAtkSpd)
     {
         var template = _game.Skills.Require(skillId);
         int hit = template.HitTimeMsAt(level);
         int cool = template.CoolTimeMsAt(level);
+        int cSpd = NpcMAtkSpd(npc);
+        int pSpd = NpcPAtkSpd(npc);
         return scaleByPAtkSpd
-            ? ZoneCombat.SkillCast(hit, cool, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc))
-            : ZoneCombat.UnscaledSkillCast(hit, cool);
+            ? ZoneCombat.SkillCast(hit, cool, magic: false, cSpd, pSpd)
+            : ZoneCombat.SkillCast(hit, cool, magic: true, cSpd, pSpd);
     }
 
     bool CastNpcSuicideSkill(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill, long now)

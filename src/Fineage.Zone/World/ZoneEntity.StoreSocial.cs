@@ -89,6 +89,13 @@ sealed partial class ZoneEntity
         init => EnsureNpcTemplate().PAtkSpd = value;
     }
 
+    /// <summary>NPC Mobius cast speed (Cspd / MAtkSpd on wire, 0 = default 333).</summary>
+    public int MAtkSpd
+    {
+        get => NpcTemplate?.MAtkSpd ?? 0;
+        init => EnsureNpcTemplate().MAtkSpd = value;
+    }
+
     /// <summary>NPC template physical attack range (Mobius atkRange: 40 melee, 1100 archers); 0 = default.</summary>
     public int AttackRange
     {

@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Text.Json;
+using Fineage.Game;
 
 namespace Fineage.Zone.Npcs;
 
@@ -39,6 +40,10 @@ public sealed record NpcTemplate(
     double PAtk = 0,
     double PDef = 0,
     int AttackSpeed = 0,
+    /// <summary>
+    /// Folded Mobius <c>CreatureStat.getMAtkSpd</c>: <c>baseMAtkSpd</c> (333) through <c>FuncMAtkSpeed</c> (WIT bonus), int-truncated.
+    /// </summary>
+    int CastSpeed = 0,
     int AttackRange = 0,
     double Accuracy = 0,
     double Evasion = 0,
@@ -162,7 +167,11 @@ public sealed class NpcCatalog
     public const int DefaultStr = 40;
     public const int DefaultCon = 43;
     public const int DefaultInt = 21;
+    public const int DefaultWit = 20;
     public const int DefaultMen = 10;
+
+    /// <summary>Mobius <c>CreatureTemplate</c> default <c>baseMAtkSpd</c> when XML omits it (players and NPCs).</summary>
+    public const int CreatureBaseCastSpeed = 333;
 
     /// <summary>
     /// Mobius <c>NpcTemplate</c> keeps P.Atk / M.Atk / P.Def / M.Def as <c>int</c> (StatSet.getInt truncates the XML
@@ -191,6 +200,12 @@ public sealed class NpcCatalog
     public static int FoldAttackSpeed(int xmlAttackSpeed, double dexBonus) =>
         (int)Math.Floor(Math.Max(0, xmlAttackSpeed) * dexBonus + 0.5);
 
+    /// <summary>
+    /// <c>FuncMAtkSpeed</c> + <c>CreatureStat.getMAtkSpd</c>: <c>(int)(baseMAtkSpd · WIT.bonus)</c> with base 333.
+    /// </summary>
+    public static int FoldCastSpeed(double witBonus) =>
+        (int)PlayerCombatFormulas.MagicalAttackSpeed(CreatureBaseCastSpeed, witBonus);
+
     /// <summary><c>FuncMaxHpMul</c> / <c>FuncMaxMpMul</c>: <c>(int)((float)vital · bonus)</c>.</summary>
     public static int FoldVital(double xmlVital, double bonus) => (int)((float)xmlVital * bonus);
 
@@ -201,6 +216,8 @@ public sealed class NpcCatalog
         double intel = bonuses.BonusClamped(Fineage.Game.StatSlot.Int, row.Int is > 0 ? row.Int.Value : DefaultInt, out _);
         double men = bonuses.BonusClamped(Fineage.Game.StatSlot.Men, row.Men is > 0 ? row.Men.Value : DefaultMen, out _);
         double dex = bonuses.BonusClamped(Fineage.Game.StatSlot.Dex, row.Dex > 0 ? row.Dex : 30, out _);
+        int wit = row.Wit is > 0 ? row.Wit.Value : DefaultWit;
+        double witBonus = bonuses.BonusClamped(Fineage.Game.StatSlot.Wit, wit, out _);
         return new NpcFolds(
             Math.Max(1, FoldVital(row.Hp, con)),
             Math.Max(1, FoldVital(row.Mp, men)),
@@ -208,10 +225,11 @@ public sealed class NpcCatalog
             FoldPDef(row.PDef, row.Level),
             FoldMAtk(row.MAtk, intel, row.Level),
             FoldMDef(row.MDef, men, row.Level),
-            FoldAttackSpeed(row.AttackSpeed, dex));
+            FoldAttackSpeed(row.AttackSpeed, dex),
+            FoldCastSpeed(witBonus));
     }
 
-    readonly record struct NpcFolds(int Hp, int Mp, double PAtk, double PDef, double MAtk, double MDef, int AttackSpeed);
+    readonly record struct NpcFolds(int Hp, int Mp, double PAtk, double PDef, double MAtk, double MDef, int AttackSpeed, int CastSpeed);
 
     static NpcCatalog Read(string path)
     {
@@ -284,6 +302,7 @@ public sealed class NpcCatalog
                 fold.PAtk,
                 fold.PDef,
                 fold.AttackSpeed,
+                fold.CastSpeed,
                 Math.Max(0, row.AttackRange),
                 row.Accuracy,
                 row.Evasion,
@@ -380,6 +399,8 @@ public sealed class NpcCatalog
         public int? Str { get; set; }
         public int? Con { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("int")] public int? Int { get; set; }
+        /// <summary>Mobius <c>stats wit</c> when not <see cref="DefaultWit"/> (20).</summary>
+        public int? Wit { get; set; }
         public int? Men { get; set; }
         /// <summary>Mobius <c>defence shield</c> / <c>shieldRate</c>.</summary>
         public int ShieldDef { get; set; }

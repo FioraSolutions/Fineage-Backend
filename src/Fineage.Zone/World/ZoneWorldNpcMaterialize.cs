@@ -57,6 +57,7 @@ public sealed partial class ZoneWorld
             MpRegen = def.MpRegen,
             PDef = def.PDef,
             PAtkSpd = def.AttackSpeed,
+            MAtkSpd = def.CastSpeed,
             BaseAccuracy = def.Accuracy,
             BaseEvasion = def.Evasion,
             BaseCritical = def.Critical,

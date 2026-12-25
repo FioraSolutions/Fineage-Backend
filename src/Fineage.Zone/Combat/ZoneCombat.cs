@@ -83,6 +83,8 @@ public static partial class ZoneCombat
     public const int DefaultPlayerPDef = 80;
     public const int DefaultPlayerPAtkSpd = 300;
     public const int DefaultNpcPAtkSpd = 253;
+    /// <summary>Mobius <c>CreatureTemplate</c> default <c>baseMAtkSpd</c> (333) at WIT 20 — gremlin / standard NPC stat block.</summary>
+    public const int DefaultNpcCastSpd = 333;
     public const int AutoAttackTickMs = 200;
 
     /// <summary>Fists / 1h / 2h Mobius <c>attack_range</c>.</summary>
