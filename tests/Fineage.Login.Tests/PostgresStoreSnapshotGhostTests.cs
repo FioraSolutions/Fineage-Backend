@@ -167,7 +167,7 @@ public sealed class PostgresStoreSnapshotGhostTests
             using var tx = conn.BeginTransaction();
             NormalizedStoreWriter.UpsertAccountRow(conn, tx, otherAccount, null, "hash", "salt", 1);
             var foreign = new CharacterRecord(
-                900_001,
+                2_001,
                 takenGlobally,
                 otherAccount,
                 HumanClasses.Fighter,
@@ -404,7 +404,7 @@ public sealed class PostgresStoreSnapshotGhostTests
         using var conn = db.OpenConnection();
         using var tx = conn.BeginTransaction();
         var record = new CharacterRecord(
-            880_001,
+            1_501,
             name,
             account,
             HumanClasses.Fighter,
@@ -444,7 +444,8 @@ public sealed class PostgresStoreSnapshotGhostTests
                 HumanClasses.RaceHuman,
                 HumanClasses.SexMale,
                 out _,
-                createdAt: createdAts[i]));
+                createdAt: createdAts[i],
+                maxCharacters: 0));
         }
 
         return memory;
