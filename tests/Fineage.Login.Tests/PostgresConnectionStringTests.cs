@@ -5,6 +5,7 @@ using Xunit;
 namespace Fineage.Login.Tests;
 
 /// <summary>SEC-12 (#1317): PostgreSQL TLS VerifyFull enforcement on the shared connection path.</summary>
+[Collection(nameof(CliMigrateEnvCollection))]
 public sealed class PostgresConnectionStringTests
 {
     static readonly string SampleCa = WriteTempCa();

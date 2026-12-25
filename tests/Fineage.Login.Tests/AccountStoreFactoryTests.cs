@@ -8,6 +8,7 @@ namespace Fineage.Login.Tests;
 /// Guards the PostgreSQL-only invariant. The file-backed JSON store is gone, so a regression that
 /// reintroduces <c>--store</c> or a silent in-memory fallback must fail here instead of at a playtest.
 /// </summary>
+[Collection(nameof(CliMigrateEnvCollection))]
 public class AccountStoreFactoryTests
 {
     [Fact]

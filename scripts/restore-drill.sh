@@ -204,7 +204,8 @@ migrate_with_retry() { # database_url logfile pg_container [migrate args...]
   local url="$1" logfile="$2" pg_container="$3" attempt port
   shift 3
   for attempt in 1 2 3 4 5; do
-    if FINEAGE_DATABASE_URL="$url" dotnet "$LOGIN_DLL" migrate "$@" >>"$logfile" 2>&1; then
+    if FINEAGE_DATABASE_URL="$url" env -u FINEAGE_DATABASE_MIGRATE_URL \
+        dotnet "$LOGIN_DLL" migrate --database "$url" "$@" >>"$logfile" 2>&1; then
       return 0
     fi
     log "migrate attempt $attempt failed; waiting for postgres TCP and retrying (see $logfile)"

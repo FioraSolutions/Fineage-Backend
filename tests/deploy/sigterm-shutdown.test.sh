@@ -142,8 +142,9 @@ print(";".join(f"{k}={v}" for k,v in parts.items()))
 PY
 )"
 fi
+unset FINEAGE_DATABASE_MIGRATE_URL
 
-"$LOGIN_BIN" migrate
+"$LOGIN_BIN" migrate --database "$FINEAGE_DATABASE_URL"
 
 export FINEAGE_BIND=127.0.0.1
 export FINEAGE_ZONE_HOST=127.0.0.1
