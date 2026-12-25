@@ -16,7 +16,8 @@ public static partial class Cli
         output ??= Console.Out;
         error ??= Console.Error;
         var rest = new List<string>(args);
-        string? databaseUrl = TakeOption(rest, "--database")
+        string? explicitDatabaseUrl = TakeOption(rest, "--database");
+        string? databaseUrl = explicitDatabaseUrl
             ?? Environment.GetEnvironmentVariable(AccountStoreFactory.DatabaseUrlEnv);
         string? httpPortText = TakeOption(rest, "--http-port")
             ?? Environment.GetEnvironmentVariable("FINEAGE_LOGIN_HTTP_PORT")
@@ -41,7 +42,7 @@ public static partial class Cli
 
         string cmd = rest[0].ToLowerInvariant();
         if (cmd == "migrate")
-            return RunMigrations(rest[1..], databaseUrl, output, error);
+            return RunMigrations(rest[1..], explicitDatabaseUrl, databaseUrl, output, error);
         if (cmd is not ("register" or "login" or "create" or "select" or "play" or "backfill-normalized"))
             return Usage(error);
 
@@ -111,7 +112,12 @@ public static partial class Cli
         }
     }
 
-    static int RunMigrations(List<string> args, string? databaseUrl, TextWriter output, TextWriter error)
+    static int RunMigrations(
+        List<string> args,
+        string? explicitDatabaseUrl,
+        string? databaseUrl,
+        TextWriter output,
+        TextWriter error)
     {
         bool planOnly = false;
         bool adoptChecksums = false;
@@ -137,7 +143,9 @@ public static partial class Cli
         try
         {
             MigrationRunner runner = MigrationRunner.CreateDefault();
-            string migrateUrl = PostgresConnectionStrings.ResolveMigrate(databaseUrl);
+            string migrateUrl = PostgresConnectionStrings.ResolveMigrate(
+                explicitUrl: explicitDatabaseUrl,
+                runtimeConnectionString: databaseUrl);
             PostgresConnectionStrings.EnsureProcessRole(migrateUrl, PostgresConnectionStrings.ProcessRole.Migrate);
             using var conn = PostgresConnectionStrings.OpenMigrationConnection(migrateUrl);
             var database = new NpgsqlMigrationDatabase(conn);
