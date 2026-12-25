@@ -23,6 +23,9 @@ public sealed class ReturnSkillTests
     const int NoEscapeInsideX = -114_546, NoEscapeInsideY = -249_922, NoEscapeInsideZ = -2_950;
     const int GrandBossX = 200_918, GrandBossY = -126_815, GrandBossZ = 1_428;
     const int DuelX = 46_045, DuelY = 41_251, DuelZ = -3_440;
+    const int WildernessX = 48_000, WildernessY = -100_000, WildernessZ = -3_500;
+    /// <summary>Map cell for <see cref="WildernessX"/>/<see cref="WildernessY"/>; elf Return lands in this region's normals.</summary>
+    const string ElfWildernessReturnRegion = "town_of_schuttgart";
     static readonly DateTimeOffset OlympiadEvening = new(2026, 10, 28, 18, 30, 0, TimeSpan.Zero);
     const int OlympiadDuelist = 88;
     static readonly ZoneAdminPolicy KukAdmin = ZoneTestAdminPolicy.FromGrants(["KuK"]);
@@ -50,8 +53,37 @@ public sealed class ReturnSkillTests
     /// <summary>Elven starter spawn is already on a town respawn — escapes there do not move the player.</summary>
     static void TeleportToWilderness(ZoneWorld world, ZoneSession session, ZoneEntity entity, int dx = 0, int dy = 0)
     {
-        const int wx = 48_000, wy = -100_000, wz = -3_500;
-        world.TeleportPlayer(session, wx + dx, wy + dy, wz);
+        world.TeleportPlayer(session, WildernessX + dx, WildernessY + dy, WildernessZ);
+    }
+
+    static MapRespawnPoint[] ElfWildernessNormalRespawns()
+    {
+        var region = MapRegionCatalog.LoadDefault().ByName(ElfWildernessReturnRegion)
+            ?? throw new InvalidOperationException(
+                $"map-regions.json is missing region '{ElfWildernessReturnRegion}' for wilderness Return assertions");
+        return region.RespawnPoints
+            .Where(p => !p.IsChaotic && string.Equals(p.Kind, "normal", StringComparison.OrdinalIgnoreCase))
+            .ToArray();
+    }
+
+    static void PrepareElfWilderness(ZoneWorld world, ZoneSession session, ZoneEntity player, NetBridgeRecorder? rec = null,
+        int dx = 0, int dy = 0)
+    {
+        TeleportToWilderness(world, session, player, dx, dy);
+        Assert.Null(player.PendingHit);
+        var normals = ElfWildernessNormalRespawns();
+        Assert.DoesNotContain(normals, p => p.X == player.X && p.Y == player.Y && p.Z == player.Z);
+        if (rec != null)
+        {
+            lock (rec.Calls)
+                rec.Calls.Clear();
+        }
+    }
+
+    static void AssertOnElfWildernessReturnTown(ZoneEntity player)
+    {
+        var normals = ElfWildernessNormalRespawns();
+        Assert.Contains(normals, p => p.X == player.X && p.Y == player.Y && p.Z == player.Z);
     }
 
     static void ApplyFear(ZoneEntity player, long nowUnixMs)
@@ -264,14 +296,16 @@ public sealed class ReturnSkillTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync(classId: 18);
         GrantReturn(player);
+        PrepareElfWilderness(kit.World, session, player);
+        int beforeX = player.X, beforeY = player.Y, beforeZ = player.Z;
         player.InstanceId = ZoneWorld.DuelInstanceBase + 42;
-        int beforeX = player.X, beforeY = player.Y;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Return, 0, CancellationToken.None));
         await kit.World.CompleteCastNowAsync(session);
 
         Assert.Equal(0, player.InstanceId);
-        Assert.NotEqual((beforeX, beforeY), (player.X, player.Y));
+        Assert.NotEqual((beforeX, beforeY, beforeZ), (player.X, player.Y, player.Z));
+        AssertOnElfWildernessReturnTown(player);
     }
 
     [Fact]
@@ -367,7 +401,7 @@ public sealed class ReturnSkillTests
     [Fact]
     public async Task Skill_use_command_through_simulation_thread_teleports_on_complete_cast()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: 42);
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var rec = Recorder(kit);
         var (session, player) = await kit.EnterAsync(classId: 18);
         GrantReturn(player);
@@ -376,7 +410,8 @@ public sealed class ReturnSkillTests
         try
         {
             await Task.Delay(30);
-            int beforeX = player.X, beforeY = player.Y;
+            PrepareElfWilderness(kit.World, session, player, rec);
+            int beforeX = player.X, beforeY = player.Y, beforeZ = player.Z;
 
             var skillTask = kit.World.ExecuteAsync(session, new SkillUseCommand(Return, 0, CtrlPressed: false),
                 CancellationToken.None);
@@ -386,13 +421,35 @@ public sealed class ReturnSkillTests
             await SpinUntilAsync(() => player.PendingHit != null, TimeSpan.FromSeconds(5));
             await kit.World.CompleteCastNowAsync(session);
 
-            Assert.NotEqual((beforeX, beforeY), (player.X, player.Y));
+            Assert.NotEqual((beforeX, beforeY, beforeZ), (player.X, player.Y, player.Z));
+            AssertOnElfWildernessReturnTown(player);
             Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutTeleportToLocation)));
         }
         finally
         {
             await shutdown.CancelAsync();
         }
+    }
+
+    [Fact]
+    public async Task Return_from_elf_wilderness_covers_every_schuttgart_normal_respawn()
+    {
+        var normals = ElfWildernessNormalRespawns();
+        var seen = new HashSet<(int X, int Y, int Z)>();
+        for (ulong seed = 0; seen.Count < normals.Length && seed < 2_000; seed++)
+        {
+            var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: seed);
+            var (session, player) = await kit.EnterAsync(classId: 18);
+            GrantReturn(player);
+            PrepareElfWilderness(kit.World, session, player);
+            Assert.Null(await kit.World.TrySkillUseAsync(session, Return, 0, CancellationToken.None));
+            await kit.World.CompleteCastNowAsync(session);
+            AssertOnElfWildernessReturnTown(player);
+            seen.Add((player.X, player.Y, player.Z));
+            kit.Dispose();
+        }
+
+        Assert.Equal(normals.Length, seen.Count);
     }
 
     static async Task SpinUntilAsync(Func<bool> predicate, TimeSpan timeout)
