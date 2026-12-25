@@ -59,17 +59,6 @@ public sealed partial class MemoryAccountStore
         }
     }
 
-    /// <summary>
-    /// Removes the character from memory without publishing anything: no outbox row and no snapshot emission. The
-    /// durable store calls this after its own delete transaction committed, because that transaction is the one place a
-    /// delete is recorded (see <see cref="PostgresAccountStore.TryHardDelete"/>). Two recorders would be two paths.
-    /// </summary>
-    public bool RemoveCharacterWithoutPublishing(string account, int characterId)
-    {
-        using (EnterStore())
-            return DeleteCharacterLocked(account, characterId, publish: false);
-    }
-
     bool DeleteCharacterLocked(string account, int characterId, bool publish)
     {
         var row = FindAccount(account);

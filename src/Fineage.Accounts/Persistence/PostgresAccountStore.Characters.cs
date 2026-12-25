@@ -551,7 +551,8 @@ public sealed partial class PostgresAccountStore
                 _inner.EvictCharacter(account, characterId);
             }
 
-            WriteSnapshotBackup(_inner.ExportSnapshot());
+            if (!_zoneRuntime)
+                WriteSnapshotBackup(_inner.ExportSnapshot());
             return true;
         }
         finally

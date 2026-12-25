@@ -287,7 +287,32 @@ public sealed class PostgresStoreSnapshotGhostTests
     }
 
     [Fact]
-    public void Concurrent_List_and_TryAddCharacter_never_drops_the_new_character()
+    public void Zone_role_List_purges_expired_character_without_touching_store_snapshot()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "zonexp" + db.Suffix;
+        string name = CharName('Z', 0, db.Suffix);
+        int characterId;
+        using (var login = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(account, "hash", "salt", 1, null));
+            Assert.Equal(CreateCharacterStatus.Ok, login.TryAddCharacter(
+                account, name, HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var created));
+            characterId = created!.Id;
+            Assert.True(login.TrySetDeleteAt(account, characterId, T0.AddDays(-1)));
+        }
+
+        using var zone = db.OpenStoreAsZoneRole();
+        var roster = zone.List(account, T0);
+        Assert.Empty(roster);
+        Assert.Null(zone.FindById(account, characterId));
+        Assert.Equal(0L, db.ScalarLong(
+            "SELECT count(*) FROM characters WHERE id = @id",
+            ("id", characterId)));
+    }
+
+    [Fact]
+    public async Task Concurrent_List_and_TryAddCharacter_never_drops_the_new_character()
     {
         using var db = PostgresTestSchema.Create();
         PostgresAccountStore.ConcurrencyTestHooks.TryAddCharacterAfterMemoryBeforeSqlCommit = null;
@@ -334,7 +359,7 @@ public sealed class PostgresStoreSnapshotGhostTests
                     }
                 });
 
-                Assert.True(addReachedMemory.Wait(TimeSpan.FromSeconds(30)));
+                Assert.True(await WaitHandleAsync(addReachedMemory, TimeSpan.FromSeconds(30)));
 
                 var listTask = Task.Run(() =>
                 {
@@ -349,9 +374,9 @@ public sealed class PostgresStoreSnapshotGhostTests
                     }
                 });
 
-                Assert.True(listThreadRunning.Wait(TimeSpan.FromSeconds(30)));
+                Assert.True(await WaitHandleAsync(listThreadRunning, TimeSpan.FromSeconds(30)));
                 addMayCommitSql.Set();
-                Assert.True(Task.WhenAll(addTask, listTask).Wait(TimeSpan.FromSeconds(60)));
+                await Task.WhenAll(addTask, listTask);
                 if (addError != null)
                     throw addError;
                 if (listError != null)
@@ -488,6 +513,9 @@ public sealed class PostgresStoreSnapshotGhostTests
         NormalizedStoreMeta.MarkSnapshotImported(conn, tx);
         tx.Commit();
     }
+
+    static Task<bool> WaitHandleAsync(ManualResetEventSlim handle, TimeSpan timeout) =>
+        Task.Run(() => handle.Wait(timeout));
 
     static int SnapshotCharacterId(PostgresTestSchema db, string account, string name)
     {
