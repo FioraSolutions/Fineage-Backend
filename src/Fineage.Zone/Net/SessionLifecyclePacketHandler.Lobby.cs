@@ -80,7 +80,7 @@ sealed partial class SessionLifecyclePacketHandler
             ct).ConfigureAwait(false);
 
         if (created.Ok)
-            await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+            await SendLobbyRosterAsync(conn, zoneSession.Account, ct).ConfigureAwait(false);
     }
 
     public async Task OnSelectAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
@@ -147,7 +147,7 @@ sealed partial class SessionLifecyclePacketHandler
                     req.CharacterId)),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
-            await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+            await SendLobbyRosterAsync(conn, zoneSession.Account, ct).ConfigureAwait(false);
             return;
         }
 
@@ -156,7 +156,7 @@ sealed partial class SessionLifecyclePacketHandler
             NetCodec.EncodeDeleteResult(LobbyWireResponses.DeleteSucceeded(result.Value)),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
-        await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+        await SendLobbyRosterAsync(conn, zoneSession.Account, ct).ConfigureAwait(false);
     }
 
     public async Task OnRestoreAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
@@ -179,7 +179,7 @@ sealed partial class SessionLifecyclePacketHandler
                     req.CharacterId)),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
-            await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+            await SendLobbyRosterAsync(conn, zoneSession.Account, ct).ConfigureAwait(false);
             return;
         }
 
@@ -188,7 +188,22 @@ sealed partial class SessionLifecyclePacketHandler
             NetCodec.EncodeDeleteResult(LobbyWireResponses.RestoreSucceeded(result.Value)),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
-        await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+        await SendLobbyRosterAsync(conn, zoneSession.Account, ct).ConfigureAwait(false);
+    }
+
+    async Task SendLobbyRosterAsync(NetConnection conn, string account, CancellationToken ct)
+    {
+        var list = _lobby.List(account);
+        if (!list.Ok)
+        {
+            await _reject(conn, list.Code, list.Message, ct).ConfigureAwait(false);
+            return;
+        }
+
+        await conn.SendAsync(
+            NetOpcode.CharacterRoster,
+            NetCodec.EncodeCharacterRoster(ToRoster(list.Value!)),
+            ct: ct).ConfigureAwait(false);
     }
 
     async Task<bool> RejectIfLobbyAccountBannedAsync(NetConnection conn, string account, CancellationToken ct)

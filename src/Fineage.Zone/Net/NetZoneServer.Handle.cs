@@ -87,18 +87,18 @@ public sealed partial class NetZoneServer
                             await _session.OnEnterAsync(conn, zoneSession, self, envelope, ct).ConfigureAwait(false);
                             break;
                         case NetOpcode.RequestRestart:
-                        {
-                            RestartSessionOutcome restart = await _session
-                                .OnRestartAsync(conn, zoneSession, self, registeredObjectId, ct)
-                                .ConfigureAwait(false);
-                            if (restart == RestartSessionOutcome.LeftToLobby)
                             {
-                                registeredObjectId = 0;
-                                self = default;
-                            }
+                                RestartSessionOutcome restart = await _session
+                                    .OnRestartAsync(conn, zoneSession, self, registeredObjectId, ct)
+                                    .ConfigureAwait(false);
+                                if (restart == RestartSessionOutcome.LeftToLobby)
+                                {
+                                    registeredObjectId = 0;
+                                    self = default;
+                                }
 
-                            break;
-                        }
+                                break;
+                            }
                         case NetOpcode.ListCharacters:
                             await _session.OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;

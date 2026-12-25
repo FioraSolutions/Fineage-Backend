@@ -70,7 +70,16 @@ public sealed partial class ZoneWorld : IDisposable
                     continue;
 
                 PersistUnlinkSnapshot(snapshot.Value);
-                CompleteCharacterLogoutPersist(session.ObjectId, session);
+                try
+                {
+                    CompleteCharacterLogoutPersist(session.ObjectId, session);
+                }
+                catch (Exception ex)
+                {
+                    ZoneLog.Error(
+                        $"shutdown save failed character={session.ObjectId} account={session.Account}: {ex}");
+                }
+
                 ZoneLog.LeaveWorld(session);
             }
 

@@ -13,6 +13,20 @@ namespace Fineage.Zone.Tests;
 public sealed class LeaveWorldSessionLeasePersistTests
 {
     [Fact]
+    public async Task Failed_logout_flush_still_releases_the_session_lease()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var player = await bench.EnterAsync();
+        Assert.True(bench.Store.TryGetActiveSessionFence(player.Session.Account, player.ObjectId, out _));
+
+        bench.World.FailNextLogoutFlush = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            bench.World.LeaveAsync(player.Session, CancellationToken.None));
+
+        Assert.False(bench.Store.TryGetActiveSessionFence(player.Session.Account, player.ObjectId, out _));
+    }
+
+    [Fact]
     public async Task Leave_with_background_persist_relogin_same_account_without_retry_loop()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);

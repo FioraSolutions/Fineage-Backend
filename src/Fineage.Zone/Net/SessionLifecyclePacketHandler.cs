@@ -110,6 +110,7 @@ sealed partial class SessionLifecyclePacketHandler
         var auth = NetCodec.DecodeZoneAuth(envelope.Payload);
         if (string.IsNullOrWhiteSpace(auth.Account))
         {
+            RollBackFailedLobbyAuth(conn, zoneSession);
             await _reject(conn, "bad_request", "Auth account is required.", ct).ConfigureAwait(false);
             return default;
         }
@@ -129,6 +130,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            RollBackFailedLobbyAuth(conn, zoneSession);
             await conn.EndTransportAfterAuthFailureAfterFlushAsync("zone_auth_rate_limited", ct).ConfigureAwait(false);
             return default;
         }
@@ -139,6 +141,7 @@ sealed partial class SessionLifecyclePacketHandler
         {
             ZoneLog.Error(
                 $"[zone] auth refused: connection holds account {zoneSession.Account}, ticket is {auth.Account}");
+            RollBackFailedLobbyAuth(conn, zoneSession);
             await _reject(conn, "account_held", "This connection is still signed in to another account.", ct)
                 .ConfigureAwait(false);
             return default;
@@ -164,6 +167,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            RollBackFailedLobbyAuth(conn, zoneSession);
             return default;
         }
 
@@ -180,6 +184,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            RollBackFailedLobbyAuth(conn, zoneSession);
             return default;
         }
 
@@ -203,7 +208,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
-            await RollBackFailedLobbyAuthAsync(conn, zoneSession, ct).ConfigureAwait(false);
+            RollBackFailedLobbyAuth(conn, zoneSession);
             return default;
         }
 
@@ -227,9 +232,9 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            RollBackFailedLobbyAuth(conn, zoneSession);
             await conn.EndTransportAfterAuthFailureAfterFlushAsync("zone_auth_invalid_credentials", ct)
                 .ConfigureAwait(false);
-            await RollBackFailedLobbyAuthAsync(conn, zoneSession, ct).ConfigureAwait(false);
             return default;
         }
 
@@ -352,15 +357,16 @@ sealed partial class SessionLifecyclePacketHandler
         return RestartSessionOutcome.LeftToLobby;
     }
 
-    async Task RollBackFailedLobbyAuthAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
+    void RollBackFailedLobbyAuth(NetConnection conn, ZoneSession zoneSession)
     {
         if (zoneSession.InWorld)
             return;
+        if (zoneSession.ObjectId != 0)
+            _world.ReleasePreEnterCharacterLease(zoneSession);
         if (conn.SessionState.Current != ProtocolSessionState.CharacterSelected)
             return;
         zoneSession.ReturnToLobby();
         conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.Authenticated);
-        await Task.CompletedTask.ConfigureAwait(false);
     }
 
     static CharacterSummaryNet[] ToNet(LobbyCharacterRow[] rows)

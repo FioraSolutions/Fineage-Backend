@@ -255,18 +255,25 @@ sealed partial class SessionLifecyclePacketHandler
     public async Task<bool> LeaveAsync(ZoneSession zoneSession, EntityId self, int registeredObjectId, NetConnection conn)
     {
         List<int>? peers = null;
+        bool leaveSaved = false;
         try
         {
             try
             {
-                peers = await _world.LeaveAsync(zoneSession, _ => _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId),
+                peers = await _world.LeaveAsync(
+                    zoneSession,
+                    _ =>
+                    {
+                        peers = _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId);
+                        return peers;
+                    },
                     CancellationToken.None).ConfigureAwait(false);
+                leaveSaved = true;
             }
             catch (Exception ex)
             {
                 ZoneLog.Error(
-                    $"leave detach failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
-                return false;
+                    $"leave failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
             }
 
             try
@@ -292,7 +299,7 @@ sealed partial class SessionLifecyclePacketHandler
                     $"leave despawn failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
             }
 
-            return true;
+            return leaveSaved;
         }
         finally
         {

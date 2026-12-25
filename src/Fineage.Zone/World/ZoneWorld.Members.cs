@@ -344,6 +344,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     void CompleteCharacterLogoutPersist(int objectId, ZoneSession session)
     {
+        AccountSessionFence leaseToRelease = session.SessionFence;
         bool releaseLease = false;
         try
         {
@@ -383,7 +384,7 @@ public sealed partial class ZoneWorld
         finally
         {
             if (releaseLease)
-                ReleaseCharacterSession(session);
+                ReleaseCharacterSession(session.Account, objectId, leaseToRelease);
         }
     }
 }

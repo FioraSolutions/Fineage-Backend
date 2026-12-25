@@ -145,9 +145,6 @@ public static class ZoneProtocolOpcodePolicy
 
     static Dictionary<ushort, ProtocolOpcodeAdmission> Build()
     {
-        var connectedHelloDone = new ProtocolOpcodeAdmission(
-            ProtocolSessionState.Connected,
-            ProtocolConnectedHelloPhase.RequireHelloComplete);
         var zoneAuth = new ProtocolOpcodeAdmission(
             ProtocolSessionState.Connected | ProtocolSessionState.Authenticated | ProtocolSessionState.CharacterSelected,
             ProtocolConnectedHelloPhase.RequireHelloComplete);
