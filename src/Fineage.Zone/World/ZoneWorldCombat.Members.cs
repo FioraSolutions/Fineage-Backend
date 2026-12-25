@@ -11,6 +11,10 @@ public sealed partial class ZoneWorld
     int NpcPAtkSpd(ZoneEntity npc) =>
         Math.Max(1, StatMods(npc).Apply(CombatStat.PAtkSpd, npc.PAtkSpd > 0 ? npc.PAtkSpd : ZoneCombat.DefaultNpcPAtkSpd));
 
+    internal int NpcMAtkSpd(ZoneEntity npc) =>
+        ZoneCombat.CapCastSpd(StatMods(npc).Apply(CombatStat.MAtkSpd,
+            npc.MAtkSpd > 0 ? npc.MAtkSpd : ZoneCombat.MobiusBaseCastSpeed));
+
     (int Damage, byte Flags) NpcMeleeRoll(ZoneEntity npc, ZoneEntity player)
     {
         if (npc.PAtk <= 0)

@@ -29,6 +29,7 @@ public sealed record SpawnNpcDefinition(
     double PAtk = 8.475,
     double PDef = 44.444,
     int AttackSpeed = 0,
+    int CastSpeed = 0,
     double Accuracy = 0,
     double Evasion = 0,
     int Critical = 0,

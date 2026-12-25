@@ -77,6 +77,7 @@ sealed class ZoneNpcTemplatePayload
     public double MpRegen { get; set; }
     public double PDef { get; set; }
     public int PAtkSpd { get; set; }
+    public int MAtkSpd { get; set; }
     public int AttackRange { get; set; }
     public string AttackType { get; set; } = "";
     public int Rhand { get; set; }

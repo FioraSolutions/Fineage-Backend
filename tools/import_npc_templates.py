@@ -98,7 +98,7 @@ NPC_OVERRIDE_SOURCES: dict[int, str] = {npc_id: _TINY_BABY_SOURCE for npc_id in 
 
 # Mobius NpcData always reads str/con/int/men from <stats>; Fineage's NpcCatalog
 # defaults (40/43/21/10) apply when the key is absent, so only other values are written.
-ATTRIBUTE_DEFAULTS: tuple[tuple[str, int], ...] = (("str", 40), ("con", 43), ("int", 21), ("men", 10))
+ATTRIBUTE_DEFAULTS: tuple[tuple[str, int], ...] = (("str", 40), ("con", 43), ("int", 21), ("wit", 20), ("men", 10))
 
 # Town object ids start here. Legacy gremlin rows stay in 50000–59999.
 # Item instances start at 100000. See Fineage.Game.NpcObjectIdAllocator.
@@ -397,6 +397,7 @@ COMBAT_FIELDS: tuple[str, ...] = (
     "str",
     "con",
     "int",
+    "wit",
     "men",
     "pAtk",
     "mAtk",

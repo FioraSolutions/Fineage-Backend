@@ -35876,7 +35876,8 @@
       "castCondition": {
         "op": "player",
         "cancreatebase": true
-      }
+      },
+      "magicType": 2
     },
     {
       "skillId": 327,
@@ -67461,7 +67462,6 @@
           "hitTimeMs": 0
         }
       ],
-      "magicType": 2,
       "effectRange": -1
     },
     {
@@ -67627,7 +67627,8 @@
       "abnormalType": "PRESERVE_ABNORMAL",
       "effectPoint": [
         1
-      ]
+      ],
+      "magicType": 1
     },
     {
       "skillId": 1324,
@@ -67663,7 +67664,8 @@
             "weight": 80
           }
         ]
-      }
+      },
+      "magicType": 1
     },
     {
       "skillId": 1325,
@@ -67691,7 +67693,8 @@
       "abnormalType": "REDUCE_DROP_PENALTY",
       "effectPoint": [
         659
-      ]
+      ],
+      "magicType": 1
     },
     {
       "skillId": 1326,
@@ -67722,7 +67725,8 @@
       "castCondition": {
         "op": "player",
         "elementSeeds": 4
-      }
+      },
+      "magicType": 1
     },
     {
       "skillId": 1327,
@@ -67753,7 +67757,8 @@
       "castCondition": {
         "op": "player",
         "elementSeeds": 8
-      }
+      },
+      "magicType": 1
     },
     {
       "skillId": 1328,
@@ -69745,7 +69750,8 @@
       "abnormalType": "HERO_BUFF",
       "effectPoint": [
         676
-      ]
+      ],
+      "magicType": 1
     },
     {
       "skillId": 1375,
@@ -69775,7 +69781,8 @@
       "effectPoint": [
         -676
       ],
-      "canBeDispeled": false
+      "canBeDispeled": false,
+      "magicType": 1
     },
     {
       "skillId": 1376,
@@ -69805,7 +69812,8 @@
       "effectPoint": [
         -676
       ],
-      "canBeDispeled": false
+      "canBeDispeled": false,
+      "magicType": 1
     },
     {
       "skillId": 1380,
@@ -73110,7 +73118,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "SPEED_UP"
+      "abnormalType": "SPEED_UP",
+      "magicType": 2
     },
     {
       "skillId": 2012,
@@ -73132,7 +73141,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 2
     },
     {
       "skillId": 2013,
@@ -73177,7 +73187,8 @@
             }
           }
         ]
-      }
+      },
+      "magicType": 2
     },
     {
       "skillId": 2014,
@@ -73197,7 +73208,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 15000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2025,
@@ -73240,7 +73252,8 @@
         }
       ],
       "abnormalTimeSeconds": 15,
-      "abnormalType": "HP_RECOVER"
+      "abnormalType": "HP_RECOVER",
+      "magicType": 2
     },
     {
       "skillId": 2032,
@@ -73262,7 +73275,8 @@
         }
       ],
       "abnormalTimeSeconds": 15,
-      "abnormalType": "HP_RECOVER"
+      "abnormalType": "HP_RECOVER",
+      "magicType": 2
     },
     {
       "skillId": 2034,
@@ -73284,7 +73298,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "SPEED_UP"
+      "abnormalType": "SPEED_UP",
+      "magicType": 2
     },
     {
       "skillId": 2035,
@@ -73306,7 +73321,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 2
     },
     {
       "skillId": 2036,
@@ -73359,7 +73375,8 @@
             }
           }
         ]
-      }
+      },
+      "magicType": 2
     },
     {
       "skillId": 2037,
@@ -73381,7 +73398,8 @@
         }
       ],
       "abnormalTimeSeconds": 15,
-      "abnormalType": "HP_RECOVER"
+      "abnormalType": "HP_RECOVER",
+      "magicType": 2
     },
     {
       "skillId": 2038,
@@ -73401,7 +73419,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2040,
@@ -73421,7 +73440,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 20000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2042,
@@ -73441,7 +73461,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2043,
@@ -73461,7 +73482,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2044,
@@ -73481,7 +73503,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2045,
@@ -73501,7 +73524,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2046,
@@ -73540,7 +73564,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 3000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2060,
@@ -73560,7 +73585,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2076,
@@ -73582,7 +73608,8 @@
         }
       ],
       "abnormalTimeSeconds": 400,
-      "abnormalType": "MAX_BREATH_UP"
+      "abnormalType": "MAX_BREATH_UP",
+      "magicType": 2
     },
     {
       "skillId": 2078,
@@ -73602,7 +73629,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2079,
@@ -73622,7 +73650,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2080,
@@ -73642,7 +73671,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2081,
@@ -73662,7 +73692,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2082,
@@ -73682,7 +73713,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2083,
@@ -73702,7 +73734,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2084,
@@ -73722,7 +73755,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2085,
@@ -73742,7 +73776,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2086,
@@ -73762,7 +73797,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2087,
@@ -73782,7 +73818,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2088,
@@ -73802,7 +73839,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2089,
@@ -73822,7 +73860,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2090,
@@ -73842,7 +73881,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2091,
@@ -73862,7 +73902,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2092,
@@ -73882,7 +73923,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2093,
@@ -73902,7 +73944,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2094,
@@ -73922,7 +73965,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2095,
@@ -73942,7 +73986,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2096,
@@ -74052,7 +74097,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 300000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2100,
@@ -74072,7 +74118,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 1000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2104,
@@ -74092,7 +74139,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2105,
@@ -74112,7 +74160,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2106,
@@ -74132,7 +74181,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2107,
@@ -74152,7 +74202,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2108,
@@ -74172,7 +74223,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2109,
@@ -74192,7 +74244,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2110,
@@ -74212,7 +74265,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2111,
@@ -74232,7 +74286,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2112,
@@ -74252,7 +74307,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2113,
@@ -74272,7 +74328,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2114,
@@ -74292,7 +74349,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2115,
@@ -74312,7 +74370,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2116,
@@ -74332,7 +74391,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2117,
@@ -74352,7 +74412,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2118,
@@ -74372,7 +74433,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2119,
@@ -74392,7 +74454,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2120,
@@ -74412,7 +74475,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2121,
@@ -74432,7 +74496,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2168,
@@ -74494,7 +74559,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "REDUCE_DROP_PENALTY"
+      "abnormalType": "REDUCE_DROP_PENALTY",
+      "magicType": 2
     },
     {
       "skillId": 2169,
@@ -74524,7 +74590,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "CASTING_TIME_DOWN"
+      "abnormalType": "CASTING_TIME_DOWN",
+      "magicType": 2
     },
     {
       "skillId": 2170,
@@ -74544,7 +74611,8 @@
           "coolTimeMs": 1000,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2172,
@@ -74564,7 +74632,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2173,
@@ -74584,7 +74653,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2177,
@@ -74604,7 +74674,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 200
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2179,
@@ -74624,7 +74695,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 15000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2190,
@@ -74708,7 +74780,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2191,
@@ -74792,7 +74865,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2192,
@@ -74876,7 +74950,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2193,
@@ -74960,7 +75035,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2194,
@@ -75044,7 +75120,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2195,
@@ -75128,7 +75205,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2196,
@@ -75212,7 +75290,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2197,
@@ -75296,7 +75375,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2198,
@@ -75380,7 +75460,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2199,
@@ -75416,7 +75497,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2200,
@@ -75452,7 +75534,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2201,
@@ -75488,7 +75571,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2202,
@@ -75524,7 +75608,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2203,
@@ -75560,7 +75645,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2204,
@@ -75596,7 +75682,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2205,
@@ -75632,7 +75719,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2206,
@@ -75668,7 +75756,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2207,
@@ -75704,7 +75793,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2213,
@@ -75884,7 +75974,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 20000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2214,
@@ -75976,7 +76067,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 20000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2217,
@@ -76028,7 +76120,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2218,
@@ -76064,7 +76157,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2219,
@@ -76092,7 +76186,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2220,
@@ -76176,7 +76271,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2221,
@@ -76260,7 +76356,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2222,
@@ -76344,7 +76441,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2223,
@@ -76428,7 +76526,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2224,
@@ -76512,7 +76611,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2225,
@@ -76596,7 +76696,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2226,
@@ -76680,7 +76781,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2227,
@@ -76764,7 +76866,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2228,
@@ -76848,7 +76951,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2233,
@@ -76868,7 +76972,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 1000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2234,
@@ -76925,7 +77030,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "HOLY_ATTACK"
+      "abnormalType": "HOLY_ATTACK",
+      "magicType": 2
     },
     {
       "skillId": 2249,
@@ -76947,7 +77053,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "HOLY_ATTACK"
+      "abnormalType": "HOLY_ATTACK",
+      "magicType": 2
     },
     {
       "skillId": 2250,
@@ -76969,7 +77076,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "HOLY_ATTACK"
+      "abnormalType": "HOLY_ATTACK",
+      "magicType": 2
     },
     {
       "skillId": 2251,
@@ -76991,7 +77099,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "HOLY_ATTACK"
+      "abnormalType": "HOLY_ATTACK",
+      "magicType": 2
     },
     {
       "skillId": 2252,
@@ -77013,7 +77122,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "HOLY_ATTACK"
+      "abnormalType": "HOLY_ATTACK",
+      "magicType": 2
     },
     {
       "skillId": 2253,
@@ -77035,7 +77145,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "HOLY_ATTACK"
+      "abnormalType": "HOLY_ATTACK",
+      "magicType": 2
     },
     {
       "skillId": 2260,
@@ -77055,7 +77166,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2261,
@@ -77139,7 +77251,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2262,
@@ -77223,7 +77336,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2263,
@@ -77307,7 +77421,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2264,
@@ -77391,7 +77506,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2265,
@@ -77475,7 +77591,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2266,
@@ -77559,7 +77676,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2267,
@@ -77643,7 +77761,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2268,
@@ -77727,7 +77846,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2269,
@@ -77811,7 +77931,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2270,
@@ -77879,7 +78000,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2271,
@@ -77899,7 +78021,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2275,
@@ -77919,7 +78042,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2278,
@@ -77955,7 +78079,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 100
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2279,
@@ -77991,7 +78116,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 100
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2280,
@@ -78013,7 +78139,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "PA_UP"
+      "abnormalType": "PA_UP",
+      "magicType": 2
     },
     {
       "skillId": 2281,
@@ -78035,7 +78162,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "MA_UP"
+      "abnormalType": "MA_UP",
+      "magicType": 2
     },
     {
       "skillId": 2282,
@@ -78057,7 +78185,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 2
     },
     {
       "skillId": 2283,
@@ -78079,7 +78208,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "CASTING_TIME_DOWN"
+      "abnormalType": "CASTING_TIME_DOWN",
+      "magicType": 2
     },
     {
       "skillId": 2284,
@@ -78101,7 +78231,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "CRITICAL_PROB_UP"
+      "abnormalType": "CRITICAL_PROB_UP",
+      "magicType": 2
     },
     {
       "skillId": 2285,
@@ -78123,7 +78254,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "SPEED_UP"
+      "abnormalType": "SPEED_UP",
+      "magicType": 2
     },
     {
       "skillId": 2286,
@@ -78183,7 +78315,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2310,
@@ -78205,7 +78338,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "HIT_UP"
+      "abnormalType": "HIT_UP",
+      "magicType": 2
     },
     {
       "skillId": 2311,
@@ -78227,7 +78361,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "CRITICAL_DMG_UP"
+      "abnormalType": "CRITICAL_DMG_UP",
+      "magicType": 2
     },
     {
       "skillId": 2312,
@@ -78249,7 +78384,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "CRITICAL_PROB_UP"
+      "abnormalType": "CRITICAL_PROB_UP",
+      "magicType": 2
     },
     {
       "skillId": 2313,
@@ -78271,7 +78407,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "CASTING_TIME_DOWN"
+      "abnormalType": "CASTING_TIME_DOWN",
+      "magicType": 2
     },
     {
       "skillId": 2314,
@@ -78293,7 +78430,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 2
     },
     {
       "skillId": 2315,
@@ -78315,7 +78453,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "AVOID_UP"
+      "abnormalType": "AVOID_UP",
+      "magicType": 2
     },
     {
       "skillId": 2316,
@@ -78337,7 +78476,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "MA_UP"
+      "abnormalType": "MA_UP",
+      "magicType": 2
     },
     {
       "skillId": 2317,
@@ -78359,7 +78499,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "PA_UP"
+      "abnormalType": "PA_UP",
+      "magicType": 2
     },
     {
       "skillId": 2318,
@@ -78381,7 +78522,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "SPEED_UP"
+      "abnormalType": "SPEED_UP",
+      "magicType": 2
     },
     {
       "skillId": 2319,
@@ -78403,7 +78545,8 @@
         }
       ],
       "abnormalTimeSeconds": 3600,
-      "abnormalType": "PD_UP"
+      "abnormalType": "PD_UP",
+      "magicType": 2
     },
     {
       "skillId": 2323,
@@ -78423,7 +78566,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2324,
@@ -78443,7 +78587,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2325,
@@ -78463,7 +78608,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2326,
@@ -78483,7 +78629,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2327,
@@ -78503,7 +78650,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 2328,
@@ -78523,7 +78671,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 3007,
@@ -83974,7 +84123,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 1
     },
     {
       "skillId": 3604,
@@ -84014,7 +84164,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 25000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 3627,
@@ -84034,7 +84185,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 25000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 3628,
@@ -84054,7 +84206,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 25000
         }
-      ]
+      ],
+      "magicType": 2
     },
     {
       "skillId": 3629,
@@ -84146,7 +84299,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 0
         }
-      ]
+      ],
+      "magicType": 1
     },
     {
       "skillId": 3630,
@@ -84586,7 +84740,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "PA_UP"
+      "abnormalType": "PA_UP",
+      "magicType": 1
     },
     {
       "skillId": 4031,
@@ -84624,7 +84779,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "PD_UP"
+      "abnormalType": "PD_UP",
+      "magicType": 1
     },
     {
       "skillId": 4032,
@@ -85063,7 +85219,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PA_DOWN"
+      "abnormalType": "PA_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4038,
@@ -85118,7 +85275,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ATTACK_TIME_UP"
+      "abnormalType": "ATTACK_TIME_UP",
+      "magicType": 1
     },
     {
       "skillId": 4040,
@@ -85437,7 +85595,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "SLEEP"
+      "abnormalType": "SLEEP",
+      "magicType": 1
     },
     {
       "skillId": 4047,
@@ -85548,7 +85707,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "magicType": 1
     },
     {
       "skillId": 4049,
@@ -85705,7 +85865,8 @@
       ],
       "abnormalTimeSeconds": 120,
       "isDebuff": true,
-      "abnormalType": "PD_DOWN"
+      "abnormalType": "PD_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4063,
@@ -85867,7 +86028,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 2000
         }
-      ]
+      ],
+      "magicType": 1
     },
     {
       "skillId": 4066,
@@ -86675,7 +86837,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4075,
@@ -86825,7 +86988,8 @@
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4077,
@@ -87506,7 +87670,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "SILENCE"
+      "abnormalType": "SILENCE",
+      "magicType": 1
     },
     {
       "skillId": 4099,
@@ -87536,7 +87701,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "BERSERKER"
+      "abnormalType": "BERSERKER",
+      "magicType": 1
     },
     {
       "skillId": 4100,
@@ -88266,7 +88432,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PARALYZE"
+      "abnormalType": "PARALYZE",
+      "magicType": 1
     },
     {
       "skillId": 4118,
@@ -88377,7 +88544,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PARALYZE"
+      "abnormalType": "PARALYZE",
+      "magicType": 1
     },
     {
       "skillId": 4119,
@@ -88416,7 +88584,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "HIT_DOWN"
+      "abnormalType": "HIT_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4120,
@@ -98027,7 +98196,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "PA_UP"
+      "abnormalType": "PA_UP",
+      "magicType": 1
     },
     {
       "skillId": 4352,
@@ -98057,7 +98227,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "BERSERKER"
+      "abnormalType": "BERSERKER",
+      "magicType": 1
     },
     {
       "skillId": 4355,
@@ -98095,7 +98266,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "CASTING_TIME_DOWN"
+      "abnormalType": "CASTING_TIME_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4356,
@@ -98133,7 +98305,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "MA_UP"
+      "abnormalType": "MA_UP",
+      "magicType": 1
     },
     {
       "skillId": 4357,
@@ -98163,7 +98336,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4359,
@@ -98201,7 +98375,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "CRITICAL_PROB_UP"
+      "abnormalType": "CRITICAL_PROB_UP",
+      "magicType": 1
     },
     {
       "skillId": 4360,
@@ -98239,7 +98414,8 @@
         }
       ],
       "abnormalTimeSeconds": 1200,
-      "abnormalType": "CRITICAL_DMG_UP"
+      "abnormalType": "CRITICAL_DMG_UP",
+      "magicType": 1
     },
     {
       "skillId": 4377,
@@ -98612,7 +98788,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "PA_PD_UP"
+      "abnormalType": "PA_PD_UP",
+      "magicType": 1
     },
     {
       "skillId": 4472,
@@ -99261,7 +99438,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PD_DOWN"
+      "abnormalType": "PD_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4488,
@@ -100093,7 +100271,8 @@
         }
       ],
       "abnormalTimeSeconds": 600,
-      "abnormalType": "PUBLIC_SLOT"
+      "abnormalType": "PUBLIC_SLOT",
+      "magicType": 1
     },
     {
       "skillId": 4523,
@@ -100115,7 +100294,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "PUBLIC_SLOT"
+      "abnormalType": "PUBLIC_SLOT",
+      "magicType": 1
     },
     {
       "skillId": 4528,
@@ -100137,7 +100317,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "PUBLIC_SLOT"
+      "abnormalType": "PUBLIC_SLOT",
+      "magicType": 1
     },
     {
       "skillId": 4529,
@@ -100322,7 +100503,8 @@
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "HIT_UP"
+      "abnormalType": "HIT_UP",
+      "magicType": 1
     },
     {
       "skillId": 4540,
@@ -100345,7 +100527,8 @@
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "PD_UP"
+      "abnormalType": "PD_UP",
+      "magicType": 1
     },
     {
       "skillId": 4541,
@@ -100368,7 +100551,8 @@
       ],
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
-      "abnormalType": "PA_UP"
+      "abnormalType": "PA_UP",
+      "magicType": 1
     },
     {
       "skillId": 4544,
@@ -100406,7 +100590,8 @@
         }
       ],
       "abnormalTimeSeconds": 600,
-      "abnormalType": "PUBLIC_SLOT"
+      "abnormalType": "PUBLIC_SLOT",
+      "magicType": 1
     },
     {
       "skillId": 4560,
@@ -102372,7 +102557,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4577,
@@ -102483,7 +102669,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "HIT_DOWN"
+      "abnormalType": "HIT_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4579,
@@ -103017,7 +103204,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4586,
@@ -103128,7 +103316,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "AVOID_DOWN"
+      "abnormalType": "AVOID_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4587,
@@ -103239,7 +103428,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PA_DOWN"
+      "abnormalType": "PA_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4589,
@@ -103350,7 +103540,8 @@
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4590,
@@ -103461,7 +103652,8 @@
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4591,
@@ -103572,7 +103764,8 @@
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4592,
@@ -103683,7 +103876,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PD_DOWN"
+      "abnormalType": "PD_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4593,
@@ -103794,7 +103988,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PD_DOWN"
+      "abnormalType": "PD_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4594,
@@ -103905,7 +104100,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PD_DOWN"
+      "abnormalType": "PD_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4595,
@@ -103943,7 +104139,8 @@
         }
       ],
       "abnormalTimeSeconds": 300,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4599,
@@ -104234,7 +104431,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4602,
@@ -104497,7 +104695,8 @@
         }
       ],
       "isDebuff": true,
-      "abnormalType": "PA_DOWN"
+      "abnormalType": "PA_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 4604,
@@ -105189,7 +105388,8 @@
           "coolTimeMs": 0,
           "hitTimeMs": 2000
         }
-      ]
+      ],
+      "magicType": 1
     },
     {
       "skillId": 4614,
@@ -105408,7 +105608,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PARALYZE"
+      "abnormalType": "PARALYZE",
+      "magicType": 1
     },
     {
       "skillId": 4630,
@@ -105582,7 +105783,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4632,
@@ -105620,7 +105822,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4633,
@@ -105658,7 +105861,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4634,
@@ -105696,7 +105900,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4635,
@@ -105734,7 +105939,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4636,
@@ -105772,7 +105978,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4637,
@@ -105810,7 +106017,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4638,
@@ -105848,7 +106056,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4639,
@@ -105886,7 +106095,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MULTI_BUFF"
+      "abnormalType": "MULTI_BUFF",
+      "magicType": 1
     },
     {
       "skillId": 4640,
@@ -105997,7 +106207,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "SLEEP"
+      "abnormalType": "SLEEP",
+      "magicType": 1
     },
     {
       "skillId": 4641,
@@ -106371,7 +106582,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "magicType": 1
     },
     {
       "skillId": 4658,
@@ -106482,7 +106694,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "magicType": 1
     },
     {
       "skillId": 4681,
@@ -118383,7 +118596,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ROOT_MAGICALLY"
+      "abnormalType": "ROOT_MAGICALLY",
+      "magicType": 1
     },
     {
       "skillId": 5117,
@@ -118517,7 +118731,8 @@
         }
       ],
       "abnormalTimeSeconds": 7,
-      "abnormalType": "COMBINATION"
+      "abnormalType": "COMBINATION",
+      "magicType": 2
     },
     {
       "skillId": 5127,
@@ -118539,7 +118754,8 @@
         }
       ],
       "abnormalTimeSeconds": 7,
-      "abnormalType": "COMBINATION"
+      "abnormalType": "COMBINATION",
+      "magicType": 2
     },
     {
       "skillId": 5128,
@@ -118561,7 +118777,8 @@
         }
       ],
       "abnormalTimeSeconds": 7,
-      "abnormalType": "COMBINATION"
+      "abnormalType": "COMBINATION",
+      "magicType": 2
     },
     {
       "skillId": 5129,
@@ -118583,7 +118800,8 @@
         }
       ],
       "abnormalTimeSeconds": 7,
-      "abnormalType": "COMBINATION"
+      "abnormalType": "COMBINATION",
+      "magicType": 2
     },
     {
       "skillId": 5130,
@@ -118872,7 +119090,8 @@
       ],
       "abnormalTimeSeconds": 120,
       "isDebuff": true,
-      "abnormalType": "MULTI_DEBUFF"
+      "abnormalType": "MULTI_DEBUFF",
+      "magicType": 2
     },
     {
       "skillId": 5178,
@@ -118965,7 +119184,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "ATTACK_TIME_DOWN"
+      "abnormalType": "ATTACK_TIME_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 5191,
@@ -118987,7 +119207,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "HIT_UP"
+      "abnormalType": "HIT_UP",
+      "magicType": 1
     },
     {
       "skillId": 5192,
@@ -119009,7 +119230,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "SPEED_UP"
+      "abnormalType": "SPEED_UP",
+      "magicType": 1
     },
     {
       "skillId": 5193,
@@ -119031,7 +119253,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "CASTING_TIME_DOWN"
+      "abnormalType": "CASTING_TIME_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 5194,
@@ -119053,7 +119276,8 @@
         }
       ],
       "abnormalTimeSeconds": 120,
-      "abnormalType": "MA_UP"
+      "abnormalType": "MA_UP",
+      "magicType": 1
     },
     {
       "skillId": 5195,
@@ -119091,7 +119315,8 @@
         }
       ],
       "abnormalTimeSeconds": 15,
-      "abnormalType": "LIFE_FORCE_OTHERS"
+      "abnormalType": "LIFE_FORCE_OTHERS",
+      "magicType": 1
     },
     {
       "skillId": 5196,
@@ -119130,7 +119355,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "ATTACK_TIME_UP"
+      "abnormalType": "ATTACK_TIME_UP",
+      "magicType": 1
     },
     {
       "skillId": 5197,
@@ -119169,7 +119395,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "PD_DOWN"
+      "abnormalType": "PD_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 5198,
@@ -119208,7 +119435,8 @@
       ],
       "abnormalTimeSeconds": 60,
       "isDebuff": true,
-      "abnormalType": "SPEED_DOWN"
+      "abnormalType": "SPEED_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 5199,
@@ -119247,7 +119475,8 @@
       ],
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
-      "abnormalType": "MD_DOWN"
+      "abnormalType": "MD_DOWN",
+      "magicType": 1
     },
     {
       "skillId": 7029,

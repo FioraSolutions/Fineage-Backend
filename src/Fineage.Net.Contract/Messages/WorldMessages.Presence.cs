@@ -108,8 +108,8 @@ namespace Fineage.Net.Contract
         /// UserInfo.java:168; #1230). Mandatory wire field, the last of the hand/speed block after
         /// <see cref="Lhand"/> (#1291): every EntitySpawn frame carries <see cref="Rhand"/>, <see cref="Lhand"/>
         /// and this value, so a frame that stops short of them is rejected by the decoder rather than
-        /// zero-filled. 0 for NPCs. Player only: drives client cast anim timing. Live changes arrive as
-        /// StatusUpdate CAST_SPD (0x18), not by rebuilding this spawn row.
+        /// zero-filled. NPCs carry folded Mobius Cspd (capped at MAX_MATK_SPEED). Players: live buffs use
+        /// StatusUpdate CAST_SPD (0x18) rather than respawning this row.
         /// </summary>
         public int MAtkSpd { get; set; }
     }
