@@ -2,7 +2,6 @@ using Fineage.Accounts;
 using Fineage.Game;
 using Fineage.Testing;
 using Fineage.Testing.Postgres;
-using Npgsql;
 using Xunit;
 
 namespace Fineage.Login.Tests;
@@ -16,12 +15,17 @@ public sealed class PostgresStoreSnapshotGhostTests
 {
     static readonly DateTimeOffset T0 = DateTimeOffset.Parse("2026-03-01T12:00:00Z");
 
+    /// <summary>Interlude character name: alphanumeric only, at most 16 characters.</summary>
+    static string CharName(char prefix, int index, string suffix) =>
+        $"{prefix}{index}{suffix}";
+
     [Fact]
     public void Open_and_List_drop_snapshot_ghosts_and_keep_sql_rows_in_created_order()
     {
         using var db = PostgresTestSchema.Create();
         string account = "ghost6" + db.Suffix;
-        var names = Enumerable.Range(0, 8).Select(i => $"C{i}_{db.Suffix}").ToArray();
+        string suffix = db.Suffix;
+        var names = Enumerable.Range(0, 8).Select(i => CharName('C', i, suffix)).ToArray();
         var createdAts = names.Select((_, i) => T0.AddMinutes(i)).ToArray();
         SeedImportedSnapshot(db, account, names, createdAts, sqlNames: names.Take(6).ToHashSet());
 
@@ -45,7 +49,7 @@ public sealed class PostgresStoreSnapshotGhostTests
     {
         using var db = PostgresTestSchema.Create();
         string account = "ghost0" + db.Suffix;
-        string name = "OnlyGhost_" + db.Suffix;
+        string name = CharName('O', 0, db.Suffix);
         SeedImportedSnapshot(db, account, [name], [T0], sqlNames: []);
 
         using var store = db.OpenStore();
@@ -59,8 +63,9 @@ public sealed class PostgresStoreSnapshotGhostTests
     {
         using var db = PostgresTestSchema.Create();
         string account = "slot" + db.Suffix;
-        string ghostName = "GhostName_" + db.Suffix;
-        var live = Enumerable.Range(0, 6).Select(i => $"Live{i}_{db.Suffix}").ToArray();
+        string suffix = db.Suffix;
+        string ghostName = CharName('G', 9, suffix);
+        var live = Enumerable.Range(0, 6).Select(i => CharName('L', i, suffix)).ToArray();
         SeedImportedSnapshot(
             db,
             account,
@@ -86,8 +91,9 @@ public sealed class PostgresStoreSnapshotGhostTests
     {
         using var db = PostgresTestSchema.Create();
         string account = "clanGhost" + db.Suffix;
-        string live = "Live_" + db.Suffix;
-        string ghost = "ClanGhost_" + db.Suffix;
+        string suffix = db.Suffix;
+        string live = CharName('A', 0, suffix);
+        string ghost = CharName('B', 0, suffix);
         var memory = BuildMemory(account, [live, ghost], [T0, T0.AddMinutes(1)]);
         var ghostRecord = memory.FindByName(account, ghost)! with { ClanId = 42 };
         memory.HydrateCharacter(ghostRecord);
@@ -103,7 +109,7 @@ public sealed class PostgresStoreSnapshotGhostTests
     {
         using var db = PostgresTestSchema.Create();
         string account = "exp" + db.Suffix;
-        string name = "Expired_" + db.Suffix;
+        string name = CharName('E', 0, db.Suffix);
         using (var store = db.OpenStore())
         {
             Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 1, null));
@@ -122,27 +128,48 @@ public sealed class PostgresStoreSnapshotGhostTests
     }
 
     [Fact]
+    public void List_purges_expired_character_that_exists_only_in_sql_not_in_inner()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "sqlexp" + db.Suffix;
+        string name = CharName('X', 0, db.Suffix);
+        SeedAccountOnlyImportedSnapshot(db, account);
+        int characterId = InsertSqlOnlyCharacter(db, account, name, T0.AddDays(-2), deleteAt: T0.AddDays(-1));
+
+        using var store = db.OpenStore();
+        Assert.Equal(0, store.TestMemoryCharacterCount(account));
+        var roster = store.List(account, T0);
+        Assert.Empty(roster);
+        var deleted = Assert.Single(store.ListCharacterDeletedEvents());
+        Assert.Equal(characterId, deleted.CharacterId);
+    }
+
+    [Fact]
     public void Sql_name_conflict_rolls_back_memory_and_snapshot_on_TryAddCharacter()
     {
         using var db = PostgresTestSchema.Create();
         string account = "conflict" + db.Suffix;
-        string taken = "Taken_" + db.Suffix;
+        string suffix = db.Suffix;
+        string keep = CharName('K', 0, suffix);
+        string takenGlobally = CharName('D', 0, suffix);
         using (var store = db.OpenStore())
         {
             Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 1, null));
             Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
-                account, taken, HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out _));
+                account, keep, HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out _));
         }
 
-        string hijacker = "other" + db.Suffix;
+        string snapshotBefore = db.ScalarText("SELECT payload::text FROM store_snapshot WHERE id = 1") ?? "";
+
+        string otherAccount = "other" + db.Suffix;
         using (var conn = db.OpenConnection())
         {
             using var tx = conn.BeginTransaction();
-            NormalizedStoreWriter.UpsertAccountRow(conn, tx, hijacker, null, "hash", "salt", 1);
+            NormalizedStoreWriter.UpsertAccountRow(conn, tx, otherAccount, null, "hash", "salt", 1);
             var foreign = new CharacterRecord(
                 900_001,
-                taken,
-                hijacker,
+                takenGlobally,
+                otherAccount,
                 HumanClasses.Fighter,
                 HumanClasses.RaceHuman,
                 HumanClasses.SexMale,
@@ -156,7 +183,7 @@ public sealed class PostgresStoreSnapshotGhostTests
         {
             Assert.Equal(CreateCharacterStatus.NameTaken, store.TryAddCharacter(
                 account,
-                taken,
+                takenGlobally,
                 HumanClasses.Mystic,
                 HumanClasses.RaceHuman,
                 HumanClasses.SexFemale,
@@ -164,6 +191,48 @@ public sealed class PostgresStoreSnapshotGhostTests
             Assert.Null(created);
             Assert.Equal(1, store.TestMemoryCharacterCount(account));
             Assert.Equal(1L, db.ScalarLong(
+                "SELECT count(*) FROM characters WHERE lower(account) = lower(@account)",
+                ("account", account)));
+            Assert.Equal(snapshotBefore, db.ScalarText("SELECT payload::text FROM store_snapshot WHERE id = 1"));
+        }
+    }
+
+    [Fact]
+    public void TryAddCharacter_respects_slot_cap_when_expired_character_cannot_leave_sql_due_to_session()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "cap7" + db.Suffix;
+        string suffix = db.Suffix;
+        int expiredId = 0;
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 1, null));
+            for (int i = 0; i < HumanClasses.MaxCharactersPerAccount; i++)
+            {
+                string nm = CharName('M', i, suffix);
+                Assert.Equal(CreateCharacterStatus.Ok, store.TryAddCharacter(
+                    account, nm, HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var created));
+                if (i == 0)
+                    expiredId = created!.Id;
+            }
+
+            Assert.NotEqual(0, expiredId);
+
+            Assert.True(store.TrySetDeleteAt(account, expiredId, T0.AddDays(-1)));
+            AccountSessionLeaseTestKit.AcquireLease(store, account, expiredId);
+        }
+
+        using (var store = db.OpenStore())
+        {
+            Assert.Equal(CreateCharacterStatus.TooMany, store.TryAddCharacter(
+                account,
+                CharName('N', 9, suffix),
+                HumanClasses.Fighter,
+                HumanClasses.RaceHuman,
+                HumanClasses.SexMale,
+                out var created));
+            Assert.Null(created);
+            Assert.Equal((long)HumanClasses.MaxCharactersPerAccount, db.ScalarLong(
                 "SELECT count(*) FROM characters WHERE lower(account) = lower(@account)",
                 ("account", account)));
         }
@@ -174,7 +243,7 @@ public sealed class PostgresStoreSnapshotGhostTests
     {
         using var db = PostgresTestSchema.Create();
         string account = "force" + db.Suffix;
-        string onlySnapshot = "SnapOnly_" + db.Suffix;
+        string onlySnapshot = CharName('S', 0, db.Suffix);
         SeedImportedSnapshot(db, account, [onlySnapshot], [T0], sqlNames: []);
 
         using (var store = db.OpenStore())
@@ -195,8 +264,9 @@ public sealed class PostgresStoreSnapshotGhostTests
     {
         using var db = PostgresTestSchema.Create();
         string account = "snapwr" + db.Suffix;
-        var live = Enumerable.Range(0, 3).Select(i => $"L{i}_{db.Suffix}").ToArray();
-        var ghosts = Enumerable.Range(0, 2).Select(i => $"G{i}_{db.Suffix}").ToArray();
+        string suffix = db.Suffix;
+        var live = Enumerable.Range(0, 3).Select(i => CharName('P', i, suffix)).ToArray();
+        var ghosts = Enumerable.Range(0, 2).Select(i => CharName('Q', i, suffix)).ToArray();
         SeedImportedSnapshot(
             db,
             account,
@@ -224,6 +294,7 @@ public sealed class PostgresStoreSnapshotGhostTests
         try
         {
             string account = "race" + db.Suffix;
+            string newName = CharName('R', 0, db.Suffix);
             using (var store = db.OpenStore())
             {
                 Assert.Equal(AddAccountStatus.Created, store.TryAddAccount(account, "hash", "salt", 1, null));
@@ -233,7 +304,6 @@ public sealed class PostgresStoreSnapshotGhostTests
             using var addMayCommitSql = new ManualResetEventSlim(false);
             using var listThreadRunning = new ManualResetEventSlim(false);
 
-            string newName = "Race_" + db.Suffix;
             Exception? addError = null;
             Exception? listError = null;
             IReadOnlyList<CharacterRecord> rosterFromConcurrentList = [];
@@ -297,6 +367,57 @@ public sealed class PostgresStoreSnapshotGhostTests
         }
     }
 
+    static void SeedAccountOnlyImportedSnapshot(PostgresTestSchema db, string account)
+    {
+        using (db.OpenStore())
+        {
+        }
+
+        var memory = MemoryAccountStore.InMemory();
+        Assert.Equal(AddAccountStatus.Created, memory.TryAddAccount(account, "hash", "salt", 1, null));
+        db.Execute(
+            """
+            DELETE FROM character_items;
+            DELETE FROM characters;
+            DELETE FROM accounts;
+            DELETE FROM store_snapshot;
+            DELETE FROM store_meta WHERE key = 'snapshot_imported';
+            """);
+        db.Execute(
+            "INSERT INTO store_snapshot (id, version, payload) VALUES (1, 1, @payload::jsonb)",
+            ("payload", memory.ExportSnapshot()));
+
+        using var conn = db.OpenConnection();
+        using var tx = conn.BeginTransaction();
+        NormalizedStoreWriter.UpsertAccountRow(conn, tx, account, null, "hash", "salt", 1);
+        NormalizedStoreMeta.MarkSnapshotImported(conn, tx);
+        tx.Commit();
+    }
+
+    static int InsertSqlOnlyCharacter(
+        PostgresTestSchema db,
+        string account,
+        string name,
+        DateTimeOffset createdAt,
+        DateTimeOffset deleteAt)
+    {
+        using var conn = db.OpenConnection();
+        using var tx = conn.BeginTransaction();
+        var record = new CharacterRecord(
+            880_001,
+            name,
+            account,
+            HumanClasses.Fighter,
+            HumanClasses.RaceHuman,
+            HumanClasses.SexMale,
+            Level: 1,
+            CreatedAt: createdAt,
+            DeleteAt: deleteAt);
+        NormalizedStoreWriter.UpsertCharacterRecord(conn, tx, record);
+        tx.Commit();
+        return record.Id;
+    }
+
     static void SeedImportedSnapshot(
         PostgresTestSchema db,
         string account,
@@ -314,6 +435,8 @@ public sealed class PostgresStoreSnapshotGhostTests
         Assert.Equal(AddAccountStatus.Created, memory.TryAddAccount(account, "hash", "salt", 1, null));
         for (int i = 0; i < names.Count; i++)
         {
+            Assert.All(names[i], c => Assert.True(char.IsLetterOrDigit(c)));
+            Assert.True(names[i].Length <= 16);
             Assert.Equal(CreateCharacterStatus.Ok, memory.TryAddCharacter(
                 account,
                 names[i],

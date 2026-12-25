@@ -116,17 +116,17 @@ public sealed partial class PostgresAccountStore
     {
         created = null;
         DateTimeOffset clock = now ?? DateTimeOffset.UtcNow;
-        bool previousEmit = _inner.EmitSnapshots;
-        _inner.EmitSnapshots = false;
         using (EnterPersist())
         {
+            bool previousEmit = _inner.EmitSnapshots;
+            _inner.EmitSnapshots = false;
             try
             {
                 PurgeExpiredCharactersFromSql(account, clock);
                 ReconcileAccountInnerAgainstSql(account);
 
                 CreateCharacterStatus status = _inner.TryAddCharacter(
-                    account, name, classId, race, sex, out created, items, createdAt, clock,
+                    account, name, classId, race, sex, out created, items, createdAt, now: null,
                     hairStyle, hairColor, face, hasPosition, x, y, z, level, maxHp, hp, maxMp, mp, sp, adena, title,
                     maxCharacters);
                 if (status != CreateCharacterStatus.Ok || created == null)
@@ -452,17 +452,8 @@ public sealed partial class PostgresAccountStore
         return record;
     }
 
-    public CharacterRecord? FindByCharacterName(string name)
-    {
-        if (string.IsNullOrWhiteSpace(name))
-            return null;
-        using var conn = OpenReadConnection();
-        var record = NormalizedStoreReader.TryLoadByCharacterName(conn, name);
-        if (record == null)
-            return null;
-        Hydrate(conn, record);
-        return record;
-    }
+    public CharacterRecord? FindByCharacterName(string name) =>
+        _inner.FindByCharacterName(name);
 
     public bool TryReplaceShortcuts(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredShortcut> shortcuts) =>
         RunSilent(
@@ -537,7 +528,7 @@ public sealed partial class PostgresAccountStore
                 {
                     tx.Rollback();
                     _inner.EvictCharacter(account, characterId);
-                    return true;
+                    return false;
                 }
 
                 if (sqlRow.ClanId != 0)
@@ -554,13 +545,12 @@ public sealed partial class PostgresAccountStore
 
                 NormalizedStoreWriter.PurgeWeddingCouplesForCharacter(conn, tx, characterId);
                 NormalizedStoreWriter.DeleteCharacter(conn, tx, characterId);
+                // The outbox row goes in with the delete: a delete can never be forgotten by the zone.
                 NormalizedStoreWriter.EnqueueCharacterDeleted(conn, tx, characterId);
                 tx.Commit();
+                _inner.EvictCharacter(account, characterId);
             }
 
-            if (!_inner.RemoveCharacterWithoutPublishing(account, characterId))
-                throw new InvalidOperationException(
-                    $"character {characterId} (account {account}) was deleted in SQL but not in memory");
             WriteSnapshotBackup(_inner.ExportSnapshot());
             return true;
         }
@@ -705,13 +695,19 @@ public sealed partial class PostgresAccountStore
     /// </summary>
     public IReadOnlyList<CharacterRecord> List(string account, DateTimeOffset now)
     {
-        PurgeExpiredCharactersFromSql(account, now);
+        bool purged = PurgeExpiredCharactersFromSql(account, now);
 
-        using var conn = _dataSource.OpenConnection();
-        var rows = NormalizedStoreReader.ListByAccount(conn, account);
-        ReconcileAccountInnerAgainstSql(account, rows);
-        // Re-read after reconciliation: a concurrent TryAddCharacter may have committed while we waited on the persist gate.
-        rows = NormalizedStoreReader.ListByAccount(conn, account);
+        IReadOnlyList<CharacterRecord> rows;
+        using (var conn = _dataSource.OpenConnection())
+            rows = NormalizedStoreReader.ListByAccount(conn, account);
+
+        bool reconciled = ReconcileAccountInnerAgainstSql(account, rows);
+        if (purged || reconciled)
+        {
+            using var conn = _dataSource.OpenConnection();
+            rows = NormalizedStoreReader.ListByAccount(conn, account);
+        }
+
         return OrderRosterRows(rows);
     }
 

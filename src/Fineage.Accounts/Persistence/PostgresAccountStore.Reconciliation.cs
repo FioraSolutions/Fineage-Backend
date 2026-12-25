@@ -30,27 +30,28 @@ public sealed partial class PostgresAccountStore
     static List<CharacterRecord> OrderRosterRows(IEnumerable<CharacterRecord> rows) =>
         rows.OrderBy(r => r.CreatedAt).ThenBy(r => r.Id).ToList();
 
-    void PurgeExpiredCharactersFromSql(string account, DateTimeOffset now)
+    /// <returns><see langword="true"/> when at least one expired character was hard-deleted from SQL.</returns>
+    bool PurgeExpiredCharactersFromSql(string account, DateTimeOffset now)
     {
-        using var conn = _dataSource.OpenConnection();
-        foreach (int characterId in ListExpiredCharacterIds(conn, account, now))
+        IReadOnlyList<int> expired;
+        using (var conn = _dataSource.OpenConnection())
+            expired = NormalizedStoreReader.ListExpiredHardDeletionIds(conn, account, now);
+
+        bool purged = false;
+        foreach (int characterId in expired)
         {
             if (TryHardDelete(account, characterId))
+            {
+                purged = true;
                 FineageLogging.Write("accounts", "information", "character_purged",
                     ("account", account), ("character", characterId));
+            }
             else
                 FineageLogging.Write("accounts", "warning", "character_purge_refused",
                     ("account", account), ("character", characterId));
         }
-    }
 
-    static IReadOnlyList<int> ListExpiredCharacterIds(NpgsqlConnection conn, string account, DateTimeOffset now)
-    {
-        var rows = NormalizedStoreReader.ListByAccount(conn, account);
-        return rows
-            .Where(r => r.ClanId == 0 && r.DeleteAt is { } at && at <= now)
-            .Select(r => r.Id)
-            .ToList();
+        return purged;
     }
 
     void ReconcileAccountInnerAgainstSql(string account)
@@ -65,20 +66,25 @@ public sealed partial class PostgresAccountStore
     /// Re-verifies eviction candidates under <see cref="EnterPersist"/> so a concurrent <see cref="TryAddCharacter"/>
     /// is never dropped.
     /// </summary>
-    void ReconcileAccountInnerAgainstSql(string account, IReadOnlyList<CharacterRecord> sqlRows)
+    /// <returns><see langword="true"/> when ghosts were evicted or a concurrent row was hydrated during re-verify.</returns>
+    bool ReconcileAccountInnerAgainstSql(string account, IReadOnlyList<CharacterRecord> sqlRows)
     {
-        using var conn = _dataSource.OpenConnection();
-        var meta = NormalizedStoreReader.TryLoadAccountMetadata(conn, account);
-        var liveIds = sqlRows.Select(r => r.Id).ToHashSet();
-        foreach (var row in sqlRows)
-            HydrateIntoMemory(row, meta);
+        NormalizedStoreReader.AccountMetadataRow? meta;
+        using (var conn = _dataSource.OpenConnection())
+        {
+            meta = NormalizedStoreReader.TryLoadAccountMetadata(conn, account);
+            foreach (var row in sqlRows)
+                HydrateIntoMemory(row, meta);
+        }
 
+        var liveIds = sqlRows.Select(r => r.Id).ToHashSet();
         IReadOnlyList<int> ghostCandidates = _inner.ListCharacterIdsForAccount(account)
             .Where(id => !liveIds.Contains(id))
             .ToList();
         if (ghostCandidates.Count == 0)
-            return;
+            return false;
 
+        bool changed = false;
         using (EnterPersist())
         {
             using var verifyConn = _dataSource.OpenConnection();
@@ -87,12 +93,16 @@ public sealed partial class PostgresAccountStore
                 if (NormalizedStoreReader.TryLoadById(verifyConn, account, characterId) is { } live)
                 {
                     HydrateIntoMemory(live, meta);
+                    changed = true;
                     continue;
                 }
 
                 _inner.EvictCharacter(account, characterId);
+                changed = true;
             }
         }
+
+        return changed;
     }
 
     static bool IsUniqueNameViolation(PostgresException ex) =>
