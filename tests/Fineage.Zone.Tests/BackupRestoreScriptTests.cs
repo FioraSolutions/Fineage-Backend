@@ -39,6 +39,8 @@ public sealed class BackupRestoreScriptTests
         string drill = File.ReadAllText(Path.Combine(RepoRoot(), "scripts", "restore-drill.sh"));
         Assert.Contains("postgres-wait-tcp.sh", drill, StringComparison.Ordinal);
         Assert.Contains("migrate_with_retry", drill, StringComparison.Ordinal);
+        Assert.Contains("migrate --database \"$url\"", drill, StringComparison.Ordinal);
+        Assert.Contains("env -u FINEAGE_DATABASE_MIGRATE_URL", drill, StringComparison.Ordinal);
         Assert.Contains("migrate_with_retry \"$DST_URL\" \"$RUN_DIR/migrate-plan.txt\"", drill, StringComparison.Ordinal);
         Assert.DoesNotContain("migrate >/dev/null", drill, StringComparison.Ordinal);
         Assert.DoesNotContain("pg_isready", drill, StringComparison.Ordinal);

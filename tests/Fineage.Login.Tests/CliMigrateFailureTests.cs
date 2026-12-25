@@ -8,18 +8,21 @@ namespace Fineage.Login.Tests;
 /// Migrate failures must name the underlying exception chain, not only the outer message
 /// (backup-restore-drill #1216 diagnosability).
 /// </summary>
+[Collection(nameof(CliMigrateEnvCollection))]
 public sealed class CliMigrateFailureTests
 {
     [Fact]
     public async Task Migrate_unreachable_database_reports_exception_chain()
     {
-        string? previous = Environment.GetEnvironmentVariable(AccountStoreFactory.DatabaseUrlEnv);
+        string? previousDb = Environment.GetEnvironmentVariable(AccountStoreFactory.DatabaseUrlEnv);
+        string? previousMigrate = Environment.GetEnvironmentVariable(PostgresConnectionStrings.MigrateUrlEnv);
         string ca = Path.Combine(Path.GetTempPath(), "fineage-migrate-cli-ca-" + Guid.NewGuid().ToString("n") + ".crt");
         File.WriteAllText(ca, "-----BEGIN CERTIFICATE-----\ntest\n-----END CERTIFICATE-----\n");
         var output = new StringWriter();
         var error = new StringWriter();
         try
         {
+            Environment.SetEnvironmentVariable(PostgresConnectionStrings.MigrateUrlEnv, null);
             // Must satisfy EnforceTlsPolicy so OpenMigrationConnection reaches Npgsql on the wire.
             Environment.SetEnvironmentVariable(
                 AccountStoreFactory.DatabaseUrlEnv,
@@ -36,7 +39,8 @@ public sealed class CliMigrateFailureTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(AccountStoreFactory.DatabaseUrlEnv, previous);
+            Environment.SetEnvironmentVariable(AccountStoreFactory.DatabaseUrlEnv, previousDb);
+            Environment.SetEnvironmentVariable(PostgresConnectionStrings.MigrateUrlEnv, previousMigrate);
             try { File.Delete(ca); } catch (IOException) { }
         }
     }
