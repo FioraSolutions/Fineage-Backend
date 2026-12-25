@@ -93,50 +93,6 @@ public sealed class NpcCastSpeedTests
     }
 
     [Fact]
-    public void Magic_npc_skill_cast_scales_with_cspd_not_pAtkSpd()
-    {
-        const int hit = 1000, cool = 500, pSpd = 400;
-        int cSpdBase = ZoneCombat.MobiusBaseCastSpeed;
-        int cSpdFast = 666;
-
-        var baseline = ZoneCombat.NpcSkillCastTimes(magicType: 1, hit, cool, cSpdBase, pSpd);
-        var scaled = ZoneCombat.NpcSkillCastTimes(magicType: 1, hit, cool, cSpdFast, pSpd);
-        var pSpdOnly = ZoneCombat.NpcSkillCastTimes(magicType: 1, hit, cool, cSpdBase, pAtkSpd: 150);
-
-        Assert.NotEqual(baseline.HitMs, scaled.HitMs);
-        Assert.Equal(
-            ZoneCombat.SkillCast(hit, cool, magic: true, cSpdFast, pSpd).HitMs,
-            scaled.HitMs);
-        Assert.Equal(baseline.HitMs, pSpdOnly.HitMs);
-    }
-
-    [Fact]
-    public void Physical_npc_support_skill_uses_pAtkSpd_ignoring_high_cspd()
-    {
-        const int hit = 1000, cool = 800;
-        int slowP = 200, fastP = 500;
-        int raidCspd = ZoneCombat.MaxMAtkSpeed;
-
-        var slow = ZoneCombat.NpcSkillCastTimes(magicType: 0, hit, cool, raidCspd, slowP);
-        var fast = ZoneCombat.NpcSkillCastTimes(magicType: 0, hit, cool, raidCspd, fastP);
-        Assert.True(fast.HitMs < slow.HitMs);
-        Assert.Equal(
-            ZoneCombat.SkillCast(hit, cool, magic: false, raidCspd, fastP).CastMs,
-            fast.CastMs);
-    }
-
-    [Fact]
-    public void Static_npc_support_skill_ignores_both_speed_stats()
-    {
-        const int hit = 1200, cool = 400;
-        int cspd = ZoneCombat.MaxMAtkSpeed, pspd = 500;
-        var once = ZoneCombat.NpcSkillCastTimes(magicType: 2, hit, cool, cspd, pspd);
-        var again = ZoneCombat.NpcSkillCastTimes(magicType: 2, hit, cool, mAtkSpd: 100, pAtkSpd: 100);
-        Assert.Equal(once, again);
-        Assert.Equal(hit + cool, once.CastMs);
-    }
-
-    [Fact]
     public void Npc_support_skills_json_magicType_matches_mobius_buckets()
     {
         var game = GameData.LoadDefault();

@@ -397,6 +397,7 @@ COMBAT_FIELDS: tuple[str, ...] = (
     "str",
     "con",
     "int",
+    "wit",
     "men",
     "pAtk",
     "mAtk",

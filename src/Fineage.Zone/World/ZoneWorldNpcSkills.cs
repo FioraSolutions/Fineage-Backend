@@ -41,7 +41,8 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// The ONE NPC cast-time function: hit and cool of <paramref name="level"/> from the skills.json template (throws naming skill and
-    /// level when absent), through <see cref="ZoneCombat.SkillCast"/> (Pspd for physical, Cspd for magic).
+    /// level when absent), through <see cref="ZoneCombat.NpcSkillCastTimes"/> (Cspd for magic, Pspd for physical,
+    /// catalog times with no speed scaling when <c>magicType</c> is 2 / Mobius <c>isMagic</c> static).
     /// </summary>
     ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level)
     {

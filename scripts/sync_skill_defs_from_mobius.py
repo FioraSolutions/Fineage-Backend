@@ -341,6 +341,25 @@ def mobius_per_level(ms: dict, field: str) -> list[int]:
     return [int(v) for v in vals[:levels]]
 
 
+def mobius_magic_type(ms: dict) -> int:
+    """Mobius <isMagic> mapped to Fineage SkillCatalog MagicType (0/1/2)."""
+    magic = int(ms["isMagic"] or 0)
+    if magic > 2:
+        magic = 2
+    return magic
+
+
+def apply_magic_type(row: dict, ms: dict) -> list[str]:
+    magic = mobius_magic_type(ms)
+    if (row.get("magicType") or 0) == magic:
+        return []
+    if magic:
+        row["magicType"] = magic
+    else:
+        row.pop("magicType", None)
+    return ["magicType"]
+
+
 def apply_cast_times(row: dict, ms: dict) -> list[str]:
     """Write Mobius hitTime and coolTime into every levelData row as explicit hitTimeMs / coolTimeMs.
 
@@ -416,17 +435,7 @@ def apply_definition(row: dict, ms: dict) -> list[str]:
                 row["reuseDelayMs"] = int(ms["reuseDelay"][0])
                 changed.append("reuseDelayMs")
 
-    magic = int(ms["isMagic"] or 0)
-    # Fineage SkillCatalog clamps MagicType to 0-2 (0 physical, 1 magical, 2 static
-    # including song/dance). Mobius isMagic 3 (dance/song) maps to that static bucket.
-    if magic > 2:
-        magic = 2
-    if (row.get("magicType") or 0) != magic:
-        if magic:
-            row["magicType"] = magic
-        else:
-            row.pop("magicType", None)
-        changed.append("magicType")
+    changed.extend(apply_magic_type(row, ms))
 
     if bool(row.get("isDebuff")) != bool(ms["isDebuff"]):
         if ms["isDebuff"]:
@@ -836,9 +845,7 @@ def sync_cast_times(mobius_dir: Path, check: bool) -> int:
                 if got != want:
                     bad = [i + 1 for i, (g, w) in enumerate(zip(got, want)) if g != w] or ["count"]
                     problems.append(f"skill {row['skillId']} {key} ranks {bad[:5]}: skills.json {got[:5]} Mobius {want[:5]}")
-            magic = int(ms["isMagic"] or 0)
-            if magic > 2:
-                magic = 2
+            magic = mobius_magic_type(ms)
             if (row.get("magicType") or 0) != magic:
                 problems.append(
                     f"skill {row['skillId']} magicType skills.json {row.get('magicType') or 0} Mobius {magic}"
@@ -856,7 +863,9 @@ def sync_cast_times(mobius_dir: Path, check: bool) -> int:
     for sid in added:
         rows[sid] = new_definition_row(mobius[sid])
     for sid, row in rows.items():
-        apply_definition(row, mobius[sid])
+        apply_cast_times(row, mobius[sid])
+        if sid in wanted:
+            apply_magic_type(row, mobius[sid])
     doc["skills"] = [rows[k] for k in sorted(rows)]
     SKILLS_JSON.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     stripped = 0
