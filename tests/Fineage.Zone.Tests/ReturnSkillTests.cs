@@ -61,9 +61,11 @@ public sealed class ReturnSkillTests
         var region = MapRegionCatalog.LoadDefault().ByName(ElfWildernessReturnRegion)
             ?? throw new InvalidOperationException(
                 $"map-regions.json is missing region '{ElfWildernessReturnRegion}' for wilderness Return assertions");
-        return region.RespawnPoints
+        var normals = region.RespawnPoints
             .Where(p => !p.IsChaotic && string.Equals(p.Kind, "normal", StringComparison.OrdinalIgnoreCase))
             .ToArray();
+        Assert.NotEmpty(normals);
+        return normals;
     }
 
     static void PrepareElfWilderness(ZoneWorld world, ZoneSession session, ZoneEntity player, NetBridgeRecorder? rec = null,
@@ -72,7 +74,7 @@ public sealed class ReturnSkillTests
         TeleportToWilderness(world, session, player, dx, dy);
         Assert.Null(player.PendingHit);
         var normals = ElfWildernessNormalRespawns();
-        Assert.DoesNotContain(normals, p => p.X == player.X && p.Y == player.Y && p.Z == player.Z);
+        Assert.DoesNotContain(normals, p => p.X == player.X && p.Y == player.Y);
         if (rec != null)
         {
             lock (rec.Calls)
@@ -80,9 +82,11 @@ public sealed class ReturnSkillTests
         }
     }
 
-    static void AssertOnElfWildernessReturnTown(ZoneEntity player)
+    static void AssertOnElfWildernessReturnTown(ZoneEntity player) =>
+        AssertOnElfWildernessReturnTown(player, ElfWildernessNormalRespawns());
+
+    static void AssertOnElfWildernessReturnTown(ZoneEntity player, MapRespawnPoint[] normals)
     {
-        var normals = ElfWildernessNormalRespawns();
         Assert.Contains(normals, p => p.X == player.X && p.Y == player.Y && p.Z == player.Z);
     }
 
@@ -405,12 +409,12 @@ public sealed class ReturnSkillTests
         var rec = Recorder(kit);
         var (session, player) = await kit.EnterAsync(classId: 18);
         GrantReturn(player);
+        PrepareElfWilderness(kit.World, session, player, rec);
         using var shutdown = new CancellationTokenSource();
         kit.World.StartSimulation(shutdown.Token);
         try
         {
             await Task.Delay(30);
-            PrepareElfWilderness(kit.World, session, player, rec);
             int beforeX = player.X, beforeY = player.Y, beforeZ = player.Z;
 
             var skillTask = kit.World.ExecuteAsync(session, new SkillUseCommand(Return, 0, CtrlPressed: false),
@@ -438,15 +442,14 @@ public sealed class ReturnSkillTests
         var seen = new HashSet<(int X, int Y, int Z)>();
         for (ulong seed = 0; seen.Count < normals.Length && seed < 2_000; seed++)
         {
-            var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: seed);
+            using var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, simulationSeed: seed);
             var (session, player) = await kit.EnterAsync(classId: 18);
             GrantReturn(player);
             PrepareElfWilderness(kit.World, session, player);
             Assert.Null(await kit.World.TrySkillUseAsync(session, Return, 0, CancellationToken.None));
             await kit.World.CompleteCastNowAsync(session);
-            AssertOnElfWildernessReturnTown(player);
+            AssertOnElfWildernessReturnTown(player, normals);
             seen.Add((player.X, player.Y, player.Z));
-            kit.Dispose();
         }
 
         Assert.Equal(normals.Length, seen.Count);
