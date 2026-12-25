@@ -114,41 +114,59 @@ public sealed partial class PostgresAccountStore
         string title = "",
         int? maxCharacters = null)
     {
-        // Memory create without AfterSaveSnapshot, then backup JSON + single-character SQL upsert.
-        // Full UpsertFromSnapshot would let Login’s stale bag wipe Zone inventory SoT (B9).
-        bool previous = _inner.EmitSnapshots;
+        created = null;
+        DateTimeOffset clock = now ?? DateTimeOffset.UtcNow;
+        bool previousEmit = _inner.EmitSnapshots;
         _inner.EmitSnapshots = false;
-        CreateCharacterStatus status;
-        try
-        {
-            status = _inner.TryAddCharacter(
-                account, name, classId, race, sex, out created, items, createdAt, now,
-                hairStyle, hairColor, face, hasPosition, x, y, z, level, maxHp, hp, maxMp, mp, sp, adena, title,
-                maxCharacters);
-        }
-        finally
-        {
-            _inner.EmitSnapshots = previous;
-        }
-
-        if (status != CreateCharacterStatus.Ok || created == null)
-            return status;
-
-        WriteSnapshotBackup(_inner.ExportSnapshot());
         using (EnterPersist())
         {
-            using var conn = _dataSource.OpenConnection();
-            using var tx = conn.BeginTransaction();
-            NormalizedStoreWriter.UpsertCharacterRecord(conn, tx, created);
-            var (nextCharacterId, nextClanId, nextItemObjectId) = _inner.AllocationCounters();
-            NormalizedStoreMeta.WriteAllocationCounters(
-                conn,
-                tx,
-                new NormalizedStoreMeta.AllocationCounters(nextCharacterId, nextClanId, nextItemObjectId));
-            tx.Commit();
-        }
+            try
+            {
+                PurgeExpiredCharactersFromSql(account, clock);
+                ReconcileAccountInnerAgainstSql(account);
 
-        return status;
+                CreateCharacterStatus status = _inner.TryAddCharacter(
+                    account, name, classId, race, sex, out created, items, createdAt, clock,
+                    hairStyle, hairColor, face, hasPosition, x, y, z, level, maxHp, hp, maxMp, mp, sp, adena, title,
+                    maxCharacters);
+                if (status != CreateCharacterStatus.Ok || created == null)
+                    return status;
+
+                int createdId = created.Id;
+                ConcurrencyTestHooks.TryAddCharacterAfterMemoryBeforeSqlCommit?.Invoke();
+                try
+                {
+                    using var conn = _dataSource.OpenConnection();
+                    using var tx = conn.BeginTransaction();
+                    NormalizedStoreWriter.UpsertCharacterRecord(conn, tx, created);
+                    var (nextCharacterId, nextClanId, nextItemObjectId) = _inner.AllocationCounters();
+                    NormalizedStoreMeta.WriteAllocationCounters(
+                        conn,
+                        tx,
+                        new NormalizedStoreMeta.AllocationCounters(nextCharacterId, nextClanId, nextItemObjectId));
+                    tx.Commit();
+                }
+                catch (PostgresException ex) when (IsUniqueNameViolation(ex))
+                {
+                    _inner.EvictCharacter(account, createdId);
+                    created = null;
+                    return CreateCharacterStatus.NameTaken;
+                }
+                catch
+                {
+                    _inner.EvictCharacter(account, createdId);
+                    created = null;
+                    throw;
+                }
+
+                WriteSnapshotBackup(_inner.ExportSnapshot());
+                return CreateCharacterStatus.Ok;
+            }
+            finally
+            {
+                _inner.EmitSnapshots = previousEmit;
+            }
+        }
     }
 
     public bool TryReplaceItems(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredItem> items) =>
@@ -434,8 +452,17 @@ public sealed partial class PostgresAccountStore
         return record;
     }
 
-    public CharacterRecord? FindByCharacterName(string name) =>
-        _inner.FindByCharacterName(name);
+    public CharacterRecord? FindByCharacterName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+        using var conn = OpenReadConnection();
+        var record = NormalizedStoreReader.TryLoadByCharacterName(conn, name);
+        if (record == null)
+            return null;
+        Hydrate(conn, record);
+        return record;
+    }
 
     public bool TryReplaceShortcuts(string account, int characterId, AccountSessionFence fence, IReadOnlyList<StoredShortcut> shortcuts) =>
         RunSilent(
@@ -501,18 +528,22 @@ public sealed partial class PostgresAccountStore
         _inner.EmitSnapshots = false;
         try
         {
-            // Validate first, so a refused delete never rewrites the snapshot.
-            if (_inner.FindById(account, characterId) is not { } record)
-                return false;
-            if (record.ClanId != 0)
-                return false;
-            if (_inner.ListClans().Any(clan => clan.Members.Any(member => member.CharacterId == characterId)))
-                return false;
-
             using (EnterPersist())
             {
                 using var conn = _dataSource.OpenConnection();
                 using var tx = conn.BeginTransaction();
+                CharacterRecord? sqlRow = NormalizedStoreReader.TryLoadById(conn, account, characterId);
+                if (sqlRow == null)
+                {
+                    tx.Rollback();
+                    _inner.EvictCharacter(account, characterId);
+                    return true;
+                }
+
+                if (sqlRow.ClanId != 0)
+                    return false;
+                if (_inner.ListClans().Any(clan => clan.Members.Any(member => member.CharacterId == characterId)))
+                    return false;
                 if (NormalizedStoreWriter.IsCharacterInSession(conn, tx, characterId))
                 {
                     tx.Rollback();
@@ -523,12 +554,10 @@ public sealed partial class PostgresAccountStore
 
                 NormalizedStoreWriter.PurgeWeddingCouplesForCharacter(conn, tx, characterId);
                 NormalizedStoreWriter.DeleteCharacter(conn, tx, characterId);
-                // The outbox row goes in with the delete: a delete can never be forgotten by the zone.
                 NormalizedStoreWriter.EnqueueCharacterDeleted(conn, tx, characterId);
                 tx.Commit();
             }
 
-            // Rows are durable: the in-memory removal and its backup snapshot now land together.
             if (!_inner.RemoveCharacterWithoutPublishing(account, characterId))
                 throw new InvalidOperationException(
                     $"character {characterId} (account {account}) was deleted in SQL but not in memory");
@@ -676,27 +705,14 @@ public sealed partial class PostgresAccountStore
     /// </summary>
     public IReadOnlyList<CharacterRecord> List(string account, DateTimeOffset now)
     {
-        foreach (int expired in _inner.ExpiredForDeletion(account, now))
-        {
-            if (TryHardDelete(account, expired))
-                FineageLogging.Write("accounts", "information", "character_purged",
-                    ("account", account), ("character", expired));
-            else
-                FineageLogging.Write("accounts", "warning", "character_purge_refused",
-                    ("account", account), ("character", expired));
-        }
+        PurgeExpiredCharactersFromSql(account, now);
 
         using var conn = _dataSource.OpenConnection();
         var rows = NormalizedStoreReader.ListByAccount(conn, account);
-        if (rows.Count == 0)
-            return [];
-
-        var meta = NormalizedStoreReader.TryLoadAccountMetadata(conn, account);
-        foreach (var row in rows)
-            HydrateIntoMemory(row, meta);
-
-        // Every expired character was already deleted by the durable path above; this returns the remaining rows.
-        return _inner.List(account, now);
+        ReconcileAccountInnerAgainstSql(account, rows);
+        // Re-read after reconciliation: a concurrent TryAddCharacter may have committed while we waited on the persist gate.
+        rows = NormalizedStoreReader.ListByAccount(conn, account);
+        return OrderRosterRows(rows);
     }
 
     public IReadOnlyList<CharacterRecord> List(string account) =>

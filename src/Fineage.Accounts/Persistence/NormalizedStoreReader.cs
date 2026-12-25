@@ -129,6 +129,17 @@ static partial class NormalizedStoreReader
         return ReadOneCharacter(conn, cmd);
     }
 
+    /// <summary>Global character name lookup (names are unique across accounts).</summary>
+    public static CharacterRecord? TryLoadByCharacterName(NpgsqlConnection conn, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = CharacterSelectSql + " WHERE lower(c.name) = lower(@name) LIMIT 1";
+        cmd.Parameters.AddWithValue("name", name.Trim());
+        return ReadOneCharacter(conn, cmd);
+    }
+
     /// <summary>
     /// A character's live-session lease (<c>characters.session_owner</c> / <c>session_heartbeat_ms</c>), when it has one.
     /// See <see cref="IAccountStore.IsCharacterInSession"/>.

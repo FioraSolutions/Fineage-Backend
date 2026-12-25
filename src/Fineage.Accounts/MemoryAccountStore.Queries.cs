@@ -23,6 +23,43 @@ public sealed partial class MemoryAccountStore
     }
 
     /// <summary>
+    /// Drops a character from the in-memory mirror only: no outbox, no <see cref="Save"/>, and no clan-membership guard.
+    /// Used when normalized SQL is authoritative and <paramref name="characterId"/> is a stale snapshot ghost.
+    /// </summary>
+    internal void EvictCharacter(string account, int characterId)
+    {
+        using (EnterStore())
+        {
+            var row = FindAccount(account);
+            var character = row?.Characters.FirstOrDefault(c => c.Id == characterId);
+            if (row == null || character == null)
+                return;
+            row.Characters.Remove(character);
+            _data.Pets.RemoveAll(p => p.OwnerCharacterId == characterId);
+            _data.WeddingCouples.RemoveAll(c => c.Player1Id == characterId || c.Player2Id == characterId);
+        }
+    }
+
+    internal IReadOnlyList<int> ListCharacterIdsForAccount(string account)
+    {
+        using (EnterStore())
+        {
+            var row = FindAccount(account);
+            return row == null ? [] : row.Characters.Select(c => c.Id).ToList();
+        }
+    }
+
+    internal IReadOnlyList<(string Account, int CharacterId)> ListAllInMemoryCharacterRefs()
+    {
+        using (EnterStore())
+        {
+            return _data.Accounts
+                .SelectMany(a => a.Characters.Select(c => (a.Name, c.Id)))
+                .ToList();
+        }
+    }
+
+    /// <summary>
     /// Removes the character from memory without publishing anything: no outbox row and no snapshot emission. The
     /// durable store calls this after its own delete transaction committed, because that transaction is the one place a
     /// delete is recorded (see <see cref="PostgresAccountStore.TryHardDelete"/>). Two recorders would be two paths.
