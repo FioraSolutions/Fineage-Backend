@@ -18,6 +18,7 @@ sealed partial class SessionLifecyclePacketHandler
 {
     readonly IHandoffStore _handoff;
     readonly IAccountStore _accounts;
+    readonly CharacterLobbyService _lobby;
     readonly ZoneWorld _world;
     readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
@@ -30,6 +31,7 @@ sealed partial class SessionLifecyclePacketHandler
     public SessionLifecyclePacketHandler(
         IHandoffStore handoff,
         IAccountStore accounts,
+        CharacterLobbyService lobby,
         ZoneWorld world,
         EntityIdMap ids,
         NetPresenceHub presence,
@@ -41,6 +43,7 @@ sealed partial class SessionLifecyclePacketHandler
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
+        _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _ids = ids ?? throw new ArgumentNullException(nameof(ids));
         _presence = presence ?? throw new ArgumentNullException(nameof(presence));
@@ -86,7 +89,7 @@ sealed partial class SessionLifecyclePacketHandler
 
         // A session authenticates once. Re-authing would silently swap a live character for another
         // handoff inside the same connection, so refuse it the way the retired V2 listener did.
-        if (zoneSession.Bound)
+        if (zoneSession.Bound && zoneSession.InWorld)
         {
             SecurityEventLog.Write(
                 SecurityEvent.HandoffRejected(
@@ -99,6 +102,9 @@ sealed partial class SessionLifecyclePacketHandler
                 .ConfigureAwait(false);
             return default;
         }
+
+        if (zoneSession.Bound && !zoneSession.InWorld)
+            zoneSession.ReturnToLobby();
 
         var auth = NetCodec.DecodeZoneAuth(envelope.Payload);
         if (string.IsNullOrWhiteSpace(auth.Account))
@@ -254,7 +260,7 @@ sealed partial class SessionLifecyclePacketHandler
                 conn.RemoteEndPoint,
                 parsed.Account,
                 parsed.CharacterId));
-        if (!conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.CharacterSelected))
+        if (!TryMarkCharacterSelected(conn))
         {
             await ProtocolSessionViolation.RejectAndDisconnectAsync(
                 conn,
@@ -303,9 +309,22 @@ sealed partial class SessionLifecyclePacketHandler
             return;
         }
 
-        await LeaveAsync(zoneSession, self, registeredObjectId, conn).ConfigureAwait(false);
+        bool left = await LeaveAsync(zoneSession, self, registeredObjectId, conn).ConfigureAwait(false);
+        if (!left)
+        {
+            conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.InWorld);
+            ZoneLog.Error(
+                $"[restart] save failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}");
+            await conn.SendAsync(
+                NetOpcode.RestartResponse,
+                NetCodec.EncodeRestartResponse(new RestartResponseMsg { Ok = false, Code = RestartProtocol.SaveFailed }),
+                ct: ct).ConfigureAwait(false);
+            await conn.EndSessionForProtocolViolationAfterFlushAsync("restart_save_failed", ct).ConfigureAwait(false);
+            return;
+        }
+
         zoneSession.ReturnToLobby();
-        if (!conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.Connected))
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.Authenticated))
         {
             await ProtocolSessionViolation.RejectAndDisconnectAsync(
                 conn,
@@ -367,4 +386,8 @@ sealed partial class SessionLifecyclePacketHandler
         }
         return net;
     }
+
+    static bool TryMarkCharacterSelected(NetConnection conn) =>
+        conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.CharacterSelected)
+        || conn.SessionState.TryTransition(ProtocolSessionState.Authenticated, ProtocolSessionState.CharacterSelected);
 }

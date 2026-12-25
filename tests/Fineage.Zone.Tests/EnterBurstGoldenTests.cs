@@ -15,9 +15,12 @@ public sealed class EnterBurstGoldenTests
         var (peerSession, peer) = await kit.EnterAsync();
         var (session, entrant) = await kit.EnterAsync();
         entrant.Sitting = true;
+        var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
+        var lobby = new CharacterLobbyService(kit.Store, handoff, TimeProvider.System);
         var handler = new SessionLifecyclePacketHandler(
-            ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World),
+            handoff,
             kit.Store,
+            lobby,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),
@@ -51,9 +54,12 @@ public sealed class EnterBurstGoldenTests
 
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
+        var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
+        var lobby = new CharacterLobbyService(kit.Store, handoff, TimeProvider.System);
         var handler = new SessionLifecyclePacketHandler(
-            ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World),
+            handoff,
             kit.Store,
+            lobby,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),

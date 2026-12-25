@@ -118,8 +118,8 @@ internal sealed class NetZoneHost : IAsyncDisposable
             TimeProvider.System,
             new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
             store,
-            clock,
-            presence,
+            clock: clock,
+            presence: presence,
             maxMessagesPerSecond: maxMessagesPerSecond,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds),
             adminCommands: adminCommands);

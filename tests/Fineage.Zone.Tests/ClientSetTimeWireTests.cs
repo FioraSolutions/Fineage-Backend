@@ -17,9 +17,12 @@ public sealed class ClientSetTimeWireTests
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
+        var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
+        var lobby = new CharacterLobbyService(kit.Store, handoff, TimeProvider.System);
         var handler = new SessionLifecyclePacketHandler(
-            ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World),
+            handoff,
             kit.Store,
+            lobby,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),

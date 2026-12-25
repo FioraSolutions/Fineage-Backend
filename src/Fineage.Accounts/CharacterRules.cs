@@ -1,5 +1,4 @@
-using Fineage.Accounts;
-namespace Fineage.Login;
+namespace Fineage.Accounts;
 
 /// <summary>
 /// Lobby character policy. Default is immediate hard delete. Set

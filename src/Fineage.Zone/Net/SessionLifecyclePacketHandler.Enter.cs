@@ -251,7 +251,8 @@ sealed partial class SessionLifecyclePacketHandler
         return (rows, peers);
     }
 
-    public async Task LeaveAsync(ZoneSession zoneSession, EntityId self, int registeredObjectId, NetConnection conn)
+    /// <summary>False when the world leave or character save failed.</summary>
+    public async Task<bool> LeaveAsync(ZoneSession zoneSession, EntityId self, int registeredObjectId, NetConnection conn)
     {
         List<int>? peers = null;
         try
@@ -261,8 +262,9 @@ sealed partial class SessionLifecyclePacketHandler
         }
         catch (Exception ex)
         {
-            ZoneLog.Warn(
+            ZoneLog.Error(
                 $"leave detach failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+            return false;
         }
 
         try
@@ -290,6 +292,8 @@ sealed partial class SessionLifecyclePacketHandler
 
         if (registeredObjectId != 0)
             _presence.Unregister(registeredObjectId, conn);
+
+        return true;
     }
 
     internal EnterSnapshot CommitEnterSnapshot(ZoneSession zoneSession, EntityId self, ZoneEntity entity)

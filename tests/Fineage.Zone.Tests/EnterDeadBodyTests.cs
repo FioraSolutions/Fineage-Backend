@@ -100,9 +100,13 @@ public sealed class EnterDeadBodyTests
         Assert.DoesNotContain(frames, f => f.PeerObjectId == witness.ObjectId && f.Opcode == NetOpcode.EntityDie);
     }
 
-    static SessionLifecyclePacketHandler Handler(NetTestKit kit) => new(
-        ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World),
+    static SessionLifecyclePacketHandler Handler(NetTestKit kit)
+    {
+        var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
+        return new SessionLifecyclePacketHandler(
+        handoff,
         kit.Store,
+        new CharacterLobbyService(kit.Store, handoff, TimeProvider.System),
         kit.World,
         new EntityIdMap(),
         new NetPresenceHub(),
@@ -111,4 +115,5 @@ public sealed class EnterDeadBodyTests
         (_, _, _, _) => Task.CompletedTask,
         _ => 0,
         ZoneTestAuth.Policy());
+    }
 }

@@ -18,8 +18,10 @@ public sealed class ProtocolStateGateSecurityTests
         Assert.Equal("protocol_state", code);
 
         var authenticated = new ProtocolAdmissionContext(ProtocolSessionState.Authenticated, HelloCompleted: true);
-        Assert.False(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.ZoneAuth, in authenticated, out code, out _));
-        Assert.Equal("protocol_state", code);
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.ZoneAuth, in authenticated, out _, out _));
+
+        var selected = new ProtocolAdmissionContext(ProtocolSessionState.CharacterSelected, HelloCompleted: true);
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.ZoneAuth, in selected, out _, out _));
     }
 
     [Theory]
@@ -42,7 +44,12 @@ public sealed class ProtocolStateGateSecurityTests
             (NetOpcode.Hello, ProtocolSessionState.Connected, false, true),
             (NetOpcode.Hello, ProtocolSessionState.Connected, true, false),
             (NetOpcode.ZoneAuth, ProtocolSessionState.Connected, true, true),
-            (NetOpcode.ZoneAuth, ProtocolSessionState.CharacterSelected, true, false),
+            (NetOpcode.ZoneAuth, ProtocolSessionState.Authenticated, true, true),
+            (NetOpcode.ZoneAuth, ProtocolSessionState.CharacterSelected, true, true),
+            (NetOpcode.ListCharacters, ProtocolSessionState.Connected, true, false),
+            (NetOpcode.ListCharacters, ProtocolSessionState.Authenticated, true, true),
+            (NetOpcode.SelectCharacter, ProtocolSessionState.Authenticated, true, true),
+            (NetOpcode.SelectCharacter, ProtocolSessionState.CharacterSelected, true, true),
             (NetOpcode.EnterWorld, ProtocolSessionState.CharacterSelected, true, true),
             (NetOpcode.EnterWorld, ProtocolSessionState.Connected, true, false),
             (NetOpcode.RequestRestart, ProtocolSessionState.InWorld, true, true),
