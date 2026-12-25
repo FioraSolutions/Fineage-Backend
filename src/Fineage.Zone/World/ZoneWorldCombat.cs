@@ -84,6 +84,7 @@ public sealed partial class ZoneWorld
             case AttackOutcomeKind.Approaching:
                 intent.QueuedMove = null;
                 // Mobius onEvtArrived -> doAttack: the first swing on arrival.
+                intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = outcome.ReadyUnixMs;
                 RecordBehavioralAttack(session, session.SelectedTargetId);
@@ -91,6 +92,7 @@ public sealed partial class ZoneWorld
             case AttackOutcomeKind.Swung:
                 RecordBehavioralAttack(session, session.SelectedTargetId);
                 intent.QueuedMove = null;
+                intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
                 return null;
@@ -98,6 +100,7 @@ public sealed partial class ZoneWorld
                 // A newer attack order replaces a move saved during this swing (latest click wins; Mobius keeps
                 // _savedMoveTo here, which made "click ground, then click the mob" run off at the swing end).
                 intent.QueuedMove = null;
+                intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
                 return null;
@@ -186,6 +189,23 @@ public sealed partial class ZoneWorld
                 y: player.Y,
                 z: player.Z);
         }
+    }
+
+    /// <summary>
+    /// Mobius <c>Player.setTarget</c> from combat/skill flows: keep <see cref="ZoneSession.SelectedTargetId"/> in
+    /// sync and fan <c>TargetSelected</c> when the id actually changes so auto-attack and the client agree.
+    /// </summary>
+    void SetPlayerCombatTarget(ZoneSession session, ZoneEntity player, ZoneEntity target)
+    {
+        if (target.ObjectId == session.ObjectId)
+        {
+            session.SelectedTargetId = target.ObjectId;
+            return;
+        }
+        if (session.SelectedTargetId == target.ObjectId)
+            return;
+        session.SelectedTargetId = target.ObjectId;
+        PublishTargetSelection(session, player, target);
     }
 
     /// <summary>AOI watchers of <paramref name="subjectId"/> excluding the subject (Mobius toKnownPlayers).</summary>
@@ -469,14 +489,10 @@ public sealed partial class ZoneWorld
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
         EndNpcTalkSession(player);
-        if (player.CastingUntilMs > NowUnixMs())
-            return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
 
         int targetId = requestedTargetId > 0 ? requestedTargetId : session.SelectedTargetId;
         if (targetId <= 0)
             return AttackOutcome.Refused("attack");
-        if (requestedTargetId > 0)
-            session.SelectedTargetId = targetId;
 
         if (!_byId.TryGetValue(targetId, out var target))
             return AttackOutcome.Refused("attack");
@@ -510,6 +526,12 @@ public sealed partial class ZoneWorld
         }
         if (!VisibleTo(player.ObjectId, targetId))
             return AttackOutcome.Refused("attack");
+        if (player.CastingUntilMs > NowUnixMs())
+        {
+            if (requestedTargetId > 0)
+                SetPlayerCombatTarget(session, player, target);
+            return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
+        }
         long nowMove = NowUnixMs();
         if (advanceMoves)
         {
@@ -557,6 +579,8 @@ public sealed partial class ZoneWorld
                 return AttackOutcome.Refused("attack");
             }
 
+            if (requestedTargetId > 0)
+                SetPlayerCombatTarget(session, player, target);
             return AttackOutcome.Approaching(NowUnixMs() + approachMs);
         }
         if (player.MoveActive)
@@ -580,8 +604,13 @@ public sealed partial class ZoneWorld
                 CombatTrace.Write("combat.swing.wait",
                     ("t", swingGate), ("atk", player.ObjectId), ("tgt", targetId), ("attackEnd", player.Attack.SwingEndUnixMs),
                     ("waitMs", player.Attack.SwingEndUnixMs - swingGate));
+            if (requestedTargetId > 0)
+                SetPlayerCombatTarget(session, player, target);
             return AttackOutcome.Waiting(player.Attack.SwingEndUnixMs);
         }
+
+        if (requestedTargetId > 0)
+            SetPlayerCombatTarget(session, player, target);
 
         var ps = PlayerStats(player);
         // Mobius doAttack: a bow fires only with an arrow of the matching grade equipped; the arrow is spent on the

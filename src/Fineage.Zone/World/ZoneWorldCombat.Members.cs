@@ -11,6 +11,10 @@ public sealed partial class ZoneWorld
     int NpcPAtkSpd(ZoneEntity npc) =>
         Math.Max(1, StatMods(npc).Apply(CombatStat.PAtkSpd, npc.PAtkSpd > 0 ? npc.PAtkSpd : ZoneCombat.DefaultNpcPAtkSpd));
 
+    internal int NpcMAtkSpd(ZoneEntity npc) =>
+        ZoneCombat.CapCastSpd(StatMods(npc).Apply(CombatStat.MAtkSpd,
+            npc.MAtkSpd > 0 ? npc.MAtkSpd : ZoneCombat.MobiusBaseCastSpeed));
+
     (int Damage, byte Flags) NpcMeleeRoll(ZoneEntity npc, ZoneEntity player)
     {
         if (npc.PAtk <= 0)
@@ -97,7 +101,7 @@ public sealed partial class ZoneWorld
     /// <summary>Players swinging this tick, bucketed by owning region for the auto-attacks region stage.</summary>
     void CollectAutoAttackers(TickContext tick, RegionWorkCollector work)
     {
-        foreach (var player in Players())
+        foreach (var player in _inWorldPlayers)
         {
             if (player.Session != null && player.Intent.AutoAttackTargetId > 0)
                 work.Add(_byId.OwnerOf(player).Region, player.ObjectId);
@@ -194,6 +198,8 @@ public sealed partial class ZoneWorld
             return;
         }
         player.Intent.ClearApproach();
+        // Mobius thinkAttack: Ctrl / forced is decided on the initial attack click only; the running ATTACK
+        // intention keeps swinging with the forced path until it is cleared.
         var outcome = TryAttack(session, targetId, forced: true, advanceMoves: !settledByStage);
         if (outcome.Kind == AttackOutcomeKind.Refused && outcome.Error != null)
             AbortAttack(player, "swing-refused:" + outcome.Error);

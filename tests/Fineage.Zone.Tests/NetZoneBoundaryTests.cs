@@ -137,12 +137,15 @@ public sealed class NetZoneBoundaryTests
             var store = MemoryAccountStore.InMemory();
             var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             string zoneId = world.SessionOwner;
+            var handoff = ZoneHandoffTestKit.HandoffStore(store, world);
+            var lobby = ZoneCharacterLobby.Create(world, store, handoff, TimeProvider.System);
             var zone = new NetZoneServer(
-                ZoneHandoffTestKit.HandoffStore(store, world),
+                handoff,
                 world,
                 TimeProvider.System,
                 new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
-                store);
+                store,
+                lobby);
             var server = NetTcpTestServer.Create("zone-boundary");
             var serve = Task.Run(
                 () => server.RunAsync(

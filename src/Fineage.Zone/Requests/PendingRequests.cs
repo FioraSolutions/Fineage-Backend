@@ -215,22 +215,38 @@ internal sealed class PendingRequestBoard
         _byRequestor.TryGetValue(objectId, out var sent) && sent.Any(pending => !pending.Expired(nowUnixMs));
 
     /// <summary>
-    /// Records the ask and its deadline. Throws when the target already holds one: every caller gates on
-    /// <see cref="Busy"/> first, so a duplicate means a request was recorded twice instead of refused. An asker may
-    /// hold several asks it waits on — Mobius resets <c>_requestExpireTime</c> per ask and party invites a new party
-    /// member by member (<c>RequestJoinParty.createNewParty</c>), so the asker side is a list.
+    /// Records the ask and its deadline. Callers gate on <see cref="Busy"/> first; <see cref="Busy"/> ignores expired
+    /// asks, but command handlers run before the request-expiry stage removes them. Expired target entries are
+    /// <see cref="Remove"/>d here without re-running expiry notifications (see <c>TickPendingRequestExpiry</c>), so a new
+    /// ask matches Mobius <c>getActiveRequester()</c> once the prior deadline passed.
+    /// A still-active ask on the target returns false so the loser is refused like Mobius 153.
     /// </summary>
-    public void Add(PendingRequest pending)
+    public bool TryAdd(PendingRequest pending, long nowUnixMs)
     {
         ArgumentNullException.ThrowIfNull(pending);
-        if (_byTarget.TryGetValue(pending.TargetObjectId, out var received))
-            throw new InvalidOperationException(
-                $"player {pending.TargetObjectId} already has a pending {received.Kind} request from {received.RequestorObjectId}; " +
-                $"it cannot also receive the {pending.Kind} request from {pending.RequestorObjectId}");
+        if (_byTarget.TryGetValue(pending.TargetObjectId, out var existing))
+        {
+            if (!existing.Expired(nowUnixMs))
+                return false;
+            Remove(existing);
+        }
         _byTarget[pending.TargetObjectId] = pending;
         if (!_byRequestor.TryGetValue(pending.RequestorObjectId, out var sent))
             _byRequestor[pending.RequestorObjectId] = sent = [];
         sent.Add(pending);
+        return true;
+    }
+
+    /// <summary>Test-only: records or throws when the target already holds a non-expired ask.</summary>
+    internal void Add(PendingRequest pending, long nowUnixMs)
+    {
+        if (!TryAdd(pending, nowUnixMs))
+        {
+            _byTarget.TryGetValue(pending.TargetObjectId, out var received);
+            throw new InvalidOperationException(
+                $"player {pending.TargetObjectId} already has a pending {received?.Kind} request from {received?.RequestorObjectId}; " +
+                $"it cannot also receive the {pending.Kind} request from {pending.RequestorObjectId}");
+        }
     }
 
     /// <summary>

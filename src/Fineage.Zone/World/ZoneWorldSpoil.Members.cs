@@ -108,7 +108,7 @@ public sealed partial class ZoneWorld
             if (travelMs < 0)
                 return SkillProtocol.Range;
             player.Intent.AutoAttackTargetId = 0;
-            session.SelectedTargetId = targetId;
+            SetPlayerCombatTarget(session, player, target);
             player.Intent.PendingCastSkillId = request.SkillId;
             player.Intent.PendingCastTargetId = targetId;
             player.Intent.PendingCastAtUnixMs = now + travelMs;
@@ -132,7 +132,7 @@ public sealed partial class ZoneWorld
 
             if (areaSpoil)
             {
-                bool anyVictim = HostileAffectTargets(player, target, template)
+                bool anyVictim = HostileAffectTargets(player, target, template, level)
                     .Any(v => v.Kind == ZoneEntityKind.Npc && v.Attackable && v.CurHp > 0 && !v.Dead);
                 if (!anyVictim)
                 {
@@ -154,7 +154,10 @@ public sealed partial class ZoneWorld
         if (!sweep)
             player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         player.CastingUntilMs = now + Math.Max(0, castMs);
-        session.SelectedTargetId = sweep ? 0 : targetId;
+        if (sweep)
+            session.SelectedTargetId = 0;
+        else
+            SetPlayerCombatTarget(session, player, target);
         if (!sweep)
         {
             int skillId = request.SkillId;
@@ -163,7 +166,7 @@ public sealed partial class ZoneWorld
             {
                 ScheduleEffect(player, target, template, level, now, hitMs, (primary, _) =>
                 {
-                    foreach (var victim in HostileAffectTargets(player, primary, template))
+                    foreach (var victim in HostileAffectTargets(player, primary, template, level))
                     {
                         if (victim.Kind != ZoneEntityKind.Npc || !victim.Attackable || victim.Dead || victim.CurHp <= 0)
                             continue;

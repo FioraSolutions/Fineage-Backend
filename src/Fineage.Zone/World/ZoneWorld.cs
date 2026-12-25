@@ -57,6 +57,9 @@ public sealed partial class ZoneWorld
     /// <summary>The world's admin gate: env flag + parsed allowlist, fixed at construction (no static mutator).</summary>
     public ZoneAdminPolicy AdminPolicy => _admin;
     public bool AdminEnabled => _admin.Enabled;
+
+    internal GameData Game => _game;
+
     readonly ZoneCharacterPersist _persist;
     readonly bool _expertisePenalty;
     readonly IRegionRandom _enchantRandom;
@@ -500,10 +503,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     public int OnlinePlayerCount => Volatile.Read(ref _onlinePlayers);
 
-    void CountOnlinePlayers()
-    {
-        Volatile.Write(ref _onlinePlayers, Players().Count);
-    }
+    void CountOnlinePlayers() => Volatile.Write(ref _onlinePlayers, InWorldPlayerCount);
 
     /// <summary>Live player entity after a successful enter (same object Net enter projects from).</summary>
     internal bool TryGetLivePlayer(ZoneSession session, out ZoneEntity entity)

@@ -7,8 +7,8 @@ Fineage shares one PostgreSQL database between Login and Zone. Production must u
 | Role | Purpose |
 |------|---------|
 | `fineage_migrate` | Applies `src/Fineage.Accounts/Persistence/Migrations/*.sql`, owns `fineage_consume_zone_ticket` |
-| `fineage_login` | Login runtime: accounts (full), characters, `zone_tickets` insert/prune, ledger, world state |
-| `fineage_zone` | Zone runtime: gameplay tables; **no** direct DML on `zone_tickets`; **no** read of `accounts.password_hash` / `password_salt` / `iterations` |
+| `fineage_login` | Login runtime: accounts (full), characters, `zone_tickets` insert/prune, ledger, world state, `store_snapshot` backup (scrubbed — login reads credentials from `accounts` only) |
+| `fineage_zone` | Zone runtime: gameplay tables; **no** direct DML on `zone_tickets`; **no** read of `accounts.password_hash` / `password_salt` / `iterations`; **no** access to `store_snapshot` (clan/castle graph loads from normalized SQL; migration `033`) |
 
 Migration `030_postgres_roles_zone_consume.sql` creates roles and grants. Set passwords outside the migration (fail-closed: roles cannot log in until provisioned).
 
@@ -20,6 +20,41 @@ psql "$DATABASE_ADMIN_URL" -f scripts/postgres-provision-role-passwords.sql
 ```
 
 The provision script reads passwords from the environment (`FINEAGE_PG_LOGIN_PASSWORD`, `FINEAGE_PG_ZONE_PASSWORD`, `FINEAGE_PG_MIGRATE_PASSWORD`). Do not commit passwords.
+
+### One-time ownership transfer (existing databases)
+
+If tables or sequences were first created by a PostgreSQL superuser (or any role other than `fineage_migrate`), `Fineage.Login migrate` and migrations that call `ALTER … OWNER TO fineage_migrate` (for example sequence ownership in migration `033`) can fail with **`must be owner of …`**.
+
+Run this **once** as a cluster superuser on the Fineage database, then re-run migrate:
+
+```sql
+-- Replace my_fineage_db with your database name.
+\c my_fineage_db
+
+DO $$
+DECLARE
+  r record;
+BEGIN
+  FOR r IN
+    SELECT format('%I.%I', n.nspname, c.relname) AS fqname,
+           c.relkind
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public'
+       AND c.relkind IN ('r', 'S', 'v', 'm')
+  LOOP
+    IF r.relkind = 'S' THEN
+      EXECUTE format('ALTER SEQUENCE %s OWNER TO fineage_migrate', r.fqname);
+    ELSE
+      EXECUTE format('ALTER TABLE %s OWNER TO fineage_migrate', r.fqname);
+    END IF;
+  END LOOP;
+
+  EXECUTE 'ALTER TABLE public.schema_migrations OWNER TO fineage_migrate';
+END $$;
+```
+
+After ownership matches `fineage_migrate`, runtime roles keep the grants from migrations `030`–`034`; only object owner was wrong.
 
 ## Connection environment variables
 

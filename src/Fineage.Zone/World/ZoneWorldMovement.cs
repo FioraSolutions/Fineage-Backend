@@ -90,14 +90,17 @@ public sealed partial class ZoneWorld
             {
                 _knownlistDiffAfter.Clear();
                 _knownlistDiffAfter.UnionWith(entity.Knownlist);
+                CapturePendingPacketMoveFanout([entity.ObjectId], ack, entity.Running);
             }
-
-            bridge.FanoutMoveState(
-                [entity.ObjectId],
-                entity.ObjectId,
-                ack.OriginX, ack.OriginY, ack.OriginZ,
-                ack.DestX, ack.DestY, ack.DestZ,
-                entity.Running);
+            else
+            {
+                bridge.FanoutMoveState(
+                    [entity.ObjectId],
+                    entity.ObjectId,
+                    ack.OriginX, ack.OriginY, ack.OriginZ,
+                    ack.DestX, ack.DestY, ack.DestZ,
+                    entity.Running);
+            }
         }
         else
             ReconcileKnownlist(entity, ack, _knownlistDiffActive ? _knownlistDiffAfter : null);
@@ -181,6 +184,11 @@ public sealed partial class ZoneWorld
     /// systematically rubber-banded long runs even when client and server speeds matched.
     /// </summary>
     internal const int ValidateMaxXyDrift = 150;
+    /// <summary>
+    /// Keyboard heartbeat jitter while a CC immobilize slot is up (not fishing). Tighter than
+    /// <see cref="ValidateMaxXyDrift"/> so relogged stun/sleep/root cannot creep; still above 1-unit noise.
+    /// </summary>
+    internal const int ValidateCcImmobilizedMaxXyDrift = 25;
     internal const int ValidateMaxZDrift = 256;
     /// <summary>With real geo the server Z is ground truth, so a client below/above it by &gt; ~2.4m is corrected (temple-floor fall).</summary>
     internal const int ValidateMaxZDriftGeo = 128;
@@ -207,9 +215,11 @@ public sealed partial class ZoneWorld
         dz = Math.Abs(clientZ - e.Z);
         double allowXy = ValidateMaxXyDrift;
         if (e.MoveActive)
-        {
             allowXy += MoveSpeedOf(e) * ValidateLagSeconds;
-        }
+        // Mobius movement-disabled from CC (not fishing): click-to-move is refused in TryMove; keyboard sync
+        // must not adopt XY drift beyond a small heartbeat tolerance (relogged abnormals are slot-only restore).
+        if (IsCrowdControlImmobilized(e) && !e.Fishing)
+            allowXy = Math.Min(allowXy, ValidateCcImmobilizedMaxXyDrift);
 
         bool drifted = dxy > allowXy || dz > (geo ? ValidateMaxZDriftGeo : ValidateMaxZDrift);
         if (drifted)

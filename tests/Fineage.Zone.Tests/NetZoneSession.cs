@@ -112,14 +112,16 @@ internal sealed class NetZoneHost : IAsyncDisposable
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();
+        var lobby = ZoneCharacterLobby.Create(world, store, handoff, TimeProvider.System);
         var zone = new NetZoneServer(
             handoff,
             world,
             TimeProvider.System,
             new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
             store,
-            clock,
-            presence,
+            lobby,
+            clock: clock,
+            presence: presence,
             maxMessagesPerSecond: maxMessagesPerSecond,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds),
             adminCommands: adminCommands);
@@ -234,6 +236,9 @@ internal sealed class NetZoneSession : IAsyncDisposable
 
     /// <summary>Every frame of the last enter burst, in wire order (late-join knownlist assertions).</summary>
     public List<PacketEnvelope> EnterFrames { get; } = [];
+
+    /// <summary>True after the transport read loop finished (socket closed or cancelled).</summary>
+    public bool TransportClosed => _transportClosed;
 
     public async Task HelloAsync(CancellationToken ct)
     {
@@ -357,18 +362,35 @@ internal sealed class NetZoneSession : IAsyncDisposable
         }
     }
 
+    /// <summary>Sends <c>EnterWorld</c> without waiting for a reply (disconnect-during-enter tests).</summary>
+    public Task SendEnterWorldAsync(CancellationToken ct) =>
+        NetFraming.WriteAsync(_stream, new PacketEnvelope
+        {
+            Opcode = NetOpcode.EnterWorld,
+            RequestSequence = unchecked(++_sequence),
+            Payload = NetCodec.EncodeEnterWorld(new EnterWorldMsg())
+        }, ct);
+
+    /// <summary>Sends <c>EnterWorld</c> and returns the server's reject when enter fails (does not consume an enter burst).</summary>
+    public async Task<RejectMsg> EnterWorldRejectAsync(CancellationToken ct)
+    {
+        await SendEnterWorldAsync(ct).ConfigureAwait(false);
+
+        while (true)
+        {
+            PacketEnvelope envelope = await ReadNextEnvelopeAsync(ct).ConfigureAwait(false);
+            if (envelope.Opcode == NetOpcode.Reject)
+                return NetCodec.DecodeReject(envelope.Payload);
+        }
+    }
+
     /// <summary>
     /// Drives <c>EnterWorld</c> to the end of its burst. The burst (sheets, shortcuts, welcome, knownlist)
     /// carries no terminator, so it closes once a quiet window passes after the welcome line.
     /// </summary>
     public async Task EnterWorldAsync(CancellationToken ct)
     {
-        await NetFraming.WriteAsync(_stream, new PacketEnvelope
-        {
-            Opcode = NetOpcode.EnterWorld,
-            RequestSequence = unchecked(++_sequence),
-            Payload = NetCodec.EncodeEnterWorld(new EnterWorldMsg())
-        }, ct).ConfigureAwait(false);
+        await SendEnterWorldAsync(ct).ConfigureAwait(false);
 
         bool sawWelcome = false;
         EnterFrames.Clear();

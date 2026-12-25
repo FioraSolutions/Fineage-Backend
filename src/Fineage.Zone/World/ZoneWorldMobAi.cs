@@ -66,6 +66,12 @@ public sealed partial class ZoneWorld
             ResolveDeferredEffect(player, hit, now);
             return;
         }
+        if (hit.Combat != null && _game.Skills.Find(hit.Combat.SkillId) is { } areaTemplate &&
+            IsMultiHostileTarget(areaTemplate))
+        {
+            ResolveHostileAreaSkillDamage(player, hit, areaTemplate, now);
+            return;
+        }
         if (!_byId.TryGetValue(hit.TargetId, out var target) || target.CurHp <= 0 ||
             target.Kind is not (ZoneEntityKind.Npc or ZoneEntityKind.Player))
         {

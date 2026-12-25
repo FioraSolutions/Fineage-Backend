@@ -47,12 +47,13 @@ public static partial class Cli
 
         if (cmd is "backfill-normalized")
         {
-            if (rest.Count != 1)
+            bool force = rest.Contains("--force", StringComparer.Ordinal);
+            if (rest.Count is not (1 or 2) || (rest.Count == 2 && !force))
                 return Usage(error);
             try
             {
                 using var opened = store == null ? AccountStoreFactory.Open(databaseUrl) : null;
-                (opened ?? (PostgresAccountStore)store!).BackfillNormalizedFromSnapshot();
+                (opened ?? (PostgresAccountStore)store!).BackfillNormalizedFromSnapshot(forceReimport: force);
                 output.WriteLine("backfilled normalized character/item/quest tables from store_snapshot");
                 return 0;
             }
@@ -266,7 +267,7 @@ public static partial class Cli
               Fineage.Login select <account> <password> <name>
               Fineage.Login play <account> <password> <name> <fighter|mystic>
               Fineage.Login [--bind 0.0.0.0] [--http-port 5080] [--database <conn>]
-              Fineage.Login backfill-normalized           # re-project characters/items/quests from store_snapshot
+              Fineage.Login backfill-normalized [--force] # re-project from store_snapshot (refuses when snapshot_imported is set unless --force)
               Fineage.Login migrate --plan                # non-mutating pending/checksum plan (deploy preflight)
               Fineage.Login migrate                       # apply pending migrations
               Fineage.Login migrate --adopt-checksums     # explicitly stamp checksums on pre-checksum rows

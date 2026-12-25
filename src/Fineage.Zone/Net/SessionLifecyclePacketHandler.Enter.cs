@@ -14,6 +14,7 @@ sealed partial class SessionLifecyclePacketHandler
     public async Task OnEnterAsync(
         NetConnection conn, ZoneSession zoneSession, EntityId self, PacketEnvelope envelope, CancellationToken ct)
     {
+        ZoneEnterFailure.Clear(zoneSession);
         RequireHello(conn);
         if (!conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.EnteringWorld))
         {
@@ -35,34 +36,17 @@ sealed partial class SessionLifecyclePacketHandler
                 ct,
                 projectOffTick: entity => ProjectSelf(zoneSession, self, entity))
             .ConfigureAwait(false);
-        if (snapshot == null)
+        if (snapshot == null || !zoneSession.InWorld)
         {
-            string reason = zoneSession.EnterRefusal ?? "Could not enter world.";
-            Console.Error.WriteLine(
-                $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}: {reason}");
-            if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
+            if (snapshot != null && !zoneSession.InWorld
+                && zoneSession.EnterFailureKind == EnterFailureKind.None)
             {
-                await ProtocolSessionViolation.RejectAndDisconnectAsync(
-                    conn,
-                    _reject,
-                    "protocol_state",
-                    "Enter world failed and the session state could not be restored.",
-                    ct).ConfigureAwait(false);
-                return;
+                ZoneEnterFailure.SetOwnershipLost(
+                    zoneSession,
+                    $"enter completed projection but character {zoneSession.ObjectId} is no longer in world");
             }
 
-            await _reject(conn, "enter_failed", reason, ct).ConfigureAwait(false);
-            return;
-        }
-
-        if (!zoneSession.InWorld)
-        {
-            await ProtocolSessionViolation.RejectAndDisconnectAsync(
-                conn,
-                _reject,
-                "protocol_state",
-                "Enter world completed without an in-world character binding.",
-                ct).ConfigureAwait(false);
+            await HandleEnterRefusedAsync(conn, zoneSession, ct).ConfigureAwait(false);
             return;
         }
 
@@ -267,51 +251,95 @@ sealed partial class SessionLifecyclePacketHandler
         return (rows, peers);
     }
 
-    public async Task LeaveAsync(ZoneSession zoneSession, EntityId self, int registeredObjectId, NetConnection conn)
+    /// <summary>False when the world leave or character save failed.</summary>
+    public async Task<bool> LeaveAsync(ZoneSession zoneSession, EntityId self, int registeredObjectId, NetConnection conn)
     {
         List<int>? peers = null;
+        bool leaveSaved = false;
         try
         {
-            peers = await _world.LeaveAsync(zoneSession, _ => _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId),
-                CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            ZoneLog.Warn(
-                $"leave detach failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
-        }
-
-        try
-        {
-            if (peers != null && zoneSession.Bound && self.Value != 0)
+            try
             {
-                var despawn = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
-                {
-                    EntityValue = self.Value,
-                    EntityGeneration = self.Generation
-                });
-                // Detaching runs one player at a time (restart / server unload), so a peer from the snapshot taken
-                // before the leave may already be gone: that recipient has no live socket and is skipped, instead of
-                // reporting "presence send is missing a connection handle" for an unload that worked as designed.
-                foreach (int peer in peers)
-                    await _presence.TrySendToLiveAsync(peer, NetOpcode.EntityDespawn, despawn, CancellationToken.None)
-                        .ConfigureAwait(false);
+                peers = await _world.LeaveAsync(
+                    zoneSession,
+                    _ =>
+                    {
+                        peers = _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId);
+                        return peers;
+                    },
+                    CancellationToken.None).ConfigureAwait(false);
+                leaveSaved = true;
             }
-        }
-        catch (Exception ex)
-        {
-            ZoneLog.Warn(
-                $"leave despawn failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
-        }
+            catch (Exception ex)
+            {
+                ZoneLog.Error(
+                    $"leave failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+            }
 
-        if (registeredObjectId != 0)
-            _presence.Unregister(registeredObjectId, conn);
+            try
+            {
+                if (peers != null && self.Value != 0)
+                {
+                    var despawn = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+                    {
+                        EntityValue = self.Value,
+                        EntityGeneration = self.Generation
+                    });
+                    // Detaching runs one player at a time (restart / server unload), so a peer from the snapshot taken
+                    // before the leave may already be gone: that recipient has no live socket and is skipped, instead of
+                    // reporting "presence send is missing a connection handle" for an unload that worked as designed.
+                    foreach (int peer in peers)
+                        await _presence.TrySendToLiveAsync(peer, NetOpcode.EntityDespawn, despawn, CancellationToken.None)
+                            .ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                ZoneLog.Warn(
+                    $"leave despawn failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+            }
+
+            return leaveSaved;
+        }
+        finally
+        {
+            if (registeredObjectId != 0)
+                _presence.Unregister(registeredObjectId, conn);
+        }
     }
 
     internal EnterSnapshot CommitEnterSnapshot(ZoneSession zoneSession, EntityId self, ZoneEntity entity)
     {
         ProjectSelf(zoneSession, self, entity);
         return CommitEnter(zoneSession, self, entity);
+    }
+
+    async Task HandleEnterRefusedAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
+    {
+        string log = zoneSession.EnterRefusal ?? "Could not enter world.";
+        string client = ZoneEnterFailure.ClientMessage(zoneSession);
+        Console.Error.WriteLine(
+            $"[ZONE] enter rejected enter_failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name} kind={zoneSession.EnterFailureKind}: {log}");
+
+        if (ZoneEnterFailure.DisconnectSocket(zoneSession))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(conn, _reject, "enter_failed", client, ct)
+                .ConfigureAwait(false);
+            return;
+        }
+
+        if (!conn.SessionState.TryTransition(ProtocolSessionState.EnteringWorld, ProtocolSessionState.CharacterSelected))
+        {
+            await ProtocolSessionViolation.RejectAndDisconnectAsync(
+                conn,
+                _reject,
+                "protocol_state",
+                "Enter world failed and the session state could not be restored.",
+                ct).ConfigureAwait(false);
+            return;
+        }
+
+        await _reject(conn, "enter_failed", client, ct).ConfigureAwait(false);
     }
 
     static void RequireHello(NetConnection conn)

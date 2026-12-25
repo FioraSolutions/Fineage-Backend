@@ -137,6 +137,8 @@ public sealed class SkillCatalog
                 };
             }
 
+            var (affectScalar, affectLevels) = ParseAffectRange(row.AffectRange);
+
             skills.Add(new SkillDefinition(
                 row.SkillId,
                 row.Name.Trim(),
@@ -151,7 +153,8 @@ public sealed class SkillCatalog
             {
                 MagicType = Math.Clamp(row.MagicType, 0, 2),
                 EffectRange = Math.Max(0, row.EffectRange),
-                AffectRange = Math.Max(0, row.AffectRange),
+                AffectRange = affectLevels.Length > 0 ? 0 : affectScalar,
+                AffectRangeLevels = affectLevels,
                 AbnormalType = (row.AbnormalType ?? "").Trim(),
                 AbnormalVisualEffect = (row.AbnormalVisualEffect ?? "").Trim(),
                 Trait = (row.Trait ?? "").Trim().ToUpperInvariant(),
@@ -166,13 +169,30 @@ public sealed class SkillCatalog
                 PlayerConditions = ReadPlayerConditions(row),
                 ChannelingTickMs = row.ChannelingTickInterval > 0 ? row.ChannelingTickInterval * 1000 : 0,
                 MpPerChanneling = Math.Max(0, row.MpPerChanneling),
-                ChannelingSkillId = Math.Max(0, row.ChannelingSkillId)
+                ChannelingSkillId = Math.Max(0, row.ChannelingSkillId),
+                CanBeDispeled = row.CanBeDispeled
             });
         }
 
         return new SkillCatalog(skills, where);
     }
 
+
+    static (int Scalar, int[] Levels) ParseAffectRange(JsonElement? raw)
+    {
+        if (raw is null or { ValueKind: JsonValueKind.Undefined or JsonValueKind.Null })
+            return (0, []);
+        var el = raw.Value;
+        if (el.ValueKind == JsonValueKind.Number)
+            return (Math.Max(0, el.GetInt32()), []);
+        if (el.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException($"skills.json skill affectRange must be a number or array, got {el.ValueKind}.");
+        var levels = new int[el.GetArrayLength()];
+        int i = 0;
+        foreach (var item in el.EnumerateArray())
+            levels[i++] = Math.Max(0, item.GetInt32());
+        return (0, levels);
+    }
 
     static SkillPlayerCondition[] ReadPlayerConditions(SkillDto row)
     {
@@ -208,6 +228,7 @@ public sealed class SkillCatalog
         public int ReuseDelayMs { get; set; }
         public int AbnormalTimeSeconds { get; set; }
         public bool IsDebuff { get; set; }
+        public bool CanBeDispeled { get; set; } = true;
         public string? AbnormalType { get; set; }
         public string? AbnormalVisualEffect { get; set; }
         public string? Trait { get; set; }
@@ -216,7 +237,7 @@ public sealed class SkillCatalog
         public string? BasicProperty { get; set; }
         public int MagicType { get; set; }
         public int EffectRange { get; set; }
-        public int AffectRange { get; set; }
+        public JsonElement? AffectRange { get; set; }
         /// <summary>Mobius <c>effectPoint</c>: a scalar row, or the per-level table expanded to a list.</summary>
         public List<int>? EffectPoint { get; set; }
         /// <summary>Mobius <c>&lt;cond msgId="113"&gt;&lt;using kind=".."/&gt;</c> weapon gate.</summary>

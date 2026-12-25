@@ -40,7 +40,7 @@ public sealed partial class ZoneWorld
 
         int tickMs = template.ChannelingTickMs > 0 ? template.ChannelingTickMs : 2000;
         int duration = Math.Max(tickMs, template.HitTimeMsAt(level) > 0 ? template.HitTimeMsAt(level) : 15_000);
-        int range = ResolveAffectRange(template);
+        int range = ResolveAffectRange(template, level);
         if (range <= 0)
             range = 200;
 
@@ -73,7 +73,10 @@ public sealed partial class ZoneWorld
         player.ChannelNextTickMs = now + tickMs;
         player.ChannelMpPerTick = Math.Max(0, template.MpPerChanneling);
         player.ChannelAffectRange = range;
-        session.SelectedTargetId = targetId > 0 ? targetId : player.ObjectId;
+        if (targetId > 0 && _byId.TryGetValue(targetId, out var channelTarget) && !channelTarget.Dead)
+            SetPlayerCombatTarget(session, player, channelTarget);
+        else
+            SetPlayerCombatTarget(session, player, player);
 
         if (_skillEffects.TryGet(request.SkillId, out var rows))
         {

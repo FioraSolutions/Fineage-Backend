@@ -48,12 +48,14 @@ sealed class ZoneHost : IAsyncDisposable
             TcpConnectionAdmissionSettings.HighConnectionFanout,
             netTls,
             netTlsHandshakeDeadline);
+        var lobby = ZoneCharacterLobby.Create(world, accounts, handoff, TimeProvider.System);
         var netZone = new NetZoneServer(
             handoff,
             world,
             TimeProvider.System,
             new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
-            accounts);
+            accounts,
+            lobby);
         _ = server.RunAsync(
             "127.0.0.1",
             0,

@@ -180,8 +180,19 @@ public static partial class ZoneCombat
     }
 
     /// <summary>
-    /// The same skillTime = hit + cool for a cast no cast speed scales: a static skill (isMagic 2) and an NPC magic skill (no
-    /// Cspd imported yet), and item skills, which this server casts at their catalogued times.
+    /// Mobius <c>Creature.beginCast</c> / <c>calcAtkSpd</c> for NPC skills:
+    /// <c>magicType</c> 1 → Cspd, 0 → Pspd, 2 → unscaled catalog times.
+    /// </summary>
+    public static SkillCastTimes NpcSkillCastTimes(int magicType, int hitBaseMs, int coolBaseMs, int mAtkSpd, int pAtkSpd) =>
+        magicType switch
+        {
+            1 => SkillCast(hitBaseMs, coolBaseMs, magic: true, mAtkSpd, pAtkSpd),
+            0 => SkillCast(hitBaseMs, coolBaseMs, magic: false, mAtkSpd, pAtkSpd),
+            _ => UnscaledSkillCast(hitBaseMs, coolBaseMs),
+        };
+
+    /// <summary>
+    /// Mobius <c>isMagic</c> 2 (and songs/dances mapped to 2): hit and cool are catalog times with no Pspd/Cspd scaling.
     /// </summary>
     public static SkillCastTimes UnscaledSkillCast(int hitBaseMs, int coolBaseMs)
     {

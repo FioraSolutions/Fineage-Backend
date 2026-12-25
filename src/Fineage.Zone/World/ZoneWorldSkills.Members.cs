@@ -19,33 +19,27 @@ public sealed partial class ZoneWorld
         int level,
         long now)
     {
-        int targetId = request.TargetObjectId > 0 ? request.TargetObjectId : session.SelectedTargetId;
-        if (targetId <= 0)
-            return SkillProtocol.Target;
-        if (!_byId.TryGetValue(targetId, out var target))
-            return SkillProtocol.Target;
-        if (!IsAttackable(player, target))
-            return SkillProtocol.Target;
-        // Mobius Player.useMagic: an offensive skill on a player that is not auto-attackable needs Ctrl.
-        if (!request.CtrlPressed && NeedsForce(player, target))
-            return null;
-        if (HostilePlayableRefused(session, player, target, badSkill: true) ||
-            SiegeFriendRefused(session, player, target) ||
-            PeacePlayableRefused(session, player, target))
-            return null;
-        if (!VisibleTo(player.ObjectId, targetId))
-            return SkillProtocol.Target;
-
-        if (!TryEnsureHostileSkillRange(session, player, target, request, template, now, out var rangeError))
-            return rangeError;
+        if (!TryResolveHostileSkillTarget(session, player, request, template, now, out var target, out var error))
+            return error;
+        if (target != null)
+        {
+            if (!request.CtrlPressed && NeedsForce(player, target))
+                return null;
+            if (HostilePlayableRefused(session, player, target, badSkill: true) ||
+                SiegeFriendRefused(session, player, target) ||
+                PeacePlayableRefused(session, player, target))
+                return null;
+            if (!VisibleTo(player.ObjectId, target.ObjectId))
+                return SkillProtocol.Target;
+            // Mobius Creature.doCast / Skill.checkCondition: target out of sight → SysMsg 181, no cast.
+            if (!CanSeeTarget(player, target))
+            {
+                CannotSeeTarget(session);
+                return null;
+            }
+        }
 
         player.Intent.AutoAttackTargetId = 0;
-        // Mobius Creature.doCast / Skill.checkCondition: target out of sight → SysMsg 181, no cast.
-        if (!CanSeeTarget(player, target))
-        {
-            CannotSeeTarget(session);
-            return null;
-        }
         if (_skillCombat.TryGet(request.SkillId, out var combat))
             return CastMobiusAttack(session, player, target, request.SkillId, level, combat, template, levelData, now);
 
@@ -154,7 +148,7 @@ public sealed partial class ZoneWorld
         player.Intent.AutoAttackTargetId = 0;
         player.Intent.PendingTalkNpcId = 0;
         player.Intent.PendingTalkAtUnixMs = 0;
-        session.SelectedTargetId = target.ObjectId;
+        SetPlayerCombatTarget(session, player, target);
         player.Intent.PendingCastSkillId = request.SkillId;
         player.Intent.PendingCastTargetId = target.ObjectId;
         player.Intent.PendingCastAtUnixMs = now + travelMs;

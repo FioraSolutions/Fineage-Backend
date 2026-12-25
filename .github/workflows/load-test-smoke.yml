@@ -78,6 +78,9 @@ jobs:
           dotnet build src/Fineage.Zone -c Release -v q
           dotnet build tools/Fineage.LoadTest -c Release -v q
 
+      - name: Prepare load-test artifact directory
+        run: mkdir -p local-logs/loadtest-runs
+
       - name: Release 5-minute profile matrix
         run: ./scripts/run-load-test.sh fast
 
@@ -87,6 +90,7 @@ jobs:
         with:
           name: load-test-fast
           path: local-logs/loadtest-runs/
+          if-no-files-found: warn
           retention-days: 14
 
   load-test-soak:
@@ -134,6 +138,9 @@ jobs:
           dotnet build src/Fineage.Zone -c Release -v q
           dotnet build tools/Fineage.LoadTest -c Release -v q
 
+      - name: Prepare load-test artifact directory
+        run: mkdir -p local-logs/loadtest-runs
+
       - name: Release soak matrix (20-30 min)
         run: ./scripts/run-load-test.sh soak
 
@@ -143,4 +150,5 @@ jobs:
         with:
           name: load-test-soak
           path: local-logs/loadtest-runs/
+          if-no-files-found: warn
           retention-days: 14

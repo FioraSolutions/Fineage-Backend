@@ -137,6 +137,12 @@ def parse_skill(node: ET.Element) -> dict | None:
 
     is_debuff = (skill_prop(node, "isDebuff") or "").lower() == "true"
     abnormal_type = (skill_prop(node, "abnormalType") or "").strip()
+    can_dispel = skill_prop(node, "canBeDispeled")
+    if not can_dispel:
+        for item in node:
+            if local(item.tag) == "canBeDispeled":
+                can_dispel = (item.text or "").strip()
+                break
 
     level_rows = []
     for index in range(levels):
@@ -167,6 +173,8 @@ def parse_skill(node: ET.Element) -> dict | None:
         row["isDebuff"] = True
     if abnormal_type:
         row["abnormalType"] = abnormal_type
+    if (can_dispel or "").lower() == "false":
+        row["canBeDispeled"] = False
     return row
 
 

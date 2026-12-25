@@ -66,21 +66,21 @@ cover them.
 | `ResetAttackCycle` | `src/Fineage.Zone/Combat/AttackState.cs:54` | <summary>Test hook: forget the swing in flight so the next attack starts at once.</summary> |
 | `SetComplexBlock` | `src/Fineage.Zone/Geo/GeoEngine.Region.cs:30` | <summary>Test hook: overwrite one block as complex with given per-cell (height, nswe).</summary> |
 | `AppendPeerSpawns` | `src/Fineage.Zone/Net/NetEnterSpawnRecord.cs:13` | Canonical enter spawn frame ordering for tests and handlers. Presence spawns follow known entity order; peer |
-| `CommitEconomyOffStep` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:236` | <summary>Test hook: the logout commit an off-step leaver runs (PersistUnlinkSnapshot), on the caller thread.</summary> |
+| `CommitEconomyOffStep` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:241` | <summary>Test hook: the logout commit an off-step leaver runs (PersistUnlinkSnapshot), on the caller thread.</summary> |
 | `KillPlayerByNpcOnStep` | `src/Fineage.Zone/World/ZoneWorld.More.cs:80` | Test hook: kill <paramref name="player"/> as if <paramref name="killer"/> had landed the final blow, so the |
 | `DecreaseSkillsOnDelevelOnStep` | `src/Fineage.Zone/World/ZoneWorld.More.cs:87` | <summary>Test hook: run Mobius <c>checkPlayerSkills</c> without going through a death.</summary> |
 | `AdvanceDotDamage` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:128` | <summary>Test hook: run one DOT tick pass for a target without the region scheduler.</summary> |
 | `RunAbnormalTickAsync` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:135` | <summary>Test hook: run one abnormal expiry pass and fan-out clears.</summary> |
 | `AbnormalSnapshot` | `src/Fineage.Zone/World/ZoneWorldAbnormals.Tick.cs:157` | <summary>Test hook: PartySpelled / TargetStatus wire snapshot.</summary> |
-| `RunCombatTimersUntil` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:213` | <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary> |
+| `RunCombatTimersUntil` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:214` | <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary> |
 | `RunDamageTriggersOnStep` | `src/Fineage.Zone/World/ZoneWorldCastInterrupt.cs:64` | <summary>Test hook: hand damage to a player from an attacker (Mobius onCreatureDamageReceived path).</summary> |
 | `ReloadClansFromStore` | `src/Fineage.Zone/World/ZoneWorldClan.cs:135` | <summary>Test hook: reread clan rows the store gained after boot (siege registration reads this cache).</summary> |
-| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:265` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
+| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:285` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:517` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
 | `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:585` | test hooks |
 | `ApplyPlayerDeathOnStep` | `src/Fineage.Zone/World/ZoneWorldDeath.cs:41` | <summary>Test hook: full player death pipeline with a killer object id.</summary> |
-| `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:704` | test hooks |
-| `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:719` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
+| `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:708` | test hooks |
+| `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:723` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
 | `SocialListsOf` | `src/Fineage.Zone/World/ZoneWorldFriends.cs:18` | <summary>Test hook: the live lists of a player in the world.</summary> |
 | `DropDeathLoot` | `src/Fineage.Zone/World/ZoneWorldGround.cs:101` | <summary>Test hook: roll + drop death loot for <paramref name="npcId"/> as if <paramref name="killer"/> killed it here.</summary> |
 | `StageCharacterDeletedClosure` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:216` | Test hook: stages one event's closing moves into the journal and hands the rows to the store with the marks, the |
@@ -88,8 +88,8 @@ cover them.
 | `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:39` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `SpawnMonsterAt` | `src/Fineage.Zone/World/ZoneWorldManor.Sow.cs:218` | <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary> |
 | `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:337` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
-| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:314` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
-| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:332` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
+| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:313` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
+| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:331` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:194` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
 | `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:926` | test hooks |
@@ -121,13 +121,13 @@ cover them.
 | `SpawnedNpcs` | `src/Fineage.Zone/World/ZoneWorldSignets.cs:201` | <summary>Test hook: every live NPC in the world (signets included).</summary> |
 | `StepSimulationWithoutEconomyWait` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:77` | <summary>Test hook: one live-loop step, leaving the durable economy on the worker queue.</summary> |
 | `RunSimulationStep` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:90` | <summary>Test hook: one full scheduler step, then waits for async fan-out to finish.</summary> |
-| `EnterAoi` | `src/Fineage.Zone/World/ZoneWorldSkills.Effects.cs:146` | <summary>Test hook: puts an entity into the AOI, which a spawn does through <c>MaterializeSpawn</c>.</summary> |
+| `EnterAoi` | `src/Fineage.Zone/World/ZoneWorldSkills.Effects.cs:195` | <summary>Test hook: puts an entity into the AOI, which a spawn does through <c>MaterializeSpawn</c>.</summary> |
 | `ApplyOpenChestOnStep` | `src/Fineage.Zone/World/ZoneWorldSkills.OpenChest.cs:226` | <summary>Test hook: run the open payload (keys already assumed spent).</summary> |
 | `SoulAbsorb` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:161` | <summary>Test hook: the Soul Crystal skill landed on <paramref name="npc"/> from <paramref name="player"/>.</summary> |
 | `ApplySoulCrystalOnKill` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:168` | <summary>Test hook: <paramref name="npc"/> died to <paramref name="killer"/> (soul crystal step only).</summary> |
-| `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:166` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
-| `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:173` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
-| `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:197` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
+| `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:171` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
+| `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:178` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
+| `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
 | `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:768` | test hooks |
 
 ### Settable state members that only tests assign
@@ -140,7 +140,7 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 |---|---|---|
 | `TransferDamageToObjectId` | `src/Fineage.Zone/World/ZoneEntity.Members.Combat.cs:60` | `IncomingDamageTests.cs:235`, `IncomingDamageTests.cs:262` |
 | `TestCombatFuncs` | `src/Fineage.Zone/World/ZoneEntity.Members.Combat.cs:63` | `IncomingDamageTests.cs:195`, `IncomingDamageTests.cs:211` |
-| `SessionOwner` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:128` | `EnterBurstHpTests.cs:72`, `NetHostPreAuthDeadlineTests.cs:30` |
+| `SessionOwner` | `src/Fineage.Zone/World/ZoneWorld.Members.Leave.cs:133` | `EnterBurstHpTests.cs:72`, `NetEnterFenceRollbackTests.cs:148` |
 | `EconomyReplyCarryBudget` | `src/Fineage.Zone/World/ZoneWorldEconomyCarry.cs:20` | `EconomyReplyCarryTests.cs:55` |
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:59` |

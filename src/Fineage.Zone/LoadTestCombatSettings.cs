@@ -57,6 +57,13 @@ public sealed class LoadTestCombatSettings
 
     public bool AllowsTeleport(string? account) => TeleportEnabled && IsLoadTestAccount(account);
 
+    /// <summary>
+    /// Harnesses that set <see cref="AccountPrefixVar"/> open many TCP connections from one loopback address.
+    /// Zone raises admission caps whenever that prefix is configured (combat profile optional); Login also
+    /// requires <c>FINEAGE_LOGIN_LOADTEST_PASSWORD</c>.
+    /// </summary>
+    public bool RequiresHighTcpConnectionFanout => AccountPrefix is { Length: > 0 } || Enabled;
+
     bool IsLoadTestAccount(string? account) =>
         !string.IsNullOrWhiteSpace(account)
         && AccountPrefix is { Length: > 0 } prefix

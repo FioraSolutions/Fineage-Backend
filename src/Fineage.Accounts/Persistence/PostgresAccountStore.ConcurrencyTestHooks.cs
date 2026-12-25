@@ -7,5 +7,6 @@ public sealed partial class PostgresAccountStore
     {
         internal static Action? ReplaceAfterSqlCommitBeforeApply;
         internal static Action? ReserveAfterSqlCommitBeforeMemorySync;
+        internal static Action? TryAddCharacterAfterMemoryBeforeSqlCommit;
     }
 }

@@ -22,6 +22,13 @@ public class NetBridgeRecorder : DispatchProxy
         string name = method?.Name ?? "";
         args ??= [];
         // Prepare* returns the deferred half of the matching Fanout*; record that call when it is sent.
+        if (method?.ReturnType == typeof(PreparedFanout))
+        {
+            string sent = "Fanout" + name["Prepare".Length..];
+            object?[] captured = args;
+            return new PreparedFanout(() => Record(sent, captured), KnownlistAudience(captured));
+        }
+
         if (method?.ReturnType == typeof(Action))
         {
             string sent = "Fanout" + name["Prepare".Length..];
@@ -37,6 +44,21 @@ public class NetBridgeRecorder : DispatchProxy
     {
         lock (Calls)
             Calls.Add((method, args));
+    }
+
+    static int[] KnownlistAudience(object?[] args)
+    {
+        if (args.Length < 3)
+            return [];
+        int self = (int)args[0]!;
+        var added = (IReadOnlyList<int>)args[1]!;
+        var removed = (IReadOnlyList<int>)args[2]!;
+        var audience = new HashSet<int> { self };
+        foreach (int id in added)
+            audience.Add(id);
+        foreach (int id in removed)
+            audience.Add(id);
+        return [.. audience];
     }
 
     public List<object?[]> Of(string method)

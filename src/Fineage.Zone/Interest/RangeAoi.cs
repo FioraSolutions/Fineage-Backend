@@ -26,6 +26,14 @@ public sealed class RangeAoi(int range) : IAoi
             return [];
 
         var visible = new List<int>();
+        CollectVisible(objectId, visible);
+        return visible;
+    }
+
+    public void CollectVisible(int objectId, List<int> visible)
+    {
+        if (!_pos.TryGetValue(objectId, out var me))
+            return;
         foreach (var (id, pos) in _pos)
         {
             if (id == objectId)
@@ -35,8 +43,17 @@ public sealed class RangeAoi(int range) : IAoi
             if (dx * dx + dy * dy <= _range2)
                 visible.Add(id);
         }
+    }
 
-        return visible;
+    public bool CanSee(int observerObjectId, int targetObjectId)
+    {
+        if (observerObjectId == targetObjectId)
+            return false;
+        if (!_pos.TryGetValue(observerObjectId, out var me) || !_pos.TryGetValue(targetObjectId, out var other))
+            return false;
+        long dx = me.X - (long)other.X;
+        long dy = me.Y - (long)other.Y;
+        return dx * dx + dy * dy <= _range2;
     }
 
     public bool StillKnown(int objectId, int otherId)

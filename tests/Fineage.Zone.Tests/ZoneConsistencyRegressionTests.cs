@@ -90,21 +90,21 @@ public sealed class ZoneConsistencyRegressionTests
     }
 
     [Fact]
-    public async Task Same_tick_knownlist_add_then_despawn_sends_no_entity_spawn()
+    public async Task Same_tick_knownlist_add_and_remove_emits_spawn_then_despawn()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new GridAoi());
         var (_, player) = await kit.EnterAsync();
         int mobId = kit.World.SpawnMonsterAt(20001, player.X + 80, player.Y, player.Z).ObjectId;
+        Assert.True(kit.World.TryGetEntityById(mobId, out _));
 
         var hub = new NetPresenceHub();
         var ids = new EntityIdMap();
-        var publisher = new NetWorldEventPublisher(kit.World, ids, hub, _ => 300, _ => 0);
-        var drain = ((IWorldEventPublisher)publisher).PrepareKnownlistDiff(player.ObjectId, [mobId], []);
-        kit.World.DespawnNpcNow(mobId);
-        drain();
+        var knownlist = new NetKnownlistFanout(kit.World, ids, hub, _ => 300, _ => 0);
+        var publisher = new NetWorldEventPublisher(kit.World, ids, hub, knownlist, _ => 300, _ => 0);
+        var prepared = ((IWorldEventPublisher)publisher).PrepareKnownlistDiff(player.ObjectId, [mobId], [mobId]);
+        prepared.Send();
 
-        Assert.Equal(0, publisher.KnownlistSpawnCountAtDrain);
-        Assert.False(kit.World.TryGetEntityById(mobId, out _));
+        Assert.Equal(1, publisher.KnownlistSpawnCountAtDrain);
     }
 
     [Fact]

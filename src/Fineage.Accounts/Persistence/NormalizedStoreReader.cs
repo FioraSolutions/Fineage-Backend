@@ -9,12 +9,62 @@ namespace Fineage.Accounts;
 /// </summary>
 static partial class NormalizedStoreReader
 {
+    public readonly record struct AccountMetadataRow(string Name, string? Email, string Language);
+
     public readonly record struct AccountCredentialRow(
         string Name,
         string PasswordHash,
         string PasswordSalt,
         int Iterations,
         string? Email);
+
+    /// <summary>
+    /// Non-secret account columns allowed for <c>fineage_zone</c>
+    /// (see migration <c>030_postgres_roles_zone_consume.sql</c>).
+    /// </summary>
+    public static AccountMetadataRow? TryLoadAccountMetadata(NpgsqlConnection conn, string account)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT name, email, language
+            FROM accounts
+            WHERE lower(name) = lower(@name)
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("name", account.Trim());
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return new AccountMetadataRow(
+            reader.GetString(0),
+            reader.IsDBNull(1) ? null : reader.GetString(1),
+            reader.IsDBNull(2) ? Fineage.Game.L10n.PlayerLocale.Default : reader.GetString(2));
+    }
+
+    /// <summary>Full credential row for <c>fineage_login</c> only; Zone hydration must use <see cref="TryLoadAccountMetadata"/>.</summary>
+    public static AccountCredentialRow? TryLoadAccountByEmail(NpgsqlConnection conn, string email)
+    {
+        string canonical = email.Trim().ToLowerInvariant();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT name, password_hash, password_salt, iterations, email
+            FROM accounts
+            WHERE lower(email) = @email
+            LIMIT 1
+            """;
+        cmd.Parameters.AddWithValue("email", canonical);
+        using var reader = cmd.ExecuteReader();
+        if (!reader.Read())
+            return null;
+        return new AccountCredentialRow(
+            reader.GetString(0),
+            reader.GetString(1),
+            reader.GetString(2),
+            reader.GetInt32(3),
+            reader.IsDBNull(4) ? null : reader.GetString(4));
+    }
 
     public static AccountCredentialRow? TryLoadAccount(NpgsqlConnection conn, string account)
     {
@@ -89,6 +139,32 @@ static partial class NormalizedStoreReader
     /// </summary>
     public static bool IsCharacterInSession(NpgsqlConnection conn, int characterId) =>
         NormalizedStoreWriter.IsCharacterInSession(conn, tx: null, characterId);
+
+    /// <summary>Characters on an account whose delete timer has passed and are eligible for hard delete (no clan).</summary>
+    public static IReadOnlyList<int> ListExpiredHardDeletionIds(
+        NpgsqlConnection conn,
+        string account,
+        DateTimeOffset now)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT id
+            FROM characters
+            WHERE lower(account) = lower(@account)
+              AND clan_id = 0
+              AND delete_at IS NOT NULL
+              AND delete_at <= @now
+            ORDER BY id
+            """;
+        cmd.Parameters.AddWithValue("account", account.Trim());
+        cmd.Parameters.AddWithValue("now", now);
+        var ids = new List<int>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            ids.Add(reader.GetInt32(0));
+        return ids;
+    }
 
     public static IReadOnlyList<CharacterRecord> ListByAccount(NpgsqlConnection conn, string account)
     {

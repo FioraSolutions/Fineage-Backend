@@ -33,13 +33,18 @@ public sealed partial class ZoneWorld
             return block;
         }
 
-        AddPendingRequest(new PendingClanInvite(
-            session.ObjectId,
-            invite.TargetObjectId,
-            _byId[invite.TargetObjectId].Name,
-            RequestDeadline(nowMs),
-            clan!.Id,
-            invite.PledgeType));
+        if (!TryAddPendingRequest(new PendingClanInvite(
+                session.ObjectId,
+                invite.TargetObjectId,
+                _byId[invite.TargetObjectId].Name,
+                RequestDeadline(nowMs),
+                clan!.Id,
+                invite.PledgeType), nowMs))
+        {
+            var busy = _byId[invite.TargetObjectId];
+            SelfLine(session, SysMsgTargetBusy, $"{busy.Name} is busy. Please try again later.", busy.Name);
+            return ClanProtocol.Busy;
+        }
         var target = _byId[invite.TargetObjectId].Session!;
         // Mobius AskJoinPledge names the sub-unit for a sub-unit invite.
         string unitName = invite.PledgeType == ClanProtocol.MainPledge ? clan.Name : SubPledge(clan, invite.PledgeType)?.Name ?? clan.Name;

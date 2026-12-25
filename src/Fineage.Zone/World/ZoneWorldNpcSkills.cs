@@ -41,23 +41,24 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// The ONE NPC cast-time function: hit and cool of <paramref name="level"/> from the skills.json template (throws naming skill and
-    /// level when absent), through <see cref="ZoneCombat.SkillCast"/> (physical attack skills, scaled by Pspd) or
-    /// <see cref="ZoneCombat.UnscaledSkillCast"/> (magic and AISkillScope support skills: no NPC Cspd import yet).
+    /// level when absent), through <see cref="ZoneCombat.NpcSkillCastTimes"/> (Cspd for magic, Pspd for physical,
+    /// catalog times with no speed scaling when <c>magicType</c> is 2 / Mobius <c>isMagic</c> static).
     /// </summary>
-    ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level, bool scaleByPAtkSpd)
+    ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level)
     {
         var template = _game.Skills.Require(skillId);
-        int hit = template.HitTimeMsAt(level);
-        int cool = template.CoolTimeMsAt(level);
-        return scaleByPAtkSpd
-            ? ZoneCombat.SkillCast(hit, cool, magic: false, mAtkSpd: 333, NpcPAtkSpd(npc))
-            : ZoneCombat.UnscaledSkillCast(hit, cool);
+        return ZoneCombat.NpcSkillCastTimes(
+            template.MagicType,
+            template.HitTimeMsAt(level),
+            template.CoolTimeMsAt(level),
+            NpcMAtkSpd(npc),
+            NpcPAtkSpd(npc));
     }
 
     bool CastNpcSuicideSkill(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill, long now)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - skill.MpInitial);
-        var times = NpcCastTimes(npc, skill.SkillId, skill.Level, scaleByPAtkSpd: false);
+        var times = NpcCastTimes(npc, skill.SkillId, skill.Level);
         int hitTime = times.HitMs;
         if (skill.ReuseDelayMs > 0)
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;
@@ -312,7 +313,14 @@ public sealed partial class ZoneWorld
     };
 
     internal static bool IsImmobilized(ZoneEntity entity) =>
-        entity.Fishing || entity.Abnormals.Any(a => a.Slot.Length > 0 && ImmobilizeSlots.Contains(a.Slot));
+        entity.Fishing || IsCrowdControlImmobilized(entity);
+
+    /// <summary>
+    /// CC slots that stop voluntary movement (<see cref="ImmobilizeSlots"/>). Excludes fishing — a fisher is
+    /// immobilized via <see cref="IsImmobilized"/> but still uses normal ValidatePosition drift tolerance.
+    /// </summary>
+    internal static bool IsCrowdControlImmobilized(ZoneEntity entity) =>
+        entity.Abnormals.Any(a => a.Slot.Length > 0 && ImmobilizeSlots.Contains(a.Slot));
 
     internal static bool IsActionBlocked(ZoneEntity entity) =>
         entity.DuelState == DuelFighterState.Dead || // Mobius onPlayerDefeat: disableAllSkills until the duel ends
@@ -369,7 +377,7 @@ public sealed partial class ZoneWorld
         long now)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - skill.MpInitial);
-        var times = NpcCastTimes(npc, skill.SkillId, skill.Level, scaleByPAtkSpd: false);
+        var times = NpcCastTimes(npc, skill.SkillId, skill.Level);
         int hitTime = times.HitMs;
         if (skill.ReuseDelayMs > 0)
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;

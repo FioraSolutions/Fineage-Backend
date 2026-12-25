@@ -16,6 +16,7 @@ public sealed partial class NetZoneServer
 {
     readonly IHandoffStore _handoff;
     readonly IAccountStore _accounts;
+    readonly CharacterLobbyService _lobby;
     readonly ZoneWorld _world;
     readonly TimeProvider _time;
     readonly EntityIdMap _ids = new();
@@ -66,6 +67,7 @@ public sealed partial class NetZoneServer
         TimeProvider time,
         AuthThrottlePolicy authThrottle,
         IAccountStore accounts,
+        CharacterLobbyService lobby,
         Func<DateTimeOffset>? clock = null,
         NetPresenceHub? presence = null,
         int? maxMessagesPerSecond = null,
@@ -74,6 +76,7 @@ public sealed partial class NetZoneServer
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
+        _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
         _world = world;
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
@@ -111,11 +114,22 @@ public sealed partial class NetZoneServer
         _chat = new ChatPacketHandler(_world, RejectAsync);
         _worldEvents = new WorldEventPacketHandler(_world, _adminCommands, RejectAsync);
         _knownlist = new NetKnownlistFanout(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
-        _movement = new MovementPacketHandler(_world, RejectAsync, _knownlist);
+        _movement = new MovementPacketHandler(_world, RejectAsync);
         _characterActions = new CharacterActionPacketHandler(_world, RejectAsync);
         _session = new SessionLifecyclePacketHandler(
-            _handoff, _accounts, _world, _ids, _presence, _clock, PlayerSpawnPAtkSpd, RejectAsync, PlayerSpawnMAtkSpd, _authThrottle);
-        _events = new NetWorldEventPublisher(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
+            _handoff,
+            _accounts,
+            _lobby,
+            _world,
+            _ids,
+            _presence,
+            _clock,
+            PlayerSpawnPAtkSpd,
+            RejectAsync,
+            PlayerSpawnMAtkSpd,
+            _authThrottle,
+            WorldStatePunishments.Gate(_accounts));
+        _events = new NetWorldEventPublisher(_world, _ids, _presence, _knownlist, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
     }
 

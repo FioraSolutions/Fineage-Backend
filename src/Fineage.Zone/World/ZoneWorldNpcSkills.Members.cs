@@ -103,9 +103,8 @@ public sealed partial class ZoneWorld
             return false;
 
         npc.CurMp = Math.Max(0, npc.CurMp - mpInitial);
-        // hit + cool of THIS rank from the skills.json template (the one source); physical scales by Pspd through the shared
-        // formula (Creature.java:1812-1815), magic stays unscaled until NPC Cspd is imported.
-        var times = NpcCastTimes(npc, ai.SkillId, level, scaleByPAtkSpd: !combat.Magic);
+        // Hit + cool from skills.json; Pspd/Cspd/unscaled follows template MagicType (Mobius isMagic).
+        var times = NpcCastTimes(npc, ai.SkillId, level);
         int hitTime = times.HitMs;
         int castTime = times.CastMs;
         int reuse = combat.ReuseDelayMs;

@@ -91,12 +91,14 @@ public sealed class NetZoneGuardTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var handoff = ZoneHandoffTestKit.HandoffStore(store, world);
             world.StartSimulation(cts.Token);
+            var lobby = ZoneCharacterLobby.Create(world, store, handoff, TimeProvider.System);
             var zone = new NetZoneServer(
                 handoff,
                 world,
                 TimeProvider.System,
                 new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
                 store,
+                lobby,
                 maxMessagesPerSecond: maxMessagesPerSecond,
                 idleTimeout: TimeSpan.FromSeconds(idleSeconds));
             var server = NetTcpTestServer.Create("zone-guard");

@@ -453,6 +453,13 @@ public static class ChainProbe
             args ??= [];
 
             // Prepare* returns the deferred half of the matching Fanout*; run it so the Fanout branch records once.
+            if (method.ReturnType == typeof(PreparedFanout))
+            {
+                string sent = "Fanout" + method.Name["Prepare".Length..];
+                object?[] captured = args;
+                return new PreparedFanout(() => Record(sent, captured), [(int)captured[0]!]);
+            }
+
             if (method.ReturnType == typeof(Action))
             {
                 object?[] captured = args;

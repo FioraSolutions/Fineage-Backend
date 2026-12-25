@@ -15,9 +15,12 @@ public sealed class EnterBurstGoldenTests
         var (peerSession, peer) = await kit.EnterAsync();
         var (session, entrant) = await kit.EnterAsync();
         entrant.Sitting = true;
+        var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
+        var lobby = ZoneCharacterLobby.Create(kit.World, kit.Store, handoff, TimeProvider.System);
         var handler = new SessionLifecyclePacketHandler(
-            ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World),
+            handoff,
             kit.Store,
+            lobby,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),
@@ -25,7 +28,8 @@ public sealed class EnterBurstGoldenTests
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
             _ => 0,
-            ZoneTestAuth.Policy());
+            ZoneTestAuth.Policy(),
+            WorldStatePunishments.Gate(kit.Store));
 
         var frames = EnterEncoder.EncodeAndDispatch(handler.CommitEnterSnapshot(
             session, EntityId.FromObjectId(entrant.ObjectId, 1), entrant));
@@ -51,9 +55,12 @@ public sealed class EnterBurstGoldenTests
 
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
+        var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
+        var lobby = ZoneCharacterLobby.Create(kit.World, kit.Store, handoff, TimeProvider.System);
         var handler = new SessionLifecyclePacketHandler(
-            ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World),
+            handoff,
             kit.Store,
+            lobby,
             kit.World,
             new EntityIdMap(),
             new NetPresenceHub(),
@@ -61,7 +68,8 @@ public sealed class EnterBurstGoldenTests
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
             _ => 0,
-            ZoneTestAuth.Policy());
+            ZoneTestAuth.Policy(),
+            WorldStatePunishments.Gate(kit.Store));
 
         var snapshot = handler.CommitEnterSnapshot(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);

@@ -13,6 +13,20 @@ namespace Fineage.Zone.Tests;
 public sealed class LeaveWorldSessionLeasePersistTests
 {
     [Fact]
+    public async Task Failed_logout_flush_still_releases_the_session_lease()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var player = await bench.EnterAsync();
+        Assert.True(bench.Store.TryGetActiveSessionFence(player.Session.Account, player.ObjectId, out _));
+
+        bench.World.FailNextLogoutFlush = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            bench.World.LeaveAsync(player.Session, CancellationToken.None));
+
+        Assert.False(bench.Store.TryGetActiveSessionFence(player.Session.Account, player.ObjectId, out _));
+    }
+
+    [Fact]
     public async Task Leave_with_background_persist_relogin_same_account_without_retry_loop()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
@@ -37,6 +51,22 @@ public sealed class LeaveWorldSessionLeasePersistTests
         {
             bench.World.StopCharacterSnapshots();
         }
+    }
+
+    [Fact]
+    public void Rejecting_store_makes_worker_flush_fail_when_snapshots_are_queued()
+    {
+        var inner = MemoryAccountStore.InMemory();
+        var accounts = LeaveWorldFenceTestStores.RejectAllCharacterSaves(inner);
+        var created = Character(inner, "reject", "Hero");
+        var session = BoundSession(created, inner, out _);
+        var worker = new CharacterPersistWorker(accounts);
+        var persist = new ZoneCharacterPersist(accounts, worker);
+        worker.Start();
+
+        persist.SavePresence(session, 1, 2, 3, null);
+        Assert.False(worker.FlushSync(CharacterPersistWorker.CharacterDomain, created.Id));
+        worker.Stop();
     }
 
     [Fact]
@@ -121,6 +151,9 @@ static class LeaveWorldFenceTestStores
     public static IAccountStore AlwaysRejectPresence(IAccountStore inner) =>
         AlwaysRejectPresenceStore.Wrap(inner).Proxy;
 
+    public static IAccountStore RejectAllCharacterSaves(IAccountStore inner) =>
+        RejectAllCharacterSavesStore.Wrap(inner).Proxy;
+
     class RejectValidFenceStore : DispatchProxy
     {
         public IAccountStore Inner = null!;
@@ -140,6 +173,26 @@ static class LeaveWorldFenceTestStores
                 && targetMethod.Name.StartsWith("TrySave", StringComparison.Ordinal)
                 && args[2] is AccountSessionFence fence
                 && fence.IsValid)
+                return false;
+            return targetMethod!.Invoke(Inner, args);
+        }
+    }
+
+    class RejectAllCharacterSavesStore : DispatchProxy
+    {
+        public IAccountStore Inner = null!;
+        public IAccountStore Proxy => (IAccountStore)(object)this;
+
+        public static RejectAllCharacterSavesStore Wrap(IAccountStore inner)
+        {
+            var proxy = DispatchProxy.Create<IAccountStore, RejectAllCharacterSavesStore>()!;
+            ((RejectAllCharacterSavesStore)(object)proxy).Inner = inner;
+            return (RejectAllCharacterSavesStore)(object)proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod != null && targetMethod.Name.StartsWith("TrySave", StringComparison.Ordinal))
                 return false;
             return targetMethod!.Invoke(Inner, args);
         }

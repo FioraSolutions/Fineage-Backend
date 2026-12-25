@@ -67,7 +67,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Records the ask once its target and its asker passed the <see cref="IsProcessingRequest"/> gates.</summary>
-    void AddPendingRequest(PendingRequest pending) => _requests.Add(pending);
+    bool TryAddPendingRequest(PendingRequest pending, long nowUnixMs) => _requests.TryAdd(pending, nowUnixMs);
 
     /// <summary>The ask <paramref name="targetObjectId"/> received, of the ask kind <typeparamref name="T"/>.</summary>
     bool TryReceiveRequest<T>(int targetObjectId, [NotNullWhen(true)] out T? pending) where T : PendingRequest =>

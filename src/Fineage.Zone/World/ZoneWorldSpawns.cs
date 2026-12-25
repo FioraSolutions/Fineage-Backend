@@ -144,11 +144,16 @@ public sealed partial class ZoneWorld
             FanoutNewNpc(npc);
     }
 
+    [ThreadStatic] static List<int>? t_fanoutVisibleScratch;
+
     void FanoutNewNpc(ZoneEntity npc)
     {
-        foreach (var player in Players())
+        var visible = t_fanoutVisibleScratch ??= [];
+        visible.Clear();
+        _aoi.CollectVisible(npc.ObjectId, visible);
+        foreach (int id in visible)
         {
-            if (player.Session == null)
+            if (!_byId.TryGetValue(id, out var player) || player.Kind != ZoneEntityKind.Player || player.Session == null)
                 continue;
             if (!VisibleTo(player.ObjectId, npc.ObjectId))
                 continue;

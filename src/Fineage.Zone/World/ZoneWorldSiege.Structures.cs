@@ -514,7 +514,7 @@ public sealed partial class ZoneWorld
         FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
         player.CastingUntilMs = now + castMs;
         if (!ReferenceEquals(player, target))
-            session.SelectedTargetId = target.ObjectId;
+            SetPlayerCombatTarget(session, player, target);
         ScheduleEffect(player, target, template, level, now, hitMs, (t, at) => effect(t, at));
     }
 

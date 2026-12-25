@@ -6,25 +6,22 @@ namespace Fineage.Zone.Net;
 
 /// <summary>
 /// Movement opcodes extracted from <see cref="NetZoneServer"/> (B2b / #353).
-/// The knownlist spawn/despawn frames of a move are planned in the step that applies it and sent after the reply.
+/// Knownlist spawn/despawn for a move is planned in the step that applies it and recorded on the world fan-out batch.
 /// </summary>
 public sealed class MovementPacketHandler
 {
     readonly ZoneWorld _world;
     readonly Func<NetConnection, string, string, CancellationToken, Task> _reject;
-    readonly NetKnownlistFanout _knownlist;
 
     internal MovementPacketHandler(
         ZoneWorld world,
-        Func<NetConnection, string, string, CancellationToken, Task> reject,
-        NetKnownlistFanout knownlist)
+        Func<NetConnection, string, string, CancellationToken, Task> reject)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
         _reject = reject ?? throw new ArgumentNullException(nameof(reject));
-        _knownlist = knownlist ?? throw new ArgumentNullException(nameof(knownlist));
     }
 
-    readonly record struct MovePlan(string? Error, int X, int Y, int Z, List<NetFrame> Frames);
+    readonly record struct MovePlan(string? Error, int X, int Y, int Z);
 
     public async Task OnMoveAsync(
         NetConnection conn,
@@ -43,10 +40,9 @@ public sealed class MovementPacketHandler
             try
             {
                 string? error = apply();
-                var frames = error == null
-                    ? _knownlist.PlanDiff(zoneSession, self, _world.KnownlistDiffBefore, _world.KnownlistDiffAfter)
-                    : [];
-                return new MovePlan(error, command.ResultX, command.ResultY, command.ResultZ, frames);
+                if (error == null)
+                    _world.FanoutActiveKnownlistDiff(zoneSession);
+                return new MovePlan(error, command.ResultX, command.ResultY, command.ResultZ);
             }
             finally
             {
@@ -67,10 +63,7 @@ public sealed class MovementPacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
-            return;
         }
-
-        await _knownlist.SendAsync(conn, plan.Frames, ct).ConfigureAwait(false);
     }
 
     public async Task OnValidatePositionAsync(

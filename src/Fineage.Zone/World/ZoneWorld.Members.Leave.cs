@@ -107,6 +107,11 @@ public sealed partial class ZoneWorld
         ReleaseCharacterSession(session.Account, session.ObjectId, session.SessionFence);
 
     /// <summary>
+    /// Drops a pre-enter auth lease when the player selects another character without having entered the world.
+    /// </summary>
+    internal void ReleasePreEnterCharacterLease(ZoneSession session) => ReleaseCharacterSession(session);
+
+    /// <summary>
     /// Handoff takeover can bump the lease while this logout snapshot is still flushing; economy and vitals then use
     /// the offline fence path so the evicted session's last durable state still lands.
     /// </summary>

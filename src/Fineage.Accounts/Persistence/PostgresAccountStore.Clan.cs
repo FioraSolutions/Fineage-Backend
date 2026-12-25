@@ -5,8 +5,9 @@ namespace Fineage.Accounts;
 
 /// <summary>
 /// PostgreSQL-backed <see cref="IAccountStore"/>. In-process mutations reuse
-/// <see cref="MemoryAccountStore"/> (clans, crests and clan halls ride the <c>store_snapshot</c> boot export);
-/// each mutation is mirrored into <c>clans</c>, <c>clan_crests</c>, <c>clan_halls</c> and the character
+/// <see cref="MemoryAccountStore"/>; clan/castle/manor/siegable state is mirrored into normalized SQL on every write
+/// (<c>clans</c>, <c>clan_crests</c>, <c>clan_halls</c>, <c>castles</c>, <c>siege_clans</c>, manor tables,
+/// <c>siegable_clan_halls</c>) so Zone boots without <c>store_snapshot</c>. Character
 /// columns so the SQL side stays queryable. Titles are character-domain SQL (<c>characters.title</c>).
 /// </summary>
 public sealed partial class PostgresAccountStore
@@ -21,13 +22,24 @@ public sealed partial class PostgresAccountStore
 
     public ClanRecord? InsertClan(ClanRecord draft, CharacterClanState leader)
     {
+        EnsureClanMembersHydratedFromSql(draft.Members);
         var saved = _inner.InsertClan(draft, leader);
-        if (saved != null)
-            Mirror(conn =>
+        if (saved == null)
+            return null;
+        try
+        {
+            MirrorInTransaction((conn, tx) =>
             {
-                UpsertClanRow(conn, saved);
-                UpdateCharacterClan(conn, leader with { ClanId = saved.Id });
+                UpsertClanRow(conn, tx, saved);
+                UpdateCharacterClan(conn, tx, leader with { ClanId = saved.Id });
             });
+        }
+        catch
+        {
+            _inner.RevertClanCreation(saved.Id, leader);
+            throw;
+        }
+
         return saved;
     }
 
@@ -38,9 +50,9 @@ public sealed partial class PostgresAccountStore
         var saved = _inner.FindClan(clan.Id) ?? clan;
         Mirror(conn =>
         {
-            UpsertClanRow(conn, saved);
+            UpsertClanRow(conn, null, saved);
             foreach (var state in characters)
-                UpdateCharacterClan(conn, state);
+                UpdateCharacterClan(conn, null, state);
         });
         return true;
     }
@@ -58,7 +70,7 @@ public sealed partial class PostgresAccountStore
                 cmd.ExecuteNonQuery();
             }
             foreach (var state in characters)
-                UpdateCharacterClan(conn, state);
+                UpdateCharacterClan(conn, null, state);
         });
         return true;
     }
@@ -67,7 +79,7 @@ public sealed partial class PostgresAccountStore
     {
         if (!_inner.TrySetCharacterClanState(state))
             return false;
-        Mirror(conn => UpdateCharacterClan(conn, state));
+        Mirror(conn => UpdateCharacterClan(conn, null, state));
         return true;
     }
 
@@ -78,15 +90,43 @@ public sealed partial class PostgresAccountStore
     public bool SaveSiege(
         IReadOnlyList<CastleSave> castles,
         IReadOnlyList<SiegeClanSave> clans,
-        IReadOnlyDictionary<int, int> clanCastleIds) =>
-        _inner.SaveSiege(castles, clans, clanCastleIds);
+        IReadOnlyDictionary<int, int> clanCastleIds)
+    {
+        var previousCastles = _inner.ListCastles();
+        var previousClans = _inner.ListSiegeClans();
+        var previousCastleIds = _inner.ListClans().ToDictionary(c => c.Id, c => c.CastleId);
+        if (!_inner.SaveSiege(castles, clans, clanCastleIds))
+            return false;
+        try
+        {
+            MirrorInTransaction((conn, tx) =>
+            {
+                NormalizedStoreWriter.ReplaceCastles(conn, tx, castles);
+                NormalizedStoreWriter.ReplaceSiegeClans(conn, tx, clans);
+                foreach (var clan in _inner.ListClans())
+                    UpsertClanRow(conn, tx, clan);
+            });
+        }
+        catch
+        {
+            _ = _inner.SaveSiege(previousCastles, previousClans, previousCastleIds);
+            throw;
+        }
+
+        return true;
+    }
 
     public IReadOnlyList<ManorProductionSave> ListManorProduction() => _inner.ListManorProduction();
 
     public IReadOnlyList<ManorProcureSave> ListManorProcure() => _inner.ListManorProcure();
 
-    public bool SaveManor(IReadOnlyList<ManorProductionSave> production, IReadOnlyList<ManorProcureSave> procure) =>
-        _inner.SaveManor(production, procure);
+    public bool SaveManor(IReadOnlyList<ManorProductionSave> production, IReadOnlyList<ManorProcureSave> procure)
+    {
+        if (!_inner.SaveManor(production, procure))
+            return false;
+        MirrorInTransaction((conn, tx) => NormalizedStoreWriter.ReplaceManor(conn, tx, production, procure));
+        return true;
+    }
 
     public CrestSave? InsertCrest(int kind, byte[] data)
     {
@@ -159,16 +199,26 @@ public sealed partial class PostgresAccountStore
 
     public IReadOnlyList<SiegableClanHallSave> ListSiegableClanHalls() => _inner.ListSiegableClanHalls();
 
-    public bool SaveSiegableClanHalls(IReadOnlyList<SiegableClanHallSave> halls) => _inner.SaveSiegableClanHalls(halls);
+    public bool SaveSiegableClanHalls(IReadOnlyList<SiegableClanHallSave> halls)
+    {
+        if (!_inner.SaveSiegableClanHalls(halls))
+            return false;
+        MirrorInTransaction((conn, tx) => NormalizedStoreWriter.ReplaceSiegableClanHalls(conn, tx, halls));
+        return true;
+    }
 
     public bool TrySetCharacterTitle(string account, int characterId, AccountSessionFence fence, string title) =>
         RunSilent(
             () => _inner.TrySetCharacterTitle(account, characterId, fence, title),
             conn => NormalizedStoreWriter.UpdateCharacterTitle(conn, characterId, fence, title ?? ""));
 
-    static void UpsertClanRow(NpgsqlConnection conn, ClanRecord clan)
+    static void UpsertClanRow(NpgsqlConnection conn, NpgsqlTransaction? tx, ClanRecord clan)
     {
+        if (PostgresPersistenceTestHooks.TestFailClanUpsert.Value)
+            throw new InvalidOperationException("PostgresAccountStore test hook: simulated clan SQL upsert failure.");
+
         using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText =
             """
             INSERT INTO clans (id, name, payload, updated_at) VALUES (@id, @name, @payload::jsonb, now())
@@ -180,9 +230,10 @@ public sealed partial class PostgresAccountStore
         cmd.ExecuteNonQuery();
     }
 
-    static void UpdateCharacterClan(NpgsqlConnection conn, CharacterClanState state)
+    static void UpdateCharacterClan(NpgsqlConnection conn, NpgsqlTransaction? tx, CharacterClanState state)
     {
         using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText =
             """
             UPDATE characters
@@ -196,7 +247,44 @@ public sealed partial class PostgresAccountStore
         cmd.ExecuteNonQuery();
     }
 
-    /// <summary>Best-effort SQL mirror: the snapshot already holds the change, so a mirror failure only logs.</summary>
+    void EnsureClanMembersHydratedFromSql(IReadOnlyList<ClanMemberRecord> members)
+    {
+        ArgumentNullException.ThrowIfNull(members);
+        foreach (var member in members)
+        {
+            if (_inner.FindById(member.Account, member.CharacterId) != null)
+                continue;
+            var record = FindById(member.Account, member.CharacterId);
+            if (record == null)
+                throw new InvalidOperationException(
+                    $"clan member character {member.CharacterId} for account {member.Account} is missing from normalized SQL");
+        }
+    }
+
+    /// <summary>Atomic SQL mirror for castle/siege/manor writes; rolls back the whole replace on any failure.</summary>
+    void MirrorInTransaction(Action<NpgsqlConnection, NpgsqlTransaction> sql)
+    {
+        using (EnterPersist())
+        {
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            try
+            {
+                sql(conn, tx);
+                tx.Commit();
+            }
+            catch
+            {
+                tx.Rollback();
+                throw;
+            }
+        }
+    }
+
+    /// <summary>
+    /// SQL mirror for clan-world tables. Zone has no snapshot backup — failures must surface. Login logs mirror errors
+    /// because scrubbed <c>store_snapshot</c> still holds clan graph state until the next durable write.
+    /// </summary>
     void Mirror(Action<NpgsqlConnection> sql)
     {
         try
@@ -209,6 +297,8 @@ public sealed partial class PostgresAccountStore
         }
         catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
         {
+            if (_zoneRuntime)
+                throw;
             FineageLogging.Write("accounts", "warning", "clan_mirror_failed", ("error", ex.Message));
         }
     }

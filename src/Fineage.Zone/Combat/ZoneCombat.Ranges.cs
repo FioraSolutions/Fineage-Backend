@@ -79,6 +79,16 @@ public static partial class ZoneCombat
         return dx * dx + dy * dy <= (long)range * range;
     }
 
+    /// <summary>Mobius <c>Util.checkIfInRange</c> (3D) for party affect skills.</summary>
+    public static bool InAffectRange3D(int ax, int ay, int az, int bx, int by, int bz, int range)
+    {
+        int r = Math.Max(40, range);
+        long dx = ax - (long)bx;
+        long dy = ay - (long)by;
+        long dz = az - (long)bz;
+        return dx * dx + dy * dy + dz * dz <= (long)r * r;
+    }
+
     public static int DistanceXy(int ax, int ay, int bx, int by)
     {
         double dx = ax - bx;

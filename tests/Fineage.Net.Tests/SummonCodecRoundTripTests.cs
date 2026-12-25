@@ -111,7 +111,7 @@ public sealed class SummonCodecRoundTripTests
         Assert.Equal(SummonKindNet.Servitor, spawn.SummonKind);
         Assert.Equal(268_435_500, spawn.OwnerObjectId);
         Assert.Equal("Owner", spawn.Title);
-        Assert.Equal(0, spawn.MAtkSpd); // mandatory field round-trips (0 for NPCs, #1230)
+        Assert.Equal(0, spawn.MAtkSpd); // mandatory tail round-trips; unset on this frame (live NPCs send folded Cspd, #1230)
 
         // MAtkSpd is a mandatory tail field (#1230 review): a frame without it is truncated, not zero-filled.
         byte[] full = NetCodec.EncodeEntitySpawn(new EntitySpawnMsg { EntityValue = 4, Name = "Old", Hero = true, MAtkSpd = 333 });

@@ -78,6 +78,23 @@ fineage_ensure_dev_net_tls() {
   fi
 }
 
+# Load-test runners invoke Fineage.LoadTest in the parent shell (run-local-net only exports TLS in its
+# subprocess). Use one ephemeral cert+pin per CI run; locally reuse local-data/tls unless overridden.
+fineage_ensure_loadtest_net_tls() {
+  local ROOT
+  ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+  if [[ -n "${GITHUB_RUN_ID:-}" ]]; then
+    if [[ -n "${FINEAGE_NET_TLS_DIR+x}" && -z "${FINEAGE_NET_TLS_DIR}" ]]; then
+      echo "FINEAGE_NET_TLS_DIR is set but empty" >&2
+      return 1
+    fi
+    export FINEAGE_NET_TLS_DIR="${FINEAGE_NET_TLS_DIR:-$ROOT/local-data/ci-net-tls-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT:-0}}"
+    mkdir -p "$FINEAGE_NET_TLS_DIR"
+    unset FINEAGE_NET_TLS_CERT_PATH FINEAGE_NET_TLS_KEY_PATH FINEAGE_NET_TLS_SPKI_PINS
+  fi
+  fineage_ensure_dev_net_tls
+}
+
 if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then
   set -euo pipefail
   fineage_ensure_dev_net_tls
