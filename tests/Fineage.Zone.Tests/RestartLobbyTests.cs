@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Game.Economy;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol;
@@ -93,6 +94,22 @@ public sealed class RestartLobbyTests
         Assert.Equal(RestartProtocol.Combat, response.Code);
         Assert.Equal(1, host.World.OnlinePlayerCount);
         Assert.True(host.World.RunOnWorldThread(() => host.World.TryGetLivePlayerById(id, out _)));
+
+        int startX = host.World.RunOnWorldThread(() =>
+        {
+            Assert.True(host.World.TryGetLivePlayerById(id, out var player));
+            return player.X;
+        });
+        await session.SendAsync(
+            NetOpcode.MoveInput,
+            NetCodec.EncodeMoveInput(new MoveInputMsg { DestX = startX + 30, DestY = 0, DestZ = 0 }),
+            ct.Token);
+        host.World.StepSimulation();
+
+        await session.DisconnectAsync();
+        Assert.Equal(0, host.World.OnlinePlayerCount);
+        Assert.False(host.IsRegistered(id));
+        Assert.False(host.World.RunOnWorldThread(() => host.World.TryGetLivePlayerById(id, out _)));
     }
 
     [Fact]
@@ -169,6 +186,100 @@ public sealed class RestartLobbyTests
         Assert.Equal(altId, ticket.CharacterId);
 
         await session.AuthWithTicketAsync("lobby1", ticket.Token, ct.Token);
+        await session.EnterWorldAsync(ct.Token);
+        Assert.Equal("AltOne", session.EnteredName);
+        Assert.Equal(1, host.World.OnlinePlayerCount);
+    }
+
+    [Fact]
+    public async Task Zone_post_restart_create_writes_starter_kit_ledger_grant()
+    {
+        var journal = new MemoryLedgerJournal();
+        var inner = MemoryAccountStore.InMemory();
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            accounts: inner,
+            ledgerJournal: journal,
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+        await using var host = await NetZoneHost.StartAsync(world: world, store: inner);
+        await using var session = await host.ConnectAsync();
+        using var ct = NetTestDeadline.Exchange();
+        await session.HelloAsync(ct.Token);
+        await session.AuthAsync("ledger1", "Hero", ct.Token);
+        await session.EnterWorldAsync(ct.Token);
+
+        await session.SendAsync(NetOpcode.RequestRestart, [], ct.Token);
+        Assert.True(NetCodec.DecodeRestartResponse((await session.ExpectAsync(NetOpcode.RestartResponse, ct.Token)).Payload).Ok);
+        await session.ExpectAsync(NetOpcode.CharacterRoster, ct.Token);
+
+        var create = NetCodec.EncodeCreateCharacter(new Fineage.Net.Contract.CreateCharacterMsg
+        {
+            Name = "LedgerAlt",
+            ClassId = HumanClasses.Fighter,
+            Race = HumanClasses.RaceHuman,
+            Sex = HumanClasses.SexMale
+        });
+        await session.SendAsync(NetOpcode.CreateCharacter, create, ct.Token);
+        Assert.True(NetCodec.DecodeCreateResult((await session.ExpectAsync(NetOpcode.CreateResult, ct.Token)).Payload).Ok);
+        await session.ExpectAsync(NetOpcode.CharacterRoster, ct.Token);
+
+        int altId = inner.FindByName("ledger1", "LedgerAlt")!.Id;
+        var entry = Assert.Single(journal.Entries, e => e.Transaction.Kind == LedgerTxKind.StarterKit && e.Transaction.CausedBy == altId);
+        Assert.Equal(altId, entry.Transaction.CausedBy);
+    }
+
+    [Fact]
+    public async Task Post_restart_delete_and_restore_round_trip()
+    {
+        string? priorDeleteDays = Environment.GetEnvironmentVariable("FINEAGE_DELETE_CHAR_AFTER_DAYS");
+        Environment.SetEnvironmentVariable("FINEAGE_DELETE_CHAR_AFTER_DAYS", "7");
+        try
+        {
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+        using var ct = NetTestDeadline.Exchange();
+        await session.HelloAsync(ct.Token);
+        await session.AuthAsync("lobbyDel", "Played", ct.Token);
+        await session.EnterWorldAsync(ct.Token);
+
+        await session.SendAsync(NetOpcode.RequestRestart, [], ct.Token);
+        Assert.True(NetCodec.DecodeRestartResponse((await session.ExpectAsync(NetOpcode.RestartResponse, ct.Token)).Payload).Ok);
+        await session.ExpectAsync(NetOpcode.CharacterRoster, ct.Token);
+
+        var create = NetCodec.EncodeCreateCharacter(new Fineage.Net.Contract.CreateCharacterMsg
+        {
+            Name = "DeleteMe",
+            ClassId = HumanClasses.Fighter,
+            Race = HumanClasses.RaceHuman,
+            Sex = HumanClasses.SexMale
+        });
+        await session.SendAsync(NetOpcode.CreateCharacter, create, ct.Token);
+        Assert.True(NetCodec.DecodeCreateResult((await session.ExpectAsync(NetOpcode.CreateResult, ct.Token)).Payload).Ok);
+        await session.ExpectAsync(NetOpcode.CharacterRoster, ct.Token);
+
+        int deleteId = host.Store.FindByName("lobbyDel", "DeleteMe")!.Id;
+        var delete = NetCodec.EncodeDeleteCharacter(new Fineage.Net.Contract.DeleteCharacterMsg { CharacterId = deleteId });
+        await session.SendAsync(NetOpcode.DeleteCharacter, delete, ct.Token);
+        var deleteResult = NetCodec.DecodeDeleteResult((await session.ExpectAsync(NetOpcode.DeleteResult, ct.Token)).Payload);
+        Assert.True(deleteResult.Ok);
+        Assert.Equal(deleteId, deleteResult.CharacterId);
+        var roster = NetCodec.DecodeCharacterRoster((await session.ExpectAsync(NetOpcode.CharacterRoster, ct.Token)).Payload);
+        Assert.Contains(roster.Characters, c => c.CharacterId == deleteId && c.PendingDelete);
+
+        var restore = NetCodec.EncodeRestoreCharacter(new Fineage.Net.Contract.RestoreCharacterMsg { CharacterId = deleteId });
+        await session.SendAsync(NetOpcode.RestoreCharacter, restore, ct.Token);
+        var restoreResult = NetCodec.DecodeDeleteResult((await session.ExpectAsync(NetOpcode.DeleteResult, ct.Token)).Payload);
+        Assert.True(restoreResult.Ok);
+        Assert.Equal(deleteId, restoreResult.CharacterId);
+        roster = NetCodec.DecodeCharacterRoster((await session.ExpectAsync(NetOpcode.CharacterRoster, ct.Token)).Payload);
+        Assert.Contains(roster.Characters, c => c.CharacterId == deleteId && !c.PendingDelete);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("FINEAGE_DELETE_CHAR_AFTER_DAYS", priorDeleteDays);
+        }
     }
 
     [Fact]
@@ -187,13 +298,18 @@ public sealed class RestartLobbyTests
 
         int id = host.Store.FindByName("lobby2", "PickMe")!.Id;
         var select = NetCodec.EncodeSelectCharacter(new Fineage.Net.Contract.SelectCharacterMsg { CharacterId = id });
-        Assert.Equal(NetOpcode.Handoff, (await session.ExchangeAsync(NetOpcode.SelectCharacter, select, ct.Token)).Opcode);
+        var first = await session.ExchangeAsync(NetOpcode.SelectCharacter, select, ct.Token);
+        Assert.Equal(NetOpcode.Handoff, first.Opcode);
+        var firstTicket = NetCodec.DecodeHandoff(first.Payload);
 
         // Abandon the ticket: issue another select on the same connection instead of EnterWorld.
         var second = await session.ExchangeAsync(NetOpcode.SelectCharacter, select, ct.Token);
         Assert.Equal(NetOpcode.Handoff, second.Opcode);
         var ticket = NetCodec.DecodeHandoff(second.Payload);
+        Assert.NotEqual(firstTicket.Token, ticket.Token);
         Assert.Equal(ZoneTicketConsumeStatus.Ok, host.Handoff.TryConsume(ticket.Token, ticket.Account, DateTimeOffset.UtcNow, out _));
+        // Until consumed, an abandoned ticket remains valid; the client should auth with the latest handoff.
+        Assert.Equal(ZoneTicketConsumeStatus.Ok, host.Handoff.TryConsume(firstTicket.Token, firstTicket.Account, DateTimeOffset.UtcNow, out _));
     }
 
     [Fact]
@@ -205,12 +321,20 @@ public sealed class RestartLobbyTests
         await session.HelloAsync(ct.Token);
         await session.AuthAsync("lobby3", "Saver", ct.Token);
         await session.EnterWorldAsync(ct.Token);
+        int id = new EntityId(session.EnteredEntityValue, 1).ToObjectId();
 
-        host.World.TestForceLogoutFlushFailure = true;
+        host.World.FailNextLogoutFlush = true;
         await session.SendAsync(NetOpcode.RequestRestart, [], ct.Token);
         var response = NetCodec.DecodeRestartResponse((await session.ExpectAsync(NetOpcode.RestartResponse, ct.Token)).Payload);
         Assert.False(response.Ok);
         Assert.Equal(RestartProtocol.SaveFailed, response.Code);
         Assert.Equal(0, host.World.OnlinePlayerCount);
+        Assert.False(host.IsRegistered(id));
+        Assert.False(host.Store.TryGetActiveSessionFence("lobby3", id, out _));
+
+        await using var relog = await host.ConnectAsync();
+        await relog.HelloAsync(ct.Token);
+        await relog.AuthAsync("lobby3", "Saver", ct.Token);
+        await relog.EnterWorldAsync(ct.Token);
     }
 }

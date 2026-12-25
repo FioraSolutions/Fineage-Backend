@@ -8,7 +8,7 @@ namespace Fineage.Net.Tests;
 public sealed class ProtocolStateGateSecurityTests
 {
     [Fact]
-    public void ZoneAuth_is_only_allowed_in_Connected_after_Hello()
+    public void ZoneAuth_is_allowed_after_Hello_in_Connected_Authenticated_and_CharacterSelected()
     {
         var afterHello = new ProtocolAdmissionContext(ProtocolSessionState.Connected, HelloCompleted: true);
         Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.ZoneAuth, in afterHello, out _, out _));

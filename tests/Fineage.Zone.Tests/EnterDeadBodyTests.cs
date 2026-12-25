@@ -103,10 +103,11 @@ public sealed class EnterDeadBodyTests
     static SessionLifecyclePacketHandler Handler(NetTestKit kit)
     {
         var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
+        var lobby = ZoneCharacterLobby.Create(kit.World, kit.Store, handoff, TimeProvider.System);
         return new SessionLifecyclePacketHandler(
         handoff,
         kit.Store,
-        new CharacterLobbyService(kit.Store, handoff, TimeProvider.System),
+        lobby,
         kit.World,
         new EntityIdMap(),
         new NetPresenceHub(),
@@ -114,6 +115,7 @@ public sealed class EnterDeadBodyTests
         _ => 0,
         (_, _, _, _) => Task.CompletedTask,
         _ => 0,
-        ZoneTestAuth.Policy());
+        ZoneTestAuth.Policy(),
+        WorldStatePunishments.Gate(kit.Store));
     }
 }

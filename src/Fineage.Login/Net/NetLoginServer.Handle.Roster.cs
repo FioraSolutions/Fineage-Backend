@@ -130,28 +130,21 @@ public sealed partial class NetLoginServer
         {
             await conn.SendAsync(
                 NetOpcode.DeleteResult,
-                NetCodec.EncodeDeleteResult(new DeleteResultMsg
-                {
-                    Ok = false,
-                    Code = result.Code,
-                    Message = result.Message,
-                    Slot = req.Slot,
-                    CharacterId = req.CharacterId
-                }),
+                NetCodec.EncodeDeleteResult(LobbyWireResponses.DeleteFailed(
+                    result.Code,
+                    result.Message,
+                    req.Slot,
+                    req.CharacterId)),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            await SendRosterAsync(conn, account, ct).ConfigureAwait(false);
             return;
         }
 
         // The client redraws from the roster, not from the reply, so send it after the ack.
         await conn.SendAsync(
             NetOpcode.DeleteResult,
-            NetCodec.EncodeDeleteResult(new DeleteResultMsg
-            {
-                Ok = true,
-                Slot = result.Value.Slot,
-                CharacterId = result.Value.CharacterId
-            }),
+            NetCodec.EncodeDeleteResult(LobbyWireResponses.DeleteSucceeded(result.Value)),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
         await SendRosterAsync(conn, account, ct).ConfigureAwait(false);
@@ -167,32 +160,25 @@ public sealed partial class NetLoginServer
         }
 
         var req = NetCodec.DecodeRestoreCharacter(envelope.Payload);
-        var result = _service.Restore(account, req.Slot, req.CharacterId);
+        var result = _service.RestoreOutcome(account, req.Slot, req.CharacterId);
         if (!result.Ok || result.Value == null)
         {
             await conn.SendAsync(
                 NetOpcode.DeleteResult,
-                NetCodec.EncodeDeleteResult(new DeleteResultMsg
-                {
-                    Ok = false,
-                    Code = result.Code,
-                    Message = result.Message,
-                    Slot = req.Slot,
-                    CharacterId = req.CharacterId
-                }),
+                NetCodec.EncodeDeleteResult(LobbyWireResponses.DeleteFailed(
+                    result.Code,
+                    result.Message,
+                    req.Slot,
+                    req.CharacterId)),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            await SendRosterAsync(conn, account, ct).ConfigureAwait(false);
             return;
         }
 
         await conn.SendAsync(
             NetOpcode.DeleteResult,
-            NetCodec.EncodeDeleteResult(new DeleteResultMsg
-            {
-                Ok = true,
-                Slot = req.Slot,
-                CharacterId = req.CharacterId
-            }),
+            NetCodec.EncodeDeleteResult(LobbyWireResponses.RestoreSucceeded(result.Value)),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
         await SendRosterAsync(conn, account, ct).ConfigureAwait(false);

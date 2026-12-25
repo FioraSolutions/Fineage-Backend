@@ -68,6 +68,85 @@ public sealed class NetZoneAuthTests
     }
 
     [Fact]
+    public async Task Expired_reauth_after_first_auth_blocks_enter_world()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        var issuedAt = DateTimeOffset.UnixEpoch.AddDays(40);
+        await using var host = await NetZoneHost.StartAsync(clock: () => issuedAt.Add(ZoneTickets.TicketTtl).AddMinutes(1));
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthAsync("hero", "HeroOne", timeout.Token);
+
+        string code = await session.RefusalCodeAsync(
+            NetOpcode.ZoneAuth,
+            NetCodec.EncodeZoneAuth(new ZoneAuthMsg
+            {
+                Account = "hero",
+                Token = session.Ticket("hero", "HeroTwo", () => issuedAt).Token
+            }),
+            timeout.Token);
+        Assert.Equal("handoff_expired", code);
+
+        string enterCode = await session.RefusalCodeAsync(
+            NetOpcode.EnterWorld,
+            NetCodec.EncodeEnterWorld(new EnterWorldMsg()),
+            timeout.Token);
+        Assert.Equal("protocol_state", enterCode);
+    }
+
+    [Fact]
+    public async Task Ticket_for_another_account_is_rejected_on_a_held_connection()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthAsync("hero", "HeroOne", timeout.Token);
+        await session.EnterWorldAsync(timeout.Token);
+
+        await session.SendAsync(NetOpcode.RequestRestart, [], timeout.Token);
+        Assert.True(NetCodec.DecodeRestartResponse((await session.ExpectAsync(NetOpcode.RestartResponse, timeout.Token)).Payload).Ok);
+        await session.ExpectAsync(NetOpcode.CharacterRoster, timeout.Token);
+
+        var login = new LoginService(
+            host.Store,
+            host.Handoff,
+            WorldStatePunishments.Gate(host.Store),
+            LoginServiceDependencies.Create(TimeProvider.System));
+        Assert.True(login.Register("other", "passpass1234").Ok);
+        Assert.True(login.CreateHuman("other", "OtherOne", HumanClasses.Fighter).Ok);
+
+        string code = await session.RefusalCodeAsync(
+            NetOpcode.ZoneAuth,
+            NetCodec.EncodeZoneAuth(new ZoneAuthMsg
+            {
+                Account = "other",
+                Token = session.Ticket("other", "OtherOne").Token
+            }),
+            timeout.Token);
+        Assert.Equal("account_held", code);
+    }
+
+    [Fact]
+    public async Task Rebind_releases_the_first_characters_session_lease()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthAsync("hero", "HeroOne", timeout.Token);
+        int firstId = host.Store.FindByName("hero", "HeroOne")!.Id;
+        Assert.True(host.Store.TryGetActiveSessionFence("hero", firstId, out AccountSessionFence firstFence));
+        Assert.True(firstFence.IsValid);
+
+        await session.AuthWithTicketAsync("hero", session.Ticket("hero", "HeroTwo").Token, timeout.Token);
+        Assert.False(host.Store.TryGetActiveSessionFence("hero", firstId, out _));
+        int secondId = host.Store.FindByName("hero", "HeroTwo")!.Id;
+        Assert.True(host.Store.TryGetActiveSessionFence("hero", secondId, out AccountSessionFence secondFence));
+        Assert.True(secondFence.IsValid);
+    }
+
+    [Fact]
     public async Task Expired_handoff_is_refused_and_binds_nothing()
     {
         using var timeout = NetTestDeadline.Exchange();

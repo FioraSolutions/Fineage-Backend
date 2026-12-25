@@ -19,8 +19,6 @@ public sealed partial class LoginService
     readonly AuthThrottlePolicy _authThrottle;
     readonly KdfBudget _kdfBudget;
     readonly AccountBanGate _accountBans;
-    readonly EconomyLedger? _ledger;
-    readonly LedgerTxSequence? _ledgerIds;
     readonly DeviceTokenPolicy _deviceTokens;
 
     public LoginService(
@@ -46,8 +44,6 @@ public sealed partial class LoginService
         _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
-        _ledger = ledger;
-        _ledgerIds = ledgerIds;
         _lobby = new CharacterLobbyService(
             store,
             handoff,
@@ -55,7 +51,7 @@ public sealed partial class LoginService
             create,
             deleteAfterDays,
             game,
-            warn,
+            warn ?? _warn,
             ledger,
             ledgerIds);
     }

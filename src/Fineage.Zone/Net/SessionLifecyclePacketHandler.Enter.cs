@@ -257,43 +257,48 @@ sealed partial class SessionLifecyclePacketHandler
         List<int>? peers = null;
         try
         {
-            peers = await _world.LeaveAsync(zoneSession, _ => _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId),
-                CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            ZoneLog.Error(
-                $"leave detach failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
-            return false;
-        }
-
-        try
-        {
-            if (peers != null && zoneSession.Bound && self.Value != 0)
+            try
             {
-                var despawn = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
-                {
-                    EntityValue = self.Value,
-                    EntityGeneration = self.Generation
-                });
-                // Detaching runs one player at a time (restart / server unload), so a peer from the snapshot taken
-                // before the leave may already be gone: that recipient has no live socket and is skipped, instead of
-                // reporting "presence send is missing a connection handle" for an unload that worked as designed.
-                foreach (int peer in peers)
-                    await _presence.TrySendToLiveAsync(peer, NetOpcode.EntityDespawn, despawn, CancellationToken.None)
-                        .ConfigureAwait(false);
+                peers = await _world.LeaveAsync(zoneSession, _ => _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId),
+                    CancellationToken.None).ConfigureAwait(false);
             }
+            catch (Exception ex)
+            {
+                ZoneLog.Error(
+                    $"leave detach failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+                return false;
+            }
+
+            try
+            {
+                if (peers != null && self.Value != 0)
+                {
+                    var despawn = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+                    {
+                        EntityValue = self.Value,
+                        EntityGeneration = self.Generation
+                    });
+                    // Detaching runs one player at a time (restart / server unload), so a peer from the snapshot taken
+                    // before the leave may already be gone: that recipient has no live socket and is skipped, instead of
+                    // reporting "presence send is missing a connection handle" for an unload that worked as designed.
+                    foreach (int peer in peers)
+                        await _presence.TrySendToLiveAsync(peer, NetOpcode.EntityDespawn, despawn, CancellationToken.None)
+                            .ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                ZoneLog.Warn(
+                    $"leave despawn failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+            }
+
+            return true;
         }
-        catch (Exception ex)
+        finally
         {
-            ZoneLog.Warn(
-                $"leave despawn failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+            if (registeredObjectId != 0)
+                _presence.Unregister(registeredObjectId, conn);
         }
-
-        if (registeredObjectId != 0)
-            _presence.Unregister(registeredObjectId, conn);
-
-        return true;
     }
 
     internal EnterSnapshot CommitEnterSnapshot(ZoneSession zoneSession, EntityId self, ZoneEntity entity)

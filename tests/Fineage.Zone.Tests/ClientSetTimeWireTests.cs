@@ -18,7 +18,7 @@ public sealed class ClientSetTimeWireTests
         var (session, entity) = await kit.EnterAsync();
         var self = EntityId.FromObjectId(entity.ObjectId, 1);
         var handoff = ZoneHandoffTestKit.HandoffStore(kit.Store, kit.World);
-        var lobby = new CharacterLobbyService(kit.Store, handoff, TimeProvider.System);
+        var lobby = ZoneCharacterLobby.Create(kit.World, kit.Store, handoff, TimeProvider.System);
         var handler = new SessionLifecyclePacketHandler(
             handoff,
             kit.Store,
@@ -30,7 +30,8 @@ public sealed class ClientSetTimeWireTests
             _ => 0,
             (_, _, _, _) => Task.CompletedTask,
             _ => 0,
-            ZoneTestAuth.Policy());
+            ZoneTestAuth.Policy(),
+            WorldStatePunishments.Gate(kit.Store));
 
         var snapshot = handler.CommitEnterSnapshot(session, self, entity);
         var frames = EnterEncoder.EncodeAndDispatch(snapshot);

@@ -23,6 +23,8 @@ public sealed partial class ZoneWorld
 
     internal EconomyLedger Ledger => _ledger;
 
+    internal LedgerTxSequence LedgerSequence => _ledgerIds;
+
     /// <summary>
     /// A move at the step's tick, numbered after the tick's earlier moves. A character with a durable
     /// economy commit in flight is not blocked here: the step keeps one scenario going across several

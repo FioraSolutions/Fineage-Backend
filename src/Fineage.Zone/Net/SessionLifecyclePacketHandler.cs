@@ -1,6 +1,7 @@
 using System.Net;
 using Fineage.Accounts;
 using Fineage.Accounts.Security;
+using Fineage.Game.Punishment;
 using Fineage.Net.Contract;
 using Fineage.Net.Host;
 using Fineage.Protocol;
@@ -27,6 +28,7 @@ sealed partial class SessionLifecyclePacketHandler
     readonly Func<ZoneEntity, int> _playerSpawnMAtkSpd;
     readonly Func<NetConnection, string, string, CancellationToken, Task> _reject;
     readonly AuthThrottlePolicy _authThrottle;
+    readonly AccountBanGate _accountBans;
 
     public SessionLifecyclePacketHandler(
         IHandoffStore handoff,
@@ -39,7 +41,8 @@ sealed partial class SessionLifecyclePacketHandler
         Func<ZoneEntity, int> playerSpawnPAtkSpd,
         Func<NetConnection, string, string, CancellationToken, Task> reject,
         Func<ZoneEntity, int> playerSpawnMAtkSpd,
-        AuthThrottlePolicy authThrottle)
+        AuthThrottlePolicy authThrottle,
+        AccountBanGate accountBans)
     {
         _handoff = handoff ?? throw new ArgumentNullException(nameof(handoff));
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
@@ -52,6 +55,7 @@ sealed partial class SessionLifecyclePacketHandler
         _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnMAtkSpd));
         _reject = reject ?? throw new ArgumentNullException(nameof(reject));
         _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
+        _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
     }
 
     public async Task OnHelloAsync(NetConnection conn, PacketEnvelope envelope, CancellationToken ct)
@@ -102,9 +106,6 @@ sealed partial class SessionLifecyclePacketHandler
                 .ConfigureAwait(false);
             return default;
         }
-
-        if (zoneSession.Bound && !zoneSession.InWorld)
-            zoneSession.ReturnToLobby();
 
         var auth = NetCodec.DecodeZoneAuth(envelope.Payload);
         if (string.IsNullOrWhiteSpace(auth.Account))
@@ -202,6 +203,7 @@ sealed partial class SessionLifecyclePacketHandler
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            await RollBackFailedLobbyAuthAsync(conn, zoneSession, ct).ConfigureAwait(false);
             return default;
         }
 
@@ -227,10 +229,14 @@ sealed partial class SessionLifecyclePacketHandler
                 ct).ConfigureAwait(false);
             await conn.EndTransportAfterAuthFailureAfterFlushAsync("zone_auth_invalid_credentials", ct)
                 .ConfigureAwait(false);
+            await RollBackFailedLobbyAuthAsync(conn, zoneSession, ct).ConfigureAwait(false);
             return default;
         }
 
-        await _world.LeaveAsync(zoneSession, ct).ConfigureAwait(false);
+        if (zoneSession.InWorld)
+            await _world.LeaveAsync(zoneSession, ct).ConfigureAwait(false);
+        else if (zoneSession.ObjectId != 0)
+            _world.ReleasePreEnterCharacterLease(zoneSession);
         zoneSession.BindAuth(
             parsed.CharacterId,
             parsed.Account,
@@ -281,7 +287,7 @@ sealed partial class SessionLifecyclePacketHandler
     /// Persist the character, drop the character binding, keep the account, then send the lobby roster.
     /// The roster is built only after <see cref="LeaveAsync"/> returns, so the saved row is what the lobby shows.
     /// </summary>
-    public async Task OnRestartAsync(
+    public async Task<RestartSessionOutcome> OnRestartAsync(
         NetConnection conn,
         ZoneSession zoneSession,
         EntityId self,
@@ -295,7 +301,7 @@ sealed partial class SessionLifecyclePacketHandler
                 NetOpcode.RestartResponse,
                 NetCodec.EncodeRestartResponse(new RestartResponseMsg { Ok = false, Code = refusal }),
                 ct: ct).ConfigureAwait(false);
-            return;
+            return RestartSessionOutcome.Refused;
         }
 
         if (!conn.SessionState.TryTransition(ProtocolSessionState.InWorld, ProtocolSessionState.LeavingWorld))
@@ -306,13 +312,12 @@ sealed partial class SessionLifecyclePacketHandler
                 "protocol_state",
                 "Restart requested outside the in-world session state.",
                 ct).ConfigureAwait(false);
-            return;
+            return RestartSessionOutcome.Refused;
         }
 
         bool left = await LeaveAsync(zoneSession, self, registeredObjectId, conn).ConfigureAwait(false);
         if (!left)
         {
-            conn.SessionState.TryTransition(ProtocolSessionState.LeavingWorld, ProtocolSessionState.InWorld);
             ZoneLog.Error(
                 $"[restart] save failed account={zoneSession.Account} char={zoneSession.ObjectId} name={zoneSession.Name}");
             await conn.SendAsync(
@@ -320,7 +325,7 @@ sealed partial class SessionLifecyclePacketHandler
                 NetCodec.EncodeRestartResponse(new RestartResponseMsg { Ok = false, Code = RestartProtocol.SaveFailed }),
                 ct: ct).ConfigureAwait(false);
             await conn.EndSessionForProtocolViolationAfterFlushAsync("restart_save_failed", ct).ConfigureAwait(false);
-            return;
+            return RestartSessionOutcome.SaveFailed;
         }
 
         zoneSession.ReturnToLobby();
@@ -332,7 +337,7 @@ sealed partial class SessionLifecyclePacketHandler
                 "protocol_state",
                 "Restart finished in an unexpected session state.",
                 ct).ConfigureAwait(false);
-            return;
+            return RestartSessionOutcome.SaveFailed;
         }
 
         LobbyCharacterRow[] rows = _world.RosterAfterRestart(zoneSession);
@@ -344,6 +349,18 @@ sealed partial class SessionLifecyclePacketHandler
             NetOpcode.CharacterRoster,
             NetCodec.EncodeCharacterRoster(new CharacterRosterMsg { Characters = ToNet(rows) }),
             ct: ct).ConfigureAwait(false);
+        return RestartSessionOutcome.LeftToLobby;
+    }
+
+    async Task RollBackFailedLobbyAuthAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
+    {
+        if (zoneSession.InWorld)
+            return;
+        if (conn.SessionState.Current != ProtocolSessionState.CharacterSelected)
+            return;
+        zoneSession.ReturnToLobby();
+        conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.Authenticated);
+        await Task.CompletedTask.ConfigureAwait(false);
     }
 
     static CharacterSummaryNet[] ToNet(LobbyCharacterRow[] rows)

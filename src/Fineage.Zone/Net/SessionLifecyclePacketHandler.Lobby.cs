@@ -8,7 +8,7 @@ namespace Fineage.Zone.Net;
 
 sealed partial class SessionLifecyclePacketHandler
 {
-    public async Task OnListAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)
+    public async Task OnListAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
     {
         RequireHello(conn);
         string? account = await LobbyAccountOrRejectAsync(conn, zoneSession, ct).ConfigureAwait(false);
@@ -25,7 +25,8 @@ sealed partial class SessionLifecyclePacketHandler
         await conn.SendAsync(
             NetOpcode.CharacterRoster,
             NetCodec.EncodeCharacterRoster(ToRoster(list.Value!)),
-            ct: ct).ConfigureAwait(false);
+            envelope.RequestSequence,
+            ct).ConfigureAwait(false);
     }
 
     public async Task OnCreateAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
@@ -79,7 +80,7 @@ sealed partial class SessionLifecyclePacketHandler
             ct).ConfigureAwait(false);
 
         if (created.Ok)
-            await OnListAsync(conn, zoneSession, ct).ConfigureAwait(false);
+            await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
     }
 
     public async Task OnSelectAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
@@ -90,6 +91,9 @@ sealed partial class SessionLifecyclePacketHandler
             return;
 
         var req = NetCodec.DecodeSelectCharacter(envelope.Payload);
+        if (await RejectIfLobbyAccountBannedAsync(conn, account, ct).ConfigureAwait(false))
+            return;
+
         var selected = _lobby.Select(account, req.CharacterId, req.Name, req.Slot);
         if (!selected.Ok)
         {
@@ -136,30 +140,23 @@ sealed partial class SessionLifecyclePacketHandler
         {
             await conn.SendAsync(
                 NetOpcode.DeleteResult,
-                NetCodec.EncodeDeleteResult(new DeleteResultMsg
-                {
-                    Ok = false,
-                    Code = result.Code,
-                    Message = result.Message,
-                    Slot = req.Slot,
-                    CharacterId = req.CharacterId
-                }),
+                NetCodec.EncodeDeleteResult(LobbyWireResponses.DeleteFailed(
+                    result.Code,
+                    result.Message,
+                    req.Slot,
+                    req.CharacterId)),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
             return;
         }
 
         await conn.SendAsync(
             NetOpcode.DeleteResult,
-            NetCodec.EncodeDeleteResult(new DeleteResultMsg
-            {
-                Ok = true,
-                Slot = result.Value.Slot,
-                CharacterId = result.Value.CharacterId
-            }),
+            NetCodec.EncodeDeleteResult(LobbyWireResponses.DeleteSucceeded(result.Value)),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
-        await OnListAsync(conn, zoneSession, ct).ConfigureAwait(false);
+        await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
     }
 
     public async Task OnRestoreAsync(NetConnection conn, ZoneSession zoneSession, PacketEnvelope envelope, CancellationToken ct)
@@ -175,30 +172,32 @@ sealed partial class SessionLifecyclePacketHandler
         {
             await conn.SendAsync(
                 NetOpcode.DeleteResult,
-                NetCodec.EncodeDeleteResult(new DeleteResultMsg
-                {
-                    Ok = false,
-                    Code = result.Code,
-                    Message = result.Message,
-                    Slot = req.Slot,
-                    CharacterId = req.CharacterId
-                }),
+                NetCodec.EncodeDeleteResult(LobbyWireResponses.DeleteFailed(
+                    result.Code,
+                    result.Message,
+                    req.Slot,
+                    req.CharacterId)),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
             return;
         }
 
         await conn.SendAsync(
             NetOpcode.DeleteResult,
-            NetCodec.EncodeDeleteResult(new DeleteResultMsg
-            {
-                Ok = true,
-                Slot = req.Slot,
-                CharacterId = req.CharacterId
-            }),
+            NetCodec.EncodeDeleteResult(LobbyWireResponses.RestoreSucceeded(result.Value)),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);
-        await OnListAsync(conn, zoneSession, ct).ConfigureAwait(false);
+        await OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+    }
+
+    async Task<bool> RejectIfLobbyAccountBannedAsync(NetConnection conn, string account, CancellationToken ct)
+    {
+        long nowUnixMs = _clock().ToUnixTimeMilliseconds();
+        if (!_accountBans.IsAccountLoginBanned(account, nowUnixMs, out string banMessage))
+            return false;
+        await _reject(conn, "account_banned", banMessage, ct).ConfigureAwait(false);
+        return true;
     }
 
     async Task<string?> LobbyAccountOrRejectAsync(NetConnection conn, ZoneSession zoneSession, CancellationToken ct)

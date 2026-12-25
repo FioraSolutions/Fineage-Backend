@@ -29,8 +29,16 @@ public sealed partial class LoginService
     public LoginResult<CharacterDeleteOutcome> Delete(string account, int slot = -1, int characterId = 0) =>
         FromLobby(_lobby.Delete(account, slot, characterId));
 
-    public LoginResult<IReadOnlyList<CharacterRecord>> Restore(string account, int slot = -1, int characterId = 0) =>
+    public LoginResult<CharacterRestoreOutcome> RestoreOutcome(string account, int slot = -1, int characterId = 0) =>
         FromLobby(_lobby.Restore(account, slot, characterId));
+
+    public LoginResult<IReadOnlyList<CharacterRecord>> Restore(string account, int slot = -1, int characterId = 0)
+    {
+        var result = RestoreOutcome(account, slot, characterId);
+        return result.Ok
+            ? LoginResult<IReadOnlyList<CharacterRecord>>.Success(result.Value!.Characters)
+            : LoginResult<IReadOnlyList<CharacterRecord>>.Fail(result.Code, result.Message);
+    }
 
     public static int LastPlayedId(IReadOnlyList<CharacterRecord> characters) =>
         LobbyRoster.LastPlayedId(characters);

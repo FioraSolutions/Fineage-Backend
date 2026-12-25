@@ -38,7 +38,7 @@ public sealed partial class ZoneWorld : IDisposable
     /// the dispatcher half is <see cref="ShutdownGracefully"/>; a world that was never run through a loop (a tool, a test
     /// harness, an embedding host) is stopped by its owner through <see cref="Dispose"/>. Every step is idempotent.
     /// </summary>
-    internal void StopPersistWorkers()
+    void StopPersistWorkers()
     {
         _logoutPersist.Stop(TimeSpan.FromSeconds(30));
         _snapshots.Stop();

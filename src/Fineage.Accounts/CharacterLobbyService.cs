@@ -102,6 +102,8 @@ public sealed class CharacterLobbyService
         if (!_allowedRaces.Contains(template.Race))
             return LobbyResult<CharacterRecord>.Fail(LobbyProtocol.CreationFailed, "That race cannot be created.");
 
+        // Ids come from a block reserved on the shared store: the zone allocates item ids concurrently, so a
+        // login-local "next id" collides with zone-created items (character_items_pkey violation).
         int firstItemId = _store.ReserveItemObjectIds(StarterKitIdBlock);
         var inventory = _game.CreateStarterInventory(classId, firstItemId);
         long adena = Math.Max(0, _create.StartingAdena ?? _game.StarterKits.MobiusStartingAdena);
@@ -203,6 +205,8 @@ public sealed class CharacterLobbyService
 
         int resolvedSlot = SlotOf(account, character.Id, now);
         bool hard = _deleteAfterDays == 0;
+        // A character in a live session is refused with its own reason, so the player learns why instead of a generic
+        // failure; the store decides inside the delete transaction, so the answer cannot race the session.
         if (_store.IsCharacterInSession(character.Id))
             return LobbyResult<CharacterDeleteOutcome>.Fail(
                 LobbyProtocol.CharacterOnline, "Character is still in the world.");
@@ -219,20 +223,22 @@ public sealed class CharacterLobbyService
             _store.List(account, now)));
     }
 
-    public LobbyResult<IReadOnlyList<CharacterRecord>> Restore(string account, int slot = -1, int characterId = 0)
+    public LobbyResult<CharacterRestoreOutcome> Restore(string account, int slot = -1, int characterId = 0)
     {
         if (!_store.AccountExists(account))
-            return LobbyResult<IReadOnlyList<CharacterRecord>>.Fail("auth_required", "Login required.");
+            return LobbyResult<CharacterRestoreOutcome>.Fail("auth_required", "Login required.");
 
         var now = _time.GetUtcNow();
         var character = Resolve(account, characterId, name: null, slot, now);
         if (character == null)
-            return LobbyResult<IReadOnlyList<CharacterRecord>>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
+            return LobbyResult<CharacterRestoreOutcome>.Fail(LobbyProtocol.CharacterNotFound, "Character was not found on this account.");
 
         if (character.IsPendingDelete && !_store.TryClearDeletion(account, character.Id))
-            return LobbyResult<IReadOnlyList<CharacterRecord>>.Fail(LobbyProtocol.DeleteFailed, "Character could not be restored.");
+            return LobbyResult<CharacterRestoreOutcome>.Fail(LobbyProtocol.DeleteFailed, "Character could not be restored.");
 
-        return LobbyResult<IReadOnlyList<CharacterRecord>>.Success(_store.List(account, now));
+        int resolvedSlot = SlotOf(account, character.Id, now);
+        var roster = _store.List(account, now);
+        return LobbyResult<CharacterRestoreOutcome>.Success(new CharacterRestoreOutcome(resolvedSlot, character.Id, roster));
     }
 
     void EnsurePlaytestTemplates()

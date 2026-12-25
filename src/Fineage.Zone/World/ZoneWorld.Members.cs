@@ -335,47 +335,55 @@ public sealed partial class ZoneWorld
         SavePresence(session, entity.X, entity.Y, entity.Z, touchAccess: false);
     }
 
+    /// <summary>Test hook: the next logout flush throws (simulates a failing character store).</summary>
+    internal bool FailNextLogoutFlush { get; set; }
+
     /// <summary>
     /// Drains queued character snapshots, then drops the account session lease. Lease release must follow the flush so
     /// background persist workers still hold a valid <see cref="AccountSessionFence"/>.
     /// </summary>
-    /// <summary>When set by tests, the next logout flush throws instead of completing silently.</summary>
-    internal bool TestForceLogoutFlushFailure { get; set; }
-
     void CompleteCharacterLogoutPersist(int objectId, ZoneSession session)
     {
-        if (TestForceLogoutFlushFailure)
+        bool releaseLease = false;
+        try
         {
-            TestForceLogoutFlushFailure = false;
-            throw new InvalidOperationException(
-                $"Character {objectId} for account {session.Account} could not be saved on logout.");
-        }
-
-        if (_accounts != null
-            && session.SessionFence.IsValid
-            && _accounts.TryGetActiveSessionFence(session.Account, objectId, out AccountSessionFence active)
-            && active.IsValid
-            && (active.SessionId != session.SessionFence.SessionId
-                || active.Generation != session.SessionFence.Generation))
-        {
-            _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "session superseded");
-            return;
-        }
-
-        if (!FlushCharacterSnapshots(objectId))
-        {
-            DropSupersededSessionFenceForLogoutFlush(session);
-            session.ClearSessionFenceForEvictFlush();
-            if (!FlushCharacterSnapshots(objectId))
+            if (_accounts != null
+                && session.SessionFence.IsValid
+                && _accounts.TryGetActiveSessionFence(session.Account, objectId, out AccountSessionFence active)
+                && active.IsValid
+                && (active.SessionId != session.SessionFence.SessionId
+                    || active.Generation != session.SessionFence.Generation))
             {
-                ZoneLog.Error(
-                    $"logout snapshot flush failed character={objectId} account={session.Account}");
-                _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "logout flush abandoned");
+                _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "session superseded");
+                return;
+            }
+
+            releaseLease = true;
+            if (FailNextLogoutFlush)
+            {
+                FailNextLogoutFlush = false;
                 throw new InvalidOperationException(
                     $"Character {objectId} for account {session.Account} could not be saved on logout.");
             }
-        }
 
-        ReleaseCharacterSession(session);
+            if (!FlushCharacterSnapshots(objectId))
+            {
+                DropSupersededSessionFenceForLogoutFlush(session);
+                session.ClearSessionFenceForEvictFlush();
+                if (!FlushCharacterSnapshots(objectId))
+                {
+                    ZoneLog.Error(
+                        $"logout snapshot flush failed character={objectId} account={session.Account}");
+                    _snapshots.CancelOwner(CharacterPersistWorker.CharacterDomain, objectId, "logout flush abandoned");
+                    throw new InvalidOperationException(
+                        $"Character {objectId} for account {session.Account} could not be saved on logout.");
+                }
+            }
+        }
+        finally
+        {
+            if (releaseLease)
+                ReleaseCharacterSession(session);
+        }
     }
 }
