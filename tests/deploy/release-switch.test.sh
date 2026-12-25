@@ -168,4 +168,12 @@ check "SPKI pin not derived from cert leaves current alone" '[[ "$(readlink "$AP
 
 write_tls_fineage_env
 
+# 12. CI/production often export both DB URLs; preflight must still run (real Cli uses migrate URL precedence).
+export FINEAGE_DATABASE_URL='Host=runtime.example;Database=fineage;Username=fineage_login;Password=runtime'
+export FINEAGE_DATABASE_MIGRATE_URL='Host=migrate.example;Database=fineage;Username=fineage_migrate;Password=migrate'
+make_release "$APP/releases/r7.partial" ok 0
+"$SWITCH" "$APP" r7 > "$WORK/out12" 2>&1
+check "deploy ok with both database env vars exported" '[[ "$(readlink "$APP/current")" == releases/r7 ]] && grep -q "Deploy OK" "$WORK/out12"'
+unset FINEAGE_DATABASE_URL FINEAGE_DATABASE_MIGRATE_URL
+
 echo "release-switch: ${pass} checks passed"
