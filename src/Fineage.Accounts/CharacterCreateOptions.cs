@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
-using Fineage.Accounts;
 
-namespace Fineage.Login;
+namespace Fineage.Accounts;
 
 /// <summary>
 /// Character-create policy. Defaults match Mobius Interlude character limits and name rules.
@@ -52,7 +51,7 @@ public sealed class CharacterCreateOptions
     /// <summary>Null allows every base class. A set may only name base classes.</summary>
     public IReadOnlySet<int>? AllowedClasses { get; init; }
 
-    /// <summary>Null uses <see cref="Game.StarterKits.MobiusStartingAdena"/> from <c>data/starter-kits.json</c>.</summary>
+    /// <summary>Null uses Mobius starting adena from <c>data/starter-kits.json</c>.</summary>
     public long? StartingAdena { get; init; }
 
     public int StartingLevel { get; init; } = 1;
@@ -141,7 +140,6 @@ public sealed class CharacterCreateOptions
         var ids = ParseIds(text);
         if (ids == null)
             throw new InvalidOperationException($"{name} did not contain an id.");
-        // Stuck Human-only MVP flag: open every base race/class instead of keeping the temporary list.
         if (ids.SetEquals(legacyHumanOnly))
             return null;
         return ids;
@@ -153,14 +151,6 @@ public sealed class CharacterCreateOptions
         if (string.IsNullOrWhiteSpace(text) || !int.TryParse(text, out int value))
             return fallback;
         return Math.Clamp(value, min, max);
-    }
-
-    static long ReadLong(string name, long fallback)
-    {
-        string? text = Environment.GetEnvironmentVariable(name);
-        if (string.IsNullOrWhiteSpace(text) || !long.TryParse(text, out long value) || value < 0)
-            return fallback;
-        return value;
     }
 
     static long? ReadOptionalLong(string name)

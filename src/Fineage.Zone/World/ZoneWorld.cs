@@ -57,6 +57,9 @@ public sealed partial class ZoneWorld
     /// <summary>The world's admin gate: env flag + parsed allowlist, fixed at construction (no static mutator).</summary>
     public ZoneAdminPolicy AdminPolicy => _admin;
     public bool AdminEnabled => _admin.Enabled;
+
+    internal GameData Game => _game;
+
     readonly ZoneCharacterPersist _persist;
     readonly bool _expertisePenalty;
     readonly IRegionRandom _enchantRandom;

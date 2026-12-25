@@ -9,4 +9,5 @@ public static class RestartProtocol
     public const string Store = "restart_store";
     public const string Combat = "restart_combat";
     public const string Festival = "restart_festival";
+    public const string SaveFailed = "restart_save_failed";
 }

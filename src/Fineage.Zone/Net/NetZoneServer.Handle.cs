@@ -87,8 +87,32 @@ public sealed partial class NetZoneServer
                             await _session.OnEnterAsync(conn, zoneSession, self, envelope, ct).ConfigureAwait(false);
                             break;
                         case NetOpcode.RequestRestart:
-                            await _session.OnRestartAsync(conn, zoneSession, self, registeredObjectId, ct).ConfigureAwait(false);
-                            registeredObjectId = 0;
+                            {
+                                RestartSessionOutcome restart = await _session
+                                    .OnRestartAsync(conn, zoneSession, self, registeredObjectId, ct)
+                                    .ConfigureAwait(false);
+                                if (restart == RestartSessionOutcome.LeftToLobby)
+                                {
+                                    registeredObjectId = 0;
+                                    self = default;
+                                }
+
+                                break;
+                            }
+                        case NetOpcode.ListCharacters:
+                            await _session.OnListAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.CreateCharacter:
+                            await _session.OnCreateAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.SelectCharacter:
+                            await _session.OnSelectAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.DeleteCharacter:
+                            await _session.OnDeleteAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
+                            break;
+                        case NetOpcode.RestoreCharacter:
+                            await _session.OnRestoreAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;
                         case NetOpcode.MoveInput:
                             await _movement.OnMoveAsync(conn, zoneSession, self, envelope, ct).ConfigureAwait(false);

@@ -13,19 +13,12 @@ public sealed partial class LoginService
 {
     readonly IAccountStore _store;
     readonly IHandoffStore _handoff;
-    readonly GameData _game;
+    readonly CharacterLobbyService _lobby;
     readonly TimeProvider _time;
-    readonly int _deleteAfterDays;
-    readonly CharacterCreateOptions _create;
     readonly Action<string> _warn;
-    readonly ClassCatalog _classes;
-    readonly IReadOnlySet<int> _allowedClasses;
-    readonly IReadOnlySet<int> _allowedRaces;
     readonly AuthThrottlePolicy _authThrottle;
     readonly KdfBudget _kdfBudget;
     readonly AccountBanGate _accountBans;
-    readonly EconomyLedger? _ledger;
-    readonly LedgerTxSequence? _ledgerIds;
     readonly DeviceTokenPolicy _deviceTokens;
 
     public LoginService(
@@ -46,50 +39,25 @@ public sealed partial class LoginService
         _authThrottle = auth.AuthThrottle;
         _kdfBudget = auth.KdfBudget;
         _time = auth.Time;
+        _warn = warn ?? (message => Console.WriteLine("[LOGIN] warning: " + message));
         _deviceTokens = auth.DeviceTokens;
         _accountBans = accountBans ?? throw new ArgumentNullException(nameof(accountBans));
-        _game = game ?? GameData.LoadDefault();
-        _deleteAfterDays = deleteAfterDays ?? CharacterRules.DefaultDeleteAfterDays;
-        if (_deleteAfterDays < 0)
-            throw new ArgumentOutOfRangeException(nameof(deleteAfterDays));
-        _create = create ?? CharacterCreateOptions.Default;
-        _warn = warn ?? (message => Console.WriteLine("[LOGIN] warning: " + message));
-        _classes = _game.Classes ?? throw new InvalidOperationException("Class templates were not loaded.");
-        _allowedClasses = _create.AllowedClasses ?? _classes.BaseClassIdSet;
-        _allowedRaces = _create.AllowedRaces ?? _classes.BaseRaceSet;
         if (ledger != null ^ ledgerIds != null)
             throw new ArgumentException("Login ledger requires both EconomyLedger and LedgerTxSequence.");
-        _ledger = ledger;
-        _ledgerIds = ledgerIds;
-        _classes.EnsureCreatable(_allowedClasses);
-        foreach (int race in _allowedRaces)
-        {
-            if (!_classes.BaseRaceSet.Contains(race))
-                throw new InvalidDataException($"Race {race} is not a creatable race.");
-        }
-
-        EnsurePlaytestTemplates();
-    }
-
-    /// <summary>
-    /// The nine Interlude starters must exist even when an allow-list is narrower.
-    /// A missing template or starter kit is a datapack error, not a silent Human-only create.
-    /// </summary>
-    void EnsurePlaytestTemplates()
-    {
-        foreach (var (classId, race) in CharacterCreateOptions.PlaytestStarters)
-        {
-            if (!_classes.TryGet(classId, out var template) || template == null || !template.IsBase || template.Race != race)
-                throw new InvalidDataException($"Interlude starter class {classId} (race {race}) is missing from the datapack.");
-            if (template.Spawns.Count == 0 || template.MaxHp <= 0 || template.MaxMp <= 0)
-                throw new InvalidDataException($"Interlude starter class {classId} has no level-1 stats or creation point.");
-            // ForClass throws naming the class id and datapack path when the kit is missing.
-            _ = _game.StarterKits.ForClass(classId);
-        }
+        _lobby = new CharacterLobbyService(
+            store,
+            handoff,
+            auth.Time,
+            create,
+            deleteAfterDays,
+            game,
+            warn ?? _warn,
+            ledger,
+            ledgerIds);
     }
 
     /// <summary>Class ids this service will create. Defaults to every datapack base class.</summary>
-    public IReadOnlySet<int> CreatableClassIds => _allowedClasses;
+    public IReadOnlySet<int> CreatableClassIds => _lobby.CreatableClassIds;
 
     public bool AccountExists(string account) => _store.AccountExists(account);
 

@@ -30,7 +30,8 @@ public sealed class NetHostPreAuthDeadlineTests
         world.SessionOwner = zoneId;
         var handoff = ZoneHandoffTestKit.HandoffStore(store, world);
         world.StartSimulation(cts.Token);
-        var zone = new NetZoneServer(handoff, world, clock, new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock), store);
+        var lobby = ZoneCharacterLobby.Create(world, store, handoff, clock);
+        var zone = new NetZoneServer(handoff, world, clock, new AuthThrottlePolicy(AuthThrottleSettings.Standard, clock), store, lobby);
         int port = await StartZoneAsync(server, zone, clock, cts.Token);
 
         using var client = new TcpClient();

@@ -145,16 +145,26 @@ public static class ZoneProtocolOpcodePolicy
 
     static Dictionary<ushort, ProtocolOpcodeAdmission> Build()
     {
+        var zoneAuth = new ProtocolOpcodeAdmission(
+            ProtocolSessionState.Connected | ProtocolSessionState.Authenticated | ProtocolSessionState.CharacterSelected,
+            ProtocolConnectedHelloPhase.RequireHelloComplete);
+        var lobbyAuthenticated = new ProtocolOpcodeAdmission(ProtocolSessionState.Authenticated);
+        var selectCharacter = new ProtocolOpcodeAdmission(
+            ProtocolSessionState.Authenticated | ProtocolSessionState.CharacterSelected);
+
         var table = new Dictionary<ushort, ProtocolOpcodeAdmission>
         {
             [NetOpcode.Hello] = new(
                 ProtocolSessionState.Connected,
                 ProtocolConnectedHelloPhase.RequireHelloIncomplete),
-            [NetOpcode.ZoneAuth] = new(
-                ProtocolSessionState.Connected,
-                ProtocolConnectedHelloPhase.RequireHelloComplete),
+            [NetOpcode.ZoneAuth] = zoneAuth,
             [NetOpcode.EnterWorld] = new(ProtocolSessionState.CharacterSelected),
             [NetOpcode.RequestRestart] = new(ProtocolSessionState.InWorld),
+            [NetOpcode.ListCharacters] = lobbyAuthenticated,
+            [NetOpcode.CreateCharacter] = lobbyAuthenticated,
+            [NetOpcode.DeleteCharacter] = lobbyAuthenticated,
+            [NetOpcode.RestoreCharacter] = lobbyAuthenticated,
+            [NetOpcode.SelectCharacter] = selectCharacter,
         };
 
         var inWorld = new ProtocolOpcodeAdmission(ProtocolSessionState.InWorld);

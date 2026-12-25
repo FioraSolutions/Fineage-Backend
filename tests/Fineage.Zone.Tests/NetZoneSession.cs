@@ -112,14 +112,16 @@ internal sealed class NetZoneHost : IAsyncDisposable
         var cts = new CancellationTokenSource();
         // Keep a handle on the hub so tests can observe the leave path instead of racing it with a sleep.
         var presence = new NetPresenceHub();
+        var lobby = ZoneCharacterLobby.Create(world, store, handoff, TimeProvider.System);
         var zone = new NetZoneServer(
             handoff,
             world,
             TimeProvider.System,
             new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
             store,
-            clock,
-            presence,
+            lobby,
+            clock: clock,
+            presence: presence,
             maxMessagesPerSecond: maxMessagesPerSecond,
             idleTimeout: TimeSpan.FromSeconds(idleSeconds),
             adminCommands: adminCommands);

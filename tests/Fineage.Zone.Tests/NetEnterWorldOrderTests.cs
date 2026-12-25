@@ -36,12 +36,14 @@ public sealed class NetEnterWorldOrderTests
         var login = new LoginService(store, tokens, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("wireorder", "passpass1234", "Orderly", HumanClasses.Fighter);
         Assert.True(ticket.Ok && ticket.Value != null);
+        var lobby = ZoneCharacterLobby.Create(world, store, tokens, TimeProvider.System);
         var zone = new NetZoneServer(
             tokens,
             world,
             TimeProvider.System,
             new AuthThrottlePolicy(AuthThrottleSettings.Standard, TimeProvider.System),
-            store);
+            store,
+            lobby);
         var server = NetTcpTestServer.Create("enter-world-order");
         var host = Task.Run(
             () => server.RunAsync(

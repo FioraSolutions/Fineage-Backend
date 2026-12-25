@@ -251,45 +251,61 @@ sealed partial class SessionLifecyclePacketHandler
         return (rows, peers);
     }
 
-    public async Task LeaveAsync(ZoneSession zoneSession, EntityId self, int registeredObjectId, NetConnection conn)
+    /// <summary>False when the world leave or character save failed.</summary>
+    public async Task<bool> LeaveAsync(ZoneSession zoneSession, EntityId self, int registeredObjectId, NetConnection conn)
     {
         List<int>? peers = null;
+        bool leaveSaved = false;
         try
         {
-            peers = await _world.LeaveAsync(zoneSession, _ => _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId),
-                CancellationToken.None).ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            ZoneLog.Warn(
-                $"leave detach failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
-        }
-
-        try
-        {
-            if (peers != null && zoneSession.Bound && self.Value != 0)
+            try
             {
-                var despawn = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
-                {
-                    EntityValue = self.Value,
-                    EntityGeneration = self.Generation
-                });
-                // Detaching runs one player at a time (restart / server unload), so a peer from the snapshot taken
-                // before the leave may already be gone: that recipient has no live socket and is skipped, instead of
-                // reporting "presence send is missing a connection handle" for an unload that worked as designed.
-                foreach (int peer in peers)
-                    await _presence.TrySendToLiveAsync(peer, NetOpcode.EntityDespawn, despawn, CancellationToken.None)
-                        .ConfigureAwait(false);
+                peers = await _world.LeaveAsync(
+                    zoneSession,
+                    _ =>
+                    {
+                        peers = _world.SnapshotKnownPlayers(zoneSession).ConvertAll(peer => peer.ObjectId);
+                        return peers;
+                    },
+                    CancellationToken.None).ConfigureAwait(false);
+                leaveSaved = true;
             }
-        }
-        catch (Exception ex)
-        {
-            ZoneLog.Warn(
-                $"leave despawn failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
-        }
+            catch (Exception ex)
+            {
+                ZoneLog.Error(
+                    $"leave failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+            }
 
-        if (registeredObjectId != 0)
-            _presence.Unregister(registeredObjectId, conn);
+            try
+            {
+                if (peers != null && self.Value != 0)
+                {
+                    var despawn = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+                    {
+                        EntityValue = self.Value,
+                        EntityGeneration = self.Generation
+                    });
+                    // Detaching runs one player at a time (restart / server unload), so a peer from the snapshot taken
+                    // before the leave may already be gone: that recipient has no live socket and is skipped, instead of
+                    // reporting "presence send is missing a connection handle" for an unload that worked as designed.
+                    foreach (int peer in peers)
+                        await _presence.TrySendToLiveAsync(peer, NetOpcode.EntityDespawn, despawn, CancellationToken.None)
+                            .ConfigureAwait(false);
+                }
+            }
+            catch (Exception ex)
+            {
+                ZoneLog.Warn(
+                    $"leave despawn failed session={zoneSession.WireSessionId} account={zoneSession.Account} char={zoneSession.ObjectId}: {ex}");
+            }
+
+            return leaveSaved;
+        }
+        finally
+        {
+            if (registeredObjectId != 0)
+                _presence.Unregister(registeredObjectId, conn);
+        }
     }
 
     internal EnterSnapshot CommitEnterSnapshot(ZoneSession zoneSession, EntityId self, ZoneEntity entity)

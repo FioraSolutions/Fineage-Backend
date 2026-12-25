@@ -146,7 +146,17 @@ public sealed partial class ZoneWorld
                 foreach (var (snapshot, _) in evicted)
                     PersistUnlinkSnapshot(snapshot);
                 foreach (var (snapshot, _) in evicted)
-                    CompleteCharacterLogoutPersist(snapshot.Session.ObjectId, snapshot.Session);
+                {
+                    try
+                    {
+                        CompleteCharacterLogoutPersist(snapshot.Session.ObjectId, snapshot.Session);
+                    }
+                    catch (Exception ex)
+                    {
+                        ZoneLog.Error(
+                            $"evict save failed character={snapshot.Session.ObjectId} account={snapshot.Session.Account}: {ex}");
+                    }
+                }
             }).ConfigureAwait(false);
         }
         finally
