@@ -8,4 +8,7 @@ public sealed partial class PostgresAccountStore
         var record = _inner.FindById(account, characterId);
         return record?.Items?.Count ?? -1;
     }
+
+    internal int TestMemoryCharacterCount(string account) =>
+        _inner.ListCharacterIdsForAccount(account).Count;
 }

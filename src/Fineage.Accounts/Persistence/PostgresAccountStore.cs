@@ -76,7 +76,10 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             if (!imported)
                 store.BackfillNormalizedFromSnapshot();
             else if (!zoneRuntime)
+            {
+                store.ReconcileInnerAgainstSqlOnOpen();
                 store.EnsureClanWorldMirroredFromDatabase();
+            }
             inner.ClearCredentialSecretsInMemory();
             if (zoneRuntime)
                 store.HydrateClanWorldFromNormalized();
@@ -131,7 +134,13 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             }
         }
 
-        string snapshotJson = _inner.ExportSnapshot();
+        string snapshotJson = forceReimport
+            ? LoadSnapshot(_dataSource)
+              ?? throw new InvalidOperationException(
+                  "store_snapshot row is missing; cannot --force backfill-normalized without backup JSON.")
+            : _inner.ExportSnapshot();
+        if (string.IsNullOrWhiteSpace(snapshotJson))
+            throw new InvalidOperationException("store_snapshot payload is empty; refusing backfill-normalized.");
         using var _ = JsonDocument.Parse(snapshotJson);
         using (EnterPersist())
         {

@@ -140,6 +140,32 @@ static partial class NormalizedStoreReader
     public static bool IsCharacterInSession(NpgsqlConnection conn, int characterId) =>
         NormalizedStoreWriter.IsCharacterInSession(conn, tx: null, characterId);
 
+    /// <summary>Characters on an account whose delete timer has passed and are eligible for hard delete (no clan).</summary>
+    public static IReadOnlyList<int> ListExpiredHardDeletionIds(
+        NpgsqlConnection conn,
+        string account,
+        DateTimeOffset now)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText =
+            """
+            SELECT id
+            FROM characters
+            WHERE lower(account) = lower(@account)
+              AND clan_id = 0
+              AND delete_at IS NOT NULL
+              AND delete_at <= @now
+            ORDER BY id
+            """;
+        cmd.Parameters.AddWithValue("account", account.Trim());
+        cmd.Parameters.AddWithValue("now", now);
+        var ids = new List<int>();
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            ids.Add(reader.GetInt32(0));
+        return ids;
+    }
+
     public static IReadOnlyList<CharacterRecord> ListByAccount(NpgsqlConnection conn, string account)
     {
         using var cmd = conn.CreateCommand();
