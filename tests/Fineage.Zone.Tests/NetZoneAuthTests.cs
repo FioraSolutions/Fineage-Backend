@@ -9,21 +9,35 @@ using Fineage.Net.Host;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Zone handoff auth on Net: one auth per session, a blank account is a bad request, and an expired or
-/// forged handoff token never binds a character. These used to be asserted through the V2 listener.
+/// Zone handoff auth on Net: re-auth before enter is allowed (restart lobby), in-world re-auth is refused,
+/// a blank account is a bad request, and an expired or forged handoff token never binds a character.
 /// </summary>
 [Collection(nameof(NetLoopbackWireCollection))]
 [Trait("Category", "Integration")]
 public sealed class NetZoneAuthTests
 {
     [Fact]
-    public async Task Second_auth_on_the_same_session_is_protocol_state_rejected_and_disconnects()
+    public async Task Second_auth_before_enter_rebinds_the_session_to_another_character()
     {
         using var timeout = NetTestDeadline.Exchange();
         await using var host = await NetZoneHost.StartAsync();
         await using var session = await host.ConnectAsync();
         await session.HelloAsync(timeout.Token);
         await session.AuthAsync("hero", "HeroOne", timeout.Token);
+        await session.AuthWithTicketAsync("hero", session.Ticket("hero", "HeroTwo").Token, timeout.Token);
+        await session.EnterWorldAsync(timeout.Token);
+        Assert.Equal("HeroTwo", session.EnteredName);
+    }
+
+    [Fact]
+    public async Task Second_auth_while_in_world_is_protocol_state_rejected()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthAsync("hero", "HeroOne", timeout.Token);
+        await session.EnterWorldAsync(timeout.Token);
 
         string code = await session.RefusalCodeAsync(
             NetOpcode.ZoneAuth,
@@ -34,12 +48,6 @@ public sealed class NetZoneAuthTests
             }),
             timeout.Token);
         Assert.Equal("protocol_state", code);
-
-        await using var fresh = await host.ConnectAsync();
-        await fresh.HelloAsync(timeout.Token);
-        await fresh.AuthAsync("hero", "HeroOne", timeout.Token);
-        await fresh.EnterWorldAsync(timeout.Token);
-        Assert.Equal("HeroOne", fresh.EnteredName);
     }
 
     [Fact]

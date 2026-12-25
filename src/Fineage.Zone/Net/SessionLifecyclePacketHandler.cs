@@ -389,5 +389,6 @@ sealed partial class SessionLifecyclePacketHandler
 
     static bool TryMarkCharacterSelected(NetConnection conn) =>
         conn.SessionState.TryTransition(ProtocolSessionState.Connected, ProtocolSessionState.CharacterSelected)
-        || conn.SessionState.TryTransition(ProtocolSessionState.Authenticated, ProtocolSessionState.CharacterSelected);
+        || conn.SessionState.TryTransition(ProtocolSessionState.Authenticated, ProtocolSessionState.CharacterSelected)
+        || conn.SessionState.TryTransition(ProtocolSessionState.CharacterSelected, ProtocolSessionState.CharacterSelected);
 }
