@@ -27,7 +27,7 @@ public sealed class NpcSkillCastTimeTests
     }
 
     [Theory]
-    [InlineData(4001, 10, 1000, 0, false)]  // NPC Windstrike rank 10: hit 1000 (rank 1 is 4000), magic: unscaled
+    [InlineData(4001, 10, 1000, 0, true)]  // NPC Windstrike rank 10: hit 1000 (rank 1 is 4000), magic: Cspd-scaled
     [InlineData(281, 30, 1409, 391, true)]  // Soul Breaker rank 30: hit 1409 + cool 391 (rank 1 is 1360 + 440), physical: Pspd
     public async Task Npc_attack_skill_cast_takes_hit_and_cool_of_its_rank_from_skills_json(
         int skillId, int level, int hit, int cool, bool scaled)

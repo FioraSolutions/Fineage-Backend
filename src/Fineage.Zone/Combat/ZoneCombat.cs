@@ -83,8 +83,13 @@ public static partial class ZoneCombat
     public const int DefaultPlayerPDef = 80;
     public const int DefaultPlayerPAtkSpd = 300;
     public const int DefaultNpcPAtkSpd = 253;
-    /// <summary>Mobius <c>CreatureTemplate</c> default <c>baseMAtkSpd</c> (333) at WIT 20 — gremlin / standard NPC stat block.</summary>
-    public const int DefaultNpcCastSpd = 333;
+    /// <summary>Mobius <c>CreatureTemplate</c> default <c>baseMAtkSpd</c> (WIT 20 → 333 on the standard NPC stat block).</summary>
+    public const int MobiusBaseCastSpeed = 333;
+    /// <summary>Mobius <c>Config.MAX_MATK_SPEED</c> — <c>CreatureStat.getMAtkSpd</c> clamps before the client sees cast speed.</summary>
+    public const int MaxMAtkSpeed = 1999;
+
+    /// <summary>Materialized or live cast speed after modifiers, capped like Mobius <c>getMAtkSpd</c>.</summary>
+    public static int CapCastSpd(double value) => (int)Math.Min(MaxMAtkSpeed, Math.Max(1d, value));
     public const int AutoAttackTickMs = 200;
 
     /// <summary>Fists / 1h / 2h Mobius <c>attack_range</c>.</summary>

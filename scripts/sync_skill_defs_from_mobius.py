@@ -836,6 +836,13 @@ def sync_cast_times(mobius_dir: Path, check: bool) -> int:
                 if got != want:
                     bad = [i + 1 for i, (g, w) in enumerate(zip(got, want)) if g != w] or ["count"]
                     problems.append(f"skill {row['skillId']} {key} ranks {bad[:5]}: skills.json {got[:5]} Mobius {want[:5]}")
+            magic = int(ms["isMagic"] or 0)
+            if magic > 2:
+                magic = 2
+            if (row.get("magicType") or 0) != magic:
+                problems.append(
+                    f"skill {row['skillId']} magicType skills.json {row.get('magicType') or 0} Mobius {magic}"
+                )
         for path, kind in ((COMBAT_JSON, "combat"), (NPC_AI_JSON, "npc"), (ITEM_SKILLS_JSON, "item")):
             n = strip_cast_times(json.loads(path.read_text()), kind)
             if n:
@@ -849,7 +856,7 @@ def sync_cast_times(mobius_dir: Path, check: bool) -> int:
     for sid in added:
         rows[sid] = new_definition_row(mobius[sid])
     for sid, row in rows.items():
-        apply_cast_times(row, mobius[sid])
+        apply_definition(row, mobius[sid])
     doc["skills"] = [rows[k] for k in sorted(rows)]
     SKILLS_JSON.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
     stripped = 0

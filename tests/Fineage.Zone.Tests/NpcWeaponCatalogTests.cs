@@ -124,6 +124,6 @@ public sealed class NpcWeaponCatalogTests
         Assert.Equal(276, spawn.Rhand);
         Assert.Equal(0, spawn.Lhand);
         Assert.Equal(30217, spawn.TemplateId);
-        Assert.Equal(ZoneCombat.DefaultNpcCastSpd, spawn.MAtkSpd);
+        Assert.Equal(ZoneCombat.MobiusBaseCastSpeed, spawn.MAtkSpd);
     }
 }

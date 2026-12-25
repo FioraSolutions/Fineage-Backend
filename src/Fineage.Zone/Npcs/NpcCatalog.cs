@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.Json;
 using Fineage.Game;
+using Fineage.Zone.Combat;
 
 namespace Fineage.Zone.Npcs;
 
@@ -170,8 +171,6 @@ public sealed class NpcCatalog
     public const int DefaultWit = 20;
     public const int DefaultMen = 10;
 
-    /// <summary>Mobius <c>CreatureTemplate</c> default <c>baseMAtkSpd</c> when XML omits it (players and NPCs).</summary>
-    public const int CreatureBaseCastSpeed = 333;
 
     /// <summary>
     /// Mobius <c>NpcTemplate</c> keeps P.Atk / M.Atk / P.Def / M.Def as <c>int</c> (StatSet.getInt truncates the XML
@@ -204,7 +203,7 @@ public sealed class NpcCatalog
     /// <c>FuncMAtkSpeed</c> + <c>CreatureStat.getMAtkSpd</c>: <c>(int)(baseMAtkSpd · WIT.bonus)</c> with base 333.
     /// </summary>
     public static int FoldCastSpeed(double witBonus) =>
-        (int)PlayerCombatFormulas.MagicalAttackSpeed(CreatureBaseCastSpeed, witBonus);
+        (int)PlayerCombatFormulas.MagicalAttackSpeed(ZoneCombat.MobiusBaseCastSpeed, witBonus);
 
     /// <summary><c>FuncMaxHpMul</c> / <c>FuncMaxMpMul</c>: <c>(int)((float)vital · bonus)</c>.</summary>
     public static int FoldVital(double xmlVital, double bonus) => (int)((float)xmlVital * bonus);

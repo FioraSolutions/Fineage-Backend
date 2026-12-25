@@ -43,22 +43,21 @@ public sealed partial class ZoneWorld
     /// The ONE NPC cast-time function: hit and cool of <paramref name="level"/> from the skills.json template (throws naming skill and
     /// level when absent), through <see cref="ZoneCombat.SkillCast"/> (Pspd for physical, Cspd for magic).
     /// </summary>
-    ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level, bool scaleByPAtkSpd)
+    ZoneCombat.SkillCastTimes NpcCastTimes(ZoneEntity npc, int skillId, int level)
     {
         var template = _game.Skills.Require(skillId);
-        int hit = template.HitTimeMsAt(level);
-        int cool = template.CoolTimeMsAt(level);
-        int cSpd = NpcMAtkSpd(npc);
-        int pSpd = NpcPAtkSpd(npc);
-        return scaleByPAtkSpd
-            ? ZoneCombat.SkillCast(hit, cool, magic: false, cSpd, pSpd)
-            : ZoneCombat.SkillCast(hit, cool, magic: true, cSpd, pSpd);
+        return ZoneCombat.NpcSkillCastTimes(
+            template.MagicType,
+            template.HitTimeMsAt(level),
+            template.CoolTimeMsAt(level),
+            NpcMAtkSpd(npc),
+            NpcPAtkSpd(npc));
     }
 
     bool CastNpcSuicideSkill(ZoneEntity npc, ZoneEntity hateTarget, NpcAiSupportSkill skill, long now)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - skill.MpInitial);
-        var times = NpcCastTimes(npc, skill.SkillId, skill.Level, scaleByPAtkSpd: false);
+        var times = NpcCastTimes(npc, skill.SkillId, skill.Level);
         int hitTime = times.HitMs;
         if (skill.ReuseDelayMs > 0)
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;
@@ -377,7 +376,7 @@ public sealed partial class ZoneWorld
         long now)
     {
         npc.CurMp = Math.Max(0, npc.CurMp - skill.MpInitial);
-        var times = NpcCastTimes(npc, skill.SkillId, skill.Level, scaleByPAtkSpd: false);
+        var times = NpcCastTimes(npc, skill.SkillId, skill.Level);
         int hitTime = times.HitMs;
         if (skill.ReuseDelayMs > 0)
             npc.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;

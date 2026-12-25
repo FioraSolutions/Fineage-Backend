@@ -217,7 +217,7 @@ static class NetEnterWorldProjector
             entity.MaxHp,
             entity.CurHp,
             entity.PAtkSpd > 0 ? entity.PAtkSpd : ZoneCombat.DefaultNpcPAtkSpd,
-            entity.MAtkSpd > 0 ? entity.MAtkSpd : ZoneCombat.DefaultNpcCastSpd,
+            ZoneCombat.CapCastSpd(entity.MAtkSpd > 0 ? entity.MAtkSpd : ZoneCombat.MobiusBaseCastSpeed),
             entity.Summon != null ? entity.Title : "",
             entity.Summon?.Kind ?? SummonKindNet.None,
             entity.Summon?.OwnerObjectId ?? 0,
