@@ -255,7 +255,7 @@ public sealed class StatusUpdateMergeTests
     }
 
     [Fact]
-    public void Two_damage_hp_updates_on_same_audience_merge_to_newest_hp()
+    public void Heal_between_two_hits_on_same_audience_coalesces_to_newest_hp()
     {
         var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
         const int watcher = 1;
@@ -275,13 +275,13 @@ public sealed class StatusUpdateMergeTests
     }
 
     [Fact]
-    public void Cur_hp_only_merge_does_not_carry_stale_max_hp_from_older_frame()
+    public void Cur_hp_only_merge_keeps_max_hp_from_older_frame()
     {
         var older = Msg(1, skillCost: false, (Hp, 80), (MaxHp, 100));
         var newer = Msg(1, (Hp, 95));
         var merged = Merge(older, newer);
         Assert.Equal(95, Attr(merged, Hp));
-        Assert.ThrowsAny<Exception>(() => Attr(merged, MaxHp));
+        Assert.Equal(100, Attr(merged, MaxHp));
     }
 
     [Fact]
@@ -295,15 +295,33 @@ public sealed class StatusUpdateMergeTests
     }
 
     [Fact]
-    public void Mp_and_cp_pairs_follow_same_partial_merge_rules()
+    public void Mp_only_merge_keeps_other_vitals_from_older_frame()
     {
         var older = Msg(1, skillCost: false, (Mp, 50), (MaxMp, 100), (Cp, 20), (MaxCp, 40));
         var newer = Msg(1, (Mp, 55));
         var merged = Merge(older, newer);
         Assert.Equal(55, Attr(merged, Mp));
-        Assert.ThrowsAny<Exception>(() => Attr(merged, MaxMp));
+        Assert.Equal(100, Attr(merged, MaxMp));
         Assert.Equal(20, Attr(merged, Cp));
         Assert.Equal(40, Attr(merged, MaxCp));
+    }
+
+    [Fact]
+    public void Max_hp_only_after_cur_hp_on_batch_keeps_both_values()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int watcher = 1;
+        const int entity = 14;
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 30)));
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (MaxHp, 120)));
+        fanout.Seal();
+        fanout.Drain();
+
+        var update = Assert.Single(StatusLinesFor(rec.Sent, watcher, entity));
+        Assert.Contains("9=30", update);
+        Assert.Contains("10=120", update);
     }
 
     [Fact]

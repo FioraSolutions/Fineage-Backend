@@ -19,7 +19,7 @@ public sealed class WorldFanoutOutboxTests
         fanout.Seal();
         fanout.Drain();
 
-        Assert.Equal(["[1,2] 7 9=50", "[1] 7 11=900"], rec.Sent);
+        Assert.Equal(["[1,2] 7 9=50", "[1] 7 2=900"], rec.Sent);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public sealed class WorldFanoutOutboxTests
     public void Status_updates_for_one_audience_merge_attributes_with_the_latest_values_at_the_last_write()
     {
         var (bridge, rec, fanout) = Outbox();
-        var first = Status(7, (Hp, 50), (Mp, 10));
+        var first = Status(7, (Hp, 50), (MaxHp, 10));
 
         fanout.Begin();
         bridge.FanoutStatusUpdate([1], first);
@@ -60,8 +60,8 @@ public sealed class WorldFanoutOutboxTests
         fanout.Seal();
         fanout.Drain();
 
-        Assert.Equal(["stance 7", "[1] 7 9=40"], rec.Sent);
-        Assert.Equal([Hp, Mp], first.AttributeIds);
+        Assert.Equal(["stance 7", "[1] 7 10=10,9=40"], rec.Sent);
+        Assert.Equal([Hp, MaxHp], first.AttributeIds);
         Assert.Equal([50, 10], first.Values);
     }
 
@@ -304,9 +304,9 @@ public sealed class WorldFanoutOutboxTests
         return GC.GetAllocatedBytesForCurrentThread() - before;
     }
 
-    const int Hp = 9;
-    const int Mp = 10;
-    const int Exp = 11;
+    const int Hp = InterludeStatus.CurHp;
+    const int MaxHp = InterludeStatus.MaxHp;
+    const int Exp = InterludeStatus.Exp;
 
     static StatusUpdateMsg Status(int objectId, params (int Id, int Value)[] attributes) => new()
     {

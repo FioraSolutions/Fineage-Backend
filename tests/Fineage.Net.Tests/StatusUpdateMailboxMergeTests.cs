@@ -131,7 +131,7 @@ public sealed class StatusUpdateMailboxMergeTests
     }
 
     [Fact]
-    public void Cur_hp_only_coalesce_drops_stale_max_hp_on_connection()
+    public void Cur_hp_only_coalesce_keeps_max_hp_from_older_frame_on_connection()
     {
         var mailbox = Mailbox();
         Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, hpIsSkillCost: false, (Hp, 80), (MaxHp, 100))));
@@ -140,7 +140,20 @@ public sealed class StatusUpdateMailboxMergeTests
         var update = Assert.Single(Take(mailbox));
         var attrs = Attrs(update);
         Assert.Equal(95, attrs[Hp]);
-        Assert.DoesNotContain(MaxHp, attrs.Keys);
+        Assert.Equal(100, attrs[MaxHp]);
+    }
+
+    [Fact]
+    public void Max_hp_only_after_cur_hp_on_connection_keeps_both_values()
+    {
+        var mailbox = Mailbox();
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (Hp, 30))));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (MaxHp, 120))));
+
+        var update = Assert.Single(Take(mailbox));
+        var attrs = Attrs(update);
+        Assert.Equal(30, attrs[Hp]);
+        Assert.Equal(120, attrs[MaxHp]);
     }
 
     [Fact]
