@@ -87,7 +87,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             else
             {
                 store.RewriteSnapshotBackupIfCredentialsPresent();
-                store.RefreshSnapshotBackupFromSqlClanWorldIfNeeded();
+                store.RefreshSnapshotClanWorldSectionsOnly();
             }
             // Migration 002 seeds store_meta.next_item_object_id from item_object_id_seq (+1), which can sit
             // above an empty in-memory snapshot (100000). Without syncing here, ReserveItemObjectIds and durable
@@ -117,7 +117,8 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            string? snapshotJson = LoadSnapshot(_dataSource);
+            // Zone has no SELECT on store_snapshot (SEC-12); upgrade import uses SQL + static seed only.
+            string? snapshotJson = _zoneRuntime ? null : LoadSnapshot(_dataSource);
             NormalizedStoreWriter.RunClanWorldUpgradeImport(conn, snapshotJson);
         }
     }
@@ -257,10 +258,27 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         return StoreSnapshotClanWorldMerge.MergeClanWorldFromSql(innerSnapshotJson, graph);
     }
 
-    /// <summary>After open, rewrite backup JSON when clan-world SQL diverges from the in-memory snapshot seed.</summary>
-    void RefreshSnapshotBackupFromSqlClanWorldIfNeeded()
+    /// <summary>
+    /// Patches only clan-world arrays in the persisted backup document from SQL. Account/character rows are left as-is
+    /// so legacy snapshot ghosts are not dropped during open (#1447).
+    /// </summary>
+    void RefreshSnapshotClanWorldSectionsOnly()
     {
-        WriteSnapshotBackup(_inner.ExportSnapshot());
+        string? existing = LoadSnapshot(_dataSource);
+        if (string.IsNullOrWhiteSpace(existing))
+            return;
+        using var conn = _dataSource.OpenConnection();
+        var graph = NormalizedStoreReader.LoadClanWorld(conn);
+        string merged = StoreSnapshotClanWorldMerge.MergeClanWorldFromSql(existing, graph);
+        string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(merged);
+        using var _ = JsonDocument.Parse(scrubbed);
+        using (EnterPersist())
+        {
+            using var writeConn = _dataSource.OpenConnection();
+            using var tx = writeConn.BeginTransaction();
+            UpsertSnapshotRow(writeConn, tx, scrubbed);
+            tx.Commit();
+        }
     }
 
     /// <summary>One-time scrub for legacy rows that still embed password hashes in backup JSON.</summary>
