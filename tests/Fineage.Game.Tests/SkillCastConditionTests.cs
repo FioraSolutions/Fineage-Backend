@@ -30,8 +30,11 @@ public sealed class SkillCastConditionTests
         public override int Level => 20;
         public override int Sex => 0;
         public override string RaceName => "HUMAN";
-        public override int ElementSeedTotal => 0;
-        public override int ElementSeedCount(string element) => 0;
+        public int ElementSeedTotalValue { get; set; }
+        public Dictionary<string, int> ElementSeeds { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public override int ElementSeedTotal => ElementSeedTotalValue;
+        public override int ElementSeedCount(string element) =>
+            ElementSeeds.TryGetValue(element, out int n) ? n : 0;
         public override bool HasActiveEffect(int skillId, int level) => false;
         public override bool HasActiveSkill(int skillId, int level) => false;
         public HashSet<int> InsideZones = [];
@@ -161,6 +164,115 @@ public sealed class SkillCastConditionTests
         Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
         ctx.InsideZones = [2234];
         Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void Player_elementSeed_and_elementSeedCount_gate_by_element_count()
+    {
+        var json = """{"op":"player","elementSeed":"WATER","elementSeedCount":2}""";
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx();
+        ctx.ElementSeeds["WATER"] = 2;
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.ElementSeeds["WATER"] = 1;
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void And_element_seed_pair_requires_both_elements()
+    {
+        var json = """
+        {"op":"and","items":[
+          {"op":"player","elementSeed":"FIRE","elementSeedCount":1},
+          {"op":"player","elementSeed":"WIND","elementSeedCount":1}
+        ]}
+        """;
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx();
+        ctx.ElementSeeds["FIRE"] = 1;
+        ctx.ElementSeeds["WIND"] = 1;
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.ElementSeeds.Remove("WIND");
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    /// <summary>Permissive facts so catalog walk only fails on <see cref="SkillCastConditionContext.LogUnsupported"/>.</summary>
+    sealed class CatalogScanCtx : SkillCastConditionContext
+    {
+        public List<string> UnsupportedLog { get; } = [];
+        public override void LogUnsupported(string message) => UnsupportedLog.Add(message);
+        public override int SkillLevel => 20;
+        public override bool UsingKinds(string[] kinds) => true;
+        public override bool UsingSlot(string[] slots) => true;
+        public override int InventoryUsedSlots => 0;
+        public override int InventoryLimit => 200;
+        public override int LoadPercent => 0;
+        public override int HpPercent => 0;
+        public override int MpPercent => 0;
+        public override int SoulCharges => 999;
+        public override int Level => 99;
+        public override int Sex => 0;
+        public override string RaceName => "HUMAN";
+        public override int ElementSeedTotal => 99;
+        public override int ElementSeedCount(string element) => 99;
+        public override bool HasActiveEffect(int skillId, int level) => true;
+        public override bool HasActiveSkill(int skillId, int level) => true;
+        public override bool InsideZone(int zoneId) => true;
+        public override bool CanSweep() => true;
+        public override bool CanSummon() => true;
+        public override bool HasSummon => false;
+        public override bool CanSummonSiegeGolem() => true;
+        public override bool CanCreateSiegeBase() => true;
+        public override bool CanTakeCastle() => true;
+        public override bool CanEscape() => true;
+        public override bool CanResurrect() => true;
+        public override bool CanCallPc() => true;
+        public override bool InSiegeZone() => false;
+        public override bool RidingStrider => false;
+        public override bool Flying => false;
+        public override bool Resting => false;
+        public override bool Moving => false;
+        public override bool Running => false;
+        public override bool Standing => true;
+        public override bool Chaotic => false;
+        public override int ClanHallId => 0;
+        public override bool BehindTarget => true;
+        public override bool FrontOfTarget => true;
+        public override string TargetRace => "UNDEAD";
+        public override int TargetNpcId => 1;
+        public override string TargetNpcType => "Monster";
+        public override bool TargetIsPartyMateExceptSelf => false;
+        public override bool TargetHasActiveSkill(int skillId) => true;
+        public override bool IsNight => false;
+    }
+
+    [Fact]
+    public void Catalog_castCondition_trees_do_not_log_unsupported_keys_in_evaluator()
+    {
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "skills.json"));
+        Assert.True(File.Exists(path), path);
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var failures = new List<string>();
+
+        foreach (var skill in doc.RootElement.GetProperty("skills").EnumerateArray())
+        {
+            if (!skill.TryGetProperty("castCondition", out var cc) || cc.ValueKind != JsonValueKind.Object)
+                continue;
+            int sid = skill.GetProperty("skillId").GetInt32();
+            if (SkillCastCondition.Parse(cc) is not { } cond)
+            {
+                failures.Add($"skillId={sid} castCondition failed to parse");
+                continue;
+            }
+
+            var ctx = new CatalogScanCtx();
+            _ = SkillCastConditionEvaluator.Met(cond, ctx);
+            foreach (var msg in ctx.UnsupportedLog)
+                failures.Add($"skillId={sid}: {msg}");
+        }
+
+        Assert.True(failures.Count == 0,
+            "SkillCastConditionEvaluator logged unsupported castCondition keys: " + string.Join("; ", failures));
     }
 
     [Fact]

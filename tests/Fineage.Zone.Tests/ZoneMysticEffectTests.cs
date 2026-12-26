@@ -16,7 +16,16 @@ public sealed class ZoneMysticEffectTests
 {
     const int CurseDiscord = 1163;
     const int Madness = 1105;
+    const int SeedOfFire = 1285;
+    const int SeedOfWater = 1286;
     const int AuraSymphony = 1288;
+    const int Inferno = 1289;
+    const int Blizzard = 1290;
+    const int DemonWind = 1291;
+    const int ElementalAssault = 1292;
+    const int ElementalSymphony = 1293;
+    const int ElementalStorm = 1294;
+    const int AquaSplash = 1295;
     const int ManaStorm = 1399;
     const int Volcano = 1419;
     const int SpellForce = 5105;
@@ -108,6 +117,174 @@ public sealed class ZoneMysticEffectTests
         Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
         Assert.Null(await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
         Assert.True(player.CastingUntilMs > 0 || player.SkillReuseUntilMs.ContainsKey(AuraSymphony));
+    }
+
+    [Fact]
+    public async Task Aura_symphony_via_real_seed_skills_deals_damage_with_two_seeds()
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        var (allySession, ally) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: player.X, y: player.Y, z: player.Z);
+        player.KnownSkills[SeedOfWater] = 1;
+        ally.KnownSkills[SeedOfFire] = 1;
+        player.KnownSkills[AuraSymphony] = 1;
+        ally.CurMp = ally.MaxMp = 4000;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, SeedOfWater, player.ObjectId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        player.CastingUntilMs = 0;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(allySession, SeedOfFire, player.ObjectId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(ally);
+        ally.CastingUntilMs = 0;
+
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WATER"));
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
+
+        int before = mob.CurHp;
+        player.CastingUntilMs = 0;
+        player.Intent.PendingCastSkillId = 0;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.True(mob.CurHp < before, "Aura Symphony must deal damage once two element seeds are present.");
+    }
+
+    [Fact]
+    public async Task Blizzard_refuses_with_one_water_seed_casts_and_debuffs_with_two()
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[Blizzard] = 1;
+        kit.World.AddElementSeed(player, "WATER");
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, Blizzard, MobId, CancellationToken.None));
+
+        kit.World.AddElementSeed(player, "WATER");
+        int before = mob.CurHp;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Blizzard, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.True(mob.CurHp < before);
+        Assert.Contains(mob.Abnormals, a => a.Slot.Equals("SPEED_DOWN", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Elemental_symphony_requires_fire_and_wind_seeds()
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[ElementalSymphony] = 1;
+        kit.World.AddElementSeed(player, "FIRE");
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, ElementalSymphony, MobId, CancellationToken.None));
+
+        kit.World.AddElementSeed(player, "WIND");
+        int before = mob.CurHp;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, ElementalSymphony, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.True(mob.CurHp < before);
+    }
+
+    [Theory]
+    [InlineData(Inferno, "FIRE", 1)]
+    [InlineData(DemonWind, "WIND", 1)]
+    public async Task Single_element_storm_skills_refuse_without_enough_seeds(int skillId, string element, int have)
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[skillId] = 1;
+        for (int i = 0; i < have; i++)
+            kit.World.AddElementSeed(player, element);
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(skillId));
+    }
+
+    [Fact]
+    public async Task Inferno_refuses_with_no_seeds() =>
+        await Assert_refuses_with_no_seeds_async(Inferno);
+
+    [Fact]
+    public async Task Demon_wind_refuses_with_no_seeds() =>
+        await Assert_refuses_with_no_seeds_async(DemonWind);
+
+    static async Task Assert_refuses_with_no_seeds_async(int skillId)
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[skillId] = 1;
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(skillId));
+    }
+
+    [Theory]
+    [InlineData(ElementalAssault, "FIRE")]
+    [InlineData(ElementalAssault, "WIND")]
+    [InlineData(ElementalStorm, "FIRE")]
+    [InlineData(ElementalStorm, "WATER")]
+    public async Task Dual_element_storm_skills_refuse_when_one_seed_missing(int skillId, string only)
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[skillId] = 1;
+        kit.World.AddElementSeed(player, only);
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(skillId));
+    }
+
+    [Theory]
+    [InlineData(Inferno, "FIRE", 2)]
+    [InlineData(DemonWind, "WIND", 2)]
+    [InlineData(ElementalAssault, "WATER", 1, "WIND", 1)]
+    [InlineData(ElementalStorm, "FIRE", 1, "WATER", 1)]
+    public async Task Element_seed_skills_start_cast_when_seeds_met(
+        int skillId,
+        string e1,
+        int n1,
+        string? e2 = null,
+        int n2 = 0)
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[skillId] = 1;
+        for (int i = 0; i < n1; i++)
+            kit.World.AddElementSeed(player, e1);
+        if (e2 != null)
+        {
+            for (int i = 0; i < n2; i++)
+                kit.World.AddElementSeed(player, e2);
+        }
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        Assert.True(player.CastingUntilMs > 0 || player.SkillReuseUntilMs.ContainsKey(skillId));
+    }
+
+    [Fact]
+    public async Task Aqua_splash_hits_neighbor_within_affect_range_and_refuses_without_target()
+    {
+        var (kit, session, player, mob, mate) = await EnterAsync();
+        Assert.NotNull(mate);
+        mate!.X = mob.X + 80;
+        mate.Y = mob.Y;
+        mate.Z = mob.Z;
+
+        player.KnownSkills[AquaSplash] = 1;
+        int hpMob = mob.CurHp;
+        int hpMate = mate.CurHp;
+        session.SelectedTargetId = 0;
+        int mpBefore = player.CurMp;
+
+        var refused = await kit.World.TrySkillUseAsync(session, AquaSplash, targetObjectId: 0, CancellationToken.None);
+        Assert.Equal(SkillProtocol.Target, refused);
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(AquaSplash));
+        Assert.Equal(mpBefore, player.CurMp);
+
+        Assert.Null(await kit.World.TrySkillUseAsync(session, AquaSplash, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.True(mob.CurHp < hpMob);
+        Assert.True(mate.CurHp < hpMate);
     }
 
     [Fact]

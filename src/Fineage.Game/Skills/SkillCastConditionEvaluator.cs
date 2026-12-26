@@ -125,6 +125,9 @@ public static class SkillCastConditionEvaluator
                            attrs.TryGetValue("activeskilllevel", out var slv) && Int(slv, out int plv) ? plv : 1);
             case "activeskilllevel":
                 return true;
+            // Companion to elementSeed="ELEM,N" from Mobius import (elementSeed + elementSeedCount keys).
+            case "elementseedcount":
+                return true;
             case "insidezoneid":
                 return Int(val, out int zoneId) && ctx.InsideZone(zoneId);
             case "insidezoneids":
