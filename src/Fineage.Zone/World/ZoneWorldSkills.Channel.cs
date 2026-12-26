@@ -63,6 +63,7 @@ public sealed partial class ZoneWorld
         FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + castMs;
+        player.CastAbortUntilMs = PlayerCastEscapeAbortUntilMs(now, duration, castMs);
         player.ChannelUntilMs = now + duration;
         player.ChannelSkillId = request.SkillId;
         player.ChannelSkillLevel = level;

@@ -216,6 +216,8 @@ sealed class ZoneEntityCombatPayload
     public int Dex { get; set; } = 30;
     public long CombatUntilUnixMs { get; set; }
     public long CastingUntilMs { get; set; }
+    /// <summary>Mobius <c>_castInterruptTime</c>: until this moment Escape may <c>abortCast</c>; aftercast lies beyond it.</summary>
+    public long CastAbortUntilMs { get; set; }
     public PendingSkillHit? PendingHit { get; set; }
     public int ActiveEnchantObjectId { get; set; }
     public bool AugmentCancelWindow { get; set; }

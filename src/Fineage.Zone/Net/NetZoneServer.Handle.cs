@@ -136,7 +136,7 @@ public sealed partial class NetZoneServer
                             await _combat.OnLoadTestTeleportAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;
                         case NetOpcode.TargetCancelRequest:
-                            await _combat.OnTargetCancelAsync(conn, zoneSession, ct).ConfigureAwait(false);
+                            await _combat.OnTargetCancelAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);
                             break;
                         case NetOpcode.AttackRequest:
                             await _combat.OnAttackAsync(conn, zoneSession, envelope, ct).ConfigureAwait(false);

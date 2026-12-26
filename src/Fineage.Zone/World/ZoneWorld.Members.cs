@@ -250,6 +250,7 @@ public sealed partial class ZoneWorld
         }
 
         EndNpcTalkSession(entity);
+        AbortCast(entity, "logout", notify: false, force: true);
         NoteOlympiadDisconnect(entity);
         UnsummonOnLeave(entity);
         RemoveAllCubics(entity, broadcast: false);

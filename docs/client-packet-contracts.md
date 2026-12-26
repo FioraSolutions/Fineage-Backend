@@ -297,6 +297,32 @@ Errors: `revive_no_clanhall`, `escape_no_clan_hall` (scroll use without hideout)
 
 ---
 
+## Target cancel (`RequestTargetCanceld` / `TargetCancelRequest` `0x0373`)
+
+**Fineage today:** optional `Unselect` byte on `TargetCancelRequest` (`TargetCancelRequestNetMsg`). Empty body = Escape (legacy clients).
+
+| Field | Type | Notes |
+|-------|------|--------|
+| `unselect` | uint16 (Mobius) / optional byte (Fineage Net) | `0` = Escape (may `abortCast` while `canAbortCast`, else drop target). Non-zero / `Unselect = true` = clear target only, never abort cast. |
+
+**Client follow-up (Fineage Unity):** when the selected target disappears from the client's world (despawn, out of range), auto-clear must send `TargetCancelRequest` with **`Unselect = true`**, not an empty Escape packet — otherwise a mid-cast skill keeps the server target while the client selection is already gone.
+
+Mobius reference (`RequestTargetCanceld.java`, CT0 Interlude):
+
+```java
+if (_unselect == 0) {
+    if (player.isCastingNow(SkillCaster::canAbortCast)) {
+        player.abortCast();
+    } else if (player.getTarget() != null) {
+        player.setTarget(null);
+    }
+} else if (player.getTarget() != null) {
+    player.setTarget(null);
+}
+```
+
+---
+
 ## Implementation queue (audit)
 
 | Order | Item | Server PR target | Client packets |

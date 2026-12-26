@@ -82,6 +82,12 @@ sealed partial class ZoneEntity
         get => Combat?.CastingUntilMs ?? 0;
         set => EnsureCombat().CastingUntilMs = value;
     }
+    /// <summary>Mobius <c>canAbortCast</c> cutoff (unix ms). Escape aborts the cast only while <c>Now &lt; CastAbortUntilMs</c>.</summary>
+    public long CastAbortUntilMs
+    {
+        get => Combat?.CastAbortUntilMs ?? 0;
+        set => EnsureCombat().CastAbortUntilMs = value;
+    }
     /// <summary>Skill damage queued for Mobius <c>onMagicHitTimer</c> (applied at hitTime, not on key press).</summary>
     public PendingSkillHit? PendingHit
     {

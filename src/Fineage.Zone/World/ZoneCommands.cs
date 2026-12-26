@@ -130,8 +130,8 @@ public sealed record LoadTestTeleportCommand(int X, int Y, int Z) : ZoneCommand
         world.TryLoadTestTeleport(session, X, Y, Z);
 }
 
-public sealed record CancelTargetCommand : ZoneCommand
+public sealed record CancelTargetCommand(bool Unselect = false) : ZoneCommand
 {
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>
-        Completed(world.TryCancelTargetAsync(session, CancellationToken.None));
+        Completed(world.TryCancelTargetAsync(session, Unselect, CancellationToken.None));
 }
