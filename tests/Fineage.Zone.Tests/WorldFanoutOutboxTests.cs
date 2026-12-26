@@ -82,6 +82,67 @@ public sealed class WorldFanoutOutboxTests
     }
 
     [Fact]
+    public void Status_update_for_moving_player_after_knownlist_enter_does_not_merge_before_enter()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([9], Status(1, (Hp, 80)));
+        bridge.FanoutKnownlistDiff(1, added: [9], removed: []);
+        bridge.FanoutStatusUpdate([9], Status(1, (Hp, 40)));
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["[9] 1 9=80", "enter", "diff 1 seen ", "[9] 1 9=40"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_state_after_despawn_and_enter_does_not_coalesce_across_knownlist_barriers()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([2], 7, 0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutKnownlistDiff(2, added: [], removed: [7]);
+        bridge.FanoutKnownlistDiff(2, added: [7], removed: []);
+        bridge.FanoutMoveState([2], 7, 100, 0, 0, 200, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 7 to 100", "despawn", "diff 2 seen ", "enter", "diff 2 seen ", "move 7 to 200"], rec.Sent);
+    }
+
+    [Fact]
+    public void Status_update_after_fanout_entity_despawn_does_not_merge_across_barrier()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 80)));
+        bridge.FanoutEntityDespawn([1], 7);
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 40)));
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["[1] 7 9=80", "despawn 7", "[1] 7 9=40"], rec.Sent);
+    }
+
+    [Fact]
+    public void Status_update_after_knownlist_despawn_does_not_merge_across_the_presence_barrier()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 80)));
+        bridge.FanoutKnownlistDiff(1, added: [], removed: [7]);
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 40)));
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["[1] 7 9=80", "despawn", "diff 1 seen ", "[1] 7 9=40"], rec.Sent);
+    }
+
+    [Fact]
     public void World_reading_fanout_is_prepared_when_recorded_not_when_sent()
     {
         var (bridge, rec, fanout) = Outbox();
@@ -93,7 +154,7 @@ public sealed class WorldFanoutOutboxTests
         fanout.Seal();
         fanout.Drain();
 
-        Assert.Equal(["diff 1 seen before"], rec.Sent);
+        Assert.Equal(["enter", "diff 1 seen before"], rec.Sent);
     }
 
     [Fact]
@@ -290,10 +351,24 @@ public sealed class WorldFanoutOutboxTests
             {
                 case nameof(IWorldEventPublisher.PrepareKnownlistDiff):
                     {
-                        string seen = WorldState;
-                        Action send = () => Add($"diff {args[0]} seen {seen}");
                         int self = (int)args[0]!;
-                        return new PreparedFanout(send, [self]);
+                        var added = (IReadOnlyList<int>)args[1]!;
+                        var removed = (IReadOnlyList<int>)args[2]!;
+                        string seen = WorldState;
+                        Action send = () =>
+                        {
+                            foreach (int _ in removed)
+                                Add("despawn");
+                            foreach (int _ in added)
+                                Add("enter");
+                            Add($"diff {self} seen {seen}");
+                        };
+                        var audience = new HashSet<int> { self };
+                        foreach (int id in removed)
+                            audience.Add(id);
+                        foreach (int id in added)
+                            audience.Add(id);
+                        return new PreparedFanout(send, [.. audience]);
                     }
                 case nameof(IWorldEventPublisher.FanoutAttackStance):
                     if ((int)args[1]! == Throws)
@@ -309,6 +384,9 @@ public sealed class WorldFanoutOutboxTests
                     string attributes = string.Join(",", status.AttributeIds.Zip(status.Values, (id, v) => $"{id}={v}"));
                     string skillCost = status.HpIsSkillCost ? " skillcost" : "";
                     Add($"[{string.Join(",", (IReadOnlyList<int>)args[0]!)}] {status.ObjectId} {attributes}{skillCost}".TrimEnd());
+                    return null;
+                case nameof(IWorldEventPublisher.FanoutEntityDespawn):
+                    Add($"despawn {args[1]}");
                     return null;
                 default:
                     throw new InvalidOperationException($"unexpected call {method?.Name}");

@@ -179,6 +179,13 @@ internal sealed class WorldFanoutBatch
         AppendReplaceable(FanoutKind.StatusUpdate, subjectId, audience, key, args);
     }
 
+    /// <summary>
+    /// Stops coalescing later replaceable writes (<see cref="FanoutKind.MoveState"/>, movement types, status) into this
+    /// subject's open slots. Call before spawn/despawn barriers so a merged frame cannot be appended after presence
+    /// changes for the same entity.
+    /// </summary>
+    internal void SealReplaceablesForPresenceBarrier(int subjectId) => SealAllReplaceablesForSubject(subjectId);
+
     /// <summary>Stops coalescing into earlier per-audience status slots while leaving their frames in send order.</summary>
     void SealAllStatusReplaceablesForSubject(int subjectId)
     {
@@ -186,6 +193,21 @@ internal sealed class WorldFanoutBatch
         foreach (ReplaceKey key in _replaceable.Keys)
         {
             if (key.Kind == FanoutKind.StatusUpdate && key.SubjectId == subjectId)
+                (keys ??= []).Add(key);
+        }
+
+        if (keys is null)
+            return;
+        foreach (ReplaceKey key in keys)
+            _replaceable.Remove(key);
+    }
+
+    void SealAllReplaceablesForSubject(int subjectId)
+    {
+        List<ReplaceKey>? keys = null;
+        foreach (ReplaceKey key in _replaceable.Keys)
+        {
+            if (key.SubjectId == subjectId)
                 (keys ??= []).Add(key);
         }
 

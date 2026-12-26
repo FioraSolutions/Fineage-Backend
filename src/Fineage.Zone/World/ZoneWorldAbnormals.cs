@@ -55,7 +55,6 @@ public sealed partial class ZoneWorld
         FanoutAbnormal(target);
         NoteEmptyBlockSlot(template.SkillId);
         ApplyControlFromSlot(target, template.AbnormalType, attacker);
-        ApplyElementSeedsFromSkill(template, target, nowUnixMs);
         return true;
     }
 

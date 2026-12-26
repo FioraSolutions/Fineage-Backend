@@ -178,7 +178,7 @@ public sealed partial class ZoneWorld
         if (session == null)
             return;
         // Mobius teleToLocation: abortCast + intention IDLE — no hit lands across a teleport, queued cast/pickup dropped.
-        AbortCast(entity, "teleport", notify: false);
+        AbortCast(entity, "teleport", notify: false, force: true);
         if (heading is int face)
             entity.Heading = face;
         entity.Intent.PendingPickupId = 0;

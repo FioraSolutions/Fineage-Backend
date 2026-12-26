@@ -216,6 +216,8 @@ sealed class ZoneEntityCombatPayload
     public int Dex { get; set; } = 30;
     public long CombatUntilUnixMs { get; set; }
     public long CastingUntilMs { get; set; }
+    /// <summary>Mobius <c>_castInterruptTime</c>: until this moment Escape may <c>abortCast</c>; aftercast lies beyond it.</summary>
+    public long CastAbortUntilMs { get; set; }
     public PendingSkillHit? PendingHit { get; set; }
     public int ActiveEnchantObjectId { get; set; }
     public bool AugmentCancelWindow { get; set; }
@@ -340,8 +342,14 @@ sealed class ZonePlayerStatusPayload
     public int HennaMen { get; set; }
     public int HennaWit { get; set; }
 
-    /// <summary>Mobius player element-seed expiry timestamps (FIRE/WATER/WIND/EARTH), unix ms.</summary>
-    public Dictionary<string, List<long>> ElementSeedUntilMs { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>
+    /// Mobius <c>Player._elementSeedTime</c>: after this unix ms every element seed count reads as zero until
+    /// a new seed is added.
+    /// </summary>
+    public long ElementSeedWindowUntilMs { get; set; }
+
+    /// <summary>Mobius per-element seed counters (<c>_elementSeeds</c>) while the window above is active.</summary>
+    public Dictionary<string, int> ElementSeedCounts { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Mobius <c>Player._isInvul</c> (admin_invul / skills). Blocks incoming HP damage.</summary>
     public bool Invulnerable { get; set; }
