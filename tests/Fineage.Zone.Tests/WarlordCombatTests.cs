@@ -219,22 +219,30 @@ public sealed class WarlordCombatTests
         Assert.Equal(hpFar, far!.CurHp);
     }
 
+    /// <summary>
+    /// Mobius CT0 Wild Sweep (245) is <c>FRONT_AREA</c> with <c>castRange 40</c>, not <c>FRONT_AURA</c> / self-centred
+    /// like Whirlwind. A primary at <see cref="MobFar"/> (+600) must walk into range; no instant cast or front-arc hits.
+    /// </summary>
     [Fact]
-    public async Task Wild_sweep_with_distant_selected_target_still_hits_front_mobs()
+    public async Task Wild_sweep_with_distant_primary_queues_approach_instead_of_self_centered_front_hits()
     {
-        var (kit, session, player, _) = await EnterWarlordAsync();
+        var (kit, session, player, rec) = await EnterWarlordAsync();
+        rec.Calls.Clear();
         Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ, CancellationToken.None));
         session.SelectedTargetId = MobFar;
         int hpFront = kit.World.TryGetEntityById(MobFront, out var front) ? front!.CurHp : 0;
         int hpBehind = kit.World.TryGetEntityById(MobBehind, out var behind) ? behind!.CurHp : 0;
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, WildSweep, MobFar, CancellationToken.None));
-        Assert.Equal(0, player.Intent.ApproachTargetId);
+        Assert.Equal(MobFar, player.Intent.ApproachTargetId);
+        Assert.Equal(WildSweep, player.Intent.PendingCastSkillId);
+        Assert.Equal(MobFar, player.Intent.PendingCastTargetId);
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)));
+
         kit.Now = kit.Now.AddSeconds(3);
         kit.World.ResolvePendingHitNow(player);
 
-        Assert.Equal(0, player.Intent.PendingCastSkillId);
-        Assert.True(front!.CurHp < hpFront);
+        Assert.Equal(hpFront, front!.CurHp);
         Assert.Equal(hpBehind, behind!.CurHp);
     }
 
