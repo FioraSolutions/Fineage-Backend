@@ -1,3 +1,4 @@
+using System.IO;
 using Fineage.Net.Contract;
 
 namespace Fineage.Net.Host;
@@ -15,8 +16,24 @@ static class OutboundMoveStateBarriers
         _ => false
     };
 
-    /// <summary>Decode <paramref name="payload"/> once; match only <see cref="NetOpcode.MoveState"/> open keys.</summary>
-    public static MoveStateParticipants Participants(ushort opcode, ReadOnlySpan<byte> payload)
+    /// <summary>Decode <paramref name="payload"/> once; returns false when the frame is too short to name participants.</summary>
+    public static bool TryParticipants(ushort opcode, ReadOnlySpan<byte> payload, out MoveStateParticipants participants)
+    {
+        try
+        {
+            participants = BuildParticipants(BuildParticipantList(opcode, payload));
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidDataException or InvalidOperationException or EndOfStreamException)
+        {
+            NetHostLog.Error(
+                $"outbound combat visual opcode={opcode} payloadLength={payload.Length} bytes: cannot decode move-state participants ({ex.Message})");
+            participants = default;
+            return false;
+        }
+    }
+
+    static List<(ulong Value, uint Generation, bool ExactGeneration)> BuildParticipantList(ushort opcode, ReadOnlySpan<byte> payload)
     {
         var list = new List<(ulong Value, uint Generation, bool ExactGeneration)>(4);
         switch (opcode)
@@ -41,19 +58,7 @@ static class OutboundMoveStateBarriers
                 }
         }
 
-        return BuildParticipants(list);
-    }
-
-    /// <summary>Participants as Mobius object ids (zone fan-out batch uses <see cref="FanoutKind.MoveState"/> subject ids).</summary>
-    internal static void CollectObjectIds(ushort opcode, ReadOnlySpan<byte> payload, Span<int> buffer, out int count)
-    {
-        count = 0;
-        foreach (int objectId in Participants(opcode, payload).ObjectIds)
-        {
-            if (count >= buffer.Length)
-                return;
-            buffer[count++] = objectId;
-        }
+        return list;
     }
 
     public readonly struct MoveStateParticipants

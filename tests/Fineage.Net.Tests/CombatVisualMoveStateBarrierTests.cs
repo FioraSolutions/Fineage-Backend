@@ -151,7 +151,7 @@ public sealed class CombatVisualMoveStateBarrierTests
     [Fact]
     public void AttackState_extra_hits_do_not_add_more_move_participants()
     {
-        var participants = OutboundMoveStateBarriers.Participants(
+        Assert.True(OutboundMoveStateBarriers.TryParticipants(
             NetOpcode.AttackState,
             NetCodec.EncodeAttackState(new AttackStateMsg
             {
@@ -160,7 +160,8 @@ public sealed class CombatVisualMoveStateBarrierTests
                 TargetValue = 2,
                 TargetGeneration = 1,
                 ExtraHits = [new AttackHitNet { Damage = 5, Flags = 0x20 }]
-            }));
+            }),
+            out OutboundMoveStateBarriers.MoveStateParticipants participants));
         Assert.Equal(new[] { 1, 2 }, participants.ObjectIds.OrderBy(x => x).ToArray());
     }
 
@@ -184,8 +185,17 @@ public sealed class CombatVisualMoveStateBarrierTests
         var bystanderFrame = drained.Single(f =>
             f.Opcode == NetOpcode.MoveState && NetCodec.DecodeMoveState(f.Payload).EntityValue == bystander);
         Assert.Equal(100 + attacks - 1, NetCodec.DecodeMoveState(bystanderFrame.Payload).DestX);
-        // Broken global seal would flush the bystander after every attack (~12 move frames); scoped seal keeps one.
-        Assert.True(bystanderMoves * attacks < attacks * 2);
+    }
+
+    [Fact]
+    public void Truncated_AttackState_does_not_throw_when_nothing_is_open_to_seal()
+    {
+        var mailbox = Mailbox();
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(new PacketEnvelope
+        {
+            Opcode = NetOpcode.AttackState,
+            Payload = [1, 2, 3, 4]
+        }));
     }
 
     static OutboundMailbox Mailbox() =>

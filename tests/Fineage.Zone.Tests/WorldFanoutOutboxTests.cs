@@ -351,6 +351,58 @@ public sealed class WorldFanoutOutboxTests
     }
 
     [Fact]
+    public void Move_launched_move_for_caster_does_not_coalesce_across_visual()
+    {
+        const int watcher = 1;
+        const int caster = 15;
+        const int target = 16;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 30, 0, 0, true);
+        bridge.FanoutMagicSkillLaunched([watcher], caster, skillId: 3, skillLevel: 1, [target], []);
+        bridge.FanoutMoveState([watcher], caster, 30, 0, 0, 31, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 15 to 30", "launched 15", "move 15 to 31"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_canceled_move_for_caster_does_not_coalesce_across_visual()
+    {
+        const int watcher = 1;
+        const int caster = 17;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 40, 0, 0, true);
+        bridge.FanoutMagicSkillCanceled([watcher], caster);
+        bridge.FanoutMoveState([watcher], caster, 40, 0, 0, 41, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 17 to 40", "canceled 17", "move 17 to 41"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_stance_move_does_not_coalesce_across_attack_stance()
+    {
+        const int watcher = 1;
+        const int entity = 18;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], entity, 0, 0, 0, 50, 0, 0, true);
+        bridge.FanoutAttackStance([watcher], entity, true);
+        bridge.FanoutMoveState([watcher], entity, 50, 0, 0, 51, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 18 to 50", "stance 18", "move 18 to 51"], rec.Sent);
+    }
+
+    [Fact]
     public void Mass_fight_bystander_moves_coalesce_while_attacks_stay_separate()
     {
         const int watcher = 1;
@@ -512,6 +564,12 @@ public sealed class WorldFanoutOutboxTests
                         Add($"cast {cast.CasterObjectId}->{cast.TargetObjectId}");
                         return null;
                     }
+                case nameof(IWorldEventPublisher.FanoutMagicSkillLaunched):
+                    Add($"launched {args[1]}");
+                    return null;
+                case nameof(IWorldEventPublisher.FanoutMagicSkillCanceled):
+                    Add($"canceled {args[1]}");
+                    return null;
                 case nameof(IWorldEventPublisher.FanoutMoveState):
                     Add($"move {args[1]} to {args[5]}");
                     return null;

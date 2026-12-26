@@ -525,9 +525,10 @@ sealed class OutboundMailbox
     {
         if (!OutboundMoveStateBarriers.RequiresMoveStateBarrier(opcode))
             return;
-
-        OutboundMoveStateBarriers.MoveStateParticipants participants = OutboundMoveStateBarriers.Participants(opcode, payload);
-        if (participants.IsEmpty)
+        if (_openOrder.Count == 0)
+            return;
+        if (!OutboundMoveStateBarriers.TryParticipants(opcode, payload, out OutboundMoveStateBarriers.MoveStateParticipants participants)
+            || participants.IsEmpty)
             return;
 
         for (LinkedListNode<OpenEntry>? node = _openOrder.First; node != null;)
