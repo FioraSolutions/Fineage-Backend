@@ -184,6 +184,57 @@ public sealed class ZoneMysticEffectTests
     }
 
     [Theory]
+    [InlineData(Inferno, "FIRE", 1)]
+    [InlineData(DemonWind, "WIND", 1)]
+    public async Task Single_element_storm_skills_refuse_without_enough_seeds(int skillId, string element, int have)
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[skillId] = 1;
+        for (int i = 0; i < have; i++)
+            kit.World.AddElementSeed(player, element);
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(skillId));
+    }
+
+    [Fact]
+    public async Task Inferno_refuses_with_no_seeds() =>
+        await Assert_refuses_with_no_seeds_async(Inferno);
+
+    [Fact]
+    public async Task Demon_wind_refuses_with_no_seeds() =>
+        await Assert_refuses_with_no_seeds_async(DemonWind);
+
+    static async Task Assert_refuses_with_no_seeds_async(int skillId)
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[skillId] = 1;
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(skillId));
+    }
+
+    [Theory]
+    [InlineData(ElementalAssault, "FIRE")]
+    [InlineData(ElementalAssault, "WIND")]
+    [InlineData(ElementalStorm, "FIRE")]
+    [InlineData(ElementalStorm, "WATER")]
+    public async Task Dual_element_storm_skills_refuse_when_one_seed_missing(int skillId, string only)
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        player.KnownSkills[skillId] = 1;
+        kit.World.AddElementSeed(player, only);
+
+        Assert.Equal(SkillProtocol.UnsuitableTerms,
+            await kit.World.TrySkillUseAsync(session, skillId, MobId, CancellationToken.None));
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(skillId));
+    }
+
+    [Theory]
     [InlineData(Inferno, "FIRE", 2)]
     [InlineData(DemonWind, "WIND", 2)]
     [InlineData(ElementalAssault, "WATER", 1, "WIND", 1)]
@@ -221,9 +272,14 @@ public sealed class ZoneMysticEffectTests
         player.KnownSkills[AquaSplash] = 1;
         int hpMob = mob.CurHp;
         int hpMate = mate.CurHp;
+        session.SelectedTargetId = 0;
+        int mpBefore = player.CurMp;
 
         var refused = await kit.World.TrySkillUseAsync(session, AquaSplash, targetObjectId: 0, CancellationToken.None);
-        Assert.True(refused is null or SkillProtocol.Target);
+        Assert.Equal(SkillProtocol.Target, refused);
+        Assert.Equal(0, player.CastingUntilMs);
+        Assert.False(player.SkillReuseUntilMs.ContainsKey(AquaSplash));
+        Assert.Equal(mpBefore, player.CurMp);
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, AquaSplash, MobId, CancellationToken.None));
         kit.World.ResolvePendingHitNow(player);

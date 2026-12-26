@@ -196,108 +196,83 @@ public sealed class SkillCastConditionTests
         Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
     }
 
+    /// <summary>Permissive facts so catalog walk only fails on <see cref="SkillCastConditionContext.LogUnsupported"/>.</summary>
+    sealed class CatalogScanCtx : SkillCastConditionContext
+    {
+        public List<string> UnsupportedLog { get; } = [];
+        public override void LogUnsupported(string message) => UnsupportedLog.Add(message);
+        public override int SkillLevel => 20;
+        public override bool UsingKinds(string[] kinds) => true;
+        public override bool UsingSlot(string[] slots) => true;
+        public override int InventoryUsedSlots => 0;
+        public override int InventoryLimit => 200;
+        public override int LoadPercent => 0;
+        public override int HpPercent => 0;
+        public override int MpPercent => 0;
+        public override int SoulCharges => 999;
+        public override int Level => 99;
+        public override int Sex => 0;
+        public override string RaceName => "HUMAN";
+        public override int ElementSeedTotal => 99;
+        public override int ElementSeedCount(string element) => 99;
+        public override bool HasActiveEffect(int skillId, int level) => true;
+        public override bool HasActiveSkill(int skillId, int level) => true;
+        public override bool InsideZone(int zoneId) => true;
+        public override bool CanSweep() => true;
+        public override bool CanSummon() => true;
+        public override bool HasSummon => false;
+        public override bool CanSummonSiegeGolem() => true;
+        public override bool CanCreateSiegeBase() => true;
+        public override bool CanTakeCastle() => true;
+        public override bool CanEscape() => true;
+        public override bool CanResurrect() => true;
+        public override bool CanCallPc() => true;
+        public override bool InSiegeZone() => false;
+        public override bool RidingStrider => false;
+        public override bool Flying => false;
+        public override bool Resting => false;
+        public override bool Moving => false;
+        public override bool Running => false;
+        public override bool Standing => true;
+        public override bool Chaotic => false;
+        public override int ClanHallId => 0;
+        public override bool BehindTarget => true;
+        public override bool FrontOfTarget => true;
+        public override string TargetRace => "UNDEAD";
+        public override int TargetNpcId => 1;
+        public override string TargetNpcType => "Monster";
+        public override bool TargetIsPartyMateExceptSelf => false;
+        public override bool TargetHasActiveSkill(int skillId) => true;
+        public override bool IsNight => false;
+    }
+
     [Fact]
-    public void Catalog_castCondition_keys_are_supported_by_evaluator()
+    public void Catalog_castCondition_trees_do_not_log_unsupported_keys_in_evaluator()
     {
         var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "skills.json"));
         Assert.True(File.Exists(path), path);
         using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
-        var unsupported = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+        var failures = new List<string>();
 
         foreach (var skill in doc.RootElement.GetProperty("skills").EnumerateArray())
         {
             if (!skill.TryGetProperty("castCondition", out var cc) || cc.ValueKind != JsonValueKind.Object)
                 continue;
             int sid = skill.GetProperty("skillId").GetInt32();
-            WalkCastCondition(cc, sid, unsupported);
+            if (SkillCastCondition.Parse(cc) is not { } cond)
+            {
+                failures.Add($"skillId={sid} castCondition failed to parse");
+                continue;
+            }
+
+            var ctx = new CatalogScanCtx();
+            _ = SkillCastConditionEvaluator.Met(cond, ctx);
+            foreach (var msg in ctx.UnsupportedLog)
+                failures.Add($"skillId={sid}: {msg}");
         }
 
-        Assert.True(unsupported.Count == 0,
-            "Unsupported castCondition keys in skills.json: " +
-            string.Join("; ", unsupported.Select(kv => $"{kv.Key} skills=[{string.Join(',', kv.Value.OrderBy(x => x))}]")));
-    }
-
-    static readonly HashSet<string> SupportedOps = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "and", "or", "not", "using", "player", "target", "game"
-    };
-
-    static readonly HashSet<string> SupportedPlayer = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "invsize", "weight", "hp", "mp", "charges", "chargesbylevel", "level", "levelrange", "sex", "races",
-        "elementseeds", "elementseed", "elementseedcount", "activeeffectid", "activeeffectlevel",
-        "activeskillid", "activeskilllevel", "insidezoneid", "insidezoneids", "cansweep", "cansummon",
-        "cansummonsiegegolem", "cancreatebase", "cantakecastle", "canescape", "canresurrect", "callpc", "siegezone",
-        "isridingstrider", "flying", "resting", "moving", "running", "standing", "behind", "front", "chaotic", "clanhall"
-    };
-
-    static readonly HashSet<string> SupportedTarget = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "race", "npcids", "npctype", "mypartyexceptme", "activeskillid"
-    };
-
-    static readonly HashSet<string> SupportedGame = new(StringComparer.OrdinalIgnoreCase) { "time" };
-
-    static void WalkCastCondition(JsonElement node, int skillId, Dictionary<string, HashSet<int>> unsupported)
-    {
-        if (node.ValueKind != JsonValueKind.Object)
-            return;
-        string op = node.TryGetProperty("op", out var opEl) ? (opEl.GetString() ?? "").Trim() : "";
-        if (op.Length == 0 || !SupportedOps.Contains(op))
-            Note(unsupported, $"op:{op}", skillId);
-
-        switch (op.ToLowerInvariant())
-        {
-            case "and":
-            case "or":
-                if (node.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var child in items.EnumerateArray())
-                        WalkCastCondition(child, skillId, unsupported);
-                }
-                break;
-            case "not":
-                if (node.TryGetProperty("item", out var item))
-                    WalkCastCondition(item, skillId, unsupported);
-                break;
-            case "player":
-                foreach (var prop in node.EnumerateObject())
-                {
-                    if (prop.NameEquals("op"))
-                        continue;
-                    if (!SupportedPlayer.Contains(prop.Name))
-                        Note(unsupported, $"player.{prop.Name}", skillId);
-                }
-                break;
-            case "target":
-                foreach (var prop in node.EnumerateObject())
-                {
-                    if (prop.NameEquals("op"))
-                        continue;
-                    if (!SupportedTarget.Contains(prop.Name))
-                        Note(unsupported, $"target.{prop.Name}", skillId);
-                }
-                break;
-            case "game":
-                foreach (var prop in node.EnumerateObject())
-                {
-                    if (prop.NameEquals("op"))
-                        continue;
-                    if (!SupportedGame.Contains(prop.Name))
-                        Note(unsupported, $"game.{prop.Name}", skillId);
-                }
-                break;
-        }
-    }
-
-    static void Note(Dictionary<string, HashSet<int>> unsupported, string key, int skillId)
-    {
-        if (!unsupported.TryGetValue(key, out var set))
-        {
-            set = [];
-            unsupported[key] = set;
-        }
-        set.Add(skillId);
+        Assert.True(failures.Count == 0,
+            "SkillCastConditionEvaluator logged unsupported castCondition keys: " + string.Join("; ", failures));
     }
 
     [Fact]
