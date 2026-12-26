@@ -30,8 +30,11 @@ public sealed class SkillCastConditionTests
         public override int Level => 20;
         public override int Sex => 0;
         public override string RaceName => "HUMAN";
-        public override int ElementSeedTotal => 0;
-        public override int ElementSeedCount(string element) => 0;
+        public int ElementSeedTotalValue { get; set; }
+        public Dictionary<string, int> ElementSeeds { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public override int ElementSeedTotal => ElementSeedTotalValue;
+        public override int ElementSeedCount(string element) =>
+            ElementSeeds.TryGetValue(element, out int n) ? n : 0;
         public override bool HasActiveEffect(int skillId, int level) => false;
         public override bool HasActiveSkill(int skillId, int level) => false;
         public HashSet<int> InsideZones = [];
@@ -161,6 +164,140 @@ public sealed class SkillCastConditionTests
         Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
         ctx.InsideZones = [2234];
         Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void Player_elementSeed_and_elementSeedCount_gate_by_element_count()
+    {
+        var json = """{"op":"player","elementSeed":"WATER","elementSeedCount":2}""";
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx();
+        ctx.ElementSeeds["WATER"] = 2;
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.ElementSeeds["WATER"] = 1;
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void And_element_seed_pair_requires_both_elements()
+    {
+        var json = """
+        {"op":"and","items":[
+          {"op":"player","elementSeed":"FIRE","elementSeedCount":1},
+          {"op":"player","elementSeed":"WIND","elementSeedCount":1}
+        ]}
+        """;
+        var cond = SkillCastCondition.Parse(JsonDocument.Parse(json).RootElement);
+        var ctx = new TestCtx();
+        ctx.ElementSeeds["FIRE"] = 1;
+        ctx.ElementSeeds["WIND"] = 1;
+        Assert.True(SkillCastConditionEvaluator.Met(cond, ctx));
+        ctx.ElementSeeds.Remove("WIND");
+        Assert.False(SkillCastConditionEvaluator.Met(cond, ctx));
+    }
+
+    [Fact]
+    public void Catalog_castCondition_keys_are_supported_by_evaluator()
+    {
+        var path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "data", "skills.json"));
+        Assert.True(File.Exists(path), path);
+        using var doc = JsonDocument.Parse(File.ReadAllBytes(path));
+        var unsupported = new Dictionary<string, HashSet<int>>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var skill in doc.RootElement.GetProperty("skills").EnumerateArray())
+        {
+            if (!skill.TryGetProperty("castCondition", out var cc) || cc.ValueKind != JsonValueKind.Object)
+                continue;
+            int sid = skill.GetProperty("skillId").GetInt32();
+            WalkCastCondition(cc, sid, unsupported);
+        }
+
+        Assert.True(unsupported.Count == 0,
+            "Unsupported castCondition keys in skills.json: " +
+            string.Join("; ", unsupported.Select(kv => $"{kv.Key} skills=[{string.Join(',', kv.Value.OrderBy(x => x))}]")));
+    }
+
+    static readonly HashSet<string> SupportedOps = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "and", "or", "not", "using", "player", "target", "game"
+    };
+
+    static readonly HashSet<string> SupportedPlayer = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "invsize", "weight", "hp", "mp", "charges", "chargesbylevel", "level", "levelrange", "sex", "races",
+        "elementseeds", "elementseed", "elementseedcount", "activeeffectid", "activeeffectlevel",
+        "activeskillid", "activeskilllevel", "insidezoneid", "insidezoneids", "cansweep", "cansummon",
+        "cansummonsiegegolem", "cancreatebase", "cantakecastle", "canescape", "canresurrect", "callpc", "siegezone",
+        "isridingstrider", "flying", "resting", "moving", "running", "standing", "behind", "front", "chaotic", "clanhall"
+    };
+
+    static readonly HashSet<string> SupportedTarget = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "race", "npcids", "npctype", "mypartyexceptme", "activeskillid"
+    };
+
+    static readonly HashSet<string> SupportedGame = new(StringComparer.OrdinalIgnoreCase) { "time" };
+
+    static void WalkCastCondition(JsonElement node, int skillId, Dictionary<string, HashSet<int>> unsupported)
+    {
+        if (node.ValueKind != JsonValueKind.Object)
+            return;
+        string op = node.TryGetProperty("op", out var opEl) ? (opEl.GetString() ?? "").Trim() : "";
+        if (op.Length == 0 || !SupportedOps.Contains(op))
+            Note(unsupported, $"op:{op}", skillId);
+
+        switch (op.ToLowerInvariant())
+        {
+            case "and":
+            case "or":
+                if (node.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var child in items.EnumerateArray())
+                        WalkCastCondition(child, skillId, unsupported);
+                }
+                break;
+            case "not":
+                if (node.TryGetProperty("item", out var item))
+                    WalkCastCondition(item, skillId, unsupported);
+                break;
+            case "player":
+                foreach (var prop in node.EnumerateObject())
+                {
+                    if (prop.NameEquals("op"))
+                        continue;
+                    if (!SupportedPlayer.Contains(prop.Name))
+                        Note(unsupported, $"player.{prop.Name}", skillId);
+                }
+                break;
+            case "target":
+                foreach (var prop in node.EnumerateObject())
+                {
+                    if (prop.NameEquals("op"))
+                        continue;
+                    if (!SupportedTarget.Contains(prop.Name))
+                        Note(unsupported, $"target.{prop.Name}", skillId);
+                }
+                break;
+            case "game":
+                foreach (var prop in node.EnumerateObject())
+                {
+                    if (prop.NameEquals("op"))
+                        continue;
+                    if (!SupportedGame.Contains(prop.Name))
+                        Note(unsupported, $"game.{prop.Name}", skillId);
+                }
+                break;
+        }
+    }
+
+    static void Note(Dictionary<string, HashSet<int>> unsupported, string key, int skillId)
+    {
+        if (!unsupported.TryGetValue(key, out var set))
+        {
+            set = [];
+            unsupported[key] = set;
+        }
+        set.Add(skillId);
     }
 
     [Fact]
