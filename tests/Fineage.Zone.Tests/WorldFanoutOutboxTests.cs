@@ -82,6 +82,52 @@ public sealed class WorldFanoutOutboxTests
     }
 
     [Fact]
+    public void Status_update_for_moving_player_after_knownlist_enter_does_not_merge_before_enter()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([9], Status(1, (Hp, 80)));
+        bridge.FanoutKnownlistDiff(1, added: [9], removed: []);
+        bridge.FanoutStatusUpdate([9], Status(1, (Hp, 40)));
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["[9] 1 9=80", "enter", "diff 1 seen ", "[9] 1 9=40"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_state_after_despawn_and_enter_does_not_coalesce_across_knownlist_barriers()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([2], 7, 0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutKnownlistDiff(2, added: [], removed: [7]);
+        bridge.FanoutKnownlistDiff(2, added: [7], removed: []);
+        bridge.FanoutMoveState([2], 7, 100, 0, 0, 200, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 7 to 100", "despawn", "diff 2 seen ", "enter", "diff 2 seen ", "move 7 to 200"], rec.Sent);
+    }
+
+    [Fact]
+    public void Status_update_after_fanout_entity_despawn_does_not_merge_across_barrier()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 80)));
+        bridge.FanoutEntityDespawn([1], 7);
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 40)));
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["[1] 7 9=80", "despawn 7", "[1] 7 9=40"], rec.Sent);
+    }
+
+    [Fact]
     public void Status_update_after_knownlist_despawn_does_not_merge_across_the_presence_barrier()
     {
         var (bridge, rec, fanout) = Outbox();
@@ -338,6 +384,9 @@ public sealed class WorldFanoutOutboxTests
                     string attributes = string.Join(",", status.AttributeIds.Zip(status.Values, (id, v) => $"{id}={v}"));
                     string skillCost = status.HpIsSkillCost ? " skillcost" : "";
                     Add($"[{string.Join(",", (IReadOnlyList<int>)args[0]!)}] {status.ObjectId} {attributes}{skillCost}".TrimEnd());
+                    return null;
+                case nameof(IWorldEventPublisher.FanoutEntityDespawn):
+                    Add($"despawn {args[1]}");
                     return null;
                 default:
                     throw new InvalidOperationException($"unexpected call {method?.Name}");

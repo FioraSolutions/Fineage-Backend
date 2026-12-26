@@ -20,7 +20,7 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         var batch = recording ?? new WorldFanoutBatch();
         batch.Bind(inner);
         if (kind == FanoutKind.EntityDespawn)
-            batch.SealStatusReplaceablesForPresenceBarrier(args.A);
+            batch.SealReplaceablesForPresenceBarrier(args.A);
         var audience = AudienceSnapshots.Capture(watchers, sort: replaceable);
         if (replaceable)
             batch.AddReplaceable(kind, subject, audience, args);
@@ -30,15 +30,15 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
             sequencer.Submit(batch);
     }
 
-    Action RecordPrepared(Action send, IReadOnlyList<int> audienceIds, IReadOnlyList<int>? sealStatusSubjects = null)
+    Action RecordPrepared(Action send, IReadOnlyList<int> audienceIds, IReadOnlyList<int>? sealPresenceBarrierSubjects = null)
     {
         var recording = sequencer.Recording;
         var batch = recording ?? new WorldFanoutBatch();
         batch.Bind(inner);
-        if (sealStatusSubjects is { Count: > 0 })
+        if (sealPresenceBarrierSubjects is { Count: > 0 })
         {
-            foreach (int subjectId in sealStatusSubjects)
-                batch.SealStatusReplaceablesForPresenceBarrier(subjectId);
+            foreach (int subjectId in sealPresenceBarrierSubjects)
+                batch.SealReplaceablesForPresenceBarrier(subjectId);
         }
 
         batch.AddPrepared(send, audienceIds);
@@ -61,15 +61,15 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
     void IWorldEventPublisher.FanoutKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
         var prepared = inner.PrepareKnownlistDiff(selfObjectId, added, removed) ?? PreparedFanout.Empty;
-        int[] presenceBarrierSubjects = KnownlistPresenceBarrierSubjects(added, removed);
+        int[] presenceBarrierSubjects = KnownlistPresenceBarrierSubjects(selfObjectId, added, removed);
         RecordPrepared(prepared.Send, prepared.AudienceIds, presenceBarrierSubjects);
     }
 
-    static int[] KnownlistPresenceBarrierSubjects(IReadOnlyList<int> added, IReadOnlyList<int> removed)
+    static int[] KnownlistPresenceBarrierSubjects(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
         if (added.Count == 0 && removed.Count == 0)
             return [];
-        var subjects = new HashSet<int>();
+        var subjects = new HashSet<int> { selfObjectId };
         foreach (int id in removed)
             subjects.Add(id);
         foreach (int id in added)
