@@ -502,7 +502,7 @@ public sealed class ZoneMysticEffectTests
     {
         var levels = new SkillLevelData[skill.MaxLevel];
         for (int i = 0; i < levels.Length; i++)
-            levels[i] = skill.LevelAt(i + 1);
+            levels[i] = skill.LevelData(i + 1);
         return new SkillDefinition(
             skill.SkillId,
             skill.Name,
