@@ -21,7 +21,7 @@ public sealed class MovementPacketHandler
         _reject = reject ?? throw new ArgumentNullException(nameof(reject));
     }
 
-    readonly record struct MovePlan(string? Error, int X, int Y, int Z);
+    readonly record struct MovePlan(string? Error, MoveRefusalKind RefusalKind, int X, int Y, int Z, bool Running);
 
     public async Task OnMoveAsync(
         NetConnection conn,
@@ -42,28 +42,50 @@ public sealed class MovementPacketHandler
                 string? error = apply();
                 if (error == null)
                     _world.FanoutActiveKnownlistDiff(zoneSession);
-                return new MovePlan(error, command.ResultX, command.ResultY, command.ResultZ);
+                bool running = _world.TryGetEntityById(zoneSession.ObjectId, out var entity) && entity.Running;
+                return new MovePlan(error, command.RefusalKind, command.ResultX, command.ResultY, command.ResultZ, running);
             }
             finally
             {
                 _world.EndKnownlistDiff();
             }
         }, ct).ConfigureAwait(false);
-        if (plan.Error != null)
+        if (plan.Error == null)
+            return;
+
+        if (plan.RefusalKind is MoveRefusalKind.Immobilized or MoveRefusalKind.Sitting)
         {
             await conn.SendAsync(
-                NetOpcode.PositionCorrection,
-                NetCodec.EncodePositionCorrection(new PositionCorrectionMsg
+                NetOpcode.MoveState,
+                NetCodec.EncodeMoveState(new MoveStateMsg
                 {
                     EntityValue = self.Value,
                     EntityGeneration = self.Generation,
-                    X = plan.X,
-                    Y = plan.Y,
-                    Z = plan.Z
+                    OriginX = plan.X,
+                    OriginY = plan.Y,
+                    OriginZ = plan.Z,
+                    DestX = plan.X,
+                    DestY = plan.Y,
+                    DestZ = plan.Z,
+                    Running = plan.Running
                 }),
                 envelope.RequestSequence,
                 ct).ConfigureAwait(false);
+            return;
         }
+
+        await conn.SendAsync(
+            NetOpcode.PositionCorrection,
+            NetCodec.EncodePositionCorrection(new PositionCorrectionMsg
+            {
+                EntityValue = self.Value,
+                EntityGeneration = self.Generation,
+                X = plan.X,
+                Y = plan.Y,
+                Z = plan.Z
+            }),
+            envelope.RequestSequence,
+            ct).ConfigureAwait(false);
     }
 
     public async Task OnValidatePositionAsync(

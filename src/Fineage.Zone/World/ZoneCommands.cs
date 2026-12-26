@@ -68,14 +68,16 @@ public sealed record MoveCommand(int DestX, int DestY, int DestZ) : ZoneCommand
     internal int ResultX { get; private set; }
     internal int ResultY { get; private set; }
     internal int ResultZ { get; private set; }
+    internal MoveRefusalKind RefusalKind { get; private set; }
 
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick)
     {
-        string? error = Completed(world.TryMoveAsync(session, DestX, DestY, DestZ, CancellationToken.None));
+        MoveTryResult result = world.TryMoveDetailed(session, DestX, DestY, DestZ);
+        RefusalKind = result.Kind;
         ResultX = session.X;
         ResultY = session.Y;
         ResultZ = session.Z;
-        return error;
+        return result.Error;
     }
 }
 

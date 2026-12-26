@@ -441,12 +441,17 @@ public sealed partial class ZoneWorld
 
     public Task<string?> TryMoveAsync(ZoneSession session, int destX, int destY, int destZ, CancellationToken ct)
     {
-        string? error = TryMove(session, destX, destY, destZ);
-        if (error != null)
-            return Task.FromResult<string?>(error);
+        MoveTryResult result = TryMoveDetailed(session, destX, destY, destZ);
+        return Task.FromResult(result.Error);
+    }
 
-        MaybeSavePresenceOnMove(session);
-        return Task.FromResult<string?>(null);
+    /// <summary>Like <see cref="TryMove"/> but also persists presence on success (shared by <see cref="MoveCommand"/>).</summary>
+    internal MoveTryResult TryMoveDetailed(ZoneSession session, int destX, int destY, int destZ)
+    {
+        MoveTryResult result = TryMove(session, destX, destY, destZ);
+        if (result.Error == null)
+            MaybeSavePresenceOnMove(session);
+        return result;
     }
 
     bool TryInsertEnteringPlayer(

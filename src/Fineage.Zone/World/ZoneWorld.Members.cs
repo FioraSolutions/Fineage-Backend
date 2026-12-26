@@ -30,22 +30,22 @@ public sealed partial class ZoneWorld
     static bool WithinMoveRequest(int fromX, int fromY, int toX, int toY) =>
         MoveLimits.WithinStep(fromX, fromY, toX, toY);
 
-    string? TryMove(ZoneSession session, int destX, int destY, int destZ)
+    MoveTryResult TryMove(ZoneSession session, int destX, int destY, int destZ)
     {
         if (!IsLive(session))
-            return "world";
+            return MoveTryResult.Other("world");
 
         var entity = _byId[session.ObjectId];
         if (entity.Dead)
-            return InventoryProtocol.Dead;
+            return MoveTryResult.Other(InventoryProtocol.Dead);
         // Mobius Creature.isMovementDisabled → isAlikeDead → Player.isAlikeDead includes _isFakeDeath, so a prone pawn
         // simply does not move; the move request is refused without standing it up.
         if (entity.FakeDeath)
-            return ActionProtocol.Blocked;
+            return MoveTryResult.Other(ActionProtocol.Blocked);
         if (IsImmobilized(entity))
-            return ActionProtocol.Immobilized;
+            return MoveTryResult.Immobilized;
         if (entity.Sitting)
-            return ActionProtocol.Sitting;
+            return MoveTryResult.Sitting;
 
         // Mobius MoveBackwardToLocation.java:115-127: a GM click-teleport (Player.getTeleMode() > 0,
         // armed by admin_teleto / admin_instant_move) turns the ground click into a teleport to the
@@ -55,7 +55,7 @@ public sealed partial class ZoneWorld
         {
             if (session.TeleMode == 1)
                 session.TeleMode = 0;
-            return AdminRelocate(session, entity, destX, destY, destZ, message: null);
+            return MoveTryResult.FromOptionalError(AdminRelocate(session, entity, destX, destY, destZ, message: null));
         }
 
         // Origin/ObjectId filled here so Net and tests only pass destination; MoveToMsg remains the internal/ack shape.
@@ -74,7 +74,7 @@ public sealed partial class ZoneWorld
         {
             // Mobius PlayerAI.onIntentionMoveTo: casting → ActionFailed + saveNextIntention(MOVE_TO); runs after the cast.
             entity.Intent.QueuedMove = move;
-            return null;
+            return MoveTryResult.Ok;
         }
         long moveNow = NowUnixMs();
         if (entity.Attack.IsAttackingNow(moveNow))
@@ -88,13 +88,13 @@ public sealed partial class ZoneWorld
                 CombatTrace.Write("combat.move-queued",
                     ("t", moveNow), ("atk", entity.ObjectId), ("dest", $"{move.DestX},{move.DestY}"),
                     ("swingEnd", entity.Attack.SwingEndUnixMs));
-            return null;
+            return MoveTryResult.Ok;
         }
         entity.Intent.QueuedMove = null;
         // Sanity clamp for a single client move request, not a region gate: a click can be far away
         // (click-to-move across a village) and the same code runs for every spawn map.
         if (!WithinMoveRequest(entity.X, entity.Y, move.DestX, move.DestY))
-            return "range";
+            return MoveTryResult.Other("range");
 
         // Mobius PlayerAI.setIntentionMoveTo: every MoveToLocation replaces ATTACK / CAST / PICK_UP. The client only
         // sends MoveTo for a ground click or a keyboard step (position sync is ValidatePosition), so there is no
@@ -103,7 +103,7 @@ public sealed partial class ZoneWorld
         // Mobius NextAction(EVT_ARRIVED, MOVE_TO, sitDown): a fresh move order cancels the pending sit.
         entity.Intent.SitOnArrive = false;
         if (NetBridge != null)
-            return StartTimedMove(entity, session, move);
+            return MoveTryResult.FromOptionalError(StartTimedMove(entity, session, move));
 
         // No Net client attached (unit-level world / selftest): keep the old snap so the caller's position is final.
         entity.X = move.DestX;
@@ -114,7 +114,7 @@ public sealed partial class ZoneWorld
         session.Z = entity.Z;
         ReconcileKnownlist(entity, ack: null);
         RecordBehavioralMove(session, move.DestX, move.DestY, move.DestZ);
-        return null;
+        return MoveTryResult.Ok;
     }
 
     /// <summary>
