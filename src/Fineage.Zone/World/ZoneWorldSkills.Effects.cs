@@ -62,14 +62,22 @@ public sealed partial class ZoneWorld
     static bool IsAuraTarget(SkillDefinition template) =>
         template.TargetType.Equals("AURA", StringComparison.OrdinalIgnoreCase);
 
+    static bool IsFrontAuraTarget(SkillDefinition template) =>
+        template.TargetType.Equals("FRONT_AURA", StringComparison.OrdinalIgnoreCase);
+
     static bool IsFrontAreaTarget(SkillDefinition template) =>
         template.TargetType.Equals("FRONT_AREA", StringComparison.OrdinalIgnoreCase);
 
     static bool IsAreaTarget(SkillDefinition template) =>
         template.TargetType.Equals("AREA", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Mobius <c>FrontArea</c> / <c>FrontAura</c>: arc filter relative to caster heading.</summary>
+    static bool RequiresFrontArcFilter(SkillDefinition template) =>
+        IsFrontAreaTarget(template) || IsFrontAuraTarget(template);
+
     static bool IsMultiHostileTarget(SkillDefinition template) =>
-        IsAuraTarget(template) || IsFrontAreaTarget(template) || IsAreaTarget(template);
+        IsAuraTarget(template) || IsFrontAuraTarget(template) || IsFrontAreaTarget(template) ||
+        IsAreaTarget(template);
 
     /// <summary>
     /// Party, peace, PvP colour, non-combat NPCs, and summons (via their owner) for hostile AoE / pole splash.
@@ -119,7 +127,8 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius AURA (around the caster), AREA (around the primary target) and FRONT_AREA (in front of the caster).
+    /// Mobius AURA / FRONT_AURA (around the caster), AREA and FRONT_AREA (around the primary when <c>castRange ≥ 0</c>;
+    /// front arc for FRONT_AREA is still relative to the caster, <c>FrontArea.java</c>).
     /// </summary>
     /// <remarks>
     /// Candidates come from the caster's AOI neighbourhood, which is exactly the set this used to keep: the old body
@@ -132,7 +141,7 @@ public sealed partial class ZoneWorld
     {
         int range = ResolveAffectRange(template, skillLevel);
         int cx, cy;
-        if (IsAuraTarget(template) || IsFrontAreaTarget(template))
+        if (IsAuraTarget(template) || IsFrontAuraTarget(template))
         {
             cx = caster.X;
             cy = caster.Y;
@@ -169,7 +178,9 @@ public sealed partial class ZoneWorld
             // VisibleTo also required SameInstance; AOI cells are not instance-scoped, so that check stays here.
             if (entity.InstanceId != caster.InstanceId)
                 continue;
-            if (IsFrontAreaTarget(template) &&
+            bool isFrontAreaPrimary = IsFrontAreaTarget(template) &&
+                                      primary != null && entity.ObjectId == primary.ObjectId;
+            if (RequiresFrontArcFilter(template) && !isFrontAreaPrimary &&
                 !ZoneCombat.IsInFrontOf(entity.X, entity.Y, caster.X, caster.Y, caster.Heading))
                 continue;
             targets.Add(entity);
@@ -489,12 +500,13 @@ public sealed partial class ZoneWorld
         }, allowDeadTarget: true);
         return null;
     }
+    /// <summary>True aura types: no primary target required (Mobius <c>Aura</c> / <c>FrontAura</c> handlers).</summary>
     bool IsSelfCenteredHostile(SkillDefinition template) =>
-        IsAuraTarget(template) || IsFrontAreaTarget(template);
+        IsAuraTarget(template) || IsFrontAuraTarget(template);
 
     /// <summary>
-    /// Shared target/refusal gates for debuffs and hostile utilities. AURA / FRONT_AREA centre on the caster
-    /// and do not require an attackable primary (Mobius <c>AURA</c> / <c>FRONT_AREA</c>).
+    /// Shared target/refusal gates for debuffs and hostile utilities. Only AURA / FRONT_AURA are self-centred;
+    /// AREA / FRONT_AREA with <c>castRange ≥ 0</c> require an attackable primary (Mobius <c>Area</c> / <c>FrontArea</c>).
     /// </summary>
     bool TryResolveHostileSkillTarget(
         ZoneSession session,

@@ -121,7 +121,7 @@ cover them.
 | `SpawnedNpcs` | `src/Fineage.Zone/World/ZoneWorldSignets.cs:201` | <summary>Test hook: every live NPC in the world (signets included).</summary> |
 | `StepSimulationWithoutEconomyWait` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:77` | <summary>Test hook: one live-loop step, leaving the durable economy on the worker queue.</summary> |
 | `RunSimulationStep` | `src/Fineage.Zone/World/ZoneWorldSimulation.cs:90` | <summary>Test hook: one full scheduler step, then waits for async fan-out to finish.</summary> |
-| `EnterAoi` | `src/Fineage.Zone/World/ZoneWorldSkills.Effects.cs:195` | <summary>Test hook: puts an entity into the AOI, which a spawn does through <c>MaterializeSpawn</c>.</summary> |
+| `EnterAoi` | `src/Fineage.Zone/World/ZoneWorldSkills.Effects.cs:206` | <summary>Test hook: puts an entity into the AOI, which a spawn does through <c>MaterializeSpawn</c>.</summary> |
 | `ApplyOpenChestOnStep` | `src/Fineage.Zone/World/ZoneWorldSkills.OpenChest.cs:226` | <summary>Test hook: run the open payload (keys already assumed spent).</summary> |
 | `SoulAbsorb` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:161` | <summary>Test hook: the Soul Crystal skill landed on <paramref name="npc"/> from <paramref name="player"/>.</summary> |
 | `ApplySoulCrystalOnKill` | `src/Fineage.Zone/World/ZoneWorldSoulCrystals.cs:168` | <summary>Test hook: <paramref name="npc"/> died to <paramref name="killer"/> (soul crystal step only).</summary> |

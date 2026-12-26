@@ -35,6 +35,16 @@ public sealed class SkillCatalogTests
     }
 
     [Fact]
+    public void Frost_wall_template_matches_pinned_mobius_ct0()
+    {
+        var skill = GameData.LoadDefault().Skills.Find(1174);
+        Assert.NotNull(skill);
+        Assert.Equal("FRONT_AREA", skill!.TargetType);
+        Assert.Equal(40, skill.CastRange);
+        Assert.Equal(22, skill.MaxLevel);
+    }
+
+    [Fact]
     public void Power_strike_level_1_data_matches_mobius_first_rank()
     {
         var data = GameData.LoadDefault();

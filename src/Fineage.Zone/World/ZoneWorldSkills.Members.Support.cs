@@ -162,8 +162,8 @@ public sealed partial class ZoneWorld
 
 
     /// <summary>
-    /// Hostile debuff: abnormal plus instant payloads. AURA / FRONT_AREA centre on the caster and do not
-    /// require an attackable primary; AREA still fans out around the primary target.
+    /// Hostile debuff: abnormal plus instant payloads. AURA / FRONT_AURA centre on the caster; AREA / FRONT_AREA
+    /// require an attackable primary and fan out around it (front arc for FRONT_AREA is still from the caster).
     /// </summary>
     string? TrySkillUseDebuff(
         ZoneSession session,
@@ -184,7 +184,7 @@ public sealed partial class ZoneWorld
     /// Mobius hostile A1 utility: Trick (11) and Switch (12) carry no abnormal at all — their whole payload is the
     /// <c>&lt;for&gt;</c> block (<c>DeleteHateOfMe</c> / <c>RandomizeHate</c> / <c>TargetCancel</c>) plus the negative
     /// <c>effectPoint</c> hate. Same target/range/refusal gates as a debuff, but nothing is applied to the abnormal
-    /// bar; the instant payloads run when the hit lands. AURA / FRONT_AREA utilities (Aura of Hate-style hate and
+    /// bar; the instant payloads run when the hit lands. AURA / FRONT_AURA utilities (Aura of Hate-style hate and
     /// Wrath-style CpDamPercent) centre on the caster and do not require a primary target.
     /// </summary>
     string? TrySkillUseHostileUtility(
