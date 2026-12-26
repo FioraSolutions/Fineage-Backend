@@ -205,7 +205,7 @@ public static class InventoryMessages
             Count = item.Count,
             EquippedSlot = item.EquippedSlot is { } slot ? (int)slot : -1,
             BodySlot = BodyToken(item.Template.BodySlot),
-            Kind = KindToken(item.Template.Kind),
+            Kind = ProtocolKind(item.Template),
             Icon = item.Template.Icon,
             WeaponType = item.Template.WeaponType == WeaponType.None ? "" : WeaponToken(item.Template.WeaponType),
             ArmorType = item.Template.ArmorType == ArmorType.None ? "" : ArmorToken(item.Template.ArmorType),
@@ -237,6 +237,18 @@ public static class InventoryMessages
         row.Count = 0;
         row.EquippedSlot = equippedSlot;
         return row;
+    }
+
+    /// <summary>
+    /// Mobius inventory list kind: quest-flagged etc items use <c>quest</c> so the client tabs them correctly;
+    /// quest weapons and armor keep <c>weapon</c> / <c>armor</c> so they stay equippable.
+    /// </summary>
+    public static string ProtocolKind(ItemTemplate template)
+    {
+        ArgumentNullException.ThrowIfNull(template);
+        if (template.QuestItem && template.Kind == ItemKind.Etc)
+            return "quest";
+        return KindToken(template.Kind);
     }
 
     static string KindToken(ItemKind kind) => kind switch

@@ -98,11 +98,11 @@ public sealed class ZoneMacroTests
         Assert.Null(await world.TryMakeMacroAsync(session, NewMacro("Buff"), CancellationToken.None));
         int macroId = player.Macros.Keys.First();
         Assert.Null(world.RegisterShortcut(session, StoredShortcut.TypeMacro, 0, macroId, 0).Error);
-        Assert.Single(player.Shortcuts);
+        Assert.Contains(player.Shortcuts.Values, s => s.Type == StoredShortcut.TypeMacro && s.Id == macroId);
 
         Assert.Null(await world.TryDeleteMacroAsync(session, macroId, CancellationToken.None));
         Assert.Empty(player.Macros);
-        Assert.Empty(player.Shortcuts);
+        Assert.DoesNotContain(player.Shortcuts.Values, s => s.Type == StoredShortcut.TypeMacro);
         await world.LeaveAsync(session, CancellationToken.None);
     }
 

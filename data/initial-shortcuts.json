@@ -1,0 +1,38 @@
+{
+  "comment": "Mobius CT0 initialShortcuts.xml page 0 (global + per-class overlays). Page-1 macro example omitted.",
+  "global": [
+    { "slot": 0, "page": 0, "type": "action", "id": 2, "level": 0 },
+    { "slot": 3, "page": 0, "type": "action", "id": 5, "level": 0 },
+    { "slot": 10, "page": 0, "type": "action", "id": 0, "level": 0 },
+    { "slot": 11, "page": 0, "type": "item", "id": 5588, "level": 0 }
+  ],
+  "classShortcuts": [
+    {
+      "classId": 10,
+      "shortcuts": [
+        { "slot": 1, "page": 0, "type": "skill", "id": 1177, "level": 1 },
+        { "slot": 9, "page": 0, "type": "skill", "id": 1216, "level": 1 }
+      ]
+    },
+    {
+      "classId": 25,
+      "shortcuts": [
+        { "slot": 1, "page": 0, "type": "skill", "id": 1177, "level": 1 },
+        { "slot": 9, "page": 0, "type": "skill", "id": 1216, "level": 1 }
+      ]
+    },
+    {
+      "classId": 38,
+      "shortcuts": [
+        { "slot": 1, "page": 0, "type": "skill", "id": 1177, "level": 1 },
+        { "slot": 9, "page": 0, "type": "skill", "id": 1216, "level": 1 }
+      ]
+    },
+    {
+      "classId": 49,
+      "shortcuts": [
+        { "slot": 1, "page": 0, "type": "skill", "id": 1001, "level": 1 }
+      ]
+    }
+  ]
+}
