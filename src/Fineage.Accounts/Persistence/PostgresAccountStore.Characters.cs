@@ -532,9 +532,15 @@ public sealed partial class PostgresAccountStore
                 }
 
                 if (sqlRow.ClanId != 0)
-                    return false;
-                if (_inner.ListClans().Any(clan => clan.Members.Any(member => member.CharacterId == characterId)))
-                    return false;
+                {
+                    var clan = NormalizedStoreReader.TryLoadClanForUpdate(conn, tx, sqlRow.ClanId);
+                    if (clan != null)
+                    {
+                        tx.Rollback();
+                        return false;
+                    }
+                }
+
                 if (NormalizedStoreWriter.IsCharacterInSession(conn, tx, characterId))
                 {
                     tx.Rollback();
@@ -560,7 +566,6 @@ public sealed partial class PostgresAccountStore
             _inner.EmitSnapshots = previous;
         }
     }
-
 
     /// <inheritdoc />
     public IReadOnlyList<CharacterDeletedEvent> ListCharacterDeletedEvents()

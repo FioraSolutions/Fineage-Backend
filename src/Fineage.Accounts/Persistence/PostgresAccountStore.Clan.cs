@@ -7,8 +7,8 @@ namespace Fineage.Accounts;
 /// PostgreSQL-backed <see cref="IAccountStore"/>. In-process mutations reuse
 /// <see cref="MemoryAccountStore"/>; clan/castle/manor/siegable state is mirrored into normalized SQL on every write
 /// (<c>clans</c>, <c>clan_crests</c>, <c>clan_halls</c>, <c>castles</c>, <c>siege_clans</c>, manor tables,
-/// <c>siegable_clan_halls</c>) so Zone boots without <c>store_snapshot</c>. Character
-/// columns so the SQL side stays queryable. Titles are character-domain SQL (<c>characters.title</c>).
+/// <c>siegable_clan_halls</c>) so Zone boots without <c>store_snapshot</c>. Clans are authoritative in normalized SQL;
+/// Login reads them with targeted queries, not the stale in-memory graph seeded from backup JSON.
 /// </summary>
 public sealed partial class PostgresAccountStore
 {
@@ -16,70 +16,102 @@ public sealed partial class PostgresAccountStore
 
     public IReadOnlyList<ClanRecord> ListClans() => _inner.ListClans();
 
-    public ClanRecord? FindClan(int clanId) => _inner.FindClan(clanId);
+    public ClanRecord? FindClan(int clanId)
+    {
+        if (clanId <= 0)
+            return null;
+        if (_zoneRuntime)
+            return _inner.FindClan(clanId);
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.TryLoadClan(conn, clanId);
+    }
 
-    public ClanRecord? FindClanByName(string name) => _inner.FindClanByName(name);
+    public ClanRecord? FindClanByName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+        if (_zoneRuntime)
+            return _inner.FindClanByName(name);
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.TryLoadClanByName(conn, name);
+    }
 
     public ClanRecord? InsertClan(ClanRecord draft, CharacterClanState leader)
     {
         EnsureClanMembersHydratedFromSql(draft.Members);
-        var saved = _inner.InsertClan(draft, leader);
-        if (saved == null)
-            return null;
-        try
+        ClanRecord saved;
+        using (EnterPersist())
         {
-            MirrorInTransaction((conn, tx) =>
+            using var conn = _dataSource.OpenConnection();
+            using var tx = conn.BeginTransaction();
+            if (NormalizedStoreReader.TryLoadClanByName(conn, draft.Name) != null)
             {
-                UpsertClanRow(conn, tx, saved);
-                UpdateCharacterClan(conn, tx, leader with { ClanId = saved.Id });
-            });
-        }
-        catch
-        {
-            _inner.RevertClanCreation(saved.Id, leader);
-            throw;
+                tx.Rollback();
+                return null;
+            }
+
+            int id = NormalizedStoreMeta.ReserveClanId(conn, tx, _inner.PeekNextClanId());
+            saved = draft with { Id = id };
+            UpsertClanRow(conn, tx, saved);
+            UpdateCharacterClan(conn, tx, leader with { ClanId = id });
+            tx.Commit();
         }
 
-        return saved;
+        bool previous = _inner.EmitSnapshots;
+        _inner.EmitSnapshots = false;
+        try
+        {
+            var mirrored = _inner.InsertClan(saved, leader);
+            if (mirrored == null)
+                throw new InvalidOperationException($"clan SQL row {saved.Id} inserted but memory mirror failed for name '{saved.Name}'");
+            return mirrored;
+        }
+        finally
+        {
+            _inner.EmitSnapshots = previous;
+        }
     }
 
     public bool UpdateClan(ClanRecord clan, IReadOnlyList<CharacterClanState> characters)
     {
-        if (!_inner.UpdateClan(clan, characters))
-            return false;
-        var saved = _inner.FindClan(clan.Id) ?? clan;
-        Mirror(conn =>
+        MirrorInTransaction((conn, tx) =>
         {
-            UpsertClanRow(conn, null, saved);
+            UpsertClanRow(conn, tx, clan);
             foreach (var state in characters)
-                UpdateCharacterClan(conn, null, state);
+                UpdateCharacterClan(conn, tx, state);
         });
+        if (!_inner.UpdateClan(clan, characters))
+            throw new InvalidOperationException(
+                $"clan {clan.Id} was written to SQL but the in-memory mirror rejected the update");
         return true;
     }
 
     public bool DeleteClan(int clanId, IReadOnlyList<CharacterClanState> characters)
     {
-        if (!_inner.DeleteClan(clanId, characters))
-            return false;
-        Mirror(conn =>
+        MirrorInTransaction((conn, tx) =>
         {
             using (var cmd = conn.CreateCommand())
             {
+                cmd.Transaction = tx;
                 cmd.CommandText = "DELETE FROM clans WHERE id = @id";
                 cmd.Parameters.AddWithValue("id", clanId);
                 cmd.ExecuteNonQuery();
             }
             foreach (var state in characters)
-                UpdateCharacterClan(conn, null, state);
+                UpdateCharacterClan(conn, tx, state);
         });
+        if (!_inner.DeleteClan(clanId, characters))
+            throw new InvalidOperationException(
+                $"clan {clanId} was deleted in SQL but the in-memory mirror rejected the delete");
         return true;
     }
 
     public bool TrySetCharacterClanState(CharacterClanState state)
     {
-        if (!_inner.TrySetCharacterClanState(state))
-            return false;
         Mirror(conn => UpdateCharacterClan(conn, null, state));
+        if (!_inner.TrySetCharacterClanState(state))
+            throw new InvalidOperationException(
+                $"character {state.CharacterId} clan state was written to SQL but memory mirror failed");
         return true;
     }
 
@@ -287,19 +319,10 @@ public sealed partial class PostgresAccountStore
     /// </summary>
     void Mirror(Action<NpgsqlConnection> sql)
     {
-        try
+        using (EnterPersist())
         {
-            using (EnterPersist())
-            {
-                using var conn = _dataSource.OpenConnection();
-                sql(conn);
-            }
-        }
-        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
-        {
-            if (_zoneRuntime)
-                throw;
-            FineageLogging.Write("accounts", "warning", "clan_mirror_failed", ("error", ex.Message));
+            using var conn = _dataSource.OpenConnection();
+            sql(conn);
         }
     }
 }

@@ -75,16 +75,20 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             var store = new PostgresAccountStore(dataSource, inner, zoneRuntime);
             if (!imported)
                 store.BackfillNormalizedFromSnapshot();
-            else if (!zoneRuntime)
+            else
             {
-                store.ReconcileInnerAgainstSqlOnOpen();
-                store.EnsureClanWorldMirroredFromDatabase();
+                store.RunClanWorldUpgradeImportOnce();
+                if (!zoneRuntime)
+                    store.ReconcileInnerAgainstSqlOnOpen();
             }
             inner.ClearCredentialSecretsInMemory();
             if (zoneRuntime)
                 store.HydrateClanWorldFromNormalized();
             else
+            {
                 store.RewriteSnapshotBackupIfCredentialsPresent();
+                store.RefreshSnapshotBackupFromSqlClanWorldIfNeeded();
+            }
             // Migration 002 seeds store_meta.next_item_object_id from item_object_id_seq (+1), which can sit
             // above an empty in-memory snapshot (100000). Without syncing here, ReserveItemObjectIds and durable
             // item replaces see SQL ahead of memory and tests observe allocator / meta drift.
@@ -108,15 +112,13 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// leave the database thinking it never imported and import again.
     /// </para>
     /// </summary>
-    void EnsureClanWorldMirroredFromDatabase()
+    void RunClanWorldUpgradeImportOnce()
     {
-        string? json = LoadSnapshot(_dataSource);
-        if (string.IsNullOrWhiteSpace(json))
-            return;
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            NormalizedStoreWriter.EnsureClanWorldMirroredFromSnapshot(conn, json);
+            string? snapshotJson = LoadSnapshot(_dataSource);
+            NormalizedStoreWriter.RunClanWorldUpgradeImport(conn, snapshotJson);
         }
     }
 
@@ -149,6 +151,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             UpsertSnapshotRow(conn, tx, snapshotJson);
             NormalizedStoreWriter.UpsertFromSnapshot(conn, tx, snapshotJson);
             NormalizedStoreMeta.MarkSnapshotImported(conn, tx);
+            NormalizedStoreMeta.MarkClanWorldImported(conn, tx);
             tx.Commit();
         }
     }
@@ -235,7 +238,8 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// </summary>
     void WriteSnapshotBackup(string snapshotJson)
     {
-        string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(snapshotJson);
+        string merged = BuildSnapshotBackupJson(snapshotJson);
+        string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(merged);
         using var _ = JsonDocument.Parse(scrubbed);
         using (EnterPersist())
         {
@@ -244,6 +248,19 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             UpsertSnapshotRow(conn, tx, scrubbed);
             tx.Commit();
         }
+    }
+
+    string BuildSnapshotBackupJson(string innerSnapshotJson)
+    {
+        using var conn = _dataSource.OpenConnection();
+        var graph = NormalizedStoreReader.LoadClanWorld(conn);
+        return StoreSnapshotClanWorldMerge.MergeClanWorldFromSql(innerSnapshotJson, graph);
+    }
+
+    /// <summary>After open, rewrite backup JSON when clan-world SQL diverges from the in-memory snapshot seed.</summary>
+    void RefreshSnapshotBackupFromSqlClanWorldIfNeeded()
+    {
+        WriteSnapshotBackup(_inner.ExportSnapshot());
     }
 
     /// <summary>One-time scrub for legacy rows that still embed password hashes in backup JSON.</summary>

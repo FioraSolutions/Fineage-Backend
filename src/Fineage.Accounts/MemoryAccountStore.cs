@@ -245,6 +245,12 @@ public sealed partial class MemoryAccountStore : IAccountStore
             return (_data.NextCharacterId, _data.NextClanId, _data.NextItemObjectId);
     }
 
+    internal int PeekNextClanId()
+    {
+        using (EnterStore())
+            return _data.NextClanId;
+    }
+
     static CharacterDto ToDto(CharacterRecord character) =>
         new()
         {

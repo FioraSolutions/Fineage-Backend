@@ -107,7 +107,9 @@ public sealed partial class MemoryAccountStore
                 rows.Add(character);
             }
 
-            int id = _data.NextClanId++;
+            int id = draft.Id > 0 ? draft.Id : _data.NextClanId++;
+            if (draft.Id > 0 && id >= _data.NextClanId)
+                _data.NextClanId = id + 1;
             var dto = ToDto(draft, id);
             _data.Clans.Add(dto);
             for (int i = 0; i < draft.Members.Count; i++)

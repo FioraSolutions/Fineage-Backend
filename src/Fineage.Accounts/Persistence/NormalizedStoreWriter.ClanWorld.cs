@@ -7,46 +7,6 @@ static partial class NormalizedStoreWriter
 {
     static readonly JsonSerializerOptions ClanWorldJson = new(JsonSerializerDefaults.Web);
 
-    /// <summary>
-    /// One-time safety net: legacy imports marked <c>snapshot_imported</c> before castle/manor rows were mirrored on
-    /// every zone write. Re-project clan-world SQL from backup JSON when those tables are still empty.
-    /// </summary>
-    public static void EnsureClanWorldMirroredFromSnapshot(NpgsqlConnection conn, string snapshotJson)
-    {
-        if (string.IsNullOrWhiteSpace(snapshotJson))
-            return;
-
-        using var doc = JsonDocument.Parse(snapshotJson);
-        var root = doc.RootElement;
-        if (!ClanWorldSqlEmpty(conn) || !SnapshotHasClanWorld(root))
-            return;
-
-        using var tx = conn.BeginTransaction();
-        SyncClanWorldFromSnapshot(conn, tx, root);
-        tx.Commit();
-    }
-
-    static bool ClanWorldSqlEmpty(NpgsqlConnection conn)
-    {
-        using var cmd = conn.CreateCommand();
-        cmd.CommandText =
-            """
-            SELECT
-                (SELECT count(*) FROM castles) AS castles,
-                (SELECT count(*) FROM siege_clans) AS siege,
-                (SELECT count(*) FROM castle_manor_production) AS manor_prod,
-                (SELECT count(*) FROM siegable_clan_halls) AS siegable
-            """;
-        using var reader = cmd.ExecuteReader();
-        if (!reader.Read())
-            return false;
-        long castles = reader.GetInt64(0);
-        long siege = reader.GetInt64(1);
-        long manor = reader.GetInt64(2);
-        long siegable = reader.GetInt64(3);
-        return castles == 0 && siege == 0 && manor == 0 && siegable == 0;
-    }
-
     internal static bool SnapshotHasClanWorld(JsonElement root) =>
         root.TryGetProperty("castles", out var castles) && castles.ValueKind == JsonValueKind.Array && castles.GetArrayLength() > 0
         || root.TryGetProperty("siegeClans", out var siege) && siege.ValueKind == JsonValueKind.Array && siege.GetArrayLength() > 0
