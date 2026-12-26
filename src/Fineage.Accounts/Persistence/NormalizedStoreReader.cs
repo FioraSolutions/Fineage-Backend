@@ -105,7 +105,7 @@ static partial class NormalizedStoreReader
     {
         using var cmd = conn.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = CharacterSelectSql + " WHERE c.id = @id AND lower(c.account) = lower(@account) LIMIT 1 FOR UPDATE";
+        cmd.CommandText = CharacterSelectSql + " WHERE c.id = @id AND lower(c.account) = lower(@account) LIMIT 1 FOR UPDATE OF c";
         cmd.Parameters.AddWithValue("id", characterId);
         cmd.Parameters.AddWithValue("account", account.Trim());
         return ReadOneCharacter(conn, cmd);

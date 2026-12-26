@@ -355,6 +355,7 @@ public sealed class LoginClanSqlSync1448Tests
         int leaderId;
         int memberId;
         int clanId;
+
         using (var login = db.OpenStore())
         {
             Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(account, "h", "s", 10_000, null));
@@ -365,61 +366,55 @@ public sealed class LoginClanSqlSync1448Tests
                 memberAccount, "M", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var member, level: 20));
             leaderId = leader!.Id;
             memberId = member!.Id;
-        }
 
-        using (var zone = db.OpenStoreAsZoneRole())
-        {
-            var clan = zone.InsertClan(
-                new ClanRecord(0, "Blk" + db.Suffix, 4, leaderId, 0, 0, 0,
-                    [
-                        new ClanMemberRecord(leaderId, account, "L", HumanClasses.Fighter, 40, 0),
-                        new ClanMemberRecord(memberId, memberAccount, "M", HumanClasses.Fighter, 20, 0)
-                    ]),
-                new CharacterClanState(account, leaderId, 0, 0, 0));
-            clanId = clan!.Id;
-
-            var transferred = clan with
+            using (var zone = db.OpenStoreAsZoneRole())
             {
-                LeaderId = memberId,
-                Members =
-                [
-                    new ClanMemberRecord(leaderId, account, "L", HumanClasses.Fighter, 40, 0),
-                    new ClanMemberRecord(memberId, memberAccount, "M", HumanClasses.Fighter, 20, 0)
-                ]
-            };
-            Assert.True(zone.UpdateClan(transferred, [
-                new CharacterClanState(account, leaderId, clanId, 0, 0),
-                new CharacterClanState(memberAccount, memberId, clanId, 0, 0)
-            ]));
-        }
+                var clan = zone.InsertClan(
+                    new ClanRecord(0, "Blk" + db.Suffix, 4, leaderId, 0, 0, 0,
+                        [
+                            new ClanMemberRecord(leaderId, account, "L", HumanClasses.Fighter, 40, 0),
+                            new ClanMemberRecord(memberId, memberAccount, "M", HumanClasses.Fighter, 20, 0)
+                        ]),
+                    new CharacterClanState(account, leaderId, 0, 0, 0));
+                clanId = clan!.Id;
 
-        using (var login = db.OpenStore())
-        {
+                var transferred = clan with { LeaderId = memberId };
+                Assert.True(zone.UpdateClan(transferred, [
+                    new CharacterClanState(account, leaderId, clanId, 0, 0),
+                    new CharacterClanState(memberAccount, memberId, clanId, 0, 0)
+                ]));
+            }
+
+            Assert.Equal(
+                memberId.ToString(),
+                db.ScalarText(
+                    "SELECT payload->>'leaderId' FROM clans WHERE id = @id",
+                    ("id", clanId)));
+
             var service = new LoginService(
                 login,
                 new ZoneTicketStore(login, ZoneIdentity.Resolve()),
                 WorldStatePunishments.Gate(login),
                 LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.Contains("member", service.Delete(memberAccount, memberId).Message, StringComparison.OrdinalIgnoreCase);
-            Assert.Contains("leader", service.Delete(account, leaderId).Message, StringComparison.OrdinalIgnoreCase);
-        }
 
-        using (var zone = db.OpenStoreAsZoneRole())
-        {
-            Assert.True(zone.DeleteClan(clanId, [
-                new CharacterClanState(account, leaderId, 0, 0, 0),
-                new CharacterClanState(memberAccount, memberId, 0, 0, 0)
-            ]));
-        }
+            var newLeaderDelete = service.Delete(memberAccount, memberId);
+            Assert.False(newLeaderDelete.Ok);
+            Assert.Equal("A clan leader cannot be deleted.", newLeaderDelete.Message);
 
-        using (var login = db.OpenStore())
-        {
-            var service = new LoginService(
-                login,
-                new ZoneTicketStore(login, ZoneIdentity.Resolve()),
-                WorldStatePunishments.Gate(login),
-                LoginServiceDependencies.Create(TimeProvider.System));
-            Assert.True(service.Delete(account, leaderId).Ok);
+            var formerLeaderDelete = service.Delete(account, leaderId);
+            Assert.False(formerLeaderDelete.Ok);
+            Assert.Equal("A clan member cannot be deleted.", formerLeaderDelete.Message);
+
+            using (var zone = db.OpenStoreAsZoneRole())
+            {
+                Assert.True(zone.DeleteClan(clanId, [
+                    new CharacterClanState(account, leaderId, 0, 0, 0),
+                    new CharacterClanState(memberAccount, memberId, 0, 0, 0)
+                ]));
+            }
+
+            var afterDissolve = service.Delete(account, leaderId);
+            Assert.True(afterDissolve.Ok);
         }
     }
 

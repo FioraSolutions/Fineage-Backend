@@ -69,10 +69,9 @@ public sealed partial class PostgresAccountStore
     {
         if (!_inner.UpdateClan(clan, characters))
             return false;
-        var saved = _inner.FindClan(clan.Id) ?? clan;
         Mirror(conn =>
         {
-            UpsertClanRow(conn, null, saved);
+            UpsertClanRow(conn, null, clan);
             foreach (var state in characters)
                 UpdateCharacterClan(conn, null, state);
         });
