@@ -18,6 +18,7 @@ internal sealed class WorldFanoutBatch
     readonly Dictionary<ReplaceKey, int> _replaceable = [];
     readonly Dictionary<int, StatusUpdateMerge.AuthoritativeHp> _latestHpBySubject = [];
     List<int>? _visuals;
+    readonly List<int> _moveBarrierScratch = new(4);
     IWorldEventPublisher? _publisher;
     int _superseded;
     int _droppedVisuals;
@@ -103,6 +104,8 @@ internal sealed class WorldFanoutBatch
             SealAllStatusReplaceablesForSubject(status.ObjectId);
             StatusUpdateMerge.NotePublished(status, _latestHpBySubject);
         }
+
+        SealMoveStateBeforeCombatOrderedVisual(kind, args);
 
         _args.Add(args);
         int index = _entries.Count;
@@ -209,6 +212,44 @@ internal sealed class WorldFanoutBatch
         {
             if (key.SubjectId == subjectId)
                 (keys ??= []).Add(key);
+        }
+
+        if (keys is null)
+            return;
+        foreach (ReplaceKey key in keys)
+            _replaceable.Remove(key);
+    }
+
+    void SealMoveStateBeforeCombatOrderedVisual(FanoutKind kind, FanoutArgs args)
+    {
+        if (!FanoutCombatMoveBarriers.RequiresMoveStateBarrier(kind) || _replaceable.Count == 0)
+            return;
+        _moveBarrierScratch.Clear();
+        FanoutCombatMoveBarriers.CollectObjectIds(kind, args, _moveBarrierScratch);
+        if (_moveBarrierScratch.Count == 0)
+            return;
+        SealMoveStateReplaceablesForSubjects(_moveBarrierScratch);
+    }
+
+    /// <summary>Stops coalescing into open <see cref="FanoutKind.MoveState"/> slots for combat participants only.</summary>
+    void SealMoveStateReplaceablesForSubjects(IReadOnlyList<int> subjectIds)
+    {
+        if (subjectIds.Count == 0)
+            return;
+
+        List<ReplaceKey>? keys = null;
+        foreach (ReplaceKey key in _replaceable.Keys)
+        {
+            if (key.Kind != FanoutKind.MoveState)
+                continue;
+            foreach (int subjectId in subjectIds)
+            {
+                if (key.SubjectId == subjectId)
+                {
+                    (keys ??= []).Add(key);
+                    break;
+                }
+            }
         }
 
         if (keys is null)

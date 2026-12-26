@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Reflection;
 using Fineage.Protocol;
 using Fineage.Zone.World;
@@ -256,6 +257,179 @@ public sealed class WorldFanoutOutboxTests
     }
 
     [Fact]
+    public void Move_attack_move_for_attacker_does_not_coalesce_across_attack_state()
+    {
+        const int watcher = 1;
+        const int attacker = 11;
+        const int target = 22;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], attacker, 0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = target, Damage = 3 });
+        bridge.FanoutMoveState([watcher], attacker, 100, 0, 0, 200, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 11 to 100", "attack 11->22", "move 11 to 200"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_attack_move_for_target_does_not_coalesce_across_attack_state()
+    {
+        const int watcher = 1;
+        const int attacker = 11;
+        const int target = 22;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], target, 0, 0, 0, 50, 0, 0, true);
+        bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = target, Damage = 3 });
+        bridge.FanoutMoveState([watcher], target, 50, 0, 0, 60, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 22 to 50", "attack 11->22", "move 22 to 60"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_cast_move_for_caster_and_target_stays_ordered()
+    {
+        const int watcher = 1;
+        const int caster = 5;
+        const int target = 6;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 10, 0, 0, true);
+        bridge.FanoutMoveState([watcher], target, 0, 0, 0, 20, 0, 0, true);
+        bridge.FanoutMagicSkillUse([watcher], new MagicSkillUseMsg
+        {
+            CasterObjectId = caster,
+            TargetObjectId = target,
+            SkillId = 1,
+            SkillLevel = 1,
+            HitTimeMs = 1,
+            ReuseDelayMs = 1,
+            CastTimeMs = 1,
+            CasterPos = new WorldPoint(0, 0, 0),
+            TargetPos = new WorldPoint(1, 0, 0)
+        });
+        bridge.FanoutMoveState([watcher], caster, 10, 0, 0, 11, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(
+            ["move 5 to 10", "move 6 to 20", "cast 5->6", "move 5 to 11"],
+            rec.Sent);
+    }
+
+    [Fact]
+    public void Move_attack_move_stays_ordered_when_dispatcher_lags()
+    {
+        const int watcher = 1;
+        const int attacker = 11;
+        var deliveries = new ConcurrentQueue<string>();
+        using var hold = new ManualResetEventSlim(initialState: false);
+        using var dispatcher = new FanoutDispatcher(workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = hold });
+        var fanout = new WorldFanoutSequencer(dispatcher);
+        var inner = DispatchProxy.Create<IWorldEventPublisher, FakePublisher>();
+        ((FakePublisher)(object)inner).Deliveries = deliveries;
+        IWorldEventPublisher bridge = new OutboxingWorldEventPublisher(inner, fanout);
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], attacker, 0, 0, 0, 7, 0, 0, true);
+        bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = 99, Damage = 1 });
+        bridge.FanoutMoveState([watcher], attacker, 7, 0, 0, 8, 0, 0, true);
+        fanout.Seal();
+        Assert.Empty(deliveries);
+
+        hold.Set();
+        fanout.Drain();
+
+        Assert.Equal(["move 11 to 7", "attack 11->99", "move 11 to 8"], deliveries.ToArray());
+    }
+
+    [Fact]
+    public void Move_launched_move_for_caster_does_not_coalesce_across_visual()
+    {
+        const int watcher = 1;
+        const int caster = 15;
+        const int target = 16;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 30, 0, 0, true);
+        bridge.FanoutMagicSkillLaunched([watcher], caster, skillId: 3, skillLevel: 1, [target], []);
+        bridge.FanoutMoveState([watcher], caster, 30, 0, 0, 31, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 15 to 30", "launched 15", "move 15 to 31"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_canceled_move_for_caster_does_not_coalesce_across_visual()
+    {
+        const int watcher = 1;
+        const int caster = 17;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 40, 0, 0, true);
+        bridge.FanoutMagicSkillCanceled([watcher], caster);
+        bridge.FanoutMoveState([watcher], caster, 40, 0, 0, 41, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 17 to 40", "canceled 17", "move 17 to 41"], rec.Sent);
+    }
+
+    [Fact]
+    public void Move_stance_move_does_not_coalesce_across_attack_stance()
+    {
+        const int watcher = 1;
+        const int entity = 18;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], entity, 0, 0, 0, 50, 0, 0, true);
+        bridge.FanoutAttackStance([watcher], entity, true);
+        bridge.FanoutMoveState([watcher], entity, 50, 0, 0, 51, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 18 to 50", "stance 18", "move 18 to 51"], rec.Sent);
+    }
+
+    [Fact]
+    public void Mass_fight_bystander_moves_coalesce_while_attacks_stay_separate()
+    {
+        const int watcher = 1;
+        const int attacker = 50;
+        const int bystander = 60;
+        var (bridge, rec, fanout) = Outbox();
+        WorldFanoutBatch? recorded = null;
+
+        fanout.Begin();
+        for (int i = 0; i < 10; i++)
+        {
+            bridge.FanoutMoveState([watcher], bystander, 0, 0, 0, 100 + i, 0, 0, true);
+            bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = 70 + i, Damage = 1 });
+        }
+
+        recorded = fanout.Recording;
+        Assert.NotNull(recorded);
+        fanout.Seal();
+        fanout.Drain();
+
+        int bystanderMoves = rec.Sent.Count(line => line.StartsWith($"move {bystander} ", StringComparison.Ordinal));
+        Assert.Equal(1, bystanderMoves);
+        Assert.Equal(10, rec.Sent.Count(line => line.StartsWith("attack ", StringComparison.Ordinal)));
+        Assert.Equal(9, recorded.Coalesced);
+    }
+
+    [Fact]
     public void Permuted_audiences_of_a_replaceable_write_coalesce()
     {
         var (bridge, rec, fanout) = Outbox();
@@ -340,6 +514,8 @@ public sealed class WorldFanoutOutboxTests
 
         public List<string> Sent { get; } = [];
 
+        public ConcurrentQueue<string>? Deliveries { get; set; }
+
         public string WorldState { get; set; } = "";
 
         public int[] LastAudience { get; private set; } = [];
@@ -376,6 +552,24 @@ public sealed class WorldFanoutOutboxTests
                     LastAudience = [.. (IReadOnlyList<int>)args[0]!];
                     Add($"stance {args[1]}");
                     return null;
+                case nameof(IWorldEventPublisher.FanoutAttackState):
+                    {
+                        var attack = (AttackMsg)args[1]!;
+                        Add($"attack {attack.AttackerObjectId}->{attack.TargetObjectId}");
+                        return null;
+                    }
+                case nameof(IWorldEventPublisher.FanoutMagicSkillUse):
+                    {
+                        var cast = (MagicSkillUseMsg)args[1]!;
+                        Add($"cast {cast.CasterObjectId}->{cast.TargetObjectId}");
+                        return null;
+                    }
+                case nameof(IWorldEventPublisher.FanoutMagicSkillLaunched):
+                    Add($"launched {args[1]}");
+                    return null;
+                case nameof(IWorldEventPublisher.FanoutMagicSkillCanceled):
+                    Add($"canceled {args[1]}");
+                    return null;
                 case nameof(IWorldEventPublisher.FanoutMoveState):
                     Add($"move {args[1]} to {args[5]}");
                     return null;
@@ -395,6 +589,12 @@ public sealed class WorldFanoutOutboxTests
 
         void Add(string line)
         {
+            if (Deliveries != null)
+            {
+                Deliveries.Enqueue(line);
+                return;
+            }
+
             lock (Sent)
                 Sent.Add(line);
         }
