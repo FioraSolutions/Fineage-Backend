@@ -271,23 +271,23 @@ public sealed class NetConnection : IAsyncDisposable
             return;
         }
 
-        var envelopes = new List<PacketEnvelope>(frames.Count);
-        Collect(frames, envelopes);
-        if (envelopes.Count == 0)
+        var mailboxFrames = new List<MailboxFrame>(frames.Count);
+        CollectMailboxFrames(frames, mailboxFrames);
+        if (mailboxFrames.Count == 0)
             return;
 
-        MailboxAdmit admit = _mailbox.TryAdmitBatch(envelopes, forceWholeBatch: false);
+        MailboxAdmit admit = _mailbox.TryAdmitBatch(mailboxFrames, forceWholeBatch: false);
         if (admit == MailboxAdmit.Accepted)
             WakePump();
         else if (admit == MailboxAdmit.Rejected)
         {
             NetTelemetry.ReliableOverflow(_endpoint);
-            if (ShouldDisconnectOnMailboxRejection(envelopes))
+            if (ShouldDisconnectOnMailboxRejection(mailboxFrames))
                 FailOutbound(
-                    $"batch of {envelopes.Count} frames does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
+                    $"batch of {mailboxFrames.Count} frames does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
             else
                 NetHostLog.Error(
-                    $"connectionId={ConnectionId} endpoint={_endpoint} rejected combat/target mailbox batch of {envelopes.Count} frames without disconnecting");
+                    $"connectionId={ConnectionId} endpoint={_endpoint} rejected combat/target mailbox batch of {mailboxFrames.Count} frames without disconnecting");
         }
     }
 
@@ -455,8 +455,7 @@ public sealed class NetConnection : IAsyncDisposable
         if (admit == MailboxAdmit.Rejected)
         {
             NetTelemetry.ReliableOverflow(_endpoint);
-            if (reliableOverflowCloses && !envelope.ForceMailboxReliable
-                && OutboundSendFailurePolicy.DisconnectOnMailboxRejection(envelope.Opcode))
+            if (reliableOverflowCloses && OutboundSendFailurePolicy.DisconnectOnMailboxRejection(envelope.Opcode))
                 FailOutbound($"opcode={envelope.Opcode} does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
             else if (admit == MailboxAdmit.Rejected)
                 NetHostLog.Error(
@@ -466,18 +465,30 @@ public sealed class NetConnection : IAsyncDisposable
         return admit;
     }
 
-    static bool ShouldDisconnectOnMailboxRejection(List<PacketEnvelope> envelopes)
+    static bool ShouldDisconnectOnMailboxRejection(List<MailboxFrame> frames)
     {
-        for (int i = 0; i < envelopes.Count; i++)
+        for (int i = 0; i < frames.Count; i++)
         {
-            PacketEnvelope envelope = envelopes[i];
-            if (envelope.ForceMailboxReliable)
+            if (frames[i].ForceMailboxReliable)
                 continue;
-            if (OutboundSendFailurePolicy.DisconnectOnMailboxRejection(envelope.Opcode))
+            if (OutboundSendFailurePolicy.DisconnectOnMailboxRejection(frames[i].Envelope.Opcode))
                 return true;
         }
 
         return false;
+    }
+
+    void CollectMailboxFrames(List<OutboundFrame> frames, List<MailboxFrame> destination)
+    {
+        for (int i = 0; i < frames.Count; i++)
+        {
+            if (!TryEnvelope(frames[i].Opcode, frames[i].Payload, 0, out PacketEnvelope envelope))
+                continue;
+            if (frames[i].MailboxAtTimestamp > 0)
+                envelope.MailboxQueuedAtTimestamp = frames[i].MailboxAtTimestamp;
+            envelope.FanoutEnqueuedAtTimestamp = frames[i].FanoutEnqueuedAtTimestamp;
+            destination.Add(new MailboxFrame(envelope, frames[i].ForceMailboxReliable));
+        }
     }
 
     void Collect(List<OutboundFrame> frames, List<PacketEnvelope> envelopes)
@@ -489,7 +500,6 @@ public sealed class NetConnection : IAsyncDisposable
             if (frames[i].MailboxAtTimestamp > 0)
                 envelope.MailboxQueuedAtTimestamp = frames[i].MailboxAtTimestamp;
             envelope.FanoutEnqueuedAtTimestamp = frames[i].FanoutEnqueuedAtTimestamp;
-            envelope.ForceMailboxReliable = frames[i].ForceMailboxReliable;
             envelopes.Add(envelope);
         }
     }

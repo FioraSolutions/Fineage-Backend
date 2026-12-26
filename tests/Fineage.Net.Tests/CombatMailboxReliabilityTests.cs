@@ -12,12 +12,11 @@ public sealed class CombatMailboxReliabilityTests
 
     static OutboundMailbox Mailbox() => new(maxFrames: 4096, maxBytes: Soft, connectionId: 1, endpoint: "combat-mailbox", hardBytes: Hard);
 
-    static PacketEnvelope Visual(int bytes, bool reliable) =>
+    static PacketEnvelope Visual(int bytes) =>
         new()
         {
             Opcode = NetOpcode.MagicSkillUse,
-            Payload = new byte[Math.Max(1, bytes - PacketEnvelope.HeaderSize)],
-            ForceMailboxReliable = reliable
+            Payload = new byte[Math.Max(1, bytes - PacketEnvelope.HeaderSize)]
         };
 
     [Fact]
@@ -25,11 +24,11 @@ public sealed class CombatMailboxReliabilityTests
     {
         var mailbox = Mailbox();
         Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, Soft)));
-        Assert.Equal(MailboxAdmit.Dropped, mailbox.TryAppend(Visual(400, reliable: false)));
-        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Visual(400, reliable: true)));
+        Assert.Equal(MailboxAdmit.Dropped, mailbox.TryAppend(Visual(400), forceMailboxReliable: false));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Visual(400), forceMailboxReliable: true));
         var drained = new List<PacketEnvelope>();
         mailbox.Take(drained);
-        Assert.Contains(drained, f => f.Opcode == NetOpcode.MagicSkillUse && f.ForceMailboxReliable);
+        Assert.Single(drained, f => f.Opcode == NetOpcode.MagicSkillUse);
     }
 
     [Fact]
