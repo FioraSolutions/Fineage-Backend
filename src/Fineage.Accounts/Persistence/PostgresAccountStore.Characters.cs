@@ -523,7 +523,7 @@ public sealed partial class PostgresAccountStore
             {
                 using var conn = _dataSource.OpenConnection();
                 using var tx = conn.BeginTransaction();
-                CharacterRecord? sqlRow = NormalizedStoreReader.TryLoadById(conn, account, characterId);
+                CharacterRecord? sqlRow = NormalizedStoreReader.TryLoadByIdForUpdate(conn, tx, account, characterId);
                 if (sqlRow == null)
                 {
                     tx.Rollback();
@@ -532,9 +532,15 @@ public sealed partial class PostgresAccountStore
                 }
 
                 if (sqlRow.ClanId != 0)
+                    _ = NormalizedStoreReader.TryLoadClanForUpdate(conn, tx, sqlRow.ClanId);
+
+                if (sqlRow.ClanId != 0
+                    || NormalizedStoreReader.IsCharacterListedInAnyClan(conn, tx, characterId))
+                {
+                    tx.Rollback();
                     return false;
-                if (_inner.ListClans().Any(clan => clan.Members.Any(member => member.CharacterId == characterId)))
-                    return false;
+                }
+
                 if (NormalizedStoreWriter.IsCharacterInSession(conn, tx, characterId))
                 {
                     tx.Rollback();
@@ -560,7 +566,6 @@ public sealed partial class PostgresAccountStore
             _inner.EmitSnapshots = previous;
         }
     }
-
 
     /// <inheritdoc />
     public IReadOnlyList<CharacterDeletedEvent> ListCharacterDeletedEvents()

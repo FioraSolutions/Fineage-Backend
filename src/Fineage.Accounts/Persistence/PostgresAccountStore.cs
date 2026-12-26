@@ -61,11 +61,22 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             using (var conn = dataSource.OpenConnection())
                 imported = NormalizedStoreMeta.HasImportedSnapshot(conn);
 
+            bool clanWorldImported;
+            using (var conn = dataSource.OpenConnection())
+                clanWorldImported = NormalizedStoreMeta.HasClanWorldImported(conn);
+
             if (zoneRuntime && !imported)
             {
                 throw new InvalidOperationException(
                     "PostgreSQL is not initialized for Zone: store_meta.snapshot_imported is missing. "
                     + "Start Fineage.Login first so it imports store_snapshot into normalized tables.");
+            }
+
+            if (zoneRuntime && imported && !clanWorldImported)
+            {
+                throw new InvalidOperationException(
+                    "PostgreSQL clan-world import is pending: store_meta.clan_world_imported is missing. "
+                    + "Start Fineage.Login first so it imports clan/castle state from store_snapshot into SQL.");
             }
 
             string? existing = zoneRuntime ? null : LoadSnapshot(dataSource);
@@ -77,14 +88,17 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
                 store.BackfillNormalizedFromSnapshot();
             else if (!zoneRuntime)
             {
+                store.RunClanWorldUpgradeImportOnce();
                 store.ReconcileInnerAgainstSqlOnOpen();
-                store.EnsureClanWorldMirroredFromDatabase();
             }
             inner.ClearCredentialSecretsInMemory();
             if (zoneRuntime)
                 store.HydrateClanWorldFromNormalized();
             else
+            {
                 store.RewriteSnapshotBackupIfCredentialsPresent();
+                store.RefreshSnapshotClanWorldSectionsOnly();
+            }
             // Migration 002 seeds store_meta.next_item_object_id from item_object_id_seq (+1), which can sit
             // above an empty in-memory snapshot (100000). Without syncing here, ReserveItemObjectIds and durable
             // item replaces see SQL ahead of memory and tests observe allocator / meta drift.
@@ -108,15 +122,13 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// leave the database thinking it never imported and import again.
     /// </para>
     /// </summary>
-    void EnsureClanWorldMirroredFromDatabase()
+    void RunClanWorldUpgradeImportOnce()
     {
-        string? json = LoadSnapshot(_dataSource);
-        if (string.IsNullOrWhiteSpace(json))
-            return;
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            NormalizedStoreWriter.EnsureClanWorldMirroredFromSnapshot(conn, json);
+            string? snapshotJson = LoadSnapshot(_dataSource);
+            NormalizedStoreWriter.RunClanWorldUpgradeImport(conn, snapshotJson);
         }
     }
 
@@ -148,7 +160,9 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             using var tx = conn.BeginTransaction();
             UpsertSnapshotRow(conn, tx, snapshotJson);
             NormalizedStoreWriter.UpsertFromSnapshot(conn, tx, snapshotJson);
+            NormalizedStoreWriter.EnsureStaticCastlesSeeded(conn, tx);
             NormalizedStoreMeta.MarkSnapshotImported(conn, tx);
+            NormalizedStoreMeta.MarkClanWorldImported(conn, tx);
             tx.Commit();
         }
     }
@@ -235,13 +249,50 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
     /// </summary>
     void WriteSnapshotBackup(string snapshotJson)
     {
-        string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(snapshotJson);
+        string merged = BuildSnapshotBackupJson(snapshotJson);
+        string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(merged);
         using var _ = JsonDocument.Parse(scrubbed);
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
             using var tx = conn.BeginTransaction();
             UpsertSnapshotRow(conn, tx, scrubbed);
+            tx.Commit();
+        }
+    }
+
+    string BuildSnapshotBackupJson(string innerSnapshotJson)
+    {
+        using var conn = _dataSource.OpenConnection();
+        var graph = NormalizedStoreReader.LoadClanWorld(conn);
+        return StoreSnapshotClanWorldMerge.MergeClanWorldFromSql(innerSnapshotJson, graph);
+    }
+
+    /// <summary>
+    /// Patches only clan-world arrays in the persisted backup document from SQL. Account/character rows are left as-is
+    /// so legacy snapshot ghosts are not dropped during open (#1447).
+    /// </summary>
+    void RefreshSnapshotClanWorldSectionsOnly()
+    {
+        string? existing = LoadSnapshot(_dataSource);
+        if (string.IsNullOrWhiteSpace(existing))
+            return;
+        NormalizedStoreReader.ClanWorldGraph graph;
+        using (var conn = _dataSource.OpenConnection())
+        using (var tx = conn.BeginTransaction(System.Data.IsolationLevel.RepeatableRead))
+        {
+            graph = NormalizedStoreReader.LoadClanWorld(conn);
+            tx.Commit();
+        }
+
+        string merged = StoreSnapshotClanWorldMerge.MergeClanWorldFromSql(existing, graph);
+        string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(merged);
+        using var _ = JsonDocument.Parse(scrubbed);
+        using (EnterPersist())
+        {
+            using var writeConn = _dataSource.OpenConnection();
+            using var tx = writeConn.BeginTransaction();
+            UpsertSnapshotRow(writeConn, tx, scrubbed);
             tx.Commit();
         }
     }

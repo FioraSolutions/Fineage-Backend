@@ -7,8 +7,8 @@ namespace Fineage.Accounts;
 /// PostgreSQL-backed <see cref="IAccountStore"/>. In-process mutations reuse
 /// <see cref="MemoryAccountStore"/>; clan/castle/manor/siegable state is mirrored into normalized SQL on every write
 /// (<c>clans</c>, <c>clan_crests</c>, <c>clan_halls</c>, <c>castles</c>, <c>siege_clans</c>, manor tables,
-/// <c>siegable_clan_halls</c>) so Zone boots without <c>store_snapshot</c>. Character
-/// columns so the SQL side stays queryable. Titles are character-domain SQL (<c>characters.title</c>).
+/// <c>siegable_clan_halls</c>) so Zone boots without <c>store_snapshot</c>. Clans are authoritative in normalized SQL;
+/// Login reads them with targeted queries, not the stale in-memory graph seeded from backup JSON.
 /// </summary>
 public sealed partial class PostgresAccountStore
 {
@@ -16,13 +16,35 @@ public sealed partial class PostgresAccountStore
 
     public IReadOnlyList<ClanRecord> ListClans() => _inner.ListClans();
 
-    public ClanRecord? FindClan(int clanId) => _inner.FindClan(clanId);
+    public ClanRecord? FindClan(int clanId)
+    {
+        if (clanId <= 0)
+            return null;
+        if (_zoneRuntime)
+            return _inner.FindClan(clanId);
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.TryLoadClan(conn, clanId);
+    }
 
-    public ClanRecord? FindClanByName(string name) => _inner.FindClanByName(name);
+    public ClanRecord? FindClanByName(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+            return null;
+        if (_zoneRuntime)
+            return _inner.FindClanByName(name);
+        using var conn = OpenReadConnection();
+        return NormalizedStoreReader.TryLoadClanByName(conn, name);
+    }
 
     public ClanRecord? InsertClan(ClanRecord draft, CharacterClanState leader)
     {
         EnsureClanMembersHydratedFromSql(draft.Members);
+        using (var conn = OpenReadConnection())
+        {
+            if (NormalizedStoreReader.TryLoadClanByName(conn, draft.Name) != null)
+                return null;
+        }
+
         var saved = _inner.InsertClan(draft, leader);
         if (saved == null)
             return null;
@@ -47,10 +69,9 @@ public sealed partial class PostgresAccountStore
     {
         if (!_inner.UpdateClan(clan, characters))
             return false;
-        var saved = _inner.FindClan(clan.Id) ?? clan;
         Mirror(conn =>
         {
-            UpsertClanRow(conn, null, saved);
+            UpsertClanRow(conn, null, clan);
             foreach (var state in characters)
                 UpdateCharacterClan(conn, null, state);
         });
@@ -281,25 +302,12 @@ public sealed partial class PostgresAccountStore
         }
     }
 
-    /// <summary>
-    /// SQL mirror for clan-world tables. Zone has no snapshot backup — failures must surface. Login logs mirror errors
-    /// because scrubbed <c>store_snapshot</c> still holds clan graph state until the next durable write.
-    /// </summary>
     void Mirror(Action<NpgsqlConnection> sql)
     {
-        try
+        using (EnterPersist())
         {
-            using (EnterPersist())
-            {
-                using var conn = _dataSource.OpenConnection();
-                sql(conn);
-            }
-        }
-        catch (Exception ex) when (ex is NpgsqlException or InvalidOperationException)
-        {
-            if (_zoneRuntime)
-                throw;
-            FineageLogging.Write("accounts", "warning", "clan_mirror_failed", ("error", ex.Message));
+            using var conn = _dataSource.OpenConnection();
+            sql(conn);
         }
     }
 }
