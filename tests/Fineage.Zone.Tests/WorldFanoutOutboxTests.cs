@@ -60,7 +60,7 @@ public sealed class WorldFanoutOutboxTests
         fanout.Seal();
         fanout.Drain();
 
-        Assert.Equal(["stance 7", "[1] 7 10=10,9=40"], rec.Sent);
+        Assert.Equal(["stance 7", "[1] 7 9=40"], rec.Sent);
         Assert.Equal([Hp, Mp], first.AttributeIds);
         Assert.Equal([50, 10], first.Values);
     }

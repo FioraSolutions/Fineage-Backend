@@ -1,9 +1,11 @@
 namespace Fineage.Protocol;
 
 /// <summary>
-/// Shared rules for coalescing <see cref="StatusUpdateMsg"/> frames (world fan-out batch and per-connection mailbox).
+/// Shared rules for coalescing <see cref="StatusUpdateMsg"/> frames (world fan-out batch and per-connection outbound mailbox).
 /// HP must not roll back when a newer CurHp was already emitted for the same subject; <see cref="StatusUpdateMsg.HpIsSkillCost"/>
-/// must not be OR-combined — incompatible HP semantics keep separate frames.
+/// must not be OR-combined — incompatible HP semantics keep separate frames. Cur/Max vitals pairs are never mixed across
+/// partial updates: a newer frame that sends only the current or only the max value does not resurrect the paired attribute
+/// from an older frame.
 /// </summary>
 public static class StatusUpdateMerge
 {
@@ -73,6 +75,7 @@ public static class StatusUpdateMerge
 
         ids.AddRange(latest.AttributeIds);
         values.AddRange(latest.Values);
+        StripOrphanVitalMaxesFromOlderPartial(latest, ids, values);
 
         bool mergedIncludesHp = latestHasHp || ids.Contains(InterludeStatus.CurHp);
         bool hpIsSkillCost = mergedIncludesHp &&
@@ -97,5 +100,38 @@ public static class StatusUpdateMerge
         if (latestHasHp)
             return latestFlag;
         return supersededFlag;
+    }
+
+    /// <summary>
+    /// Cur/Max vitals travel together. A newer partial that carries only the current or only the max value
+    /// must not resurrect the paired attribute from an older frame.
+    /// </summary>
+    static void StripOrphanVitalMaxesFromOlderPartial(StatusUpdateMsg latest, List<int> ids, List<int> values)
+    {
+        StripOrphanVitalPair(latest, ids, values, InterludeStatus.CurHp, InterludeStatus.MaxHp);
+        StripOrphanVitalPair(latest, ids, values, InterludeStatus.CurMp, InterludeStatus.MaxMp);
+        StripOrphanVitalPair(latest, ids, values, InterludeStatus.CurCp, InterludeStatus.MaxCp);
+    }
+
+    static void StripOrphanVitalPair(StatusUpdateMsg latest, List<int> ids, List<int> values, int curId, int maxId)
+    {
+        bool latestHasCur = ContainsAttribute(latest, curId);
+        bool latestHasMax = ContainsAttribute(latest, maxId);
+        if (latestHasCur && !latestHasMax)
+            RemoveAttribute(ids, values, maxId);
+        else if (latestHasMax && !latestHasCur)
+            RemoveAttribute(ids, values, curId);
+    }
+
+    static bool ContainsAttribute(StatusUpdateMsg status, int attributeId) =>
+        Array.IndexOf(status.AttributeIds, attributeId) >= 0;
+
+    static void RemoveAttribute(List<int> ids, List<int> values, int attributeId)
+    {
+        int index = ids.IndexOf(attributeId);
+        if (index < 0)
+            return;
+        ids.RemoveAt(index);
+        values.RemoveAt(index);
     }
 }

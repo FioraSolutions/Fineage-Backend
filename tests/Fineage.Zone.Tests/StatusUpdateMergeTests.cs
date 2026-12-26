@@ -7,7 +7,11 @@ namespace Fineage.Zone.Tests;
 public sealed class StatusUpdateMergeTests
 {
     const int Hp = InterludeStatus.CurHp;
+    const int MaxHp = InterludeStatus.MaxHp;
     const int Mp = InterludeStatus.CurMp;
+    const int MaxMp = InterludeStatus.MaxMp;
+    const int Cp = InterludeStatus.CurCp;
+    const int MaxCp = InterludeStatus.MaxCp;
 
     [Fact]
     public void Mp_only_self_after_broader_hp_update_keeps_latest_hp_for_self()
@@ -250,6 +254,87 @@ public sealed class StatusUpdateMergeTests
         Assert.Equal(88, Attr(merged, Hp));
     }
 
+    [Fact]
+    public void Two_damage_hp_updates_on_same_audience_merge_to_newest_hp()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int watcher = 1;
+        const int entity = 12;
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 80)));
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 95)));
+        bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 40)));
+        fanout.Seal();
+        fanout.Drain();
+
+        var lines = StatusLinesFor(rec.Sent, watcher, entity);
+        var update = Assert.Single(lines);
+        Assert.Contains("9=40", update);
+        Assert.Equal(40, FinalCurHpForWatcher(rec.Sent, watcher, entity));
+    }
+
+    [Fact]
+    public void Cur_hp_only_merge_does_not_carry_stale_max_hp_from_older_frame()
+    {
+        var older = Msg(1, skillCost: false, (Hp, 80), (MaxHp, 100));
+        var newer = Msg(1, (Hp, 95));
+        var merged = Merge(older, newer);
+        Assert.Equal(95, Attr(merged, Hp));
+        Assert.ThrowsAny<Exception>(() => Attr(merged, MaxHp));
+    }
+
+    [Fact]
+    public void Vital_pair_sent_together_uses_newest_both_values()
+    {
+        var older = Msg(1, skillCost: false, (Hp, 80), (MaxHp, 100));
+        var newer = Msg(1, skillCost: false, (Hp, 40), (MaxHp, 120));
+        var merged = Merge(older, newer);
+        Assert.Equal(40, Attr(merged, Hp));
+        Assert.Equal(120, Attr(merged, MaxHp));
+    }
+
+    [Fact]
+    public void Mp_and_cp_pairs_follow_same_partial_merge_rules()
+    {
+        var older = Msg(1, skillCost: false, (Mp, 50), (MaxMp, 100), (Cp, 20), (MaxCp, 40));
+        var newer = Msg(1, (Mp, 55));
+        var merged = Merge(older, newer);
+        Assert.Equal(55, Attr(merged, Mp));
+        Assert.ThrowsAny<Exception>(() => Attr(merged, MaxMp));
+        Assert.Equal(20, Attr(merged, Cp));
+        Assert.Equal(40, Attr(merged, MaxCp));
+    }
+
+    [Fact]
+    public void Overlapping_audiences_each_receive_exact_fields_on_mp_followup()
+    {
+        var (bridge, rec, fanout) = WorldFanoutOutboxTests.Outbox();
+        const int entity = 13;
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([1, 2], Msg(entity, (Hp, 80)));
+        bridge.FanoutStatusUpdate([1], Msg(entity, (Hp, 30)));
+        bridge.FanoutStatusUpdate([1, 2], Msg(entity, (Mp, 50)));
+        fanout.Seal();
+        fanout.Drain();
+
+        var toOne = StatusLinesFor(rec.Sent, 1, entity);
+        Assert.Equal(3, toOne.Count);
+        Assert.Contains("9=80", toOne[0]);
+        Assert.Contains("9=30", toOne[1]);
+        Assert.Contains("11=50", toOne[2]);
+        Assert.DoesNotContain("9=", toOne[2]);
+        Assert.Equal(30, FinalCurHpForWatcher(rec.Sent, 1, entity));
+
+        var toTwo = StatusLinesFor(rec.Sent, 2, entity);
+        Assert.Equal(2, toTwo.Count);
+        Assert.Contains("9=80", toTwo[0]);
+        Assert.Contains("11=50", toTwo[1]);
+        Assert.DoesNotContain("9=30", toTwo[1]);
+        Assert.Equal(80, FinalCurHpForWatcher(rec.Sent, 2, entity));
+    }
+
     static StatusUpdateMsg Merge(StatusUpdateMsg older, StatusUpdateMsg newer)
     {
         var tracker = new Dictionary<int, StatusUpdateMerge.AuthoritativeHp>();
@@ -260,11 +345,14 @@ public sealed class StatusUpdateMergeTests
         return merged;
     }
 
-    static StatusUpdateMsg Msg(int objectId, (int Id, int Value) attribute, bool skillCost = false) => new()
+    static StatusUpdateMsg Msg(int objectId, (int Id, int Value) attribute, bool skillCost = false) =>
+        Msg(objectId, skillCost, attribute);
+
+    static StatusUpdateMsg Msg(int objectId, bool skillCost, params (int Id, int Value)[] attributes) => new()
     {
         ObjectId = objectId,
-        AttributeIds = [attribute.Id],
-        Values = [attribute.Value],
+        AttributeIds = attributes.Select(a => a.Id).ToArray(),
+        Values = attributes.Select(a => a.Value).ToArray(),
         HpIsSkillCost = skillCost
     };
 
