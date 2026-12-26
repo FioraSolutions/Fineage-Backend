@@ -45,6 +45,9 @@ public sealed partial class ZoneWorld
             WakeUpFromFakeDeath(player, "sit");
             return null;
         }
+        // Mobius Player.sitDown: movement-disabled (CC, ImmobileBuff, fishing) cannot sit.
+        if (!player.Sitting && IsImmobilized(player))
+            return ActionProtocol.Immobilized;
         // Mobius sitDown/standUp: `if (_sittingInProgress) return;` — the seat is locked for the 2500 ms animation.
         if (player.SittingInProgress)
         {

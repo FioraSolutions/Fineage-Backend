@@ -55,7 +55,43 @@ public sealed partial class ZoneWorld
         FanoutAbnormal(target);
         NoteEmptyBlockSlot(template.SkillId);
         ApplyControlFromSlot(target, template.AbnormalType, attacker);
+        ApplyImmobileBuffMovementStop(target);
         return true;
+    }
+
+    bool HasImmobileBuffEffect(ZoneEntity entity) => ImmobileEffectRules.IsBuffImmobilized(entity, _skillEffects);
+
+    /// <summary>
+    /// Mobius ImmobileBuff / ImmobilePetBuff onStart: <c>clientStopMoving</c> for the bearer and watchers.
+    /// Runs only when the live abnormal actually carries the immobile effect (resists and silent slot rejects skip it).
+    /// </summary>
+    void ApplyImmobileBuffMovementStop(ZoneEntity target)
+    {
+        if (!HasImmobileBuffEffect(target))
+            return;
+        long now = NowUnixMs();
+        AdvanceMove(target, now);
+        target.Intent.QueuedMove = null;
+        target.Intent.ClearApproach();
+        target.Intent.SitOnArrive = false;
+        bool wasMoving = target.MoveActive;
+        StopTimedMove(target);
+        if (target.Session is { } session)
+            SyncSession(target, session);
+        if (!wasMoving || NetBridge == null)
+            return;
+        FanoutStopInPlace(target);
+        NotifyOwnerStopInPlace(target);
+    }
+
+    /// <summary>Owner-only zero <c>MoveState</c> so the client halts immediately (watchers get <see cref="FanoutStopInPlace"/>).</summary>
+    void NotifyOwnerStopInPlace(ZoneEntity player)
+    {
+        if (player.Session == null || NetBridge == null)
+            return;
+        NetBridge.FanoutMoveState([player.ObjectId], player.ObjectId,
+            player.X, player.Y, player.Z,
+            player.X, player.Y, player.Z, player.Running);
     }
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> MissingBlockSlots = new();
