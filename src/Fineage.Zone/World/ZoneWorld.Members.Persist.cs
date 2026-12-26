@@ -493,14 +493,17 @@ public sealed partial class ZoneWorld
             freightBag.SessionFence = player.Session.SessionFence;
         }
 
+        var liveInventoryIds = stolen.Inventories.Select(t => t.ObjectId).ToHashSet();
+        var liveWarehouseIds = stolen.Warehouses.Select(t => t.ObjectId).ToHashSet();
+        var liveFreightIds = stolen.Freight.Select(t => t.ObjectId).ToHashSet();
         foreach (var extra in stolen.OfflineBags)
         {
             var bag = BagFor(byId, extra.Account, extra.CharacterId);
-            if (extra.Inventory != null)
+            if (extra.Inventory != null && !liveInventoryIds.Contains(extra.CharacterId))
                 bag.Inventory = extra.Inventory;
-            if (extra.Warehouse != null)
+            if (extra.Warehouse != null && !liveWarehouseIds.Contains(extra.CharacterId))
                 bag.Warehouse = extra.Warehouse;
-            if (extra.Freight != null)
+            if (extra.Freight != null && !liveFreightIds.Contains(extra.CharacterId))
                 bag.Freight = extra.Freight;
         }
 

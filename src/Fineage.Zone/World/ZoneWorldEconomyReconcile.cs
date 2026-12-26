@@ -115,7 +115,8 @@ public sealed partial class ZoneWorld
         return ReconcileEconomy(phase);
     }
 
-    public bool FlushEconomyForReconcile(TimeSpan budget) => QuiesceEconomy(budget, "reconcile-flush");
+    public bool FlushEconomyForReconcile(TimeSpan budget) =>
+        QuiesceEconomy(budget, "reconcile-flush", promoteDetachedOffline: false);
 
     /// <summary>Reconcile and log; with <c>FINEAGE_STATE_AUDIT=block</c> a violation throws (startup refuses to run).</summary>
     public EconomyReconcileReport ReconcileEconomyAndLog(string phase, Func<string, string?>? environment = null)

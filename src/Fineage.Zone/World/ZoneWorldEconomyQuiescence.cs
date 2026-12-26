@@ -36,6 +36,17 @@ internal readonly record struct EconomyDirtyDiagnostics(
 /// <summary>#1477: drain persist completions and commit every dirty container until the economy is quiescent.</summary>
 public sealed partial class ZoneWorld
 {
+    internal const int MaxQuiesceFailedAttempts = 5;
+
+    static readonly TimeSpan[] QuiesceBackoff =
+    [
+        TimeSpan.FromMilliseconds(25),
+        TimeSpan.FromMilliseconds(50),
+        TimeSpan.FromMilliseconds(100),
+        TimeSpan.FromMilliseconds(200),
+        TimeSpan.FromMilliseconds(400),
+    ];
+
     internal EconomyDirtyDiagnostics DescribeEconomyDirty()
     {
         int ledgerPending;
@@ -160,15 +171,17 @@ public sealed partial class ZoneWorld
         return false;
     }
 
-    bool QuiesceEconomy(TimeSpan budget, string phase)
+    bool QuiesceEconomy(TimeSpan budget, string phase, bool promoteDetachedOffline)
     {
         long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
 
         if (_economyPersist == null)
             return TryCommitDirtyEconomy(discardWithoutPublish: null) && DescribeEconomyDirty().IsQuiescent;
 
-        PromoteDetachedDirtyEconomyToOfflineBags();
+        if (promoteDetachedOffline)
+            PromoteDetachedDirtyEconomyToOfflineBags();
 
+        int failedAttempts = 0;
         while (Stopwatch.GetTimestamp() < deadline)
         {
             using (_affinity.Step())
@@ -178,18 +191,37 @@ public sealed partial class ZoneWorld
                 if (snapshot.IsQuiescent && _economyPersist.PendingCount == 0 && _economyPersist.UnfinishedBatchCount == 0)
                     return true;
 
-                if (HasDirtyEconomy()
-                    && !TryCommitDirtyEconomy(discardWithoutPublish: null))
-                {
-                    ZoneLog.Warn($"economy quiesce phase={phase}: commit returned false ({DescribeEconomyDirty()})");
-                }
+                bool commitOk = true;
+                if (HasDirtyEconomy())
+                    commitOk = TryCommitDirtyEconomy(discardWithoutPublish: null);
 
                 double secondsLeft = (deadline - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency;
                 if (secondsLeft <= 0)
                     break;
                 var slice = TimeSpan.FromSeconds(Math.Min(secondsLeft, 2));
-                _economyPersist.WaitForAllBatches(slice, this);
+                bool batchesOk = _economyPersist.WaitForAllBatches(slice, this);
                 _economyPersist.DrainCompletions(this);
+
+                if (!commitOk || !batchesOk)
+                {
+                    failedAttempts++;
+                    if (failedAttempts >= MaxQuiesceFailedAttempts)
+                    {
+                        ZoneLog.Error(
+                            $"economy quiesce phase={phase}: giving up after {failedAttempts} failed attempts ({DescribeEconomyDirty()})");
+                        break;
+                    }
+
+                    ZoneLog.Warn(
+                        $"economy quiesce phase={phase}: attempt {failedAttempts}/{MaxQuiesceFailedAttempts} failed, commitOk={commitOk} batchesOk={batchesOk} ({DescribeEconomyDirty()})");
+                    var pause = QuiesceBackoff[Math.Min(failedAttempts - 1, QuiesceBackoff.Length - 1)];
+                    if (pause > TimeSpan.Zero && Stopwatch.GetTimestamp() < deadline)
+                        Thread.Sleep(pause);
+                }
+                else
+                {
+                    failedAttempts = 0;
+                }
             }
         }
 

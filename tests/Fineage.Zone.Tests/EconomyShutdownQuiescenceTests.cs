@@ -1,9 +1,11 @@
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Game.Economy;
 using Fineage.Protocol;
 using Fineage.Zone.World;
 using Xunit;
 using Rig = Fineage.Zone.Tests.EconomyReconcileTests.Rig;
+using static Fineage.Zone.Tests.EconomyReconcileTests;
 using static Fineage.Zone.Tests.StoredStateAuditTests;
 
 namespace Fineage.Zone.Tests;
@@ -93,5 +95,126 @@ public sealed class EconomyShutdownQuiescenceTests
         var report = bench.World.ReconcileEconomy("permanent-fail");
         var notQuiet = Assert.Single(report.Violations, v => v.Code == EconomyReconcileViolation.NotQuiescent);
         Assert.Contains("dirty-inventories=", notQuiet.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Reconcile_flush_does_not_promote_detached_dirty_into_offline_bags()
+    {
+        var rig = new Rig();
+        var bench = rig.Boot();
+        var player = await bench.EnterAsync("np1", "Np1", items: [new StoredItem(Adena, 80, -1)], x: 0, y: 0, z: 0);
+        await bench.World.LeaveAsync(player.Session, CancellationToken.None);
+        var staged = new PlayerInventory(bench.Game.Items);
+        staged.Add(Adena, 95);
+        bench.World.StageDeferredInventory(player.Session, staged);
+
+        rig.Store.FailCommits = true;
+        Assert.False(bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(2)));
+
+        var dirty = bench.World.DescribeEconomyDirty();
+        Assert.Equal(1, dirty.DirtyInventories);
+        Assert.Equal(0, dirty.DirtyOfflineBags);
+    }
+
+    [Fact]
+    public async Task Reconcile_flush_prefers_live_inventory_over_stale_offline_bag()
+    {
+        var rig = new Rig();
+        var bench = rig.Boot();
+        var player = await bench.EnterAsync("lw1", "Lw1", items: [new StoredItem(Adena, 100, -1)], x: 0, y: 0, z: 0);
+        bench.World.QueueOfflineEconomyBag(new EconomyBagWrite(player.Session.Account, player.ObjectId)
+        {
+            Inventory = [new StoredItem(Adena, 100, -1)],
+        });
+        var destroy = bench.World.ExecuteAsync(
+            player.Session, new DestroyItemCommand(player.Slot(Adena), 40), CancellationToken.None);
+        bench.World.StepSimulation();
+        Assert.Null(await destroy);
+
+        Assert.True(bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(10)));
+
+        long after = rig.Store.Inner.FindByCharacterId(player.ObjectId)!.Items!
+            .Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
+        Assert.Equal(60, after);
+    }
+
+    [Fact]
+    public async Task Shutdown_flush_after_workers_stop_persists_mutation_and_survives_restart()
+    {
+        var rig = new Rig();
+        var bench = rig.Boot();
+        var player = await bench.EnterAsync("ss1", "Ss1", items: [new StoredItem(Adena, 100, -1)], x: 0, y: 0, z: 0);
+        bench.World.StopEconomyPersist();
+        Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 25, CancellationToken.None));
+        Assert.True(bench.World.FlushLedgerOnShutdown(TimeSpan.FromSeconds(10)));
+        Assert.True(bench.World.DescribeEconomyDirty().IsQuiescent);
+
+        long after = rig.Store.Inner.FindByCharacterId(player.ObjectId)!.Items!
+            .Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
+        Assert.Equal(125, after);
+
+        var second = rig.Boot();
+        Reconciled(second, "after-shutdown-restart");
+        Assert.Equal(125, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Adena));
+    }
+
+    [Fact]
+    public async Task Shutdown_flush_failure_is_bounded_and_carried_replies_fail_closed()
+    {
+        var rig = new Rig();
+        var bench = rig.Boot();
+        var player = await bench.EnterAsync("sf2", "Sf2", items: [new StoredItem(Adena, 50, -1)], x: 0, y: 0, z: 0);
+        bench.World.StartEconomyPersist();
+        var reservations = bench.World.EconomyReservations!;
+        Assert.True(reservations.TryReserve([player.ObjectId]));
+        var destroyed = bench.World.ExecuteAsync(
+            player.Session, new DestroyItemCommand(player.Slot(Adena), 1), CancellationToken.None);
+        bench.World.StepSimulation();
+        Assert.False(destroyed.IsCompleted);
+        Assert.Equal(1, bench.World.EconomyCarriedReplyCount);
+
+        rig.Store.FailCommits = true;
+        bench.World.StopEconomyPersist();
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Assert.False(bench.World.FlushLedgerOnShutdown(TimeSpan.FromSeconds(3)));
+        sw.Stop();
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(8), "failed flush must stop after bounded attempts, not spin for the full budget");
+
+        bench.World.AnswerCarriedEconomyRepliesOnShutdown(economyFlushSucceeded: false);
+        Assert.True(destroyed.IsCompleted);
+        Assert.Equal(ZoneWorld.EconomyCommitFailed, await destroyed);
+        Assert.True(bench.World.HasDirtyEconomy());
+
+        reservations.Release([player.ObjectId]);
+        bench.World.StopEconomyPersist();
+    }
+
+    [Fact]
+    public async Task Economy_commit_that_lands_in_store_then_throws_is_not_duplicated_on_retry()
+    {
+        var rig = new Rig();
+        var bench = rig.Boot();
+        var player = await bench.EnterAsync("id1", "Id1", items: [new StoredItem(Adena, 500, -1)], x: 0, y: 0, z: 0);
+        long before = rig.Store.Inner.FindByCharacterId(player.ObjectId)!.Items!
+            .Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
+        int journalBefore = rig.Durable.Count;
+
+        rig.Store.ThrowAfterInnerCommit = true;
+        Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 11, CancellationToken.None));
+        Assert.False(bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(10)));
+
+        long mid = rig.Store.Inner.FindByCharacterId(player.ObjectId)!.Items!
+            .Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
+        Assert.Equal(before + 11, mid);
+
+        rig.Store.ThrowAfterInnerCommit = false;
+        Assert.True(bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(10)));
+
+        long after = rig.Store.Inner.FindByCharacterId(player.ObjectId)!.Items!
+            .Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
+        Assert.Equal(before + 11, after);
+        var newEntries = rig.Durable.Skip(journalBefore).ToList();
+        Assert.NotEmpty(newEntries);
+        Assert.Equal(newEntries.Count, newEntries.Select(e => e.Position).Distinct().Count());
     }
 }

@@ -278,4 +278,12 @@ public sealed partial class ZoneWorld
         using (_economyLock.Enter())
             _dirtyInventories[session.ObjectId] = (session, inventory);
     }
+
+    /// <summary>Queues an offline bag write the same way freight reopen does (#984).</summary>
+    internal void QueueOfflineEconomyBag(EconomyBagWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        using (_economyLock.Enter())
+            _dirtyOfflineBags.Add(write);
+    }
 }

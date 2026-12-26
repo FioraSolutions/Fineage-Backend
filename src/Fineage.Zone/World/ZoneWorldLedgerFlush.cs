@@ -8,7 +8,7 @@ public sealed partial class ZoneWorld
     /// quiescent or the budget expires. Dirty data stays dirty when this returns false.
     /// </summary>
     public bool FlushLedgerOnShutdown(TimeSpan? budget = null) =>
-        QuiesceEconomy(budget ?? TimeSpan.FromSeconds(30), "shutdown");
+        QuiesceEconomy(budget ?? TimeSpan.FromSeconds(30), "shutdown", promoteDetachedOffline: true);
 
     /// <returns>False when the auditable economy commit failed. The same transaction writes the bags.</returns>
     internal bool TryFlushLedger() => FlushDirtyInventories();

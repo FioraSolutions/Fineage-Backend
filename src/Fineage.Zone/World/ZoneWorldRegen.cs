@@ -211,9 +211,10 @@ public sealed partial class ZoneWorld
             StopPersistWorkers();
             using (_affinity.Step())
                 _economyPersist?.DrainCompletions(this);
-            if (!FlushLedgerOnShutdown(TimeSpan.FromSeconds(30)))
+            bool economyFlushed = FlushLedgerOnShutdown(TimeSpan.FromSeconds(30));
+            if (!economyFlushed)
                 ZoneLog.Error("simulation shutdown: economy quiescence flush failed; unsaved economy remains dirty");
-            AnswerCarriedEconomyRepliesOnShutdown();
+            AnswerCarriedEconomyRepliesOnShutdown(economyFlushed);
             CloseCommandIngress($"the zone simulation stopped at tick {_simulationTicks.Tick}");
         }
     }
