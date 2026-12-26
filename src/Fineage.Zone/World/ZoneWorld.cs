@@ -77,6 +77,7 @@ public sealed partial class ZoneWorld
     readonly DungeonAccess _dungeonAccess;
     readonly DimensionalRiftCatalog _dimensionalRift;
     readonly DimensionalRiftSettings _dimensionalRiftSettings;
+    readonly ChatSettings _chatSettings;
     readonly DimensionalRiftActor _dimensionalRiftActor;
     readonly Random _riftRandom;
     readonly SiegeSettings _siegeSettings;
@@ -226,6 +227,7 @@ public sealed partial class ZoneWorld
         DungeonAccessOptions? dungeonAccess = null,
         DimensionalRiftCatalog? dimensionalRift = null,
         DimensionalRiftSettings? dimensionalRiftSettings = null,
+        ChatSettings? chatSettings = null,
         SiegeSettings? siege = null,
         BossSchedule? bosses = null,
         Random? bossRandom = null,
@@ -348,6 +350,7 @@ public sealed partial class ZoneWorld
         _dungeons = dungeons ?? DungeonCatalog.LoadDefault();
         _dungeonAccess = new DungeonAccess(_dungeons, dungeonAccess ?? DungeonAccessOptions.FromEnvironment());
         _dimensionalRiftSettings = dimensionalRiftSettings ?? DimensionalRiftSettings.Default;
+        _chatSettings = chatSettings ?? ChatSettings.FromEnvironment();
         _dimensionalRift = dimensionalRift ?? DimensionalRiftCatalog.LoadDefault();
         _riftRandom = GlobalStream(RandomPurpose.Service);
         _dimensionalRiftActor = new DimensionalRiftActor(

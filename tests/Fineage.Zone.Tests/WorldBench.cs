@@ -8,6 +8,7 @@ using Fineage.Zone.Interest;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Net;
 using Fineage.Zone.Punishment;
+using Fineage.Zone.Chat;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -73,6 +74,7 @@ internal sealed class WorldBench : IDisposable
         IAccountStore? accounts = null,
         MemoryAccountStore? store = null,
         ZoneAdminPolicy? adminPolicy = null,
+        ChatSettings? chatSettings = null,
         string? zoneId = null,
         IAppliedCommandReleaseObserver? appliedCommandReleaseObserver = null,
         bool honorRegionWorkersEnvironment = false)
@@ -136,6 +138,7 @@ internal sealed class WorldBench : IDisposable
             punishments: punishments,
             raidBossPoints: raidBossPoints,
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
+            chatSettings: chatSettings,
             appliedCommandReleaseObserver: appliedCommandReleaseObserver
 );
         if (zoneId != null)
