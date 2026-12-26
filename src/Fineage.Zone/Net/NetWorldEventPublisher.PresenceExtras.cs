@@ -67,7 +67,7 @@ sealed partial class NetWorldEventPublisher
             Y = y,
             Z = z
         });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.TargetSelected, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.TargetSelected, payload, selectorObjectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutTargetUnselected(IReadOnlyList<int> watcherObjectIds, int targetObjectId, int selectorObjectId)

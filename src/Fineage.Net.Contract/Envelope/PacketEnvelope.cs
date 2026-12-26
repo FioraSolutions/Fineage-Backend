@@ -21,6 +21,9 @@ namespace Fineage.Net.Contract
 
         /// <summary>Stopwatch timestamp when the world fan-out batch carrying this frame was handed to the dispatcher. 0 otherwise.</summary>
         public long FanoutEnqueuedAtTimestamp { get; set; }
+
+        /// <summary>Mailbox-only delivery class; never serialized on the wire (BE-6 #1426).</summary>
+        public bool ForceMailboxReliable { get; set; }
     }
 
     [System.Flags]

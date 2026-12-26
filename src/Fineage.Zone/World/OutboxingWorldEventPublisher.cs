@@ -30,6 +30,47 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
             sequencer.Submit(batch);
     }
 
+    void RecordCombat(FanoutKind kind, IReadOnlyList<int> watchers, FanoutArgs args)
+    {
+        if (FanoutCombatDelivery.IsAlwaysReliable(kind))
+        {
+            RecordOrdered(kind, watchers, args, reliableDelivery: true);
+            return;
+        }
+
+        if (!FanoutCombatDelivery.IsPlayerOwnedReliableKind(kind))
+        {
+            RecordOrdered(kind, watchers, args, reliableDelivery: false);
+            return;
+        }
+
+        int actor = FanoutCombatDelivery.ActorObjectId(kind, args);
+        if (watchers.Count == 1)
+        {
+            RecordOrdered(kind, watchers, args, reliableDelivery: watchers[0] == actor);
+            return;
+        }
+
+        var self = new List<int>(1);
+        var bystanders = new List<int>(Math.Max(0, watchers.Count - 1));
+        FanoutCombatDelivery.Partition(watchers, actor, self, bystanders);
+        if (self.Count > 0)
+            RecordOrdered(kind, self, args, reliableDelivery: true);
+        if (bystanders.Count > 0)
+            RecordOrdered(kind, bystanders, args, reliableDelivery: false);
+    }
+
+    void RecordOrdered(FanoutKind kind, IReadOnlyList<int> watchers, FanoutArgs args, bool reliableDelivery)
+    {
+        var recording = sequencer.Recording;
+        var batch = recording ?? new WorldFanoutBatch();
+        batch.Bind(inner);
+        var audience = AudienceSnapshots.Capture(watchers, sort: false);
+        batch.AddOrdered(kind, audience, args, reliableDelivery);
+        if (recording == null)
+            sequencer.Submit(batch);
+    }
+
     Action RecordPrepared(Action send, IReadOnlyList<int> audienceIds, IReadOnlyList<int>? sealPresenceBarrierSubjects = null)
     {
         var recording = sequencer.Recording;
@@ -93,7 +134,7 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         Record(FanoutKind.EtcStatusUpdate, 0, watcherObjectIds, new FanoutArgs(Payload: status), replaceable: false);
 
     void IWorldEventPublisher.FanoutAttackStance(IReadOnlyList<int> watcherObjectIds, int objectId, bool inStance) =>
-        Record(FanoutKind.AttackStance, 0, watcherObjectIds, new FanoutArgs(A: objectId, Flag: inStance), replaceable: false);
+        RecordCombat(FanoutKind.AttackStance, watcherObjectIds, new FanoutArgs(A: objectId, Flag: inStance));
 
     void IWorldEventPublisher.FanoutAutoSoulShot(IReadOnlyList<int> watcherObjectIds, int itemId, bool enabled) =>
         Record(FanoutKind.AutoSoulShot, 0, watcherObjectIds, new FanoutArgs(A: itemId, Flag: enabled), replaceable: false);
@@ -105,7 +146,7 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         RecordPrepared(inner.PrepareCharInfo(watcherObjectIds, objectId), watcherObjectIds, [objectId]);
 
     void IWorldEventPublisher.FanoutAttackState(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.AttackMsg attack) =>
-        Record(FanoutKind.AttackState, 0, watcherObjectIds, new FanoutArgs(Payload: attack), replaceable: false);
+        RecordCombat(FanoutKind.AttackState, watcherObjectIds, new FanoutArgs(Payload: attack));
 
     void IWorldEventPublisher.FanoutStatusUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.StatusUpdateMsg status) =>
         Record(FanoutKind.StatusUpdate, status.ObjectId, watcherObjectIds, new FanoutArgs(Payload: status), replaceable: true);
@@ -135,7 +176,7 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         Record(FanoutKind.SystemMessage, 0, watcherObjectIds, new FanoutArgs(Payload: message), replaceable: false);
 
     void IWorldEventPublisher.FanoutMagicSkillUse(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.MagicSkillUseMsg cast) =>
-        Record(FanoutKind.MagicSkillUse, 0, watcherObjectIds, new FanoutArgs(Payload: cast), replaceable: false);
+        RecordCombat(FanoutKind.MagicSkillUse, watcherObjectIds, new FanoutArgs(Payload: cast));
 
     void IWorldEventPublisher.FanoutRevive(IReadOnlyList<int> watcherObjectIds, int objectId) =>
         Record(FanoutKind.Revive, 0, watcherObjectIds, new FanoutArgs(A: objectId), replaceable: false);
@@ -229,12 +270,10 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         int x,
         int y,
         int z) =>
-        Record(
+        RecordCombat(
             FanoutKind.TargetSelected,
-            0,
             watcherObjectIds,
-            new FanoutArgs(A: targetObjectId, B: colorHint, C: selectorObjectId, D: x, E: y, F: z),
-            replaceable: false);
+            new FanoutArgs(A: targetObjectId, B: colorHint, C: selectorObjectId, D: x, E: y, F: z));
 
     void IWorldEventPublisher.FanoutTargetUnselected(IReadOnlyList<int> watcherObjectIds, int targetObjectId, int selectorObjectId) =>
         Record(FanoutKind.TargetUnselected, 0, watcherObjectIds, new FanoutArgs(A: targetObjectId, B: selectorObjectId), replaceable: false);
@@ -412,12 +451,12 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
     {
         int[] targetObjectIdsCopy = [.. targetObjectIds];
         SkillHitRow[] hitsCopy = [.. hits];
-        Record(FanoutKind.MagicSkillLaunched, 0, watcherObjectIds,
-            new FanoutArgs(A: casterObjectId, B: skillId, C: skillLevel, Payload: new LaunchedPayload(targetObjectIdsCopy, hitsCopy)), replaceable: false);
+        RecordCombat(FanoutKind.MagicSkillLaunched, watcherObjectIds,
+            new FanoutArgs(A: casterObjectId, B: skillId, C: skillLevel, Payload: new LaunchedPayload(targetObjectIdsCopy, hitsCopy)));
     }
 
     void IWorldEventPublisher.FanoutMagicSkillCanceled(IReadOnlyList<int> watcherObjectIds, int objectId) =>
-        Record(FanoutKind.MagicSkillCanceled, 0, watcherObjectIds, new FanoutArgs(A: objectId), replaceable: false);
+        RecordCombat(FanoutKind.MagicSkillCanceled, watcherObjectIds, new FanoutArgs(A: objectId));
 
     void IWorldEventPublisher.FanoutPlaySound(IReadOnlyList<int> watcherObjectIds, int type, string file, int objectId, int x, int y, int z, int delayMs) =>
         Record(FanoutKind.PlaySound, 0, watcherObjectIds, new FanoutArgs(A: type, Payload: file, B: objectId, C: x, D: y, E: z, F: delayMs), replaceable: false);

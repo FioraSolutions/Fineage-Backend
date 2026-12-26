@@ -116,7 +116,7 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         var id = _ids.AllocateOrGet(objectId);
         var payload = NetCodec.EncodeAttackStance(new AttackStanceNetMsg { EntityValue = id.Value, EntityGeneration = id.Generation });
         ushort opcode = inStance ? NetOpcode.AutoAttackStart : NetOpcode.AutoAttackStop;
-        _presence.TryBroadcast(watcherObjectIds, opcode, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, opcode, payload, objectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutAutoSoulShot(IReadOnlyList<int> watcherObjectIds, int itemId, bool enabled)

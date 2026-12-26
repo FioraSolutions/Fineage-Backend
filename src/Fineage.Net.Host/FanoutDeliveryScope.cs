@@ -32,13 +32,14 @@ public sealed class FanoutDeliveryScope : IDisposable
 
     /// <summary>True when <paramref name="payload"/> was kept for the active scope instead of hitting the stripe queue.</summary>
     internal static bool TryBuffer(
-        NetFanoutStripes stripes, ConnectionHandle handle, ushort opcode, byte[] payload, long mailboxAtTimestamp = 0)
+        NetFanoutStripes stripes, ConnectionHandle handle, ushort opcode, byte[] payload, long mailboxAtTimestamp = 0,
+        bool forceMailboxReliable = false)
     {
         var scope = Current.Value;
         if (scope == null || Volatile.Read(ref scope._flushed) != 0)
             return false;
 
-        scope._ops.Add(new FrameOp(stripes, handle, opcode, payload, mailboxAtTimestamp));
+        scope._ops.Add(new FrameOp(stripes, handle, opcode, payload, mailboxAtTimestamp, forceMailboxReliable));
         return true;
     }
 
@@ -89,7 +90,8 @@ public sealed class FanoutDeliveryScope : IDisposable
                     pendingOrder.Add(id);
                 }
 
-                group.Frames.Add(new OutboundFrame(frame.Opcode, frame.Payload, frame.MailboxAtTimestamp, _batchEnqueuedAt));
+                group.Frames.Add(new OutboundFrame(
+                    frame.Opcode, frame.Payload, frame.MailboxAtTimestamp, _batchEnqueuedAt, frame.ForceMailboxReliable));
                 continue;
             }
 
@@ -136,7 +138,12 @@ public sealed class FanoutDeliveryScope : IDisposable
     abstract record Op;
 
     sealed record FrameOp(
-        NetFanoutStripes Stripes, ConnectionHandle Handle, ushort Opcode, byte[] Payload, long MailboxAtTimestamp) : Op;
+        NetFanoutStripes Stripes,
+        ConnectionHandle Handle,
+        ushort Opcode,
+        byte[] Payload,
+        long MailboxAtTimestamp,
+        bool ForceMailboxReliable) : Op;
 
     sealed record SnapshotOp(NetFanoutStripes Stripes, ConnectionHandle Handle, List<OutboundFrame> Frames) : Op;
 

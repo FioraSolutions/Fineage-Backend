@@ -135,7 +135,7 @@ sealed partial class NetWorldEventPublisher
             TargetZ = attack.TargetZ,
             ExtraHits = BuildAttackExtraHits(attack)
         });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.AttackState, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.AttackState, payload, attack.AttackerObjectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutMagicSkillLaunched(IReadOnlyList<int> watcherObjectIds, int casterObjectId, int skillId, int skillLevel, int[] targetObjectIds,
@@ -149,13 +149,13 @@ sealed partial class NetWorldEventPublisher
             TargetObjectIds = targetObjectIds,
             Hits = hits.Select(h => new SkillHitNet { TargetObjectId = h.TargetObjectId, Damage = h.Damage, Flags = h.Flags }).ToArray()
         });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillLaunched, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.MagicSkillLaunched, payload, casterObjectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutMagicSkillCanceled(IReadOnlyList<int> watcherObjectIds, int objectId)
     {
         var payload = NetCodec.EncodeMagicSkillCanceled(new MagicSkillCanceledNetMsg { ObjectId = objectId });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillCanceled, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.MagicSkillCanceled, payload, objectId, allRecipientsReliable: true);
     }
 
     void IWorldEventPublisher.FanoutPlaySound(IReadOnlyList<int> watcherObjectIds, int type, string file, int objectId, int x, int y, int z, int delayMs)

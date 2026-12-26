@@ -124,3 +124,4 @@ publish/
 !data/armor-sets.json
 !data/item-equip-skills.json
 __pycache__/
+docker/postgres/tls/

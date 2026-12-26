@@ -582,6 +582,12 @@ public sealed class WorldFanoutOutboxTests
                 case nameof(IWorldEventPublisher.FanoutEntityDespawn):
                     Add($"despawn {args[1]}");
                     return null;
+                case nameof(IWorldEventPublisher.FanoutTargetSelected):
+                    Add($"target {args[1]} by {args[3]}");
+                    return null;
+                case nameof(IWorldEventPublisher.FanoutSocialAction):
+                    Add($"social {args[1]}");
+                    return null;
                 default:
                     throw new InvalidOperationException($"unexpected call {method?.Name}");
             }
