@@ -172,6 +172,10 @@ public static class ZoneProtocolOpcodePolicy
         foreach (ushort opcode in InWorldOpcodes)
             table[opcode] = inWorld;
 
+        // RTT keepalive is valid in the character lobby as well as in-world (#2915).
+        table[NetOpcode.Ping] = new ProtocolOpcodeAdmission(
+            ProtocolSessionState.Authenticated | ProtocolSessionState.CharacterSelected | ProtocolSessionState.InWorld);
+
         return table;
     }
 }

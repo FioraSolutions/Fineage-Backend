@@ -59,6 +59,20 @@ public sealed class ProtocolStateGateTests
     }
 
     [Fact]
+    public void Zone_Ping_is_allowed_in_lobby_and_in_world()
+    {
+        var lobby = new ProtocolAdmissionContext(ProtocolSessionState.Authenticated, HelloCompleted: true);
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Ping, in lobby, out _, out _));
+
+        var selected = new ProtocolAdmissionContext(ProtocolSessionState.CharacterSelected, HelloCompleted: true);
+        Assert.True(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Ping, in selected, out _, out _));
+
+        var connected = new ProtocolAdmissionContext(ProtocolSessionState.Connected, HelloCompleted: true);
+        Assert.False(ProtocolStateGate.TryAdmit(ProtocolEndpoint.Zone, NetOpcode.Ping, in connected, out var code, out _));
+        Assert.Equal("protocol_state", code);
+    }
+
+    [Fact]
     public void Unknown_opcode_is_not_admitted()
     {
         var ctx = new ProtocolAdmissionContext(ProtocolSessionState.InWorld, HelloCompleted: true);
