@@ -64,7 +64,11 @@ public sealed class EconomyConcurrencyTests
         {
             _stop.Cancel();
             await _bench.World.WaitSimulationAsync().WaitAsync(TimeSpan.FromSeconds(60));
-            Assert.True(_bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(60)));
+            if (!_bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(60)))
+            {
+                throw new Xunit.Sdk.XunitException(
+                    "economy flush after shutdown failed: " + _bench.World.DescribeEconomyDirty());
+            }
             var report = _bench.World.ReconcileEconomy("after-shutdown");
             report.ThrowIfViolations();
         }

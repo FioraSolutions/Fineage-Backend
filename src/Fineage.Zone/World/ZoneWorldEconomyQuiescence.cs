@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Fineage.Accounts;
 
 namespace Fineage.Zone.World;
 
@@ -35,8 +36,6 @@ internal readonly record struct EconomyDirtyDiagnostics(
 /// <summary>#1477: drain persist completions and commit every dirty container until the economy is quiescent.</summary>
 public sealed partial class ZoneWorld
 {
-    internal const int MaxEconomyQuiesceAttempts = 5;
-
     internal EconomyDirtyDiagnostics DescribeEconomyDirty()
     {
         int ledgerPending;
@@ -73,8 +72,93 @@ public sealed partial class ZoneWorld
             dirtyWorld);
     }
 
-    /// <summary>Tests and shutdown reconciliation.</summary>
-    internal bool HasDirtyEconomyForTests() => HasDirtyEconomy();
+    static bool CharacterIsInWorld(ZoneEntity entity) =>
+        entity.Kind == ZoneEntityKind.Player && entity.Session is { InWorld: true };
+
+    /// <summary>
+    /// After disconnect/logout races, warehouse and freight can sit in the live dirty maps while the character is no longer
+    /// in the world. Those rows cannot fence through a live session; queue them as offline bags so shutdown quiescence
+    /// can commit them with the evict path (#1477).
+    /// </summary>
+    void PromoteDetachedDirtyEconomyToOfflineBags()
+    {
+        if (_accounts == null)
+            return;
+        using (_economyLock.Enter())
+        {
+            foreach (var (objectId, (session, inventory)) in _dirtyInventories.ToList())
+            {
+                if (_byId.TryGetValue(objectId, out var entity) && CharacterIsInWorld(entity))
+                    continue;
+                var bag = OfflineBagWriteFor(objectId, session.Account);
+                bag.Inventory = CharacterInventory.Rows(inventory);
+                _dirtyInventories.Remove(objectId);
+            }
+
+            foreach (var (objectId, player) in _dirtyWarehouses.ToList())
+            {
+                if (_byId.TryGetValue(objectId, out var entity) && CharacterIsInWorld(entity))
+                    continue;
+                if (!TryAccountForOfflineEconomy(objectId, player.Session, out string? account))
+                    continue;
+                if (player.Warehouse != null)
+                {
+                    var bag = OfflineBagWriteFor(objectId, account);
+                    bag.Warehouse = WarehouseRows(player.Warehouse);
+                }
+
+                _dirtyWarehouses.Remove(objectId);
+            }
+
+            foreach (var (objectId, player) in _dirtyFreight.ToList())
+            {
+                if (_byId.TryGetValue(objectId, out var entity) && CharacterIsInWorld(entity))
+                    continue;
+                if (!TryAccountForOfflineEconomy(objectId, player.Session, out string? account))
+                    continue;
+                if (player.Freight != null)
+                {
+                    var bag = OfflineBagWriteFor(objectId, account);
+                    bag.Freight = WarehouseRows(player.Freight);
+                }
+
+                _dirtyFreight.Remove(objectId);
+            }
+        }
+    }
+
+    EconomyBagWrite OfflineBagWriteFor(int characterId, string account)
+    {
+        foreach (var bag in _dirtyOfflineBags)
+        {
+            if (bag.CharacterId == characterId)
+                return bag;
+        }
+
+        var write = new EconomyBagWrite(account, characterId);
+        _dirtyOfflineBags.Add(write);
+        return write;
+    }
+
+    bool TryAccountForOfflineEconomy(int characterId, ZoneSession? session, out string account)
+    {
+        if (session != null && !string.IsNullOrWhiteSpace(session.Account))
+        {
+            account = session.Account;
+            return true;
+        }
+
+        var row = _accounts!.FindByCharacterId(characterId);
+        if (row != null && !string.IsNullOrWhiteSpace(row.Account))
+        {
+            account = row.Account;
+            return true;
+        }
+
+        ZoneLog.Error($"shutdown economy: no account for offline dirty character={characterId}");
+        account = "";
+        return false;
+    }
 
     bool QuiesceEconomy(TimeSpan budget, string phase)
     {
@@ -82,6 +166,8 @@ public sealed partial class ZoneWorld
 
         if (_economyPersist == null)
             return TryCommitDirtyEconomy(discardWithoutPublish: null) && DescribeEconomyDirty().IsQuiescent;
+
+        PromoteDetachedDirtyEconomyToOfflineBags();
 
         while (Stopwatch.GetTimestamp() < deadline)
         {

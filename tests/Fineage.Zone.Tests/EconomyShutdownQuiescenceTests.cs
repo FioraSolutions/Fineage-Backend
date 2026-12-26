@@ -30,7 +30,7 @@ public sealed class EconomyShutdownQuiescenceTests
         await StopSimulationAsync(bench);
 
         Assert.True(bench.World.DescribeEconomyDirty().IsQuiescent);
-        Assert.False(bench.World.HasDirtyEconomyForTests());
+        Assert.False(bench.World.HasDirtyEconomy());
         var report = bench.World.ReconcileEconomy("after-sim-stop");
         report.ThrowIfViolations();
     }

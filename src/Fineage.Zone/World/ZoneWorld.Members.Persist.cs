@@ -150,7 +150,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     bool FlushDirtyInventories() => TryCommitDirtyEconomy(discardWithoutPublish: null);
 
-    bool HasDirtyEconomy() =>
+    internal bool HasDirtyEconomy() =>
         _ledger.PendingFlushCount > 0
         || _dirtyInventories.Count > 0
         || _dirtyWarehouses.Count > 0
@@ -498,6 +498,8 @@ public sealed partial class ZoneWorld
             var bag = BagFor(byId, extra.Account, extra.CharacterId);
             if (extra.Inventory != null)
                 bag.Inventory = extra.Inventory;
+            if (extra.Warehouse != null)
+                bag.Warehouse = extra.Warehouse;
             if (extra.Freight != null)
                 bag.Freight = extra.Freight;
         }
