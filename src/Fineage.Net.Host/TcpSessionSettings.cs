@@ -2,7 +2,9 @@ namespace Fineage.Net.Host;
 
 public static class TcpSessionSettings
 {
-    public const int DefaultIdleSeconds = 1800; // 30 min: client may idle (standing, AFK) without sending frames
+    // 30 min without gameplay traffic (any opcode except Ping). Ping/Pong is connection telemetry only;
+    // see NetZoneServer.HandleAsync idle.Touch exclusion for NetOpcode.Ping.
+    public const int DefaultIdleSeconds = 1800;
 
     public static TimeSpan IdleTimeout
     {

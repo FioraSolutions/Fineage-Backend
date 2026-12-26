@@ -61,7 +61,9 @@ sealed partial class SessionLifecyclePacketHandler
     public async Task OnHelloAsync(NetConnection conn, PacketEnvelope envelope, CancellationToken ct)
     {
         var hello = NetCodec.DecodeHello(envelope.Payload);
-        uint granted = ProtocolCapabilities.FeatureSession | ProtocolCapabilities.FeatureWorldPresence;
+        uint granted = ProtocolCapabilities.FeatureSession
+            | ProtocolCapabilities.FeatureWorldPresence
+            | ProtocolCapabilities.FeaturePing;
         if (!NetProtocol.TryAcceptHello(hello, granted, out uint featureFlags, out RejectMsg? reject))
         {
             await _reject(conn, reject!.Code, reject.Message, ct).ConfigureAwait(false);
