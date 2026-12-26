@@ -206,10 +206,10 @@ public sealed partial class ZoneWorld
         // Mobius thinkAttack: Ctrl / forced is decided on the initial attack click only; the running ATTACK
         // intention keeps swinging until cleared. Re-run the white-player / own-summon gate only after a cast wait.
         bool revalidateForce = player.Intent.PendingForceRevalidate;
-        if (revalidateForce)
-            player.Intent.PendingForceRevalidate = false;
         var outcome = TryAttack(session, targetId, forced: player.Intent.AutoAttackForced,
             advanceMoves: !settledByStage, checkForceGate: revalidateForce);
+        if (outcome.Kind == AttackOutcomeKind.Swung)
+            player.Intent.PendingForceRevalidate = false;
         if (outcome.Kind == AttackOutcomeKind.Refused)
             AbortAttack(player, revalidateForce ? "force-revalidate-failed" : "swing-refused:" + outcome.Error);
 

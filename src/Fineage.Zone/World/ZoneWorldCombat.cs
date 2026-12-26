@@ -183,7 +183,7 @@ public sealed partial class ZoneWorld
     /// target window (<c>StatusUpdate</c> MAX_HP + CUR_HP). Peers also learn what this player is aiming at
     /// (<c>TargetSelected</c> broadcast), so a nearby client can show the aim marker.
     /// </summary>
-    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target)
+    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target, bool broadcastPeers = true)
     {
         bool creature = target.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player;
         int colour = creature
@@ -210,6 +210,8 @@ public sealed partial class ZoneWorld
         // Net has no MyTargetSelected opcode: TargetSelected (0x030F) is its self-side mirror (selector 0 + colour).
         // Mobius Broadcast.toKnownPlayers(TargetSelected(selector, target, xyz)) for peers.
         NetBridge.FanoutTargetSelected(self, target.ObjectId, colour);
+        if (!broadcastPeers)
+            return;
         var peers = PeerWatchers(player.ObjectId);
         if (peers.Count > 0)
         {
@@ -236,7 +238,10 @@ public sealed partial class ZoneWorld
             return;
         }
         if (session.SelectedTargetId == target.ObjectId)
+        {
+            PublishTargetSelection(session, player, target, broadcastPeers: false);
             return;
+        }
         session.SelectedTargetId = target.ObjectId;
         PublishTargetSelection(session, player, target);
     }

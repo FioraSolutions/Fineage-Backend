@@ -201,19 +201,19 @@ public sealed class GlobalActorTests
     {
         var (kit, schedule, recorder, session) = await SetupAsync(seed);
         var log = record ? kit.World.RecordSimulation() : null;
+        var select = kit.World.ExecuteAsync(session, new SelectTargetCommand(BossObjectId), CancellationToken.None);
         var reply = kit.World.ExecuteAsync(session, new AttackCommand(BossObjectId, false), CancellationToken.None);
 
         long death = -1;
         for (int i = 0; i < 100 && death < 0; i++)
         {
-            if (i > 0)
-                _ = kit.World.ExecuteAsync(session, new AttackCommand(BossObjectId, false), CancellationToken.None);
             kit.Now = kit.Now.AddMilliseconds(ZoneSimulationSettings.StepMilliseconds);
             kit.World.StepSimulation();
             if (!kit.World.TryGetEntityById(BossObjectId, out var boss) || boss.Dead)
                 death = kit.World.SimulationTicks.Tick * ZoneSimulationSettings.StepMilliseconds;
         }
 
+        Assert.Null(await select);
         Assert.Null(await reply);
         Assert.True(death > 0, "the boss did not die");
         Assert.True(schedule.TryView(BossNpcId, out var view));

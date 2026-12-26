@@ -44,15 +44,19 @@ public sealed class CombatCastAttackSyncTests
     [Fact]
     public async Task Plain_attack_on_white_player_is_refused_during_an_active_cast()
     {
-        var (kit, session, _, other, _, _) = await NetPvpTests.SetupAsync();
-        long now = kit.Now.ToUnixTimeMilliseconds();
-        session.SelectedTargetId = other.ObjectId;
-        Assert.True(kit.World.TryGetLivePlayer(session, out var player));
-        player.CastingUntilMs = now + 60_000;
+        var skillKit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        var (skillSession, skillPlayer) = await skillKit.EnterAsync(classId: 0, race: 0, level: 5);
+        var (whiteSession, _) = await skillKit.EnterAsync(classId: 0, race: 0);
+        skillPlayer.Inventory!.Equip(skillPlayer.Inventory.Add(SquiresSword));
+        skillPlayer.KnownSkills[PowerStrike] = 1;
+        Assert.Null(await skillKit.World.TrySkillUseAsync(skillSession, PowerStrike, MobB, CancellationToken.None));
 
-        Assert.Null(await kit.World.TryAttackAsync(session, other.ObjectId, CancellationToken.None, forced: false));
-        Assert.False(player.PvpFlagged);
-        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        int before = skillSession.SelectedTargetId;
+        Assert.Null(await skillKit.World.TryAttackAsync(skillSession, whiteSession.ObjectId, CancellationToken.None, forced: false));
+        Assert.False(skillPlayer.PvpFlagged);
+        Assert.Equal(0, skillPlayer.Intent.AutoAttackTargetId);
+        Assert.Equal(before, skillSession.SelectedTargetId);
+        Assert.Equal(MobB, skillSession.SelectedTargetId);
     }
 
     [Fact]
@@ -63,11 +67,15 @@ public sealed class CombatCastAttackSyncTests
         var owner = await bench.EnterAsync("tamer", "Tamer", [new StoredItem(57, 1000, -1)], x: X, y: Y, z: Z);
         owner.Player.KnownSkills[SummonKat] = 1;
         var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
-        long now = clock.Now.ToUnixTimeMilliseconds();
-        owner.Player.CastingUntilMs = now + 60_000;
+        owner.Player.KnownSkills[PowerStrike] = 1;
+        owner.Player.Inventory!.Equip(owner.Player.Inventory.Add(SquiresSword));
+        Assert.Null(await bench.World.TrySelectTargetAsync(owner.Session, kat.ObjectId, CancellationToken.None));
+        Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, PowerStrike, kat.ObjectId, CancellationToken.None));
 
+        int before = owner.Session.SelectedTargetId;
         Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, default, forced: false));
         Assert.Equal(0, owner.Player.Intent.AutoAttackTargetId);
+        Assert.Equal(before, owner.Session.SelectedTargetId);
         Assert.DoesNotContain(
             bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
             a => ((AttackMsg)a[1]!).TargetObjectId == kat.ObjectId);
@@ -109,6 +117,27 @@ public sealed class CombatCastAttackSyncTests
         Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: false));
         Assert.Equal(MobA, player.Intent.AutoAttackTargetId);
         Assert.False(player.Intent.AutoAttackForced);
+    }
+
+    [Fact]
+    public async Task Allowed_attack_on_another_target_during_cast_publishes_TargetSelected()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        kit.World.NetBridge = bridge;
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        player.KnownSkills[PowerStrike] = 1;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobB, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, PowerStrike, MobB, CancellationToken.None));
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected)),
+            a => Equals(a[1], MobA));
+        Assert.Equal(MobA, session.SelectedTargetId);
     }
 
     [Fact]
@@ -190,6 +219,37 @@ public sealed class CombatCastAttackSyncTests
             rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
             a => ((AttackMsg)a[1]!).AttackerObjectId == victim.ObjectId &&
                  ((AttackMsg)a[1]!).TargetObjectId == white.ObjectId);
+    }
+
+    [Fact]
+    public async Task Queued_non_ctrl_attack_does_not_swing_when_target_unflags_before_cast_ends()
+    {
+        var (kit, session, attacker, _, victim, rec) = await NetPvpTests.SetupAsync();
+        victim.PvpFlagged = true;
+        attacker.Inventory!.Equip(attacker.Inventory.Add(SquiresSword));
+        long castStart = kit.Now.ToUnixTimeMilliseconds();
+        attacker.CastingUntilMs = castStart + 5_000;
+        Assert.Null(await kit.World.TryAttackAsync(session, victim.ObjectId, CancellationToken.None, forced: false));
+        Assert.True(attacker.Intent.PendingForceRevalidate);
+        Assert.Equal(victim.ObjectId, attacker.Intent.AutoAttackTargetId);
+
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.True(attacker.CastingUntilMs > kit.Now.ToUnixTimeMilliseconds());
+        Assert.True(attacker.Intent.PendingForceRevalidate);
+
+        victim.PvpFlagged = false;
+        victim.PvpFlagUntilMs = 0;
+
+        kit.Now = kit.Now.AddMilliseconds(5_500);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        kit.World.RunCombatTimersUntil(kit.Now.ToUnixTimeMilliseconds());
+
+        Assert.Equal(0, attacker.Intent.AutoAttackTargetId);
+        Assert.False(attacker.Intent.AutoAttackForced);
+        Assert.False(attacker.Intent.PendingForceRevalidate);
+        Assert.DoesNotContain(
+            rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
+            a => ((AttackMsg)a[1]!).TargetObjectId == victim.ObjectId);
     }
 
     [Fact]
@@ -373,9 +433,12 @@ public sealed class CombatCastAttackSyncTests
             .Where(c => c.Length > 3 && (int)c[3]! == session.ObjectId)
             .ToList();
         Assert.Empty(peerFrames);
-        Assert.DoesNotContain(
+        Assert.Contains(
             rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected)),
-            c => c.Length > 3 && (int)c[3]! == session.ObjectId);
+            c => (c.Length <= 3 || (int)c[3]! == 0) && Equals(c[1], MobA));
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
+            a => ((AttackMsg)a[1]!).TargetObjectId == MobA);
     }
 
     /// <summary>
