@@ -416,7 +416,7 @@ public sealed partial class ZoneWorld
                 continue;
             if (player.Knownlist.Contains(npc.ObjectId))
                 continue;
-            if (!VisibleTo(player.ObjectId, npc.ObjectId))
+            if (!_aoi.CanSee(player.ObjectId, npc.ObjectId))
                 continue;
             player.Knownlist.Add(npc.ObjectId);
             TrackWatcher(player.ObjectId, npc.ObjectId);

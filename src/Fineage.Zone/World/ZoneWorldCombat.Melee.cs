@@ -327,6 +327,7 @@ public sealed partial class ZoneWorld
             return false;
         // Players see through the knownlist (Mobius watch/forget hysteresis), not the tighter enter radius.
         // Combat reach and skill cast range stay in their own gates — a wider forget band must not extend them.
+        // First-contact knownlist linking (spawn fanout, RefreshNpcWatchers) uses _aoi.CanSee directly, not here.
         if (observer.Kind == ZoneEntityKind.Player)
             return observer.Knownlist.Contains(otherId);
         return _aoi.CanSee(observerId, otherId);
