@@ -523,7 +523,7 @@ public sealed partial class PostgresAccountStore
             {
                 using var conn = _dataSource.OpenConnection();
                 using var tx = conn.BeginTransaction();
-                CharacterRecord? sqlRow = NormalizedStoreReader.TryLoadById(conn, account, characterId);
+                CharacterRecord? sqlRow = NormalizedStoreReader.TryLoadByIdForUpdate(conn, tx, account, characterId);
                 if (sqlRow == null)
                 {
                     tx.Rollback();
@@ -532,13 +532,13 @@ public sealed partial class PostgresAccountStore
                 }
 
                 if (sqlRow.ClanId != 0)
+                    _ = NormalizedStoreReader.TryLoadClanForUpdate(conn, tx, sqlRow.ClanId);
+
+                if (sqlRow.ClanId != 0
+                    || NormalizedStoreReader.IsCharacterListedInAnyClan(conn, tx, characterId))
                 {
-                    var clan = NormalizedStoreReader.TryLoadClanForUpdate(conn, tx, sqlRow.ClanId);
-                    if (clan != null)
-                    {
-                        tx.Rollback();
-                        return false;
-                    }
+                    tx.Rollback();
+                    return false;
                 }
 
                 if (NormalizedStoreWriter.IsCharacterInSession(conn, tx, characterId))

@@ -87,11 +87,18 @@ static partial class NormalizedStoreWriter
             }
         }
 
-        if (GroupEmpty(conn, "castles"))
-            SeedStaticCastles(conn, tx);
+        EnsureStaticCastlesSeeded(conn, tx);
 
         NormalizedStoreMeta.MarkClanWorldImported(conn, tx);
         tx.Commit();
+    }
+
+    /// <summary>Inserts the nine static Interlude castle rows when the table is still empty.</summary>
+    public static void EnsureStaticCastlesSeeded(NpgsqlConnection conn, NpgsqlTransaction tx)
+    {
+        if (!GroupEmpty(conn, "castles"))
+            return;
+        SeedStaticCastles(conn, tx);
     }
 
     static void LogImport(string group, long rowCount) =>
@@ -237,17 +244,4 @@ static partial class NormalizedStoreWriter
         }
     }
 
-    /// <summary>Clears dynamic SQL-owned clan-world state while keeping the static castle catalog rows.</summary>
-    public static void ClearDynamicClanWorldState(NpgsqlConnection conn, NpgsqlTransaction tx)
-    {
-        Exec(conn, tx, "DELETE FROM clans");
-        Exec(conn, tx, "DELETE FROM clan_crests");
-        Exec(conn, tx, "DELETE FROM clan_halls");
-        Exec(conn, tx, "DELETE FROM siege_clans");
-        Exec(conn, tx, "DELETE FROM castle_manor_production");
-        Exec(conn, tx, "DELETE FROM castle_manor_procure");
-        Exec(conn, tx, "DELETE FROM siegable_clan_halls");
-        Exec(conn, tx, "UPDATE castles SET owner_clan_id = 0, tax_percent = 0, treasury = 0, siege_unix_ms = 0, payload = '{}'::jsonb");
-        SeedStaticCastles(conn, tx);
-    }
 }

@@ -97,6 +97,20 @@ static partial class NormalizedStoreReader
         return ReadOneCharacter(conn, cmd);
     }
 
+    public static CharacterRecord? TryLoadByIdForUpdate(
+        NpgsqlConnection conn,
+        NpgsqlTransaction tx,
+        string account,
+        int characterId)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = CharacterSelectSql + " WHERE c.id = @id AND lower(c.account) = lower(@account) LIMIT 1 FOR UPDATE";
+        cmd.Parameters.AddWithValue("id", characterId);
+        cmd.Parameters.AddWithValue("account", account.Trim());
+        return ReadOneCharacter(conn, cmd);
+    }
+
     /// <summary>One character by id alone: ids are unique across accounts.</summary>
     public static CharacterRecord? TryLoadById(NpgsqlConnection conn, int characterId)
     {

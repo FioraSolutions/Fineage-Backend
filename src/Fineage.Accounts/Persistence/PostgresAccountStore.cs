@@ -61,11 +61,22 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             using (var conn = dataSource.OpenConnection())
                 imported = NormalizedStoreMeta.HasImportedSnapshot(conn);
 
+            bool clanWorldImported;
+            using (var conn = dataSource.OpenConnection())
+                clanWorldImported = NormalizedStoreMeta.HasClanWorldImported(conn);
+
             if (zoneRuntime && !imported)
             {
                 throw new InvalidOperationException(
                     "PostgreSQL is not initialized for Zone: store_meta.snapshot_imported is missing. "
                     + "Start Fineage.Login first so it imports store_snapshot into normalized tables.");
+            }
+
+            if (zoneRuntime && imported && !clanWorldImported)
+            {
+                throw new InvalidOperationException(
+                    "PostgreSQL clan-world import is pending: store_meta.clan_world_imported is missing. "
+                    + "Start Fineage.Login first so it imports clan/castle state from store_snapshot into SQL.");
             }
 
             string? existing = zoneRuntime ? null : LoadSnapshot(dataSource);
@@ -75,11 +86,10 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             var store = new PostgresAccountStore(dataSource, inner, zoneRuntime);
             if (!imported)
                 store.BackfillNormalizedFromSnapshot();
-            else
+            else if (!zoneRuntime)
             {
                 store.RunClanWorldUpgradeImportOnce();
-                if (!zoneRuntime)
-                    store.ReconcileInnerAgainstSqlOnOpen();
+                store.ReconcileInnerAgainstSqlOnOpen();
             }
             inner.ClearCredentialSecretsInMemory();
             if (zoneRuntime)
@@ -117,8 +127,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         using (EnterPersist())
         {
             using var conn = _dataSource.OpenConnection();
-            // Zone has no SELECT on store_snapshot (SEC-12); upgrade import uses SQL + static seed only.
-            string? snapshotJson = _zoneRuntime ? null : LoadSnapshot(_dataSource);
+            string? snapshotJson = LoadSnapshot(_dataSource);
             NormalizedStoreWriter.RunClanWorldUpgradeImport(conn, snapshotJson);
         }
     }
@@ -151,6 +160,7 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
             using var tx = conn.BeginTransaction();
             UpsertSnapshotRow(conn, tx, snapshotJson);
             NormalizedStoreWriter.UpsertFromSnapshot(conn, tx, snapshotJson);
+            NormalizedStoreWriter.EnsureStaticCastlesSeeded(conn, tx);
             NormalizedStoreMeta.MarkSnapshotImported(conn, tx);
             NormalizedStoreMeta.MarkClanWorldImported(conn, tx);
             tx.Commit();
@@ -267,8 +277,14 @@ public sealed partial class PostgresAccountStore : IAccountStore, IDisposable
         string? existing = LoadSnapshot(_dataSource);
         if (string.IsNullOrWhiteSpace(existing))
             return;
-        using var conn = _dataSource.OpenConnection();
-        var graph = NormalizedStoreReader.LoadClanWorld(conn);
+        NormalizedStoreReader.ClanWorldGraph graph;
+        using (var conn = _dataSource.OpenConnection())
+        using (var tx = conn.BeginTransaction(System.Data.IsolationLevel.RepeatableRead))
+        {
+            graph = NormalizedStoreReader.LoadClanWorld(conn);
+            tx.Commit();
+        }
+
         string merged = StoreSnapshotClanWorldMerge.MergeClanWorldFromSql(existing, graph);
         string scrubbed = StoreSnapshotDocument.ScrubCredentialSecrets(merged);
         using var _ = JsonDocument.Parse(scrubbed);

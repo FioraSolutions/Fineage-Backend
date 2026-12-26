@@ -4,6 +4,7 @@ using Fineage.Game;
 using Fineage.Login;
 using Fineage.Net.Host;
 using Fineage.Testing.Postgres;
+using Npgsql;
 using Xunit;
 
 namespace Fineage.Login.Tests;
@@ -127,7 +128,7 @@ public sealed class LoginClanSqlSync1448Tests
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void Concurrent_login_and_zone_boot_run_exactly_one_upgrade_import()
+    public void Zone_cannot_boot_until_login_sets_clan_world_imported()
     {
         using var db = PostgresTestSchema.Create();
         using (var login = db.OpenStore())
@@ -137,31 +138,121 @@ public sealed class LoginClanSqlSync1448Tests
 
         MarkSnapshotImportedOnly(db);
         db.Execute("DELETE FROM clans");
+        db.Execute("DELETE FROM castles");
         db.Execute("DELETE FROM store_meta WHERE key = 'clan_world_imported'");
 
-        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        int completed = 0;
-        var tasks = new[]
+        var ex = Assert.Throws<InvalidOperationException>(() => db.OpenStoreAsZoneRole());
+        Assert.Contains("clan_world_imported", ex.Message, StringComparison.Ordinal);
+
+        using (var loginImport = db.OpenStore())
+            _ = loginImport;
+
+        using (var zone = db.OpenStoreAsZoneRole())
+            Assert.Equal(InterludeCastleCatalog.CastleIds.Length, zone.ListCastles().Count);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Legacy_clan_and_owned_castle_import_when_zone_starts_after_login()
+    {
+        using var db = PostgresTestSchema.Create();
+        string clanName = "Legacy" + db.Suffix;
+        using (var login = db.OpenStore())
         {
-            Task.Run(() =>
+            _ = login;
+        }
+
+        SeedLegacyClanAndCastleSnapshotOnly(db, clanName, clanId: 7, castleId: 1);
+
+        using (var loginImport = db.OpenStore())
+        {
+            Assert.NotNull(loginImport.FindClan(7));
+            Assert.Equal(clanName, loginImport.FindClan(7)!.Name);
+        }
+
+        using (var zone = db.OpenStoreAsZoneRole())
+        {
+            var castle = Assert.Single(zone.ListCastles(), c => c.Id == 1);
+            Assert.Equal(7, castle.OwnerClanId);
+        }
+
+        string payload = db.ScalarText("SELECT payload::text FROM store_snapshot WHERE id = 1") ?? "";
+        Assert.Contains(clanName, payload, StringComparison.Ordinal);
+        Assert.Contains("\"ownerClanId\":7", payload, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Legacy_clan_and_castle_import_with_login_and_zone_boot_together()
+    {
+        using var db = PostgresTestSchema.Create();
+        string clanName = "Both" + db.Suffix;
+        using (var login = db.OpenStore())
+        {
+            _ = login;
+        }
+
+        SeedLegacyClanAndCastleSnapshotOnly(db, clanName, clanId: 8, castleId: 2);
+
+        var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Exception? zoneError = null;
+        var loginTask = Task.Run(() =>
+        {
+            start.Task.Wait();
+            using var store = db.OpenStore();
+            return store.FindClan(8)?.Name;
+        });
+        var zoneTask = Task.Run(() =>
+        {
+            start.Task.Wait();
+            try
             {
-                start.Task.Wait();
-                using var store = db.OpenStore();
-                Interlocked.Increment(ref completed);
-            }),
-            Task.Run(() =>
+                using var zone = db.OpenStoreAsZoneRole();
+                return zone.ListCastles().FirstOrDefault(c => c.Id == 2).OwnerClanId;
+            }
+            catch (InvalidOperationException ex)
             {
-                start.Task.Wait();
-                using var store = db.OpenStoreAsZoneRole();
-                Interlocked.Increment(ref completed);
-            }),
-        };
+                zoneError = ex;
+                return 0;
+            }
+        });
 
         start.SetResult();
-        Task.WaitAll(tasks);
-        Assert.Equal(2, completed);
-        Assert.Equal(1, db.ScalarLong("SELECT count(*) FROM store_meta WHERE key = 'clan_world_imported'"));
+        Task.WaitAll(loginTask, zoneTask);
+
+        Assert.Equal(clanName, loginTask.Result);
+        if (zoneError != null)
+        {
+            using var zoneAfter = db.OpenStoreAsZoneRole();
+            Assert.Equal(8, zoneAfter.ListCastles().First(c => c.Id == 2).OwnerClanId);
+        }
+        else
+        {
+            Assert.Equal(8, zoneTask.Result);
+        }
+
+        Assert.Equal(1, db.ScalarLong("SELECT count(*) FROM clans WHERE id = 8"));
+        Assert.Equal(8L, db.ScalarLong("SELECT owner_clan_id FROM castles WHERE id = 2"));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void Fresh_database_backfill_seeds_nine_static_castles_for_zone()
+    {
+        using var db = PostgresTestSchema.Create();
+        using (var login = db.OpenStore())
+        {
+            _ = login;
+        }
+
         Assert.Equal(InterludeCastleCatalog.CastleIds.Length, db.ScalarLong("SELECT count(*) FROM castles"));
+
+        using (var zone = db.OpenStoreAsZoneRole())
+        {
+            Assert.Equal(InterludeCastleCatalog.CastleIds.Length, zone.ListCastles().Count);
+            foreach (int id in InterludeCastleCatalog.CastleIds)
+                Assert.Contains(zone.ListCastles(), c => c.Id == id);
+        }
     }
 
     [Fact]
@@ -227,6 +318,113 @@ public sealed class LoginClanSqlSync1448Tests
 
     [Fact]
     [Trait("Category", "Integration")]
+    public void Same_open_login_instance_sees_zone_clan_mutations_without_reopen()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "stay" + db.Suffix;
+        string clanName = "Stay" + db.Suffix;
+        int leaderId;
+        using (var login = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, login.TryAddCharacter(
+                account, "S", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var leader, level: 40));
+            leaderId = leader!.Id;
+
+            using (var zone = db.OpenStoreAsZoneRole())
+            {
+                var clan = zone.InsertClan(
+                    new ClanRecord(0, clanName, 4, leaderId, 0, 0, 0,
+                        [new ClanMemberRecord(leaderId, account, "S", HumanClasses.Fighter, 40, 0)]),
+                    new CharacterClanState(account, leaderId, 0, 0, 0));
+                Assert.NotNull(clan);
+                var live = login.FindClan(clan!.Id);
+                Assert.NotNull(live);
+                Assert.Equal(clanName, live!.Name);
+            }
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void ClanDeleteBlock_tracks_leadership_transfer_and_clan_dissolve()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "blk" + db.Suffix;
+        string memberAccount = "blk2" + db.Suffix;
+        int leaderId;
+        int memberId;
+        int clanId;
+        using (var login = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(memberAccount, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, login.TryAddCharacter(
+                account, "L", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var leader, level: 40));
+            Assert.Equal(CreateCharacterStatus.Ok, login.TryAddCharacter(
+                memberAccount, "M", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var member, level: 20));
+            leaderId = leader!.Id;
+            memberId = member!.Id;
+        }
+
+        using (var zone = db.OpenStoreAsZoneRole())
+        {
+            var clan = zone.InsertClan(
+                new ClanRecord(0, "Blk" + db.Suffix, 4, leaderId, 0, 0, 0,
+                    [
+                        new ClanMemberRecord(leaderId, account, "L", HumanClasses.Fighter, 40, 0),
+                        new ClanMemberRecord(memberId, memberAccount, "M", HumanClasses.Fighter, 20, 0)
+                    ]),
+                new CharacterClanState(account, leaderId, 0, 0, 0));
+            clanId = clan!.Id;
+
+            var transferred = clan with
+            {
+                LeaderId = memberId,
+                Members =
+                [
+                    new ClanMemberRecord(leaderId, account, "L", HumanClasses.Fighter, 40, 0),
+                    new ClanMemberRecord(memberId, memberAccount, "M", HumanClasses.Fighter, 20, 0)
+                ]
+            };
+            Assert.True(zone.UpdateClan(transferred, [
+                new CharacterClanState(account, leaderId, clanId, 0, 0),
+                new CharacterClanState(memberAccount, memberId, clanId, 0, 0)
+            ]));
+        }
+
+        using (var login = db.OpenStore())
+        {
+            var service = new LoginService(
+                login,
+                new ZoneTicketStore(login, ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(login),
+                LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.Contains("member", service.Delete(memberAccount, memberId).Message, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("leader", service.Delete(account, leaderId).Message, StringComparison.OrdinalIgnoreCase);
+        }
+
+        using (var zone = db.OpenStoreAsZoneRole())
+        {
+            Assert.True(zone.DeleteClan(clanId, [
+                new CharacterClanState(account, leaderId, 0, 0, 0),
+                new CharacterClanState(memberAccount, memberId, 0, 0, 0)
+            ]));
+        }
+
+        using (var login = db.OpenStore())
+        {
+            var service = new LoginService(
+                login,
+                new ZoneTicketStore(login, ZoneIdentity.Resolve()),
+                WorldStatePunishments.Gate(login),
+                LoginServiceDependencies.Create(TimeProvider.System));
+            Assert.True(service.Delete(account, leaderId).Ok);
+        }
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
     public void TryHardDelete_locks_clan_row_and_refuses_leader()
     {
         using var db = PostgresTestSchema.Create();
@@ -250,6 +448,48 @@ public sealed class LoginClanSqlSync1448Tests
 
         using (var login = db.OpenStore())
             Assert.False(login.TryHardDelete(account, leaderId));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void TryHardDelete_waits_while_clan_row_is_locked_for_update()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "lock" + db.Suffix;
+        int leaderId;
+        int clanId;
+        using (var login = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, login.TryAddCharacter(
+                account, "L", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var leader, level: 40));
+            leaderId = leader!.Id;
+        }
+
+        using (var zone = db.OpenStoreAsZoneRole())
+        {
+            var clan = zone.InsertClan(
+                new ClanRecord(0, "Lock" + db.Suffix, 4, leaderId, 0, 0, 0,
+                    [new ClanMemberRecord(leaderId, account, "L", HumanClasses.Fighter, 40, 0)]),
+                new CharacterClanState(account, leaderId, 0, 0, 0));
+            clanId = clan!.Id;
+        }
+
+        using var hold = db.OpenConnection();
+        using var holdTx = hold.BeginTransaction();
+        using (var cmd = hold.CreateCommand())
+        {
+            cmd.Transaction = holdTx;
+            cmd.CommandText = "SELECT id FROM clans WHERE id = @id FOR UPDATE";
+            cmd.Parameters.AddWithValue("id", clanId);
+            Assert.NotNull(cmd.ExecuteScalar());
+        }
+
+        using var loginStore = db.OpenStore();
+        var deleteTask = Task.Run(() => loginStore.TryHardDelete(account, leaderId));
+        Assert.False(deleteTask.Wait(TimeSpan.FromMilliseconds(400)));
+        holdTx.Commit();
+        Assert.False(deleteTask.GetAwaiter().GetResult());
     }
 
     [Fact]
@@ -292,7 +532,7 @@ public sealed class LoginClanSqlSync1448Tests
 
     [Fact]
     [Trait("Category", "Integration")]
-    public void Clear_dynamic_clan_world_keeps_static_castle_catalog()
+    public void Empty_clan_sql_keeps_nine_row_static_castle_catalog()
     {
         using var db = PostgresTestSchema.Create();
         using (var login = db.OpenStore())
@@ -300,17 +540,161 @@ public sealed class LoginClanSqlSync1448Tests
             _ = login;
         }
 
-        using (var conn = db.OpenConnection())
-        using (var tx = conn.BeginTransaction())
-        {
-            NormalizedStoreWriter.ClearDynamicClanWorldState(conn, tx);
-            tx.Commit();
-        }
+        db.Execute("DELETE FROM clans");
+        db.Execute("DELETE FROM siege_clans");
+        db.Execute("UPDATE castles SET owner_clan_id = 0, treasury = 0, tax_percent = 0");
 
         Assert.Equal(0, db.ScalarLong("SELECT count(*) FROM clans"));
         Assert.Equal(InterludeCastleCatalog.CastleIds.Length, db.ScalarLong("SELECT count(*) FROM castles"));
-        Assert.Equal(0, db.ScalarLong("SELECT count(*) FROM siege_clans"));
-        foreach (int id in InterludeCastleCatalog.CastleIds)
-            Assert.Equal(0L, db.ScalarLong("SELECT owner_clan_id FROM castles WHERE id = @id", ("id", id)));
+        Assert.Equal(0L, db.ScalarLong("SELECT owner_clan_id FROM castles WHERE id = 1"));
+
+        using (var zone = db.OpenStoreAsZoneRole())
+            Assert.Equal(InterludeCastleCatalog.CastleIds.Length, zone.ListCastles().Count);
+    }
+
+    static void SeedLegacyClanAndCastleSnapshotOnly(PostgresTestSchema db, string clanName, int clanId, int castleId)
+    {
+        MarkSnapshotImportedOnly(db);
+        db.Execute("DELETE FROM clans");
+        db.Execute("DELETE FROM castles");
+        db.Execute("DELETE FROM siege_clans");
+        db.Execute("DELETE FROM store_meta WHERE key = 'clan_world_imported'");
+
+        string clanJson = $$"""
+            {"id":{{clanId}},"name":"{{clanName}}","level":4,"leaderId":1,"crestId":0,
+            "dissolvingExpiryUnixMs":0,"charPenaltyExpiryUnixMs":0,"castleId":{{castleId}},
+            "members":[{"characterId":1,"account":"a","name":"n","classId":0,"level":1,"pledgeType":0}]}
+            """;
+        string castleJson = $$"""
+            {"id":{{castleId}},"ownerClanId":{{clanId}},"taxPercent":0,"siegeUnixMs":0,
+            "registrationClosed":false,"scheduleAccepted":false,"inProgress":false,"endsUnixMs":0,"treasury":0}
+            """;
+        db.Execute(
+            """
+            UPDATE store_snapshot SET payload =
+                jsonb_set(
+                    jsonb_set(payload, '{clans}', @clans::jsonb, true),
+                    '{castles}', @castles::jsonb, true)
+            WHERE id = 1
+            """,
+            ("clans", $"[{clanJson}]"),
+            ("castles", $"[{castleJson}]"));
+    }
+}
+
+/// <summary>Refusal paths leave SQL and memory unchanged (#1458 review).</summary>
+public sealed class LoginClanWriteRefusalTests
+{
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void InsertClan_refusal_leaves_sql_and_memory_unchanged()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "ins" + db.Suffix;
+        int charId;
+        using (var login = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(account, "h", "s", 1, null));
+            Assert.Equal(CreateCharacterStatus.Ok, login.TryAddCharacter(
+                account, "C", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var ch, level: 10));
+            charId = ch!.Id;
+        }
+
+        long clansBefore = db.ScalarLong("SELECT count(*) FROM clans");
+        using (var zone = db.OpenStoreAsZoneRole())
+        {
+            Assert.Null(zone.InsertClan(new ClanRecord(0, "", 0, 0, 0, 0, 0, []), new CharacterClanState(account, charId, 0, 0, 0)));
+            Assert.Empty(zone.ListClans());
+        }
+
+        Assert.Equal(clansBefore, db.ScalarLong("SELECT count(*) FROM clans"));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void UpdateClan_missing_clan_leaves_sql_unchanged()
+    {
+        using var db = PostgresTestSchema.Create();
+        using (var login = db.OpenStore())
+        {
+            _ = login;
+        }
+
+        long clansBefore = db.ScalarLong("SELECT count(*) FROM clans");
+        using (var zone = db.OpenStoreAsZoneRole())
+        {
+            Assert.False(zone.UpdateClan(
+                new ClanRecord(999, "n", 0, 0, 0, 0, 0, []),
+                []));
+        }
+
+        Assert.Equal(clansBefore, db.ScalarLong("SELECT count(*) FROM clans"));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void DeleteClan_missing_clan_leaves_sql_unchanged()
+    {
+        using var db = PostgresTestSchema.Create();
+        using (var login = db.OpenStore())
+        {
+            _ = login;
+        }
+
+        long clansBefore = db.ScalarLong("SELECT count(*) FROM clans");
+        using (var zone = db.OpenStoreAsZoneRole())
+            Assert.False(zone.DeleteClan(999, []));
+
+        Assert.Equal(clansBefore, db.ScalarLong("SELECT count(*) FROM clans"));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void TrySetCharacterClanState_missing_character_leaves_sql_unchanged()
+    {
+        using var db = PostgresTestSchema.Create();
+        using (var login = db.OpenStore())
+        {
+            _ = login;
+        }
+
+        using (var zone = db.OpenStoreAsZoneRole())
+            Assert.False(zone.TrySetCharacterClanState(new CharacterClanState("none", 12345, 0, 0, 0)));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    public void InsertClan_sql_mirror_failure_reverts_memory_without_sql_row()
+    {
+        using var db = PostgresTestSchema.Create();
+        string account = "fail" + db.Suffix;
+        string clanName = "Fail" + db.Suffix;
+        int leaderId;
+        using (var login = db.OpenStore())
+        {
+            Assert.Equal(AddAccountStatus.Created, login.TryAddAccount(account, "h", "s", 10_000, null));
+            Assert.Equal(CreateCharacterStatus.Ok, login.TryAddCharacter(
+                account, "F", HumanClasses.Fighter, HumanClasses.RaceHuman, HumanClasses.SexMale, out var leader, level: 40));
+            leaderId = leader!.Id;
+        }
+
+        try
+        {
+            PostgresPersistenceTestHooks.TestFailClanUpsert.Value = true;
+            using (var zone = db.OpenStoreAsZoneRole())
+            {
+                Assert.Throws<InvalidOperationException>(() => zone.InsertClan(
+                    new ClanRecord(0, clanName, 4, leaderId, 0, 0, 0,
+                        [new ClanMemberRecord(leaderId, account, "F", HumanClasses.Fighter, 40, 0)]),
+                    new CharacterClanState(account, leaderId, 0, 0, 0)));
+                Assert.Null(zone.FindClanByName(clanName));
+            }
+
+            Assert.Equal(0, db.ScalarLong("SELECT count(*) FROM clans WHERE lower(name) = lower(@n)", ("n", clanName)));
+        }
+        finally
+        {
+            PostgresPersistenceTestHooks.TestFailClanUpsert.Value = false;
+        }
     }
 }

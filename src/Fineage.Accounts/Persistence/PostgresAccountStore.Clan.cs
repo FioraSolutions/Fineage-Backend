@@ -39,79 +39,69 @@ public sealed partial class PostgresAccountStore
     public ClanRecord? InsertClan(ClanRecord draft, CharacterClanState leader)
     {
         EnsureClanMembersHydratedFromSql(draft.Members);
-        ClanRecord saved;
-        using (EnterPersist())
+        using (var conn = OpenReadConnection())
         {
-            using var conn = _dataSource.OpenConnection();
-            using var tx = conn.BeginTransaction();
             if (NormalizedStoreReader.TryLoadClanByName(conn, draft.Name) != null)
-            {
-                tx.Rollback();
                 return null;
-            }
-
-            int id = NormalizedStoreMeta.ReserveClanId(conn, tx, _inner.PeekNextClanId());
-            saved = draft with { Id = id };
-            UpsertClanRow(conn, tx, saved);
-            UpdateCharacterClan(conn, tx, leader with { ClanId = id });
-            tx.Commit();
         }
 
-        bool previous = _inner.EmitSnapshots;
-        _inner.EmitSnapshots = false;
+        var saved = _inner.InsertClan(draft, leader);
+        if (saved == null)
+            return null;
         try
         {
-            var mirrored = _inner.InsertClan(saved, leader);
-            if (mirrored == null)
-                throw new InvalidOperationException($"clan SQL row {saved.Id} inserted but memory mirror failed for name '{saved.Name}'");
-            return mirrored;
+            MirrorInTransaction((conn, tx) =>
+            {
+                UpsertClanRow(conn, tx, saved);
+                UpdateCharacterClan(conn, tx, leader with { ClanId = saved.Id });
+            });
         }
-        finally
+        catch
         {
-            _inner.EmitSnapshots = previous;
+            _inner.RevertClanCreation(saved.Id, leader);
+            throw;
         }
+
+        return saved;
     }
 
     public bool UpdateClan(ClanRecord clan, IReadOnlyList<CharacterClanState> characters)
     {
-        MirrorInTransaction((conn, tx) =>
-        {
-            UpsertClanRow(conn, tx, clan);
-            foreach (var state in characters)
-                UpdateCharacterClan(conn, tx, state);
-        });
         if (!_inner.UpdateClan(clan, characters))
-            throw new InvalidOperationException(
-                $"clan {clan.Id} was written to SQL but the in-memory mirror rejected the update");
+            return false;
+        var saved = _inner.FindClan(clan.Id) ?? clan;
+        Mirror(conn =>
+        {
+            UpsertClanRow(conn, null, saved);
+            foreach (var state in characters)
+                UpdateCharacterClan(conn, null, state);
+        });
         return true;
     }
 
     public bool DeleteClan(int clanId, IReadOnlyList<CharacterClanState> characters)
     {
-        MirrorInTransaction((conn, tx) =>
+        if (!_inner.DeleteClan(clanId, characters))
+            return false;
+        Mirror(conn =>
         {
             using (var cmd = conn.CreateCommand())
             {
-                cmd.Transaction = tx;
                 cmd.CommandText = "DELETE FROM clans WHERE id = @id";
                 cmd.Parameters.AddWithValue("id", clanId);
                 cmd.ExecuteNonQuery();
             }
             foreach (var state in characters)
-                UpdateCharacterClan(conn, tx, state);
+                UpdateCharacterClan(conn, null, state);
         });
-        if (!_inner.DeleteClan(clanId, characters))
-            throw new InvalidOperationException(
-                $"clan {clanId} was deleted in SQL but the in-memory mirror rejected the delete");
         return true;
     }
 
     public bool TrySetCharacterClanState(CharacterClanState state)
     {
-        Mirror(conn => UpdateCharacterClan(conn, null, state));
         if (!_inner.TrySetCharacterClanState(state))
-            throw new InvalidOperationException(
-                $"character {state.CharacterId} clan state was written to SQL but memory mirror failed");
+            return false;
+        Mirror(conn => UpdateCharacterClan(conn, null, state));
         return true;
     }
 
@@ -313,10 +303,6 @@ public sealed partial class PostgresAccountStore
         }
     }
 
-    /// <summary>
-    /// SQL mirror for clan-world tables. Zone has no snapshot backup — failures must surface. Login logs mirror errors
-    /// because scrubbed <c>store_snapshot</c> still holds clan graph state until the next durable write.
-    /// </summary>
     void Mirror(Action<NpgsqlConnection> sql)
     {
         using (EnterPersist())

@@ -42,6 +42,26 @@ static partial class NormalizedStoreReader
     }
 
     /// <summary>Loads a clan row under <c>FOR UPDATE</c> inside the caller's transaction.</summary>
+    public static bool IsCharacterListedInAnyClan(NpgsqlConnection conn, NpgsqlTransaction? tx, int characterId)
+    {
+        if (characterId <= 0)
+            return false;
+        using var cmd = conn.CreateCommand();
+        if (tx != null)
+            cmd.Transaction = tx;
+        cmd.CommandText =
+            """
+            SELECT EXISTS (
+                SELECT 1
+                FROM clans c
+                CROSS JOIN LATERAL jsonb_array_elements(coalesce(c.payload->'members', '[]'::jsonb)) AS m
+                WHERE (m->>'characterId')::int = @id
+            )
+            """;
+        cmd.Parameters.AddWithValue("id", characterId);
+        return cmd.ExecuteScalar() is true;
+    }
+
     public static ClanRecord? TryLoadClanForUpdate(NpgsqlConnection conn, NpgsqlTransaction tx, int clanId)
     {
         if (clanId <= 0)
