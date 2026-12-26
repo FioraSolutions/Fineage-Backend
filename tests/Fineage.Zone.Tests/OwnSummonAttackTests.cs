@@ -50,6 +50,8 @@ public sealed class OwnSummonAttackTests
     {
         var (bench, owner, kat) = await OpenAsync();
 
+        // Mobius AttackRequest: first packet selects when the servitor was not targeted yet.
+        Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, default, true));
         Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, default, true));
 
         Assert.Contains(
@@ -84,6 +86,7 @@ public sealed class OwnSummonAttackTests
         // Mobius isInsidePeaceZone(attacker, target) needs BOTH sides to be Playable, and a summon's acting player
         // is its master, so a master standing in a town peace zone would never be able to hit its own pet. The
         // owner is not a third party to the summon: the peace gate must not answer for this pair.
+        Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, default, true));
         Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, default, true));
 
         Assert.Contains(

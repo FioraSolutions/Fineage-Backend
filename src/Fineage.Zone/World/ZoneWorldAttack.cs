@@ -106,6 +106,7 @@ public sealed partial class ZoneWorld
         {
             entity.Intent.AutoAttackTargetId = 0;
             entity.Intent.AutoAttackForced = false;
+            entity.Intent.PendingForceRevalidate = false;
             entity.Intent.ClearApproach();
         }
         if (dropSwingInFlight)

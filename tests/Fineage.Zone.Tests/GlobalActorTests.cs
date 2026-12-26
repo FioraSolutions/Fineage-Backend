@@ -206,6 +206,8 @@ public sealed class GlobalActorTests
         long death = -1;
         for (int i = 0; i < 100 && death < 0; i++)
         {
+            if (i > 0)
+                _ = kit.World.ExecuteAsync(session, new AttackCommand(BossObjectId, false), CancellationToken.None);
             kit.Now = kit.Now.AddMilliseconds(ZoneSimulationSettings.StepMilliseconds);
             kit.World.StepSimulation();
             if (!kit.World.TryGetEntityById(BossObjectId, out var boss) || boss.Dead)
