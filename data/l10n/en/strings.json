@@ -15,6 +15,8 @@
   "chat.refusal": "That person is in message refusal mode.",
   "chat.not_friend": "That player is not on your friend list.",
   "chat.friend_target": "Select a friend to chat with.",
+  "chat.jail_outside": "You can not chat with players outside of the jail.",
+  "chat.cursed_shout_trade": "Shout and trade chatting cannot be used while possessing a cursed weapon.",
   "combat.hit_target": "You hit {0} for {1} damage.",
   "combat.hit_you": "{0} hit you for {1} damage.",
   "combat.avoided": "You have avoided {0}'s attack.",

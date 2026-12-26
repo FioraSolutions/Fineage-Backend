@@ -6,6 +6,7 @@ using Fineage.Zone;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
 using Fineage.Zone.Net;
+using Fineage.Zone.Chat;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -152,6 +153,7 @@ internal sealed class NetTestKit : IDisposable
         ZoneGameTime? gameTime = null,
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
         ZoneAdminPolicy? adminPolicy = null,
+        ChatSettings? chatSettings = null,
         bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
         bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
         /// <summary>
@@ -194,7 +196,8 @@ internal sealed class NetTestKit : IDisposable
             allowAmbientBoats: allowAmbientBoats,
             gameTime: gameTime,
             skillEffects: skillEffects,
-            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate
+            adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
+            chatSettings: chatSettings
 );
         World.StartEconomyPersist();
         DisposeTestOwnersAttribute.Own(this);
