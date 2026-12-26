@@ -99,7 +99,7 @@ internal sealed class NetTestKit : IDisposable
 {
     public const int ElfX = 46045, ElfY = 41251, ElfZ = -3440;
     public MemoryAccountStore Store { get; }
-    public GameData Game { get; } = TestCatalogs.Game;
+    public GameData Game { get; }
     public ZoneWorld World { get; }
 
     public Fineage.Game.Economy.MemoryLedgerJournal Ledger { get; } = new();
@@ -154,6 +154,7 @@ internal sealed class NetTestKit : IDisposable
         Fineage.Zone.Combat.SkillEffectCatalog? skillEffects = null,
         ZoneAdminPolicy? adminPolicy = null,
         ChatSettings? chatSettings = null,
+        GameData? game = null,
         bool expertisePenalty = TestHostDefaults.ProductionExpertisePenalty,
         bool trainerSpLearn = TestHostDefaults.ProductionTrainerSpLearn,
         /// <summary>
@@ -163,6 +164,7 @@ internal sealed class NetTestKit : IDisposable
         /// </summary>
         bool honorRegionWorkersEnvironment = false)
     {
+        Game = game ?? TestCatalogs.Game;
         Store = store ?? MemoryAccountStore.InMemory();
         IRegionExecutor resolvedExecutor = regionExecutor ??
             (honorRegionWorkersEnvironment

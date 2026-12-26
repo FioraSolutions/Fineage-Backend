@@ -1,3 +1,5 @@
+using Fineage.Game;
+using Fineage.Game.Skills;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
@@ -31,6 +33,7 @@ public sealed class ZoneMysticEffectTests
     const int Volcano = 1419;
     const int SpellForce = 5105;
     const int MagicSymbol = 8876;
+    const int BlockShield = 1358;
     const int MobId = 9_401_901;
     const int MateId = 9_401_902;
 
@@ -41,7 +44,7 @@ public sealed class ZoneMysticEffectTests
         public override double NextDouble() => 0d;
     }
 
-    static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(bool twoMobs = true)
+    static (NetTestKit Kit, NetBridgeRecorder Rec) Kit(bool twoMobs = true, GameData? game = null)
     {
         var npcs = new List<SpawnNpcDefinition>
         {
@@ -67,7 +70,8 @@ public sealed class ZoneMysticEffectTests
         geo: GeoEngine.Empty,
         combatRandom: new AlwaysRoll(),
         simulationSeed: 55,
-        regionExecutor: SequentialRegionExecutor.Instance
+        regionExecutor: SequentialRegionExecutor.Instance,
+        game: game
 );
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
@@ -75,9 +79,9 @@ public sealed class ZoneMysticEffectTests
     }
 
     static async Task<(NetTestKit Kit, ZoneSession Session, ZoneEntity Player, ZoneEntity Mob, ZoneEntity? Mate)> EnterAsync(
-        int classId = 10, int level = 80, bool twoMobs = true)
+        int classId = 10, int level = 80, bool twoMobs = true, GameData? game = null)
     {
-        var (kit, _) = Kit(twoMobs);
+        var (kit, _) = Kit(twoMobs, game);
         var (session, player) = await kit.EnterAsync(classId: classId, race: 0, level: level);
         player.CurMp = player.MaxMp = 4000;
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
@@ -163,6 +167,50 @@ public sealed class ZoneMysticEffectTests
         kit.World.ResolvePendingHitNow(caster);
         caster.CastingUntilMs = 0;
         caster.Intent.PendingCastSkillId = 0;
+    }
+
+    [Fact]
+    public async Task Refused_seed_buff_still_adds_water_element_seed_on_real_cast()
+    {
+        var seedPdUp = CloneWithAbnormalType(TestCatalogs.Game.Skills.Require(SeedOfWater), "PD_UP");
+        var game = GameData.From(
+            TestCatalogs.Game.Items,
+            TestCatalogs.Game.StarterKits,
+            skills: SkillCatalog.WithOverrides(TestCatalogs.Game.Skills, seedPdUp));
+        var (kit, session, player, _, _) = await EnterAsync(game: game);
+        var block = kit.Game.Skills.Require(BlockShield);
+        Assert.True(block.TryLevelData(1, out var blockLevel));
+        Assert.True(kit.World.ApplyAbnormalFromSkill(block, blockLevel, player));
+        player.KnownSkills[SeedOfWater] = 1;
+
+        await CastSeedOnAsync(kit, session, player, SeedOfWater, player.ObjectId);
+
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WATER"));
+        Assert.DoesNotContain(player.Abnormals, a => a.Id == SeedOfWater);
+    }
+
+    [Fact]
+    public async Task Element_seed_shared_window_extends_all_elements()
+    {
+        var (kit, session, player, _, _) = await EnterAsync();
+        player.KnownSkills[SeedOfFire] = 1;
+        player.KnownSkills[SeedOfWater] = 1;
+
+        await CastSeedOnAsync(kit, session, player, SeedOfFire, player.ObjectId);
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
+
+        kit.Now = kit.Now.AddSeconds(4);
+        await CastSeedOnAsync(kit, session, player, SeedOfWater, player.ObjectId);
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WATER"));
+
+        kit.Now = kit.Now.AddSeconds(4);
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WATER"));
+
+        kit.Now = kit.Now.AddMilliseconds(1100);
+        Assert.Equal(0, kit.World.ElementSeedCount(player, "FIRE"));
+        Assert.Equal(0, kit.World.ElementSeedCount(player, "WATER"));
     }
 
     [Fact]
@@ -448,5 +496,43 @@ public sealed class ZoneMysticEffectTests
         kit.Now = kit.Now.AddMilliseconds(player.ChannelTickMs + 50);
         await kit.World.RunCombatTickAsync(CancellationToken.None);
         Assert.True(mob.CurHp < before, "CA1 tick must deal magic damage in affectRange");
+    }
+
+    static SkillDefinition CloneWithAbnormalType(SkillDefinition skill, string abnormalType)
+    {
+        var levels = new SkillLevelData[skill.MaxLevel];
+        for (int i = 0; i < levels.Length; i++)
+            levels[i] = skill.LevelAt(i + 1);
+        return new SkillDefinition(
+            skill.SkillId,
+            skill.Name,
+            skill.Passive,
+            skill.OperateType,
+            skill.TargetType,
+            skill.CastRange,
+            skill.ReuseDelayMs,
+            skill.AbnormalTimeSeconds,
+            skill.IsDebuff,
+            levels)
+        {
+            AbnormalType = abnormalType,
+            MagicType = skill.MagicType,
+            EffectRange = skill.EffectRange,
+            AffectRange = skill.AffectRange,
+            AffectRangeLevels = skill.AffectRangeLevels,
+            AbnormalVisualEffect = skill.AbnormalVisualEffect,
+            Trait = skill.Trait,
+            ActivateRate = skill.ActivateRate,
+            LvlBonusRate = skill.LvlBonusRate,
+            BasicProperty = skill.BasicProperty,
+            EffectPoints = skill.EffectPoints,
+            UsingKinds = skill.UsingKinds,
+            CastCondition = skill.CastCondition,
+            PlayerConditions = skill.PlayerConditions,
+            ChannelingTickMs = skill.ChannelingTickMs,
+            MpPerChanneling = skill.MpPerChanneling,
+            ChannelingSkillId = skill.ChannelingSkillId,
+            CanBeDispeled = skill.CanBeDispeled
+        };
     }
 }

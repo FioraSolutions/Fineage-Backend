@@ -65,6 +65,16 @@ public sealed class SkillCatalog
             Find(skillId),
             $"skill {skillId} is missing from {FileName}");
 
+    /// <summary>Test/catalog helper: same rows as <paramref name="catalog"/> with listed skills replaced by id.</summary>
+    public static SkillCatalog WithOverrides(SkillCatalog catalog, params SkillDefinition[] overrides)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        var byId = catalog.Skills.ToDictionary(static s => s.SkillId);
+        foreach (var skill in overrides ?? [])
+            byId[skill.SkillId] = skill;
+        return new SkillCatalog(byId.Values.ToList(), catalog.Source + "+override");
+    }
+
     public static SkillCatalog Load(string path)
     {
         if (!File.Exists(path))
