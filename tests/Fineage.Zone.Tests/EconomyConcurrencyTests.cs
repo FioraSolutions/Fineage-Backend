@@ -64,7 +64,8 @@ public sealed class EconomyConcurrencyTests
         {
             _stop.Cancel();
             await _bench.World.WaitSimulationAsync().WaitAsync(TimeSpan.FromSeconds(60));
-            var report = _bench.World.ReconcileEconomyFlushed("after-shutdown", TimeSpan.FromSeconds(60));
+            Assert.True(_bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(60)));
+            var report = _bench.World.ReconcileEconomy("after-shutdown");
             report.ThrowIfViolations();
         }
     }
