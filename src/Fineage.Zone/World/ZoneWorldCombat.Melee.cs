@@ -320,6 +320,15 @@ public sealed partial class ZoneWorld
     {
         if (!SameInstance(observerId, otherId))
             return false;
+        // AOI never lists the observer on itself; callers that allow self-target gate earlier when they must.
+        if (observerId == otherId)
+            return true;
+        if (!_byId.TryGetValue(observerId, out var observer))
+            return false;
+        // Players see through the knownlist (Mobius watch/forget hysteresis), not the tighter enter radius.
+        // Combat reach and skill cast range stay in their own gates — a wider forget band must not extend them.
+        if (observer.Kind == ZoneEntityKind.Player)
+            return observer.Knownlist.Contains(otherId);
         return _aoi.CanSee(observerId, otherId);
     }
 }
