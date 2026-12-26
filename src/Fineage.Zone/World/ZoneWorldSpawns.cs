@@ -155,7 +155,7 @@ public sealed partial class ZoneWorld
         {
             if (!_byId.TryGetValue(id, out var player) || player.Kind != ZoneEntityKind.Player || player.Session == null)
                 continue;
-            if (!VisibleTo(player.ObjectId, npc.ObjectId))
+            if (!_aoi.CanSee(player.ObjectId, npc.ObjectId))
                 continue;
             if (!player.Knownlist.Add(npc.ObjectId))
                 continue;

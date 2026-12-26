@@ -303,6 +303,21 @@ public sealed partial class ZoneWorld
             player.Inventory.FindByItemId(itemId) != null,
             count);
 
+    /// <summary>Players who receive a ground stack on the knownlist (dropper plus peers who already see the dropper).</summary>
+    List<ZoneEntity> GroundDropWatchers(ZoneEntity dropper)
+    {
+        var watchers = new List<ZoneEntity> { dropper };
+        foreach (var other in Players())
+        {
+            if (ReferenceEquals(other, dropper))
+                continue;
+            if (other.Knownlist.Contains(dropper.ObjectId) || VisibleTo(other.ObjectId, dropper.ObjectId))
+                watchers.Add(other);
+        }
+
+        return watchers;
+    }
+
     /// <summary>
     /// Places one stack on the ground and returns it, or null when there is nothing to place (no count, unknown item).
     /// <paramref name="piece"/> is a piece leaving a bag: the stack takes over its object id and enchant.

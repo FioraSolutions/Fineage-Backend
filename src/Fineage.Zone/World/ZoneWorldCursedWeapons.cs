@@ -56,7 +56,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    void CheckCursedDropOnMobDeath(ZoneEntity npc, ZoneEntity? killer, Random rng)
+    void CheckCursedDropOnMobDeath(ZoneEntity npc, ZoneEntity? killer, Random rng, IReadOnlyList<ZoneEntity> watchers)
     {
         if (npc.Kind != ZoneEntityKind.Npc || !npc.Attackable)
             return;
@@ -73,7 +73,7 @@ public sealed partial class ZoneWorld
                 continue;
             if (rng.Next(CursedWeaponRuntime.MobiusDropDenom) >= runtime.Definition.DropRate)
                 continue;
-            SpawnCursedBladeDrop(runtime, npc.X, npc.Y, npc.Z, killer);
+            SpawnCursedBladeDrop(runtime, npc.X, npc.Y, npc.Z, killer, watchers);
             runtime.Dropped = true;
             runtime.EndTimeUnixMs = NowUnixMs() + runtime.Definition.DurationMinutes * 60_000L;
             PersistCursedWeapons();
@@ -83,12 +83,17 @@ public sealed partial class ZoneWorld
         }
     }
 
-    void SpawnCursedBladeDrop(CursedWeaponRuntime runtime, int x, int y, int z, ZoneEntity killer)
+    void SpawnCursedBladeDrop(
+        CursedWeaponRuntime runtime,
+        int x,
+        int y,
+        int z,
+        ZoneEntity dropper,
+        IReadOnlyList<ZoneEntity> watchers)
     {
-        var template = _game.Items.Require(runtime.Definition.ItemId);
+        _ = _game.Items.Require(runtime.Definition.ItemId);
 
         int groundId = _itemIds.Next();
-        var watchers = WatchingPlayers(killer.ObjectId);
         long now = NowUnixMs();
         var ground = SpawnGroundStack(
             runtime.Definition.ItemId,
@@ -96,9 +101,9 @@ public sealed partial class ZoneWorld
             x,
             y,
             z,
-            killer.InstanceId,
+            dropper.InstanceId,
             watchers,
-            dropperObjectId: killer.ObjectId,
+            dropperObjectId: dropper.ObjectId,
             reserveObjectId: groundId,
             expireAtMs: now + GroundItemAutoDestroyMs);
         if (ground != null)
@@ -271,7 +276,7 @@ public sealed partial class ZoneWorld
     {
         DestroyCursedInventoryItem(player, runtime.Definition.ItemId);
         ClearCursedOwnerState(player, runtime);
-        SpawnCursedBladeDrop(runtime, player.X, player.Y, player.Z, player);
+        SpawnCursedBladeDrop(runtime, player.X, player.Y, player.Z, player, GroundDropWatchers(player));
         runtime.Activated = false;
         runtime.Dropped = true;
         runtime.OwnerObjectId = 0;
