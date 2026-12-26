@@ -28,8 +28,9 @@ public sealed partial class NetZoneServer
             await foreach (var envelope in conn.Inbox.ReadAllAsync(idle.Token).ConfigureAwait(false))
             {
                 bool isPing = envelope.Opcode == NetOpcode.Ping;
+                bool isNegotiatedPing = isPing && (conn.FeatureFlags & ProtocolCapabilities.FeaturePing) != 0;
 
-                if (!isPing && !rate.TryConsume())
+                if (!isNegotiatedPing && !rate.TryConsume())
                 {
                     string? rateAccount = zoneSession.Bound ? zoneSession.Account : null;
                     SecurityEventLog.Write(
@@ -546,10 +547,6 @@ public sealed partial class NetZoneServer
         }
     }
 
-    /// <summary>
-    /// The one way a zone handler refuses a client packet: the reject counter, a log line with the code and reason,
-    /// and the <c>Reject</c> frame the client shows. A rejection is never only a counter.
-    /// </summary>
     async Task OnPingAsync(NetConnection conn, PacketEnvelope envelope, PingRateGate pingRate, CancellationToken ct)
     {
         if ((conn.FeatureFlags & ProtocolCapabilities.FeaturePing) == 0)
@@ -576,6 +573,10 @@ public sealed partial class NetZoneServer
             ct: ct).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The one way a zone handler refuses a client packet: the reject counter, a log line with the code and reason,
+    /// and the <c>Reject</c> frame the client shows. A rejection is never only a counter.
+    /// </summary>
     static Task RejectAsync(NetConnection conn, string code, string message, CancellationToken ct) =>
         RejectAsync(conn, code, message, ct, account: null);
 
