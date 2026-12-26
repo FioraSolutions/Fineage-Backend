@@ -8,7 +8,9 @@ namespace Fineage.Net.Tests;
 public sealed class StatusUpdateMailboxMergeTests
 {
     const int Hp = InterludeStatus.CurHp;
+    const int MaxHp = InterludeStatus.MaxHp;
     const int Mp = InterludeStatus.CurMp;
+    const int MaxMp = InterludeStatus.MaxMp;
 
     [Fact]
     public void Hp_sequence_coalesced_on_connection_keeps_newest_hp()
@@ -117,6 +119,57 @@ public sealed class StatusUpdateMailboxMergeTests
     }
 
     [Fact]
+    public void Heal_between_two_hp_drops_coalesces_to_newest_hp_on_connection()
+    {
+        var mailbox = Mailbox();
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (Hp, 80))));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (Hp, 95))));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (Hp, 40))));
+
+        var update = Assert.Single(Take(mailbox));
+        Assert.Equal(40, Attrs(update)[Hp]);
+    }
+
+    [Fact]
+    public void Cur_hp_only_coalesce_keeps_max_hp_from_older_frame_on_connection()
+    {
+        var mailbox = Mailbox();
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, hpIsSkillCost: false, (Hp, 80), (MaxHp, 100))));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (Hp, 95))));
+
+        var update = Assert.Single(Take(mailbox));
+        var attrs = Attrs(update);
+        Assert.Equal(95, attrs[Hp]);
+        Assert.Equal(100, attrs[MaxHp]);
+    }
+
+    [Fact]
+    public void Max_hp_only_after_cur_hp_on_connection_keeps_both_values()
+    {
+        var mailbox = Mailbox();
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (Hp, 30))));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, (MaxHp, 120))));
+
+        var update = Assert.Single(Take(mailbox));
+        var attrs = Attrs(update);
+        Assert.Equal(30, attrs[Hp]);
+        Assert.Equal(120, attrs[MaxHp]);
+    }
+
+    [Fact]
+    public void Hp_max_pair_sent_together_keeps_newest_pair_on_connection()
+    {
+        var mailbox = Mailbox();
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, hpIsSkillCost: false, (Hp, 80), (MaxHp, 100))));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Status(7, 1, hpIsSkillCost: false, (Hp, 40), (MaxHp, 120))));
+
+        var update = Assert.Single(Take(mailbox));
+        var attrs = Attrs(update);
+        Assert.Equal(40, attrs[Hp]);
+        Assert.Equal(120, attrs[MaxHp]);
+    }
+
+    [Fact]
     public void Hp_is_skill_cost_survives_mailbox_encode_round_trip()
     {
         var mailbox = Mailbox();
@@ -138,15 +191,18 @@ public sealed class StatusUpdateMailboxMergeTests
         return drained;
     }
 
-    static PacketEnvelope Status(ulong entity, uint generation, (int Id, int Value) attribute, bool hpIsSkillCost = false) => new()
+    static PacketEnvelope Status(ulong entity, uint generation, (int Id, int Value) attribute, bool hpIsSkillCost = false) =>
+        Status(entity, generation, hpIsSkillCost, attribute);
+
+    static PacketEnvelope Status(ulong entity, uint generation, bool hpIsSkillCost, params (int Id, int Value)[] attributes) => new()
     {
         Opcode = NetOpcode.StatusUpdate,
         Payload = NetCodec.EncodeStatusUpdate(new StatusUpdateNetMsg
         {
             EntityValue = entity,
             EntityGeneration = generation,
-            AttributeIds = [attribute.Id],
-            Values = [attribute.Value],
+            AttributeIds = attributes.Select(a => a.Id).ToArray(),
+            Values = attributes.Select(a => a.Value).ToArray(),
             HpIsSkillCost = hpIsSkillCost
         })
     };
