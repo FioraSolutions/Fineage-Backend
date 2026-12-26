@@ -330,6 +330,32 @@ public sealed class NetPresenceHub : IAsyncDisposable
             return;
         }
 
+        if (objectIds.Count == 1)
+        {
+            Deliver(
+                CaptureAudience(objectIds, opcode),
+                opcode,
+                payload,
+                forceMailboxReliable: objectIds[0] == actorObjectId);
+            return;
+        }
+
+        bool actorInAudience = false;
+        for (int i = 0; i < objectIds.Count; i++)
+        {
+            if (objectIds[i] == actorObjectId)
+            {
+                actorInAudience = true;
+                break;
+            }
+        }
+
+        if (!actorInAudience)
+        {
+            Deliver(CaptureAudience(objectIds, opcode), opcode, payload, forceMailboxReliable: false);
+            return;
+        }
+
         var self = new List<int>(1);
         var bystanders = new List<int>(Math.Max(0, objectIds.Count - 1));
         FanoutCombatDelivery.Partition(objectIds, actorObjectId, self, bystanders);

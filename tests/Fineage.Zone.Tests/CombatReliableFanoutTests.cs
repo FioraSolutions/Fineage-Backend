@@ -22,10 +22,22 @@ public sealed class CombatReliableFanoutTests
             AudienceSnapshots.Capture([9], sort: false),
             new FanoutArgs(A: 3, C: 7),
             reliableDelivery: false);
+        batch.AddOrdered(
+            FanoutKind.TargetSelected,
+            AudienceSnapshots.Capture([10], sort: false),
+            new FanoutArgs(A: 3, C: 7),
+            reliableDelivery: false);
 
         Assert.Single(Entries(batch), e => e is { Kind: FanoutKind.TargetSelected, Dropped: false, ReliableDelivery: true });
-        Assert.Contains(Entries(batch), e => e is { Kind: FanoutKind.TargetSelected, Dropped: true, ReliableDelivery: false });
-        Assert.Equal(1, batch.Count);
+        Assert.Contains(
+            Entries(batch),
+            e => e is { Kind: FanoutKind.TargetSelected, Dropped: false, ReliableDelivery: false }
+                && AudienceSnapshots.Watchers(e.Audience).SequenceEqual([10]));
+        Assert.Contains(
+            Entries(batch),
+            e => e is { Kind: FanoutKind.TargetSelected, Dropped: true, ReliableDelivery: false }
+                && AudienceSnapshots.Watchers(e.Audience).SequenceEqual([9]));
+        Assert.Equal(2, batch.Count);
     }
 
     [Fact]
@@ -45,7 +57,26 @@ public sealed class CombatReliableFanoutTests
 
         var cancel = Entries(batch).Single(e => e is { Kind: FanoutKind.MagicSkillCanceled, Dropped: false });
         Assert.True(cancel.ReliableDelivery);
-        Assert.Equal(1, batch.Count);
+        Assert.Equal(2, batch.Count);
+    }
+
+    [Fact]
+    public void Player_own_TargetUnselected_survives_soft_pressure()
+    {
+        var batch = new WorldFanoutBatch(softSendWork: 1);
+        for (int i = 0; i < 6; i++)
+            batch.AddOrdered(
+                FanoutKind.SocialAction,
+                AudienceSnapshots.Capture([5], sort: false),
+                new FanoutArgs(A: 1, B: SocialActionId.Victory.Value));
+        batch.AddOrdered(
+            FanoutKind.TargetUnselected,
+            AudienceSnapshots.Capture([7], sort: false),
+            new FanoutArgs(A: 4, B: 7),
+            reliableDelivery: true);
+
+        Assert.Single(Entries(batch), e => e is { Kind: FanoutKind.TargetUnselected, Dropped: false, ReliableDelivery: true });
+        Assert.True(batch.DroppedVisuals > 0);
     }
 
     [Fact]
@@ -86,6 +117,38 @@ public sealed class CombatReliableFanoutTests
         Assert.False(FanoutCombatDelivery.DisconnectRecipientsOnSendFailure(FanoutKind.MagicSkillCanceled));
         Assert.True(FanoutCombatDelivery.DisconnectRecipientsOnSendFailure(FanoutKind.EntityDespawn));
         Assert.True(FanoutCombatDelivery.DisconnectRecipientsOnSendFailure(FanoutKind.InventoryUpdate));
+    }
+
+    [Fact]
+    public void Prepared_send_with_empty_audience_runs_without_watchers_lookup()
+    {
+        var batch = new WorldFanoutBatch();
+        int ran = 0;
+        batch.AddPrepared(() => ran++);
+        var cursor = batch.OpenCursor();
+        Assert.True(cursor.MoveNext());
+        cursor.Send();
+        Assert.Equal(1, ran);
+        Assert.Empty(AudienceSnapshots.Watchers(default));
+    }
+
+    [Fact]
+    public void Attack_state_send_failure_surfaces_from_dispatch_invoke()
+    {
+        var publisher = (IWorldEventPublisher)DispatchProxy.Create<IWorldEventPublisher, ThrowOnAttackProxy>();
+        var args = new FanoutArgs(Payload: new AttackMsg { AttackerObjectId = 7, TargetObjectId = 9 });
+        Assert.Throws<InvalidOperationException>(() =>
+            FanoutDispatch.Invoke(publisher, FanoutKind.AttackState, AudienceSnapshots.Capture([7], sort: false), args));
+    }
+
+    class ThrowOnAttackProxy : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            if (method?.Name == nameof(IWorldEventPublisher.FanoutAttackState))
+                throw new InvalidOperationException("fanout send failed");
+            return null;
+        }
     }
 
     [Fact]

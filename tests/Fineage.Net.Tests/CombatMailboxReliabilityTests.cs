@@ -32,11 +32,29 @@ public sealed class CombatMailboxReliabilityTests
     }
 
     [Fact]
-    public void Combat_reliable_mailbox_rejection_does_not_imply_spawn_disconnect_opcode()
+    public void Combat_reliable_over_hard_limit_is_dropped_not_rejected()
     {
-        Assert.False(OutboundSendFailurePolicy.DisconnectOnMailboxRejection(NetOpcode.MagicSkillUse));
-        Assert.False(OutboundSendFailurePolicy.DisconnectOnMailboxRejection(NetOpcode.TargetSelected));
-        Assert.True(OutboundSendFailurePolicy.DisconnectOnMailboxRejection(NetOpcode.EntityDespawn));
+        var mailbox = Mailbox();
+        for (int i = 0; i < 40; i++)
+            mailbox.TryAppend(Frame(NetOpcode.SocialAction, 400));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, Soft)));
+        Assert.Equal(MailboxAdmit.Dropped, mailbox.TryAppend(Visual(Hard), forceMailboxReliable: true));
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.CreatureSay, 32)));
+    }
+
+    [Fact]
+    public void Batch_continues_after_dropped_combat_reliable()
+    {
+        var mailbox = Mailbox();
+        var batch = new[]
+        {
+            new MailboxFrame(Visual(Hard), ForceMailboxReliable: true),
+            new MailboxFrame(Frame(NetOpcode.CreatureSay, 32))
+        };
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAdmitBatch(batch, forceWholeBatch: false));
+        var drained = new List<PacketEnvelope>();
+        mailbox.Take(drained);
+        Assert.Contains(drained, f => f.Opcode == NetOpcode.CreatureSay);
     }
 
     static PacketEnvelope Frame(ushort opcode, int totalBytes) =>

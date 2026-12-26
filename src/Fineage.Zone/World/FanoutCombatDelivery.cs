@@ -9,6 +9,7 @@ internal static class FanoutCombatDelivery
     public static bool IsAlwaysReliable(FanoutKind kind) => kind == FanoutKind.MagicSkillCanceled;
 
     public static bool IsPlayerOwnedReliableKind(FanoutKind kind) => kind is FanoutKind.TargetSelected
+        or FanoutKind.TargetUnselected
         or FanoutKind.MagicSkillUse
         or FanoutKind.MagicSkillLaunched
         or FanoutKind.AttackState
@@ -17,6 +18,7 @@ internal static class FanoutCombatDelivery
     public static int ActorObjectId(FanoutKind kind, in FanoutArgs args) => kind switch
     {
         FanoutKind.TargetSelected => args.C,
+        FanoutKind.TargetUnselected => args.B,
         FanoutKind.MagicSkillUse => ((Fineage.Protocol.MagicSkillUseMsg)args.Payload!).CasterObjectId,
         FanoutKind.MagicSkillLaunched => args.A,
         FanoutKind.AttackState => ((Fineage.Protocol.AttackMsg)args.Payload!).AttackerObjectId,

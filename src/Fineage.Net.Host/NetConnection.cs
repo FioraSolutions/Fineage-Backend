@@ -282,12 +282,8 @@ public sealed class NetConnection : IAsyncDisposable
         else if (admit == MailboxAdmit.Rejected)
         {
             NetTelemetry.ReliableOverflow(_endpoint);
-            if (ShouldDisconnectOnMailboxRejection(mailboxFrames))
-                FailOutbound(
-                    $"batch of {mailboxFrames.Count} frames does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
-            else
-                NetHostLog.Error(
-                    $"connectionId={ConnectionId} endpoint={_endpoint} rejected combat/target mailbox batch of {mailboxFrames.Count} frames without disconnecting");
+            FailOutbound(
+                $"batch of {mailboxFrames.Count} frames does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
         }
     }
 
@@ -455,27 +451,11 @@ public sealed class NetConnection : IAsyncDisposable
         if (admit == MailboxAdmit.Rejected)
         {
             NetTelemetry.ReliableOverflow(_endpoint);
-            if (reliableOverflowCloses && OutboundSendFailurePolicy.DisconnectOnMailboxRejection(envelope.Opcode))
+            if (reliableOverflowCloses)
                 FailOutbound($"opcode={envelope.Opcode} does not fit under the outbound hard limit ({_mailbox.HardBytes} bytes)");
-            else if (admit == MailboxAdmit.Rejected)
-                NetHostLog.Error(
-                    $"connectionId={ConnectionId} endpoint={_endpoint} rejected opcode={envelope.Opcode} without disconnecting (mailbox hard limit)");
         }
 
         return admit;
-    }
-
-    static bool ShouldDisconnectOnMailboxRejection(List<MailboxFrame> frames)
-    {
-        for (int i = 0; i < frames.Count; i++)
-        {
-            if (frames[i].ForceMailboxReliable)
-                continue;
-            if (OutboundSendFailurePolicy.DisconnectOnMailboxRejection(frames[i].Envelope.Opcode))
-                return true;
-        }
-
-        return false;
     }
 
     void CollectMailboxFrames(List<OutboundFrame> frames, List<MailboxFrame> destination)

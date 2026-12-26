@@ -288,7 +288,7 @@ internal sealed class WorldFanoutBatch
         {
             int index = _visuals[i];
             var entry = _entries[index];
-            if (index == keepIndex && entry.ReliableDelivery)
+            if (index == keepIndex)
             {
                 i++;
                 continue;

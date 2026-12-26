@@ -56,11 +56,9 @@ sealed class OutboundMailbox
     // Frames Take already handed to the pump but the socket write has not finished.
     int _inflightFrames;
     int _inflightBytes;
-    // Empty-mailbox burst session (BE-9.3 #1426): held bytes may reach burst + one hard limit until released.
-    int _burstSessionBytes;
-    int _burstSessionFrames;
-    int _burstReleasedBytes;
-    int _burstReleasedFrames;
+    // Burst credit (BE-9.3 #1426): while releasing, hard ceiling is base + remaining burst hold.
+    int _burstRemainingBytes;
+    int _burstRemainingFrames;
     bool _closed;
     bool _loggedClosed;
 
@@ -226,8 +224,6 @@ sealed class OutboundMailbox
             // Nothing queued and nothing in a socket write: this one burst may exceed the limits.
             bool emptyMailbox = UsedFrames == 0;
             bool burst = forceWholeBatch || emptyMailbox;
-            int bytesBefore = UsedBytes;
-            int framesBefore = UsedFrames;
             MailboxAdmit result = MailboxAdmit.Accepted;
             if (asSnapshot)
                 SealOpen();
@@ -248,17 +244,10 @@ sealed class OutboundMailbox
                     result = MailboxAdmit.Dropped;
             }
 
-            if (burst && emptyMailbox && result != MailboxAdmit.Rejected)
+            if (burst && result != MailboxAdmit.Rejected && (UsedBytes > _hardBytes || UsedFrames > _hardFrames))
             {
-                int admittedBytes = UsedBytes - bytesBefore;
-                int admittedFrames = UsedFrames - framesBefore;
-                if (admittedBytes > _hardBytes)
-                {
-                    _burstSessionBytes = admittedBytes;
-                    _burstSessionFrames = admittedFrames;
-                    _burstReleasedBytes = 0;
-                    _burstReleasedFrames = 0;
-                }
+                _burstRemainingBytes = UsedBytes;
+                _burstRemainingFrames = UsedFrames;
             }
 
             RecordDepth();
@@ -301,11 +290,10 @@ sealed class OutboundMailbox
         {
             _inflightFrames = Math.Max(0, _inflightFrames - frames);
             _inflightBytes = Math.Max(0, _inflightBytes - bytes);
-            if (_burstSessionBytes > 0)
-            {
-                _burstReleasedBytes = Math.Min(_burstSessionBytes, _burstReleasedBytes + bytes);
-                _burstReleasedFrames = Math.Min(_burstSessionFrames, _burstReleasedFrames + frames);
-            }
+            _burstRemainingBytes = Math.Max(0, _burstRemainingBytes - bytes);
+            _burstRemainingFrames = Math.Max(0, _burstRemainingFrames - frames);
+            if (UsedFrames == 0)
+                _burstRemainingBytes = _burstRemainingFrames = 0;
         }
     }
 
@@ -323,10 +311,12 @@ sealed class OutboundMailbox
                 if (!FitsHard(size))
                 {
                     OutboundLaneMetrics.Full(OutboundLane.Visual);
-                    NetHostLog.Error(
-                        $"connectionId={_connectionId} endpoint={_endpoint} rejected combat-reliable visual opcode={envelope.Opcode} ({size} bytes): " +
+                    OutboundLaneMetrics.Full(OutboundLane.Visual);
+                    OutboundLaneMetrics.Shed(OutboundLane.Visual, size);
+                    OutboundLaneMetrics.LogLimited(
+                        $"connectionId={_connectionId} endpoint={_endpoint} dropped combat-reliable visual opcode={envelope.Opcode} ({size} bytes): " +
                         $"outbound mailbox is above its hard limit after shedding visuals ({Describe()})");
-                    return MailboxAdmit.Rejected;
+                    return MailboxAdmit.Dropped;
                 }
             }
 
@@ -531,11 +521,9 @@ sealed class OutboundMailbox
             _visualFrames++;
     }
 
-    bool BurstCreditActive => _burstSessionBytes > 0 && _burstReleasedBytes < _burstSessionBytes;
+    int HardByteCeiling => _hardBytes + _burstRemainingBytes;
 
-    int HardByteCeiling => _hardBytes + (BurstCreditActive ? _burstSessionBytes : 0);
-
-    int HardFrameCeiling => _hardFrames + (BurstCreditActive ? _burstSessionFrames : 0);
+    int HardFrameCeiling => _hardFrames + _burstRemainingFrames;
 
     bool FitsSoft(int size) => UsedBytes + size <= _softBytes && UsedFrames + 1 <= _softFrames;
 
