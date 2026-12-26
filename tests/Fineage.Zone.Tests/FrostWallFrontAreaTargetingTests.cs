@@ -41,6 +41,7 @@ public sealed class FrostWallFrontAreaTargetingTests
     {
         kit.World.PlaceEntity(npc);
         kit.World.EnterAoi(npc.ObjectId, npc.X, npc.Y);
+        kit.World.FanoutSpawnedNpc(npc);
     }
 
     static SpawnNpcDefinition SpawnedGremlin(int objectId, int x, int y, int z = 0) =>
