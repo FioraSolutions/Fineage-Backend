@@ -136,7 +136,13 @@ sealed partial class ZoneEntity
         set => EnsureStatus().RegenCarryCp = value;
     }
 
-    public Dictionary<string, List<long>> ElementSeedUntilMs => EnsureStatus().ElementSeedUntilMs;
+    public long ElementSeedWindowUntilMs
+    {
+        get => Status?.ElementSeedWindowUntilMs ?? 0;
+        set => EnsureStatus().ElementSeedWindowUntilMs = value;
+    }
+
+    public Dictionary<string, int> ElementSeedCounts => EnsureStatus().ElementSeedCounts;
 
     public long ChannelUntilMs
     {

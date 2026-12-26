@@ -101,6 +101,7 @@ public sealed partial class ZoneWorld
         ScheduleEffect(player, target, template, level, now, hitMs,
             (t, at) =>
             {
+                ApplyElementSeedsFromSkill(template, t, at);
                 ApplyAbnormalFromSkill(template, levelData, t, at, attacker: player);
                 if (ReferenceEquals(t, player))
                     ApplyFocusEnergyAfterCombatHit(player, request.SkillId, level);

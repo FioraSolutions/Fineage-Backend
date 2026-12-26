@@ -18,6 +18,7 @@ public sealed class ZoneMysticEffectTests
     const int Madness = 1105;
     const int SeedOfFire = 1285;
     const int SeedOfWater = 1286;
+    const int SeedOfWind = 1287;
     const int AuraSymphony = 1288;
     const int Inferno = 1289;
     const int Blizzard = 1290;
@@ -148,22 +149,109 @@ public sealed class ZoneMysticEffectTests
         Assert.True(mob.CurHp < before, "Aura Symphony must deal damage once two element seeds are present.");
     }
 
+    static async Task CastSeedOnAsync(
+        NetTestKit kit,
+        ZoneSession casterSession,
+        ZoneEntity caster,
+        int seedSkillId,
+        int targetObjectId)
+    {
+        caster.SkillReuseUntilMs.Remove(seedSkillId);
+        caster.CastingUntilMs = 0;
+        caster.Intent.PendingCastSkillId = 0;
+        Assert.Null(await kit.World.TrySkillUseAsync(casterSession, seedSkillId, targetObjectId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(caster);
+        caster.CastingUntilMs = 0;
+        caster.Intent.PendingCastSkillId = 0;
+    }
+
     [Fact]
-    public async Task Blizzard_refuses_with_one_water_seed_casts_and_debuffs_with_two()
+    public async Task Two_water_seeds_on_self_stack_charge_when_caster_casts_twice()
+    {
+        var (kit, session, player, _, _) = await EnterAsync();
+        player.KnownSkills[SeedOfWater] = 1;
+
+        await CastSeedOnAsync(kit, session, player, SeedOfWater, player.ObjectId);
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WATER"));
+        await CastSeedOnAsync(kit, session, player, SeedOfWater, player.ObjectId);
+        Assert.Equal(2, kit.World.ElementSeedCount(player, "WATER"));
+    }
+
+    [Fact]
+    public async Task Seeds_cast_on_ally_do_not_count_for_caster_symphony()
     {
         var (kit, session, player, mob, _) = await EnterAsync();
-        player.KnownSkills[Blizzard] = 1;
-        kit.World.AddElementSeed(player, "WATER");
+        var (allySession, ally) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: player.X, y: player.Y, z: player.Z);
+        ally.KnownSkills[SeedOfFire] = 1;
+        ally.KnownSkills[SeedOfWater] = 1;
+        player.KnownSkills[AuraSymphony] = 1;
+        ally.CurMp = ally.MaxMp = 4000;
+
+        await CastSeedOnAsync(kit, allySession, ally, SeedOfFire, ally.ObjectId);
+        await CastSeedOnAsync(kit, allySession, ally, SeedOfWater, ally.ObjectId);
+        Assert.Equal(0, kit.World.ElementSeedCount(player, "FIRE"));
+        Assert.Equal(0, kit.World.ElementSeedCount(player, "WATER"));
 
         Assert.Equal(SkillProtocol.UnsuitableTerms,
-            await kit.World.TrySkillUseAsync(session, Blizzard, MobId, CancellationToken.None));
+            await kit.World.TrySkillUseAsync(session, AuraSymphony, MobId, CancellationToken.None));
+    }
 
-        kit.World.AddElementSeed(player, "WATER");
+    [Fact]
+    public async Task Blizzard_via_two_real_water_seeds_on_caster_debuffs_target()
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        var (allySession, ally) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: player.X, y: player.Y, z: player.Z);
+        ally.KnownSkills[SeedOfWater] = 1;
+        player.KnownSkills[SeedOfWater] = 1;
+        player.KnownSkills[Blizzard] = 1;
+        ally.CurMp = ally.MaxMp = 4000;
+
+        await CastSeedOnAsync(kit, session, player, SeedOfWater, player.ObjectId);
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WATER"));
+        await CastSeedOnAsync(kit, allySession, ally, SeedOfWater, player.ObjectId);
+        Assert.Equal(2, kit.World.ElementSeedCount(player, "WATER"));
+
         int before = mob.CurHp;
+        player.CastingUntilMs = 0;
+        player.Intent.PendingCastSkillId = 0;
         Assert.Null(await kit.World.TrySkillUseAsync(session, Blizzard, MobId, CancellationToken.None));
         kit.World.ResolvePendingHitNow(player);
         Assert.True(mob.CurHp < before);
         Assert.Contains(mob.Abnormals, a => a.Slot.Equals("SPEED_DOWN", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Elemental_symphony_via_real_fire_and_wind_seeds_deals_damage()
+    {
+        var (kit, session, player, mob, _) = await EnterAsync();
+        var (allySession, ally) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: player.X, y: player.Y, z: player.Z);
+        player.KnownSkills[SeedOfFire] = 1;
+        ally.KnownSkills[SeedOfWind] = 1;
+        player.KnownSkills[ElementalSymphony] = 1;
+        ally.CurMp = ally.MaxMp = 4000;
+
+        await CastSeedOnAsync(kit, session, player, SeedOfFire, player.ObjectId);
+        await CastSeedOnAsync(kit, allySession, ally, SeedOfWind, player.ObjectId);
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "FIRE"));
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WIND"));
+
+        int before = mob.CurHp;
+        player.CastingUntilMs = 0;
+        player.Intent.PendingCastSkillId = 0;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, ElementalSymphony, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.True(mob.CurHp < before);
+    }
+
+    [Fact]
+    public async Task Element_seed_window_expires_all_charges_after_five_seconds()
+    {
+        var (kit, session, player, _, _) = await EnterAsync();
+        player.KnownSkills[SeedOfWater] = 1;
+        await CastSeedOnAsync(kit, session, player, SeedOfWater, player.ObjectId);
+        Assert.Equal(1, kit.World.ElementSeedCount(player, "WATER"));
+        kit.Now = kit.Now.AddMilliseconds(5001);
+        Assert.Equal(0, kit.World.ElementSeedCount(player, "WATER"));
     }
 
     [Fact]
