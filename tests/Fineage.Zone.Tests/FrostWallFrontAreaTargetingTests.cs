@@ -24,6 +24,9 @@ public sealed class FrostWallFrontAreaTargetingTests
     const int NpcFrostWall = 4477;
     const int MobInFront = 9_500_101;
     const int MobBehind = 9_500_102;
+    const int MobBeyondCaster = 9_500_103;
+    const int MobNearFront = 9_500_104;
+    const int WindOfForce = 4128;
     const int FarMob = 9_500_201;
     const int NpcCaster = 9_500_301;
 
@@ -40,6 +43,11 @@ public sealed class FrostWallFrontAreaTargetingTests
         kit.World.EnterAoi(npc.ObjectId, npc.X, npc.Y);
     }
 
+    static SpawnNpcDefinition SpawnedGremlin(int objectId, int x, int y, int z = 0) =>
+        new(objectId, 90000 + objectId % 1000, "Gremlin", x, y, z, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
+            Level: 50, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0, Clans: [],
+            Lethalable: true);
+
     static ZoneEntity Gremlin(int objectId, int x, int y) => new()
     {
         ObjectId = objectId,
@@ -55,17 +63,28 @@ public sealed class FrostWallFrontAreaTargetingTests
         CurHp = 50_000
     };
 
+    static async Task CastAndResolveAsync(NetTestKit kit, ZoneSession session, ZoneEntity player, int skillId, int targetId)
+    {
+        Assert.Null(await kit.World.TrySkillUseAsync(session, skillId, targetId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(4);
+        kit.World.ResolvePendingHitNow(player);
+    }
+
     static async Task<(NetTestKit Kit, NetBridgeRecorder Rec, ZoneSession Session, ZoneEntity Player)> SetupPlayerAsync(
-        bool farMob = false)
+        bool farMob = false,
+        bool combatMobs = false)
     {
         const int px = 10_000;
         const int py = 10_000;
         var npcs = new List<SpawnNpcDefinition>();
         if (farMob)
+            npcs.Add(SpawnedGremlin(FarMob, px + 700, py));
+        if (combatMobs)
         {
-            npcs.Add(new SpawnNpcDefinition(FarMob, 90001, "Far", px + 700, py, 0, 0, true, 50_000, 1f, 1f, 60, 0, "",
-                "Monster", Level: 50, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
-                ClanHelpRange: 0, Clans: [], Lethalable: true));
+            npcs.Add(SpawnedGremlin(MobInFront, px + 30, py));
+            npcs.Add(SpawnedGremlin(MobNearFront, px + 60, py + 35));
+            npcs.Add(SpawnedGremlin(MobBehind, px, py - 80));
+            npcs.Add(SpawnedGremlin(MobBeyondCaster, px + 230, py));
         }
 
         var kit = new NetTestKit(
@@ -186,6 +205,17 @@ public sealed class FrostWallFrontAreaTargetingTests
         Assert.Equal(FarMob, player.Intent.PendingCastTargetId);
         Assert.True(player.MoveActive || player.Intent.PendingCastAtUnixMs > 0);
 
+        Assert.True(kit.World.TryGetEntityById(FarMob, out var far));
+        kit.World.TeleportPlayer(session, far!.X - 25, far.Y, far.Z);
+        player.Intent.ClearApproach();
+        player.MoveActive = false;
+        rec.Calls.Clear();
+        Assert.Null(await kit.World.TrySkillUseAsync(session, FrostWall, FarMob, CancellationToken.None));
+        var use = Assert.IsType<MagicSkillUseMsg>(
+            Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)))[1]);
+        Assert.Equal(FrostWall, use.SkillId);
+        Assert.Equal(FarMob, use.TargetObjectId);
+
         player.Intent.PendingCastSkillId = 0;
         player.Intent.PendingCastTargetId = 0;
         player.Intent.PendingCastAtUnixMs = 0;
@@ -196,6 +226,77 @@ public sealed class FrostWallFrontAreaTargetingTests
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutMagicSkillUse)));
         Assert.Equal(IceBolt, player.Intent.PendingCastSkillId);
         Assert.Equal(FarMob, player.Intent.PendingCastTargetId);
+    }
+
+    [Fact]
+    public async Task Frost_wall_affect_is_centered_on_primary_not_caster()
+    {
+        var (kit, _, _, player) = await SetupPlayerAsync();
+        var primary = Gremlin(MobInFront, player.X + 30, player.Y);
+        var beyondCaster = Gremlin(MobBeyondCaster, player.X + 230, player.Y);
+        PlaceMob(kit, primary);
+        PlaceMob(kit, beyondCaster);
+        player.KnownSkills[FrostWall] = 1;
+        player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, primary.X, primary.Y);
+        var ids = kit.World.HostileAffectTargetIds(player, primary, FrostWall);
+        Assert.Contains(MobInFront, ids);
+        Assert.Contains(MobBeyondCaster, ids);
+    }
+
+    [Fact]
+    public async Task Frost_wall_in_range_damages_primary_and_front_mob_not_behind_caster()
+    {
+        var (kit, _, session, player) = await SetupPlayerAsync(combatMobs: true);
+        Assert.True(kit.World.TryGetEntityById(MobInFront, out var primary));
+        Assert.True(kit.World.TryGetEntityById(MobNearFront, out var nearFront));
+        Assert.True(kit.World.TryGetEntityById(MobBehind, out var behind));
+        player.KnownSkills[FrostWall] = 1;
+        int hpPrimary = primary!.CurHp;
+        int hpNear = nearFront!.CurHp;
+        int hpBehind = behind!.CurHp;
+
+        await CastAndResolveAsync(kit, session, player, FrostWall, MobInFront);
+
+        Assert.True(primary.CurHp < hpPrimary);
+        Assert.True(nearFront.CurHp < hpNear);
+        Assert.Equal(hpBehind, behind.CurHp);
+    }
+
+    [Fact]
+    public async Task Frost_wall_with_back_turned_to_target_still_damages_primary()
+    {
+        var (kit, _, session, player) = await SetupPlayerAsync(combatMobs: true);
+        Assert.True(kit.World.TryGetEntityById(MobInFront, out var primary));
+        player.KnownSkills[FrostWall] = 1;
+        player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, player.X, player.Y - 100);
+        int hpPrimary = primary!.CurHp;
+
+        await CastAndResolveAsync(kit, session, player, FrostWall, MobInFront);
+
+        Assert.True(primary.CurHp < hpPrimary);
+    }
+
+    [Fact]
+    public void Front_aura_catalog_uses_front_arc_around_caster()
+    {
+        var skill = GameData.LoadDefault().Skills.Find(WindOfForce);
+        Assert.NotNull(skill);
+        Assert.Equal("FRONT_AURA", skill!.TargetType);
+    }
+
+    [Fact]
+    public async Task Front_aura_without_target_hits_in_front_not_behind_caster()
+    {
+        var (kit, _, _, player) = await SetupPlayerAsync();
+        var front = Gremlin(MobInFront, player.X + 50, player.Y);
+        var behind = Gremlin(MobBehind, player.X, player.Y - 80);
+        PlaceMob(kit, front);
+        PlaceMob(kit, behind);
+        player.KnownSkills[WindOfForce] = 1;
+        player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, front.X, front.Y);
+        var ids = kit.World.HostileAffectTargetIds(player, primary: null, WindOfForce);
+        Assert.Contains(MobInFront, ids);
+        Assert.DoesNotContain(MobBehind, ids);
     }
 
     [Fact]

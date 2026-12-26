@@ -146,6 +146,63 @@ public sealed class WarlordCombatTests
     }
 
     [Fact]
+    public async Task Wild_sweep_affect_is_centered_on_primary_not_caster()
+    {
+        var (kit, _, player, _) = await EnterWarlordAsync();
+        Assert.True(kit.World.TryGetEntityById(MobFront, out var primary));
+        int px = player.X;
+        int py = player.Y;
+        var beyond = new ZoneEntity
+        {
+            ObjectId = 9_403_099,
+            Kind = ZoneEntityKind.Npc,
+            NpcId = 20001,
+            NpcType = "Monster",
+            Attackable = true,
+            Level = 20,
+            X = px + 120,
+            Y = py,
+            Z = NetTestKit.ElfZ,
+            MaxHp = 80_000,
+            CurHp = 80_000
+        };
+        kit.World.PlaceEntity(beyond);
+        kit.World.EnterAoi(beyond.ObjectId, beyond.X, beyond.Y);
+        player.Heading = ZoneCombat.HeadingFrom(px, py, primary!.X, primary.Y);
+        var ids = kit.World.HostileAffectTargetIds(player, primary, WildSweep);
+        Assert.Contains(MobFront, ids);
+        Assert.Contains(beyond.ObjectId, ids);
+    }
+
+    [Fact]
+    public async Task Wild_sweep_in_range_damages_primary_and_side_not_behind_caster()
+    {
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        Assert.Null(await kit.World.TryMoveAsync(session, NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ, CancellationToken.None));
+        int hpFront = kit.World.TryGetEntityById(MobFront, out var front) ? front!.CurHp : 0;
+        int hpSide = kit.World.TryGetEntityById(MobSide, out var side) ? side!.CurHp : 0;
+        int hpBehind = kit.World.TryGetEntityById(MobBehind, out var behind) ? behind!.CurHp : 0;
+
+        await CastAndResolveAsync(kit, session, player, WildSweep, MobFront);
+
+        Assert.True(front!.CurHp < hpFront);
+        Assert.True(side!.CurHp < hpSide);
+        Assert.Equal(hpBehind, behind!.CurHp);
+    }
+
+    [Fact]
+    public async Task Wild_sweep_with_back_turned_to_target_still_damages_primary()
+    {
+        var (kit, session, player, _) = await EnterWarlordAsync();
+        int hpFront = kit.World.TryGetEntityById(MobFront, out var front) ? front!.CurHp : 0;
+        player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, player.X, player.Y - 100);
+
+        await CastAndResolveAsync(kit, session, player, WildSweep, MobFront);
+
+        Assert.True(front!.CurHp < hpFront);
+    }
+
+    [Fact]
     public async Task Pole_swing_splashes_side_target_without_extra_attack_hits_on_primary_packet()
     {
         var (kit, session, player, rec) = await EnterWarlordAsync();
