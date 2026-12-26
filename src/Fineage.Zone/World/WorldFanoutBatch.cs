@@ -18,6 +18,7 @@ internal sealed class WorldFanoutBatch
     readonly Dictionary<ReplaceKey, int> _replaceable = [];
     readonly Dictionary<int, StatusUpdateMerge.AuthoritativeHp> _latestHpBySubject = [];
     List<int>? _visuals;
+    readonly List<int> _moveBarrierScratch = new(4);
     IWorldEventPublisher? _publisher;
     int _superseded;
     int _droppedVisuals;
@@ -104,12 +105,7 @@ internal sealed class WorldFanoutBatch
             StatusUpdateMerge.NotePublished(status, _latestHpBySubject);
         }
 
-        if (FanoutCombatMoveBarriers.RequiresMoveStateBarrier(kind))
-        {
-            var participants = new List<int>(4);
-            FanoutCombatMoveBarriers.CollectObjectIds(kind, args, participants);
-            SealMoveStateReplaceablesForSubjects(participants);
-        }
+        SealMoveStateBeforeCombatOrderedVisual(kind, args);
 
         _args.Add(args);
         int index = _entries.Count;
@@ -222,6 +218,17 @@ internal sealed class WorldFanoutBatch
             return;
         foreach (ReplaceKey key in keys)
             _replaceable.Remove(key);
+    }
+
+    void SealMoveStateBeforeCombatOrderedVisual(FanoutKind kind, FanoutArgs args)
+    {
+        if (!FanoutCombatMoveBarriers.RequiresMoveStateBarrier(kind) || _replaceable.Count == 0)
+            return;
+        _moveBarrierScratch.Clear();
+        FanoutCombatMoveBarriers.CollectObjectIds(kind, args, _moveBarrierScratch);
+        if (_moveBarrierScratch.Count == 0)
+            return;
+        SealMoveStateReplaceablesForSubjects(_moveBarrierScratch);
     }
 
     /// <summary>Stops coalescing into open <see cref="FanoutKind.MoveState"/> slots for combat participants only.</summary>
