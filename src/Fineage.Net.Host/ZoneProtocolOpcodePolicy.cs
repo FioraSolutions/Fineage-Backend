@@ -58,6 +58,7 @@ public static class ZoneProtocolOpcodePolicy
             NetOpcode.PartyInviteRequest,
             NetOpcode.PartyKickRequest,
             NetOpcode.PartyLeaveRequest,
+            NetOpcode.Ping,
             NetOpcode.PickupRequest,
             NetOpcode.PledgeCommand,
             NetOpcode.PrivateStoreBuy,

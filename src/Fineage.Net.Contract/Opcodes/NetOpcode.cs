@@ -84,6 +84,10 @@ namespace Fineage.Net.Contract
         public const ushort ShowQuestMark = 0x0347;
         /// <summary>Zone → client: newbie tutorial UI (TutorialShowHtml, question mark, client events).</summary>
         public const ushort TutorialUi = 0x0346;
+        /// <summary>Client → zone: keepalive request (nonce + client timestamp).</summary>
+        public const ushort Ping = 0x0348;
+        /// <summary>Zone → client: keepalive echo (same nonce + client timestamp).</summary>
+        public const ushort Pong = 0x0349;
         public const ushort PartyInviteRequest = 0x0333;
         public const ushort PartyAnswerJoinRequest = 0x0334;
         public const ushort PartyLeaveRequest = 0x0335;

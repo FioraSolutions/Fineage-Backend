@@ -63,6 +63,19 @@ dotnet run --project src/Fineage.Login -- backfill-normalized
 | `Auth` `0x0201` | After `registerIfMissing`. Stored on `accounts.language`. Omitted: leave the stored tag unchanged. |
 | `EnterWorld` `0x0303` | The whole payload (empty today). Stored on the account and copied onto the zone session. Omitted: use the stored tag. |
 
+## Zone keepalive (Ping / Pong)
+
+Negotiated with `FeaturePing` (`1 << 3`) in `Hello` / `HelloAck`. Peers that do not set or handle the flag are unchanged.
+
+| Opcode | Dir | Payload |
+|--------|-----|---------|
+| `Ping` `0x0348` | C→Z | `nonce` u32, `clientTimestamp` i64 |
+| `Pong` `0x0349` | Z→C | `nonce` u32, `clientTimestamp` i64 (echo of the matching `Ping`) |
+
+Handled on the zone read loop (not queued into the world simulation). Excess `Ping` frames above **5/s** per connection are dropped silently (no `Reject`, no disconnect). `Ping` does not consume the per-connection game-message rate limit.
+
+**Idle timeout (`FINEAGE_IDLE_SECONDS`, default 1800):** resets on any authenticated zone frame **except** `Ping`. Keepalive alone cannot hold a gameplay session open indefinitely; only real gameplay/session traffic resets the watchdog.
+
 ## Lobby roster (CharSelect)
 
 `CharacterRoster` / `CreateResult` carry a **Mobius CharSelectionInfo-shaped** summary (same fields as V2 `CharacterSummaryMsg` keys used by the lobby UI):

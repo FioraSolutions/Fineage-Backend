@@ -351,5 +351,29 @@ namespace Fineage.Net.Contract
             var r = new Reader(p);
             return new EnterWorldMsg { Language = r.ReadString() };
         }
+
+        public static byte[] EncodePing(PingMsg m) => Write(w =>
+        {
+            w.WriteUInt32(m.Nonce);
+            w.WriteInt64(m.ClientTimestamp);
+        });
+
+        public static PingMsg DecodePing(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p, "Ping");
+            return new PingMsg { Nonce = r.ReadUInt32(), ClientTimestamp = r.ReadInt64() };
+        }
+
+        public static byte[] EncodePong(PongMsg m) => Write(w =>
+        {
+            w.WriteUInt32(m.Nonce);
+            w.WriteInt64(m.ClientTimestamp);
+        });
+
+        public static PongMsg DecodePong(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p, "Pong");
+            return new PongMsg { Nonce = r.ReadUInt32(), ClientTimestamp = r.ReadInt64() };
+        }
     }
 }
