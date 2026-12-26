@@ -32,6 +32,8 @@ public sealed partial class ZoneWorld
         if (unselect)
         {
             // Mobius RequestTargetCanceld (_unselect != 0): clear the selection only; never abort an active cast.
+            if (session.SelectedTargetId == 0)
+                return Task.FromResult<string?>(null);
             ClearPlayerTargetSelection(session, player);
             return Task.FromResult<string?>(null);
         }

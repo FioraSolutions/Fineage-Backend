@@ -84,6 +84,13 @@ public sealed partial class ZoneWorld
         Track(npc, ActiveSets.AiBusy, npc.AggroTargetId > 0 || npc.ReturningHome);
     }
 
+    /// <summary>
+    /// Mobius CT0 Interlude <c>e4b90cdf</c> sets <c>_castInterruptTime</c> from full scaled <c>skillTime</c> (hit + cool).
+    /// Fineage #1426 BE-2 ends the Escape abort window at the hit moment (<c>hitTime</c>) so aftercast stays protected.
+    /// </summary>
+    internal static long PlayerCastEscapeAbortUntilMs(long castStartUnixMs, int hitMs, int castMs) =>
+        hitMs > 0 ? castStartUnixMs + hitMs : castStartUnixMs + Math.Max(0, castMs);
+
     internal void SetPendingHit(ZoneEntity entity, PendingSkillHit? hit)
     {
         entity.PendingHit = hit;
