@@ -183,7 +183,8 @@ public sealed partial class ZoneWorld
     /// target window (<c>StatusUpdate</c> MAX_HP + CUR_HP). Peers also learn what this player is aiming at
     /// (<c>TargetSelected</c> broadcast), so a nearby client can show the aim marker.
     /// </summary>
-    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target, bool broadcastPeers = true)
+    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target, bool broadcastPeers = true,
+        bool refreshTargetWindow = true)
     {
         bool creature = target.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player;
         int colour = creature
@@ -194,7 +195,7 @@ public sealed partial class ZoneWorld
             return;
 
         int[] self = [player.ObjectId];
-        if (creature)
+        if (creature && refreshTargetWindow)
         {
             NetBridge.FanoutStatusUpdate(self, new StatusUpdateMsg
             {
@@ -239,7 +240,7 @@ public sealed partial class ZoneWorld
         }
         if (session.SelectedTargetId == target.ObjectId)
         {
-            PublishTargetSelection(session, player, target, broadcastPeers: false);
+            PublishTargetSelection(session, player, target, broadcastPeers: false, refreshTargetWindow: false);
             return;
         }
         session.SelectedTargetId = target.ObjectId;
