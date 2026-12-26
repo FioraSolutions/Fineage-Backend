@@ -96,12 +96,19 @@ public sealed partial class ZoneWorld
             var session = player.Session;
             if (session == null)
                 continue;
-            if (player.Intent.QueuedMove != null && !IsCasting(player, now) && !player.Attack.IsAttackingNow(now))
+            if (player.Intent.QueuedMove != null)
             {
-                var move = player.Intent.QueuedMove;
-                player.Intent.QueuedMove = null;
-                if (!player.Dead)
-                    TryMove(session, move.DestX, move.DestY, move.DestZ);
+                if (IsImmobilized(player))
+                {
+                    player.Intent.QueuedMove = null;
+                }
+                else if (!IsCasting(player, now) && !player.Attack.IsAttackingNow(now))
+                {
+                    var move = player.Intent.QueuedMove;
+                    player.Intent.QueuedMove = null;
+                    if (!player.Dead)
+                        TryMove(session, move.DestX, move.DestY, move.DestZ);
+                }
             }
             if (player.Intent.SitOnArrive && !player.MoveActive)
             {

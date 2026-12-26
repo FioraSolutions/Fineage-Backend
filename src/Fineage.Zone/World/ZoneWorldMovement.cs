@@ -218,7 +218,7 @@ public sealed partial class ZoneWorld
             allowXy += MoveSpeedOf(e) * ValidateLagSeconds;
         // Mobius movement-disabled from CC (not fishing): click-to-move is refused in TryMove; keyboard sync
         // must not adopt XY drift beyond a small heartbeat tolerance (relogged abnormals are slot-only restore).
-        if (IsCrowdControlImmobilized(e) && !e.Fishing)
+        if (IsMovementValidationImmobilized(e) && !e.Fishing)
             allowXy = Math.Min(allowXy, ValidateCcImmobilizedMaxXyDrift);
 
         bool drifted = dxy > allowXy || dz > (geo ? ValidateMaxZDriftGeo : ValidateMaxZDrift);

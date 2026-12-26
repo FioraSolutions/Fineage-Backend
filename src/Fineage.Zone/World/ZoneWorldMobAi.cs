@@ -277,17 +277,9 @@ public sealed partial class ZoneWorld
                 StartFearFlee(npc, from: null, alongHeading: true);
             return;
         }
-        // Sleep / stun / root / hold / paralyze: stop chase and do not swing (Mobius EffectFlag).
-        if (IsImmobilized(npc))
-        {
-            if (npc.Chasing || npc.MoveActive)
-            {
-                npc.Chasing = false;
-                StopTimedMove(npc);
-                BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
-            }
+        // CC immobilize: no chase and no swing. ImmobileBuff: no chase, but adjacent melee still runs (Mobius).
+        if (MobAttackThinkStoppedByImmobilize(npc, player))
             return;
-        }
         // Mobius thinkAttack: no LOS to the most hated → moveTo(target) instead of swinging.
         if (!ZoneCombat.Within(npc.X, npc.Y, player.X, player.Y, AttackReachAgainst(npc, player)) ||
             !CanSeeTarget(npc, player))
