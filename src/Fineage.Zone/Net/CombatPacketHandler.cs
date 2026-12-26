@@ -94,11 +94,13 @@ public sealed class CombatPacketHandler
     public async Task OnTargetCancelAsync(
         NetConnection conn,
         ZoneSession zoneSession,
+        PacketEnvelope envelope,
         CancellationToken ct)
     {
         RequireHello(conn);
 
-        string? error = await _world.ExecuteAsync(zoneSession, new CancelTargetCommand(), ct).ConfigureAwait(false);
+        var cancel = NetCodec.DecodeTargetCancelRequest(envelope.Payload);
+        string? error = await _world.ExecuteAsync(zoneSession, new CancelTargetCommand(cancel.Unselect), ct).ConfigureAwait(false);
         if (error != null)
             await _reject(conn, error, "Target cancel failed.", ct).ConfigureAwait(false);
         // The world already fanned TargetUnselected, so nothing to answer here.

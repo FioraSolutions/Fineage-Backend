@@ -11,6 +11,18 @@ namespace Fineage.Net.Contract
         public static SelectTargetNetMsg DecodeSelectTarget(ReadOnlySpan<byte> p) =>
             new() { TargetObjectId = new Reader(p).ReadInt32() };
 
+        public static byte[] EncodeTargetCancelRequest(TargetCancelRequestNetMsg m) => Write(w =>
+        {
+            if (m.Unselect)
+                w.WriteByte(1);
+        });
+
+        public static TargetCancelRequestNetMsg DecodeTargetCancelRequest(ReadOnlySpan<byte> p)
+        {
+            var r = new Reader(p);
+            return r.Remaining > 0 ? new TargetCancelRequestNetMsg { Unselect = r.ReadByte() != 0 } : new TargetCancelRequestNetMsg();
+        }
+
         public static byte[] EncodeAttackRequest(AttackRequestNetMsg m) => Write(w =>
         {
             w.WriteInt32(m.TargetObjectId);

@@ -102,6 +102,7 @@ public sealed partial class ZoneWorld
         // Mobius doDie / onEvtDead: the attack intention ends with the fight (a knockout too). The swing in flight
         // is not cancelled; its hit is dropped by onHitTimer because the attacker is dead.
         AbortAttack(player, "death");
+        AbortCast(player, "death", notify: false, force: true);
         // A summon's kill is its owner's kill (Mobius Summon.asPlayer for onKillUpdatePvPKarma / death penalty).
         if (killerObjectId > 0 && _byId.TryGetValue(killerObjectId, out var killerSummon) && OwnerOf(killerSummon) is { } summoner)
             killerObjectId = summoner.ObjectId;

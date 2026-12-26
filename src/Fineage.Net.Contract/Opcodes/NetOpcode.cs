@@ -176,7 +176,7 @@ namespace Fineage.Net.Contract
         public const ushort ClanAskJoin = 0x0371;
         /// <summary>Zone → client: Mobius JoinPledge (the invite was accepted or declined).</summary>
         public const ushort ClanJoinResult = 0x0372;
-        /// <summary>Client → zone: Mobius RequestTargetCanceld. Empty body.</summary>
+        /// <summary>Client → zone: Mobius RequestTargetCanceld. Optional <c>Unselect</c> byte (empty = Escape).</summary>
         public const ushort TargetCancelRequest = 0x0373;
         /// <summary>
         /// Zone → client: the selection was dropped, so the target window and the nameplate close.

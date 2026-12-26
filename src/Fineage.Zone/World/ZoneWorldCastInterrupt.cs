@@ -12,16 +12,24 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
+    /// <summary>Mobius <c>canAbortCast</c>: Escape may abort only before the hit moment (<c>_castInterruptTime</c>), not during aftercast.</summary>
+    bool CanAbortCastFromEscape(ZoneEntity player, long now) =>
+        player.CastingUntilMs > now && now < player.CastAbortUntilMs;
+
     /// <summary>Drop the in-flight skill: no hit, casting window closed, queued cast cleared. Returns whether something was cast.</summary>
-    bool AbortCast(ZoneEntity player, string reason, bool notify)
+    /// <param name="force">Mobius <c>abortCast(true)</c>: death, teleport and logout always clear cast state even past <c>canAbortCast</c>.</param>
+    bool AbortCast(ZoneEntity player, string reason, bool notify, bool force = false)
     {
         long now = NowUnixMs();
-        bool casting = player.PendingHit != null || player.CastingUntilMs > now;
+        bool casting = force
+            ? player.PendingHit != null || player.CastingUntilMs > 0
+            : player.PendingHit != null || player.CastingUntilMs > now;
         if (!casting)
             return false;
         int skill = player.PendingHit?.Combat?.SkillId ?? 0;
         SetPendingHit(player, null);
         player.CastingUntilMs = 0;
+        player.CastAbortUntilMs = 0;
         if (player.Session is { } session)
         {
             player.Intent.PendingCastSkillId = 0;
