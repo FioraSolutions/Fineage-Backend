@@ -1,3 +1,4 @@
+using Fineage.Game;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
@@ -14,6 +15,8 @@ public sealed class CombatVisibleToKnownlistTests
 {
     const int MobId = 9_426_001;
     const int SummonKat = 1111;
+    const int PowerStrike = 3;
+    const int SquiresSword = 2369;
     const int AoiRange = 1_000;
 
     static SpawnCatalog SingleMobMap(int dx = 40) =>
@@ -35,21 +38,21 @@ public sealed class CombatVisibleToKnownlistTests
         return (kit, aoi);
     }
 
-    static void PlaceForgetSlackBand(RangeAoi aoi, NetTestKit kit, ZoneEntity player, ZoneEntity mob)
+    static async Task ReconcileViaMoveAsync(NetTestKit kit, ZoneSession session, ZoneEntity entity)
     {
+        Assert.Null(await kit.World.TryMoveAsync(session, entity.X + 1, entity.Y, entity.Z, CancellationToken.None));
+    }
+
+    static async Task PlacePlayerInForgetSlackBandAsync(
+        NetTestKit kit, RangeAoi aoi, ZoneSession session, ZoneEntity player, ZoneEntity mob)
+    {
+        Assert.Contains(mob.ObjectId, player.Knownlist);
         int dist = AoiRange + RangeAoi.ForgetSlack - 50;
-        player.X = player.Session!.X = NetTestKit.ElfX;
-        player.Y = player.Session.Y = NetTestKit.ElfY;
-        player.Z = player.Session.Z = NetTestKit.ElfZ;
-        mob.X = NetTestKit.ElfX + dist;
-        mob.Y = NetTestKit.ElfY;
-        mob.Z = NetTestKit.ElfZ;
-        kit.World.MoveAoiNow(player.ObjectId, player.X, player.Y);
-        kit.World.MoveAoiNow(mob.ObjectId, mob.X, mob.Y);
+        int destX = mob.X - dist;
+        Assert.Null(await kit.World.TryMoveAsync(session, destX, player.Y, player.Z, CancellationToken.None));
         Assert.False(aoi.CanSee(player.ObjectId, mob.ObjectId));
         Assert.True(aoi.StillKnown(player.ObjectId, mob.ObjectId));
-        if (!player.Knownlist.Contains(mob.ObjectId))
-            Assert.True(player.Knownlist.Add(mob.ObjectId));
+        Assert.Contains(mob.ObjectId, player.Knownlist);
     }
 
     [Fact]
@@ -58,7 +61,7 @@ public sealed class CombatVisibleToKnownlistTests
         var (kit, aoi) = Kit();
         var (session, player) = await kit.EnterAsync();
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
-        PlaceForgetSlackBand(aoi, kit, player, mob);
+        await PlacePlayerInForgetSlackBandAsync(kit, aoi, session, player, mob);
 
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
         Assert.Equal(MobId, session.SelectedTargetId);
@@ -80,11 +83,8 @@ public sealed class CombatVisibleToKnownlistTests
         player.KnownSkills[SummonKat] = 1;
         var (mateSession, mate) = await kit.EnterAsync();
         kit.World.FormQuestParty(player, mate);
-        mate.X = mateSession.X = player.X + 30;
-        mate.Y = mateSession.Y = player.Y;
-        kit.World.MoveAoiNow(mate.ObjectId, mate.X, mate.Y);
-        player.Knownlist.Add(mate.ObjectId);
-        mate.Knownlist.Add(player.ObjectId);
+        Assert.Null(await kit.World.TryMoveAsync(mateSession, player.X + 30, player.Y, player.Z, CancellationToken.None));
+        Assert.Contains(mate.ObjectId, player.Knownlist);
 
         Assert.Null(await kit.World.TrySelectTargetAsync(session, session.ObjectId, CancellationToken.None));
         Assert.Equal(session.ObjectId, session.SelectedTargetId);
@@ -93,13 +93,29 @@ public sealed class CombatVisibleToKnownlistTests
         Assert.Equal(mate.ObjectId, session.SelectedTargetId);
 
         var kat = kit.World.SpawnServitor(player, SummonKat, 1)!;
-        player.Knownlist.Add(kat.ObjectId);
-        kat.X = player.X + 20;
-        kat.Y = player.Y;
-        kit.World.MoveAoiNow(kat.ObjectId, kat.X, kat.Y);
+        await ReconcileViaMoveAsync(kit, session, player);
+        Assert.Contains(kat.ObjectId, player.Knownlist);
 
         Assert.Null(await kit.World.TrySelectTargetAsync(session, kat.ObjectId, CancellationToken.None));
         Assert.Equal(kat.ObjectId, session.SelectedTargetId);
+    }
+
+    [Fact]
+    public async Task Self_attack_and_hostile_skill_stay_refused_even_when_visible_to_self_is_true()
+    {
+        var (kit, _) = Kit();
+        var (session, player) = await kit.EnterAsync();
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        player.KnownSkills[PowerStrike] = 1;
+        int hp = player.CurHp;
+
+        Assert.Equal("attack", await kit.World.TryAttackAsync(session, session.ObjectId, CancellationToken.None));
+        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        Assert.Equal(hp, player.CurHp);
+
+        Assert.Equal(SkillProtocol.Target,
+            await kit.World.TrySkillUseAsync(session, PowerStrike, session.ObjectId, CancellationToken.None));
+        Assert.Equal(hp, player.CurHp);
     }
 
     [Fact]
@@ -120,8 +136,7 @@ public sealed class CombatVisibleToKnownlistTests
         var (kit, _) = Kit();
         var (session, player) = await kit.EnterAsync();
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
-        if (!player.Knownlist.Contains(MobId))
-            player.Knownlist.Add(MobId);
+        Assert.Contains(MobId, player.Knownlist);
         player.Intent.AutoAttackTargetId = MobId;
         session.SelectedTargetId = MobId;
         return (kit, session, player, mob);
