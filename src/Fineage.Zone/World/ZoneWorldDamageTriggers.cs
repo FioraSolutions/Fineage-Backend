@@ -185,12 +185,12 @@ public sealed partial class ZoneWorld
                     ApplyConfuse(caster, target, effect, skillId, now);
                     break;
                 case "ElementSeed":
-                {
-                    string element = effect.ReadExtra("element");
-                    if (element.Length > 0)
-                        AddElementSeed(target, element, now);
-                    break;
-                }
+                    {
+                        string element = effect.ReadExtra("element");
+                        if (element.Length > 0)
+                            AddElementSeed(target, element, now);
+                        break;
+                    }
                 case "DispelByCategory":
                     if (!string.IsNullOrEmpty(effect.Slot) && effect.Rate > 0)
                     {
