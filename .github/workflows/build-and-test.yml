@@ -40,6 +40,8 @@ jobs:
             project: tests/Fineage.Agent.Gate.Tests/Fineage.Agent.Gate.Tests.csproj
           - id: game
             project: tests/Fineage.Game.Tests/Fineage.Game.Tests.csproj
+          - id: protocol
+            project: tests/Fineage.Protocol.Tests/Fineage.Protocol.Tests.csproj
           - id: net
             project: tests/Fineage.Net.Tests/Fineage.Net.Tests.csproj
           - id: login

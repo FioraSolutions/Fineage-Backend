@@ -149,6 +149,12 @@ public sealed record SummonCommand(SummonCommandNetMsg Command) : ZoneCommand
         Completed(world.TrySummonCommandAsync(session, Command, CancellationToken.None));
 }
 
+public sealed record SummonActionUseCommand(int ActionId, bool Ctrl, bool Shift) : ZoneCommand
+{
+    internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>
+        Completed(world.TrySummonActionUseAsync(session, ActionId, Ctrl, Shift, CancellationToken.None));
+}
+
 public sealed record DuelCommand(DuelCommandNetMsg Command) : ZoneCommand
 {
     internal override string? Apply(ZoneWorld world, ZoneSession session, TickContext tick) =>

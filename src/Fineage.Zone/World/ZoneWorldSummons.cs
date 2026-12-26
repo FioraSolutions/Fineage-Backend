@@ -449,8 +449,12 @@ public sealed partial class ZoneWorld
 
     void ThinkSummon(ZoneEntity owner, ZoneEntity s, SummonState st, long now)
     {
-        if (IsActionBlocked(s) || IsImmobilized(s) || s.CastingUntilMs > now)
+        if (IsActionBlocked(s) || IsImmobilized(s))
             return;
+        if (s.CastingUntilMs > now)
+            return;
+        if (st.TargetId == 0 && st.PendingSkillId == 0 && st.Pet?.PickupTargetId is not > 0 && !st.MoveOrder)
+            st.Following = st.StartFollow;
 
         ZoneEntity? target = null;
         if (st.TargetId != 0)
@@ -461,6 +465,7 @@ public sealed partial class ZoneWorld
             {
                 st.TargetId = 0;
                 st.PendingSkillId = 0;
+                st.Following = st.StartFollow;
                 SendSummonInfo(s);
             }
         }
@@ -626,32 +631,29 @@ public sealed partial class ZoneWorld
         switch (msg.Kind)
         {
             case SummonCommandKind.Follow:
-                st.Following = true;
-                st.TargetId = 0;
-                st.PendingSkillId = 0;
-                st.MoveOrder = false;
-                break;
+                OrderFollow(s, st);
+                return null;
             case SummonCommandKind.Stay:
-                st.Following = false;
-                st.TargetId = 0;
-                st.PendingSkillId = 0;
-                st.MoveOrder = false;
-                HaltSummon(s);
-                break;
+                OrderStay(s, st);
+                return null;
             case SummonCommandKind.Stop:
-                st.TargetId = 0;
-                st.PendingSkillId = 0;
-                st.MoveOrder = false;
-                HaltSummon(s);
-                break;
+                OrderStop(s, st);
+                return null;
             case SummonCommandKind.Move:
-                st.TargetId = 0;
-                st.PendingSkillId = 0;
+                st.StartFollow = false;
                 st.Following = false;
+                ClearSummonOrder(st, s, halt: false);
                 st.MoveOrder = true;
                 StartNpcMove(s, msg.X, msg.Y, msg.Z, now);
+                SendSummonInfo(s);
                 break;
             case SummonCommandKind.Attack:
+                {
+                    int targetId = msg.TargetObjectId > 0 ? msg.TargetObjectId : session.SelectedTargetId;
+                    if (targetId > 0 && _byId.TryGetValue(targetId, out var target))
+                        OrderAttack(session, owner, s, st, target, msg.Forced);
+                    return null;
+                }
             case SummonCommandKind.UseSkill:
                 {
                     int targetId = msg.TargetObjectId > 0 ? msg.TargetObjectId : session.SelectedTargetId;
@@ -660,38 +662,15 @@ public sealed partial class ZoneWorld
                         SelfLine(session, SysMsgSummonWrongTarget, "The target of the summoned monster is wrong.");
                         return null;
                     }
-                    if (msg.Kind == SummonCommandKind.UseSkill)
-                    {
-                        if (!st.Skills.Any(k => k.SkillId == msg.SkillId))
-                            return null;
-                        st.PendingSkillId = msg.SkillId;
-                    }
-                    else
-                    {
-                        st.PendingSkillId = 0;
-                    }
+                    if (!st.Skills.Any(k => k.SkillId == msg.SkillId))
+                        return null;
+                    st.PendingSkillId = msg.SkillId;
                     st.TargetId = target.ObjectId;
                     st.MoveOrder = false;
                     break;
                 }
             case SummonCommandKind.Unsummon when pet != null:
-                // Mobius RequestActionUse 19.
-                if (dead)
-                {
-                    SelfLine(session, SysMsgDeadPetCannotReturn, "A dead pet cannot be sent back.");
-                    return null;
-                }
-                if (s.CombatUntilUnixMs > now)
-                {
-                    SelfLine(session, SysMsgPetInBattle, "A pet cannot be sent back during battle.");
-                    return null;
-                }
-                if (pet.Fed * 100L < PetReturnMinFedPercent * (long)pet.Template.At(s.Level).MaxMeal)
-                {
-                    SelfLine(session, SysMsgHungryPetNoReturn, "You may not restore a hungry pet.");
-                    return null;
-                }
-                UnsummonPet(owner, s, 0);
+                OrderUnsummonPet(session, owner, s, st, now);
                 return null;
             case SummonCommandKind.PickUp when pet != null:
                 if (dead || !_byId.TryGetValue(msg.TargetObjectId > 0 ? msg.TargetObjectId : session.SelectedTargetId, out var ground) ||
@@ -712,12 +691,7 @@ public sealed partial class ZoneWorld
                 PetUseItem(session, owner, s, pet, msg.ItemObjectId);
                 return null;
             case SummonCommandKind.Unsummon:
-                if (!dead && s.CombatUntilUnixMs > now)
-                {
-                    SelfLine(session, SysMsgServitorInBattle, "A servitor whom is engaged in battle cannot be de-activated.");
-                    return null;
-                }
-                RemoveSummon(s, 0);
+                OrderUnsummonServitor(session, s, st, now);
                 return null;
             default:
                 // Pet-only commands (pick up, pet inventory) are not for servitors.
@@ -749,7 +723,11 @@ public sealed partial class ZoneWorld
         if (ReferenceEquals(victim, owner))
             return false;
         if (victim.Kind == ZoneEntityKind.Npc)
-            return ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable) || target.SiegeNpc != null;
+        {
+            if (target.SiegeNpc?.Role == SiegeNpcRole.Door)
+                return s.Summon != null && IsSiegeServitor(s.Summon) && SummonDoorAttackAllowed(owner, target);
+            return ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable);
+        }
         if (!forced && NeedsForce(owner, victim))
             return false;
         if (HostilePlayableRefused(session, owner, victim, badSkill: false))
