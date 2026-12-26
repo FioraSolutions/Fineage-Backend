@@ -90,7 +90,23 @@ public sealed partial class ZoneWorld
             CombatTrace.Write("combat.req",
                 ("t", now0), ("atk", session.ObjectId), ("tgt", requested), ("forced", forced),
                 ("alreadySwinging", player.Attack.IsAttackingNow(now0)), ("nextSwing", player.Attack.SwingEndUnixMs));
-        var outcome = TryAttack(session, targetObjectId, forced);
+        // Mobius AttackRequest.java (CT0 e4b90cdf): when the creature is not already selected, `target.onAction` runs
+        // (select only). `onForcedAttack` runs only when `player.getTarget() == target`. While a cast or queued
+        // auto-attack is active, an explicit object id is an attack order on that target, not a first click select.
+        bool mobiusSelectOnly = targetObjectId > 0
+            && session.SelectedTargetId != targetObjectId
+            && player.Intent.AutoAttackTargetId == 0
+            && !player.Attack.IsAttackingNow(now0)
+            && player.CastingUntilMs <= now0;
+        if (mobiusSelectOnly)
+        {
+            if (!_byId.TryGetValue(targetObjectId, out _))
+                return "attack";
+            return TrySelectTarget(session, targetObjectId);
+        }
+
+        bool wasCasting = player.CastingUntilMs > now0;
+        var outcome = TryAttack(session, targetObjectId, forced, checkForceGate: true);
         switch (outcome.Kind)
         {
             case AttackOutcomeKind.Refused:
@@ -101,6 +117,7 @@ public sealed partial class ZoneWorld
                 intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = outcome.ReadyUnixMs;
+                intent.PendingForceRevalidate = wasCasting;
                 RecordBehavioralAttack(session, session.SelectedTargetId);
                 return null;
             case AttackOutcomeKind.Swung:
@@ -109,6 +126,7 @@ public sealed partial class ZoneWorld
                 intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
+                intent.PendingForceRevalidate = false;
                 return null;
             case AttackOutcomeKind.Waiting:
                 // A newer attack order replaces a move saved during this swing (latest click wins; Mobius keeps
@@ -117,6 +135,7 @@ public sealed partial class ZoneWorld
                 intent.AutoAttackForced = forced;
                 intent.AutoAttackTargetId = session.SelectedTargetId;
                 intent.NextAutoAttackUnixMs = 0;
+                intent.PendingForceRevalidate = wasCasting;
                 return null;
             default:
                 throw new InvalidOperationException($"Unknown attack outcome {outcome.Kind}.");
@@ -164,7 +183,8 @@ public sealed partial class ZoneWorld
     /// target window (<c>StatusUpdate</c> MAX_HP + CUR_HP). Peers also learn what this player is aiming at
     /// (<c>TargetSelected</c> broadcast), so a nearby client can show the aim marker.
     /// </summary>
-    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target)
+    void PublishTargetSelection(ZoneSession session, ZoneEntity player, ZoneEntity target, bool broadcastPeers = true,
+        bool refreshTargetWindow = true)
     {
         bool creature = target.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player;
         int colour = creature
@@ -175,7 +195,7 @@ public sealed partial class ZoneWorld
             return;
 
         int[] self = [player.ObjectId];
-        if (creature)
+        if (creature && refreshTargetWindow)
         {
             NetBridge.FanoutStatusUpdate(self, new StatusUpdateMsg
             {
@@ -191,6 +211,8 @@ public sealed partial class ZoneWorld
         // Net has no MyTargetSelected opcode: TargetSelected (0x030F) is its self-side mirror (selector 0 + colour).
         // Mobius Broadcast.toKnownPlayers(TargetSelected(selector, target, xyz)) for peers.
         NetBridge.FanoutTargetSelected(self, target.ObjectId, colour);
+        if (!broadcastPeers)
+            return;
         var peers = PeerWatchers(player.ObjectId);
         if (peers.Count > 0)
         {
@@ -217,7 +239,10 @@ public sealed partial class ZoneWorld
             return;
         }
         if (session.SelectedTargetId == target.ObjectId)
+        {
+            PublishTargetSelection(session, player, target, broadcastPeers: false, refreshTargetWindow: false);
             return;
+        }
         session.SelectedTargetId = target.ObjectId;
         PublishTargetSelection(session, player, target);
     }
@@ -478,7 +503,8 @@ public sealed partial class ZoneWorld
     /// <paramref name="advanceMoves"/> is false from the auto-attack region body, where the movement stages
     /// already settled every mover at this tick and a real advance would relocate inside a body.
     /// </summary>
-    AttackOutcome TryAttack(ZoneSession session, int requestedTargetId, bool forced, bool advanceMoves = true)
+    AttackOutcome TryAttack(ZoneSession session, int requestedTargetId, bool forced, bool advanceMoves = true,
+        bool checkForceGate = true)
     {
         if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Session == null)
             return AttackOutcome.Refused("world");
@@ -516,9 +542,10 @@ public sealed partial class ZoneWorld
         // isAutoAttackable → false, SummonAction "if (player == owner)"), so a plain click only targets it.
         // AttackRequest.onForcedAttack has no owner check: Ctrl (forced) starts the swing. Refusing even the
         // forced request made a master unable to hit their own pet/servitor at all.
-        if (target.Summon?.OwnerObjectId == player.ObjectId && !forced)
+        if (checkForceGate)
         {
-            return AttackOutcome.Refused();
+            if (target.Summon?.OwnerObjectId == player.ObjectId && !forced)
+                return AttackOutcome.Refused();
         }
         // Mobius Creature.doAttack (entity/actor/Creature.java:1020 on the pinned CT_0) checks
         // getActingPlayer().isSiegeFriend(target) before the peace and LOS gates. The melee path never consults
@@ -529,8 +556,9 @@ public sealed partial class ZoneWorld
             return AttackOutcome.Refused();
         }
         // Mobius onForcedAttack vs isAutoAttackable: a white player or a party mate needs Ctrl. Without it the
-        // request is answered with ActionFailed only — no swing, no approach, no system message.
-        if (!forced && NeedsForce(player, target))
+        // request is answered with ActionFailed only — no swing, no approach, no system message. Running
+        // auto-attack swings skip this gate so a legal fight is not aborted when the target's PvP flag expires.
+        if (checkForceGate && !forced && NeedsForce(player, target))
         {
             return AttackOutcome.Refused();
         }

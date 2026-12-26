@@ -308,6 +308,7 @@ public sealed class ZoneNoRouteCacheTests
         var (session, player) = await kit.EnterAsync(who);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
 
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, mob.ObjectId, default));
         Assert.Null(await kit.World.TryCharacterActionAsync(session, ActionProtocol.Attack, mob.ObjectId, default));
         Assert.Equal(1, player.Intent.ApproachAttempts);
         bool pendingAfterFirst = player.PathfindPending;
@@ -367,6 +368,7 @@ public sealed class ZoneNoRouteCacheTests
         var (session, player) = await kit.EnterAsync(who);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
 
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, mob.ObjectId, default));
         Assert.Null(await kit.World.TryCharacterActionAsync(session, ActionProtocol.Attack, mob.ObjectId, default));
         Assert.Equal(1, player.Intent.ApproachAttempts);
         Assert.True(!ZoneWorld.ApproachRetryDue(player, mob, kit.Now.ToUnixTimeMilliseconds()),

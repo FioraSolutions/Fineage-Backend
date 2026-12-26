@@ -132,6 +132,11 @@ public sealed partial class ZoneWorld
             AbortAttack(player, "target-lost");
             return;
         }
+        if (target.InstanceId != player.InstanceId)
+        {
+            AbortAttack(player, "target-instance");
+            return;
+        }
         if (!VisibleTo(player.ObjectId, targetId))
         {
             AbortAttack(player, "target-not-visible");
@@ -199,10 +204,14 @@ public sealed partial class ZoneWorld
         }
         player.Intent.ClearApproach();
         // Mobius thinkAttack: Ctrl / forced is decided on the initial attack click only; the running ATTACK
-        // intention keeps swinging with the forced path until it is cleared.
-        var outcome = TryAttack(session, targetId, forced: true, advanceMoves: !settledByStage);
-        if (outcome.Kind == AttackOutcomeKind.Refused && outcome.Error != null)
-            AbortAttack(player, "swing-refused:" + outcome.Error);
+        // intention keeps swinging until cleared. Re-run the white-player / own-summon gate only after a cast wait.
+        bool revalidateForce = player.Intent.PendingForceRevalidate;
+        var outcome = TryAttack(session, targetId, forced: player.Intent.AutoAttackForced,
+            advanceMoves: !settledByStage, checkForceGate: revalidateForce);
+        if (outcome.Kind == AttackOutcomeKind.Swung)
+            player.Intent.PendingForceRevalidate = false;
+        if (outcome.Kind == AttackOutcomeKind.Refused)
+            AbortAttack(player, revalidateForce ? "force-revalidate-failed" : "swing-refused:" + outcome.Error);
 
         void Advance(ZoneEntity mover)
         {

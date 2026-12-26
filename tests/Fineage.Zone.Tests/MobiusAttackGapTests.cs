@@ -43,6 +43,7 @@ public sealed class MobiusAttackGapTests
         Assert.Equal(WeaponType.Dual, bag.GetEquipped(PaperdollSlot.RHand)!.Template.WeaponType);
         int hp = mob.CurHp;
 
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
         Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)));
         Assert.Equal(hp, mob.CurHp);
@@ -67,6 +68,7 @@ public sealed class MobiusAttackGapTests
         bag.Equip(bag.Add(FishingRod));
         int hp = mob.CurHp;
 
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
 
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
@@ -103,6 +105,7 @@ public sealed class MobiusAttackGapTests
 
         var castle = kit.World.FindCastle(1)!;
         Assert.Equal(0, kit.World.ActiveSiegeCastle(GludioX, GludioY, 0));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, other.ObjectId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, other.ObjectId, CancellationToken.None));
         Assert.Equal(other.ObjectId, attacker.Intent.AutoAttackTargetId);
         attacker.Intent.AutoAttackTargetId = 0;
@@ -113,6 +116,7 @@ public sealed class MobiusAttackGapTests
 
         var (bridge, rec) = NetBridgeRecorder.Create();
         kit.World.NetBridge = bridge;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, other.ObjectId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, other.ObjectId, CancellationToken.None));
         Assert.Equal(0, attacker.Intent.AutoAttackTargetId);
         Assert.Equal(500, victim.CurHp);

@@ -4,8 +4,10 @@ using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
+using Fineage.Zone;
 using Fineage.Zone.World;
 using Xunit;
+using PeaceZone = Fineage.Zone.Geo.PeaceZone;
 
 namespace Fineage.Zone.Tests;
 
@@ -14,6 +16,7 @@ public sealed class CombatCastAttackSyncTests
 {
     const int MobA = 9_400_101;
     const int MobB = 9_400_102;
+    const int PvpMobId = 9_400_001;
     const int PowerStrike = 3;
     const int SummonKat = 1111;
     const int SquiresSword = 2369;
@@ -41,15 +44,19 @@ public sealed class CombatCastAttackSyncTests
     [Fact]
     public async Task Plain_attack_on_white_player_is_refused_during_an_active_cast()
     {
-        var (kit, session, _, other, _, _) = await NetPvpTests.SetupAsync();
-        long now = kit.Now.ToUnixTimeMilliseconds();
-        session.SelectedTargetId = other.ObjectId;
-        Assert.True(kit.World.TryGetLivePlayer(session, out var player));
-        player.CastingUntilMs = now + 60_000;
+        var skillKit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        var (skillSession, skillPlayer) = await skillKit.EnterAsync(classId: 0, race: 0, level: 5);
+        var (whiteSession, _) = await skillKit.EnterAsync(classId: 0, race: 0);
+        skillPlayer.Inventory!.Equip(skillPlayer.Inventory.Add(SquiresSword));
+        skillPlayer.KnownSkills[PowerStrike] = 1;
+        Assert.Null(await skillKit.World.TrySkillUseAsync(skillSession, PowerStrike, MobB, CancellationToken.None));
 
-        Assert.Null(await kit.World.TryAttackAsync(session, other.ObjectId, CancellationToken.None, forced: false));
-        Assert.False(player.PvpFlagged);
-        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        int before = skillSession.SelectedTargetId;
+        Assert.Null(await skillKit.World.TryAttackAsync(skillSession, whiteSession.ObjectId, CancellationToken.None, forced: false));
+        Assert.False(skillPlayer.PvpFlagged);
+        Assert.Equal(0, skillPlayer.Intent.AutoAttackTargetId);
+        Assert.Equal(before, skillSession.SelectedTargetId);
+        Assert.Equal(MobB, skillSession.SelectedTargetId);
     }
 
     [Fact]
@@ -60,11 +67,15 @@ public sealed class CombatCastAttackSyncTests
         var owner = await bench.EnterAsync("tamer", "Tamer", [new StoredItem(57, 1000, -1)], x: X, y: Y, z: Z);
         owner.Player.KnownSkills[SummonKat] = 1;
         var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
-        long now = clock.Now.ToUnixTimeMilliseconds();
-        owner.Player.CastingUntilMs = now + 60_000;
+        owner.Player.KnownSkills[PowerStrike] = 1;
+        owner.Player.Inventory!.Equip(owner.Player.Inventory.Add(SquiresSword));
+        Assert.Null(await bench.World.TrySelectTargetAsync(owner.Session, kat.ObjectId, CancellationToken.None));
+        Assert.Null(await bench.World.TrySkillUseAsync(owner.Session, PowerStrike, kat.ObjectId, CancellationToken.None));
 
+        int before = owner.Session.SelectedTargetId;
         Assert.Null(await bench.World.TryAttackAsync(owner.Session, kat.ObjectId, default, forced: false));
         Assert.Equal(0, owner.Player.Intent.AutoAttackTargetId);
+        Assert.Equal(before, owner.Session.SelectedTargetId);
         Assert.DoesNotContain(
             bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
             a => ((AttackMsg)a[1]!).TargetObjectId == kat.ObjectId);
@@ -106,6 +117,27 @@ public sealed class CombatCastAttackSyncTests
         Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: false));
         Assert.Equal(MobA, player.Intent.AutoAttackTargetId);
         Assert.False(player.Intent.AutoAttackForced);
+    }
+
+    [Fact]
+    public async Task Allowed_attack_on_another_target_during_cast_publishes_TargetSelected()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        kit.World.NetBridge = bridge;
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        player.KnownSkills[PowerStrike] = 1;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobB, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, PowerStrike, MobB, CancellationToken.None));
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected)),
+            a => Equals(a[1], MobA));
+        Assert.Equal(MobA, session.SelectedTargetId);
     }
 
     [Fact]
@@ -190,6 +222,37 @@ public sealed class CombatCastAttackSyncTests
     }
 
     [Fact]
+    public async Task Queued_non_ctrl_attack_does_not_swing_when_target_unflags_before_cast_ends()
+    {
+        var (kit, session, attacker, _, victim, rec) = await NetPvpTests.SetupAsync();
+        victim.PvpFlagged = true;
+        attacker.Inventory!.Equip(attacker.Inventory.Add(SquiresSword));
+        long castStart = kit.Now.ToUnixTimeMilliseconds();
+        attacker.CastingUntilMs = castStart + 5_000;
+        Assert.Null(await kit.World.TryAttackAsync(session, victim.ObjectId, CancellationToken.None, forced: false));
+        Assert.True(attacker.Intent.PendingForceRevalidate);
+        Assert.Equal(victim.ObjectId, attacker.Intent.AutoAttackTargetId);
+
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.True(attacker.CastingUntilMs > kit.Now.ToUnixTimeMilliseconds());
+        Assert.True(attacker.Intent.PendingForceRevalidate);
+
+        victim.PvpFlagged = false;
+        victim.PvpFlagUntilMs = 0;
+
+        kit.Now = kit.Now.AddMilliseconds(5_500);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        kit.World.RunCombatTimersUntil(kit.Now.ToUnixTimeMilliseconds());
+
+        Assert.Equal(0, attacker.Intent.AutoAttackTargetId);
+        Assert.False(attacker.Intent.AutoAttackForced);
+        Assert.False(attacker.Intent.PendingForceRevalidate);
+        Assert.DoesNotContain(
+            rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
+            a => ((AttackMsg)a[1]!).TargetObjectId == victim.ObjectId);
+    }
+
+    [Fact]
     public async Task Auto_attack_keeps_swinging_after_the_targets_pvp_flag_expires()
     {
         var (kit, session, attacker, _, victim, _) = await NetPvpTests.SetupAsync();
@@ -197,6 +260,7 @@ public sealed class CombatCastAttackSyncTests
         victim.MaxHp = victim.CurHp = 100_000;
         attacker.MaxHp = attacker.CurHp = 100_000;
 
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, victim.ObjectId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, victim.ObjectId, CancellationToken.None, forced: false));
         Assert.False(attacker.Intent.AutoAttackForced, "plain attack on a flagged player is not a Ctrl click");
         Assert.Equal(victim.ObjectId, attacker.Intent.AutoAttackTargetId);
@@ -217,5 +281,215 @@ public sealed class CombatCastAttackSyncTests
         Assert.Equal(victim.ObjectId, attacker.Intent.AutoAttackTargetId);
         Assert.True(victim.CurHp < hpAfterFirstSwing,
             $"thinkAttack must keep swinging after the flag drops; HP stayed at {victim.CurHp}");
+    }
+
+    [Fact]
+    public async Task Attack_queued_during_cast_starts_after_the_cast_finishes()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        kit.World.NetBridge = bridge;
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        player.KnownSkills[PowerStrike] = 1;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobB, CancellationToken.None));
+        long castStart = kit.Now.ToUnixTimeMilliseconds();
+        Assert.Null(await kit.World.TrySkillUseAsync(session, PowerStrike, MobB, CancellationToken.None));
+        Assert.True(player.CastingUntilMs > castStart);
+
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+        Assert.Equal(MobA, player.Intent.AutoAttackTargetId);
+        Assert.True(player.Intent.AutoAttackForced);
+        Assert.True(player.Intent.PendingForceRevalidate);
+        rec.Calls.Clear();
+
+        long castEnd = player.CastingUntilMs;
+        kit.Now = kit.Now.AddMilliseconds(castEnd - castStart + 3_500);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        kit.World.RunCombatTimersUntil(kit.Now.ToUnixTimeMilliseconds());
+
+        Assert.False(player.Intent.PendingForceRevalidate);
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
+            a => ((AttackMsg)a[1]!).TargetObjectId == MobA);
+    }
+
+    [Fact]
+    public async Task Queued_attack_does_not_start_when_target_dies_before_cast_ends_and_forced_clears()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        player.KnownSkills[PowerStrike] = 1;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobB, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, PowerStrike, MobB, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+        Assert.Equal(MobA, player.Intent.AutoAttackTargetId);
+
+        Assert.True(kit.World.TryGetEntityById(MobA, out var mobA));
+        mobA.CurHp = 0;
+        mobA.Dead = true;
+
+        long wait = player.CastingUntilMs - kit.Now.ToUnixTimeMilliseconds() + 500;
+        kit.Now = kit.Now.AddMilliseconds(wait);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+
+        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        Assert.False(player.Intent.AutoAttackForced);
+        Assert.False(player.Intent.PendingForceRevalidate);
+    }
+
+    [Fact]
+    public async Task Queued_player_attack_revalidated_after_cast_refuses_peace_zone_and_clears_forced()
+    {
+        var (kit, session, attacker, other, victim, rec) = await NetPvpTests.SetupAsync();
+        victim.PvpFlagged = true;
+        attacker.Inventory!.Equip(attacker.Inventory.Add(SquiresSword));
+        long castStart = kit.Now.ToUnixTimeMilliseconds();
+        attacker.CastingUntilMs = castStart + 5_000;
+        Assert.Null(await kit.World.TryAttackAsync(session, victim.ObjectId, CancellationToken.None, forced: true));
+        Assert.Equal(victim.ObjectId, attacker.Intent.AutoAttackTargetId);
+
+        kit.World.Peace = new PeaceZones([
+            new PeaceZone
+            {
+                Name = "test_peace",
+                MinZ = -10_000,
+                MaxZ = 10_000,
+                Nodes = [(-100, -100), (100, -100), (100, 100), (-100, 100)],
+                MinX = -100,
+                MaxX = 100,
+                MinY = -100,
+                MaxY = 100,
+            }
+        ]);
+        victim.X = other.X = 10;
+        victim.Y = other.Y = 10;
+
+        long wait = attacker.CastingUntilMs - kit.Now.ToUnixTimeMilliseconds() + 500;
+        kit.Now = kit.Now.AddMilliseconds(wait);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+
+        Assert.Equal(0, attacker.Intent.AutoAttackTargetId);
+        Assert.False(attacker.Intent.AutoAttackForced);
+    }
+
+    [Fact]
+    public async Task Forced_resets_on_target_cancel_death_and_new_attack()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+        Assert.True(player.Intent.AutoAttackForced);
+
+        Assert.Null(await kit.World.TryCancelTargetAsync(session, unselect: true, CancellationToken.None));
+        Assert.False(player.Intent.AutoAttackForced);
+
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+        Assert.True(player.Intent.AutoAttackForced);
+        kit.World.ApplyPlayerDeathOnStep(player, killerObjectId: 0);
+        Assert.False(player.Intent.AutoAttackForced);
+    }
+
+    [Fact]
+    public async Task Forced_clears_on_load_test_teleport()
+    {
+        var teleportKit = new LoadTestCombatSettings(enabled: false, teleportEnabled: true, accountPrefix: "loadbot");
+        var kit = new NetTestKit(loadTestCombat: teleportKit, TwoMobMap(), "be3");
+        string account = "loadbot_tp";
+        Assert.Equal(AddAccountStatus.Created, kit.Store.TryAddAccount(account, "hash", "salt", 1, null));
+        Assert.Equal(CreateCharacterStatus.Ok, kit.Store.TryAddCharacter(account, "TpHero", classId: 0, race: 0, sex: 0, out var created,
+            items: [], hasPosition: true, x: NetTestKit.ElfX, y: NetTestKit.ElfY, z: NetTestKit.ElfZ, level: 5));
+        var (session, player) = await kit.EnterAsync(new NetTestKit.Character(account, created!.Id, created.Name, created.ClassId));
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+        Assert.True(player.Intent.AutoAttackForced);
+
+        Assert.Null(kit.World.TryLoadTestTeleport(session, player.X + 50, player.Y, player.Z));
+        Assert.False(player.Intent.AutoAttackForced);
+        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+    }
+
+    [Fact]
+    public async Task Re_attacking_the_same_target_skips_peer_broadcast_but_updates_self()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        kit.World.NetBridge = bridge;
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        var (peerSession, _) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        Assert.Contains(peerSession.ObjectId, player.Knownlist);
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+
+        var peerFrames = rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected))
+            .Where(c => c.Length > 3 && (int)c[3]! == session.ObjectId)
+            .ToList();
+        Assert.Empty(peerFrames);
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected)),
+            c => (c.Length <= 3 || (int)c[3]! == 0) && Equals(c[1], MobA));
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)),
+            a => ((AttackMsg)a[1]!).TargetObjectId == MobA);
+    }
+
+    /// <summary>
+    /// Mobius CT0 <c>AttackRequest</c> (e4b90cdf): unselected target → <c>onAction</c> (select only); attack when already selected.
+    /// </summary>
+    [Fact]
+    public async Task Attack_request_on_an_unselected_target_only_selects_mobius_parity()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        kit.World.NetBridge = bridge;
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        Assert.Equal(0, session.SelectedTargetId);
+
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+
+        Assert.Equal(MobA, session.SelectedTargetId);
+        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        Assert.False(player.Intent.AutoAttackForced);
+        Assert.Contains(
+            rec.Of(nameof(IWorldEventPublisher.FanoutTargetSelected)),
+            c => Equals(c[1], MobA));
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)));
+
+        rec.Calls.Clear();
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+        Assert.Equal(MobA, player.Intent.AutoAttackTargetId);
+        Assert.True(player.Intent.AutoAttackForced);
+    }
+
+    [Fact]
+    public async Task Unselect_target_cancel_clears_selection_without_peer_spam()
+    {
+        var (bridge, rec) = NetBridgeRecorder.Create();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, TwoMobMap(), "be3");
+        kit.World.NetBridge = bridge;
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 5);
+        player.KnownSkills[PowerStrike] = 1;
+        player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, PowerStrike, MobA, CancellationToken.None));
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryCancelTargetAsync(session, unselect: true, CancellationToken.None));
+
+        Assert.Equal(0, session.SelectedTargetId);
+        Assert.Equal(MobA, (int)Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutTargetUnselected)))[1]!);
+        int fanouts = rec.Of(nameof(IWorldEventPublisher.FanoutTargetUnselected)).Count;
+        Assert.Null(await kit.World.TryCancelTargetAsync(session, unselect: true, CancellationToken.None));
+        Assert.Equal(fanouts, rec.Of(nameof(IWorldEventPublisher.FanoutTargetUnselected)).Count);
+        Assert.True(player.CastingUntilMs > kit.Now.ToUnixTimeMilliseconds(), "Unselect must not abort the cast");
     }
 }

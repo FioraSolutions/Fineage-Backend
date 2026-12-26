@@ -36,6 +36,13 @@ public sealed class PlayerIntent
     public bool AutoAttackForced { get; set; }
 
     /// <summary>
+    /// Mobius cast-wait queue: the Ctrl / white-player gate is checked on the incoming <c>AttackRequest</c>, then once
+    /// more when the queued swing actually starts after the cast (target state may have changed). Cleared after that
+    /// re-check; ongoing auto-attack swings do not re-run <see cref="ZoneWorld.NeedsForce"/>.
+    /// </summary>
+    public bool PendingForceRevalidate { get; set; }
+
+    /// <summary>
     /// When the auto-attack re-checks an approach: arrival of the run to the target, or the end of a failed-approach
     /// backoff. Not the swing cadence: that is the attacker's <see cref="ZoneEntity.Attack"/> state.
     /// </summary>

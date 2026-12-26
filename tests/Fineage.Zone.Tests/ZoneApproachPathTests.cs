@@ -72,6 +72,7 @@ public sealed class ZoneApproachPathTests
         float speed = player.RunSpeed;
         long straightMs = Math.Max(1, (long)Math.Ceiling((dist - stopAt) * 1000.0 / speed));
 
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
         Assert.Null(await kit.World.TryAttackAsync(session, MobId, CancellationToken.None));
 
         // The attack tick must not search. The shared path budget produces the detour.
