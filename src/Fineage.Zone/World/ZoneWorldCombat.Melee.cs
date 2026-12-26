@@ -236,7 +236,7 @@ public sealed partial class ZoneWorld
             ? RaidLootOwnerObjectId(npc, killer, id => _byId.TryGetValue(id, out var e) ? e : null, _party.Of)
             : killer?.ObjectId ?? 0;
         SpawnDeathDrops(dropNpcId, x, y, z, killer, watchers, npc.Level, raid, seeded: npc.Seeded, lootOwnerObjectId: lootOwner);
-        CheckCursedDropOnMobDeath(npc, killer, Rng(_dropRandom, npc));
+        CheckCursedDropOnMobDeath(npc, killer, Rng(_dropRandom, npc), watchers);
         // Mobius DecayTaskManager: a seeded corpse gets the same extension as a spoiled one (time to harvest).
         bool spoiled = npc.SpoilerObjectId != 0 || npc.Seeded;
         npc.CorpseAwaitingSweep = npc.SweepItems.Count > 0;
@@ -320,6 +320,16 @@ public sealed partial class ZoneWorld
     {
         if (!SameInstance(observerId, otherId))
             return false;
+        // AOI never lists the observer on itself; callers that allow self-target gate earlier when they must.
+        if (observerId == otherId)
+            return true;
+        if (!_byId.TryGetValue(observerId, out var observer))
+            return false;
+        // Players see through the knownlist (Mobius watch/forget hysteresis), not the tighter enter radius.
+        // Combat reach and skill cast range stay in their own gates — a wider forget band must not extend them.
+        // First-contact knownlist linking (spawn fanout, RefreshNpcWatchers) uses _aoi.CanSee directly, not here.
+        if (observer.Kind == ZoneEntityKind.Player)
+            return observer.Knownlist.Contains(otherId);
         return _aoi.CanSee(observerId, otherId);
     }
 }
