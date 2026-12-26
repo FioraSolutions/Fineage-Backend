@@ -4,7 +4,7 @@ namespace Fineage.Net.Host;
 
 /// <summary>
 /// Combat visuals carry actor/target poses; they must not overtake a coalesced <see cref="NetOpcode.MoveState"/>
-/// still sitting in the mailbox open set. Sealing is per participating entity only (#1426 BE-5).
+/// still sitting in the mailbox open set or a <c>WorldFanoutBatch</c> replaceable slot (#1426 BE-5).
 /// </summary>
 static class OutboundMoveStateBarriers
 {
@@ -15,68 +15,113 @@ static class OutboundMoveStateBarriers
         _ => false
     };
 
-    public static bool OpenMoveStateParticipates(ushort opcode, ReadOnlySpan<byte> payload, ulong entityValue, uint entityGeneration) =>
-        opcode switch
+    /// <summary>Decode <paramref name="payload"/> once; match only <see cref="NetOpcode.MoveState"/> open keys.</summary>
+    public static MoveStateParticipants Participants(ushort opcode, ReadOnlySpan<byte> payload)
+    {
+        var list = new List<(ulong Value, uint Generation, bool ExactGeneration)>(4);
+        switch (opcode)
         {
-            NetOpcode.AttackState => ParticipatesAttack(payload, entityValue, entityGeneration),
-            NetOpcode.MagicSkillUse => ParticipatesMagicSkillUse(payload, entityValue, entityGeneration),
-            NetOpcode.MagicSkillLaunched => ParticipatesMagicSkillLaunched(payload, entityValue, entityGeneration),
-            NetOpcode.MagicSkillCanceled => ParticipatesObjectId(payload, entityValue, entityGeneration),
-            NetOpcode.AutoAttackStart or NetOpcode.AutoAttackStop => ParticipatesAttackStance(payload, entityValue, entityGeneration),
-            _ => false
-        };
+            case NetOpcode.AttackState:
+                AddAttack(list, NetCodec.DecodeAttackState(payload));
+                break;
+            case NetOpcode.MagicSkillUse:
+                AddMagicSkillUse(list, NetCodec.DecodeMagicSkillUse(payload));
+                break;
+            case NetOpcode.MagicSkillLaunched:
+                AddMagicSkillLaunched(list, NetCodec.DecodeMagicSkillLaunched(payload));
+                break;
+            case NetOpcode.MagicSkillCanceled:
+                AddObjectId(list, NetCodec.DecodeMagicSkillCanceled(payload).ObjectId);
+                break;
+            case NetOpcode.AutoAttackStart or NetOpcode.AutoAttackStop:
+                {
+                    AttackStanceNetMsg stance = NetCodec.DecodeAttackStance(payload);
+                    AddExact(list, stance.EntityValue, stance.EntityGeneration);
+                    break;
+                }
+        }
 
-    static bool ParticipatesAttack(ReadOnlySpan<byte> payload, ulong entityValue, uint entityGeneration)
-    {
-        AttackStateMsg atk = NetCodec.DecodeAttackState(payload);
-        if (Matches(entityValue, entityGeneration, atk.AttackerValue, atk.AttackerGeneration))
-            return true;
-        return atk.TargetValue != 0 && Matches(entityValue, entityGeneration, atk.TargetValue, atk.TargetGeneration);
+        return BuildParticipants(list);
     }
 
-    static bool ParticipatesMagicSkillUse(ReadOnlySpan<byte> payload, ulong entityValue, uint entityGeneration)
+    /// <summary>Participants as Mobius object ids (zone fan-out batch uses <see cref="FanoutKind.MoveState"/> subject ids).</summary>
+    internal static void CollectObjectIds(ushort opcode, ReadOnlySpan<byte> payload, Span<int> buffer, out int count)
     {
-        MagicSkillUseNetMsg cast = NetCodec.DecodeMagicSkillUse(payload);
-        if (ParticipatesObjectId(cast.CasterObjectId, entityValue, entityGeneration))
-            return true;
-        return cast.TargetObjectId != 0 && ParticipatesObjectId(cast.TargetObjectId, entityValue, entityGeneration);
+        count = 0;
+        foreach (int objectId in Participants(opcode, payload).ObjectIds)
+        {
+            if (count >= buffer.Length)
+                return;
+            buffer[count++] = objectId;
+        }
     }
 
-    static bool ParticipatesMagicSkillLaunched(ReadOnlySpan<byte> payload, ulong entityValue, uint entityGeneration)
+    public readonly struct MoveStateParticipants
     {
-        MagicSkillLaunchedNetMsg launched = NetCodec.DecodeMagicSkillLaunched(payload);
-        if (ParticipatesObjectId(launched.CasterObjectId, entityValue, entityGeneration))
-            return true;
+        readonly (ulong Value, uint Generation, bool ExactGeneration)[] _entries;
+
+        MoveStateParticipants((ulong Value, uint Generation, bool ExactGeneration)[] entries) => _entries = entries;
+
+        internal static MoveStateParticipants FromList(List<(ulong Value, uint Generation, bool ExactGeneration)> entries) =>
+            new(entries.ToArray());
+
+        public bool IsEmpty => _entries.Length == 0;
+
+        public bool ContainsMoveState(ulong entityValue, uint entityGeneration)
+        {
+            foreach ((ulong value, uint generation, bool exactGeneration) in _entries)
+            {
+                if (entityValue == value && (!exactGeneration || entityGeneration == generation))
+                    return true;
+            }
+
+            return false;
+        }
+
+        public IEnumerable<int> ObjectIds
+        {
+            get
+            {
+                foreach ((ulong value, _, _) in _entries)
+                    yield return (int)value;
+            }
+        }
+    }
+
+    static void AddExact(List<(ulong Value, uint Generation, bool ExactGeneration)> list, ulong value, uint generation)
+    {
+        if (value != 0)
+            list.Add((value, generation, true));
+    }
+
+    static void AddObjectId(List<(ulong Value, uint Generation, bool ExactGeneration)> list, int objectId)
+    {
+        if (objectId > 0)
+            list.Add(((ulong)(uint)objectId, 0, false));
+    }
+
+    static void AddAttack(List<(ulong Value, uint Generation, bool ExactGeneration)> list, AttackStateMsg atk)
+    {
+        AddExact(list, atk.AttackerValue, atk.AttackerGeneration);
+        AddExact(list, atk.TargetValue, atk.TargetGeneration);
+        // ExtraHits are additional damage rows on the same swing (dual / fist); they do not name further targets.
+    }
+
+    static void AddMagicSkillUse(List<(ulong Value, uint Generation, bool ExactGeneration)> list, MagicSkillUseNetMsg cast)
+    {
+        AddObjectId(list, cast.CasterObjectId);
+        AddObjectId(list, cast.TargetObjectId);
+    }
+
+    static void AddMagicSkillLaunched(List<(ulong Value, uint Generation, bool ExactGeneration)> list, MagicSkillLaunchedNetMsg launched)
+    {
+        AddObjectId(list, launched.CasterObjectId);
         foreach (int targetId in launched.TargetObjectIds ?? Array.Empty<int>())
-        {
-            if (ParticipatesObjectId(targetId, entityValue, entityGeneration))
-                return true;
-        }
-
+            AddObjectId(list, targetId);
         foreach (SkillHitNet hit in launched.Hits ?? Array.Empty<SkillHitNet>())
-        {
-            if (ParticipatesObjectId(hit.TargetObjectId, entityValue, entityGeneration))
-                return true;
-        }
-
-        return false;
+            AddObjectId(list, hit.TargetObjectId);
     }
 
-    static bool ParticipatesAttackStance(ReadOnlySpan<byte> payload, ulong entityValue, uint entityGeneration)
-    {
-        AttackStanceNetMsg stance = NetCodec.DecodeAttackStance(payload);
-        return Matches(entityValue, entityGeneration, stance.EntityValue, stance.EntityGeneration);
-    }
-
-    static bool ParticipatesObjectId(ReadOnlySpan<byte> payload, ulong entityValue, uint entityGeneration) =>
-        ParticipatesObjectId(NetCodec.DecodeMagicSkillCanceled(payload).ObjectId, entityValue, entityGeneration);
-
-    static bool ParticipatesObjectId(int objectId, ulong entityValue, uint entityGeneration) =>
-        objectId > 0 && Matches(entityValue, entityGeneration, (ulong)(uint)objectId, generation: null);
-
-    static bool Matches(ulong entityValue, uint entityGeneration, ulong participantValue, uint participantGeneration) =>
-        entityValue == participantValue && entityGeneration == participantGeneration;
-
-    static bool Matches(ulong entityValue, uint entityGeneration, ulong participantValue, uint? generation) =>
-        entityValue == participantValue && (!generation.HasValue || entityGeneration == generation.Value);
+    static MoveStateParticipants BuildParticipants(List<(ulong Value, uint Generation, bool ExactGeneration)> list) =>
+        MoveStateParticipants.FromList(list);
 }

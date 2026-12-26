@@ -366,7 +366,6 @@ sealed class OutboundMailbox
 
     MailboxAdmit AppendVisual(PacketEnvelope envelope, bool burst)
     {
-        SealOpenMoveStateBeforeCombatVisual(envelope.Opcode, envelope.Payload);
         int size = FrameBytes(envelope);
         if (!burst && !FitsSoft(size))
         {
@@ -381,6 +380,7 @@ sealed class OutboundMailbox
             }
         }
 
+        SealOpenMoveStateBeforeCombatVisual(envelope.Opcode, envelope.Payload);
         AppendOrdered(envelope, size, visual: true);
         return MailboxAdmit.Accepted;
     }
@@ -526,18 +526,18 @@ sealed class OutboundMailbox
         if (!OutboundMoveStateBarriers.RequiresMoveStateBarrier(opcode))
             return;
 
-        LinkedListNode<OpenEntry>? lastParticipating = null;
-        for (LinkedListNode<OpenEntry>? node = _openOrder.First; node != null; node = node.Next)
-        {
-            CoalesceKey key = node.Value.Key;
-            if (key.Opcode != NetOpcode.MoveState)
-                continue;
-            if (OutboundMoveStateBarriers.OpenMoveStateParticipates(opcode, payload, key.EntityValue, key.EntityGeneration))
-                lastParticipating = node;
-        }
+        OutboundMoveStateBarriers.MoveStateParticipants participants = OutboundMoveStateBarriers.Participants(opcode, payload);
+        if (participants.IsEmpty)
+            return;
 
-        if (lastParticipating != null)
-            SealOpenThrough(lastParticipating);
+        for (LinkedListNode<OpenEntry>? node = _openOrder.First; node != null;)
+        {
+            LinkedListNode<OpenEntry>? next = node.Next;
+            CoalesceKey key = node.Value.Key;
+            if (key.Opcode == NetOpcode.MoveState && participants.ContainsMoveState(key.EntityValue, key.EntityGeneration))
+                SealOpenEntry(node);
+            node = next;
+        }
     }
 
     static bool StatusPayloadHasCurHp(byte[] payload)

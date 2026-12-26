@@ -104,6 +104,13 @@ internal sealed class WorldFanoutBatch
             StatusUpdateMerge.NotePublished(status, _latestHpBySubject);
         }
 
+        if (FanoutCombatMoveBarriers.RequiresMoveStateBarrier(kind))
+        {
+            var participants = new List<int>(4);
+            FanoutCombatMoveBarriers.CollectObjectIds(kind, args, participants);
+            SealMoveStateReplaceablesForSubjects(participants);
+        }
+
         _args.Add(args);
         int index = _entries.Count;
         _entries.Add(new FanoutDescriptor(kind, 0, audience, _args.Count - 1, false));
@@ -209,6 +216,33 @@ internal sealed class WorldFanoutBatch
         {
             if (key.SubjectId == subjectId)
                 (keys ??= []).Add(key);
+        }
+
+        if (keys is null)
+            return;
+        foreach (ReplaceKey key in keys)
+            _replaceable.Remove(key);
+    }
+
+    /// <summary>Stops coalescing into open <see cref="FanoutKind.MoveState"/> slots for combat participants only.</summary>
+    void SealMoveStateReplaceablesForSubjects(IReadOnlyList<int> subjectIds)
+    {
+        if (subjectIds.Count == 0)
+            return;
+
+        List<ReplaceKey>? keys = null;
+        foreach (ReplaceKey key in _replaceable.Keys)
+        {
+            if (key.Kind != FanoutKind.MoveState)
+                continue;
+            foreach (int subjectId in subjectIds)
+            {
+                if (key.SubjectId == subjectId)
+                {
+                    (keys ??= []).Add(key);
+                    break;
+                }
+            }
         }
 
         if (keys is null)
