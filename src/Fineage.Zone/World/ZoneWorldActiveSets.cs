@@ -87,6 +87,8 @@ public sealed partial class ZoneWorld
     internal void SetPendingHit(ZoneEntity entity, PendingSkillHit? hit)
     {
         entity.PendingHit = hit;
+        if (hit != null && entity.Kind == ZoneEntityKind.Player)
+            entity.CastAbortUntilMs = hit.DueUnixMs;
         Track(entity, ActiveSets.PendingHit, hit != null);
     }
 

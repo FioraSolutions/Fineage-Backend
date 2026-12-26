@@ -17,7 +17,10 @@ public sealed partial class ZoneWorld
         return Task.FromResult<string?>(error);
     }
 
-    public Task<string?> TryCancelTargetAsync(ZoneSession session, CancellationToken ct)
+    public Task<string?> TryCancelTargetAsync(ZoneSession session, CancellationToken ct) =>
+        TryCancelTargetAsync(session, unselect: false, ct);
+
+    public Task<string?> TryCancelTargetAsync(ZoneSession session, bool unselect, CancellationToken ct)
     {
         if (!IsLive(session))
             return Task.FromResult<string?>("world");
@@ -25,19 +28,30 @@ public sealed partial class ZoneWorld
         if (!_byId.TryGetValue(session.ObjectId, out var player))
             return Task.FromResult<string?>("world");
 
-        // Mobius RequestTargetCanceld (0x37): when the caster is mid-cast and the skill may be aborted
-        // (canAbortCast), Escape aborts the cast and does not touch the target; only a caster without a cast in
-        // flight falls through to setTarget(null).
-        if (player.PendingHit != null || player.CastingUntilMs > NowUnixMs())
+        long now = NowUnixMs();
+        if (unselect)
+        {
+            // Mobius RequestTargetCanceld (_unselect != 0): clear the selection only; never abort an active cast.
+            ClearPlayerTargetSelection(session, player);
+            return Task.FromResult<string?>(null);
+        }
+
+        // Escape (_unselect == 0): abort only while canAbortCast; after the hit moment only the target drops.
+        if (CanAbortCastFromEscape(player, now))
         {
             AbortCast(player, "escape", notify: true);
             return Task.FromResult<string?>(null);
         }
 
+        ClearPlayerTargetSelection(session, player);
+        return Task.FromResult<string?>(null);
+    }
+
+    void ClearPlayerTargetSelection(ZoneSession session, ZoneEntity player)
+    {
         int previous = session.SelectedTargetId;
         session.SelectedTargetId = 0;
         AbortAttack(player, "target-cancel");
-        // Self: close target window. Peers: Mobius TargetUnselected only when a real target was dropped.
         NetBridge?.FanoutTargetUnselected([session.ObjectId], previous);
         if (previous != 0)
         {
@@ -45,8 +59,6 @@ public sealed partial class ZoneWorld
             if (peers.Count > 0)
                 NetBridge?.FanoutTargetUnselected(peers, previous, selectorObjectId: player.ObjectId);
         }
-
-        return Task.FromResult<string?>(null);
     }
 
     /// <param name="forced">

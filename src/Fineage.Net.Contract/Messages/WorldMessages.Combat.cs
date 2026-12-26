@@ -25,6 +25,16 @@ namespace Fineage.Net.Contract
         public int TargetObjectId { get; set; }
     }
 
+    /// <summary>
+    /// Client → zone: Mobius <c>RequestTargetCanceld</c>. Optional tail distinguishes automatic target clear
+    /// (<see cref="Unselect"/> = true, Mobius <c>_unselect != 0</c>) from Escape (<c>false</c>, Mobius <c>_unselect == 0</c>).
+    /// An empty payload (legacy clients) decodes as Escape.
+    /// </summary>
+    public sealed class TargetCancelRequestNetMsg
+    {
+        public bool Unselect { get; set; }
+    }
+
     public sealed class AttackRequestNetMsg
     {
         public int TargetObjectId { get; set; }
