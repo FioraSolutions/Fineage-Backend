@@ -3,6 +3,7 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
+using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
@@ -22,6 +23,7 @@ public sealed class ImmobileBuffUltimateDefenseTests
     const int Vengeance = 368;
     const int ImmobilePet = 1299;
     const int Sleep = 1069;
+    const int Root = 107;
     const int X = 49000, Y = 50000, Z = -3000;
 
     static SkillDefinition Skill(NetTestKit kit, int id) =>
@@ -33,6 +35,19 @@ public sealed class ImmobileBuffUltimateDefenseTests
         Assert.True(template.TryLevelData(level, out var levelData));
         Assert.True(kit.World.ApplyAbnormalFromSkill(template, levelData, target, attacker: attacker ?? target));
     }
+
+    static async Task RunCombatStepsAsync(NetTestKit kit, int steps, int stepMs = 200)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            kit.Now = kit.Now.AddMilliseconds(stepMs);
+            await kit.World.RunCombatTickAsync(CancellationToken.None);
+        }
+    }
+
+    static bool WithinSummonFollowRange(ZoneEntity summon, ZoneEntity owner) =>
+        (long)(summon.X - owner.X) * (summon.X - owner.X) + (long)(summon.Y - owner.Y) * (summon.Y - owner.Y) <=
+        (long)ZoneWorld.SummonFollowRange * ZoneWorld.SummonFollowRange;
 
     [Fact]
     public async Task Ultimate_defense_blocks_move_until_expiry_then_restores()
@@ -147,12 +162,12 @@ public sealed class ImmobileBuffUltimateDefenseTests
     }
 
     [Fact]
-    public async Task Queued_move_after_cast_does_not_run_under_ultimate_defense()
+    public async Task TickQueuedMoves_clears_move_queued_while_ultimate_defense_active()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         var (session, player) = await kit.EnterAsync();
         int originX = player.X;
-        player.CastingUntilMs = kit.Now.ToUnixTimeMilliseconds() + 60_000;
+        ApplySkillAbnormal(kit, UltimateDefense, player);
         player.Intent.QueuedMove = new MoveToMsg
         {
             ObjectId = player.ObjectId,
@@ -163,8 +178,6 @@ public sealed class ImmobileBuffUltimateDefenseTests
             OriginY = player.Y,
             OriginZ = player.Z
         };
-        ApplySkillAbnormal(kit, UltimateDefense, player);
-        player.CastingUntilMs = 0;
 
         kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + ZoneSimulationSettings.StepMilliseconds);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
@@ -182,6 +195,22 @@ public sealed class ImmobileBuffUltimateDefenseTests
         Assert.Equal(ActionProtocol.Immobilized,
             await kit.World.TryCharacterActionAsync(session, ActionProtocol.SitStand, 0, CancellationToken.None));
         Assert.False(player.Sitting);
+    }
+
+    [Fact]
+    public async Task Rooted_player_can_sit_while_move_stays_blocked()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync();
+        long now = kit.Now.ToUnixTimeMilliseconds();
+        Assert.True(ZoneAbnormals.Apply(player.Abnormals, Root, 1, durationSeconds: 120, nowUnixMs: now,
+            skillLevel: 1, slot: "ROOT_MAGICALLY"));
+        Assert.True(ZoneWorld.IsImmobilized(player));
+        Assert.Equal(ActionProtocol.Immobilized,
+            await kit.World.TryMoveAsync(session, player.X + 100, player.Y, player.Z, CancellationToken.None));
+        Assert.Null(await kit.World.TryCharacterActionAsync(session, ActionProtocol.SitStand, 0, CancellationToken.None));
+        await kit.FinishSitTransitionAsync();
+        Assert.True(player.Sitting);
     }
 
     [Fact]
@@ -236,7 +265,7 @@ public sealed class ImmobileBuffUltimateDefenseTests
     }
 
     [Fact]
-    public async Task Immobile_pet_buff_stops_servitor_until_expiry()
+    public async Task Immobile_pet_buff_holds_servitor_until_expiry_then_follows_owner_again()
     {
         var kit = new NetTestKit(
             loadTestCombat: LoadTestCombatSettings.Disabled,
@@ -244,7 +273,10 @@ public sealed class ImmobileBuffUltimateDefenseTests
             {
                 ["summons"] = new("summons", true, [])
             }),
-            map: "summons");
+            map: "summons",
+            geo: GeoEngine.Empty);
+        var (bridge, _) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
         var (session, player) = await kit.EnterAsync(classId: 25, race: 0, level: 40);
         player.KnownSkills[1111] = 1;
         player.Inventory!.Add(1458, 10);
@@ -252,13 +284,52 @@ public sealed class ImmobileBuffUltimateDefenseTests
         kit.World.ResolvePendingHitNow(player);
         var summon = kit.World.SummonOfOnStep(player);
         Assert.NotNull(summon);
+        Assert.True(summon!.Summon!.Following);
 
-        ApplySkillAbnormal(kit, ImmobilePet, summon!, attacker: player);
-        Assert.True(ZoneWorld.IsImmobilized(summon!));
+        ApplySkillAbnormal(kit, ImmobilePet, summon, attacker: player);
+        int anchorX = summon.X;
+        int ownerX = player.X;
+        int farX = ownerX + 600;
+        player.X = session.X = farX;
+        await RunCombatStepsAsync(kit, 10);
+        Assert.InRange(summon.X, anchorX - 5, anchorX + 5);
+        long distWhileImmobile = DistSq(summon, player);
+        Assert.True(distWhileImmobile > (long)(ZoneWorld.SummonFollowRange + 80) * (ZoneWorld.SummonFollowRange + 80));
 
-        long expiry = summon!.Abnormals.Single(a => a.Id == ImmobilePet).ExpiresAtUnixMs;
+        long expiry = summon.Abnormals.Single(a => a.Id == ImmobilePet).ExpiresAtUnixMs;
         ZoneAbnormals.TickExpired(summon.Abnormals, expiry + 1);
         Assert.False(ZoneWorld.IsImmobilized(summon));
+        await RunCombatStepsAsync(kit, 50);
+        Assert.True(WithinSummonFollowRange(summon, player),
+            "servitor should close on the owner again after ImmobilePetBuff expires");
+    }
+
+    [Fact]
+    public async Task Npc_ultimate_defense_adjacent_mob_still_melees_player()
+    {
+        const int mobId = 9_700_5044;
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled,
+            SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+            {
+                ["ud-npc"] = new("ud-npc", true,
+                [
+                    new SpawnNpcDefinition(mobId, 20_001, "Gremlin",
+                        NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "",
+                        "Monster", Level: 10, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
+                        ClanHelpRange: 0, Clans: [], Lethalable: true)
+                ])
+            }), "ud-npc");
+        var (_, player) = await kit.EnterAsync(classId: 0, race: 0, x: NetTestKit.ElfX + 35, y: NetTestKit.ElfY,
+            z: NetTestKit.ElfZ);
+        Assert.True(kit.World.TryGetEntityById(mobId, out var mob));
+        int hpBefore = player.CurHp = player.MaxHp = 10_000;
+        ApplySkillAbnormal(kit, UltimateDefense, mob);
+        Assert.True(ZoneWorld.IsImmobilized(mob));
+        kit.World.SetAggroTarget(mob, player.ObjectId);
+        mob.NextMobAttackMs = 0;
+        await kit.World.RunCombatTickAsync(CancellationToken.None);
+        kit.World.RunCombatTimersUntil(kit.Now.ToUnixTimeMilliseconds() + ZoneCombat.AttackTimeMs(253) / 2 + 50);
+        Assert.True(player.CurHp < hpBefore, "adjacent NPC under ImmobileBuff must still land melee");
     }
 
     [Fact]
@@ -282,6 +353,12 @@ public sealed class ImmobileBuffUltimateDefenseTests
 
     static bool HasUd(ZoneEntity player) =>
         player.Abnormals.Any(a => a.Id == UltimateDefense);
+
+    static long DistSq(ZoneEntity a, ZoneEntity b)
+    {
+        long dx = a.X - b.X, dy = a.Y - b.Y;
+        return dx * dx + dy * dy;
+    }
 
     static void RigApplyUd(NetMoveVisibilityRig rig, ZoneEntity player)
     {

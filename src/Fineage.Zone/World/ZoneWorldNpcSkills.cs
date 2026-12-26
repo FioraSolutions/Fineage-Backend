@@ -326,6 +326,25 @@ public sealed partial class ZoneWorld
     internal static bool IsMovementValidationImmobilized(ZoneEntity entity) =>
         IsCrowdControlImmobilized(entity) || ImmobileEffectRules.IsBuffImmobilized(entity);
 
+    /// <summary>
+    /// Mobius thinkAttack while movement-disabled: halt chase; CC blocks swing; ImmobileBuff still swings in melee.
+    /// </summary>
+    bool MobAttackThinkStoppedByImmobilize(ZoneEntity npc, ZoneEntity target)
+    {
+        if (!IsImmobilized(npc))
+            return false;
+        if (npc.Chasing || npc.MoveActive)
+        {
+            npc.Chasing = false;
+            StopTimedMove(npc);
+            BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
+        }
+        if (npc.Fishing || IsCrowdControlImmobilized(npc))
+            return true;
+        return !ZoneCombat.Within(npc.X, npc.Y, target.X, target.Y, AttackReachAgainst(npc, target)) ||
+               !CanSeeTarget(npc, target);
+    }
+
     internal static bool IsActionBlocked(ZoneEntity entity) =>
         entity.DuelState == DuelFighterState.Dead || // Mobius onPlayerDefeat: disableAllSkills until the duel ends
         entity.Abnormals.Any(a => a.Slot.Length > 0 && ActionBlockSlots.Contains(a.Slot));
