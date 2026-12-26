@@ -118,7 +118,7 @@ public sealed partial class ZoneWorld
     /// Shutdown, after the final ledger flush: a carried reply whose character has nothing left to commit landed and
     /// answers its own result; anything still dirty is refused. Nothing is left waiting.
     /// </summary>
-    void AnswerCarriedEconomyRepliesOnShutdown()
+    internal void AnswerCarriedEconomyRepliesOnShutdown(bool economyFlushSucceeded)
     {
         ZoneLog.Info($"economy replies carried to a later step: total={_economyCarriedTotal} still-waiting={_economyCarried.Count}");
         if (_economyCarried.Count == 0)
@@ -129,6 +129,7 @@ public sealed partial class ZoneWorld
         var stillDirty = HasDirtyEconomy() ? UncommittedEconomicCharacters() : [];
         using (_economyLock.Enter())
             stillDirty.UnionWith(_economyInFlight.Keys);
-        ZoneCommandIngress.AnswerAfterFlush(rows, committed: stillDirty.Count == 0, stillDirty, EconomyCommitFailed);
+        bool committed = economyFlushSucceeded && stillDirty.Count == 0;
+        ZoneCommandIngress.AnswerAfterFlush(rows, committed, stillDirty, EconomyCommitFailed);
     }
 }

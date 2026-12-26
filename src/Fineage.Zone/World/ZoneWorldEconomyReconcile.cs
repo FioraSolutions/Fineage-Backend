@@ -84,8 +84,9 @@ public sealed partial class ZoneWorld
                 dirty = HasDirtyEconomy();
             if (pending > 0 || dirty)
             {
+                var breakdown = DescribeEconomyDirty();
                 report.Violations.Add(new EconomyReconcileViolation(EconomyReconcileViolation.NotQuiescent, "economy", 0,
-                    $"{pending} economy batch(es) in flight, dirty containers={dirty}: flush before reconciling"));
+                    $"{pending} economy batch(es) in flight, dirty={dirty}: {breakdown}"));
             }
 
             foreach (var violation in EconomyInvariantChecker.Check(_ledger))
@@ -114,21 +115,8 @@ public sealed partial class ZoneWorld
         return ReconcileEconomy(phase);
     }
 
-    public bool FlushEconomyForReconcile(TimeSpan budget)
-    {
-        if (!TryCommitDirtyEconomy(discardWithoutPublish: null))
-            return false;
-        if (_economyPersist == null)
-            return true;
-        using (_affinity.Step())
-        {
-            if (!_economyPersist.WaitForAllBatches(budget, this))
-                return false;
-            _economyPersist.DrainCompletions(this);
-        }
-
-        return true;
-    }
+    public bool FlushEconomyForReconcile(TimeSpan budget) =>
+        QuiesceEconomy(budget, "reconcile-flush", promoteDetachedOffline: false);
 
     /// <summary>Reconcile and log; with <c>FINEAGE_STATE_AUDIT=block</c> a violation throws (startup refuses to run).</summary>
     public EconomyReconcileReport ReconcileEconomyAndLog(string phase, Func<string, string?>? environment = null)

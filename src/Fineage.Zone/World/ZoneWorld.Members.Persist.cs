@@ -150,7 +150,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     bool FlushDirtyInventories() => TryCommitDirtyEconomy(discardWithoutPublish: null);
 
-    bool HasDirtyEconomy() =>
+    internal bool HasDirtyEconomy() =>
         _ledger.PendingFlushCount > 0
         || _dirtyInventories.Count > 0
         || _dirtyWarehouses.Count > 0
@@ -493,12 +493,17 @@ public sealed partial class ZoneWorld
             freightBag.SessionFence = player.Session.SessionFence;
         }
 
+        var liveInventoryIds = stolen.Inventories.Select(t => t.ObjectId).ToHashSet();
+        var liveWarehouseIds = stolen.Warehouses.Select(t => t.ObjectId).ToHashSet();
+        var liveFreightIds = stolen.Freight.Select(t => t.ObjectId).ToHashSet();
         foreach (var extra in stolen.OfflineBags)
         {
             var bag = BagFor(byId, extra.Account, extra.CharacterId);
-            if (extra.Inventory != null)
+            if (extra.Inventory != null && !liveInventoryIds.Contains(extra.CharacterId))
                 bag.Inventory = extra.Inventory;
-            if (extra.Freight != null)
+            if (extra.Warehouse != null && !liveWarehouseIds.Contains(extra.CharacterId))
+                bag.Warehouse = extra.Warehouse;
+            if (extra.Freight != null && !liveFreightIds.Contains(extra.CharacterId))
                 bag.Freight = extra.Freight;
         }
 
