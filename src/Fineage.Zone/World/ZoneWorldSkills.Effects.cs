@@ -178,8 +178,9 @@ public sealed partial class ZoneWorld
             // VisibleTo also required SameInstance; AOI cells are not instance-scoped, so that check stays here.
             if (entity.InstanceId != caster.InstanceId)
                 continue;
-            if (RequiresFrontArcFilter(template) &&
-                (primary == null || entity.ObjectId != primary.ObjectId) &&
+            bool isFrontAreaPrimary = IsFrontAreaTarget(template) &&
+                                      primary != null && entity.ObjectId == primary.ObjectId;
+            if (RequiresFrontArcFilter(template) && !isFrontAreaPrimary &&
                 !ZoneCombat.IsInFrontOf(entity.X, entity.Y, caster.X, caster.Y, caster.Heading))
                 continue;
             targets.Add(entity);

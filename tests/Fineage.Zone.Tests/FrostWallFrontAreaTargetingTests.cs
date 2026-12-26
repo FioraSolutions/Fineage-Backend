@@ -300,6 +300,18 @@ public sealed class FrostWallFrontAreaTargetingTests
     }
 
     [Fact]
+    public async Task Front_aura_primary_behind_caster_is_still_filtered_by_front_arc()
+    {
+        var (kit, _, _, player) = await SetupPlayerAsync();
+        var behind = Gremlin(MobBehind, player.X, player.Y - 80);
+        PlaceMob(kit, behind);
+        player.KnownSkills[WindOfForce] = 1;
+        player.Heading = ZoneCombat.HeadingFrom(player.X, player.Y, player.X + 100, player.Y);
+        var ids = kit.World.HostileAffectTargetIds(player, behind, WindOfForce);
+        Assert.DoesNotContain(MobBehind, ids);
+    }
+
+    [Fact]
     public async Task Npc_frost_wall_names_hate_target_on_magic_skill_use()
     {
         var template = NpcCatalog.LoadDefault().Get(20084) with
