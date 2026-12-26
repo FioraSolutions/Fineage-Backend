@@ -449,8 +449,12 @@ public sealed partial class ZoneWorld
 
     void ThinkSummon(ZoneEntity owner, ZoneEntity s, SummonState st, long now)
     {
-        if (IsActionBlocked(s) || IsImmobilized(s) || s.CastingUntilMs > now)
+        if (IsActionBlocked(s) || IsImmobilized(s))
             return;
+        if (s.CastingUntilMs > now)
+            return;
+        if (st.TargetId == 0 && st.PendingSkillId == 0 && st.Pet?.PickupTargetId is not > 0 && !st.MoveOrder)
+            st.Following = st.StartFollow;
 
         ZoneEntity? target = null;
         if (st.TargetId != 0)
@@ -661,8 +665,6 @@ public sealed partial class ZoneWorld
                     if (!st.Skills.Any(k => k.SkillId == msg.SkillId))
                         return null;
                     st.PendingSkillId = msg.SkillId;
-                    st.StartFollow = false;
-                    st.Following = false;
                     st.TargetId = target.ObjectId;
                     st.MoveOrder = false;
                     break;
@@ -721,7 +723,11 @@ public sealed partial class ZoneWorld
         if (ReferenceEquals(victim, owner))
             return false;
         if (victim.Kind == ZoneEntityKind.Npc)
-            return ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable) || target.SiegeNpc != null;
+        {
+            if (target.SiegeNpc?.Role == SiegeNpcRole.Door)
+                return s.Summon != null && IsSiegeServitor(s.Summon) && SummonDoorAttackAllowed(owner, target);
+            return ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable);
+        }
         if (!forced && NeedsForce(owner, victim))
             return false;
         if (HostilePlayableRefused(session, owner, victim, badSkill: false))

@@ -147,6 +147,11 @@ public sealed partial class ZoneWorld
         bool doorTarget = target.SiegeNpc?.Role == SiegeNpcRole.Door;
         if (doorTarget && !IsSiegeServitor(st))
             return false;
+        if (doorTarget && !SummonDoorAttackAllowed(owner, target))
+        {
+            SelfLine(session, SysMsgSummonWrongTarget, "The target of the summoned monster is wrong.");
+            return false;
+        }
 
         var credit = CreditOf(target);
         if (ReferenceEquals(credit, owner))
@@ -196,8 +201,6 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        st.StartFollow = false;
-        st.Following = false;
         st.PendingSkillId = 0;
         st.TargetId = target.ObjectId;
         st.MoveOrder = false;
@@ -251,9 +254,10 @@ public sealed partial class ZoneWorld
     void ToggleSummonFollow(ZoneEntity s, SummonState st)
     {
         st.StartFollow = !st.StartFollow;
+        if (st.Pet?.PickupTargetId is > 0)
+            st.Pet.PickupTargetId = 0;
         bool busyAttacking = st.TargetId != 0 || st.PendingSkillId != 0 || s.CastingUntilMs > NowUnixMs();
-        bool pickingUp = st.Pet?.PickupTargetId is > 0;
-        if (!busyAttacking && !pickingUp)
+        if (!busyAttacking)
         {
             st.Following = st.StartFollow;
             st.MoveOrder = false;
@@ -261,6 +265,20 @@ public sealed partial class ZoneWorld
         }
 
         SendSummonInfo(s);
+    }
+
+    /// <summary>Mobius door <c>isAutoAttackable</c> / siege in progress, judged on the owner like player melee.</summary>
+    bool SummonDoorAttackAllowed(ZoneEntity owner, ZoneEntity door)
+    {
+        var info = door.SiegeNpc;
+        if (info?.Role != SiegeNpcRole.Door)
+            return false;
+        var castle = info.CastleId > 0 ? _siege.ReadBoard.Find(info.CastleId) : null;
+        var hall = info.HallId > 0 ? _chSiege.Board.Find(info.HallId) : null;
+        bool inProgress = info.CastleId > 0 ? castle?.InProgress == true : hall?.InProgress == true;
+        if (!inProgress)
+            return false;
+        return DoorAttackAllowed(info, castle, owner);
     }
 
     void ClearSummonOrder(SummonState st, ZoneEntity s, bool halt)

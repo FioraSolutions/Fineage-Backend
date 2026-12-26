@@ -1,8 +1,11 @@
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Net.Contract;
+using Fineage.Net.Host;
 using Fineage.Protocol;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Net;
+using Fineage.Zone.Siege;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
@@ -21,12 +24,13 @@ public sealed class NetSummonActionUseTests
     const int X = 46045, Y = 41251, Z = -3440;
     static readonly CancellationToken Ct = CancellationToken.None;
 
-    static (WorldBench Bench, MutableClock Clock) Open(Random? combatRandom = null)
+    static (WorldBench Bench, MutableClock Clock) Open(Random? combatRandom = null, bool mobiusSiege = false)
     {
         var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
         return (new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled,
             clock: () => clock.Now,
             geo: GeoEngine.Empty,
+            siege: mobiusSiege ? SiegeSettings.Mobius : null,
             combatRandom: combatRandom ?? new Random(42)), clock);
     }
 
@@ -93,8 +97,12 @@ public sealed class NetSummonActionUseTests
         SelectTarget(owner, mob.ObjectId);
         await UseActionAsync(bench, owner, 22);
         Assert.Equal(mob.ObjectId, kat.Summon.TargetId);
+        Assert.True(kat.Summon.StartFollow);
         await RunAsync(bench, clock, 300);
         Assert.True(mob.CurHp <= 0);
+        Assert.Equal(0, kat.Summon.TargetId);
+        Assert.True(kat.Summon.Following);
+        Assert.True(kat.Summon.StartFollow);
 
         mob = bench.World.SpawnMonsterAt(Gremlin, X + 130, Y, Z);
         SelectTarget(owner, mob.ObjectId);
@@ -220,24 +228,41 @@ public sealed class NetSummonActionUseTests
         SelectTarget(owner, mob.ObjectId);
         await UseActionAsync(bench, owner, 22);
         Assert.Equal(mob.ObjectId, kat.Summon!.TargetId);
-        Assert.False(kat.Summon.StartFollow);
-        Assert.False(kat.Summon.Following);
+        Assert.True(kat.Summon.StartFollow);
 
         await UseActionAsync(bench, owner, 21);
-        Assert.True(kat.Summon.StartFollow);
-        Assert.False(kat.Summon.Following);
+        Assert.False(kat.Summon.StartFollow);
         Assert.Equal(mob.ObjectId, kat.Summon.TargetId);
 
         mob.CurHp = 0;
         mob.Dead = true;
         await RunAsync(bench, clock, 5);
         Assert.Equal(0, kat.Summon.TargetId);
-        Assert.True(kat.Summon.Following);
-        Assert.True(kat.Summon.StartFollow);
+        Assert.False(kat.Summon.Following);
+        Assert.False(kat.Summon.StartFollow);
     }
 
     [Fact]
-    public async Task Passive_summon_attack_refused_and_siege_servitor_only_may_target_doors()
+    public async Task Attack_then_kill_restores_follow_when_start_follow_was_true()
+    {
+        var (bench, clock) = Open();
+        var owner = await SummonerAsync(bench, "Resume");
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 90, Y, Z);
+        owner.MoveTo(X + 50, Y, Z);
+        SelectTarget(owner, mob.ObjectId);
+        await UseActionAsync(bench, owner, 22);
+        Assert.True(kat.Summon!.StartFollow);
+        await RunAsync(bench, clock, 300);
+        Assert.True(mob.CurHp <= 0);
+        Assert.Equal(0, kat.Summon.TargetId);
+        owner.MoveTo(X + 500, Y, Z);
+        await RunAsync(bench, clock, 60);
+        Assert.True(ZoneCombat_Within(kat, owner.Player, ZoneWorld.SummonFollowRange + 80));
+    }
+
+    [Fact]
+    public async Task Passive_summon_attack_refused_and_doors_need_active_siege_like_players()
     {
         var (bench, _) = Open();
         var sinOwner = await PetOwnerAsync(bench, "SinPassive", SinEaterCollar);
@@ -271,22 +296,64 @@ public sealed class NetSummonActionUseTests
             }
         ]));
         var door = bench.World.FindCastleDoorEntity(hallDoorId)!;
+        int doorHp = door.CurHp;
         SelectTarget(owner, door.ObjectId);
         Assert.Null(await UseActionAsync(bench, owner, 22));
         Assert.Equal(0, kat.Summon!.TargetId);
+        Assert.Equal(doorHp, door.CurHp);
 
         await bench.World.LeaveAsync(owner.Session, Ct);
-        var owner2 = await SummonerAsync(bench, "Siege");
-        owner2.Player.X = owner2.Session.X = door.X;
-        owner2.Player.Y = owner2.Session.Y = door.Y;
-        owner2.Player.Z = owner2.Session.Z = door.Z;
-        var golem = bench.World.SpawnServitor(owner2.Player, SummonSiegeGolem, 1)!;
-        golem.X = door.X;
-        golem.Y = door.Y;
-        golem.Z = door.Z;
-        SelectTarget(owner2, door.ObjectId);
-        Assert.Null(await UseActionAsync(bench, owner2, 22));
-        Assert.Equal(door.ObjectId, golem.Summon!.TargetId);
+        var (siegeBench, siegeClock) = Open(mobiusSiege: true);
+        siegeBench.World.LoadCastleDoorsFromTable(new DoorTable([
+            new DoorInstance
+            {
+                Id = hallDoorId,
+                Name = "test_gate",
+                X = -84495,
+                Y = 155208,
+                Z = -3150,
+                Nodes = [(-84494, 155208), (-84494, 155246), (-84497, 155246), (-84496, 155208)],
+                MinZ = -3192,
+                MaxZ = -2742,
+                MinX = -84497,
+                MaxX = -84494,
+                MinY = 155208,
+                MaxY = 155246,
+                ClanHallId = 34
+            }
+        ]));
+        var hall = siegeBench.World.ChSieges.Find(34)!;
+        hall.InProgress = true;
+        hall.OwnerClanId = 99_001;
+        var attacker = await SiegeLeaderAsync(siegeBench, "siegeatk", "DoorSmash");
+        var gate = siegeBench.World.FindCastleDoorEntity(hallDoorId)!;
+        int gateHp = gate.CurHp;
+        var golem = siegeBench.World.SpawnServitor(attacker.Player, SummonSiegeGolem, 1)!;
+        golem.X = gate.X;
+        golem.Y = gate.Y;
+        golem.Z = gate.Z;
+        attacker.Player.X = attacker.Session.X = gate.X;
+        attacker.Player.Y = attacker.Session.Y = gate.Y;
+        attacker.Player.Z = attacker.Session.Z = gate.Z;
+        SelectTarget(attacker, gate.ObjectId);
+        Assert.Null(await UseActionAsync(siegeBench, attacker, 22));
+        Assert.Equal(gate.ObjectId, golem.Summon!.TargetId);
+        await RunAsync(siegeBench, siegeClock, 40);
+        Assert.True(gate.CurHp < gateHp);
+    }
+
+    static async Task<BenchPlayer> SiegeLeaderAsync(WorldBench bench, string account, string clanName)
+    {
+        var leader = await bench.EnterAsync(account, account + "L", level: 40, x: X, y: Y, z: Z, clearRecorder: false);
+        int characterId = leader.Ticket.CharacterId;
+        var clan = bench.Store.InsertClan(
+            new ClanRecord(0, clanName, 4, characterId, 0, 0, 0,
+                [new ClanMemberRecord(characterId, account, account + "L", HumanClasses.Fighter, 40, 0)]),
+            new CharacterClanState(account, characterId, 0, 0, 0));
+        Assert.NotNull(clan);
+        Assert.True(bench.World.ReloadClansFromStore());
+        leader.ClanId = clan!.Id;
+        return leader;
     }
 
     [Fact]
@@ -355,6 +422,54 @@ public sealed class NetSummonActionUseTests
     public void Special_summon_skill_action_ids_are_not_pr_a_routes(int actionId)
     {
         Assert.False(SummonActionTable.TryGet(actionId, out _));
+    }
+
+    [Fact]
+    public async Task Toggle_follow_during_pickup_clears_pickup_and_applies_immediately()
+    {
+        var (bench, _) = Open();
+        var owner = await PetOwnerAsync(bench, "Pick");
+        var wolf = await SummonPetAsync(bench, owner);
+        int ground = bench.World.PlaceGround(owner.Player, 57, 5);
+        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
+            new SummonCommandNetMsg { Kind = SummonCommandKind.PickUp, TargetObjectId = ground }, Ct));
+        Assert.Equal(ground, wolf.Summon!.Pet!.PickupTargetId);
+
+        await UseActionAsync(bench, owner, 15);
+        Assert.Equal(0, wolf.Summon.Pet.PickupTargetId);
+        Assert.False(wolf.Summon.Following);
+        Assert.False(wolf.Summon.StartFollow);
+    }
+
+    [Fact]
+    public async Task Packet_handler_summon_follow_ok_special_skill_rejects()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "Handler");
+        bench.World.SpawnServitor(owner.Player, SummonKat, 1);
+        string? rejectCode = null;
+        var handler = new ShortcutActionPacketHandler(bench.World,
+            (_, code, _, _) => { rejectCode = code; return Task.CompletedTask; });
+
+        var follow = new PacketEnvelope
+        {
+            Opcode = NetOpcode.RequestActionUse,
+            Payload = NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = 21 })
+        };
+        var followTask = handler.OnActionUseAsync(null!, owner.Session, follow, Ct);
+        bench.World.RunSimulationStep();
+        await followTask;
+        Assert.Null(rejectCode);
+
+        var skill = new PacketEnvelope
+        {
+            Opcode = NetOpcode.RequestActionUse,
+            Payload = NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = 47 })
+        };
+        var skillTask = handler.OnActionUseAsync(null!, owner.Session, skill, Ct);
+        bench.World.RunSimulationStep();
+        await skillTask;
+        Assert.Equal(ActionProtocol.Unsupported, rejectCode);
     }
 
     [Fact]
