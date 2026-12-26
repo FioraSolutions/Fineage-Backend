@@ -366,6 +366,7 @@ sealed class OutboundMailbox
 
     MailboxAdmit AppendVisual(PacketEnvelope envelope, bool burst)
     {
+        SealOpenMoveStateBeforeCombatVisual(envelope.Opcode, envelope.Payload);
         int size = FrameBytes(envelope);
         if (!burst && !FitsSoft(size))
         {
@@ -517,6 +518,26 @@ sealed class OutboundMailbox
         _openBytes -= size;
         _open.Remove(node.Value.Key);
         _openOrder.Remove(node);
+    }
+
+    /// <summary>Flush coalesced <see cref="NetOpcode.MoveState"/> for combat participants before the visual frame.</summary>
+    void SealOpenMoveStateBeforeCombatVisual(ushort opcode, byte[] payload)
+    {
+        if (!OutboundMoveStateBarriers.RequiresMoveStateBarrier(opcode))
+            return;
+
+        LinkedListNode<OpenEntry>? lastParticipating = null;
+        for (LinkedListNode<OpenEntry>? node = _openOrder.First; node != null; node = node.Next)
+        {
+            CoalesceKey key = node.Value.Key;
+            if (key.Opcode != NetOpcode.MoveState)
+                continue;
+            if (OutboundMoveStateBarriers.OpenMoveStateParticipates(opcode, payload, key.EntityValue, key.EntityGeneration))
+                lastParticipating = node;
+        }
+
+        if (lastParticipating != null)
+            SealOpenThrough(lastParticipating);
     }
 
     static bool StatusPayloadHasCurHp(byte[] payload)
