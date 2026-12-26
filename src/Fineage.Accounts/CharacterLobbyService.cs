@@ -151,7 +151,8 @@ public sealed class CharacterLobbyService
                     ? LobbyResult<CharacterRecord>.Fail(LobbyProtocol.CreationFailed, ledgerError)
                     : StartTutorial(account, created) is { } tutorialError
                         ? LobbyResult<CharacterRecord>.Fail(LobbyProtocol.CreationFailed, tutorialError)
-                        : LobbyResult<CharacterRecord>.Success(created),
+                        : LobbyResult<CharacterRecord>.Success(
+                            PersistInitialShortcuts(account, created.Id, classId, level, kit) ?? created),
             CreateCharacterStatus.NameTaken => LobbyResult<CharacterRecord>.Fail(LobbyProtocol.NameTaken, "That character name is already used."),
             CreateCharacterStatus.TooMany => LobbyResult<CharacterRecord>.Fail(
                 LobbyProtocol.CharacterLimit,
@@ -257,6 +258,15 @@ public sealed class CharacterLobbyService
         _store.TryReplaceQuests(account, created.Id, default, [new QuestSaveRow(TutorialScript.QuestId, (int)QuestPhase.Started, [])])
             ? null
             : $"Could not store the tutorial quest {TutorialScript.QuestId} for new character {created.Id}.";
+
+    /// <summary>Writes Mobius default hotbar once at create. Failure is logged; creation still succeeds.</summary>
+    CharacterRecord? PersistInitialShortcuts(string account, int characterId, int classId, int level, IReadOnlyList<StoredItem> items)
+    {
+        var rows = InitialShortcutApply.Build(_game, classId, level, items);
+        if (rows.Count > 0 && !_store.TryReplaceShortcuts(account, characterId, default, rows))
+            _warn($"initial shortcuts persist failed account={account} char={characterId} class={classId} count={rows.Count}");
+        return _store.FindById(account, characterId);
+    }
 
     string? RecordStarterKitLedger(int characterId, int classId, PlayerInventory inventory)
     {

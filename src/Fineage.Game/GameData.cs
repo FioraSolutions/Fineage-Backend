@@ -13,6 +13,7 @@ public sealed partial class GameData
 {
     public const string ItemsFileName = "items.json";
     public const string StarterKitsFileName = "starter-kits.json";
+    public const string InitialShortcutsFileName = "initial-shortcuts.json";
 
     static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -25,6 +26,7 @@ public sealed partial class GameData
     GameData(
         ItemCatalog items,
         StarterKits starterKits,
+        InitialShortcuts initialShortcuts,
         ClassCatalog? classes,
         QuestCatalog quests,
         SkillCatalog skills,
@@ -35,6 +37,7 @@ public sealed partial class GameData
     {
         Items = items;
         StarterKits = starterKits;
+        InitialShortcuts = initialShortcuts;
         Classes = classes;
         Quests = quests;
         Skills = skills;
@@ -47,6 +50,8 @@ public sealed partial class GameData
     public ItemCatalog Items { get; }
 
     public StarterKits StarterKits { get; }
+
+    public InitialShortcuts InitialShortcuts { get; }
 
     /// <summary>Null when the catalog was built in memory for an item test.</summary>
     public ClassCatalog? Classes { get; }
@@ -72,6 +77,8 @@ public sealed partial class GameData
         var items = ReadItems(Path.Combine(dataDirectory, ItemsFileName));
         var kitPath = Path.Combine(dataDirectory, StarterKitsFileName);
         var kits = ReadKits(kitPath, items);
+        var shortcutPath = Path.Combine(dataDirectory, InitialShortcutsFileName);
+        var initialShortcuts = ReadInitialShortcuts(shortcutPath);
         var classes = ClassCatalog.Load(dataDirectory);
         kits.RequireClasses(classes.BaseClassIds, kitPath);
         var quests = QuestCatalog.LoadPack(Path.Combine(dataDirectory, QuestCatalog.DirectoryName), items);
@@ -101,7 +108,7 @@ public sealed partial class GameData
             }
         }
 
-        return new GameData(items, kits, classes, quests, skills, skillTrees, transferSkillTrees, skillEnchants, recipes);
+        return new GameData(items, kits, initialShortcuts, classes, quests, skills, skillTrees, transferSkillTrees, skillEnchants, recipes);
     }
 
     public static GameData LoadDefault()
@@ -126,6 +133,7 @@ public sealed partial class GameData
             var data = Path.Combine(dir.FullName, "data");
             if (File.Exists(Path.Combine(data, ItemsFileName)) &&
                 File.Exists(Path.Combine(data, StarterKitsFileName)) &&
+                File.Exists(Path.Combine(data, InitialShortcutsFileName)) &&
                 File.Exists(Path.Combine(data, ClassCatalog.ClassesFileName)) &&
                 File.Exists(Path.Combine(data, ClassCatalog.ExperienceFileName)) &&
                 File.Exists(Path.Combine(data, ClassCatalog.StatBonusesFileName)) &&
@@ -143,13 +151,15 @@ public sealed partial class GameData
         ItemCatalog items,
         StarterKits starterKits,
         QuestCatalog? quests = null,
-        SkillCatalog? skills = null)
+        SkillCatalog? skills = null,
+        InitialShortcuts? initialShortcuts = null)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(starterKits);
         return new GameData(
             items,
             starterKits,
+            initialShortcuts ?? InitialShortcuts.Empty,
             classes: null,
             quests ?? QuestCatalog.Empty,
             skills: skills ?? SkillCatalog.Parse("{\"skills\":[]}", "memory"),

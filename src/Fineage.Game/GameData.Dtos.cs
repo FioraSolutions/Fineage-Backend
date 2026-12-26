@@ -90,4 +90,25 @@ public sealed partial class GameData
         public int Count { get; set; } = 1;
         public bool Equipped { get; set; }
     }
+
+    sealed class InitialShortcutFileDto
+    {
+        public List<InitialShortcutRowDto>? Global { get; set; }
+        public List<InitialShortcutClassDto>? ClassShortcuts { get; set; }
+    }
+
+    sealed class InitialShortcutClassDto
+    {
+        public int ClassId { get; set; }
+        public List<InitialShortcutRowDto>? Shortcuts { get; set; }
+    }
+
+    sealed class InitialShortcutRowDto
+    {
+        public int Slot { get; set; }
+        public int Page { get; set; }
+        public string Type { get; set; } = "";
+        public int Id { get; set; }
+        public int Level { get; set; }
+    }
 }

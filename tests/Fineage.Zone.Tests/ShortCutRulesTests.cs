@@ -28,6 +28,7 @@ public sealed class ShortCutRulesTests
             "skill_unknown",
             ShortCutRules.RegisterError(true, StoredShortcut.TypeSkill, true, false));
         Assert.Null(ShortCutRules.RegisterError(true, StoredShortcut.TypeAction, false, false));
+        Assert.True(new StoredShortcut(10, 0, StoredShortcut.TypeAction, 0, 0).IsValid);
         Assert.Null(ShortCutRules.RegisterError(true, StoredShortcut.TypeItem, true, false));
         Assert.Null(ShortCutRules.RegisterError(true, StoredShortcut.TypeSkill, false, true));
     }

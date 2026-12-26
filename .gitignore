@@ -21,6 +21,7 @@ data/*
 !data/monster-race.json
 !data/recipes.json
 !data/starter-kits.json
+!data/initial-shortcuts.json
 !data/classes.json
 !data/experience.json
 !data/stat-bonuses.json
