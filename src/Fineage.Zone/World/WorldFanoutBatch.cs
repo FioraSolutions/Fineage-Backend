@@ -179,6 +179,12 @@ internal sealed class WorldFanoutBatch
         AppendReplaceable(FanoutKind.StatusUpdate, subjectId, audience, key, args);
     }
 
+    /// <summary>
+    /// Stops coalescing later <see cref="FanoutKind.StatusUpdate"/> writes into this subject's open replaceable slots.
+    /// Call before spawn/despawn barriers so a merged status frame cannot be appended after presence changes.
+    /// </summary>
+    internal void SealStatusReplaceablesForPresenceBarrier(int subjectId) => SealAllStatusReplaceablesForSubject(subjectId);
+
     /// <summary>Stops coalescing into earlier per-audience status slots while leaving their frames in send order.</summary>
     void SealAllStatusReplaceablesForSubject(int subjectId)
     {

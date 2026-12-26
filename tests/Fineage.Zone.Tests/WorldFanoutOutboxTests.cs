@@ -82,6 +82,21 @@ public sealed class WorldFanoutOutboxTests
     }
 
     [Fact]
+    public void Status_update_after_knownlist_despawn_does_not_merge_across_the_presence_barrier()
+    {
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 80)));
+        bridge.FanoutKnownlistDiff(1, added: [], removed: [7]);
+        bridge.FanoutStatusUpdate([1], Status(7, (Hp, 40)));
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["[1] 7 9=80", "despawn", "diff 1 seen ", "[1] 7 9=40"], rec.Sent);
+    }
+
+    [Fact]
     public void World_reading_fanout_is_prepared_when_recorded_not_when_sent()
     {
         var (bridge, rec, fanout) = Outbox();
@@ -93,7 +108,7 @@ public sealed class WorldFanoutOutboxTests
         fanout.Seal();
         fanout.Drain();
 
-        Assert.Equal(["diff 1 seen before"], rec.Sent);
+        Assert.Equal(["enter", "diff 1 seen before"], rec.Sent);
     }
 
     [Fact]
@@ -290,10 +305,24 @@ public sealed class WorldFanoutOutboxTests
             {
                 case nameof(IWorldEventPublisher.PrepareKnownlistDiff):
                     {
-                        string seen = WorldState;
-                        Action send = () => Add($"diff {args[0]} seen {seen}");
                         int self = (int)args[0]!;
-                        return new PreparedFanout(send, [self]);
+                        var added = (IReadOnlyList<int>)args[1]!;
+                        var removed = (IReadOnlyList<int>)args[2]!;
+                        string seen = WorldState;
+                        Action send = () =>
+                        {
+                            foreach (int _ in removed)
+                                Add("despawn");
+                            foreach (int _ in added)
+                                Add("enter");
+                            Add($"diff {self} seen {seen}");
+                        };
+                        var audience = new HashSet<int> { self };
+                        foreach (int id in removed)
+                            audience.Add(id);
+                        foreach (int id in added)
+                            audience.Add(id);
+                        return new PreparedFanout(send, [.. audience]);
                     }
                 case nameof(IWorldEventPublisher.FanoutAttackStance):
                     if ((int)args[1]! == Throws)

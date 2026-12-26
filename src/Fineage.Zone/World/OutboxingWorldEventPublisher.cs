@@ -19,6 +19,8 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         var recording = sequencer.Recording;
         var batch = recording ?? new WorldFanoutBatch();
         batch.Bind(inner);
+        if (kind == FanoutKind.EntityDespawn)
+            batch.SealStatusReplaceablesForPresenceBarrier(args.A);
         var audience = AudienceSnapshots.Capture(watchers, sort: replaceable);
         if (replaceable)
             batch.AddReplaceable(kind, subject, audience, args);
@@ -28,11 +30,17 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
             sequencer.Submit(batch);
     }
 
-    Action RecordPrepared(Action send, IReadOnlyList<int> audienceIds)
+    Action RecordPrepared(Action send, IReadOnlyList<int> audienceIds, IReadOnlyList<int>? sealStatusSubjects = null)
     {
         var recording = sequencer.Recording;
         var batch = recording ?? new WorldFanoutBatch();
         batch.Bind(inner);
+        if (sealStatusSubjects is { Count: > 0 })
+        {
+            foreach (int subjectId in sealStatusSubjects)
+                batch.SealStatusReplaceablesForPresenceBarrier(subjectId);
+        }
+
         batch.AddPrepared(send, audienceIds);
         if (recording == null)
             sequencer.Submit(batch);
@@ -53,7 +61,20 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
     void IWorldEventPublisher.FanoutKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
     {
         var prepared = inner.PrepareKnownlistDiff(selfObjectId, added, removed) ?? PreparedFanout.Empty;
-        RecordPrepared(prepared.Send, prepared.AudienceIds);
+        int[] presenceBarrierSubjects = KnownlistPresenceBarrierSubjects(added, removed);
+        RecordPrepared(prepared.Send, prepared.AudienceIds, presenceBarrierSubjects);
+    }
+
+    static int[] KnownlistPresenceBarrierSubjects(IReadOnlyList<int> added, IReadOnlyList<int> removed)
+    {
+        if (added.Count == 0 && removed.Count == 0)
+            return [];
+        var subjects = new HashSet<int>();
+        foreach (int id in removed)
+            subjects.Add(id);
+        foreach (int id in added)
+            subjects.Add(id);
+        return [.. subjects];
     }
 
     PreparedFanout IWorldEventPublisher.PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed) =>
@@ -81,7 +102,7 @@ internal sealed class OutboxingWorldEventPublisher(IWorldEventPublisher inner, W
         Record(FanoutKind.UserInfo, 0, watcherObjectIds, new FanoutArgs(Payload: info), replaceable: false);
 
     void IWorldEventPublisher.FanoutCharInfo(IReadOnlyList<int> watcherObjectIds, int objectId) =>
-        RecordPrepared(inner.PrepareCharInfo(watcherObjectIds, objectId), watcherObjectIds);
+        RecordPrepared(inner.PrepareCharInfo(watcherObjectIds, objectId), watcherObjectIds, [objectId]);
 
     void IWorldEventPublisher.FanoutAttackState(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.AttackMsg attack) =>
         Record(FanoutKind.AttackState, 0, watcherObjectIds, new FanoutArgs(Payload: attack), replaceable: false);

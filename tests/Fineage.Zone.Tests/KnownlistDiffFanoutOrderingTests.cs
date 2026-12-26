@@ -147,6 +147,51 @@ public sealed class KnownlistDiffFanoutOrderingTests
     }
 
     [Fact]
+    public void Knownlist_despawn_before_enter_stays_in_apply_order_with_lagging_dispatcher()
+    {
+        var deliveries = new ConcurrentQueue<string>();
+        using var hold = new ManualResetEventSlim(false);
+        using var dispatcher = new FanoutDispatcher(workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = hold });
+        var fanout = new WorldFanoutSequencer(dispatcher);
+        var inner = DispatchProxy.Create<IWorldEventPublisher, OrderingFakePublisher>();
+        ((OrderingFakePublisher)(object)inner).Deliveries = deliveries;
+        IWorldEventPublisher bridge = new OutboxingWorldEventPublisher(inner, fanout);
+
+        fanout.Begin();
+        bridge.FanoutKnownlistDiff(1, added: [], removed: [9]);
+        bridge.FanoutKnownlistDiff(1, added: [9], removed: []);
+        fanout.Seal();
+
+        hold.Set();
+        fanout.Drain();
+
+        Assert.Equal(["despawn", "knownlist-diff", "enter", "knownlist-diff"], deliveries.ToArray());
+    }
+
+    [Fact]
+    public void Knownlist_despawn_enter_then_status_update_stays_in_apply_order_with_lagging_dispatcher()
+    {
+        var deliveries = new ConcurrentQueue<string>();
+        using var hold = new ManualResetEventSlim(false);
+        using var dispatcher = new FanoutDispatcher(workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = hold });
+        var fanout = new WorldFanoutSequencer(dispatcher);
+        var inner = DispatchProxy.Create<IWorldEventPublisher, OrderingFakePublisher>();
+        ((OrderingFakePublisher)(object)inner).Deliveries = deliveries;
+        IWorldEventPublisher bridge = new OutboxingWorldEventPublisher(inner, fanout);
+
+        fanout.Begin();
+        bridge.FanoutKnownlistDiff(1, added: [], removed: [9]);
+        bridge.FanoutKnownlistDiff(1, added: [9], removed: []);
+        bridge.FanoutStatusUpdate([2], new StatusUpdateMsg { ObjectId = 9, AttributeIds = [9], Values = [12] });
+        fanout.Seal();
+
+        hold.Set();
+        fanout.Drain();
+
+        Assert.Equal(["despawn", "knownlist-diff", "enter", "knownlist-diff", "status"], deliveries.ToArray());
+    }
+
+    [Fact]
     public void Knownlist_diff_recorded_before_move_state_stays_in_apply_order_with_lagging_dispatcher()
     {
         var deliveries = new ConcurrentQueue<string>();
@@ -173,6 +218,60 @@ public sealed class KnownlistDiffFanoutOrderingTests
         fanout.Drain();
 
         Assert.Equal(["enter", "knownlist-diff", "move-state"], deliveries.ToArray());
+    }
+
+    [Fact]
+    public async Task Prepared_knownlist_spawn_payloads_stay_on_recorded_coordinates_when_world_moves_before_send()
+    {
+        var spawnX = new ConcurrentQueue<int>();
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, aoi: new GridAoi(1000));
+        var (_, observer) = await kit.EnterAsync();
+        int enteringId = kit.World.SpawnMonsterAt(20001, observer.X + 5000, observer.Y, observer.Z).ObjectId;
+        Assert.True(kit.World.TryGetEntityById(enteringId, out var entering));
+        int capturedX = entering.X;
+
+        var hub = new NetPresenceHub();
+        await using var loopback = await PresenceLoopback.OpenAsync();
+        hub.Register(observer.ObjectId, loopback.Connection, EntityId.FromObjectId(observer.ObjectId, 1));
+
+        var ids = new EntityIdMap();
+        var knownlist = new NetKnownlistFanout(kit.World, ids, hub, _ => 300, _ => 0);
+        var inner = new NetWorldEventPublisher(kit.World, ids, hub, knownlist, _ => 300, _ => 0);
+
+        using var hold = new ManualResetEventSlim(false);
+        using var dispatcher = new FanoutDispatcher(workerLoopPolicy: new ConfigurableFanoutWorkerLoopPolicy { HoldBeforeRead = hold });
+        var fanout = new WorldFanoutSequencer(dispatcher);
+        IWorldEventPublisher bridge = new OutboxingWorldEventPublisher(inner, fanout);
+
+        NetConnection connection = loopback.Connection;
+        var previousTrace = NetConnection.OutboundTrace;
+        NetConnection.OutboundTrace = (conn, env) =>
+        {
+            if (!ReferenceEquals(conn, connection) || env.Opcode != NetOpcode.EntitySpawn)
+                return;
+            var decoded = NetCodec.DecodeEntitySpawn(env.Payload);
+            spawnX.Enqueue(decoded.X);
+        };
+        try
+        {
+            fanout.Begin();
+            bridge.FanoutKnownlistDiff(observer.ObjectId, added: [enteringId], removed: []);
+            entering.X += 8000;
+            fanout.Seal();
+            hold.Set();
+            fanout.Drain();
+            Assert.True(
+                SpinWait.SpinUntil(() => hub.IsOutboundDrained(observer.ObjectId), TimeSpan.FromSeconds(5)),
+                "fan-out did not drain");
+
+            int wireX = Assert.Single(spawnX);
+            Assert.Equal(capturedX, wireX);
+            Assert.NotEqual(entering.X, wireX);
+        }
+        finally
+        {
+            NetConnection.OutboundTrace = previousTrace;
+        }
     }
 
     [Fact]
