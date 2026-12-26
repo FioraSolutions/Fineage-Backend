@@ -38,12 +38,9 @@ public sealed class OutboundMailboxBurstCreditTests
         var taken = mailbox.Take([]);
         Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, 2 * 1024)));
 
-        int half = taken.Bytes / 2;
-        mailbox.ReleaseInflight(0, half);
-        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, 1024)));
-
-        mailbox.ReleaseInflight(taken.Frames, taken.Bytes - half);
-        Assert.Equal(MailboxAdmit.Rejected, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, Hard)));
+        mailbox.ReleaseInflight(0, taken.Bytes - 1024);
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, Hard)));
+        Assert.Equal(MailboxAdmit.Rejected, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, 2 * 1024)));
     }
 
     [Fact]

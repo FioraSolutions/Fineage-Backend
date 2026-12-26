@@ -290,8 +290,14 @@ sealed class OutboundMailbox
         {
             _inflightFrames = Math.Max(0, _inflightFrames - frames);
             _inflightBytes = Math.Max(0, _inflightBytes - bytes);
-            _burstRemainingBytes = Math.Max(0, _burstRemainingBytes - bytes);
-            _burstRemainingFrames = Math.Max(0, _burstRemainingFrames - frames);
+            if (_burstRemainingBytes > 0)
+            {
+                _burstRemainingBytes = Math.Max(0, _burstRemainingBytes - bytes);
+                _burstRemainingFrames = Math.Max(0, _burstRemainingFrames - frames);
+                _burstRemainingBytes = Math.Max(_burstRemainingBytes, UsedBytes);
+                _burstRemainingFrames = Math.Max(_burstRemainingFrames, UsedFrames);
+            }
+
             if (UsedFrames == 0)
                 _burstRemainingBytes = _burstRemainingFrames = 0;
         }
@@ -310,7 +316,6 @@ sealed class OutboundMailbox
                 ShedVisuals(size, toHard: true);
                 if (!FitsHard(size))
                 {
-                    OutboundLaneMetrics.Full(OutboundLane.Visual);
                     OutboundLaneMetrics.Full(OutboundLane.Visual);
                     OutboundLaneMetrics.Shed(OutboundLane.Visual, size);
                     OutboundLaneMetrics.LogLimited(

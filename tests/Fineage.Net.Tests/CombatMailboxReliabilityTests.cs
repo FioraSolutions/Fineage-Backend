@@ -46,14 +46,16 @@ public sealed class CombatMailboxReliabilityTests
     public void Batch_continues_after_dropped_combat_reliable()
     {
         var mailbox = Mailbox();
+        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, Soft)));
         var batch = new[]
         {
             new MailboxFrame(Visual(Hard), ForceMailboxReliable: true),
             new MailboxFrame(Frame(NetOpcode.CreatureSay, 32))
         };
-        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAdmitBatch(batch, forceWholeBatch: false));
+        Assert.NotEqual(MailboxAdmit.Rejected, mailbox.TryAdmitBatch(batch, forceWholeBatch: false));
         var drained = new List<PacketEnvelope>();
         mailbox.Take(drained);
+        Assert.DoesNotContain(drained, f => f.Opcode == NetOpcode.MagicSkillUse);
         Assert.Contains(drained, f => f.Opcode == NetOpcode.CreatureSay);
     }
 

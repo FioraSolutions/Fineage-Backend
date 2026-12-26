@@ -277,9 +277,9 @@ public sealed class NetConnection : IAsyncDisposable
             return;
 
         MailboxAdmit admit = _mailbox.TryAdmitBatch(mailboxFrames, forceWholeBatch: false);
-        if (admit == MailboxAdmit.Accepted)
+        if (admit != MailboxAdmit.Rejected)
             WakePump();
-        else if (admit == MailboxAdmit.Rejected)
+        if (admit == MailboxAdmit.Rejected)
         {
             NetTelemetry.ReliableOverflow(_endpoint);
             FailOutbound(
