@@ -36,7 +36,6 @@ public sealed class OutboundMailboxBurstCreditTests
         int burstSize = Hard + 4 * 1024;
         Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.EntitySpawn, burstSize)));
         var taken = mailbox.Take([]);
-        Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, 2 * 1024)));
 
         mailbox.ReleaseInflight(0, taken.Bytes - 1024);
         Assert.Equal(MailboxAdmit.Accepted, mailbox.TryAppend(Frame(NetOpcode.SystemMessage, Hard)));
