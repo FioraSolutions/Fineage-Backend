@@ -183,14 +183,14 @@ public sealed class NetPresenceHub : IAsyncDisposable
     }
 
     /// <summary>Enqueues <paramref name="payload"/> to every handle in <paramref name="audience"/>.</summary>
-    public void Deliver(in AudienceSnapshot audience, ushort opcode, byte[] payload)
+    public void Deliver(in AudienceSnapshot audience, ushort opcode, byte[] payload, bool forceMailboxReliable = false)
     {
         ReadOnlySpan<ConnectionHandle> handles = audience.Handles;
         if (handles.Length == 0)
             return;
 
         for (int i = 0; i < handles.Length; i++)
-            Dispatch(handles[i], opcode, payload);
+            Dispatch(handles[i], opcode, payload, forceMailboxReliable);
     }
 
     public async Task SendAsync(int objectId, ushort opcode, byte[] payload, CancellationToken ct)
@@ -225,7 +225,7 @@ public sealed class NetPresenceHub : IAsyncDisposable
     {
         if (!TryResolve(objectId, opcode, out ConnectionHandle handle))
             return;
-        Dispatch(handle, opcode, payload);
+        Dispatch(handle, opcode, payload, forceMailboxReliable: false);
     }
 
     /// <summary>
@@ -271,7 +271,7 @@ public sealed class NetPresenceHub : IAsyncDisposable
     {
         if (!TryResolve(objectId, opcode, out ConnectionHandle handle))
             return;
-        Dispatch(handle, opcode, payload);
+        Dispatch(handle, opcode, payload, forceMailboxReliable: false);
     }
 
     bool TryResolve(int objectId, ushort opcode, out ConnectionHandle handle)
@@ -287,13 +287,13 @@ public sealed class NetPresenceHub : IAsyncDisposable
         return false;
     }
 
-    void Dispatch(ConnectionHandle handle, ushort opcode, byte[] payload)
+    void Dispatch(ConnectionHandle handle, ushort opcode, byte[] payload, bool forceMailboxReliable)
     {
         long stamp = CommandFanoutTimingContext.MailboxStamp();
         CommandFanoutTimingContext.NoteRecipient(payload.Length);
-        if (!FanoutDeliveryScope.TryBuffer(_stripes, handle, opcode, payload, stamp))
+        if (!FanoutDeliveryScope.TryBuffer(_stripes, handle, opcode, payload, stamp, forceMailboxReliable))
         {
-            _stripes.EnqueueTrySend(handle, opcode, payload, stamp);
+            _stripes.EnqueueTrySend(handle, opcode, payload, stamp, forceMailboxReliable);
             RecordCommandToMailboxes();
         }
     }
@@ -319,6 +319,50 @@ public sealed class NetPresenceHub : IAsyncDisposable
         }
 
         Deliver(CaptureAudience(objectIds as int[] ?? objectIds.ToArray(), opcode), opcode, payload);
+    }
+
+    /// <summary>BE-6 (#1426): reliable mailbox delivery for the actor (and optionally every recipient).</summary>
+    internal void TryBroadcastCombat(IReadOnlyList<int> objectIds, ushort opcode, byte[] payload, int actorObjectId, bool allRecipientsReliable)
+    {
+        if (allRecipientsReliable)
+        {
+            Deliver(CaptureAudience(objectIds, opcode), opcode, payload, forceMailboxReliable: true);
+            return;
+        }
+
+        if (objectIds.Count == 1)
+        {
+            Deliver(
+                CaptureAudience(objectIds, opcode),
+                opcode,
+                payload,
+                forceMailboxReliable: objectIds[0] == actorObjectId);
+            return;
+        }
+
+        bool actorInAudience = false;
+        for (int i = 0; i < objectIds.Count; i++)
+        {
+            if (objectIds[i] == actorObjectId)
+            {
+                actorInAudience = true;
+                break;
+            }
+        }
+
+        if (!actorInAudience)
+        {
+            Deliver(CaptureAudience(objectIds, opcode), opcode, payload, forceMailboxReliable: false);
+            return;
+        }
+
+        var self = new List<int>(1);
+        var bystanders = new List<int>(Math.Max(0, objectIds.Count - 1));
+        FanoutCombatDelivery.Partition(objectIds, actorObjectId, self, bystanders);
+        if (self.Count > 0)
+            Deliver(CaptureAudience(self, opcode), opcode, payload, forceMailboxReliable: true);
+        if (bystanders.Count > 0)
+            Deliver(CaptureAudience(bystanders, opcode), opcode, payload, forceMailboxReliable: false);
     }
 
     public void TryBroadcastCritical(IEnumerable<int> objectIds, ushort opcode, byte[] payload) =>

@@ -23,17 +23,22 @@ enum OutboundLane
 
 static class OutboundLanePolicy
 {
-    public static OutboundLane Classify(ushort opcode) => opcode switch
+    public static OutboundLane Classify(ushort opcode, bool forceMailboxReliable = false)
     {
-        NetOpcode.MoveState or NetOpcode.ChangeMoveType or NetOpcode.PositionCorrection
-            or NetOpcode.StatusUpdate or NetOpcode.AbnormalStatusUpdate => OutboundLane.Movement,
-        NetOpcode.EntitySpawn or NetOpcode.EntityDespawn or NetOpcode.GetItem or NetOpcode.RelationChanged
-            or NetOpcode.ChangeWaitType => OutboundLane.Snapshot,
-        NetOpcode.AttackState or NetOpcode.MagicSkillUse or NetOpcode.MagicSkillLaunched
-            or NetOpcode.MagicSkillCanceled or NetOpcode.AutoAttackStart or NetOpcode.AutoAttackStop
-            or NetOpcode.SocialAction or NetOpcode.TargetSelected or NetOpcode.TargetUnselected => OutboundLane.Visual,
-        _ => OutboundLane.Reliable
-    };
+        if (forceMailboxReliable)
+            return OutboundLane.Reliable;
+        return opcode switch
+        {
+            NetOpcode.MoveState or NetOpcode.ChangeMoveType or NetOpcode.PositionCorrection
+                or NetOpcode.StatusUpdate or NetOpcode.AbnormalStatusUpdate => OutboundLane.Movement,
+            NetOpcode.EntitySpawn or NetOpcode.EntityDespawn or NetOpcode.GetItem or NetOpcode.RelationChanged
+                or NetOpcode.ChangeWaitType => OutboundLane.Snapshot,
+            NetOpcode.AttackState or NetOpcode.MagicSkillUse or NetOpcode.MagicSkillLaunched
+                or NetOpcode.MagicSkillCanceled or NetOpcode.AutoAttackStart or NetOpcode.AutoAttackStop
+                or NetOpcode.SocialAction or NetOpcode.TargetSelected or NetOpcode.TargetUnselected => OutboundLane.Visual,
+            _ => OutboundLane.Reliable
+        };
+    }
 
     public static string Name(OutboundLane lane) => lane switch
     {
@@ -43,8 +48,10 @@ static class OutboundLanePolicy
         _ => "reliable"
     };
 
-    public static bool IsReliable(ushort opcode) => Classify(opcode) == OutboundLane.Reliable;
+    public static bool IsReliable(ushort opcode, bool forceMailboxReliable = false) =>
+        Classify(opcode, forceMailboxReliable) == OutboundLane.Reliable;
 
-    /// <summary>True when losing this frame would desync the client: everything except visuals.</summary>
-    public static bool MustDeliver(ushort opcode) => Classify(opcode) != OutboundLane.Visual;
+    /// <summary>True when losing this frame would desync the client: everything except droppable visuals.</summary>
+    public static bool MustDeliver(ushort opcode, bool forceMailboxReliable = false) =>
+        forceMailboxReliable || Classify(opcode) != OutboundLane.Visual;
 }

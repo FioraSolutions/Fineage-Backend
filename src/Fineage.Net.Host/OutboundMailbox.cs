@@ -15,6 +15,9 @@ enum MailboxAdmit
 
 readonly record struct MailboxTaken(int Frames, int Bytes);
 
+/// <summary>Host-only outbound admission unit; reliability class is not part of the synced <see cref="PacketEnvelope"/> contract.</summary>
+public readonly record struct MailboxFrame(PacketEnvelope Envelope, bool ForceMailboxReliable = false);
+
 /// <summary>
 /// One ordered mailbox per connection, bounded in bytes. Producers never wait. The pump is the only reader.
 /// <para>
@@ -53,6 +56,9 @@ sealed class OutboundMailbox
     // Frames Take already handed to the pump but the socket write has not finished.
     int _inflightFrames;
     int _inflightBytes;
+    // Burst credit (BE-9.3 #1426): while releasing, hard ceiling is base + remaining burst hold.
+    int _burstRemainingBytes;
+    int _burstRemainingFrames;
     bool _closed;
     bool _loggedClosed;
 
@@ -165,7 +171,12 @@ sealed class OutboundMailbox
         }
     }
 
-    public MailboxAdmit TryAppend(PacketEnvelope envelope) => TryAdmitBatch([envelope], forceWholeBatch: false);
+    public MailboxAdmit TryAppend(PacketEnvelope envelope) => TryAppend(new MailboxFrame(envelope));
+
+    public MailboxAdmit TryAppend(MailboxFrame frame) => TryAdmitBatch([frame], forceWholeBatch: false);
+
+    public MailboxAdmit TryAppend(PacketEnvelope envelope, bool forceMailboxReliable) =>
+        TryAppend(new MailboxFrame(envelope, forceMailboxReliable));
 
     /// <summary>
     /// Admits <paramref name="envelopes"/> in order without waiting. A dropped visual does not fail the batch.
@@ -173,18 +184,35 @@ sealed class OutboundMailbox
     /// hard limit; the caller closes the connection. Frames admitted before the rejection stay queued, which is
     /// harmless because the connection is closing.
     /// </summary>
-    public MailboxAdmit TryAdmitBatch(IReadOnlyList<PacketEnvelope> envelopes, bool forceWholeBatch) =>
-        Admit(envelopes, forceWholeBatch, asSnapshot: false);
+    public MailboxAdmit TryAdmitBatch(IReadOnlyList<PacketEnvelope> envelopes, bool forceWholeBatch)
+    {
+        if (envelopes.Count == 0)
+            return MailboxAdmit.Accepted;
+        var frames = new MailboxFrame[envelopes.Count];
+        for (int i = 0; i < envelopes.Count; i++)
+            frames[i] = new MailboxFrame(envelopes[i]);
+        return Admit(frames, forceWholeBatch, asSnapshot: false);
+    }
+
+    public MailboxAdmit TryAdmitBatch(IReadOnlyList<MailboxFrame> frames, bool forceWholeBatch) =>
+        Admit(frames, forceWholeBatch, asSnapshot: false);
 
     /// <summary>
     /// Knownlist / appearance burst. Every frame is kept verbatim and in order, ahead of later movement: a spawn
     /// burst is never replaced or dropped (that would leave the client without those entities). Over the hard
     /// limit it is <see cref="MailboxAdmit.Rejected"/> and the client is disconnected to resync on re-enter.
     /// </summary>
-    public MailboxAdmit TryMergeSnapshot(IReadOnlyList<PacketEnvelope> frames) =>
-        Admit(frames, forceWholeBatch: false, asSnapshot: true);
+    public MailboxAdmit TryMergeSnapshot(IReadOnlyList<PacketEnvelope> frames)
+    {
+        if (frames.Count == 0)
+            return MailboxAdmit.Accepted;
+        var mailboxFrames = new MailboxFrame[frames.Count];
+        for (int i = 0; i < frames.Count; i++)
+            mailboxFrames[i] = new MailboxFrame(frames[i]);
+        return Admit(mailboxFrames, forceWholeBatch: false, asSnapshot: true);
+    }
 
-    MailboxAdmit Admit(IReadOnlyList<PacketEnvelope> envelopes, bool forceWholeBatch, bool asSnapshot)
+    MailboxAdmit Admit(IReadOnlyList<MailboxFrame> envelopes, bool forceWholeBatch, bool asSnapshot)
     {
         lock (_gate)
         {
@@ -194,14 +222,18 @@ sealed class OutboundMailbox
                 return MailboxAdmit.Accepted;
 
             // Nothing queued and nothing in a socket write: this one burst may exceed the limits.
-            bool burst = forceWholeBatch || (UsedFrames == 0);
+            bool emptyMailbox = UsedFrames == 0;
+            bool burst = forceWholeBatch || emptyMailbox;
             MailboxAdmit result = MailboxAdmit.Accepted;
             if (asSnapshot)
                 SealOpen();
             for (int i = 0; i < envelopes.Count; i++)
             {
-                PacketEnvelope envelope = envelopes[i];
-                MailboxAdmit admit = asSnapshot ? AdmitReliable(envelope, burst, barrier: false) : AdmitOne(envelope, burst);
+                MailboxFrame frame = envelopes[i];
+                PacketEnvelope envelope = frame.Envelope;
+                MailboxAdmit admit = asSnapshot
+                    ? AdmitReliable(envelope, burst, barrier: false)
+                    : AdmitOne(envelope, burst, frame.ForceMailboxReliable);
                 if (admit == MailboxAdmit.Rejected)
                 {
                     RecordDepth();
@@ -210,6 +242,12 @@ sealed class OutboundMailbox
 
                 if (admit == MailboxAdmit.Dropped && envelopes.Count == 1)
                     result = MailboxAdmit.Dropped;
+            }
+
+            if (burst && result != MailboxAdmit.Rejected && (UsedBytes > _hardBytes || UsedFrames > _hardFrames))
+            {
+                _burstRemainingBytes = UsedBytes;
+                _burstRemainingFrames = UsedFrames;
             }
 
             RecordDepth();
@@ -252,11 +290,39 @@ sealed class OutboundMailbox
         {
             _inflightFrames = Math.Max(0, _inflightFrames - frames);
             _inflightBytes = Math.Max(0, _inflightBytes - bytes);
+            _burstRemainingBytes = Math.Max(0, _burstRemainingBytes - bytes);
+            _burstRemainingFrames = Math.Max(0, _burstRemainingFrames - frames);
+            if (UsedFrames == 0)
+                _burstRemainingBytes = _burstRemainingFrames = 0;
         }
     }
 
-    MailboxAdmit AdmitOne(PacketEnvelope envelope, bool burst)
+    MailboxAdmit AdmitOne(PacketEnvelope envelope, bool burst, bool forceMailboxReliable = false)
     {
+        if (forceMailboxReliable && OutboundLanePolicy.Classify(envelope.Opcode) == OutboundLane.Visual)
+        {
+            int size = FrameBytes(envelope);
+            SealOpenMoveStateBeforeCombatVisual(envelope.Opcode, envelope.Payload);
+            if (!FitsSoft(size))
+                ShedVisuals(size, toHard: false);
+            if (!burst && !FitsHard(size))
+            {
+                ShedVisuals(size, toHard: true);
+                if (!FitsHard(size))
+                {
+                    OutboundLaneMetrics.Full(OutboundLane.Visual);
+                    OutboundLaneMetrics.Shed(OutboundLane.Visual, size);
+                    OutboundLaneMetrics.LogLimited(
+                        $"connectionId={_connectionId} endpoint={_endpoint} dropped combat-reliable visual opcode={envelope.Opcode} ({size} bytes): " +
+                        $"outbound mailbox is above its hard limit after shedding visuals ({Describe()})");
+                    return MailboxAdmit.Dropped;
+                }
+            }
+
+            AppendOrdered(envelope, size, visual: false);
+            return MailboxAdmit.Accepted;
+        }
+
         switch (OutboundLanePolicy.Classify(envelope.Opcode))
         {
             case OutboundLane.Movement:
@@ -454,9 +520,13 @@ sealed class OutboundMailbox
             _visualFrames++;
     }
 
+    int HardByteCeiling => _hardBytes + _burstRemainingBytes;
+
+    int HardFrameCeiling => _hardFrames + _burstRemainingFrames;
+
     bool FitsSoft(int size) => UsedBytes + size <= _softBytes && UsedFrames + 1 <= _softFrames;
 
-    bool FitsHard(int size) => UsedBytes + size <= _hardBytes && UsedFrames + 1 <= _hardFrames;
+    bool FitsHard(int size) => UsedBytes + size <= HardByteCeiling && UsedFrames + 1 <= HardFrameCeiling;
 
     string Describe() =>
         $"held={UsedBytes} bytes / {UsedFrames} frames (in flight {_inflightBytes} bytes), soft={_softBytes} bytes, hard={_hardBytes} bytes";

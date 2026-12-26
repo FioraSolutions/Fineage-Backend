@@ -127,7 +127,7 @@ sealed partial class NetWorldEventPublisher
             TargetY = cast.TargetPos.Y,
             TargetZ = cast.TargetPos.Z
         });
-        _presence.TryBroadcast(watcherObjectIds, NetOpcode.MagicSkillUse, payload);
+        _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.MagicSkillUse, payload, cast.CasterObjectId, allRecipientsReliable: false);
     }
 
     void IWorldEventPublisher.FanoutRevive(IReadOnlyList<int> watcherObjectIds, int objectId)

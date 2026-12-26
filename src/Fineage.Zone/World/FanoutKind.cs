@@ -167,4 +167,7 @@ internal static class FanoutKinds
         or FanoutKind.SocialAction
         or FanoutKind.TargetSelected
         or FanoutKind.TargetUnselected;
+
+    public static bool IsDroppableVisual(FanoutKind kind, bool reliableDelivery) =>
+        IsVisual(kind) && !reliableDelivery;
 }

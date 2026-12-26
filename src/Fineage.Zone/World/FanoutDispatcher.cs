@@ -531,7 +531,15 @@ internal sealed class FanoutDispatcher : IDisposable
                     {
                         CommandFanoutTimingContext.TakeRecipients();
                         FineageTelemetry.StageFailures.Add(1, new KeyValuePair<string, object?>("stage", "fanout"));
-                        ZoneLog.Warn($"world fan-out {cursor.Kind} failed: {ex}");
+                        if (FanoutCombatDelivery.DisconnectRecipientsOnSendFailure(cursor.Kind))
+                        {
+                            var watchers = AudienceSnapshots.Watchers(cursor.Audience);
+                            ReliableAdmission?.ShedAudienceOnSendFailure(
+                                watchers, opcode: null, $"fanout_send_failure kind={cursor.Kind}: {ex.Message}");
+                            ZoneLog.Error($"world fan-out {cursor.Kind} failed and recipients were disconnected: {ex}");
+                        }
+                        else
+                            ZoneLog.Warn($"world fan-out {cursor.Kind} failed: {ex}");
                         if (FailFast)
                             _propagated ??= ex;
                     }

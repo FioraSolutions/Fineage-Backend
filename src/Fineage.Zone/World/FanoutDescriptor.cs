@@ -10,7 +10,8 @@ internal readonly record struct FanoutDescriptor(
     AudienceSnapshotId Audience,
     int PayloadIndex,
     bool Superseded,
-    bool Dropped = false);
+    bool Dropped = false,
+    bool ReliableDelivery = false);
 
 /// <summary>
 /// Arguments for one fan-out. Scalar fields cover the publisher methods; <see cref="Payload"/> holds a
