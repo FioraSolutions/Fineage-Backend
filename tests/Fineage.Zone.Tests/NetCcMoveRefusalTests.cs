@@ -175,28 +175,9 @@ public sealed class NetCcMoveRefusalTests
         await using var _ = rig;
         var who = await rig.JoinAsync(X, Y, Z);
         ApplyCc(who.Entity, 4515, "TURN_STONE", rig.NowMs);
-        int sx = who.Entity.X, sy = who.Entity.Y, sz = who.Entity.Z;
         await who.DrainAsync();
         for (int i = 0; i < 4; i++)
-        {
-            await who.MoveAsync(sx + 100 + i * 10, sy, sz);
-            rig.StepTicks(1);
-        }
-
-        var frames = await who.DrainAsync();
-        var moves = frames.Where(f => f.Opcode == NetOpcode.MoveState)
-            .Select(f => NetCodec.DecodeMoveState(f.Payload))
-            .Where(m => m.EntityValue == who.EntityValue).ToList();
-        Assert.Equal(4, moves.Count);
-        foreach (var m in moves)
-        {
-            Assert.Equal(sx, m.OriginX);
-            Assert.Equal(sx, m.DestX);
-            Assert.Equal(sy, m.OriginY);
-            Assert.Equal(sy, m.DestY);
-            Assert.Equal(sz, m.OriginZ);
-            Assert.Equal(sz, m.DestZ);
-        }
+            _ = await SendMoveExpectZeroAsync(rig, who, destDx: 100 + i * 10);
     }
 
     [Fact]
