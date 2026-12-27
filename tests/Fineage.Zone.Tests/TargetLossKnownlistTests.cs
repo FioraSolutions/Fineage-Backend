@@ -468,6 +468,7 @@ public sealed class TargetLossKnownlistTests
         var (kit, session, player, _) = await SetupAsync();
         Assert.True(kit.World.TryGetEntityById(MobA, out var mob));
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
+        mob.AggroTargetId = player.ObjectId;
         int far = AoiRange + RangeAoi.ForgetSlack + 100;
         await NpcCompletesMoveLegAsync(kit, mob, mob.X + far, mob.Y);
         Assert.Equal(0, session.SelectedTargetId);
