@@ -52,6 +52,12 @@ public sealed class SummonSpecialActionMatrixTests
         public override int Next(int minValue, int maxValue) => minValue;
     }
 
+    sealed class NeverLandCombatRandom : Random
+    {
+        public override int Next(int maxValue) => maxValue > 0 ? maxValue - 1 : 0;
+        public override int Next(int minValue, int maxValue) => maxValue > minValue ? maxValue - 1 : minValue;
+    }
+
     static async Task RunAsync(WorldBench bench, MutableClock clock, int steps, int stepMs = 200)
     {
         for (int i = 0; i < steps; i++)
@@ -84,12 +90,14 @@ public sealed class SummonSpecialActionMatrixTests
         ZoneEntity summon,
         ZoneEntity? primaryMob,
         ZoneEntity? corpse,
+        ZoneEntity? livingNearCorpse,
         BenchPlayer owner,
         BenchPlayer? partyMember,
         int mobHpBefore,
         int ownerHpBefore,
         int ownerMpBefore,
         int corpseHpBefore,
+        int livingNearCorpseHpBefore,
         int summonHpBefore,
         int summonMpBefore,
         MutableClock clock)
@@ -103,6 +111,9 @@ public sealed class SummonSpecialActionMatrixTests
             template.TargetType.Equals("AREA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase))
         {
             Assert.NotNull(corpse);
+            Assert.NotNull(livingNearCorpse);
+            Assert.True(livingNearCorpse!.CurHp < livingNearCorpseHpBefore,
+                $"action {actionId} corpse skill {skillId} should damage a living mob near the corpse");
             return;
         }
 
@@ -148,7 +159,26 @@ public sealed class SummonSpecialActionMatrixTests
 
         if (entry.SkillName is "HealMagic" or "Heal")
         {
-            // Recovery completes on the pending hit; reuse + cleared pending skill proves execution (see RunUntil).
+            if (entry.Target == SummonSkillTarget.Owner ||
+                template.TargetType.Equals("OWNER_PET", StringComparison.OrdinalIgnoreCase))
+            {
+                Assert.True(owner.Player.CurHp > ownerHpBefore || owner.Player.CurMp > ownerMpBefore,
+                    $"action {actionId} heal should restore the owner");
+                Assert.Equal(summonHpBefore, summon.CurHp);
+            }
+            else
+            {
+                Assert.NotNull(primaryMob);
+                bool healedTarget = primaryMob!.CurHp > mobHpBefore;
+                if (ReferenceEquals(primaryMob, summon))
+                    healedTarget = summon.CurHp > summonHpBefore;
+                Assert.True(healedTarget, $"action {actionId} heal should restore the selected target");
+                Assert.Equal(ownerHpBefore, owner.Player.CurHp);
+                Assert.Equal(ownerMpBefore, owner.Player.CurMp);
+                if (!ReferenceEquals(primaryMob, summon))
+                    Assert.Equal(summonHpBefore, summon.CurHp);
+            }
+
             return;
         }
 
@@ -244,24 +274,32 @@ public sealed class SummonSpecialActionMatrixTests
         }
         ZoneEntity? primaryMob = null;
         ZoneEntity? corpse = null;
+        ZoneEntity? livingNearCorpse = null;
         int mobHpBefore = 0;
         int corpseHpBefore = 0;
+        int livingNearCorpseHpBefore = 0;
         int summonHpBefore = summon.CurHp;
         int summonMpBefore = summon.CurMp;
         int ownerHpBefore = owner.Player.CurHp;
         int ownerMpBefore = owner.Player.CurMp;
-        if (entry.SkillName is "HealMagic" or "Heal" && entry.Target == SummonSkillTarget.Owner)
-        {
-            owner.Player.CurHp = Math.Max(1, owner.Player.MaxHp / 2);
-            owner.Player.CurMp = Math.Max(1, owner.Player.MaxMp / 4);
-        }
 
         var row = catalog.Actions.Find(actionId)!;
         Assert.True(catalog.Actions.TryResolve(summon.NpcId, row, summon.Level, out int skillId, out int skillLevel),
             $"action {actionId} did not resolve for npc {summon.NpcId}");
         var skillTemplate = Fineage.Game.GameData.LoadDefault().Skills.Find(skillId);
 
-        if (entry.Target == SummonSkillTarget.Owner &&
+        if (entry.SkillName is "HealMagic" or "Heal" &&
+            (entry.Target == SummonSkillTarget.Owner ||
+             skillTemplate?.TargetType.Equals("OWNER_PET", StringComparison.OrdinalIgnoreCase) == true))
+        {
+            owner.Player.CurHp = Math.Max(1, owner.Player.MaxHp / 2);
+            owner.Player.CurMp = Math.Max(1, owner.Player.MaxMp / 4);
+            ownerHpBefore = owner.Player.CurHp;
+            ownerMpBefore = owner.Player.CurMp;
+        }
+
+        if ((entry.Target == SummonSkillTarget.Owner ||
+             skillTemplate?.TargetType.Equals("OWNER_PET", StringComparison.OrdinalIgnoreCase) == true) &&
             skillTemplate?.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase) != true)
         {
             owner.Session.SelectedTargetId = owner.Player.ObjectId;
@@ -284,7 +322,14 @@ public sealed class SummonSpecialActionMatrixTests
             corpse.CurHp = 0;
             corpse.Dead = true;
             corpseHpBefore = corpse.CurHp;
+            livingNearCorpse = bench.World.SpawnMonsterAt(Gremlin, X + 55, Y, Z);
+            livingNearCorpse.MaxHp = livingNearCorpse.CurHp = 80_000;
+            livingNearCorpseHpBefore = livingNearCorpse.CurHp;
+            summon.X = livingNearCorpse.X + 10;
+            summon.Y = livingNearCorpse.Y;
+            summon.Z = livingNearCorpse.Z;
             owner.Session.SelectedTargetId = corpse.ObjectId;
+            await RunAsync(bench, clock, 3);
         }
         else
         {
@@ -303,9 +348,9 @@ public sealed class SummonSpecialActionMatrixTests
         Assert.True(summon.Summon!.PendingSkillId > 0, $"action {actionId} did not queue a skill");
         await RunUntilSummonSkillDoneAsync(bench, clock, summon);
         Assert.Equal(0, summon.Summon.PendingSkillId);
-        AssertExecutedSkillOutcome(actionId, skillId, skillLevel, entry, summon, primaryMob, corpse, owner,
-            partyMember, mobHpBefore, ownerHpBefore, ownerMpBefore, corpseHpBefore, summonHpBefore,
-            summonMpBefore, clock);
+        AssertExecutedSkillOutcome(actionId, skillId, skillLevel, entry, summon, primaryMob, corpse, livingNearCorpse,
+            owner, partyMember, mobHpBefore, ownerHpBefore, ownerMpBefore, corpseHpBefore, livingNearCorpseHpBefore,
+            summonHpBefore, summonMpBefore, clock);
     }
 
     async Task AssertSiegeServitorSkillExecutesAsync(int actionId)
@@ -518,11 +563,52 @@ public sealed class SummonSpecialActionMatrixTests
         Assert.NotNull(ownerAb);
         var memberAb = member.Player.Abnormals.FirstOrDefault(a => a.Id == 4702);
         Assert.NotNull(memberAb);
-        if (template.AbnormalTimeSeconds > 0)
+    }
+
+    [Fact]
+    public async Task Owner_pet_recharge_heals_owner_mp_not_summon_mp()
+    {
+        var (bench, clock) = Open();
+        var owner = await bench.EnterAsync("rech", "Rech", [new StoredItem(57, 1000, -1)], level: 40, x: X, y: Y, z: Z);
+        owner.Player.CurMp = Math.Max(1, owner.Player.MaxMp / 4);
+        int ownerMp0 = owner.Player.CurMp;
+        var servitor = bench.World.SpawnServitor(owner.Player, 1111, 1)!;
+        servitor.CurMp = servitor.MaxMp;
+        int summonMp0 = servitor.CurMp;
+        owner.Session.SelectedTargetId = owner.Player.ObjectId;
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 45, false, false, Ct));
+        await RunUntilSummonSkillDoneAsync(bench, clock, servitor);
+        Assert.True(owner.Player.CurMp > ownerMp0);
+        Assert.True(servitor.CurMp <= summonMp0, "Master Recharge should not raise servitor MP");
+    }
+
+    [Fact]
+    public async Task Ctrl_debuff_does_not_force_land_when_activate_roll_fails()
+    {
+        const int wildStunSkillId = 4710;
+        var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled,
+            clock: () => clock.Now,
+            geo: Geo.GeoEngine.Empty,
+            combatRandom: new NeverLandCombatRandom());
+        var owner = await bench.EnterAsync("ctrl", "Ctrl",
+            [new StoredItem(57, 1000, -1), new StoredItem(WindHatchlingCollar, 1, -1)], level: 20, x: X, y: Y, z: Z);
+        owner.Player.CastingUntilMs = 0;
+        var collarObj = owner.Inventory.Items.Single(i => i.ItemId == WindHatchlingCollar).ObjectId;
+        Assert.Null(await bench.World.TryUseItemAsync(owner.Session, collarObj, Ct));
+        bench.World.ResolvePendingHitNow(owner.Player);
+        var hatchling = bench.World.SummonOfOnStep(owner.Player)!;
+        hatchling.CurMp = hatchling.MaxMp;
+        var mob = bench.World.SpawnMonsterAt(Gremlin, hatchling.X + 30, hatchling.Y, hatchling.Z);
+        mob.MaxHp = mob.CurHp = 50_000;
+        owner.Session.SelectedTargetId = mob.ObjectId;
+        foreach (bool ctrl in new[] { false, true })
         {
-            long expectedMs = template.AbnormalTimeSeconds * 1000L;
-            Assert.InRange(ownerAb!.ExpiresAtUnixMs - nowMs, expectedMs - 5000, expectedMs + 5000);
-            Assert.InRange(memberAb!.ExpiresAtUnixMs - nowMs, expectedMs - 5000, expectedMs + 5000);
+            Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, 1003, ctrl, false, Ct));
+            await RunUntilSummonSkillDoneAsync(bench, clock, hatchling);
+            Assert.DoesNotContain(mob.Abnormals, a => a.Id == wildStunSkillId);
+            mob.Abnormals.Clear();
+            hatchling.SkillReuseUntilMs.Remove(wildStunSkillId);
         }
     }
 

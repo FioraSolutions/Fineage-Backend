@@ -774,7 +774,7 @@ public sealed partial class ZoneWorld
         long now)
     {
         var template = _game.Skills.Find(skillId);
-        if (template != null && IsMultiHostileTarget(template))
+        if (template != null && (IsMultiHostileTarget(template) || IsCorpseMobSkill(template)))
         {
             int mpInitial = combat.MpInitialAt(level);
             int mp = combat.MpAt(level);
@@ -875,7 +875,7 @@ public sealed partial class ZoneWorld
         FanoutSkillHitLaunched(s, skillId, level, target, roll.Damage, roll.Flags);
         if (_game.Skills.Find(skillId) is { IsDebuffSkill: true } debuffTemplate &&
             debuffTemplate.TryLevelData(level, out var debuffLevel))
-            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, now, attacker: s, force: forced);
+            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, now, attacker: s);
     }
 
     static void ClearSummonPendingSkill(SummonState st)
@@ -1098,12 +1098,14 @@ public sealed partial class ZoneWorld
                     }
                     if (!st.Skills.Any(k => k.SkillId == msg.SkillId))
                         return null;
+                    bool hadPendingSkill = st.PendingSkillId != 0;
                     st.PendingSkillId = msg.SkillId;
                     st.PendingSkillLevel = 0;
                     st.PendingSkillTargetId = 0;
                     st.PendingSkillShift = false;
                     st.PendingSkillForced = msg.Forced;
-                    st.PendingSkillReturnToFollow = st.TargetId == 0 && st.ResumeAttackTargetId == 0;
+                    if (!hadPendingSkill)
+                        st.PendingSkillReturnToFollow = st.TargetId == 0 && st.ResumeAttackTargetId == 0;
                     if (st.TargetId > 0 && st.TargetId != target.ObjectId && st.ResumeAttackTargetId == 0)
                         st.ResumeAttackTargetId = st.TargetId;
                     st.TargetId = target.ObjectId;

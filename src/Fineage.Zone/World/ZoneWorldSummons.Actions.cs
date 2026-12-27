@@ -207,7 +207,8 @@ public sealed partial class ZoneWorld
             return;
         }
 
-        st.PendingSkillReturnToFollow = st.TargetId == 0 && st.ResumeAttackTargetId == 0;
+        if (st.PendingSkillId == 0)
+            st.PendingSkillReturnToFollow = st.TargetId == 0 && st.ResumeAttackTargetId == 0;
         st.PendingSkillId = skillId;
         st.PendingSkillLevel = level;
         st.PendingSkillShift = shift;
@@ -278,7 +279,7 @@ public sealed partial class ZoneWorld
         if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
             return s;
         if (template.TargetType.Equals("OWNER_PET", StringComparison.OrdinalIgnoreCase))
-            return s;
+            return owner;
         if ((template.TargetType.Equals("AURA", StringComparison.OrdinalIgnoreCase) ||
              template.TargetType.Equals("FRONT_AURA", StringComparison.OrdinalIgnoreCase)) &&
             !template.IsDebuffSkill)

@@ -128,14 +128,21 @@ public sealed partial class ZoneWorld
         SetPendingHit(npc, null);
         if (hit == null || npc.Dead)
             return;
-        if (!_byId.TryGetValue(hit.TargetId, out var target) || target.Dead)
+        if (!_byId.TryGetValue(hit.TargetId, out var target))
             return;
 
         // Support skills (heal/buff/debuff) carry Apply; attack skills carry Combat.
         if (hit.Apply is Action<ZoneEntity, long>)
         {
-            if (hit.EscapeRange > 0
-                && !ZoneCombat.Within(npc.X, npc.Y, target.X, target.Y, SkillCastReach(hit.EscapeRange, npc, target)))
+            // Mobius AREA_CORPSE_MOB and other deferred AoE: the stored target may be a corpse; Apply picks victims.
+            if (target.Dead || target.CurHp <= 0)
+            {
+                if (_game.Skills.Find(hit.SkillId) is not { } applyTemplate ||
+                    !IsCorpseMobSkill(applyTemplate))
+                    return;
+            }
+            else if (hit.EscapeRange > 0
+                     && !ZoneCombat.Within(npc.X, npc.Y, target.X, target.Y, SkillCastReach(hit.EscapeRange, npc, target)))
                 return;
             if (!ReferenceEquals(npc, target) && !CanSeeTarget(npc, target))
                 return;
@@ -144,6 +151,9 @@ public sealed partial class ZoneWorld
             Post(new SkillEffectMessage(npc.ObjectId, hit, now));
             return;
         }
+
+        if (target.Dead)
+            return;
 
         if (hit.Combat == null)
             return;
