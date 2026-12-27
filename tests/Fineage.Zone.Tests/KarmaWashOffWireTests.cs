@@ -51,12 +51,7 @@ public sealed class KarmaWashOffWireTests
         frames.Where(f => f.Opcode == NetOpcode.UserInfo).Select(f => NetCodec.DecodeUserInfo(f.Payload)).ToList();
 
     static int Lost(int karma, long exp, int level) =>
-        ZoneWorld.CalculateKarmaLost(
-            karma,
-            exp,
-            level,
-            KarmaLoss.ModifierForLevel(level),
-            1f);
+        ZoneWorld.CalculateKarmaLost(karma, exp, KarmaLoss.ModifierForLevel(level), 1f);
 
     static Task SendForcedAttackAsync(NetMoveVisibilityRig.Player who, NetMoveVisibilityRig.Player target)
     {
@@ -153,7 +148,7 @@ public sealed class KarmaWashOffWireTests
 
         const long gain = MobExp;
         double mod = KarmaLoss.ModifierForLevel(stableLevel);
-        int karma = ZoneWorld.CalculateKarmaLost(10_000, gain, stableLevel, mod, 1f);
+        int karma = ZoneWorld.CalculateKarmaLost(10_000, gain, mod, 1f);
         pk.Entity.Karma = karma;
         mob.DamageBy[pk.ObjectId] = 500;
         rig.World.ApplyQuestKillReward(pk.Entity, mob);

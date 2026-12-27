@@ -13,18 +13,18 @@ namespace Fineage.Zone.Tests;
 public sealed class KarmaWashOffTests
 {
     const int MobId = 9_510_495;
-    const long MobExp = 1200;
-    const int MobSp = 10;
+    internal const long MobExpForTest = 1200;
+    internal const int MobSpForTest = 10;
+    const long MobExp = MobExpForTest;
+    const int MobSp = MobSpForTest;
 
     static KarmaLossCatalog KarmaLoss => KarmaLossCatalog.LoadDefault();
 
+    internal static int LostForTest(int karma, long exp, int level, float rate = 1f) =>
+        Lost(karma, exp, level, rate);
+
     static int Lost(int karma, long exp, int level, float rate = 1f) =>
-        ZoneWorld.CalculateKarmaLost(
-            karma,
-            exp,
-            level,
-            KarmaLoss.ModifierForLevel(level),
-            rate);
+        ZoneWorld.CalculateKarmaLost(karma, exp, KarmaLoss.ModifierForLevel(level), rate);
 
     static SpawnCatalog MobMap(int mobLevel = 24) =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -39,7 +39,8 @@ public sealed class KarmaWashOffTests
             ])
         });
 
-    static async Task<(NetTestKit Kit, ZoneEntity Mob, ZoneEntity Player)> SetupPlayerMobAsync(int mobLevel = 24, int playerLevel = 1)
+    internal static async Task<(NetTestKit Kit, ZoneEntity Mob, ZoneEntity Player)> SetupPlayerMobAsync(
+        int mobLevel = 24, int playerLevel = 1)
     {
         var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(mobLevel), "karma",
             karmaLoss: KarmaLoss);

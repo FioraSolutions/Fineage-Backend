@@ -25,9 +25,6 @@ data/*
 !data/classes.json
 !data/experience.json
 !data/karma-loss.json
-
-# Ephemeral local postgres TLS material (never commit)
-docker/postgres/tls/
 !data/stat-bonuses.json
 !data/quests/
 !data/quests/**
@@ -129,3 +126,6 @@ publish/
 !data/armor-sets.json
 !data/item-equip-skills.json
 __pycache__/
+
+# Ephemeral local postgres TLS material (never commit)
+docker/postgres/tls/

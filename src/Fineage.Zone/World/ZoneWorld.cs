@@ -161,6 +161,8 @@ public sealed partial class ZoneWorld
     /// <see cref="FlushDirtyInventories"/>, once per step instead of once per change.
     /// </summary>
     int _deferInventoryPersistDepth;
+    /// <summary>Players needing a weight refresh UserInfo after deferred inventory writes (Mobius addExpAndSp batches).</summary>
+    readonly HashSet<int> _pendingDeferredSelfUserInfo = [];
 
     /// <summary>True only inside a real simulation step body, off-step callers included in "not a step".
     /// Backed by <see cref="SimulationThreadMarker.Active"/> so the logout lane (fineage-logout-persist)

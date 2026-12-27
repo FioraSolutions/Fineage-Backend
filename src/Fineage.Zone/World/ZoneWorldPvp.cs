@@ -167,10 +167,10 @@ public sealed partial class ZoneWorld
     /// <c>(int)((abs(exp / rate) / karmaLossMod) / 30)</c>, capped at the karma held.
     /// </summary>
     internal int CalculateKarmaLost(int karma, long exp, int level, float rateXp) =>
-        CalculateKarmaLost(karma, exp, level, _karmaLoss.ModifierForLevel(level), rateXp);
+        CalculateKarmaLost(karma, exp, _karmaLoss.ModifierForLevel(level), rateXp);
 
     /// <summary>Test and parity helper with an explicit level modifier.</summary>
-    internal static int CalculateKarmaLost(int karma, long exp, int level, double levelModifier, float rateXp)
+    internal static int CalculateKarmaLost(int karma, long exp, double levelModifier, float rateXp)
     {
         if (karma <= 0 || exp <= 0)
             return 0;
