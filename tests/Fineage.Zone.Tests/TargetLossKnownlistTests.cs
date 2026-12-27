@@ -1,8 +1,10 @@
 using Fineage.Game;
 using Fineage.Game.Services;
+using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone;
 using Fineage.Zone.Interest;
+using Fineage.Zone.Simulation;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
@@ -51,6 +53,31 @@ public sealed class TargetLossKnownlistTests
         return (kit, session, player, rec);
     }
 
+    /// <summary>Production NPC mover path: <see cref="ZoneWorld.TickNpcMovement"/> + <see cref="ZoneWorld.RefreshNpcWatchers"/>.</summary>
+    static async Task NpcCompletesMoveLegAsync(NetTestKit kit, ZoneEntity npc, int destX, int destY)
+    {
+        npc.X = destX;
+        npc.Y = destY;
+        npc.MoveDestX = destX;
+        npc.MoveDestY = destY;
+        npc.MoveDestZ = npc.Z;
+        kit.World.SetMoveActive(npc, true);
+        npc.MoveLastTickMs = kit.Now.ToUnixTimeMilliseconds();
+        kit.Now = kit.Now.AddMilliseconds(ZoneSimulationSettings.StepMilliseconds);
+        await kit.World.RunCombatTickAsync(CancellationToken.None);
+    }
+
+    static async Task WalkPlayerUntilKnownlistForgetsMobAsync(NetTestKit kit, ZoneEntity player, ZoneSession session, int mobId)
+    {
+        for (int i = 0; i < 4_000 && (player.MoveActive || session.SelectedTargetId == mobId); i++)
+        {
+            kit.Now = kit.Now.AddMilliseconds(ZoneSimulationSettings.StepMilliseconds);
+            await kit.World.RunCombatTickAsync(CancellationToken.None);
+            if (session.SelectedTargetId == 0)
+                return;
+        }
+    }
+
     static int CallIndex(List<(string Method, object?[] Args)> calls, string method, int start = 0)
     {
         for (int i = start; i < calls.Count; i++)
@@ -70,8 +97,10 @@ public sealed class TargetLossKnownlistTests
 
         rec.Calls.Clear();
         int mpBefore = player.CurMp;
+        long reuseBefore = player.SkillReuseUntilMs.GetValueOrDefault(WindStrike);
         int dist = AoiRange + RangeAoi.ForgetSlack + 2_000;
-        kit.World.TeleportPlayer(session, mob.X - dist, mob.Y, mob.Z);
+        Assert.Null(await kit.World.TryMoveAsync(session, mob.X - dist, mob.Y, mob.Z, CancellationToken.None));
+        await WalkPlayerUntilKnownlistForgetsMobAsync(kit, player, session, MobA);
 
         Assert.Equal(0, session.SelectedTargetId);
         Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutTargetUnselected)));
@@ -79,6 +108,7 @@ public sealed class TargetLossKnownlistTests
         rec.Calls.Clear();
         Assert.Equal(SkillProtocol.Target, await kit.World.TrySkillUseAsync(session, WindStrike, 0, CancellationToken.None));
         Assert.Equal(mpBefore, player.CurMp);
+        Assert.Equal(reuseBefore, player.SkillReuseUntilMs.GetValueOrDefault(WindStrike));
         Assert.Null(player.PendingHit);
     }
 
@@ -89,9 +119,8 @@ public sealed class TargetLossKnownlistTests
         Assert.True(kit.World.TryGetEntityById(MobA, out var mob));
         Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
         int dist = AoiRange + RangeAoi.ForgetSlack + 150;
-        mob.X += dist;
         rec.Calls.Clear();
-        kit.World.SyncNpcKnownlistAfterPositionChange(mob);
+        await NpcCompletesMoveLegAsync(kit, mob, mob.X + dist, mob.Y);
 
         Assert.Equal(0, session.SelectedTargetId);
         Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutTargetUnselected)));
@@ -136,8 +165,7 @@ public sealed class TargetLossKnownlistTests
         session.SelectedTargetId = MobB;
         player.Intent.AutoAttackTargetId = MobA;
 
-        mobA.X += AoiRange + RangeAoi.ForgetSlack + 100;
-        kit.World.SyncNpcKnownlistAfterPositionChange(mobA);
+        await NpcCompletesMoveLegAsync(kit, mobA, mobA.X + AoiRange + RangeAoi.ForgetSlack + 100, mobA.Y);
 
         Assert.Equal(MobB, session.SelectedTargetId);
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
@@ -154,8 +182,7 @@ public sealed class TargetLossKnownlistTests
         session.SelectedTargetId = MobA;
         player.Intent.AutoAttackTargetId = MobB;
 
-        mobA.X += AoiRange + RangeAoi.ForgetSlack + 100;
-        kit.World.SyncNpcKnownlistAfterPositionChange(mobA);
+        await NpcCompletesMoveLegAsync(kit, mobA, mobA.X + AoiRange + RangeAoi.ForgetSlack + 100, mobA.Y);
 
         Assert.Equal(0, session.SelectedTargetId);
         Assert.Equal(MobB, player.Intent.AutoAttackTargetId);
@@ -172,8 +199,7 @@ public sealed class TargetLossKnownlistTests
         rec.Calls.Clear();
 
         int dist = AoiRange + RangeAoi.ForgetSlack + 80;
-        mob.X += dist;
-        kit.World.SyncNpcKnownlistAfterPositionChange(mob);
+        await NpcCompletesMoveLegAsync(kit, mob, mob.X + dist, mob.Y);
 
         Assert.Equal(0, session.SelectedTargetId);
         Assert.NotNull(player.PendingHit);
@@ -246,6 +272,42 @@ public sealed class TargetLossKnownlistTests
     }
 
     [Fact]
+    public async Task Own_servitor_dismiss_clears_owner_selection()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+        player.KnownSkills[SummonKat] = 1;
+        var kat = kit.World.SpawnServitor(player, SummonKat, 1)!;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, kat.ObjectId, CancellationToken.None));
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TrySummonCommandAsync(session,
+            new SummonCommandNetMsg { Kind = SummonCommandKind.Unsummon }, CancellationToken.None));
+
+        Assert.Equal(0, session.SelectedTargetId);
+        Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutTargetUnselected)));
+    }
+
+    [Fact]
+    public async Task Teleport_clears_auto_attack_and_pending_cast_on_previous_target()
+    {
+        var (kit, session, player, rec) = await SetupAsync();
+        Assert.True(kit.World.TryGetEntityById(MobA, out var mob));
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobA, CancellationToken.None));
+        Assert.Null(await kit.World.TryAttackAsync(session, MobA, CancellationToken.None, forced: true));
+        player.Intent.PendingCastSkillId = WindStrike;
+        player.Intent.PendingCastTargetId = MobA;
+        player.Intent.PendingCastAtUnixMs = 9_999_999_999_000L;
+        rec.Calls.Clear();
+
+        kit.World.TeleportPlayer(session, mob.X - 400, mob.Y, mob.Z);
+
+        Assert.Equal(0, session.SelectedTargetId);
+        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        Assert.Equal(0, player.Intent.PendingCastSkillId);
+        Assert.Equal(0, player.Intent.PendingCastTargetId);
+    }
+
+    [Fact]
     public async Task Far_party_member_stays_selected_when_never_in_knownlist()
     {
         var kit = new NetTestKit(LoadTestCombatSettings.Disabled, TwoMobMap(), "be10", aoi: new RangeAoi(AoiRange));
@@ -284,9 +346,7 @@ public sealed class TargetLossKnownlistTests
         kit.World.ApplyNpcDamageOnStep(player, mob, mob.MaxHp);
         Assert.True(mob.Dead);
 
-        int dist = AoiRange + RangeAoi.ForgetSlack + 120;
-        mob.X += dist;
-        kit.World.SyncNpcKnownlistAfterPositionChange(mob);
+        await NpcCompletesMoveLegAsync(kit, mob, mob.X + AoiRange + RangeAoi.ForgetSlack + 120, mob.Y);
 
         Assert.Equal(MobA, session.SelectedTargetId);
     }
@@ -301,8 +361,7 @@ public sealed class TargetLossKnownlistTests
         player.Intent.PendingCastTargetId = MobA;
         player.Intent.PendingCastAtUnixMs = 9_999_999_999_000L;
 
-        mob.X += AoiRange + RangeAoi.ForgetSlack + 100;
-        kit.World.SyncNpcKnownlistAfterPositionChange(mob);
+        await NpcCompletesMoveLegAsync(kit, mob, mob.X + AoiRange + RangeAoi.ForgetSlack + 100, mob.Y);
 
         Assert.Equal(0, player.Intent.PendingCastSkillId);
         Assert.Equal(0, player.Intent.PendingCastTargetId);

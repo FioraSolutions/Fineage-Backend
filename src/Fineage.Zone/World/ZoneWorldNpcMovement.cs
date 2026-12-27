@@ -386,40 +386,38 @@ public sealed partial class ZoneWorld
     /// <summary>
     /// Moving NPC knownlist revalidate (Mobius knownlist update while the creature walks/chases): players whose view now
     /// covers the NPC get NpcInfo / Net EntitySpawn (+ MoveState), players it left get DeleteObject / EntityDespawn.
-    /// Same hysteresis as players: StillKnown (5x5 cells) or combat pin keeps an existing link.
+    /// Same hysteresis as players: StillKnown (forget slack) keeps an existing link.
     /// </summary>
-    /// <summary>Test hook: AOI move + watcher refresh after a mob position snap.</summary>
-    internal void SyncNpcKnownlistAfterPositionChange(ZoneEntity npc)
-    {
-        _aoi.Move(npc.ObjectId, npc.X, npc.Y);
-        RefreshNpcWatchers(npc);
-    }
-
     void RefreshNpcWatchers(ZoneEntity npc)
     {
         StampKnownlistRefreshAnchor(npc);
-        foreach (int playerId in WatcherPlayerIds(npc.ObjectId).ToArray())
+        bool ownedBatch = TargetLossBatchNestingDepth == 0;
+        if (ownedBatch)
+            BeginTargetLossBatch();
+        try
         {
-            if (!_byId.TryGetValue(playerId, out var player) || player.Session == null)
-                continue;
-            if (player.InstanceId != npc.InstanceId ||
-                !_aoi.StillKnown(player.ObjectId, npc.ObjectId))
+            foreach (int playerId in WatcherPlayerIds(npc.ObjectId).ToArray())
             {
-                player.Knownlist.Remove(npc.ObjectId);
-                UntrackWatcher(player.ObjectId, npc.ObjectId);
-                BeginTargetLossBatch();
-                try
+                if (!_byId.TryGetValue(playerId, out var player) || player.Session == null)
+                    continue;
+                if (player.InstanceId != npc.InstanceId ||
+                    !_aoi.StillKnown(player.ObjectId, npc.ObjectId))
                 {
+                    player.Knownlist.Remove(npc.ObjectId);
+                    UntrackWatcher(player.ObjectId, npc.ObjectId);
                     QueueKnownlistTargetLoss(player, npc.ObjectId);
-                    FlushTargetLossBatch();
+                    NetBridge?.FanoutKnownlistDiff(player.ObjectId, [], [npc.ObjectId]);
+                    ReleaseThink(npc);
                 }
-                finally
-                {
-                    EndTargetLossBatch();
-                }
-                NetBridge?.FanoutKnownlistDiff(player.ObjectId, [], [npc.ObjectId]);
-                ReleaseThink(npc);
             }
+
+            if (ownedBatch)
+                FlushTargetLossBatch();
+        }
+        finally
+        {
+            if (ownedBatch)
+                EndTargetLossBatch();
         }
 
         var visible = t_visibleScratch ??= [];

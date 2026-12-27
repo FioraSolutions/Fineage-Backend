@@ -6,7 +6,7 @@ namespace Fineage.Zone.World;
 /// </summary>
 public sealed partial class ZoneWorld
 {
-    [ThreadStatic] static TargetLossBatch? t_targetLoss;
+    [ThreadStatic] static Stack<TargetLossBatch>? t_targetLossStack;
 
     sealed class TargetLossBatch
     {
@@ -16,28 +16,44 @@ public sealed partial class ZoneWorld
         public int CoRelocateOwnerObjectId;
     }
 
-    internal void BeginTargetLossBatch(bool suppressOutbound = false, int coRelocateOwnerObjectId = 0) =>
-        t_targetLoss = new TargetLossBatch { SuppressOutbound = suppressOutbound, CoRelocateOwnerObjectId = coRelocateOwnerObjectId };
+    static TargetLossBatch? CurrentTargetLossBatch =>
+        t_targetLossStack is { Count: > 0 } ? t_targetLossStack.Peek() : null;
 
-    internal void EndTargetLossBatch() => t_targetLoss = null;
+    internal int TargetLossBatchNestingDepth => t_targetLossStack?.Count ?? 0;
+
+    internal void BeginTargetLossBatch(bool suppressOutbound = false, int coRelocateOwnerObjectId = 0)
+    {
+        t_targetLossStack ??= new();
+        t_targetLossStack.Push(new TargetLossBatch
+        {
+            SuppressOutbound = suppressOutbound,
+            CoRelocateOwnerObjectId = coRelocateOwnerObjectId
+        });
+    }
+
+    internal void EndTargetLossBatch()
+    {
+        if (t_targetLossStack is { Count: > 0 })
+            t_targetLossStack.Pop();
+    }
 
     void QueueKnownlistTargetLoss(ZoneEntity observer, int lostObjectId, bool retainDeadNpcSelection = true)
     {
         if (observer.Session == null || lostObjectId <= 0)
             return;
-        if (t_targetLoss == null)
+        if (CurrentTargetLossBatch == null)
         {
             if (ApplyKnownlistTargetLoss(observer, lostObjectId, retainDeadNpcSelection, out bool clearedSelection))
                 FanoutTargetUnselectedIfNeeded(observer, lostObjectId, clearedSelection);
             return;
         }
 
-        t_targetLoss.Pairs.Add((observer, lostObjectId, retainDeadNpcSelection));
+        CurrentTargetLossBatch.Pairs.Add((observer, lostObjectId, retainDeadNpcSelection));
     }
 
     void FlushTargetLossBatch()
     {
-        var batch = t_targetLoss;
+        var batch = CurrentTargetLossBatch;
         if (batch is not { Pairs.Count: > 0 })
             return;
 
@@ -76,10 +92,9 @@ public sealed partial class ZoneWorld
     {
         if (lostObjectId == observer.ObjectId)
             return true;
-        if (t_targetLoss is { CoRelocateOwnerObjectId: > 0 } batch && observer.ObjectId == batch.CoRelocateOwnerObjectId
-            && IsOwnedSummonOf(observer, lostObjectId))
-            return true;
-        return IsOwnedSummonOf(observer, lostObjectId);
+        return CurrentTargetLossBatch is { CoRelocateOwnerObjectId: > 0 } batch
+            && observer.ObjectId == batch.CoRelocateOwnerObjectId
+            && IsOwnedSummonOf(observer, lostObjectId);
     }
 
     bool IsOwnedSummonOf(ZoneEntity owner, int objectId)
@@ -123,15 +138,15 @@ public sealed partial class ZoneWorld
     {
         if (!clearedSelection || observer.Session == null)
             return;
-        if (t_targetLoss is { SuppressOutbound: true })
+        if (CurrentTargetLossBatch is { SuppressOutbound: true })
             return;
         if (observer.Session is not { InWorld: true })
             return;
 
         var key = (observer.ObjectId, lostObjectId);
-        if (t_targetLoss != null)
+        if (CurrentTargetLossBatch != null)
         {
-            if (!t_targetLoss.Notified.Add(key))
+            if (!CurrentTargetLossBatch.Notified.Add(key))
                 return;
         }
 
@@ -142,15 +157,27 @@ public sealed partial class ZoneWorld
             NetBridge?.FanoutTargetUnselected(peers, lostObjectId, selectorObjectId: observer.ObjectId);
     }
 
-    /// <summary>Mobius <c>Creature.teleToLocation</c> always calls <c>setTarget(null)</c> before rebuilding the knownlist.</summary>
+    /// <summary>
+    /// Mobius <c>Creature.teleToLocation</c> (<c>java/org/l2jmobius/gameserver/model/actor/Creature.java</c> @ CT0
+    /// <c>e4b90cdf</c>): <c>abortAttack()</c>, <c>abortCast()</c>, then <c>setTarget(null)</c> before <c>decayMe()</c>.
+    /// Knownlist forget does not abort casts; teleport does.
+    /// </summary>
+    void ApplyMobiusTeleportCombatReset(ZoneEntity player)
+    {
+        AbortCast(player, "teleport", notify: false, force: true);
+        AbortAttack(player, "teleport");
+    }
+
+    /// <summary>Mobius <c>setTarget(null)</c> on teleport — selection plus attack/approach/pending-cast on that id.</summary>
     void ClearPlayerTargetOnTeleport(ZoneEntity player)
     {
         if (player.Session is not { } session)
             return;
         int previous = session.SelectedTargetId;
-        if (previous == 0 || IsOwnedSummonOf(player, previous))
+        if (previous == 0 || ShouldSkipKnownlistTargetLoss(player, previous))
             return;
         session.SelectedTargetId = 0;
+        StopPlayerIntentsReferencingTarget(player, previous);
         FanoutTargetUnselectedIfNeeded(player, previous, clearedSelection: true);
     }
 }

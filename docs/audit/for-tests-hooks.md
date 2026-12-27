@@ -20,7 +20,7 @@ one PR per seam, not one PR per hook.
 | referenced by at least one test or tool | 0 |
 | referenced by nothing (dead) | 0 |
 | reachable from production code (`dangerous`) | 0 |
-| test seams **without** `ForTest` in the name (below) | 75 |
+| test seams **without** `ForTest` in the name (below) | 74 |
 
 The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, which misses every singular
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
@@ -88,7 +88,6 @@ cover them.
 | `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:39` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `SpawnMonsterAt` | `src/Fineage.Zone/World/ZoneWorldManor.Sow.cs:218` | <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary> |
 | `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:337` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
-| `SyncNpcKnownlistAfterPositionChange` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:392` | <summary>Test hook: AOI move + watcher refresh after a mob position snap.</summary> |
 | `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:313` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
 | `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:331` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:194` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
@@ -129,7 +128,7 @@ cover them.
 | `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:171` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
 | `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:178` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
 | `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
-| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:757` | test hooks |
+| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:768` | test hooks |
 
 ### Settable state members that only tests assign
 
@@ -184,7 +183,7 @@ varied group for last, split per domain.
 |---|---|---|---|---|
 | 0 | delete dead hooks | 0 | none — delete | no behaviour to preserve; shrinks the baseline first |
 | 1 | production behaviour under a test name | 0 | observation to the real port (packet, log, `CombatTrace`), mutation to the real command path, static policy to an injected port | these run in production **today** |
-| 1b | name the unnamed seams | 75 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
+| 1b | name the unnamed seams | 74 | rename to `*ForTest`/`*ForTests` or close the setter; no behaviour change | a rename puts them under the same ratchet, so they cannot regrow either |
 
 **Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
 

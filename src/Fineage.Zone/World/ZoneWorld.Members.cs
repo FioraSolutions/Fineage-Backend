@@ -225,7 +225,11 @@ public sealed partial class ZoneWorld
         }
 
         if (!_byId.TryGetValue(otherId, out var other))
+        {
+            if (selfRemoved)
+                QueueKnownlistTargetLoss(self, otherId, retainDeadNpcSelection: false);
             return;
+        }
         bool otherRemoved = other.Knownlist.Remove(self.ObjectId);
         if (otherRemoved)
             UntrackWatcher(other.ObjectId, self.ObjectId);
