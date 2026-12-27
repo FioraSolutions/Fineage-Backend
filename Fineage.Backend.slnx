@@ -25,6 +25,7 @@
     <Project Path="tests/Fineage.Agent.Observation.Tests/Fineage.Agent.Observation.Tests.csproj" />
     <Project Path="tests/Fineage.Agent.Gate.Tests/Fineage.Agent.Gate.Tests.csproj" />
     <Project Path="tests/Fineage.Game.Tests/Fineage.Game.Tests.csproj" />
+    <Project Path="tests/Fineage.Protocol.Tests/Fineage.Protocol.Tests.csproj" />
     <Project Path="tests/Fineage.Security.Behavior.Tests/Fineage.Security.Behavior.Tests.csproj" />
     <Project Path="tests/Fineage.Security.Gameplay.Tests/Fineage.Security.Gameplay.Tests.csproj" />
     <Project Path="tests/Fineage.Testing/Fineage.Testing.csproj" />

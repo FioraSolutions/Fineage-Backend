@@ -25,6 +25,8 @@ sealed class SummonState
 
     /// <summary>Mobius <c>Summon.getFollowStatus</c>: true runs after the owner, false stays put.</summary>
     public bool Following { get; set; } = true;
+    /// <summary>Owner toggle intention: when an attack ends, <see cref="Following"/> is restored from this flag.</summary>
+    public bool StartFollow { get; set; } = true;
     /// <summary>Attack order (Mobius SummonAI intention ATTACK); 0 = none.</summary>
     public int TargetId { get; set; }
     /// <summary>A RequestPetMove walk is in progress (follow is suspended until a new order).</summary>

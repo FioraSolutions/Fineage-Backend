@@ -306,7 +306,9 @@ public sealed class NetSummonTests
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
             new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = victim.ObjectId }, Ct));
         Assert.Equal(0, kat.Summon!.TargetId);
-        Assert.Equal(ZoneWorld.SysMsgSummonWrongTarget, Lines(bench).Last().Id);
+        Assert.Equal(SiegeProtocol.InvalidTarget, Lines(bench).Last().Id);
+        Assert.False(kat.Summon!.Following);
+        Assert.False(kat.Summon.StartFollow);
 
         Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
             new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = victim.ObjectId, Forced = true }, Ct));
