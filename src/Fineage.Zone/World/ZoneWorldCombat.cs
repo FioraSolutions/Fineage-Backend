@@ -94,7 +94,6 @@ public sealed partial class ZoneWorld
         // (select only). `onForcedAttack` runs only when `player.getTarget() == target`. While a cast or queued
         // auto-attack is active, an explicit object id is an attack order on that target, not a first click select.
         bool mobiusSelectOnly = targetObjectId > 0
-            && targetObjectId != session.ObjectId
             && session.SelectedTargetId != targetObjectId
             && player.Intent.AutoAttackTargetId == 0
             && !player.Attack.IsAttackingNow(now0)
