@@ -9,7 +9,7 @@ public sealed class SummonActionCatalogTests
     public void LoadDefault_validates_every_special_action_and_no_npc_parameter_ids()
     {
         var catalog = SummonCatalog.LoadDefault();
-        Assert.Equal(new[] { 32, 41, 1000, 1039, 1040 }, catalog.Actions.NoNpcParameterActionIds);
+        Assert.Equal(new[] { 41, 1000, 1039, 1040 }, catalog.Actions.NoNpcParameterActionIds);
         foreach (int id in new[] { 32, 36, 39, 41, 47, 1000, 1003, 1004, 1039, 1040 })
             Assert.NotNull(catalog.Actions.Find(id));
     }

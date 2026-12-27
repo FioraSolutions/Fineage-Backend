@@ -19,7 +19,6 @@ public enum SummonActionKind
     MoveTo,
     SinEaterChat,
     SpecialSkill,
-    SwitchSiegeMode,
 }
 
 /// <summary>How a special action picks its skill target (Mobius <c>RequestActionUse.useSkill</c>).</summary>
@@ -51,7 +50,7 @@ public static class SummonActionTable
         [21] = new(SummonActionOwner.ServitorOnly, SummonActionKind.ToggleFollow),
         [22] = new(SummonActionOwner.ServitorOnly, SummonActionKind.Attack),
         [23] = new(SummonActionOwner.ServitorOnly, SummonActionKind.Stop),
-        [32] = new(SummonActionOwner.ServitorOnly, SummonActionKind.SwitchSiegeMode),
+        [32] = new(SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, "DDMagic", 0, SummonSkillTarget.Current),
         [36] = new(SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, "RangeDebuff", 0, SummonSkillTarget.Current),
         [39] = new(SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, "RangeDD", 0, SummonSkillTarget.Current),
         [41] = new(SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, null, 4230, SummonSkillTarget.DoorOrFlag),
@@ -95,7 +94,7 @@ public static class SummonActionTable
     };
 
     /// <summary>Action ids Mobius binds without an NPC <c>skill name=</c> parameter.</summary>
-    public static readonly int[] NoNpcParameterActionIds = [32, 41, 1000, 1039, 1040];
+    public static readonly int[] NoNpcParameterActionIds = [41, 1000, 1039, 1040];
 
     public static bool TryGet(int actionId, out SummonActionEntry entry) => Map.TryGetValue(actionId, out entry);
 

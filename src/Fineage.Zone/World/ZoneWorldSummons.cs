@@ -460,14 +460,8 @@ public sealed partial class ZoneWorld
             return;
         if (s.CastingUntilMs > now)
             return;
-        if (st.SiegeMode)
-        {
-            if (s.MoveActive)
-                HaltSummon(s);
-            st.Following = false;
-        }
         if (st.TargetId == 0 && st.PendingSkillId == 0 && st.Pet?.PickupTargetId is not > 0 && !st.MoveOrder)
-            st.Following = st.SiegeMode ? false : st.StartFollow;
+            st.Following = st.StartFollow;
 
         ZoneEntity? target = null;
         if (st.TargetId != 0)
@@ -517,7 +511,7 @@ public sealed partial class ZoneWorld
                 st.MoveOrder = false;
             return;
         }
-        if (st.SiegeMode || !st.Following || owner.InstanceId != s.InstanceId)
+        if (!st.Following || owner.InstanceId != s.InstanceId)
             return;
         if (!ZoneCombat.Within(s.X, s.Y, owner.X, owner.Y, SummonFollowRange))
             SummonApproach(s, owner, SummonFollowStop, now);

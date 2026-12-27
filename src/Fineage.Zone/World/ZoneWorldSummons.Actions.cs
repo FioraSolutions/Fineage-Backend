@@ -93,9 +93,6 @@ public sealed partial class ZoneWorld
                     return null;
                 BroadcastSinEaterChat(s);
                 return null;
-            case SummonActionKind.SwitchSiegeMode:
-                OrderSwitchSiegeMode(session, s, st);
-                return null;
             case SummonActionKind.SpecialSkill:
                 OrderSpecialSkill(session, owner, s, st, actionId, entry, ctrl);
                 return null;
@@ -120,24 +117,6 @@ public sealed partial class ZoneWorld
             return false;
         SelfLine(session, SysMsgSummonImmobilized, "Your pet/servitor is currently in a state of distress.");
         return true;
-    }
-
-    void OrderSwitchSiegeMode(ZoneSession session, ZoneEntity s, SummonState st)
-    {
-        if (st.SkillId != SummonWildHogCannonSkillId)
-        {
-            ZoneLog.Info($"summon action 32 refused: npc {s.NpcId} is not Wild Hog Cannon");
-            return;
-        }
-        if (RefuseIfImmobilized(session, s))
-            return;
-        st.SiegeMode = !st.SiegeMode;
-        if (st.SiegeMode)
-        {
-            st.Following = false;
-            HaltSummon(s);
-        }
-        SendSummonInfo(s);
     }
 
     /// <summary>
@@ -254,7 +233,7 @@ public sealed partial class ZoneWorld
 
     bool OrderMoveTo(ZoneEntity s, SummonState st, ZoneEntity target)
     {
-        if (ReferenceEquals(target, s) || st.SiegeMode)
+        if (ReferenceEquals(target, s))
             return false;
         if (IsImmobilized(s))
         {

@@ -22,7 +22,7 @@ CHRONICLE = "L2J_Mobius_CT_0_Interlude"
 # RequestActionUse specials. skillName = NPC parameter; skillId = hardcoded (no NPC parameter).
 # target: current | owner | doorOrFlag
 ACTIONS = [
-    {"actionId": 32, "owner": "servitor", "kind": "switchSiegeMode"},
+    {"actionId": 32, "owner": "servitor", "kind": "skill", "skillName": "DDMagic", "target": "current"},
     {"actionId": 36, "owner": "servitor", "kind": "skill", "skillName": "RangeDebuff", "target": "current"},
     {"actionId": 39, "owner": "servitor", "kind": "skill", "skillName": "RangeDD", "target": "current"},
     {"actionId": 41, "owner": "servitor", "kind": "skill", "skillId": 4230, "target": "doorOrFlag"},

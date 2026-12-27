@@ -202,7 +202,7 @@ public sealed class SummonActionCatalog
         }
         foreach (var action in _actions.Values)
         {
-            if (action.Kind is not ("skill" or "switchSiegeMode"))
+            if (action.Kind is not "skill")
                 throw new InvalidDataException($"{FileName} action {action.ActionId} has unknown kind {action.Kind}.");
             if (action.Kind == "skill" && string.IsNullOrEmpty(action.SkillName) && action.SkillId <= 0)
                 throw new InvalidDataException($"{FileName} action {action.ActionId} has neither skillName nor skillId.");

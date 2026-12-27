@@ -23,7 +23,7 @@ public sealed class SummonActionTableTests
 
     static readonly (int Id, SummonActionOwner Owner, SummonActionKind Kind, string? Name, int SkillId, SummonSkillTarget Target)[] Specials =
     [
-        (32, SummonActionOwner.ServitorOnly, SummonActionKind.SwitchSiegeMode, null, 0, SummonSkillTarget.None),
+        (32, SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, "DDMagic", 0, SummonSkillTarget.Current),
         (36, SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, "RangeDebuff", 0, SummonSkillTarget.Current),
         (39, SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, "RangeDD", 0, SummonSkillTarget.Current),
         (41, SummonActionOwner.ServitorOnly, SummonActionKind.SpecialSkill, null, 4230, SummonSkillTarget.DoorOrFlag),
@@ -101,7 +101,7 @@ public sealed class SummonActionTableTests
     [Fact]
     public void NoNpcParameterActionIds_are_the_hardcoded_or_mode_actions()
     {
-        Assert.Equal(new[] { 32, 41, 1000, 1039, 1040 }, SummonActionTable.NoNpcParameterActionIds);
+        Assert.Equal(new[] { 41, 1000, 1039, 1040 }, SummonActionTable.NoNpcParameterActionIds);
         foreach (int id in SummonActionTable.NoNpcParameterActionIds)
         {
             Assert.True(SummonActionTable.TryGet(id, out var entry));
