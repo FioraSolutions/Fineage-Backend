@@ -159,13 +159,23 @@ public sealed class NetInteractionRulesTests
     public async Task Disconnect_removes_the_member_and_closes_a_two_man_party()
     {
         var (kit, rec) = World();
-        var (leader, leaderEntity, member, _) = await Party(kit);
+        var (leader, leaderEntity, member, memberEntity) = await Party(kit);
+        rec.Calls.Clear();
+
         await kit.World.LeaveAsync(member, default);
 
-        var roster = Assert.IsType<PartyMemberListMsg>(rec.Of(nameof(IWorldEventPublisher.FanoutPartyMemberList))[^1][1]);
-        Assert.Empty(roster.Members);
         Assert.Equal("party", await kit.World.TryPartyLeaveAsync(leader, default));
-        Assert.Equal(leaderEntity.ObjectId, Assert.IsAssignableFrom<IReadOnlyList<int>>(
-            rec.Of(nameof(IWorldEventPublisher.FanoutPartyMemberList))[^1][0]).Single());
+
+        var listCalls = rec.Of(nameof(IWorldEventPublisher.FanoutPartyMemberList));
+        static bool EmptyRosterFor(IReadOnlyList<object?[]> calls, int objectId) =>
+            calls.Any(call =>
+            {
+                var watchers = (IReadOnlyList<int>)call[0]!;
+                var msg = (PartyMemberListMsg)call[1]!;
+                return watchers.Count == 1 && watchers[0] == objectId && msg.Members.Length == 0;
+            });
+
+        Assert.True(EmptyRosterFor(listCalls, memberEntity.ObjectId));
+        Assert.True(EmptyRosterFor(listCalls, leaderEntity.ObjectId));
     }
 }
