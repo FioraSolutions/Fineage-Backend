@@ -134,6 +134,7 @@ public sealed class PostgresLedgerJournal : ILedgerJournal
                 """
                 INSERT INTO economy_ledger (position, tick, sequence, kind, caused_by, reference, wall_unix_ms, postings, hash)
                 VALUES (@position, @tick, @sequence, @kind, @caused_by, @reference, @wall, @postings, @hash)
+                ON CONFLICT (position) DO NOTHING
                 """;
             insert.Parameters.AddWithValue("position", entry.Position);
             insert.Parameters.AddWithValue("tick", row.Id.Tick);
@@ -145,7 +146,25 @@ public sealed class PostgresLedgerJournal : ILedgerJournal
             insert.Parameters.AddWithValue("postings", NpgsqlDbType.Jsonb,
                 JsonSerializer.Serialize(row.Postings.Select(PostingRow.Of).ToList(), Json));
             insert.Parameters.AddWithValue("hash", entry.Hash);
-            insert.ExecuteNonQuery();
+            if (insert.ExecuteNonQuery() == 0)
+            {
+                using var select = conn.CreateCommand();
+                select.Transaction = tx;
+                select.CommandText = "SELECT hash FROM economy_ledger WHERE position = @position";
+                select.Parameters.AddWithValue("position", entry.Position);
+                var storedHash = select.ExecuteScalar() as string;
+                if (storedHash is null)
+                {
+                    throw new InvalidOperationException(
+                        $"economy ledger insert at position {entry.Position} conflicted but no row exists");
+                }
+
+                if (!string.Equals(storedHash, entry.Hash, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        $"economy ledger position {entry.Position} hash mismatch: stored {storedHash}, expected {entry.Hash}");
+                }
+            }
         }
     }
 

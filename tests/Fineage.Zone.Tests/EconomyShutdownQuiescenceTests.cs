@@ -251,6 +251,44 @@ public sealed class EconomyShutdownQuiescenceTests
     }
 
     [Fact]
+    public async Task Shutdown_flush_promotes_detached_dirty_warehouse_and_freight()
+    {
+        const string account = "dwf";
+        var rig = new Rig();
+        var bench = rig.Boot();
+        var player = await bench.EnterAsync(
+            account, "Dwf",
+            items: [new StoredItem(Adena, 5000, -1), new StoredItem(Scroll, 10, -1)],
+            x: 0, y: 0, z: 0);
+
+        Assert.Null(await player.Talk(KeeperObjectId));
+        Assert.Null(await player.BypassAsync(0, $"npc_{KeeperObjectId}_Chat 1"));
+        Assert.Null(await player.BypassAsync(0, $"npc_{KeeperObjectId}_DepositP"));
+        var scrolls = player.Player.Inventory!.Items.Single(item => item.ItemId == Scroll);
+        Assert.Null(await player.Deposit(KeeperObjectId, (scrolls.ObjectId, 4)));
+        Assert.True(bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(10)));
+
+        await bench.World.LeaveAsync(player.Session, CancellationToken.None);
+
+        player.Player.Warehouse!.Add(Scroll, 2, 0, out _);
+        bench.World.StageDirtyWarehouse(player.ObjectId, player.Player);
+        var freight = bench.World.CreatePrivateWarehouse();
+        freight.Add(Scroll, 3, 0, out _);
+        player.Player.Freight = freight;
+        bench.World.StageDirtyFreight(player.ObjectId, player.Player);
+
+        var stale = rig.Store.Inner.FindById(account, player.ObjectId)!;
+        Assert.Equal(4, stale.Warehouse!.Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count));
+        Assert.True(stale.Freight == null || stale.Freight.Count == 0);
+
+        Assert.True(bench.World.FlushLedgerOnShutdown(TimeSpan.FromSeconds(10)));
+
+        var row = rig.Store.Inner.FindById(account, player.ObjectId)!;
+        Assert.Equal(6, row.Warehouse!.Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count));
+        Assert.Equal(3, row.Freight!.Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count));
+    }
+
+    [Fact]
     public async Task Shutdown_flush_commits_queued_offline_freight_bag()
     {
         var rig = new Rig();
