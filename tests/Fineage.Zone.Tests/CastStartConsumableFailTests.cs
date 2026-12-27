@@ -92,36 +92,27 @@ public sealed class CastStartConsumableFailTests
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
 
         var template = kit.World.Game.Skills.Find(DeathSpike);
-        var levelData = template.LevelData(1);
-        Assert.True(SkillCombatCatalog.LoadDefault().TryGet(DeathSpike, out var baseCombat));
-        int[] zeroInitial = Enumerable.Repeat(0, baseCombat.Levels).ToArray();
-        var combat = new SkillCombatData(
-            baseCombat.SkillId,
-            baseCombat.Name,
-            baseCombat.Levels,
-            baseCombat.Kind,
-            baseCombat.Magic,
-            baseCombat.Power,
-            baseCombat.MpConsume,
-            zeroInitial,
-            baseCombat.ReuseDelayMs,
-            baseCombat.CastRange,
-            baseCombat.BaseCritRate)
+        var templateLevel = template.LevelData(1);
+        var levelData = new SkillLevelData(
+            templateLevel.Level,
+            templateLevel.MpConsume,
+            templateLevel.Power,
+            templateLevel.AbnormalLevel,
+            templateLevel.MagicLevel,
+            mpInitialConsume: 0,
+            templateLevel.ItemConsumeId,
+            templateLevel.ItemConsumeCount,
+            templateLevel.HpConsume)
         {
-            Blow = baseCombat.Blow,
-            BlowChance = baseCombat.BlowChance,
-            FullLethal = baseCombat.FullLethal,
-            HalfLethal = baseCombat.HalfLethal,
-            MagicLevel = baseCombat.MagicLevel,
-            UsingKinds = baseCombat.UsingKinds,
-            EffectRange = baseCombat.EffectRange,
-            OverHit = baseCombat.OverHit
+            HitTimeMs = templateLevel.HitTimeMs,
+            CoolTimeMs = templateLevel.CoolTimeMs
         };
+        Assert.True(SkillCombatCatalog.LoadDefault().TryGet(DeathSpike, out var combat));
         long now = kit.Now.ToUnixTimeMilliseconds();
         player.Inventory!.Add(CursedBone, 1);
         EmptyItemStack(player, CursedBone);
 
-        string? err = InvokeCastMobiusAttack(kit.World, session, player, MobId, DeathSpike, 1, combat, template, levelData, now);
+        string? err = InvokeCastMobiusAttack(kit.World, session, player, MobId, DeathSpike, 1, combat!, template, levelData, now);
         Assert.Equal(SkillProtocol.ItemConsume, err);
         Assert.Equal(mpBefore, player.CurMp);
         Assert.Equal(1, SelfStatusMpCount(rec));
