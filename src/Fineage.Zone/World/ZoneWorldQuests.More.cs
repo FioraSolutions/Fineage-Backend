@@ -118,34 +118,46 @@ public sealed partial class ZoneWorld
     {
         if (exp == 0 && sp == 0)
             return false;
-        // Mobius PlayerStat.addExp: gained exp burns karma (outside PVP zones).
-        BurnKarmaByExp(player, exp);
+
+        long expBefore = player.Exp;
+        int levelBefore = player.Level;
 
         var table = _game.Classes?.Experience;
         if (table == null)
         {
-            player.Exp = exp > long.MaxValue - player.Exp ? long.MaxValue : player.Exp + exp;
-            player.Sp = sp > int.MaxValue - player.Sp ? int.MaxValue : player.Sp + sp;
-            return false;
+            if (exp > 0)
+                player.Exp = exp > long.MaxValue - player.Exp ? long.MaxValue : player.Exp + exp;
+            if (sp > 0)
+                player.Sp = sp > int.MaxValue - player.Sp ? int.MaxValue : player.Sp + sp;
         }
-
-        int previous = player.Level;
-        var progress = table.Add(player.Exp, player.Level, player.Sp, exp, sp);
-        player.Exp = progress.Exp;
-        player.Sp = progress.Sp;
-        if (progress.Level == previous || _game.Classes == null || !_game.Classes.TryGet(player.ClassId, out var template) || template == null)
+        else
         {
-            player.Level = progress.Level;
-            return progress.Level != previous;
+            int previous = player.Level;
+            var progress = table.Add(player.Exp, player.Level, player.Sp, exp, sp);
+            player.Exp = progress.Exp;
+            player.Sp = progress.Sp;
+            if (progress.Level == previous || _game.Classes == null ||
+                !_game.Classes.TryGet(player.ClassId, out var template) || template == null)
+            {
+                player.Level = progress.Level;
+            }
+            else
+            {
+                player.Level = progress.Level;
+                // Shared maxima path, then Mobius level-gain refill (addLevel refills HP/MP/CP).
+                RefreshPlayerMaxima(player, fanout: false);
+                player.CurHp = player.MaxHp;
+                player.CurMp = player.MaxMp;
+                player.CurCp = player.MaxCp;
+            }
         }
 
-        player.Level = progress.Level;
-        // Shared maxima path, then Mobius level-gain refill (addLevel refills HP/MP/CP).
-        RefreshPlayerMaxima(player, fanout: false);
-        player.CurHp = player.MaxHp;
-        player.CurMp = player.MaxMp;
-        player.CurCp = player.MaxCp;
-        return true;
+        // Mobius PlayerStat.addExp: decreaseKarma runs after super.addExp (current level row).
+        bool expAbsorbed = exp > 0 && (player.Exp > expBefore || player.Level > levelBefore);
+        if (expAbsorbed)
+            DecreaseKarmaByGainedExp(player, exp);
+
+        return player.Level != levelBefore;
     }
 
 }

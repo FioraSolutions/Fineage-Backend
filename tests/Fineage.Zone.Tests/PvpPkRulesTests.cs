@@ -1,3 +1,4 @@
+using Fineage.Game;
 using Fineage.Game.Services;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
@@ -34,10 +35,11 @@ public sealed class PvpPkRulesTests
     {
         Assert.Equal(720, ZoneWorld.CalculateKarmaGain(0, isSummon: false));
         Assert.Equal(43200, ZoneWorld.CalculateKarmaGain(180, isSummon: false));
-        // calculateKarmaLost: exp / RateKarmaLost(=RateXp) / levelMod(1) / 30, never more than held.
-        Assert.Equal(40, ZoneWorld.CalculateKarmaLost(1000, 1200, rateXp: 1));
-        Assert.Equal(20, ZoneWorld.CalculateKarmaLost(1000, 1200, rateXp: 2));
-        Assert.Equal(5, ZoneWorld.CalculateKarmaLost(5, 1_000_000, rateXp: 1));
+        // CT0 calculateKarmaLost: (int)((abs(exp / rate) / karmaLossMod) / 30), capped at held karma.
+        double mod1 = KarmaLossCatalog.MobiusCt0Interlude.ModifierForLevel(1);
+        Assert.Equal(51, ZoneWorld.CalculateKarmaLost(1000, 1200, 1, mod1, 1f));
+        Assert.Equal(25, ZoneWorld.CalculateKarmaLost(1000, 1200, 1, mod1, 2f));
+        Assert.Equal(5, ZoneWorld.CalculateKarmaLost(5, 1_000_000, 1, mod1, 1f));
         // doDie tempfix: keep 3/4, under 200 → 0.
         Assert.Equal(750, ZoneWorld.KarmaAfterDeath(1000));
         Assert.Equal(0, ZoneWorld.KarmaAfterDeath(199));

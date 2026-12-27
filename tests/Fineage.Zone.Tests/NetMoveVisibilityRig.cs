@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Testing;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
@@ -65,6 +66,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
             spawnCatalog: empty,
             geo: GeoEngine.Empty,
             activeMapId: mapId ?? SpawnCatalog.DefaultMapId,
+            karmaLoss: KarmaLossCatalog.MobiusCt0Interlude,
             ledgerJournal: new MemoryLedgerJournal(),
             allowAmbientBoats: false
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));

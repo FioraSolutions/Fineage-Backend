@@ -242,9 +242,12 @@ public sealed partial class ZoneWorld
     {
         using (_affinity.Step())
         {
-            if (!ApplyExpSp(killer, exp, sp))
+            if (exp == 0 && sp == 0)
                 return;
+            bool levelled = ApplyExpSp(killer, exp, sp);
             if (killer.Session != null)
+                SelfUserInfo(killer);
+            if (levelled && killer.Session != null)
                 ApplyLevelUp(killer.Session, killer);
         }
     }

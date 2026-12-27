@@ -164,13 +164,17 @@ public sealed partial class ZoneWorld
         // Mobius Player.doDie karma tempfix: a dying PK keeps 3/4 of its karma (under 200 → 0).
         if (player.Karma > 0)
         {
+            int karmaBefore = player.Karma;
             player.Karma = KarmaAfterDeath(player.Karma);
-            PersistKarmaPk(player);
-            if (player.Karma == 0)
-                wasFlagged = true; // repaint below: the red name goes white
+            if (player.Karma != karmaBefore)
+            {
+                PersistKarmaPk(player);
+                NotifyKarmaChangedFromDeath(player);
+            }
         }
+
         if (wasFlagged)
-            BroadcastPvpAppearance(player);
+            FanoutCharInfoPeers(player);
 
         // A player can die in a cell whose watch was never reconciled (the stop that ended the run was the death
         // itself). Death is a presence change like arrival: live observers in range must get the corpse spawn.

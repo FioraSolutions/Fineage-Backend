@@ -24,6 +24,7 @@ data/*
 !data/initial-shortcuts.json
 !data/classes.json
 !data/experience.json
+!data/karma-loss.json
 !data/stat-bonuses.json
 !data/quests/
 !data/quests/**
