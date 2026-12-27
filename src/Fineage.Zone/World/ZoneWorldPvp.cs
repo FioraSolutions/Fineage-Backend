@@ -176,7 +176,7 @@ public sealed partial class ZoneWorld
             return 0;
         float rate = rateXp > 0 ? rateXp : 1f;
         double lost = (Math.Abs(exp) / rate) / levelModifier / KarmaLostDivisor;
-        return (int)Math.Clamp(Math.Floor(lost), 0, Math.Max(0, karma));
+        return Math.Clamp((int)lost, 0, Math.Max(0, karma));
     }
 
     /// <summary>
