@@ -88,8 +88,8 @@ cover them.
 | `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:39` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `SpawnMonsterAt` | `src/Fineage.Zone/World/ZoneWorldManor.Sow.cs:218` | <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary> |
 | `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:337` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
-| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:313` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
-| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:331` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
+| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:317` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
+| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:335` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:194` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
 | `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:926` | test hooks |
@@ -128,7 +128,7 @@ cover them.
 | `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:171` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
 | `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:178` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
 | `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
-| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:757` | test hooks |
+| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:952` | test hooks |
 
 ### Settable state members that only tests assign
 
