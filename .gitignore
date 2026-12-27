@@ -24,6 +24,10 @@ data/*
 !data/initial-shortcuts.json
 !data/classes.json
 !data/experience.json
+!data/karma-loss.json
+
+# Ephemeral local postgres TLS material (never commit)
+docker/postgres/tls/
 !data/stat-bonuses.json
 !data/quests/
 !data/quests/**

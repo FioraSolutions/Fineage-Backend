@@ -115,7 +115,8 @@ public sealed partial class ZoneWorld
             return;
         RefreshWeightPenalty(entity);
         // Gauge numbers change even when the penalty level does not — keep CurrWeight/MaxWeight in sync.
-        if (session.InWorld)
+        // Quest/trade paths defer inventory persist and send one UserInfo after exp/karma (Mobius addExpAndSp).
+        if (session.InWorld && !InventoryPersistDeferred)
             SelfUserInfo(entity);
     }
 

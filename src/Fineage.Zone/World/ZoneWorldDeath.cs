@@ -162,15 +162,24 @@ public sealed partial class ZoneWorld
         else
             OnCursedOwnerDeath(player, null);
         // Mobius Player.doDie karma tempfix: a dying PK keeps 3/4 of its karma (under 200 → 0).
+        bool karmaChanged = false;
         if (player.Karma > 0)
         {
+            int karmaBefore = player.Karma;
             player.Karma = KarmaAfterDeath(player.Karma);
-            PersistKarmaPk(player);
-            if (player.Karma == 0)
-                wasFlagged = true; // repaint below: the red name goes white
+            if (player.Karma != karmaBefore)
+            {
+                karmaChanged = true;
+                PersistKarmaPk(player);
+            }
         }
-        if (wasFlagged)
-            BroadcastPvpAppearance(player);
+
+        if (karmaChanged)
+            BroadcastKarma(player);
+        if (karmaChanged || wasFlagged)
+            SelfUserInfo(player);
+        if (wasFlagged || (karmaChanged && player.Karma == 0))
+            FanoutCharInfoPeers(player);
 
         // A player can die in a cell whose watch was never reconciled (the stop that ended the run was the death
         // itself). Death is a presence change like arrival: live observers in range must get the corpse spawn.
@@ -231,13 +240,14 @@ public sealed partial class ZoneWorld
         player.CurHp = RestoreShare(player.CurHp, player.MaxHp, _deathRules.RespawnRestoreHp);
         player.CurMp = RestoreShare(player.CurMp, player.MaxMp, _deathRules.RespawnRestoreMp);
         player.Running = true;
-        RestoreExpFromDeath(player, revivePower);
+        bool userInfoFromRestore = RestoreExpFromDeath(player, revivePower);
 
         RiftOnPlayerRevive(player, usedTeleport: false);
         FanoutRevive(player);
         if (player.Session != null)
         {
-            SelfUserInfo(player);
+            if (!userInfoFromRestore)
+                SelfUserInfo(player);
             FanoutVitals(player, PlayerVitalsStatus(player));
             SaveVitals(player.Session, player);
             _persist.SaveProgress(

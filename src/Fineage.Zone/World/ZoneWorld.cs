@@ -136,6 +136,8 @@ public sealed partial class ZoneWorld
     readonly ShopStock _shopStock;
     /// <summary>Mobius death rules: exp-bar share lost, Death Penalty chance, respawn vitals restore.</summary>
     readonly DeathRuleCatalog _deathRules;
+    /// <summary>Mobius CT0 <c>karmaLoss.xml</c> multipliers for exp karma wash-off.</summary>
+    readonly KarmaLossCatalog _karmaLoss;
     /// <summary>Mobius <c>Player.onDieDropItem</c> rates (data/death-drop.json).</summary>
     readonly Fineage.Game.Services.DeathDropRules _deathDrop;
     /// <summary>Mobius <c>Rnd.get</c> for the Death Penalty roll (separate from the damage rolls).</summary>
@@ -254,6 +256,7 @@ public sealed partial class ZoneWorld
         SkillDotCatalog? skillDots = null,
         SkillEffectCatalog? skillEffects = null,
         DeathRuleCatalog? deathRules = null,
+        KarmaLossCatalog? karmaLoss = null,
         Fineage.Game.Services.DeathDropRules? deathDrop = null,
         Random? deathRandom = null,
         bool? npcRegen = null,
@@ -415,6 +418,7 @@ public sealed partial class ZoneWorld
         RepairGhostLedgerOwnersOnBoot();
         _itemIds = SeedItemObjectIds(accounts, itemIds, _ledger);
         _deathRules = deathRules ?? DeathRuleCatalog.LoadDefault();
+        _karmaLoss = karmaLoss ?? KarmaLossCatalog.LoadDefault();
         _deathDrop = deathDrop ?? Fineage.Game.Services.DeathDropRules.LoadDefault();
         _deathRandom = Streams(deathRandom, RandomPurpose.Death);
         _questRandom = Streams(null, RandomPurpose.Quest);
