@@ -329,7 +329,7 @@ public sealed partial class ZoneWorld
         session.InWorld = false;
         _chat.Left(session.ObjectId);
 
-        PartyPlayerLeftWorld(session.ObjectId);
+        PartyPlayerLeftWorld(session.ObjectId, session.Name);
         ClearPartyMatchOnLeave(session.ObjectId);
         TradePlayerLeftWorld(session.ObjectId);
         ForgetRuleZoneState(session.ObjectId);

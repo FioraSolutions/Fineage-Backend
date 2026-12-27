@@ -95,6 +95,7 @@
     <Content Include="..\..\data\herbs.json" Link="data\herbs.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\soul-crystals.json" Link="data\soul-crystals.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\summons.json" Link="data\summons.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\data\summon-actions.json" Link="data\summon-actions.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\pets.json" Link="data\pets.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\mounts.json" Link="data\mounts.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\data\cubics.json" Link="data\cubics.json" CopyToOutputDirectory="PreserveNewest" />

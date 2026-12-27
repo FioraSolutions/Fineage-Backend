@@ -61,8 +61,8 @@ public sealed class NetSummonActionUseTests
         return bench.World.SummonOfOnStep(owner.Player)!;
     }
 
-    static Task<string?> UseActionAsync(WorldBench bench, BenchPlayer owner, int actionId, bool ctrl = false) =>
-        bench.World.TrySummonActionUseAsync(owner.Session, actionId, ctrl, false, Ct);
+    static Task<string?> UseActionAsync(WorldBench bench, BenchPlayer owner, int actionId, bool ctrl = false, bool shift = false) =>
+        bench.World.TrySummonActionUseAsync(owner.Session, actionId, ctrl, shift, Ct);
 
     static void SelectTarget(BenchPlayer owner, int targetId) =>
         owner.Session.SelectedTargetId = targetId;
@@ -74,6 +74,21 @@ public sealed class NetSummonActionUseTests
             clock.Now = clock.Now.AddMilliseconds(stepMs);
             await bench.World.RunCombatTickAsync(Ct);
         }
+    }
+
+    static async Task RunUntilSummonSkillResolvedAsync(WorldBench bench, MutableClock clock, ZoneEntity summon, int maxSteps = 250)
+    {
+        long Now() => clock.Now.ToUnixTimeMilliseconds();
+        for (int i = 0; i < maxSteps; i++)
+        {
+            clock.Now = clock.Now.AddMilliseconds(200);
+            await bench.World.RunCombatTickAsync(Ct);
+            if (summon.Summon!.PendingSkillId == 0 && summon.CastingUntilMs <= Now() && summon.PendingHit == null)
+                return;
+        }
+
+        Assert.Fail(
+            $"summon skill did not resolve: pending={summon.Summon!.PendingSkillId} castingUntil={summon.CastingUntilMs} now={Now()}");
     }
 
     static bool ZoneCombat_Within(ZoneEntity a, ZoneEntity b, int range) =>
@@ -169,6 +184,175 @@ public sealed class NetSummonActionUseTests
         kat.CombatUntilUnixMs = 0;
         Assert.Null(await UseActionAsync(bench, owner, 52));
         Assert.Null(bench.World.SummonOfOnStep(owner.Player));
+    }
+
+    [Fact]
+    public async Task Dead_servitor_unsummon_is_allowed()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "DeadDismiss");
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        kat.CurHp = 0;
+        kat.Dead = true;
+        Assert.Null(await UseActionAsync(bench, owner, 52));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
+    }
+
+    [Fact]
+    public async Task Pet_twenty_levels_above_owner_refuses_orders_with_1918()
+    {
+        var (bench, _) = Open();
+        var owner = await PetOwnerAsync(bench, "HighPet");
+        var wolf = await SummonPetAsync(bench, owner);
+        wolf.Level = owner.Player.Level + 21;
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 60, Y, Z);
+        SelectTarget(owner, mob.ObjectId);
+        bench.Rec.Calls.Clear();
+        Assert.Null(await UseActionAsync(bench, owner, 16));
+        Assert.Equal(0, wolf.Summon!.TargetId);
+        Assert.Equal(ZoneWorld.SysMsgPetTooHighLevel, Lines(bench).Last().Id);
+    }
+
+    [Fact]
+    public async Task Immobilized_servitor_unsummon_sends_1865()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "Rooted");
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        var template = Fineage.Game.GameData.LoadDefault().Skills.Require(1299);
+        Assert.True(template.TryLevelData(1, out var levelData));
+        Assert.True(bench.World.ApplyAbnormalFromSkill(template, levelData, kat, attacker: owner.Player));
+        bench.Rec.Calls.Clear();
+        Assert.Null(await UseActionAsync(bench, owner, 52));
+        Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
+        Assert.Equal(ZoneWorld.SysMsgSummonImmobilized, Lines(bench).Last().Id);
+    }
+
+    [Fact]
+    public async Task Silhouette_steal_blood_queues_and_damages_the_target()
+    {
+        var (bench, clock) = Open();
+        var owner = await SummonerAsync(bench, "Shade");
+        var silhouette = bench.World.SpawnServitor(owner.Player, 1228, 2)!;
+        Assert.Equal(14528, silhouette.NpcId);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
+        mob.MaxHp = mob.CurHp = 50_000;
+        SelectTarget(owner, mob.ObjectId);
+        Assert.Null(await UseActionAsync(bench, owner, 47));
+        Assert.Equal(4260, silhouette.Summon!.PendingSkillId);
+        Assert.Equal(2, silhouette.Summon.PendingSkillLevel);
+        int hp = mob.CurHp;
+        await RunAsync(bench, clock, 40);
+        Assert.True(mob.CurHp < hp);
+    }
+
+    [Fact]
+    public async Task Wind_hatchling_wild_defense_buffs_the_pet_not_the_owner()
+    {
+        var (bench, clock) = Open();
+        var owner = await PetOwnerAsync(bench, "Hatch", 3500);
+        var hatchling = await SummonPetAsync(bench, owner, 3500);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 120, Y, Z);
+        mob.MaxHp = mob.CurHp = 500_000;
+        SelectTarget(owner, mob.ObjectId);
+        await UseActionAsync(bench, owner, 16);
+        Assert.Equal(mob.ObjectId, hatchling.Summon!.TargetId);
+
+        Assert.Null(await UseActionAsync(bench, owner, 1004));
+        Assert.Equal(4711, hatchling.Summon.PendingSkillId);
+        Assert.Equal(hatchling.ObjectId, hatchling.Summon.PendingSkillTargetId);
+        Assert.Equal(mob.ObjectId, hatchling.Summon.TargetId);
+        await RunAsync(bench, clock, 20);
+        Assert.Contains(hatchling.Abnormals, a => a.Id == 4711);
+        Assert.DoesNotContain(owner.Player.Abnormals, a => a.Id == 4711);
+        Assert.Equal(mob.ObjectId, hatchling.Summon.TargetId);
+    }
+
+    [Fact]
+    public async Task Siege_servitor_special_action_refused_without_active_siege()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "Cannon");
+        var hog = bench.World.SpawnServitor(owner.Player, SummonWildHogCannonSkillId, 1)!;
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
+        SelectTarget(owner, mob.ObjectId);
+        Assert.Null(await UseActionAsync(bench, owner, 32));
+        Assert.Equal(0, hog.Summon!.PendingSkillId);
+        Assert.Equal(SiegeProtocol.InvalidTarget, Lines(bench).Last().Id);
+    }
+
+    [Fact]
+    public async Task Summon_debuff_special_skill_respects_peace_zone_without_ctrl()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting");
+        var (owner, player) = await kit.EnterAsync(classId: 0);
+        var (_, victim) = await kit.EnterAsync(classId: 0);
+        victim.PvpFlagged = true;
+        var shade = kit.World.SpawnServitor(player, 1333, 9)!;
+        Assert.Equal(14627, shade.NpcId);
+        owner.SelectedTargetId = victim.ObjectId;
+        Assert.Null(await kit.World.TrySummonActionUseAsync(owner, 1014, false, false, CancellationToken.None));
+        Assert.Equal(0, shade.Summon!.PendingSkillId);
+    }
+
+    [Fact]
+    public async Task Shift_pressed_refuses_approach_when_out_of_cast_range()
+    {
+        var (bench, clock) = Open();
+        var owner = await SummonerAsync(bench, "Shift");
+        var shade = bench.World.SpawnServitor(owner.Player, 1228, 2)!;
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 800, Y, Z);
+        shade.X = X;
+        shade.Y = Y;
+        SelectTarget(owner, mob.ObjectId);
+        bench.Rec.Calls.Clear();
+        Assert.Null(await UseActionAsync(bench, owner, 47, shift: true));
+        Assert.Equal(4260, shade.Summon!.PendingSkillId);
+        await RunAsync(bench, clock, 3);
+        Assert.Equal(0, shade.Summon.PendingSkillId);
+        Assert.Equal(ZoneWorld.SysMsgTargetOutOfRange, Lines(bench).Last().Id);
+    }
+
+    const int SummonWildHogCannonSkillId = 299;
+    const int SummonUnicornSeraphimSkillId = 1332;
+
+    [Fact]
+    public async Task Area_debuff_special_skill_targets_selected_mob()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "Area");
+        var soulless = bench.World.SpawnServitor(owner.Player, 1278, 1)!;
+        Assert.Equal(14575, soulless.NpcId);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
+        SelectTarget(owner, mob.ObjectId);
+        Assert.Null(await UseActionAsync(bench, owner, 36));
+        Assert.Equal(4259, soulless.Summon!.PendingSkillId);
+        Assert.Equal(mob.ObjectId, soulless.Summon.PendingSkillTargetId);
+        Assert.Equal(0, soulless.Summon.TargetId);
+    }
+
+    [Fact]
+    public async Task Party_buff_special_skill_targets_party_not_attack_target()
+    {
+        var (bench, clock) = Open();
+        var owner = await SummonerAsync(bench, "Party");
+        var seraph = bench.World.SpawnServitor(owner.Player, SummonUnicornSeraphimSkillId, 6)!;
+        seraph.CurMp = seraph.MaxMp;
+        Assert.Equal(14440, seraph.NpcId);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 120, Y, Z);
+        mob.MaxHp = mob.CurHp = 500_000;
+        SelectTarget(owner, mob.ObjectId);
+        await UseActionAsync(bench, owner, 22);
+        Assert.Equal(mob.ObjectId, seraph.Summon!.TargetId);
+
+        Assert.Null(await UseActionAsync(bench, owner, 1007));
+        Assert.Equal(4702, seraph.Summon.PendingSkillId);
+        Assert.Equal(seraph.ObjectId, seraph.Summon.PendingSkillTargetId);
+        Assert.Equal(mob.ObjectId, seraph.Summon.TargetId);
+        await RunAsync(bench, clock, 80);
+        Assert.Equal(0, seraph.Summon.PendingSkillId);
+        Assert.True(seraph.SkillReuseUntilMs.ContainsKey(4702), "party buff skill should have cast");
+        Assert.Equal(mob.ObjectId, seraph.Summon.TargetId);
     }
 
     [Fact]
@@ -471,6 +655,7 @@ public sealed class NetSummonActionUseTests
         Assert.NotNull(clan);
         Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
+        leader.Player.ClanId = clan.Id;
         return leader;
     }
 
@@ -534,12 +719,96 @@ public sealed class NetSummonActionUseTests
         Assert.Null(await UseActionAsync(bench, owner, 21));
     }
 
+    [Fact]
+    public async Task Wild_stun_special_damages_and_applies_stun_abnormal()
+    {
+        var (bench, clock) = Open(combatRandom: new AlwaysLandCombatRandom());
+        const int hatchCollar = 3500;
+        var owner = await PetOwnerAsync(bench, "WildStun", hatchCollar);
+        var hatch = await SummonPetAsync(bench, owner, hatchCollar);
+        hatch.CurMp = hatch.MaxMp;
+        hatch.Summon!.Pet!.Fed = 999;
+        var prey = bench.World.SpawnMonsterAt(Gremlin, X + 35, Y, Z);
+        prey.MaxHp = prey.CurHp = 50_000;
+        SelectTarget(owner, prey.ObjectId);
+        int preyHp = prey.CurHp;
+        Assert.Null(await UseActionAsync(bench, owner, 1003));
+        Assert.Equal(4710, hatch.Summon!.PendingSkillId);
+        hatch.Summon.Pet!.Fed = 999;
+        await RunUntilSummonSkillResolvedAsync(bench, clock, hatch);
+        Assert.True(prey.CurHp < preyHp, "Wild Stun should damage the target");
+        Assert.Contains(prey.Abnormals, a => a.Id == 4710);
+    }
+
+    [Fact]
+    public async Task Debuff_special_on_player_sets_owner_pvp_flag()
+    {
+        var (bench, clock) = Open();
+        var owner = await SummonerAsync(bench, "PvpFlag");
+        var victim = await bench.EnterAsync("pvpvic", "PvpVic", level: 40, x: X + 35, y: Y, z: Z, clearRecorder: false);
+        victim.Player.PvpFlagged = true;
+        var shade = bench.World.SpawnServitor(owner.Player, 1333, 9)!;
+        shade.CurMp = shade.MaxMp;
+        shade.X = victim.Player.X + 15;
+        shade.Y = victim.Player.Y;
+        shade.Z = victim.Player.Z;
+        owner.Player.PvpFlagged = false;
+        SelectTarget(owner, victim.Player.ObjectId);
+        Assert.Null(await UseActionAsync(bench, owner, 1014, ctrl: true));
+        Assert.Equal(4706, shade.Summon!.PendingSkillId);
+        await RunUntilSummonSkillResolvedAsync(bench, clock, shade);
+        Assert.Contains(victim.Player.Abnormals, a => a.Id == 4706);
+        Assert.True(owner.Player.PvpFlagged, "landing a debuff on a player should flag the owner");
+    }
+
+    [Fact]
+    public async Task Hall_door_special_skill_actions_queue_during_clan_hall_siege()
+    {
+        const int hallDoorId = 17220001;
+        var (siegeBench, _) = Open(mobiusSiege: true);
+        siegeBench.World.LoadCastleDoorsFromTable(new DoorTable([
+            new DoorInstance
+            {
+                Id = hallDoorId,
+                Name = "test_gate",
+                X = -84495,
+                Y = 155208,
+                Z = -3150,
+                Nodes = [(-84494, 155208), (-84494, 155246), (-84497, 155246), (-84496, 155208)],
+                MinZ = -3192,
+                MaxZ = -2742,
+                MinX = -84497,
+                MaxX = -84494,
+                MinY = 155208,
+                MaxY = 155246,
+                ClanHallId = 34
+            }
+        ]));
+        var hall = siegeBench.World.ChSieges.Find(34)!;
+        hall.InProgress = true;
+        hall.OwnerClanId = 99_001;
+        var attacker = await SiegeLeaderAsync(siegeBench, "skill41", "DoorSkill");
+        var gate = siegeBench.World.FindCastleDoorEntity(hallDoorId)!;
+        var hog = siegeBench.World.SpawnServitor(attacker.Player, SummonWildHogCannonSkillId, 1)!;
+        hog.CurMp = hog.MaxMp;
+        hog.X = gate.X;
+        hog.Y = gate.Y;
+        hog.Z = gate.Z;
+        attacker.Player.X = attacker.Session.X = gate.X;
+        attacker.Player.Y = attacker.Session.Y = gate.Y;
+        attacker.Player.Z = attacker.Session.Z = gate.Z;
+        SelectTarget(attacker, gate.ObjectId);
+        Assert.Null(await UseActionAsync(siegeBench, attacker, 41));
+        Assert.Equal(4230, hog.Summon!.PendingSkillId);
+    }
+
     [Theory]
     [InlineData(47)]
     [InlineData(1000)]
-    public void Special_summon_skill_action_ids_are_not_pr_a_routes(int actionId)
+    public void Special_summon_skill_action_ids_are_routed(int actionId)
     {
-        Assert.False(SummonActionTable.TryGet(actionId, out _));
+        Assert.True(SummonActionTable.TryGet(actionId, out var entry));
+        Assert.Equal(SummonActionKind.SpecialSkill, entry.Kind);
     }
 
     [Fact]
@@ -560,7 +829,7 @@ public sealed class NetSummonActionUseTests
     }
 
     [Fact]
-    public async Task Packet_handler_summon_follow_ok_special_skill_rejects()
+    public async Task Packet_handler_summon_follow_and_special_skill_are_accepted()
     {
         var (bench, _) = Open();
         var owner = await SummonerAsync(bench, "Handler");
@@ -587,7 +856,7 @@ public sealed class NetSummonActionUseTests
         var skillTask = handler.OnActionUseAsync(null!, owner.Session, skill, Ct);
         bench.World.RunSimulationStep();
         await skillTask;
-        Assert.Equal(ActionProtocol.Unsupported, rejectCode);
+        Assert.Null(rejectCode);
     }
 
     [Fact]
@@ -601,6 +870,13 @@ public sealed class NetSummonActionUseTests
             new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = mob.ObjectId }, Ct));
         Assert.Equal(0, passive.Summon!.TargetId);
     }
+}
+
+/// <summary>Every combat roll succeeds so activate-rate debuffs (Wild Stun) always land in tests.</summary>
+sealed class AlwaysLandCombatRandom : Random
+{
+    public override int Next(int maxValue) => 0;
+    public override int Next(int minValue, int maxValue) => minValue;
 }
 
 /// <summary>Test access to Sin Eater chat lines for assertion.</summary>

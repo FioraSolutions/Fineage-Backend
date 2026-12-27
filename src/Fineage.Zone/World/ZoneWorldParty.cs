@@ -50,7 +50,7 @@ public sealed partial class ZoneWorld
         if (!session.InWorld)
             return Task.FromResult<string?>("world");
 
-        return Task.FromResult<string?>(TryPartyLeave(session.ObjectId));
+        return Task.FromResult<string?>(TryPartyLeave(session.ObjectId, PartyLeaveKind.Voluntary));
     }
 
     public Task<string?> TryPartyKickAsync(ZoneSession session, int targetObjectId, CancellationToken ct)
@@ -89,7 +89,7 @@ public sealed partial class ZoneWorld
         // Mobius keeps the leader at index 0 of the member list (the party window draws rows in that order).
         party.MemberIds.Remove(targetObjectId);
         party.MemberIds.Insert(0, targetObjectId);
-        NotifyPartyLeaderChange(party);
+        FanPartyLeaderChange(party);
         FanPartyList(party);
         return null;
     }
@@ -219,12 +219,26 @@ public sealed partial class ZoneWorld
         return Task.CompletedTask;
     }
 
-    void PartyPlayerLeftWorld(int objectId)
+    void PartyPlayerLeftWorld(int objectId, string playerName)
     {
         if (!_party.InParty(objectId))
             return;
 
-        TryPartyLeave(objectId);
+        TryPartyLeave(objectId, PartyLeaveKind.Disconnected, playerName);
+    }
+
+    /// <summary>Test hook: join a leader's party without the invite flow (roster only; for edge-case tests).</summary>
+    internal void TestPartyJoinMember(int leaderObjectId, int joinerObjectId)
+    {
+        using (_affinity.Step())
+        {
+            if (_party.Of(leaderObjectId) is not { } party)
+                return;
+            if (PartyRules.IsFull(party.MemberIds.Count) || _party.InParty(joinerObjectId))
+                return;
+            _party.Join(party, joinerObjectId);
+            FanPartyList(party);
+        }
     }
 
     string? TryPartyInvite(ZoneSession inviter, int targetObjectId, int itemDistribution)
@@ -240,8 +254,7 @@ public sealed partial class ZoneWorld
         long now = NowUnixMs();
         if (_party.InParty(targetObjectId))
         {
-            SelfLine(inviter, PartyProtocol.SysMsgTargetInAnotherParty,
-                "$s1 is a member of another party and cannot be invited.", targetEntity.Name);
+            FanPartyLine(inviter.ObjectId, PartyLines.TargetInAnotherParty(targetEntity.Name));
             return "party_busy";
         }
         if (_party.Of(inviter.ObjectId) is { } riftParty && RiftBoard.PartyInRift(riftParty.PartyId))
@@ -266,7 +279,7 @@ public sealed partial class ZoneWorld
                 return "party_leader";
             if (PartyRules.IsFull(party.MemberIds.Count))
             {
-                SelfLine(inviter, PartyProtocol.SysMsgPartyFull, "The party is full.");
+                FanPartyLine(inviter.ObjectId, PartyLines.PartyFull());
                 return "party_full";
             }
             distribution = party.ItemDistribution;
@@ -314,17 +327,17 @@ public sealed partial class ZoneWorld
             return "party_invite";
 
         if (!_byId.TryGetValue(requestorObjectId, out var requestorEntity) ||
-            requestorEntity.Session == null ||
-            !IsLive(requestorEntity.Session))
-        {
+            requestorEntity.Kind != ZoneEntityKind.Player)
             return "party_invite";
-        }
+
+        // Mobius RequestAnswerJoinParty.runImpl: JoinParty(response) first; case 0 never sends server SystemMessage 305.
+        FanPartyJoinResult([requestorObjectId], response);
 
         if (response != 1)
-        {
-            FanPartyJoinResult([requestorEntity.ObjectId], 0);
             return null;
-        }
+
+        if (requestorEntity.Session == null || !IsLive(requestorEntity.Session))
+            return "party_invite";
 
         if (_party.InParty(invitee.ObjectId))
             return "party_busy";
@@ -337,9 +350,9 @@ public sealed partial class ZoneWorld
             party = existing;
             if (PartyRules.IsFull(party.MemberIds.Count))
             {
-                SelfLine(requestorEntity.Session!, PartyProtocol.SysMsgPartyFull, "The party is full.");
-                SelfLine(invitee, PartyProtocol.SysMsgPartyFull, "The party is full.");
-                FanPartyJoinResult([requestorEntity.ObjectId], 0);
+                var full = PartyLines.PartyFull();
+                FanPartyLine(requestorObjectId, full);
+                FanPartyLine(invitee.ObjectId, full);
                 return null;
             }
         }
@@ -350,14 +363,13 @@ public sealed partial class ZoneWorld
 
         _party.Join(party, invitee.ObjectId);
 
-        string leaderName = LiveNameOr(party.LeaderObjectId, "");
-        string joinerName = LiveNameOr(invitee.ObjectId, invitee.Name);
-        NotifyLine(invitee.ObjectId, PartyProtocol.SysMsgYouJoinedParty, "You have joined $s1's party.", leaderName);
+        string leaderName = PartyMemberName(party.LeaderObjectId);
+        string joinerName = PartyMemberName(invitee.ObjectId);
+        FanPartyLine(invitee.ObjectId, PartyLines.YouJoinedParty(leaderName));
         var matesOnline = _party.OnlineMatesOf(party, invitee.ObjectId);
         if (matesOnline.Count > 0)
-            NotifyLine(matesOnline, PartyProtocol.SysMsgMemberJoined, "$s1 has joined the party.", joinerName);
+            FanPartyLines(matesOnline, PartyLines.MemberJoined(joinerName));
 
-        FanPartyJoinResult([requestorEntity.ObjectId], 1);
         FanPartyList(party);
         ExchangePartySpelled(party, invitee.ObjectId);
         return null;
