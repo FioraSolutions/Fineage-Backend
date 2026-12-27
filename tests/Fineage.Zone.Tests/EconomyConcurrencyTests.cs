@@ -60,10 +60,18 @@ public sealed class EconomyConcurrencyTests
         public Task<string?> Run(BenchPlayer player, ZoneCommand command) =>
             _bench.World.ExecuteAsync(player.Session, command, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(30));
 
+        public async Task StopSimulationAsync()
+        {
+            if (!_stop.IsCancellationRequested)
+            {
+                _stop.Cancel();
+                await _bench.World.WaitSimulationAsync().WaitAsync(TimeSpan.FromSeconds(60));
+            }
+        }
+
         public async ValueTask DisposeAsync()
         {
-            _stop.Cancel();
-            await _bench.World.WaitSimulationAsync().WaitAsync(TimeSpan.FromSeconds(60));
+            await StopSimulationAsync();
             if (!_bench.World.FlushEconomyForReconcile(TimeSpan.FromSeconds(60)))
             {
                 throw new Xunit.Sdk.XunitException(
@@ -286,6 +294,47 @@ public sealed class EconomyConcurrencyTests
         Assert.Equal(3000 - 300 - 2 * 2 * 10, buyers.Sum(buyer => buyer.Inventory.CountOf(Adena)));
         Assert.Single(rig.Durable, entry =>
             entry.Transaction.Kind == LedgerTxKind.StoreSale && entry.Transaction.Postings.Any(p => p.InstanceIds.Contains(piece)));
+    }
+
+    [Fact]
+    public async Task Disconnect_reconcile_while_logout_commit_is_blocked_stays_not_quiescent_then_cleans_up()
+    {
+        var rig = new Rig();
+        var bench = Boot(rig);
+        bench.World.StartEconomyPersist();
+        var a = await bench.EnterAsync("dba", "DbA",
+            items: [new StoredItem(Adena, 5000, -1), new StoredItem(Scroll, 40, -1)], x: 0, y: 0, z: 0);
+        int characterId = a.ObjectId;
+        long scrollTotalBefore = bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(characterId)).CountOf(Scroll)
+            + bench.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(characterId)).CountOf(Scroll);
+
+        rig.Store.Gate = new ManualResetEventSlim(false);
+        var grant = bench.World.TryGiveItemAsync(a.Session, Adena, 11, CancellationToken.None);
+        var leave = bench.World.LeaveAsync(a.Session, CancellationToken.None);
+        bench.World.StepSimulationWithoutEconomyWait();
+        Assert.True(rig.Store.Entered.Wait(TimeSpan.FromSeconds(10)), "logout economy commit never reached the store");
+
+        var blocked = bench.World.ReconcileEconomy("while-logout-blocked");
+        Assert.True(blocked.Violations.Exists(v => v.Code == EconomyReconcileViolation.NotQuiescent),
+            blocked.Summary + Environment.NewLine + string.Join(Environment.NewLine, blocked.Violations));
+        var blockedFlush = bench.World.ReconcileEconomyFlushed("while-logout-blocked-flush", TimeSpan.FromSeconds(10));
+        Assert.True(blockedFlush.Violations.Exists(v => v.Code == EconomyReconcileViolation.NotQuiescent),
+            blockedFlush.Summary + Environment.NewLine + string.Join(Environment.NewLine, blockedFlush.Violations));
+
+        var gate = rig.Store.Gate;
+        rig.Store.Gate = null;
+        gate!.Set();
+        await grant.WaitAsync(TimeSpan.FromSeconds(30));
+        await leave.WaitAsync(TimeSpan.FromSeconds(30));
+        Assert.True(SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(30)));
+
+        bench.World.ReconcileEconomyFlushed("after-blocked-release").ThrowIfViolations();
+        Assert.True(bench.World.FlushLedgerOnShutdown(TimeSpan.FromSeconds(60)));
+        bench.World.StopEconomyPersist();
+
+        long scrollTotalAfter = bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(characterId)).CountOf(Scroll)
+            + bench.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(characterId)).CountOf(Scroll);
+        Assert.Equal(scrollTotalBefore, scrollTotalAfter);
     }
 
     [Fact]
