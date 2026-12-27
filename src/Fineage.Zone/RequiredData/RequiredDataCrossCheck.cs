@@ -52,6 +52,7 @@ public static partial class RequiredDataCrossCheck
         ctx.CheckDrops();
         ctx.CheckBossesAndMinions();
         ctx.CheckSummons();
+        ctx.CheckSummonActions();
         ctx.CheckSkillTrees();
         ctx.CheckItemSkills();
         ctx.CheckShops();
@@ -148,6 +149,35 @@ public static partial class RequiredDataCrossCheck
                 Need(RequiredDataKind.Npc, int.Parse(master, CultureInfo.InvariantCulture), Npcs, "npc-minions.json", "minion master");
                 foreach (var minion in minions!.AsArray())
                     Need(RequiredDataKind.Npc, Int(minion, "id", "npc-minions.json"), Npcs, "npc-minions.json", $"minion of {master}");
+            }
+        }
+
+        public void CheckSummonActions()
+        {
+            var doc = Doc("summon-actions.json");
+            foreach (var action in Arr(doc, "actions"))
+            {
+                if (action!["skillId"]?.GetValue<int>() is int skillId and > 0)
+                    Need(RequiredDataKind.Skill, skillId, Skills, "summon-actions.json", $"action {action["actionId"]}");
+            }
+            var npcParams = doc["npcParams"]?.AsObject()
+                ?? throw Corrupt("summon-actions.json", "npcParams");
+            foreach (var (npc, names) in npcParams)
+            {
+                Need(RequiredDataKind.Npc, int.Parse(npc, CultureInfo.InvariantCulture), Npcs, "summon-actions.json", "npcParams");
+                foreach (var (_, pair) in names!.AsObject())
+                {
+                    int skillId = pair![0]!.GetValue<int>();
+                    Need(RequiredDataKind.Skill, skillId, Skills, "summon-actions.json", $"npc {npc} parameter");
+                }
+            }
+            var petSkills = doc["petSkills"]?.AsObject()
+                ?? throw Corrupt("summon-actions.json", "petSkills");
+            foreach (var (npc, rows) in petSkills)
+            {
+                Need(RequiredDataKind.Npc, int.Parse(npc, CultureInfo.InvariantCulture), Npcs, "summon-actions.json", "petSkills");
+                foreach (var row in rows!.AsArray())
+                    Need(RequiredDataKind.Skill, row![0]!.GetValue<int>(), Skills, "summon-actions.json", $"petSkills {npc}");
             }
         }
 

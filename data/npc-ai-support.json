@@ -152,6 +152,4266 @@
    ]
   },
   {
+   "npcId": 14207,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 35,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14208,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 35,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14209,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 45,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14210,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 45,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14211,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 45,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14212,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14213,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14214,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14215,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14216,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14217,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 65,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14218,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 65,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14219,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 65,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14220,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 65,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14221,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 69,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14222,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 69,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14223,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 69,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14224,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 69,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14225,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 69,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14226,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 69,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14227,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 72,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14228,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 72,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14229,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 72,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14230,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 72,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14231,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 72,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14232,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 72,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14233,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14234,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14235,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14236,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14237,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14238,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14239,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14240,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14241,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14242,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14243,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14244,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14245,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14246,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14247,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14248,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14249,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14250,
+   "buff": [
+    {
+     "id": 4378,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 12,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 300,
+     "abnormalLevel": 2,
+     "slot": "DMG_SHIELD"
+    }
+   ]
+  },
+  {
+   "npcId": 14251,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14252,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14253,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14254,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 125,
+     "mpInitial": 32,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14255,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 125,
+     "mpInitial": 32,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14256,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 125,
+     "mpInitial": 32,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14257,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 155,
+     "mpInitial": 39,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14258,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 155,
+     "mpInitial": 39,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14259,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 155,
+     "mpInitial": 39,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14260,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 155,
+     "mpInitial": 39,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14265,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 161,
+     "mpInitial": 41,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14266,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 161,
+     "mpInitial": 41,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14267,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 161,
+     "mpInitial": 41,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14268,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 165,
+     "mpInitial": 42,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14269,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 165,
+     "mpInitial": 42,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14270,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 165,
+     "mpInitial": 42,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14271,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 169,
+     "mpInitial": 43,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14272,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 169,
+     "mpInitial": 43,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14273,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 169,
+     "mpInitial": 43,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14274,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 172,
+     "mpInitial": 43,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14275,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 172,
+     "mpInitial": 43,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14276,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 172,
+     "mpInitial": 43,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14277,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 176,
+     "mpInitial": 44,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14278,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 176,
+     "mpInitial": 44,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14279,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 176,
+     "mpInitial": 44,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14280,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 179,
+     "mpInitial": 45,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14281,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 179,
+     "mpInitial": 45,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14282,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 179,
+     "mpInitial": 45,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14283,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14284,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14285,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14286,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14287,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14288,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14289,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14290,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14291,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14292,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14293,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14294,
+   "buff": [
+    {
+     "id": 4699,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 97,
+     "mpInitial": 25,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    },
+    {
+     "id": 4700,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_QUEEN_OF_CAT",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14435,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14436,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14437,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14438,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14439,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14440,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 157,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 2,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14441,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14442,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14443,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14444,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 194,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14449,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14450,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14451,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 202,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 150,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14452,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14453,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14454,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 207,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 165,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14455,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14456,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14457,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 212,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 180,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14458,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14459,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14460,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 215,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 195,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14461,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14462,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14463,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 220,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 210,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14464,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14465,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14466,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 224,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 225,
+     "abnormalLevel": 3,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14467,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14468,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14469,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14470,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14471,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14472,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14473,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14474,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14475,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14476,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14477,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14478,
+   "buff": [
+    {
+     "id": 4702,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    },
+    {
+     "id": 4703,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 122,
+     "mpInitial": 0,
+     "abnormalTimeSeconds": 120,
+     "abnormalLevel": 1,
+     "slot": "BUFF_UNICORN_SERAPHIM",
+     "affectRange": 1000
+    }
+   ]
+  },
+  {
+   "npcId": 14619,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14620,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14621,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14622,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 2,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 611
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 49,
+     "mpInitial": 13,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 2,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 74,
+     "mpInitial": 19,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 2,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14623,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 2,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 611
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 49,
+     "mpInitial": 13,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 2,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 74,
+     "mpInitial": 19,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 2,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14624,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 2,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 611
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 49,
+     "mpInitial": 13,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 2,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 2,
+     "reuseDelayMs": 8000,
+     "mp": 74,
+     "mpInitial": 19,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 2,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14625,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 3,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 659
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 83,
+     "mpInitial": 21,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14626,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 3,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 659
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 83,
+     "mpInitial": 21,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14627,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 3,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 659
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 83,
+     "mpInitial": 21,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14628,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 3,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 659
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 55,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 3,
+     "reuseDelayMs": 8000,
+     "mp": 83,
+     "mpInitial": 21,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14633,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 4,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 666
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 56,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 84,
+     "mpInitial": 21,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14634,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 4,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 666
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 56,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 84,
+     "mpInitial": 21,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14635,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 4,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 666
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 56,
+     "mpInitial": 14,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 4,
+     "reuseDelayMs": 8000,
+     "mp": 84,
+     "mpInitial": 21,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14636,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 5,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 669
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 57,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 85,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14637,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 5,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 669
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 57,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 85,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14638,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 5,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 669
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 57,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 5,
+     "reuseDelayMs": 8000,
+     "mp": 85,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14639,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 6,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 673
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 86,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14640,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 6,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 673
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 86,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14641,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 6,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 673
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 6,
+     "reuseDelayMs": 8000,
+     "mp": 86,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14642,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 7,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 676
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 87,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14643,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 7,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 676
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 87,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14644,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 7,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 676
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 7,
+     "reuseDelayMs": 8000,
+     "mp": 87,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14645,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 8,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 679
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 87,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14646,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 8,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 679
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 87,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14647,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 8,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 679
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 58,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 8,
+     "reuseDelayMs": 8000,
+     "mp": 87,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14648,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 9,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 681
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 59,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 88,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14649,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 9,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 681
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 59,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 88,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14650,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 9,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 681
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 59,
+     "mpInitial": 15,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 9,
+     "reuseDelayMs": 8000,
+     "mp": 88,
+     "mpInitial": 22,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14651,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14652,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14653,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14654,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14655,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14656,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14657,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14658,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14659,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14660,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14661,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14662,
+   "heal": [
+    {
+     "id": 4707,
+     "level": 1,
+     "reuseDelayMs": 3000,
+     "mp": 0,
+     "mpInitial": 0,
+     "amount": 541
+    }
+   ],
+   "debuff": [
+    {
+     "id": 4705,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 42,
+     "mpInitial": 11,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE"
+    },
+    {
+     "id": 4706,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 63,
+     "mpInitial": 16,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "DEBUFF_NIGHTSHADE",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
    "npcId": 14702,
    "suicide": [
     {
@@ -638,6 +4898,38 @@
      "mpInitial": 0,
      "power": 52,
      "affectRange": 150
+    }
+   ]
+  },
+  {
+   "npcId": 14836,
+   "immobilize": [
+    {
+     "id": 5137,
+     "level": 1,
+     "reuseDelayMs": 20000,
+     "mp": 258,
+     "mpInitial": 64,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 1,
+     "slot": "ROOT_MAGICALLY",
+     "affectRange": 200
+    }
+   ]
+  },
+  {
+   "npcId": 14838,
+   "debuff": [
+    {
+     "id": 5140,
+     "level": 1,
+     "reuseDelayMs": 8000,
+     "mp": 258,
+     "mpInitial": 64,
+     "abnormalTimeSeconds": 30,
+     "abnormalLevel": 3,
+     "slot": "ATTACK_TIME_UP",
+     "affectRange": 200
     }
    ]
   },

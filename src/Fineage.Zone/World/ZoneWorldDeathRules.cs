@@ -173,10 +173,13 @@ public sealed partial class ZoneWorld
         if (gained <= 0)
             return;
 
+        int karmaBefore = player.Karma;
         bool leveled = ApplyExpSp(player, gained, sp: 0);
         ZoneLog.Info(
             $"[death] restore object={player.ObjectId} gained={gained} percent={restorePercent:F1} exp={player.Exp}");
         SendExpStatus(player.Session, player, deleveled: false);
+        if (karmaBefore > 0 && player.Karma == 0)
+            FanoutCharInfoPeers(player);
         if (leveled)
             SelfUserInfo(player);
     }

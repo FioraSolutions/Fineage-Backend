@@ -88,8 +88,8 @@ cover them.
 | `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:39` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `SpawnMonsterAt` | `src/Fineage.Zone/World/ZoneWorldManor.Sow.cs:218` | <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary> |
 | `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:337` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
-| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:313` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
-| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:331` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
+| `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:327` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
+| `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:345` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:194` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
 | `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:926` | test hooks |
@@ -102,15 +102,15 @@ cover them.
 | `RelationBitsOnStep` | `src/Fineage.Zone/World/ZoneWorldPledge.Wars.cs:319` | <summary>Test hook: relation bits <paramref name="subject"/> shows to <paramref name="viewer"/>.</summary> |
 | `SetClanReputation` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:211` | <summary>Test hook: set a clan's reputation (persisted, broadcast).</summary> |
 | `SetClanLevel` | `src/Fineage.Zone/World/ZoneWorldPledge.cs:223` | <summary>Test hook: set a clan's level directly (persisted, broadcast).</summary> |
-| `UpdatePvPStatusOnHit` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:383` | <summary>Test hook: apply PvP status as if <paramref name="attacker"/> damaged <paramref name="target"/>.</summary> |
-| `UpdatePvPKarmaOnKill` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:390` | <summary>Test hook: run kill karma/PK rules.</summary> |
+| `UpdatePvPStatusOnHit` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:371` | <summary>Test hook: apply PvP status as if <paramref name="attacker"/> damaged <paramref name="target"/>.</summary> |
+| `UpdatePvPKarmaOnKill` | `src/Fineage.Zone/World/ZoneWorldPvp.cs:378` | <summary>Test hook: run kill karma/PK rules.</summary> |
 | `ApplyQuestKillEntity` | `src/Fineage.Zone/World/ZoneWorldQuestSpawns.cs:289` | <summary>Test hook: kill credit as a dying NPC gives it (owned spawns included).</summary> |
-| `SpawnQuestNpcNear` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:85` | <summary>Test hook: place a talk NPC and run <c>spawn_npc</c> outcomes near it.</summary> |
-| `CountNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:99` | <summary>Test hook: count live NPCs with the given template id.</summary> |
-| `FindNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:106` | <summary>Test hook: first live NPC with the given template id.</summary> |
+| `SpawnQuestNpcNear` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:83` | <summary>Test hook: place a talk NPC and run <c>spawn_npc</c> outcomes near it.</summary> |
+| `CountNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:97` | <summary>Test hook: count live NPCs with the given template id.</summary> |
+| `FindNpcByTemplate` | `src/Fineage.Zone/World/ZoneWorldQuests.More.cs:104` | <summary>Test hook: first live NPC with the given template id.</summary> |
 | `ApplyQuestExp` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:241` | <summary>Test hook: run the exp/sp → level-up pipeline the way a kill reward does.</summary> |
-| `ApplyQuestKillReward` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:256` | <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary> |
-| `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:279` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
+| `ApplyQuestKillReward` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:254` | <summary>Test hook: run the kill-reward split exactly like a dying mob does (reads <see cref="ZoneEntity.DamageBy"/>).</summary> |
+| `ApplyQuestAttackHit` | `src/Fineage.Zone/World/ZoneWorldQuests.cs:277` | <summary>Test hook: one landed hit by <paramref name="attacker"/> on <paramref name="npc"/>.</summary> |
 | `PendingRequests` | `src/Fineage.Zone/World/ZoneWorldRequests.cs:109` | <summary>Test hook: the pending asks on the board, ascending target order.</summary> |
 | `AdvanceSevenSignsAsync` | `src/Fineage.Zone/World/ZoneWorldSevenSigns.cs:32` | <summary>Admin and test hook: runs the Seven Signs actor now; true when the period moved on.</summary> |
 | `DischargeSoulshot` | `src/Fineage.Zone/World/ZoneWorldShots.cs:252` | <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary> |
@@ -128,7 +128,7 @@ cover them.
 | `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:171` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
 | `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:178` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
 | `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
-| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:768` | test hooks |
+| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:1190` | test hooks |
 
 ### Settable state members that only tests assign
 

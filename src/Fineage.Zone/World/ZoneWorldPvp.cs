@@ -214,8 +214,6 @@ public sealed partial class ZoneWorld
         }
 
         BroadcastKarma(player);
-        if (player.Karma == 0)
-            FanoutCharInfoPeers(player);
     }
 
     /// <summary>Mobius <c>broadcastKarma</c>: RelationChanged with updated karma, no CharInfo on partial loss.</summary>
@@ -240,16 +238,6 @@ public sealed partial class ZoneWorld
                 SendRelation(summon, viewer);
             }
         }
-    }
-
-    /// <summary>Death / curse karma updates (no SysMsg 1282): RelationChanged and optional peer CharInfo at 0.</summary>
-    void NotifyKarmaChangedFromDeath(ZoneEntity player)
-    {
-        BroadcastKarma(player);
-        if (player.Session != null)
-            SelfUserInfo(player);
-        if (player.Karma == 0)
-            FanoutCharInfoPeers(player);
     }
 
     /// <summary>Mobius PvPFlagTask: blink for the last 20 s, then drop the flag and repaint the nameplate.</summary>

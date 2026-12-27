@@ -244,9 +244,7 @@ public sealed partial class ZoneWorld
         {
             if (exp == 0 && sp == 0)
                 return;
-            bool levelled = ApplyExpSp(killer, exp, sp);
-            if (killer.Session != null)
-                SelfUserInfo(killer);
+            bool levelled = ApplyExpSpAndNotifyPlayer(killer, exp, sp);
             if (levelled && killer.Session != null)
                 ApplyLevelUp(killer.Session, killer);
         }
@@ -407,7 +405,9 @@ public sealed partial class ZoneWorld
 
     void Publish(ZoneSession session, ZoneEntity player, QuestOutcome outcome, int npcObjectId, int npcId)
     {
-        bool levelled = ApplyProgress(player, outcome);
+        bool levelled = outcome.Exp != 0 || outcome.Sp != 0
+            ? ApplyExpSpAndNotifyPlayer(player, outcome.Exp, outcome.Sp)
+            : false;
         if (outcome.Spawns.Count > 0 && _byId.TryGetValue(npcObjectId, out var anchor))
             ApplyQuestSpawns(player, anchor, outcome.Spawns);
         foreach (var point in outcome.SpawnsAt)

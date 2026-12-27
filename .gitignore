@@ -106,6 +106,7 @@ publish/
 !data/herbs.json
 !data/soul-crystals.json
 !data/summons.json
+!data/summon-actions.json
 !data/pets.json
 !data/mounts.json
 !data/cubics.json

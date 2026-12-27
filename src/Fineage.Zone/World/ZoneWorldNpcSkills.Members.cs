@@ -128,14 +128,21 @@ public sealed partial class ZoneWorld
         SetPendingHit(npc, null);
         if (hit == null || npc.Dead)
             return;
-        if (!_byId.TryGetValue(hit.TargetId, out var target) || target.Dead)
+        if (!_byId.TryGetValue(hit.TargetId, out var target))
             return;
 
         // Support skills (heal/buff/debuff) carry Apply; attack skills carry Combat.
         if (hit.Apply is Action<ZoneEntity, long>)
         {
-            if (hit.EscapeRange > 0
-                && !ZoneCombat.Within(npc.X, npc.Y, target.X, target.Y, SkillCastReach(hit.EscapeRange, npc, target)))
+            // Mobius AREA_CORPSE_MOB and other deferred AoE: the stored target may be a corpse; Apply picks victims.
+            if (target.Dead || target.CurHp <= 0)
+            {
+                if (_game.Skills.Find(hit.SkillId) is not { } applyTemplate ||
+                    !IsCorpseMobSkill(applyTemplate))
+                    return;
+            }
+            else if (hit.EscapeRange > 0
+                     && !ZoneCombat.Within(npc.X, npc.Y, target.X, target.Y, SkillCastReach(hit.EscapeRange, npc, target)))
                 return;
             if (!ReferenceEquals(npc, target) && !CanSeeTarget(npc, target))
                 return;
@@ -144,6 +151,9 @@ public sealed partial class ZoneWorld
             Post(new SkillEffectMessage(npc.ObjectId, hit, now));
             return;
         }
+
+        if (target.Dead)
+            return;
 
         if (hit.Combat == null)
             return;
@@ -171,12 +181,13 @@ public sealed partial class ZoneWorld
     /// branches, HP, cast break and death. Runs where the target may be written: at the stage barrier
     /// (<see cref="SkillDamageMessage"/>) or anywhere a region body is not running.
     /// </summary>
-    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now)
+    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0)
     {
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage runs before the summon branch splits the victim kinds.
         if (damage > 0 && target.Kind == ZoneEntityKind.Player)
             RunDamageTriggers(target, npc, damage);
         bool summonCaster = npc.Summon != null;
+        int hpBefore = target.CurHp;
         if (summonCaster)
         {
             var targetPc = CreditOf(target);
@@ -184,25 +195,28 @@ public sealed partial class ZoneWorld
                 UpdatePvPStatus(caster, targetPc, now);
             if (target.Summon != null)
             {
-                DamageSummon(npc, target, damage, now);
+                var summonLoss = DamageSummon(npc, target, damage, now);
+                ApplyHpDrainAfterDamage(npc, target, summonLoss.HpLoss, skillId);
                 return;
             }
             if (target.Kind == ZoneEntityKind.Npc)
             {
                 if (damage > 0)
                     DamageNpcBy(npc, target, damage, now);
+                ApplyHpDrainAfterDamage(npc, target, Math.Max(0, hpBefore - target.CurHp), skillId);
                 return;
             }
         }
         if (damage <= 0 || DuelBlocksHit(npc, target))
             return;
 
-        ApplyTargetDamage(target, npc, damage);
+        var loss = ApplyTargetDamage(target, npc, damage);
         FanoutVitals(target, PlayerVitalsStatus(target));
         SendVictimHitLines(npc, target, damage, 0);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, npc, damage);
+        ApplyHpDrainAfterDamage(npc, target, loss.HpLoss, skillId);
         if (target.CurHp > 0)
             MaybeBreakCast(target, damage);
         if (target.CurHp <= 0)

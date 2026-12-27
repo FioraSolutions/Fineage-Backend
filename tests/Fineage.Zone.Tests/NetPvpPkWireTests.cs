@@ -229,9 +229,10 @@ public sealed class NetPvpPkWireTests
         await using var _r = rig;
         a.Entity.Karma = 100;
 
+        var karmaLoss = KarmaLossCatalog.LoadDefault();
         rig.World.ApplyQuestExp(a.Entity, 1200, 0);
         int firstLoss = ZoneWorld.CalculateKarmaLost(100, 1200, a.Entity.Level,
-            KarmaLossCatalog.MobiusCt0Interlude.ModifierForLevel(a.Entity.Level), 1f);
+            karmaLoss.ModifierForLevel(a.Entity.Level), 1f);
         Assert.Equal(100 - firstLoss, a.Entity.Karma);
         Assert.Empty(SpawnsOf(await w.DrainAsync(), a));
 

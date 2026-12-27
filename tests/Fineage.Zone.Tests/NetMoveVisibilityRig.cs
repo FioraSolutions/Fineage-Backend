@@ -66,7 +66,7 @@ internal sealed class NetMoveVisibilityRig : IAsyncDisposable
             spawnCatalog: empty,
             geo: GeoEngine.Empty,
             activeMapId: mapId ?? SpawnCatalog.DefaultMapId,
-            karmaLoss: KarmaLossCatalog.MobiusCt0Interlude,
+            karmaLoss: KarmaLossCatalog.LoadDefault(),
             ledgerJournal: new MemoryLedgerJournal(),
             allowAmbientBoats: false
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));

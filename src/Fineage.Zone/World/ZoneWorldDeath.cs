@@ -162,18 +162,23 @@ public sealed partial class ZoneWorld
         else
             OnCursedOwnerDeath(player, null);
         // Mobius Player.doDie karma tempfix: a dying PK keeps 3/4 of its karma (under 200 → 0).
+        bool karmaChanged = false;
         if (player.Karma > 0)
         {
             int karmaBefore = player.Karma;
             player.Karma = KarmaAfterDeath(player.Karma);
             if (player.Karma != karmaBefore)
             {
+                karmaChanged = true;
                 PersistKarmaPk(player);
-                NotifyKarmaChangedFromDeath(player);
             }
         }
 
-        if (wasFlagged)
+        if (karmaChanged)
+            BroadcastKarma(player);
+        if (karmaChanged || wasFlagged)
+            SelfUserInfo(player);
+        if (wasFlagged || (karmaChanged && player.Karma == 0))
             FanoutCharInfoPeers(player);
 
         // A player can die in a cell whose watch was never reconciled (the stop that ended the run was the death

@@ -15,12 +15,14 @@ public sealed class KarmaWashOffTests
     const long MobExp = 1200;
     const int MobSp = 10;
 
+    static KarmaLossCatalog KarmaLoss => KarmaLossCatalog.LoadDefault();
+
     static int Lost(int karma, long exp, int level, float rate = 1f) =>
         ZoneWorld.CalculateKarmaLost(
             karma,
             exp,
             level,
-            KarmaLossCatalog.MobiusCt0Interlude.ModifierForLevel(level),
+            KarmaLoss.ModifierForLevel(level),
             rate);
 
     static SpawnCatalog MobMap(int mobLevel = 24) =>
@@ -39,7 +41,7 @@ public sealed class KarmaWashOffTests
     static async Task<(NetTestKit Kit, ZoneEntity Mob, ZoneEntity Player)> SetupPlayerMobAsync(int mobLevel = 24, int playerLevel = 1)
     {
         var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(mobLevel), "karma",
-            karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
+            karmaLoss: KarmaLoss);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (_, player) = await kit.EnterAsync();
         player.Level = playerLevel;
@@ -94,7 +96,7 @@ public sealed class KarmaWashOffTests
     [Fact]
     public async Task Level_up_kill_uses_new_level_modifier()
     {
-        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLoss);
         var (_, player) = await kit.EnterAsync();
         var table = kit.Game.Classes!.Experience;
         player.Level = 1;
@@ -142,7 +144,7 @@ public sealed class KarmaWashOffTests
     public async Task Pvp_area_blocks_karma_wash_off()
     {
         const int arenaX = -87920, arenaY = 142220, arenaZ = -2000;
-        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLoss);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (_, player) = await kit.EnterAsync(x: arenaX, y: arenaY, z: arenaZ);
         Assert.True(kit.World.InPvpArea(player));
@@ -157,7 +159,7 @@ public sealed class KarmaWashOffTests
     [Fact]
     public async Task Party_kill_burns_karma_per_member_share_only()
     {
-        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(24), "karma", karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(24), "karma", karmaLoss: KarmaLoss);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var (_, a) = await kit.EnterAsync();
         var (_, b) = await kit.EnterAsync(x: NetTestKit.ElfX + 40);
@@ -181,21 +183,68 @@ public sealed class KarmaWashOffTests
     }
 
     [Fact]
-    public async Task Max_level_player_with_full_exp_bar_does_not_burn_karma()
+    public async Task Max_level_player_with_full_exp_bar_still_burns_karma()
     {
-        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
-        Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLoss);
         var (_, player) = await kit.EnterAsync();
         var table = kit.Game.Classes!.Experience;
         int max = table.MaxLevel;
         player.Level = max;
         player.Exp = table.ExpToBeLevel(max);
         player.Karma = 720;
-        mob.DamageBy[player.ObjectId] = 1000;
 
+        kit.World.ApplyQuestExp(player, MobExp, 0);
+
+        int expected = 720 - Lost(720, MobExp, max);
+        Assert.Equal(expected, player.Karma);
+        Assert.True(expected < 720);
+        Assert.Equal(max, player.Level);
+        Assert.Equal(table.ExpToBeLevel(max), player.Exp);
+    }
+
+    [Fact]
+    public async Task Mob_kill_emits_karma_sysmsg_1282_via_fanout()
+    {
+        var (kit, mob, player) = await SetupPlayerMobAsync();
+        player.Karma = 500;
+        mob.DamageBy[player.ObjectId] = 500;
+        var rec = kit.Record();
         kit.World.ApplyQuestKillReward(player, mob);
+        Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
+            c => c[1] is SystemMessageMsg m && m.Id == ZoneWorld.KarmaChangedMessageId);
+    }
 
-        Assert.Equal(720, player.Karma);
+    [Trait("Category", "Integration")]
+    [Fact]
+    public async Task Quest_reward_publish_path_sends_user_info_and_washes_karma()
+    {
+        const int QuestId = 998;
+        const int RoxxyIndex = 0;
+        const int BitzIndex = 1;
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer actor = await bench.EnterAsync("pkquest", "PkQuest");
+        var roxxy = TalkingIsland.Villagers[RoxxyIndex];
+        var bitz = TalkingIsland.Villagers[BitzIndex];
+        actor.MoveTo(roxxy.X, roxxy.Y, roxxy.Z);
+        Assert.Null(await actor.QuestEvent(roxxy.ObjectId, QuestId, ""));
+        Assert.Null(await actor.QuestEvent(roxxy.ObjectId, QuestId, "accept"));
+        Assert.Null(await actor.QuestEvent(bitz.ObjectId, QuestId, "heard"));
+        Assert.Null(await actor.QuestEvent(roxxy.ObjectId, QuestId, ""));
+
+        const int karmaBefore = 5000;
+        actor.Player.Karma = karmaBefore;
+        long expBefore = actor.Player.Exp;
+        bench.Rec.Calls.Clear();
+        Assert.Null(await actor.QuestEvent(roxxy.ObjectId, QuestId, "reward"));
+
+        long rewardExp = actor.Player.Exp - expBefore;
+        Assert.True(rewardExp > 0);
+        int expected = karmaBefore - Lost(karmaBefore, rewardExp, actor.Player.Level);
+        Assert.Equal(expected, actor.Player.Karma);
+        Assert.Contains(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutUserInfo)),
+            c => c[1] is UserInfoMsg u && u.Karma == expected);
+        Assert.Contains(bench.Rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)),
+            c => c[1] is SystemMessageMsg m && m.Id == ZoneWorld.KarmaChangedMessageId);
     }
 
     [Fact]
@@ -223,7 +272,7 @@ public sealed class KarmaWashOffTests
     [Fact]
     public async Task Karma_persists_after_mob_wash_and_relog()
     {
-        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", karmaLoss: KarmaLoss);
         Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
         var who = kit.Create(classId: 54, race: 4);
         var (session, player) = await kit.EnterAsync(who);
@@ -234,7 +283,7 @@ public sealed class KarmaWashOffTests
         Assert.True(after < 720);
 
         var kit2 = new NetTestKit(LoadTestCombatSettings.Disabled, MobMap(), "karma", store: kit.Store,
-            karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
+            karmaLoss: KarmaLoss);
         var (_, again) = await kit2.EnterAsync(who);
         Assert.Equal(after, again.Karma);
     }
@@ -246,7 +295,7 @@ public sealed class KarmaWashOffTests
         internal static async Task<(NetTestKit Kit, ZoneEntity Killer, ZoneEntity Victim)> PairAsync(int victimLevel = 20)
         {
             var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting",
-                karmaLoss: KarmaLossCatalog.MobiusCt0Interlude);
+                karmaLoss: KarmaLoss);
             var (_, killer) = await kit.EnterAsync(classId: 0, race: 0, x: X, y: Y, z: Z);
             var (_, victim) = await kit.EnterAsync(classId: 0, race: 0, x: X + 30, y: Y, z: Z);
             victim.Level = victimLevel;

@@ -1,3 +1,4 @@
+using Fineage.Game.Skills;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
@@ -46,7 +47,7 @@ public sealed partial class ZoneWorld
 
         long now = NowUnixMs();
         bool dead = s.Dead || s.CurHp <= 0;
-        if (dead && entry.Kind is not SummonActionKind.UnsummonPet)
+        if (dead && entry.Kind is not (SummonActionKind.UnsummonPet or SummonActionKind.UnsummonServitor))
             return null;
         if (st.Pet != null && st.Pet.Fed <= 0 && entry.Kind is not SummonActionKind.UnsummonPet)
         {
@@ -93,9 +94,237 @@ public sealed partial class ZoneWorld
                     return null;
                 BroadcastSinEaterChat(s);
                 return null;
+            case SummonActionKind.SpecialSkill:
+                OrderSpecialSkill(session, owner, s, st, actionId, entry, ctrl, shift);
+                return null;
         }
 
         return null;
+    }
+
+    bool CanControlSummon(ZoneSession session, ZoneEntity owner, ZoneEntity s, SummonState st)
+    {
+        if (st.Pet != null && s.Level - owner.Level > 20)
+        {
+            SelfLine(session, SysMsgPetTooHighLevel, "Your pet is too high level to control.");
+            return false;
+        }
+        return true;
+    }
+
+    bool RefuseIfImmobilized(ZoneSession session, ZoneEntity s)
+    {
+        if (!IsImmobilized(s))
+            return false;
+        // Mobius CT0: rooted / disabled summons cannot start owner-ordered skills (same line as unsummon refusal).
+        SelfLine(session, SysMsgSummonImmobilized, "Your pet/servitor is currently in a state of distress.");
+        return true;
+    }
+
+    /// <summary>
+    /// Mobius <c>RequestActionUse.useSkill</c>: resolve the NPC parameter or hardcoded skill, pick the
+    /// action target, then queue <c>useMagic</c> on the summon.
+    /// </summary>
+    void OrderSpecialSkill(
+        ZoneSession session,
+        ZoneEntity owner,
+        ZoneEntity s,
+        SummonState st,
+        int actionId,
+        SummonActionEntry entry,
+        bool forced,
+        bool shift)
+    {
+        if (!CanControlSummon(session, owner, s, st))
+            return;
+        if (RefuseIfImmobilized(session, s))
+            return;
+        if (IsSiegeServitor(st) && !OwnerSiegeCombatActive(owner, session))
+        {
+            bool doorOrFlagSkill = entry.Target == SummonSkillTarget.DoorOrFlag &&
+                                   session.SelectedTargetId > 0 &&
+                                   _byId.TryGetValue(session.SelectedTargetId, out var siegeTarget) &&
+                                   SummonSiegeStructureAttackAllowed(owner, siegeTarget);
+            if (!doorOrFlagSkill)
+            {
+                SelfLine(session, SiegeProtocol.InvalidTarget, "Invalid target.");
+                return;
+            }
+        }
+        // Protocol table is the routing source; catalog supplies NPC / PetSkillData ranks.
+        var row = _summonSkills.Actions.Find(actionId);
+        if (row == null)
+        {
+            ZoneLog.Info($"summon-actions.json has no row for action {actionId}");
+            return;
+        }
+        if (!_summonSkills.Actions.TryResolve(s.NpcId, row, s.Level, out int skillId, out int level))
+            return;
+
+        var template = _game.Skills.Find(skillId);
+        if (template == null)
+        {
+            ZoneLog.Error($"[summon-action] skill {skillId} missing from skills.json (action {actionId}, npc {s.NpcId})");
+            return;
+        }
+
+        ZoneEntity? target = ResolveSummonActionSkillTarget(session, owner, s, template, entry);
+        if (target == null)
+            return;
+        if (entry.Target == SummonSkillTarget.DoorOrFlag)
+        {
+            if (target.SiegeNpc?.Role is not (SiegeNpcRole.Door or SiegeNpcRole.Flag))
+            {
+                SelfLine(session, SiegeProtocol.InvalidTarget, "Invalid target.");
+                return;
+            }
+            if (!SummonSiegeStructureAttackAllowed(owner, target))
+            {
+                SelfLine(session, entry.Target == SummonSkillTarget.DoorOrFlag && target.SiegeNpc.Role == SiegeNpcRole.Flag
+                    ? SiegeProtocol.InvalidTarget
+                    : SysMsgSummonWrongTarget,
+                    entry.Target == SummonSkillTarget.DoorOrFlag && target.SiegeNpc.Role == SiegeNpcRole.Flag
+                        ? "Invalid target."
+                        : "The target of the summoned monster is wrong.");
+                return;
+            }
+        }
+        else if (SummonActionSkillNeedsTargetGate(template, skillId) && !IsCorpseMobSkill(template))
+        {
+            bool hostileAreaCenter = ReferenceEquals(target, s) && HostileSummonAreaSkill(template, skillId);
+            if (!hostileAreaCenter &&
+                !SummonTargetAllowed(session, owner, s, target, forced) &&
+                !(target.SiegeNpc?.Role is SiegeNpcRole.Door or SiegeNpcRole.Flag &&
+                  SummonSiegeStructureAttackAllowed(owner, target)))
+            {
+                SelfLine(session, SysMsgSummonWrongTarget, "The target of the summoned monster is wrong.");
+                return;
+            }
+        }
+        else if (!IsCorpseMobSkill(template) && (target.Dead || target.CurHp <= 0))
+        {
+            SelfLine(session, SysMsgSummonWrongTarget, "The target of the summoned monster is wrong.");
+            return;
+        }
+
+        if (st.PendingSkillId == 0)
+            st.PendingSkillReturnToFollow = st.TargetId == 0 && st.ResumeAttackTargetId == 0;
+        st.PendingSkillId = skillId;
+        st.PendingSkillLevel = level;
+        st.PendingSkillShift = shift;
+        st.PendingSkillForced = forced;
+        bool keepsAttack = SummonActionSkillKeepsAttackOrder(template, skillId);
+        if (keepsAttack)
+        {
+            st.PendingSkillTargetId = IsAuraTarget(template) || IsFrontAuraTarget(template)
+                ? s.ObjectId
+                : target.ObjectId;
+        }
+        else
+        {
+            st.PendingSkillTargetId = 0;
+            if (st.TargetId > 0 && st.TargetId != target.ObjectId && st.ResumeAttackTargetId == 0)
+                st.ResumeAttackTargetId = st.TargetId;
+            st.TargetId = target.ObjectId;
+        }
+        st.MoveOrder = false;
+        if (st.Pet != null)
+            st.Pet.PickupTargetId = 0;
+        SendSummonInfo(s);
+    }
+
+    bool HostileSummonAreaSkill(SkillDefinition template, int skillId) =>
+        !SummonSkillIsFriendly(skillId) &&
+        (IsAreaTarget(template) || IsFrontAreaTarget(template) || IsAuraTarget(template) || IsFrontAuraTarget(template));
+
+    bool SummonActionSkillNeedsTargetGate(SkillDefinition template, int skillId)
+    {
+        if (template.IsDebuffSkill || _skillCombat.TryGet(skillId, out _))
+            return true;
+        if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase) ||
+            template.TargetType.Equals("SELF", StringComparison.OrdinalIgnoreCase))
+            return false;
+        if (IsMultiHostileTarget(template))
+            return true;
+        return !SummonSkillIsFriendly(skillId);
+    }
+
+    bool SummonActionSkillKeepsAttackOrder(SkillDefinition template, int skillId)
+    {
+        if (template.TargetType.Equals("SELF", StringComparison.OrdinalIgnoreCase) ||
+            template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (SummonSkillIsFriendly(skillId))
+            return true;
+        if (IsAuraTarget(template) || IsFrontAuraTarget(template))
+            return true;
+        if (IsAreaTarget(template) || IsFrontAreaTarget(template))
+            return true;
+        return false;
+    }
+
+    static bool IsCorpseMobSkill(SkillDefinition template) =>
+        template.TargetType.Equals("AREA_CORPSE_MOB", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Mobius skill <c>targetType</c> overrides the action table when they disagree (Wild Defense is SELF, not owner).</summary>
+    ZoneEntity? ResolveSummonActionSkillTarget(
+        ZoneSession session,
+        ZoneEntity owner,
+        ZoneEntity s,
+        SkillDefinition template,
+        SummonActionEntry entry)
+    {
+        if (template.TargetType.Equals("SELF", StringComparison.OrdinalIgnoreCase))
+            return s;
+        if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
+            return s;
+        if (template.TargetType.Equals("OWNER_PET", StringComparison.OrdinalIgnoreCase))
+            return owner;
+        if ((template.TargetType.Equals("AURA", StringComparison.OrdinalIgnoreCase) ||
+             template.TargetType.Equals("FRONT_AURA", StringComparison.OrdinalIgnoreCase)) &&
+            !template.IsDebuffSkill)
+            return s;
+        if (IsCorpseMobSkill(template))
+        {
+            int corpseId = session.SelectedTargetId;
+            if (corpseId <= 0 || !_byId.TryGetValue(corpseId, out var corpse))
+                return null;
+            return corpse;
+        }
+        if (entry.Target == SummonSkillTarget.Owner &&
+            !template.TargetType.Equals("AREA", StringComparison.OrdinalIgnoreCase) &&
+            !template.TargetType.Equals("FRONT_AREA", StringComparison.OrdinalIgnoreCase))
+            return owner;
+        int targetId = session.SelectedTargetId;
+        if (targetId <= 0 || !_byId.TryGetValue(targetId, out var target))
+        {
+            if (entry.Target is SummonSkillTarget.DoorOrFlag or SummonSkillTarget.Current)
+                SelfLine(session, entry.Target == SummonSkillTarget.DoorOrFlag
+                    ? SiegeProtocol.InvalidTarget
+                    : SysMsgSummonWrongTarget,
+                    entry.Target == SummonSkillTarget.DoorOrFlag ? "Invalid target." : "The target of the summoned monster is wrong.");
+            return null;
+        }
+        return target;
+    }
+
+    /// <summary>Siege golem / Wild Hog Cannon may use special skills only while their owner is in an active siege as attacker.</summary>
+    bool OwnerSiegeCombatActive(ZoneEntity owner, ZoneSession session)
+    {
+        int clan = SiegeClanOf(owner);
+        if (clan <= 0)
+            return false;
+        foreach (var castle in _siege.Board.Castles)
+        {
+            if (castle.InProgress && SiegeSide(clan, castle.Id) == SiegeProtocol.StateAttacker)
+                return true;
+        }
+
+        int hallId = HallAtPosition(owner.X, owner.Y);
+        if (hallId <= 0)
+            return false;
+        var hall = _chSiege.Board.Find(hallId);
+        return hall is { InProgress: true } && hall.OwnerClanId != clan;
     }
 
     void OrderFollow(ZoneEntity s, SummonState st)
@@ -117,7 +346,11 @@ public sealed partial class ZoneWorld
     bool OrderStop(ZoneEntity s, SummonState st)
     {
         if (IsImmobilized(s))
+        {
+            if (OwnerOf(s)?.Session is { } session)
+                RefuseIfImmobilized(session, s);
             return false;
+        }
         ClearSummonOrder(st, s, halt: true);
         st.Following = st.StartFollow;
         SendSummonInfo(s);
@@ -126,8 +359,14 @@ public sealed partial class ZoneWorld
 
     bool OrderMoveTo(ZoneEntity s, SummonState st, ZoneEntity target)
     {
-        if (ReferenceEquals(target, s) || IsImmobilized(s))
+        if (ReferenceEquals(target, s))
             return false;
+        if (IsImmobilized(s))
+        {
+            if (OwnerOf(s)?.Session is { } session)
+                RefuseIfImmobilized(session, s);
+            return false;
+        }
         st.StartFollow = false;
         st.Following = false;
         ClearSummonOrder(st, s, halt: false);
@@ -142,12 +381,12 @@ public sealed partial class ZoneWorld
     {
         if (SummonActionTable.IsPassiveSummonNpc(s.NpcId))
             return false;
-        if (st.Pet != null && s.Level - owner.Level > 20)
+        if (!CanControlSummon(session, owner, s, st))
             return false;
-        bool doorTarget = target.SiegeNpc?.Role == SiegeNpcRole.Door;
-        if (doorTarget && !IsSiegeServitor(st))
+        bool siegeStructure = target.SiegeNpc?.Role is SiegeNpcRole.Door or SiegeNpcRole.Flag;
+        if (siegeStructure && !IsSiegeServitor(st))
             return false;
-        if (doorTarget && !SummonDoorAttackAllowed(owner, target))
+        if (siegeStructure && !SummonSiegeStructureAttackAllowed(owner, target))
         {
             SelfLine(session, SysMsgSummonWrongTarget, "The target of the summoned monster is wrong.");
             return false;
@@ -178,7 +417,7 @@ public sealed partial class ZoneWorld
             return false;
         }
 
-        if (!doorTarget && credit.Kind == ZoneEntityKind.Npc &&
+        if (!siegeStructure && credit.Kind == ZoneEntityKind.Npc &&
             !ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable) && target.SiegeNpc == null)
         {
             SelfLine(session, SysMsgSummonWrongTarget, "The target of the summoned monster is wrong.");
@@ -195,13 +434,14 @@ public sealed partial class ZoneWorld
                 return false;
         }
 
-        if (!doorTarget && !ValidSummonTarget(owner, s, target))
+        if (!siegeStructure && !ValidSummonTarget(owner, s, target))
         {
             SelfLine(session, SysMsgSummonWrongTarget, "The target of the summoned monster is wrong.");
             return false;
         }
 
-        st.PendingSkillId = 0;
+        st.ResumeAttackTargetId = 0;
+        ClearSummonPendingSkill(st);
         st.TargetId = target.ObjectId;
         st.MoveOrder = false;
         if (st.Pet != null)
@@ -220,7 +460,7 @@ public sealed partial class ZoneWorld
             SelfLine(session, SysMsgDeadPetCannotReturn, "A dead pet cannot be sent back.");
             return;
         }
-        if (IsImmobilized(s))
+        if (RefuseIfImmobilized(session, s))
             return;
         if (s.CombatUntilUnixMs > now)
         {
@@ -240,7 +480,7 @@ public sealed partial class ZoneWorld
     {
         if (st.Pet != null)
             return;
-        if (IsImmobilized(s))
+        if (RefuseIfImmobilized(session, s))
             return;
         bool dead = s.Dead || s.CurHp <= 0;
         if (!dead && s.CombatUntilUnixMs > now)
@@ -268,23 +508,32 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Mobius door <c>isAutoAttackable</c> / siege in progress, judged on the owner like player melee.</summary>
-    bool SummonDoorAttackAllowed(ZoneEntity owner, ZoneEntity door)
+    bool SummonDoorAttackAllowed(ZoneEntity owner, ZoneEntity door) =>
+        door.SiegeNpc?.Role == SiegeNpcRole.Door && SummonSiegeStructureAttackAllowed(owner, door);
+
+    bool SummonSiegeStructureAttackAllowed(ZoneEntity owner, ZoneEntity structure)
     {
-        var info = door.SiegeNpc;
-        if (info?.Role != SiegeNpcRole.Door)
+        var info = structure.SiegeNpc;
+        if (info == null)
             return false;
         var castle = info.CastleId > 0 ? _siege.ReadBoard.Find(info.CastleId) : null;
         var hall = info.HallId > 0 ? _chSiege.Board.Find(info.HallId) : null;
         bool inProgress = info.CastleId > 0 ? castle?.InProgress == true : hall?.InProgress == true;
         if (!inProgress)
             return false;
-        return DoorAttackAllowed(info, castle, owner);
+        return info.Role switch
+        {
+            SiegeNpcRole.Door => DoorAttackAllowed(info, castle, owner),
+            SiegeNpcRole.Flag => SiegeClanOf(owner) != info.FlagClanId,
+            _ => false
+        };
     }
 
     void ClearSummonOrder(SummonState st, ZoneEntity s, bool halt)
     {
         st.TargetId = 0;
-        st.PendingSkillId = 0;
+        st.ResumeAttackTargetId = 0;
+        ClearSummonPendingSkill(st);
         st.MoveOrder = false;
         if (st.Pet != null)
             st.Pet.PickupTargetId = 0;
@@ -293,7 +542,10 @@ public sealed partial class ZoneWorld
     }
 
     static bool IsSiegeServitor(SummonState st) =>
-        st.Kind == SummonKindNet.Servitor && st.SkillId == SummonSiegeGolemSkillId;
+        st.Kind == SummonKindNet.Servitor &&
+        (st.SkillId == SummonSiegeGolemSkillId ||
+         st.SkillId == SummonWildHogCannonSkillId ||
+         st.SkillId == SummonSwoopCannonSkillId);
 
     void BroadcastSinEaterChat(ZoneEntity s)
     {

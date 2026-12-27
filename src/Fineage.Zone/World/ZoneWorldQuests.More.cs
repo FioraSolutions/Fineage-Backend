@@ -12,8 +12,6 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    /// <summary>Applies quest exp/sp and reports whether the character gained a level (Mobius <c>addLevel</c>).</summary>
-    bool ApplyProgress(ZoneEntity player, QuestOutcome outcome) => ApplyExpSp(player, outcome.Exp, outcome.Sp);
 
     /// <summary>
     /// Mobius quest <c>addSpawn(npcId, npc, randomOffset, …)</c> + <c>addAttackDesire</c>:
@@ -110,6 +108,23 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
+    /// Mobius <c>PlayerStat.addExpAndSp</c>: one <c>updateUserInfo</c> after karma/exp; peer <c>CharInfo</c> only when karma hits 0.
+    /// </summary>
+    bool ApplyExpSpAndNotifyPlayer(ZoneEntity player, long exp, int sp)
+    {
+        if (exp == 0 && sp == 0)
+            return false;
+
+        int karmaBefore = player.Karma;
+        bool levelled = ApplyExpSp(player, exp, sp);
+        if (player.Session != null)
+            SelfUserInfo(player);
+        if (karmaBefore > 0 && player.Karma == 0)
+            FanoutCharInfoPeers(player);
+        return levelled;
+    }
+
+    /// <summary>
     /// Mobius <c>PlayerStat.addExpAndSp</c> → <c>addExp</c> → <c>addLevel</c>: rolls the exp counter, and when it crosses
     /// a row also raises level, refreshes max HP/MP and refills them. Returns true on a level gain so the caller can run
     /// <see cref="ApplyLevelUp"/> (rewardSkills, penalties, packets).
@@ -152,9 +167,8 @@ public sealed partial class ZoneWorld
             }
         }
 
-        // Mobius PlayerStat.addExp: decreaseKarma runs after super.addExp (current level row).
-        bool expAbsorbed = exp > 0 && (player.Exp > expBefore || player.Level > levelBefore);
-        if (expAbsorbed)
+        // Mobius PlayerStat.addExp: decreaseKarma after super.addExp; PlayableStat.addExp returns true at max-level cap.
+        if (exp > 0)
             DecreaseKarmaByGainedExp(player, exp);
 
         return player.Level != levelBefore;
