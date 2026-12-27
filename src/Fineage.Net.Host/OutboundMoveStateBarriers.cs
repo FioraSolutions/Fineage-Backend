@@ -109,7 +109,8 @@ static class OutboundMoveStateBarriers
     {
         AddExact(list, atk.AttackerValue, atk.AttackerGeneration);
         AddExact(list, atk.TargetValue, atk.TargetGeneration);
-        // ExtraHits are additional damage rows on the same swing (dual / fist); they do not name further targets.
+        foreach (AttackHitNet hit in atk.ExtraHits ?? Array.Empty<AttackHitNet>())
+            AddObjectId(list, hit.TargetObjectId);
     }
 
     static void AddMagicSkillUse(List<(ulong Value, uint Generation, bool ExactGeneration)> list, MagicSkillUseNetMsg cast)
