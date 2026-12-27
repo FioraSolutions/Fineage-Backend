@@ -158,11 +158,13 @@ public sealed partial class ZoneWorld
             }
         }
 
-        var template = _game.Skills.Find(hit.SkillId) ?? _game.Skills.Require(hit.SkillId);
-        template.TryLevelData(hit.Level, out var levelData);
-        if (hit.ChargeLaunchMp &&
-            !TryPaySkillLaunchMpAtHit(player, template, levelData))
-            return;
+        if (hit.ChargeLaunchMp)
+        {
+            var template = _game.Skills.Find(hit.SkillId) ?? _game.Skills.Require(hit.SkillId);
+            template.TryLevelData(hit.Level, out var levelData);
+            if (!TryPaySkillLaunchMpAtHit(player, template, levelData))
+                return;
+        }
 
         PayCastHpAtHit(player, hit);
         ZoneHotPathLogs.SkillEffect(hit.SkillId, hit.Level, target!.ObjectId);

@@ -108,11 +108,7 @@ public sealed partial class ZoneWorld
         {
             if (player.ChannelUntilMs <= 0)
                 continue;
-            if (player.Dead || now >= player.ChannelUntilMs)
-            {
-                ClearChannel(player);
-                continue;
-            }
+
             if (player.ChannelLaunchMpPending && now >= player.ChannelLaunchMpDueMs)
             {
                 if (_game.Skills.Find(player.ChannelSkillId) is { } channelTemplate &&
@@ -124,6 +120,12 @@ public sealed partial class ZoneWorld
                 }
 
                 player.ChannelLaunchMpPending = false;
+            }
+
+            if (player.Dead || now >= player.ChannelUntilMs)
+            {
+                ClearChannel(player);
+                continue;
             }
 
             if (now < player.ChannelNextTickMs)

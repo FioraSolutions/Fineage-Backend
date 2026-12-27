@@ -134,7 +134,8 @@ public sealed partial class ZoneWorld
     /// Mobius <c>onMagicHitTimer</c>: pay launch MP or abort the cast with SysMsg 24, skipping HP cost and skill effect.
     /// </summary>
     /// <returns><see langword="true"/> when launch MP was paid or not required.</returns>
-    internal bool TryPaySkillLaunchMpAtHit(ZoneEntity player, SkillDefinition template, SkillLevelData levelData)
+    internal bool TryPaySkillLaunchMpAtHit(ZoneEntity player, SkillDefinition template, SkillLevelData levelData,
+        bool fanoutStatus = true)
     {
         int cost = SkillMpLaunchCost(player, template, levelData);
         if (cost <= 0)
@@ -148,7 +149,7 @@ public sealed partial class ZoneWorld
         }
 
         ConsumeSkillMp(player, template, SkillMpLaunchRaw(player, template, levelData));
-        if (NetBridge != null)
+        if (fanoutStatus && NetBridge != null)
             NetBridge.FanoutStatusUpdate([player.ObjectId], CasterMpStatus(player));
         return true;
     }

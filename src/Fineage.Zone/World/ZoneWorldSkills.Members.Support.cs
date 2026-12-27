@@ -114,7 +114,7 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        PaySkillCost(player, template, levelData);
+        var casterStatus = PaySkillCost(player, template, levelData);
         if (template.ReuseDelayMsAt(level) > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + template.ReuseDelayMsAt(level);
 
@@ -129,7 +129,7 @@ public sealed partial class ZoneWorld
 
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, CasterMpStatus(player));
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         // Mobius onMagicFinalizer: resurrection is a positive self/support skill → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);

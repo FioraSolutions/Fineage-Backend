@@ -40,7 +40,6 @@ public sealed partial class ZoneWorld
 
         if (mpInitial > 0)
             player.CurMp = Math.Max(0, player.CurMp - mpInitial);
-        player.SkillCastChargeLaunchMp = true;
 
         if (!ArmCastResources(session, player, template, levelData))
             return FailCastStartAfterMobiusEconomy(session, player, castAnimationVisible: true);
