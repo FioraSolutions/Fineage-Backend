@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Fineage.Game.Skills;
 
 namespace Fineage.Game.Services;
 
@@ -69,7 +70,10 @@ public sealed class SummonCatalog
         var actionsPath = TeleportCatalog.FindFile(SummonActionCatalog.FileName)
             ?? throw new FileNotFoundException($"Could not find data/{SummonActionCatalog.FileName}.");
         var actions = SummonActionCatalog.Parse(File.ReadAllText(actionsPath), actionsPath);
-        actions.ValidateAgainst(parsed);
+        var skillsPath = TeleportCatalog.FindFile(SkillCatalog.FileName)
+            ?? throw new FileNotFoundException($"Could not find data/{SkillCatalog.FileName}.");
+        var skills = SkillCatalog.Load(skillsPath);
+        actions.ValidateAgainst(parsed, skills);
         return new SummonCatalog(parsed._bySkill, parsed._npcSkills, actions);
     }
 
@@ -185,8 +189,9 @@ public sealed class SummonActionCatalog
         return Math.Max(1, level);
     }
 
-    public void ValidateAgainst(SummonCatalog summons)
+    public void ValidateAgainst(SummonCatalog summons, SkillCatalog skills)
     {
+        ArgumentNullException.ThrowIfNull(skills);
         if (_actions.Count == 0)
             throw new InvalidDataException($"{FileName} has no actions.");
         int[] expected =
@@ -237,6 +242,45 @@ public sealed class SummonActionCatalog
                     throw new InvalidDataException($"{FileName} summon skill {skill.SkillId} has an invalid npc.");
             }
         }
+
+        foreach (var (npcId, names) in _npcParams)
+        {
+            foreach (var (_, pair) in names)
+                ValidateSkillLevel(skills, pair.SkillId, pair.Level, $"npc {npcId}");
+        }
+
+        foreach (var (npcId, rows) in _petSkills)
+        {
+            foreach (var (skillId, skillLevel) in rows)
+            {
+                if (skillLevel == 0)
+                    continue;
+                ValidateSkillLevel(skills, skillId, skillLevel, $"pet {npcId}");
+            }
+        }
+
+        foreach (var action in _actions.Values)
+        {
+            if (action.SkillId <= 0)
+                continue;
+            foreach (var (npcId, rows) in _petSkills)
+            {
+                foreach (var (skillId, skillLevel) in rows)
+                {
+                    if (skillId != action.SkillId || skillLevel == 0)
+                        continue;
+                    ValidateSkillLevel(skills, skillId, skillLevel, $"action {action.ActionId} pet {npcId}");
+                }
+            }
+        }
+    }
+
+    static void ValidateSkillLevel(SkillCatalog skills, int skillId, int level, string context)
+    {
+        var template = skills.Find(skillId)
+            ?? throw new InvalidDataException($"{FileName} {context} references missing skill {skillId}.");
+        if (!template.TryLevelData(level, out _))
+            throw new InvalidDataException($"{FileName} {context} references skill {skillId} level {level} which is not defined.");
     }
 
     public static SummonActionCatalog Parse(string json, string source = FileName)

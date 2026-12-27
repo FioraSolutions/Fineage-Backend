@@ -1,4 +1,5 @@
 using Fineage.Game.Services;
+using Fineage.Game.Skills;
 using Xunit;
 
 namespace Fineage.Game.Tests;
@@ -27,6 +28,36 @@ public sealed class SummonActionCatalogTests
         Assert.True(catalog.Actions.TryResolve(12311, buff, 20, out skillId, out level));
         Assert.Equal(4711, skillId);
         Assert.Equal(1, level);
+    }
+
+    [Fact]
+    public void ValidateAgainst_rejects_undefined_skill_level_in_npc_parameters()
+    {
+        var summons = SummonCatalog.LoadDefault();
+        var skills = SkillCatalog.Load(
+            TeleportCatalog.FindFile(SkillCatalog.FileName)
+            ?? throw new InvalidOperationException("skills.json missing"));
+        var actionsJson = File.ReadAllText(
+            TeleportCatalog.FindFile(SummonActionCatalog.FileName)
+            ?? throw new InvalidOperationException("summon-actions.json missing"));
+        actionsJson = actionsJson.Replace(
+            """
+               "Buff": [
+                4711,
+                1
+               ]
+            """,
+            """
+               "Buff": [
+                4711,
+                99
+               ]
+            """,
+            StringComparison.Ordinal);
+        var broken = SummonActionCatalog.Parse(actionsJson);
+        var ex = Assert.Throws<InvalidDataException>(() => broken.ValidateAgainst(summons, skills));
+        Assert.Contains("4711", ex.Message);
+        Assert.Contains("99", ex.Message);
     }
 
     [Fact]

@@ -35,6 +35,10 @@ sealed class SummonState
     public int PendingSkillId { get; set; }
     /// <summary>Rank of <see cref="PendingSkillId"/> when the order named a level (RequestActionUse specials); 0 = look up <see cref="Skills"/>.</summary>
     public int PendingSkillLevel { get; set; }
+    /// <summary>Skill recipient when <see cref="TargetId"/> must stay on an attack order (self / party buffs).</summary>
+    public int PendingSkillTargetId { get; set; }
+    /// <summary>Mobius shift-click: cast without approaching the target.</summary>
+    public bool PendingSkillShift { get; set; }
     public long NextLifeTickMs { get; set; }
     public long NextAttackMs { get; set; }
     /// <summary>Dead summon: when the corpse goes away.</summary>
