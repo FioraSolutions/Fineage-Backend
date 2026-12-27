@@ -177,7 +177,7 @@ public sealed class NetCcMoveRefusalTests
         ApplyCc(who.Entity, 4515, "TURN_STONE", rig.NowMs);
         await who.DrainAsync();
         for (int i = 0; i < 4; i++)
-            _ = await SendMoveExpectZeroAsync(rig, who, destDx: 100 + i * 10);
+            await SendMoveExpectZeroAsync(rig, who, destDx: 100 + i * 10);
     }
 
     [Fact]
