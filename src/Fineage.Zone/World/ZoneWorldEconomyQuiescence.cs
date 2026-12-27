@@ -140,16 +140,29 @@ public sealed partial class ZoneWorld
 
     EconomyBagWrite OfflineBagWriteFor(int characterId, string account)
     {
-        foreach (var bag in _dirtyOfflineBags)
+        // BagsOf applies offline rows in queue order (last wins); newest data must land on the last row.
+        for (int i = _dirtyOfflineBags.Count - 1; i >= 0; i--)
         {
-            if (bag.CharacterId == characterId)
-                return bag;
+            if (_dirtyOfflineBags[i].CharacterId == characterId)
+                return _dirtyOfflineBags[i];
         }
 
         var write = new EconomyBagWrite(account, characterId);
         _dirtyOfflineBags.Add(write);
         return write;
     }
+
+    static bool EconomyQuiescenceImproved(EconomyDirtyDiagnostics before, EconomyDirtyDiagnostics after) =>
+        after.IsQuiescent
+        || after.LedgerPendingFlush < before.LedgerPendingFlush
+        || after.DirtyInventories < before.DirtyInventories
+        || after.DirtyWarehouses < before.DirtyWarehouses
+        || after.DirtyFreight < before.DirtyFreight
+        || after.DirtyOfflineBags < before.DirtyOfflineBags
+        || after.EconomyInFlightCharacters < before.EconomyInFlightCharacters
+        || after.PersistQueuedOrInFlight < before.PersistQueuedOrInFlight
+        || after.PersistUnfinishedBatches < before.PersistUnfinishedBatches
+        || after.DirtyWorldStateSystems.Count < before.DirtyWorldStateSystems.Count;
 
     bool TryAccountForOfflineEconomy(int characterId, ZoneSession? session, out string account)
     {
@@ -175,9 +188,6 @@ public sealed partial class ZoneWorld
     {
         long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
 
-        if (_economyPersist == null)
-            return TryCommitDirtyEconomy(discardWithoutPublish: null) && DescribeEconomyDirty().IsQuiescent;
-
         if (promoteDetachedOffline)
             PromoteDetachedDirtyEconomyToOfflineBags();
 
@@ -186,39 +196,49 @@ public sealed partial class ZoneWorld
         {
             using (_affinity.Step())
             {
-                _economyPersist.DrainCompletions(this);
-                var snapshot = DescribeEconomyDirty();
-                if (snapshot.IsQuiescent && _economyPersist.PendingCount == 0 && _economyPersist.UnfinishedBatchCount == 0)
+                _economyPersist?.DrainCompletions(this);
+                var beforeRound = DescribeEconomyDirty();
+                if (beforeRound.IsQuiescent
+                    && (_economyPersist?.PendingCount ?? 0) == 0
+                    && (_economyPersist?.UnfinishedBatchCount ?? 0) == 0)
                     return true;
 
                 bool commitOk = true;
                 if (HasDirtyEconomy())
                     commitOk = TryCommitDirtyEconomy(discardWithoutPublish: null);
 
-                double secondsLeft = (deadline - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency;
-                if (secondsLeft <= 0)
-                    break;
-                var slice = TimeSpan.FromSeconds(Math.Min(secondsLeft, 2));
-                bool batchesOk = _economyPersist.WaitForAllBatches(slice, this);
-                _economyPersist.DrainCompletions(this);
+                bool batchesOk = true;
+                if (_economyPersist != null)
+                {
+                    double secondsLeft = (deadline - Stopwatch.GetTimestamp()) / (double)Stopwatch.Frequency;
+                    if (secondsLeft <= 0)
+                        break;
+                    var slice = TimeSpan.FromSeconds(Math.Min(secondsLeft, 2));
+                    batchesOk = _economyPersist.WaitForAllBatches(slice, this);
+                    _economyPersist.DrainCompletions(this);
+                }
 
-                if (!commitOk || !batchesOk)
+                var afterRound = DescribeEconomyDirty();
+                bool progressed = EconomyQuiescenceImproved(beforeRound, afterRound);
+                bool roundFailed = !commitOk || !batchesOk || (!progressed && !afterRound.IsQuiescent);
+                if (roundFailed)
                 {
                     failedAttempts++;
                     if (failedAttempts >= MaxQuiesceFailedAttempts)
                     {
                         ZoneLog.Error(
-                            $"economy quiesce phase={phase}: giving up after {failedAttempts} failed attempts ({DescribeEconomyDirty()})");
+                            $"economy quiesce phase={phase}: giving up after {failedAttempts} failed attempts ({afterRound})");
                         break;
                     }
 
                     ZoneLog.Warn(
-                        $"economy quiesce phase={phase}: attempt {failedAttempts}/{MaxQuiesceFailedAttempts} failed, commitOk={commitOk} batchesOk={batchesOk} ({DescribeEconomyDirty()})");
+                        $"economy quiesce phase={phase}: attempt {failedAttempts}/{MaxQuiesceFailedAttempts} failed, " +
+                        $"commitOk={commitOk} batchesOk={batchesOk} progressed={progressed} ({afterRound})");
                     var pause = QuiesceBackoff[Math.Min(failedAttempts - 1, QuiesceBackoff.Length - 1)];
                     if (pause > TimeSpan.Zero && Stopwatch.GetTimestamp() < deadline)
                         Thread.Sleep(pause);
                 }
-                else
+                else if (progressed)
                 {
                     failedAttempts = 0;
                 }

@@ -284,6 +284,22 @@ public sealed partial class ZoneWorld
     {
         ArgumentNullException.ThrowIfNull(write);
         using (_economyLock.Enter())
+        {
+            for (int i = _dirtyOfflineBags.Count - 1; i >= 0; i--)
+            {
+                if (_dirtyOfflineBags[i].CharacterId != write.CharacterId)
+                    continue;
+                var existing = _dirtyOfflineBags[i];
+                if (write.Inventory != null)
+                    existing.Inventory = write.Inventory;
+                if (write.Warehouse != null)
+                    existing.Warehouse = write.Warehouse;
+                if (write.Freight != null)
+                    existing.Freight = write.Freight;
+                return;
+            }
+
             _dirtyOfflineBags.Add(write);
+        }
     }
 }

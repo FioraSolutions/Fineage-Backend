@@ -278,6 +278,9 @@ public sealed class StoredStateAuditTests
         int _failed;
         public int Failed => Volatile.Read(ref _failed);
 
+        int _economyCommitInvocations;
+        public int EconomyCommitInvocations => Volatile.Read(ref _economyCommitInvocations);
+
         public DurableStore()
         {
             var proxy = DispatchProxy.Create<IAccountStore, Forward>()!;
@@ -296,6 +299,7 @@ public sealed class StoredStateAuditTests
                 ArgumentNullException.ThrowIfNull(targetMethod);
                 if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
                 {
+                    Interlocked.Increment(ref _owner._economyCommitInvocations);
                     if (_owner.Gate is { } gate)
                     {
                         _owner.Entered.Set();
