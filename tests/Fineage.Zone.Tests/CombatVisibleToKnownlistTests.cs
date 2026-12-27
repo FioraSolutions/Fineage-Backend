@@ -108,6 +108,9 @@ public sealed class CombatVisibleToKnownlistTests
         player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
         player.KnownSkills[PowerStrike] = 1;
         int hp = player.CurHp;
+        // First TryAttackAsync on an unselected id hits Mobius select-only in RequestAttack: it self-targets
+        // and returns null instead of the "attack" refusal we assert below.
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, session.ObjectId, CancellationToken.None));
 
         Assert.Equal("attack", await kit.World.TryAttackAsync(session, session.ObjectId, CancellationToken.None));
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
