@@ -109,8 +109,11 @@ static class OutboundMoveStateBarriers
     {
         AddExact(list, atk.AttackerValue, atk.AttackerGeneration);
         AddExact(list, atk.TargetValue, atk.TargetGeneration);
-        foreach (AttackHitNet hit in atk.ExtraHits ?? Array.Empty<AttackHitNet>())
-            AddObjectId(list, hit.TargetObjectId);
+        foreach (AttackHitNet? hit in atk.ExtraHits ?? Array.Empty<AttackHitNet>())
+        {
+            if (hit is { TargetObjectId: > 0 })
+                AddObjectId(list, hit.TargetObjectId);
+        }
     }
 
     static void AddMagicSkillUse(List<(ulong Value, uint Generation, bool ExactGeneration)> list, MagicSkillUseNetMsg cast)
