@@ -507,10 +507,22 @@ public sealed partial class ZoneWorld
             SummonApproach(s, owner, SummonFollowStop, now);
     }
 
-    bool ValidSummonTarget(ZoneEntity owner, ZoneEntity s, ZoneEntity t) =>
-        !ReferenceEquals(t, s) && !ReferenceEquals(t, owner) && !t.Dead && t.CurHp > 0 &&
-        t.Kind is ZoneEntityKind.Npc or ZoneEntityKind.Player && t.InstanceId == s.InstanceId &&
-        ZoneCombat.Within(s.X, s.Y, t.X, t.Y, SummonMaxChase);
+    bool ValidSummonTarget(ZoneEntity owner, ZoneEntity s, ZoneEntity t)
+    {
+        if (ReferenceEquals(t, s) || ReferenceEquals(t, owner) || t.Dead || t.CurHp <= 0)
+            return false;
+        if (t.Kind is not (ZoneEntityKind.Npc or ZoneEntityKind.Player) || t.InstanceId != s.InstanceId)
+            return false;
+        if (!ZoneCombat.Within(s.X, s.Y, t.X, t.Y, SummonMaxChase))
+            return false;
+        if (t.SiegeNpc?.Role == SiegeNpcRole.Door)
+        {
+            var st = s.Summon;
+            return st != null && IsSiegeServitor(st) && SummonDoorAttackAllowed(owner, t);
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Walk a summon to <paramref name="reach"/> of its target. The stop folds the target height in
@@ -645,7 +657,6 @@ public sealed partial class ZoneWorld
                 ClearSummonOrder(st, s, halt: false);
                 st.MoveOrder = true;
                 StartNpcMove(s, msg.X, msg.Y, msg.Z, now);
-                SendSummonInfo(s);
                 break;
             case SummonCommandKind.Attack:
                 {
@@ -726,7 +737,7 @@ public sealed partial class ZoneWorld
         {
             if (target.SiegeNpc?.Role == SiegeNpcRole.Door)
                 return s.Summon != null && IsSiegeServitor(s.Summon) && SummonDoorAttackAllowed(owner, target);
-            return ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable);
+            return ZoneCombat.TakesNpcCombatDamage(target.NpcType, target.Attackable) || target.SiegeNpc != null;
         }
         if (!forced && NeedsForce(owner, victim))
             return false;

@@ -18,6 +18,9 @@ public sealed class NetSummonActionUseTests
 {
     const int SummonKat = 1111;
     const int SummonSiegeGolem = 13;
+    const int MechanicGolem = 25;
+    const int HammerCrush = 4068;
+    const int Gludio = 1;
     const int Gremlin = 20001;
     const int WolfCollar = 2375;
     const int SinEaterCollar = 4425;
@@ -340,6 +343,121 @@ public sealed class NetSummonActionUseTests
         Assert.Equal(gate.ObjectId, golem.Summon!.TargetId);
         await RunAsync(siegeBench, siegeClock, 40);
         Assert.True(gate.CurHp < gateHp);
+    }
+
+    [Fact]
+    public async Task Siege_npc_skill_accepted_during_siege_and_door_skill_refused_without_siege()
+    {
+        const int hallDoorId = 17220001;
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "SkillDoor");
+        bench.World.LoadCastleDoorsFromTable(new DoorTable([
+            new DoorInstance
+            {
+                Id = hallDoorId,
+                Name = "test_gate",
+                X = -84495,
+                Y = 155208,
+                Z = -3150,
+                Nodes = [(-84494, 155208), (-84494, 155246), (-84497, 155246), (-84496, 155208)],
+                MinZ = -3192,
+                MaxZ = -2742,
+                MinX = -84497,
+                MaxX = -84494,
+                MinY = 155208,
+                MaxY = 155246,
+                ClanHallId = 28
+            }
+        ]));
+        var door = bench.World.FindCastleDoorEntity(hallDoorId)!;
+        var golem = bench.World.SpawnServitor(owner.Player, MechanicGolem, 1)!;
+        golem.X = door.X;
+        golem.Y = door.Y;
+        golem.Z = door.Z;
+        owner.Player.X = owner.Session.X = door.X;
+        owner.Player.Y = owner.Session.Y = door.Y;
+        owner.Player.Z = owner.Session.Z = door.Z;
+        int doorHp = door.CurHp;
+        Assert.Null(await bench.World.TrySummonCommandAsync(owner.Session,
+            new SummonCommandNetMsg { Kind = SummonCommandKind.UseSkill, SkillId = HammerCrush, TargetObjectId = door.ObjectId },
+            Ct));
+        Assert.Equal(0, golem.Summon!.PendingSkillId);
+        Assert.Equal(ZoneWorld.SysMsgSummonWrongTarget, Lines(bench).Last().Id);
+        Assert.Equal(doorHp, door.CurHp);
+
+        await bench.World.LeaveAsync(owner.Session, Ct);
+        var (siegeBench, siegeClock) = Open(mobiusSiege: true);
+        var leader = await SiegeLeaderAsync(siegeBench, "twratk", "TowerRaid");
+        Assert.Null(await siegeBench.World.TrySiegeRegisterAsync(leader.Session,
+            new SiegeRegisterRequestMsg { CastleId = Gludio, Attacker = 1, Joining = 1 }, Ct));
+        siegeClock.Now = DateTimeOffset.FromUnixTimeMilliseconds(siegeBench.World.Sieges.Find(Gludio)!.SiegeUnixMs);
+        Assert.Equal(SiegeStartKind.Started, siegeBench.World.StartSiege(Gludio));
+        var tower = siegeBench.World.SiegeNpcsForCastle(Gludio)
+            .First(n => n.SiegeNpc!.Role == SiegeNpcRole.ControlTower);
+        var mechanic = siegeBench.World.SpawnServitor(leader.Player, MechanicGolem, 1)!;
+        mechanic.X = tower.X;
+        mechanic.Y = tower.Y;
+        mechanic.Z = tower.Z;
+        leader.Player.X = leader.Session.X = tower.X;
+        leader.Player.Y = leader.Session.Y = tower.Y;
+        leader.Player.Z = leader.Session.Z = tower.Z;
+        Assert.Null(await siegeBench.World.TrySummonCommandAsync(leader.Session,
+            new SummonCommandNetMsg { Kind = SummonCommandKind.UseSkill, SkillId = HammerCrush, TargetObjectId = tower.ObjectId },
+            Ct));
+        Assert.Equal(HammerCrush, mechanic.Summon!.PendingSkillId);
+        Assert.Equal(tower.ObjectId, mechanic.Summon.TargetId);
+        await RunAsync(siegeBench, siegeClock, 60);
+        Assert.True(tower.CurHp < tower.MaxHp);
+    }
+
+    [Fact]
+    public async Task Summon_stops_attacking_door_when_siege_ends()
+    {
+        const int hallDoorId = 17220001;
+        var (siegeBench, siegeClock) = Open(mobiusSiege: true);
+        siegeBench.World.LoadCastleDoorsFromTable(new DoorTable([
+            new DoorInstance
+            {
+                Id = hallDoorId,
+                Name = "test_gate",
+                X = -84495,
+                Y = 155208,
+                Z = -3150,
+                Nodes = [(-84494, 155208), (-84494, 155246), (-84497, 155246), (-84496, 155208)],
+                MinZ = -3192,
+                MaxZ = -2742,
+                MinX = -84497,
+                MaxX = -84494,
+                MinY = 155208,
+                MaxY = 155246,
+                ClanHallId = 34
+            }
+        ]));
+        var hall = siegeBench.World.ChSieges.Find(34)!;
+        hall.InProgress = true;
+        hall.OwnerClanId = 99_001;
+        var attacker = await SiegeLeaderAsync(siegeBench, "endsiege", "EndSmash");
+        var gate = siegeBench.World.FindCastleDoorEntity(hallDoorId)!;
+        var golem = siegeBench.World.SpawnServitor(attacker.Player, SummonSiegeGolem, 1)!;
+        golem.X = gate.X;
+        golem.Y = gate.Y;
+        golem.Z = gate.Z;
+        attacker.Player.X = attacker.Session.X = gate.X;
+        attacker.Player.Y = attacker.Session.Y = gate.Y;
+        attacker.Player.Z = attacker.Session.Z = gate.Z;
+        SelectTarget(attacker, gate.ObjectId);
+        Assert.Null(await UseActionAsync(siegeBench, attacker, 22));
+        Assert.Equal(gate.ObjectId, golem.Summon!.TargetId);
+        await RunAsync(siegeBench, siegeClock, 15);
+        int hpAfter = gate.CurHp;
+        Assert.True(hpAfter < gate.MaxHp);
+
+        hall.InProgress = false;
+        await RunAsync(siegeBench, siegeClock, 5);
+        Assert.Equal(0, golem.Summon.TargetId);
+        int hpLater = gate.CurHp;
+        await RunAsync(siegeBench, siegeClock, 30);
+        Assert.Equal(hpLater, gate.CurHp);
     }
 
     static async Task<BenchPlayer> SiegeLeaderAsync(WorldBench bench, string account, string clanName)
