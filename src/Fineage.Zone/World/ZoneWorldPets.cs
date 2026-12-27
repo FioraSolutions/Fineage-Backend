@@ -877,7 +877,7 @@ public sealed partial class ZoneWorld
             player.SkillReuseUntilMs[skillId] = now + reuseMs;
         var cast = BuildCast(player, target, skillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         ScheduleEffect(player, player, template, level, now, hitMs, (_, _) =>
         {

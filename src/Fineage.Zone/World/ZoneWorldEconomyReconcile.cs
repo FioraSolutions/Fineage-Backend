@@ -74,31 +74,35 @@ public sealed partial class ZoneWorld
     public EconomyReconcileReport ReconcileEconomy(string phase)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(phase);
-        var report = new EconomyReconcileReport { Phase = phase };
         using (_affinity.Step())
+            return ReconcileEconomyOnStep(phase);
+    }
+
+    /// <summary>Caller must hold the world step (<see cref="WorldAffinity.Step"/>).</summary>
+    EconomyReconcileReport ReconcileEconomyOnStep(string phase)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(phase);
+        var report = new EconomyReconcileReport { Phase = phase };
+        _economyPersist?.DrainCompletions(this);
+        int pending = _economyPersist?.PendingCount ?? 0;
+        bool dirty;
+        using (_economyLock.Enter())
+            dirty = HasDirtyEconomy();
+        if (pending > 0 || dirty)
         {
-            _economyPersist?.DrainCompletions(this);
-            int pending = _economyPersist?.PendingCount ?? 0;
-            bool dirty;
-            using (_economyLock.Enter())
-                dirty = HasDirtyEconomy();
-            if (pending > 0 || dirty)
-            {
-                var breakdown = DescribeEconomyDirty();
-                report.Violations.Add(new EconomyReconcileViolation(EconomyReconcileViolation.NotQuiescent, "economy", 0,
-                    $"{pending} economy batch(es) in flight, dirty={dirty}: {breakdown}"));
-            }
-
-            foreach (var violation in EconomyInvariantChecker.Check(_ledger))
-                report.Violations.Add(new EconomyReconcileViolation(EconomyReconcileViolation.LedgerInvariant, violation.Code, 0, violation.Message));
-
-            var accounts = _ledger.NonEmptyAccounts().ToList();
-            report.LedgerAccounts = accounts.Count;
-            ReconcilePieces(report, accounts);
-            ReconcileStore(report);
-            ReconcileLive(report, accounts);
+            var breakdown = DescribeEconomyDirty();
+            report.Violations.Add(new EconomyReconcileViolation(EconomyReconcileViolation.NotQuiescent, "economy", 0,
+                $"{pending} economy batch(es) in flight, dirty={dirty}: {breakdown}"));
         }
 
+        foreach (var violation in EconomyInvariantChecker.Check(_ledger))
+            report.Violations.Add(new EconomyReconcileViolation(EconomyReconcileViolation.LedgerInvariant, violation.Code, 0, violation.Message));
+
+        var accounts = _ledger.NonEmptyAccounts().ToList();
+        report.LedgerAccounts = accounts.Count;
+        ReconcilePieces(report, accounts);
+        ReconcileStore(report);
+        ReconcileLive(report, accounts);
         return report;
     }
 
@@ -110,9 +114,10 @@ public sealed partial class ZoneWorld
     /// </summary>
     public EconomyReconcileReport ReconcileEconomyFlushed(string phase, TimeSpan? budget = null)
     {
-        if (!FlushEconomyForReconcile(budget ?? TimeSpan.FromSeconds(30)))
+        EconomyReconcileReport? report = null;
+        if (!QuiesceEconomy(budget ?? TimeSpan.FromSeconds(30), "reconcile-flush", promoteDetachedOffline: false, atomicReconcilePhase: phase, atomicReconcile: ref report))
             ZoneLog.Error($"economy reconcile phase={phase}: the economy flush before reconciling failed");
-        return ReconcileEconomy(phase);
+        return report ?? ReconcileEconomy(phase);
     }
 
     public bool FlushEconomyForReconcile(TimeSpan budget) =>

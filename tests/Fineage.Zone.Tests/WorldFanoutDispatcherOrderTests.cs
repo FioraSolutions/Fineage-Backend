@@ -12,13 +12,15 @@ public sealed class WorldFanoutDispatcherOrderTests
     public async Task Handler_reply_completes_after_command_commit_and_fanout_stays_in_apply_order_per_connection()
     {
         var (kit, session, peer, recorder) = await SetupAsync();
+        var (_, peer2) = await kit.EnterAsync(x: NetTestKit.ElfX + 200);
+        int[] targets = [peer.ObjectId, peer2.ObjectId];
         var barriers = new List<int>();
         lock (recorder.Calls)
             recorder.Calls.Clear();
 
         for (int step = 1; step <= 2; step++)
         {
-            var reply = kit.World.ExecuteAsync(session, new SelectTargetCommand(peer.ObjectId), CancellationToken.None);
+            var reply = kit.World.ExecuteAsync(session, new SelectTargetCommand(targets[step - 1]), CancellationToken.None);
             Assert.False(reply.IsCompleted);
             kit.World.RunSimulationStep();
             Assert.True(reply.IsCompleted, "handler reply completes once the command batch is sealed");
@@ -34,8 +36,8 @@ public sealed class WorldFanoutDispatcherOrderTests
                 .ToList();
 
         Assert.Equal(2, fanout.Count);
-        Assert.Equal(peer.ObjectId, fanout[0].Args[1]);
-        Assert.Equal(peer.ObjectId, fanout[1].Args[1]);
+        Assert.Equal(targets[0], fanout[0].Args[1]);
+        Assert.Equal(targets[1], fanout[1].Args[1]);
         Assert.Equal(2, barriers.Count);
         lock (recorder.Calls)
             Assert.Equal(2, recorder.Calls.Count(c =>

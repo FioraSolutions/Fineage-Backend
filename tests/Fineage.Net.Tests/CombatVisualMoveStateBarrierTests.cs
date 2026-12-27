@@ -166,6 +166,45 @@ public sealed class CombatVisualMoveStateBarrierTests
     }
 
     [Fact]
+    public void AttackState_dual_extra_hit_with_zero_target_id_does_not_add_barrier_participants()
+    {
+        AttackHitNet[] extraHits = [new() { TargetObjectId = 0, Damage = 5, Flags = 0x20 }];
+        Assert.True(OutboundMoveStateBarriers.TryParticipants(
+            NetOpcode.AttackState,
+            NetCodec.EncodeAttackState(new AttackStateMsg
+            {
+                AttackerValue = 1,
+                AttackerGeneration = 1,
+                TargetValue = 2,
+                TargetGeneration = 1,
+                ExtraHits = extraHits
+            }),
+            out OutboundMoveStateBarriers.MoveStateParticipants participants));
+        Assert.Equal(new[] { 1, 2 }, participants.ObjectIds.OrderBy(x => x).ToArray());
+    }
+
+    [Fact]
+    public void AttackState_extended_extra_hits_include_splash_target_in_barrier_participants()
+    {
+        Assert.True(OutboundMoveStateBarriers.TryParticipants(
+            NetOpcode.AttackState,
+            NetCodec.EncodeAttackState(new AttackStateMsg
+            {
+                AttackerValue = 1,
+                AttackerGeneration = 1,
+                TargetValue = 2,
+                TargetGeneration = 1,
+                ExtraHits =
+                [
+                    new AttackHitNet { TargetObjectId = 99, Damage = 5, Flags = 0x20 },
+                    new AttackHitNet { TargetObjectId = 100, Damage = 3, Flags = 0 }
+                ]
+            }),
+            out OutboundMoveStateBarriers.MoveStateParticipants participants));
+        Assert.Equal(new[] { 1, 2, 99, 100 }, participants.ObjectIds.OrderBy(x => x).ToArray());
+    }
+
+    [Fact]
     public void Mass_fight_bystander_moves_stay_coalesced_across_many_attacks()
     {
         const ulong bystander = 0xC0FFEE;

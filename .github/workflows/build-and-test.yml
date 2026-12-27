@@ -83,6 +83,73 @@ jobs:
       test_filter: FullyQualifiedName~HandoffConsumeTests|FullyQualifiedName~NetZoneAuthTests|FullyQualifiedName~RestartHandoffNewSocketTests|FullyQualifiedName~PostgresRolePrivilegeTests|FullyQualifiedName~PostgresStoreSnapshotCredentialTests|FullyQualifiedName~PostgresStoreSnapshotGhostTests|FullyQualifiedName~PostgresClanWorldPersistenceTests|FullyQualifiedName~ClanWorldMigration034Tests
       verbosity: minimal
 
+  # Fineage.Zone.Tests Category=Integration (~17 min serial). Sharded + non-blocking until PR2 fixes land (Refs #1487).
+  zone-integration-discover:
+    name: zone-integration-discover
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Verify Zone Integration test count baseline
+        run: |
+          chmod +x scripts/ci-zone-integration-count-check.sh
+          ./scripts/ci-zone-integration-count-check.sh
+
+  zone-integration:
+    name: zone-integration-${{ matrix.shard }}
+    if: ${{ github.event_name == 'pull_request' && github.base_ref == 'dev' }}
+    needs: zone-integration-discover
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: PostgreSQL with TLS (VerifyFull)
+        uses: ./.github/actions/postgres-tls-verifyfull
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            Fineage.Backend.slnx
+
+      - name: Build Zone tests
+        run: dotnet build tests/Fineage.Zone.Tests/Fineage.Zone.Tests.csproj --configuration Release
+
+      - name: Run Integration shard
+        env:
+          CI: 'true'
+        run: |
+          chmod +x scripts/ci-zone-integration-shard.sh
+          ./scripts/ci-zone-integration-shard.sh ${{ matrix.shard }} 4
+
+      - name: Upload shard results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zone-integration-shard-${{ matrix.shard }}
+          path: local-logs/zone-integration-shard-${{ matrix.shard }}/
+          retention-days: 7
+
   integration-tests:
     name: integration-postgres
     if: >-

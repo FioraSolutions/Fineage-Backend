@@ -24,4 +24,10 @@ public sealed record PendingSkillHit(int TargetId, int Damage, long DueUnixMs, S
     public bool AllowDeadTarget { get; init; }
     /// <summary>ZoneWorld-owned effect delegate (target, now, outbound) run at hitTime.</summary>
     public Delegate? Apply { get; init; }
+
+    /// <summary>
+    /// Mobius <c>beginCast</c> took <c>mpInitialConsume</c> through the normal skill-cast economy (not a free item / 0-mp template).
+    /// When set, <c>onMagicHitTimer</c> may charge launch <c>mpConsume</c>.
+    /// </summary>
+    public bool ChargeLaunchMp { get; init; }
 }

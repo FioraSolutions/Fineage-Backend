@@ -5,5 +5,6 @@
 # An empty list (only these comments) means the copies match.
 
 Codec/NetCodec.Combat.cs
+Combat/AttackWire.cs
 Messages/WorldMessages.Combat.cs
 Opcodes/NetOpcode.cs
