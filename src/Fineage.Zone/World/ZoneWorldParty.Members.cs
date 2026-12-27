@@ -5,7 +5,16 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    string? TryPartyLeave(int objectId)
+    static bool ShouldDisbandParty(int memberCount, bool leaverIsLeader, PartyLeaveKind kind) =>
+        memberCount == 2 ||
+        (leaverIsLeader && !PartyRules.AllowLeaderLeaveWithoutDisband && kind != PartyLeaveKind.Disconnected);
+
+    string PartyMemberName(int objectId) =>
+        _byId.TryGetValue(objectId, out var entity) && entity.Kind == ZoneEntityKind.Player
+            ? entity.Name
+            : "";
+
+    string? TryPartyLeave(int objectId, PartyLeaveKind kind = PartyLeaveKind.Voluntary, string? leaverNameOverride = null)
     {
         if (_party.Of(objectId) is not { } party)
         {
@@ -14,15 +23,33 @@ public sealed partial class ZoneWorld
         }
 
         bool loneMember = party.MemberIds.Count == 1;
+        bool wasLeader = party.LeaderObjectId == objectId;
+        string leaverName = string.IsNullOrEmpty(leaverNameOverride) ? PartyMemberName(objectId) : leaverNameOverride;
+        int membersBefore = party.MemberIds.Count;
+
+        if (ShouldDisbandParty(membersBefore, wasLeader, kind))
+        {
+            DisbandEntireParty(party);
+            return null;
+        }
+
+        var remainingOnline = _party.OnlineMatesOf(party, objectId);
+        if (kind == PartyLeaveKind.Expelled)
+        {
+            FanPartyLine(objectId, PartyLines.YouExpelled());
+            foreach (int mate in remainingOnline)
+                FanPartyLine(mate, PartyLines.MemberExpelled(leaverName));
+        }
+        else
+        {
+            FanPartyLine(objectId, PartyLines.YouLeftParty());
+            foreach (int mate in remainingOnline)
+                FanPartyLine(mate, PartyLines.MemberLeft(leaverName));
+        }
 
         RiftOnPartyLeave(objectId);
         _party.Remove(party, objectId);
         DuelOnPartyRemove(objectId);
-
-        // Mobius Party.leave: the leaver is sent PartySmallWindowDeleteAll plus a PartySmallWindowDelete
-        // broadcast, i.e. an empty roster aimed at them. Fanning the shrunk roster below only reaches the
-        // remaining members (the leaver is already out of MemberIds), so without this the client kept its
-        // party window open and every further Leave press was rejected with "party".
         FanPartyList([objectId], 0, 0, []);
 
         if (party.MemberIds.Count == 0)
@@ -32,22 +59,32 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        if (party.LeaderObjectId == objectId)
+        if (wasLeader)
             party.LeaderObjectId = party.MemberIds[0];
 
-        if (party.MemberIds.Count == 1)
-        {
-            CommandChannelOnPartyShrunkToOne(party);
-            int lastId = party.MemberIds[0];
-            _party.Remove(party, lastId);
-            DuelOnPartyRemove(lastId);
-            // Mobius sends an empty list so the last member's window closes.
-            FanPartyList([lastId], 0, 0, []);
-            return null;
-        }
+        if (wasLeader && (PartyRules.AllowLeaderLeaveWithoutDisband || kind == PartyLeaveKind.Disconnected))
+            FanPartyLeaderChange(party);
 
         FanPartyList(party);
         return null;
+    }
+
+    void DisbandEntireParty(ZoneParty party)
+    {
+        int[] ids = party.MemberIds.ToArray();
+        var online = ids.Where(id => Online(id) != null).ToArray();
+        if (online.Length > 0)
+            FanPartyLines(online, PartyLines.PartyDispersed());
+
+        foreach (int id in ids)
+        {
+            RiftOnPartyLeave(id);
+            _party.Remove(party, id);
+            DuelOnPartyRemove(id);
+            FanPartyList([id], 0, 0, []);
+        }
+
+        CommandChannelOnPartyEmpty(party);
     }
 
     string? TryPartyKick(ZoneSession leader, int targetObjectId)
@@ -61,8 +98,22 @@ public sealed partial class ZoneWorld
         if (!_party.SameParty(leader.ObjectId, targetObjectId))
             return "target";
 
-        return TryPartyLeave(targetObjectId);
+        return TryPartyLeave(targetObjectId, PartyLeaveKind.Expelled);
     }
+
+    void FanPartyLeaderChange(ZoneParty party)
+    {
+        string leaderName = PartyMemberName(party.LeaderObjectId);
+        var online = party.MemberIds.Where(id => Online(id) != null).ToArray();
+        if (online.Length > 0)
+            FanPartyLines(online, PartyLines.NewPartyLeader(leaderName));
+    }
+
+    void FanPartyLine(int objectId, SystemMessageMsg line) =>
+        NetBridge?.FanoutSystemMessage([objectId], line);
+
+    void FanPartyLines(IReadOnlyList<int> watchers, SystemMessageMsg line) =>
+        NetBridge?.FanoutSystemMessage(watchers, line);
 
     void FanPartyList(ZoneParty party) =>
         FanPartyList(

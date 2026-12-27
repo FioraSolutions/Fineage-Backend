@@ -14,10 +14,10 @@ one PR per seam, not one PR per hook.
 
 | measure | value |
 |---|---|
-| declarations `*ForTest` / `*ForTests` in `src/` | **0** |
-| distinct hooks (file + name) | **0** |
-| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **0** |
-| referenced by at least one test or tool | 0 |
+| declarations `*ForTest` / `*ForTests` in `src/` | **1** |
+| distinct hooks (file + name) | **1** |
+| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **1** |
+| referenced by at least one test or tool | 1 |
 | referenced by nothing (dead) | 0 |
 | reachable from production code (`dangerous`) | 0 |
 | test seams **without** `ForTest` in the name (below) | 74 |
@@ -26,7 +26,7 @@ The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, whic
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
 declaration count above is the real number, and the baseline freezes it.
 
-Of the 0, 0 are already on the production path (batch 1), 0 are dead (batch 0), and the remaining 0 are
+Of the 1, 0 are already on the production path (batch 1), 0 are dead (batch 0), and the remaining 1 are
 reached only from `tests/` and `tools/`.
 
 There was no baseline to compare against before this PR (`rg ForTests scripts/ .github/ tools/` finds
@@ -42,7 +42,7 @@ nothing), so there was no existing guard: this was the first one and it started 
 | `persistence` — disk / durability | 0 | persistence: the snapshot worker, the durable economy commit, file writes | one worker port (`Start/Stop/Pause/Resume/Drain/LastWriterThreadId` is one interface) and a file-write port instead of static callbacks |
 | `network` — network observation | 0 | fan-out and audience: who received a packet, what entered a frame | assert on the packets the fake `NetBridge` already records, instead of reading world indexes |
 | `combat` — combat pipeline | 0 | damage, kills, swings, casts: a test-injected shortcut into the combat pipeline | drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that |
-| `fixture` — world fixture | 0 | state setup: spawn, placement, party, stats — what a player or the spawn system does in production | no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` |
+| `fixture` — world fixture | 1 | state setup: spawn, placement, party, stats — what a player or the spawn system does in production | no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` |
 | `state` — domain state | 0 | reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence) | go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour |
 
 Removal tag in the tables: **(a)** a real public API/port already exists; **(b)** a shared seam is needed
@@ -90,7 +90,7 @@ cover them.
 | `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:337` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
 | `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:327` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
 | `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:345` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
-| `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:194` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
+| `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:195` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |
 | `TryAcceptPetitionAsync` | `src/Fineage.Zone/World/ZoneWorldPetitions.cs:113` | <summary>GM accepts a pending petition into consultation (admin / test seam).</summary> |
 | `AdvancePetFeed` | `src/Fineage.Zone/World/ZoneWorldPets.cs:926` | test hooks |
 | `RequestDelegation` | `src/Fineage.Zone/World/ZoneWorldPledge.Commands.cs:402` | <summary>Test hook: the village master change_clan_leader request, stored for the next start.</summary> |
@@ -169,6 +169,14 @@ only tests start is a hook chain, not production.
 
 `tests` is how many test/tool files name the hook (up to three listed).
 
+### world fixture (`fixture`) — 1
+
+**What they stand in for:** state setup: spawn, placement, party, stats — what a player or the spawn system does in production.
+
+| hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
+|---|---|---|---|---|---|
+| `JoinPartyMemberForTests` | `src/Fineage.Zone/World/ZoneWorldParty.cs:231` | 1: `PartySystemMessageTests.cs` | world fixture — spawn/placement setup | (c) no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` | S |
+
 ## Order of removal — one PR per batch
 
 Each batch is one future PR and one seam. Do not mix shunts in a diff: a reviewer cannot judge a clock
@@ -187,6 +195,7 @@ varied group for last, split per domain.
 
 **Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
 
+| 6 | world fixtures | 1 | world builder in the test project | no production seam: test setup leaves `src/` entirely |
 | — | randomness | 0 named hooks | no batch of its own | no `*ForTest` hook substitutes a roll. The random seam already exists (`IRegionRandom` with `SeededRegionRandom`), and the only test control over randomness is a settable `SoulCrystalRandom`/`forceSuccess` — both leave with their owner's batch |
 
 ## How the guard works

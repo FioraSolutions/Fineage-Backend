@@ -23,6 +23,14 @@ env:
   FINEAGE_DEVICE_TOKEN_TTL_DAYS: "30"
 
 jobs:
+  no-committed-postgres-tls:
+    name: no-committed-postgres-tls
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Reject tracked postgres TLS keys/certs
+        run: bash scripts/ci-no-committed-postgres-tls.sh
+
   fast-unit-tests:
     name: unit-${{ matrix.id }}
     runs-on: ubuntu-latest

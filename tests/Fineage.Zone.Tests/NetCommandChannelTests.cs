@@ -81,6 +81,22 @@ public sealed class NetCommandChannelTests
     }
 
     [Fact]
+    public async Task Leaving_CC_commander_party_disbands_command_channel()
+    {
+        var (kit, rec) = World();
+        var (inviter, inviterEntity, inviterMember, _) = await PartyOfTwo(kit);
+        var (acceptorLeader, _, _, acceptorEntity) = await PartyOfTwo(kit);
+        await ClanLeaderLevel5(kit, inviter, inviterEntity);
+
+        Assert.Null(await kit.World.TryCommandChannelAskAsync(inviter, acceptorEntity.Name, default));
+        Assert.Null(await kit.World.TryCommandChannelAcceptAsync(acceptorLeader, 1, default));
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryPartyLeaveAsync(inviterMember, default));
+        Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutCommandChannelClose)));
+    }
+
+    [Fact]
     public async Task Leaving_second_party_dissolves_command_channel()
     {
         var (kit, rec) = World();
