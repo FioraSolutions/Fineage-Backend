@@ -41,6 +41,8 @@ sealed class SummonState
     public bool PendingSkillShift { get; set; }
     /// <summary>Ctrl on the action that queued <see cref="PendingSkillId"/> (debuff PvP recheck on hit).</summary>
     public bool PendingSkillForced { get; set; }
+    /// <summary>Restore follow after the pending skill when there was no attack order (Mobius one-shot special).</summary>
+    public bool PendingSkillReturnToFollow { get; set; }
     /// <summary>Attack target to restore after a one-shot hostile special skill.</summary>
     public int ResumeAttackTargetId { get; set; }
     public long NextLifeTickMs { get; set; }

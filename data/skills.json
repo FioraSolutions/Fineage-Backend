@@ -108017,6 +108017,7 @@
           "coolTimeMs": 0
         }
       ],
+      "abnormalTimeSeconds": 300,
       "abnormalType": "BUFF_UNICORN_SERAPHIM",
       "magicType": 1
     },

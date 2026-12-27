@@ -269,8 +269,8 @@ public sealed partial class ZoneWorld
         summon.CurHp = 0;
         summon.Dead = true;
         st.TargetId = 0;
-        st.PendingSkillId = 0;
-        st.PendingSkillLevel = 0;
+        st.ResumeAttackTargetId = 0;
+        ClearSummonPendingSkill(st);
         st.MoveOrder = false;
         SetMoveActive(summon, false);
         summon.MovePath.Clear();
@@ -788,8 +788,7 @@ public sealed partial class ZoneWorld
                 Apply = (Action<ZoneEntity, long>)((_, at) =>
                 {
                     s.CurMp = Math.Max(0, s.CurMp - mp);
-                    foreach (var victim in HostileAffectTargets(s, primary, template, level))
-                        ApplySummonCombatSkillHit(s, owner, victim, combat, level, skillId, forced, at);
+                    ApplySummonMultiTargetCombatHits(s, owner, primary, template, level, combat, skillId, forced, at);
                 })
             });
             if (hitTime == 0)
@@ -803,6 +802,43 @@ public sealed partial class ZoneWorld
             return true;
         }
         return false;
+    }
+
+    /// <summary>
+    /// Mobius AREA / AURA center skills include the selected target even when AOI iteration skips it
+    /// (fresh spawns, edge of visible set). Player casts use the same <see cref="HostileAffectTargets"/> set.
+    /// </summary>
+    void ApplySummonMultiTargetCombatHits(
+        ZoneEntity s,
+        ZoneEntity owner,
+        ZoneEntity primary,
+        SkillDefinition template,
+        int level,
+        SkillCombatData combat,
+        int skillId,
+        bool forced,
+        long now)
+    {
+        int affectRange = ResolveAffectRange(template, level);
+        var victims = HostileAffectTargets(s, primary, template, level);
+        var hit = new HashSet<int>();
+        foreach (var victim in victims)
+        {
+            hit.Add(victim.ObjectId);
+            ApplySummonCombatSkillHit(s, owner, victim, combat, level, skillId, forced, now);
+        }
+
+        if (primary.Dead || primary.CurHp <= 0 || hit.Contains(primary.ObjectId))
+            return;
+        if (!IsAttackable(s, primary) || RefusedHostileSkillVictim(s, primary, primary))
+            return;
+        if (primary.InstanceId != s.InstanceId)
+            return;
+        int cx = IsAuraTarget(template) || IsFrontAuraTarget(template) ? s.X : primary.X;
+        int cy = IsAuraTarget(template) || IsFrontAuraTarget(template) ? s.Y : primary.Y;
+        if (!ZoneCombat.InCastRange(cx, cy, primary.X, primary.Y, affectRange))
+            return;
+        ApplySummonCombatSkillHit(s, owner, primary, combat, level, skillId, forced, now);
     }
 
     void ApplySummonCombatSkillHit(
@@ -826,6 +862,9 @@ public sealed partial class ZoneWorld
             UpdatePvPStatus(owner, targetPc, now);
         ApplyNpcSkillDamage(s, target, roll.Damage, now, skillId);
         FanoutSkillHitLaunched(s, skillId, level, target, roll.Damage, roll.Flags);
+        if (_game.Skills.Find(skillId) is { IsDebuffSkill: true } debuffTemplate &&
+            debuffTemplate.TryLevelData(level, out var debuffLevel))
+            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, now, attacker: s, force: forced);
     }
 
     static void ClearSummonPendingSkill(SummonState st)
@@ -835,15 +874,24 @@ public sealed partial class ZoneWorld
         st.PendingSkillTargetId = 0;
         st.PendingSkillShift = false;
         st.PendingSkillForced = false;
+        st.PendingSkillReturnToFollow = false;
     }
 
     void CompleteSummonSkillOrder(SummonState st)
     {
-        ClearSummonPendingSkill(st);
+        bool returnToFollow = st.PendingSkillReturnToFollow;
         if (st.ResumeAttackTargetId > 0)
         {
+            ClearSummonPendingSkill(st);
             st.TargetId = st.ResumeAttackTargetId;
             st.ResumeAttackTargetId = 0;
+            return;
+        }
+        ClearSummonPendingSkill(st);
+        if (returnToFollow)
+        {
+            st.TargetId = 0;
+            st.Following = st.StartFollow;
         }
     }
 
@@ -1044,7 +1092,8 @@ public sealed partial class ZoneWorld
                     st.PendingSkillTargetId = 0;
                     st.PendingSkillShift = false;
                     st.PendingSkillForced = msg.Forced;
-                    if (st.TargetId > 0 && st.TargetId != target.ObjectId)
+                    st.PendingSkillReturnToFollow = st.TargetId == 0 && st.ResumeAttackTargetId == 0;
+                    if (st.TargetId > 0 && st.TargetId != target.ObjectId && st.ResumeAttackTargetId == 0)
                         st.ResumeAttackTargetId = st.TargetId;
                     st.TargetId = target.ObjectId;
                     st.MoveOrder = false;

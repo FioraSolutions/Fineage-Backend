@@ -207,6 +207,7 @@ public sealed partial class ZoneWorld
             return;
         }
 
+        st.PendingSkillReturnToFollow = st.TargetId == 0 && st.ResumeAttackTargetId == 0;
         st.PendingSkillId = skillId;
         st.PendingSkillLevel = level;
         st.PendingSkillShift = shift;
@@ -221,7 +222,7 @@ public sealed partial class ZoneWorld
         else
         {
             st.PendingSkillTargetId = 0;
-            if (st.TargetId > 0 && st.TargetId != target.ObjectId)
+            if (st.TargetId > 0 && st.TargetId != target.ObjectId && st.ResumeAttackTargetId == 0)
                 st.ResumeAttackTargetId = st.TargetId;
             st.TargetId = target.ObjectId;
         }
@@ -276,11 +277,11 @@ public sealed partial class ZoneWorld
             return s;
         if (template.TargetType.Equals("PARTY", StringComparison.OrdinalIgnoreCase))
             return s;
+        if (template.TargetType.Equals("OWNER_PET", StringComparison.OrdinalIgnoreCase))
+            return s;
         if ((template.TargetType.Equals("AURA", StringComparison.OrdinalIgnoreCase) ||
              template.TargetType.Equals("FRONT_AURA", StringComparison.OrdinalIgnoreCase)) &&
             !template.IsDebuffSkill)
-            return s;
-        if ((IsAreaTarget(template) || IsFrontAreaTarget(template)) && !template.IsDebuffSkill)
             return s;
         if (IsCorpseMobSkill(template))
         {

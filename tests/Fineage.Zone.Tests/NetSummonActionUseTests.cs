@@ -76,6 +76,21 @@ public sealed class NetSummonActionUseTests
         }
     }
 
+    static async Task RunUntilSummonSkillResolvedAsync(WorldBench bench, MutableClock clock, ZoneEntity summon, int maxSteps = 250)
+    {
+        long Now() => clock.Now.ToUnixTimeMilliseconds();
+        for (int i = 0; i < maxSteps; i++)
+        {
+            clock.Now = clock.Now.AddMilliseconds(200);
+            await bench.World.RunCombatTickAsync(Ct);
+            if (summon.Summon!.PendingSkillId == 0 && summon.CastingUntilMs <= Now() && summon.PendingHit == null)
+                return;
+        }
+
+        Assert.Fail(
+            $"summon skill did not resolve: pending={summon.Summon!.PendingSkillId} castingUntil={summon.CastingUntilMs} now={Now()}");
+    }
+
     static bool ZoneCombat_Within(ZoneEntity a, ZoneEntity b, int range) =>
         (long)(a.X - b.X) * (a.X - b.X) + (long)(a.Y - b.Y) * (a.Y - b.Y) <= (long)range * range;
 
@@ -707,7 +722,7 @@ public sealed class NetSummonActionUseTests
     [Fact]
     public async Task Wild_stun_special_damages_and_applies_stun_abnormal()
     {
-        var (bench, clock) = Open();
+        var (bench, clock) = Open(combatRandom: new AlwaysLandCombatRandom());
         const int hatchCollar = 3500;
         var owner = await PetOwnerAsync(bench, "WildStun", hatchCollar);
         var hatch = await SummonPetAsync(bench, owner, hatchCollar);
@@ -720,9 +735,9 @@ public sealed class NetSummonActionUseTests
         Assert.Null(await UseActionAsync(bench, owner, 1003));
         Assert.Equal(4710, hatch.Summon!.PendingSkillId);
         hatch.Summon.Pet!.Fed = 999;
-        await RunAsync(bench, clock, 100);
-        Assert.True(prey.CurHp < preyHp || prey.Abnormals.Any(a => a.Id == 4710),
-            "Wild Stun should damage or stun the target");
+        await RunUntilSummonSkillResolvedAsync(bench, clock, hatch);
+        Assert.True(prey.CurHp < preyHp, "Wild Stun should damage the target");
+        Assert.Contains(prey.Abnormals, a => a.Id == 4710);
     }
 
     [Fact]
@@ -731,15 +746,19 @@ public sealed class NetSummonActionUseTests
         var (bench, clock) = Open();
         var owner = await SummonerAsync(bench, "PvpFlag");
         var victim = await bench.EnterAsync("pvpvic", "PvpVic", level: 40, x: X + 35, y: Y, z: Z, clearRecorder: false);
+        victim.Player.PvpFlagged = true;
         var shade = bench.World.SpawnServitor(owner.Player, 1333, 9)!;
         shade.CurMp = shade.MaxMp;
+        shade.X = victim.Player.X + 15;
+        shade.Y = victim.Player.Y;
+        shade.Z = victim.Player.Z;
         owner.Player.PvpFlagged = false;
         SelectTarget(owner, victim.Player.ObjectId);
         Assert.Null(await UseActionAsync(bench, owner, 1014, ctrl: true));
         Assert.Equal(4706, shade.Summon!.PendingSkillId);
-        await RunAsync(bench, clock, 150);
-        if (victim.Player.Abnormals.Any(a => a.Id == 4706))
-            Assert.True(owner.Player.PvpFlagged, "landing a debuff on a player should flag the owner");
+        await RunUntilSummonSkillResolvedAsync(bench, clock, shade);
+        Assert.Contains(victim.Player.Abnormals, a => a.Id == 4706);
+        Assert.True(owner.Player.PvpFlagged, "landing a debuff on a player should flag the owner");
     }
 
     [Fact]
@@ -851,6 +870,13 @@ public sealed class NetSummonActionUseTests
             new SummonCommandNetMsg { Kind = SummonCommandKind.Attack, TargetObjectId = mob.ObjectId }, Ct));
         Assert.Equal(0, passive.Summon!.TargetId);
     }
+}
+
+/// <summary>Every combat roll succeeds so activate-rate debuffs (Wild Stun) always land in tests.</summary>
+sealed class AlwaysLandCombatRandom : Random
+{
+    public override int Next(int maxValue) => 0;
+    public override int Next(int minValue, int maxValue) => minValue;
 }
 
 /// <summary>Test access to Sin Eater chat lines for assertion.</summary>
