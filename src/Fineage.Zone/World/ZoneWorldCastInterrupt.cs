@@ -89,7 +89,7 @@ public sealed partial class ZoneWorld
         // Mobius beginCast: the consumable leaves the bag as the cast starts, never inside the hit-time body.
         if (!ArmCastResources(player.Session, player, template, levelData))
         {
-            AbortCast(player, "item-consume", notify: true);
+            FailCastStartAfterMobiusEconomy(player.Session, player, castAnimationVisible: true);
             return;
         }
 
