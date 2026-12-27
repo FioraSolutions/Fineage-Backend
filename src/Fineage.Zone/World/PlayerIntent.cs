@@ -36,9 +36,9 @@ public sealed class PlayerIntent
     public bool AutoAttackForced { get; set; }
 
     /// <summary>
-    /// Mobius cast-wait queue: the Ctrl / white-player gate is checked on the incoming <c>AttackRequest</c>, then once
-    /// more when the queued swing actually starts after the cast (target state may have changed). Cleared after that
-    /// re-check; ongoing auto-attack swings do not re-run <see cref="ZoneWorld.NeedsForce"/>.
+    /// The Ctrl / white-player gate is checked on the incoming <c>AttackRequest</c>. Set when an approach or swing-wait
+    /// began while the player was already casting (legacy path); cleared after one re-check at the first post-cast
+    /// swing. Ongoing auto-attack swings do not re-run <see cref="ZoneWorld.NeedsForce"/>.
     /// </summary>
     public bool PendingForceRevalidate { get; set; }
 

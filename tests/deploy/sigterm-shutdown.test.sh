@@ -169,8 +169,6 @@ export FINEAGE_STATE_DIR="$STATE_DIR"
 
 "$LOGIN_BIN" --bind 127.0.0.1 --http-port "$HTTP_PORT" >"$LOGIN_LOG" 2>&1 &
 LOGIN_PID=$!
-"$ZONE_BIN" --bind 127.0.0.1 --port "$ZONE_PORT" --state-dir "$STATE_DIR" >"$ZONE_LOG" 2>&1 &
-ZONE_PID=$!
 
 wait_http() {
   local url="$1" want="$2" seconds="$3" i code
@@ -180,8 +178,13 @@ wait_http() {
       return 0
     fi
     # A process that has already died cannot become ready.
-    if ! kill -0 "$ZONE_PID" 2>/dev/null || ! kill -0 "$LOGIN_PID" 2>/dev/null; then
-      echo "a process died while waiting for $url (last HTTP $code)" >&2
+    if ! kill -0 "$LOGIN_PID" 2>/dev/null; then
+      echo "login died while waiting for $url (last HTTP $code)" >&2
+      tail -n 40 "$LOGIN_LOG" >&2 || true
+      return 1
+    fi
+    if [[ -n "$ZONE_PID" ]] && ! kill -0 "$ZONE_PID" 2>/dev/null; then
+      echo "zone died while waiting for $url (last HTTP $code)" >&2
       tail -n 40 "$ZONE_LOG" "$LOGIN_LOG" >&2 || true
       return 1
     fi
@@ -193,7 +196,11 @@ wait_http() {
   return 1
 }
 
+# Login must open PostgreSQL (snapshot import / clan-world upgrade) before Zone; parallel boot races
+# BackfillNormalizedFromSnapshot on an empty drill database.
 wait_http "http://127.0.0.1:${HTTP_PORT}/health/ready" 200 "$LOGIN_READY_SECONDS"
+"$ZONE_BIN" --bind 127.0.0.1 --port "$ZONE_PORT" --state-dir "$STATE_DIR" >"$ZONE_LOG" 2>&1 &
+ZONE_PID=$!
 wait_http "http://127.0.0.1:${STATUS_PORT}/health/ready" 200 "$ZONE_READY_SECONDS"
 echo "both processes ready"
 

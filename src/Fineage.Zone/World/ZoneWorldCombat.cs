@@ -91,13 +91,13 @@ public sealed partial class ZoneWorld
                 ("t", now0), ("atk", session.ObjectId), ("tgt", requested), ("forced", forced),
                 ("alreadySwinging", player.Attack.IsAttackingNow(now0)), ("nextSwing", player.Attack.SwingEndUnixMs));
         // Mobius AttackRequest.java (CT0 e4b90cdf): when the creature is not already selected, `target.onAction` runs
-        // (select only). `onForcedAttack` runs only when `player.getTarget() == target`. While a cast or queued
-        // auto-attack is active, an explicit object id is an attack order on that target, not a first click select.
+        // (select only), including while casting — switching target is allowed; setIntentionAttack still refuses until
+        // the cast ends. While a queued auto-attack is active, an explicit object id is an attack order on that
+        // target, not a first click select.
         bool mobiusSelectOnly = targetObjectId > 0
             && session.SelectedTargetId != targetObjectId
             && player.Intent.AutoAttackTargetId == 0
-            && !player.Attack.IsAttackingNow(now0)
-            && player.CastingUntilMs <= now0;
+            && !player.Attack.IsAttackingNow(now0);
         if (mobiusSelectOnly)
         {
             if (!_byId.TryGetValue(targetObjectId, out _))
@@ -172,7 +172,17 @@ public sealed partial class ZoneWorld
         if (!VisibleTo(session.ObjectId, targetObjectId))
             return null;
 
+        bool sameTarget = session.SelectedTargetId == targetObjectId;
         session.SelectedTargetId = targetObjectId;
+        if (sameTarget)
+        {
+            // Mobius does not broadcast TargetSelected toKnownPlayers again for an unchanged id.
+            // Interlude Net still refreshes self MyTargetSelected + target-window HP on re-click (Mobius may
+            // ValidateLocation instead) — intentional client parity gap; peers are not spammed.
+            PublishTargetSelection(session, player, target, broadcastPeers: false);
+            return null;
+        }
+
         PublishTargetSelection(session, player, target);
         return null;
     }
@@ -568,12 +578,10 @@ public sealed partial class ZoneWorld
         }
         if (!VisibleTo(player.ObjectId, targetId))
             return AttackOutcome.Refused("attack");
+        // Mobius CreatureAI.setIntentionAttack: isCastingNow → clientActionFailed, intention not changed.
+        // Pre-existing auto-attack waits in TickAutoAttack (!IsCasting); Waiting here is only for isAttackingNow.
         if (player.CastingUntilMs > NowUnixMs())
-        {
-            if (requestedTargetId > 0)
-                SetPlayerCombatTarget(session, player, target);
-            return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
-        }
+            return AttackOutcome.Refused();
         long nowMove = NowUnixMs();
         if (advanceMoves)
         {

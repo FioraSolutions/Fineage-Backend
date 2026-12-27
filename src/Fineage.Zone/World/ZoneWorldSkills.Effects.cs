@@ -481,7 +481,7 @@ public sealed partial class ZoneWorld
 
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         SetPlayerCombatTarget(session, player, target);
 
@@ -582,7 +582,7 @@ public sealed partial class ZoneWorld
         var anim = target ?? player;
         var cast = BuildCast(player, anim, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, anim, now);
-        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, anim, cast, targetStatus: null, casterStatus);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         if (target != null)

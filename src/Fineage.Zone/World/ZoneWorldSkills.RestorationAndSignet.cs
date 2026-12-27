@@ -45,10 +45,7 @@ public sealed partial class ZoneWorld
             return false;
         var changes = new List<InventoryUpdateEntryMsg>();
         if (!RecordConsume(player, levelData.ItemConsumeId, levelData.ItemConsumeId, levelData.ItemConsumeCount, changes))
-        {
-            SelfLine(session, SysMsgNotEnoughItems, "There are not enough necessary items to use the skill.");
             return false;
-        }
         FanInventory(session, Collapse(changes));
         SaveInventory(session, inventory);
         return true;
@@ -89,7 +86,7 @@ public sealed partial class ZoneWorld
 
         var cast = BuildCast(player, player, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, player, now);
-        FanoutSkill(player, player, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, player, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         SetPlayerCombatTarget(session, player, player);
 
@@ -239,7 +236,7 @@ public sealed partial class ZoneWorld
 
         var cast = BuildCast(player, player, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, player, now);
-        FanoutSkill(player, player, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, player, cast, targetStatus: null, casterStatus);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         SetPlayerCombatTarget(session, player, player);
 

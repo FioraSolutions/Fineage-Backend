@@ -96,14 +96,31 @@ public sealed partial class ZoneWorld
             }
         }
 
+        if (hit.Combat != null)
+        {
+            var launchTemplate = _game.Skills.Find(hit.Combat.SkillId) ?? _game.Skills.Require(hit.Combat.SkillId);
+            if (!launchTemplate.TryLevelData(hit.Level, out var launchLevel))
+                throw Fineage.Game.RequiredData.Required.Missing(
+                    Fineage.Game.RequiredData.RequiredDataKind.Skill, hit.Combat.SkillId,
+                    $"combat skill {hit.Combat.SkillId} missing lv{hit.Level}");
+            if (hit.ChargeLaunchMp &&
+                !TryPaySkillLaunchMpAtHit(player, launchTemplate, launchLevel))
+                return;
+        }
+
         // Mobius onMagicHitTimer pays mpConsume and then hpConsume before callSkill: the caster's own HP price lands
         // with the hit (and is flagged as a cost, so the client shows no hurt reaction). An aborted cast pays nothing.
         PayCastHpAtHit(player, hit);
 
         // Mobius rolls in onMagicHitTimer, at the same hitTime as onMagicLaunchedTimer: the roll is taken first so the
         // MagicSkillLaunched broadcast to the caster's knownlist carries the target row the client presents.
-        var roll = hit.Combat != null ? RollSkillDamage(player, target, hit.Combat, hit.Level) : new SkillHitRoll(hit.Damage, 0);
+        var share = hit.Combat != null ? new SkillCastResourceShare { MpPaid = true } : null;
+        var roll = hit.Combat != null
+            ? RollSkillDamage(player, target, hit.Combat, hit.Level, share: share)
+            : new SkillHitRoll(hit.Damage, 0);
         int damage = roll.Damage;
+        if (share != null && share.ShotsCaptured && (share.Soulshot || share.Spiritshot > 0))
+            RechargeAutoShots(player);
         if (hit.Combat != null)
         {
             FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);

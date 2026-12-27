@@ -186,10 +186,24 @@ public sealed partial class ZoneWorld
 
     bool QuiesceEconomy(TimeSpan budget, string phase, bool promoteDetachedOffline)
     {
+        EconomyReconcileReport? ignored = null;
+        return QuiesceEconomy(budget, phase, promoteDetachedOffline, atomicReconcilePhase: null, atomicReconcile: ref ignored);
+    }
+
+    bool QuiesceEconomy(
+        TimeSpan budget,
+        string phase,
+        bool promoteDetachedOffline,
+        string? atomicReconcilePhase,
+        ref EconomyReconcileReport? atomicReconcile)
+    {
         long deadline = Stopwatch.GetTimestamp() + (long)(budget.TotalSeconds * Stopwatch.Frequency);
 
         if (promoteDetachedOffline)
-            PromoteDetachedDirtyEconomyToOfflineBags();
+        {
+            using (_affinity.Step())
+                PromoteDetachedDirtyEconomyToOfflineBags();
+        }
 
         int failedAttempts = 0;
         while (Stopwatch.GetTimestamp() < deadline)
@@ -201,7 +215,11 @@ public sealed partial class ZoneWorld
                 if (beforeRound.IsQuiescent
                     && (_economyPersist?.PendingCount ?? 0) == 0
                     && (_economyPersist?.UnfinishedBatchCount ?? 0) == 0)
+                {
+                    if (atomicReconcilePhase != null)
+                        atomicReconcile = ReconcileEconomyOnStep(atomicReconcilePhase);
                     return true;
+                }
 
                 bool commitOk = true;
                 if (HasDirtyEconomy())

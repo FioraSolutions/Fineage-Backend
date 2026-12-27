@@ -83,8 +83,11 @@ public sealed class NetCcMoveRefusalTests
         var rig = await NetMoveVisibilityRig.StartAsync(Ct);
         await using var _ = rig;
         var who = await rig.JoinAsync(X, Y, Z);
+        // Match SocialSitWireTests: one scheduler tick after sit; logical sitting is set before SitUpTask elapses.
+        await who.DrainAsync();
         await who.ActionAsync(ActionProtocol.SitStand);
-        rig.StepTicks(TicksFor(ActionProtocol.SitTransitionMillis));
+        rig.StepTicks(1);
+        await who.DrainAsync();
         Assert.True(who.Entity.Sitting);
         await SendMoveExpectZeroAsync(rig, who);
     }
@@ -253,12 +256,17 @@ public sealed class NetCcMoveRefusalTests
         var rig = await NetMoveVisibilityRig.StartAsync(Ct);
         await using var _ = rig;
         var who = await rig.JoinAsync(X, Y, Z);
-        await who.ActionAsync(ActionProtocol.SitStand);
-        rig.StepTicks(TicksFor(ActionProtocol.SitTransitionMillis));
-        Assert.True(who.Entity.Sitting);
-        await SendMoveExpectZeroAsync(rig, who);
+        await who.DrainAsync();
         await who.ActionAsync(ActionProtocol.SitStand);
         rig.StepTicks(1);
+        await who.DrainAsync();
+        Assert.True(who.Entity.Sitting);
+        await SendMoveExpectZeroAsync(rig, who);
+        rig.StepTicks(TicksFor(ActionProtocol.SitTransitionMillis));
+        await who.DrainAsync();
+        await who.ActionAsync(ActionProtocol.SitStand);
+        rig.StepTicks(1);
+        await who.DrainAsync();
         rig.StepTicks(TicksFor(ActionProtocol.SitTransitionMillis));
         Assert.False(who.Entity.SittingInProgress);
         Assert.False(who.Entity.Sitting);
