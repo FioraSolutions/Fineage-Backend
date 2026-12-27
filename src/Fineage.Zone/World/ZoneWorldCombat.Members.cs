@@ -125,6 +125,10 @@ public sealed partial class ZoneWorld
         var session = player.Session;
         if (session == null || player.Intent.AutoAttackTargetId <= 0)
             return;
+        // Mobius thinkAttack / notifyActionReadyToAct: an ATTACK intention waits out the cast — no moveToPawn,
+        // no doAttack, until !isCastingNow().
+        if (IsCasting(player, now))
+            return;
         Advance(player);
         int targetId = player.Intent.AutoAttackTargetId;
         if (player.Dead || !_byId.TryGetValue(targetId, out var target) || target.CurHp <= 0 || session.SelectedTargetId != targetId)

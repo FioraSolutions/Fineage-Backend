@@ -91,8 +91,9 @@ public sealed partial class ZoneWorld
                 ("t", now0), ("atk", session.ObjectId), ("tgt", requested), ("forced", forced),
                 ("alreadySwinging", player.Attack.IsAttackingNow(now0)), ("nextSwing", player.Attack.SwingEndUnixMs));
         // Mobius AttackRequest.java (CT0 e4b90cdf): when the creature is not already selected, `target.onAction` runs
-        // (select only). `onForcedAttack` runs only when `player.getTarget() == target`. While a cast or queued
-        // auto-attack is active, an explicit object id is an attack order on that target, not a first click select.
+        // (select only). `onForcedAttack` runs only when `player.getTarget() == target`. While a queued auto-attack
+        // is active (but not while casting — CreatureAI.setIntentionAttack refuses), an explicit object id is an
+        // attack order on that target, not a first click select.
         bool mobiusSelectOnly = targetObjectId > 0
             && session.SelectedTargetId != targetObjectId
             && player.Intent.AutoAttackTargetId == 0
@@ -578,12 +579,10 @@ public sealed partial class ZoneWorld
         }
         if (!VisibleTo(player.ObjectId, targetId))
             return AttackOutcome.Refused("attack");
+        // Mobius CreatureAI.setIntentionAttack: isCastingNow → clientActionFailed, intention not changed.
+        // Pre-existing auto-attack waits in TickAutoAttack (!IsCasting); Waiting here is only for isAttackingNow.
         if (player.CastingUntilMs > NowUnixMs())
-        {
-            if (requestedTargetId > 0)
-                SetPlayerCombatTarget(session, player, target);
-            return AttackOutcome.Waiting(player.CastingUntilMs); // Mobius: auto-attack waits while casting
-        }
+            return AttackOutcome.Refused();
         long nowMove = NowUnixMs();
         if (advanceMoves)
         {
