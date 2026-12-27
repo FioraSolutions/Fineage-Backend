@@ -224,26 +224,37 @@ public sealed partial class ZoneWorld
         SetMoveActive(summon, false);
         summon.MovePath.Clear();
         SetPendingHit(summon, null);
+
+        // Every player, not only watchers: dismiss/despawn must clear selection and combat intents that still name this id.
+        List<int>? watchers = null;
+        BeginTargetLossBatch();
+        try
+        {
+            foreach (var player in Players())
+            {
+                if (player.Session == null)
+                    continue;
+                if (player.Knownlist.Remove(id))
+                {
+                    UntrackWatcher(player.ObjectId, id);
+                    (watchers ??= []).Add(player.ObjectId);
+                }
+                if (player.Session.SelectedTargetId == id
+                    || player.Intent.AutoAttackTargetId == id
+                    || player.Intent.ApproachTargetId == id
+                    || player.Intent.PendingCastTargetId == id)
+                    QueueKnownlistTargetLoss(player, id);
+            }
+            FlushTargetLossBatch();
+        }
+        finally
+        {
+            EndTargetLossBatch();
+        }
+
         _aoi.Leave(id);
         summon.DropNetWatcherAudience();
         _byId.Remove(id);
-
-        // Every player, not only watchers: a target or auto-attack set before the summon left view must be cleared.
-        List<int>? watchers = null;
-        foreach (var player in Players())
-        {
-            if (player.Session == null)
-                continue;
-            if (player.Knownlist.Remove(id))
-            {
-                UntrackWatcher(player.ObjectId, id);
-                (watchers ??= []).Add(player.ObjectId);
-            }
-            if (player.Session.SelectedTargetId == id)
-                player.Session.SelectedTargetId = 0;
-            if (player.Intent.AutoAttackTargetId == id)
-                player.Intent.AutoAttackTargetId = 0;
-        }
         if (watchers is { Count: > 0 })
             NetBridge?.FanoutEntityDespawn(watchers, id);
         if (owner?.Session != null)
