@@ -172,6 +172,79 @@ public sealed class NetSummonActionUseTests
     }
 
     [Fact]
+    public async Task Dead_servitor_unsummon_is_allowed()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "DeadDismiss");
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        kat.CurHp = 0;
+        kat.Dead = true;
+        Assert.Null(await UseActionAsync(bench, owner, 52));
+        Assert.Null(bench.World.SummonOfOnStep(owner.Player));
+    }
+
+    [Fact]
+    public async Task Pet_twenty_levels_above_owner_refuses_orders_with_1918()
+    {
+        var (bench, _) = Open();
+        var owner = await PetOwnerAsync(bench, "HighPet");
+        var wolf = await SummonPetAsync(bench, owner);
+        wolf.Level = owner.Player.Level + 21;
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 60, Y, Z);
+        SelectTarget(owner, mob.ObjectId);
+        bench.Rec.Calls.Clear();
+        Assert.Null(await UseActionAsync(bench, owner, 16));
+        Assert.Equal(0, wolf.Summon!.TargetId);
+        Assert.Equal(ZoneWorld.SysMsgPetTooHighLevel, Lines(bench).Last().Id);
+    }
+
+    [Fact]
+    public async Task Immobilized_servitor_unsummon_sends_1865()
+    {
+        var (bench, _) = Open();
+        var owner = await SummonerAsync(bench, "Rooted");
+        var kat = bench.World.SpawnServitor(owner.Player, SummonKat, 1)!;
+        var template = Fineage.Game.GameData.LoadDefault().Skills.Require(1299);
+        Assert.True(template.TryLevelData(1, out var levelData));
+        Assert.True(bench.World.ApplyAbnormalFromSkill(template, levelData, kat, attacker: owner.Player));
+        bench.Rec.Calls.Clear();
+        Assert.Null(await UseActionAsync(bench, owner, 52));
+        Assert.NotNull(bench.World.SummonOfOnStep(owner.Player));
+        Assert.Equal(ZoneWorld.SysMsgSummonImmobilized, Lines(bench).Last().Id);
+    }
+
+    [Fact]
+    public async Task Silhouette_steal_blood_queues_and_damages_the_target()
+    {
+        var (bench, clock) = Open();
+        var owner = await SummonerAsync(bench, "Shade");
+        var silhouette = bench.World.SpawnServitor(owner.Player, 1228, 2)!;
+        Assert.Equal(14528, silhouette.NpcId);
+        var mob = bench.World.SpawnMonsterAt(Gremlin, X + 80, Y, Z);
+        mob.MaxHp = mob.CurHp = 50_000;
+        SelectTarget(owner, mob.ObjectId);
+        Assert.Null(await UseActionAsync(bench, owner, 47));
+        Assert.Equal(4260, silhouette.Summon!.PendingSkillId);
+        Assert.Equal(2, silhouette.Summon.PendingSkillLevel);
+        int hp = mob.CurHp;
+        await RunAsync(bench, clock, 40);
+        Assert.True(mob.CurHp < hp);
+    }
+
+    [Fact]
+    public async Task Wind_hatchling_wild_defense_buffs_the_owner()
+    {
+        var (bench, clock) = Open();
+        var owner = await PetOwnerAsync(bench, "Hatch", 3500);
+        var hatchling = await SummonPetAsync(bench, owner, 3500);
+        Assert.Equal(12311, hatchling.NpcId);
+        Assert.Null(await UseActionAsync(bench, owner, 1004));
+        Assert.Equal(4711, hatchling.Summon!.PendingSkillId);
+        await RunAsync(bench, clock, 20);
+        Assert.Contains(owner.Player.Abnormals, a => a.Id == 4711);
+    }
+
+    [Fact]
     public async Task Pet_orders_pickup_ignored_and_unsummon_guards()
     {
         var (bench, clock) = Open();
@@ -537,9 +610,10 @@ public sealed class NetSummonActionUseTests
     [Theory]
     [InlineData(47)]
     [InlineData(1000)]
-    public void Special_summon_skill_action_ids_are_not_pr_a_routes(int actionId)
+    public void Special_summon_skill_action_ids_are_routed(int actionId)
     {
-        Assert.False(SummonActionTable.TryGet(actionId, out _));
+        Assert.True(SummonActionTable.TryGet(actionId, out var entry));
+        Assert.Equal(SummonActionKind.SpecialSkill, entry.Kind);
     }
 
     [Fact]
@@ -560,7 +634,7 @@ public sealed class NetSummonActionUseTests
     }
 
     [Fact]
-    public async Task Packet_handler_summon_follow_ok_special_skill_rejects()
+    public async Task Packet_handler_summon_follow_and_special_skill_are_accepted()
     {
         var (bench, _) = Open();
         var owner = await SummonerAsync(bench, "Handler");
@@ -587,7 +661,7 @@ public sealed class NetSummonActionUseTests
         var skillTask = handler.OnActionUseAsync(null!, owner.Session, skill, Ct);
         bench.World.RunSimulationStep();
         await skillTask;
-        Assert.Equal(ActionProtocol.Unsupported, rejectCode);
+        Assert.Null(rejectCode);
     }
 
     [Fact]

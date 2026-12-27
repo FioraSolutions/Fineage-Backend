@@ -163,6 +163,7 @@ public sealed class RequiredDataCrossCheckTests : IDisposable
         Write("raidbosses.json", """{"bosses":[]}""");
         Write("npc-minions.json", """{"masters":{}}""");
         Write("summons.json", """{"summons":[],"npcSkills":{}}""");
+        Write("summon-actions.json", """{"actions":[],"npcParams":{},"petSkills":{}}""");
         Write("skill-trees.json", """{"trees":[{"classId":0,"skills":[{"skillId":1,"requiredItems":[{"itemId":57}]}]}]}""");
         Write("fishing.json", """{"skillTree":[]}""");
         Write("pledge-skills.json", """{"skills":[]}""");

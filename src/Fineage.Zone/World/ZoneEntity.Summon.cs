@@ -33,6 +33,10 @@ sealed class SummonState
     public bool MoveOrder { get; set; }
     /// <summary>Ordered skill waiting for range (Mobius <c>useMagic</c> through the summon); 0 = none.</summary>
     public int PendingSkillId { get; set; }
+    /// <summary>Rank of <see cref="PendingSkillId"/> when the order named a level (RequestActionUse specials); 0 = look up <see cref="Skills"/>.</summary>
+    public int PendingSkillLevel { get; set; }
+    /// <summary>Wild Hog Cannon siege stance (Mobius <c>Servitor.switchSiegeMode</c>).</summary>
+    public bool SiegeMode { get; set; }
     public long NextLifeTickMs { get; set; }
     public long NextAttackMs { get; set; }
     /// <summary>Dead summon: when the corpse goes away.</summary>

@@ -41,7 +41,7 @@ public sealed class ShortcutActionPacketHandler
 
         // Net renders sit/stand (ChangeWaitType), the walk/run toggle (ChangeMoveType),
         // next-target (MyTargetSelected), panel Attack (AttackRequest) and the three social
-        // gestures (SocialAction); special summon skill actions stay unsupported until PR B.
+        // gestures (SocialAction). Summon RequestActionUse ids, including specials, route above.
         if (use.ActionId is not (ActionProtocol.SitStand or ActionProtocol.WalkRun
             or ActionProtocol.Attack or ActionProtocol.NextTarget or ActionProtocol.RideMount)
             && !ActionProtocol.IsPanelSocial(use.ActionId))

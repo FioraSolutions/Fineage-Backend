@@ -115,7 +115,11 @@ def parse_skill(node: ET.Element) -> dict | None:
     hit = skill_prop(node, "hitTime")
     hit_ms = int(hit) if hit and hit.isdigit() else 0
     cast = skill_prop(node, "castRange")
-    cast_range = int(cast) if cast and cast.isdigit() else 40
+    if cast and cast.startswith("#"):
+        table = parse_table(node, cast)
+        cast_range = num(table[0]) if table else 40
+    else:
+        cast_range = int(cast) if cast and cast.isdigit() else 40
 
     operate = skill_prop(node, "operateType") or "A1"
     target = skill_prop(node, "targetType") or "ONE"
@@ -292,6 +296,7 @@ def main() -> None:
         ("herbs.json", "items", ("skillId",)),
         ("cursed-weapons.json", "blades", ("skillId",)),
         ("fishing.json", "skillTree", ("skillId",)),
+        ("summon-actions.json", "actions", ("skillId",)),
     ):
         path = repo / "data" / name
         if path.is_file():
@@ -299,6 +304,20 @@ def main() -> None:
             if name == "item-equip-skills.json":
                 rows = [row.get("skills") or [] for row in rows]
             add_ids(rows, keys)
+    summon_actions = repo / "data" / "summon-actions.json"
+    if summon_actions.is_file():
+        doc = json.loads(summon_actions.read_text())
+        for names in (doc.get("npcParams") or {}).values():
+            for pair in names.values():
+                if isinstance(pair, list) and pair and isinstance(pair[0], int):
+                    referenced.add(pair[0])
+        for rows in (doc.get("petSkills") or {}).values():
+            for pair in rows:
+                if isinstance(pair, list) and pair and isinstance(pair[0], int):
+                    referenced.add(pair[0])
+        for sid in doc.get("hardcodedSkillIds") or []:
+            if isinstance(sid, int) and sid > 0:
+                referenced.add(sid)
     # Mobius itself points at templates it never defines (e.g. 3498 "Special Ability Light" on *-Light weapons).
     # Those are listed in data/required-data-registry.json knownAbsent with the reason; never import a guess.
     registry = json.loads((repo / "data" / "required-data-registry.json").read_text())

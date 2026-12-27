@@ -94,7 +94,7 @@ public sealed partial class ZoneWorld
                     break;
                 }
                 if (hitter.Kind == ZoneEntityKind.Npc)
-                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs);
+                    ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId);
                 else
                     ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs);
                 // Mobius writes a damage skill's Lethal on the victim after notifyDamageReceived, whatever the victim

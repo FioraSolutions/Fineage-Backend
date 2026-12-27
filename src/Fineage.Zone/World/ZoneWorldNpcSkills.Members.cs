@@ -171,12 +171,13 @@ public sealed partial class ZoneWorld
     /// branches, HP, cast break and death. Runs where the target may be written: at the stage barrier
     /// (<see cref="SkillDamageMessage"/>) or anywhere a region body is not running.
     /// </summary>
-    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now)
+    void ApplyNpcSkillDamage(ZoneEntity npc, ZoneEntity target, int damage, long now, int skillId = 0)
     {
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage runs before the summon branch splits the victim kinds.
         if (damage > 0 && target.Kind == ZoneEntityKind.Player)
             RunDamageTriggers(target, npc, damage);
         bool summonCaster = npc.Summon != null;
+        int hpBefore = target.CurHp;
         if (summonCaster)
         {
             var targetPc = CreditOf(target);
@@ -184,25 +185,28 @@ public sealed partial class ZoneWorld
                 UpdatePvPStatus(caster, targetPc, now);
             if (target.Summon != null)
             {
-                DamageSummon(npc, target, damage, now);
+                var summonLoss = DamageSummon(npc, target, damage, now);
+                ApplyHpDrainAfterDamage(npc, target, summonLoss.HpLoss, skillId);
                 return;
             }
             if (target.Kind == ZoneEntityKind.Npc)
             {
                 if (damage > 0)
                     DamageNpcBy(npc, target, damage, now);
+                ApplyHpDrainAfterDamage(npc, target, Math.Max(0, hpBefore - target.CurHp), skillId);
                 return;
             }
         }
         if (damage <= 0 || DuelBlocksHit(npc, target))
             return;
 
-        ApplyTargetDamage(target, npc, damage);
+        var loss = ApplyTargetDamage(target, npc, damage);
         FanoutVitals(target, PlayerVitalsStatus(target));
         SendVictimHitLines(npc, target, damage, 0);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, npc, damage);
+        ApplyHpDrainAfterDamage(npc, target, loss.HpLoss, skillId);
         if (target.CurHp > 0)
             MaybeBreakCast(target, damage);
         if (target.CurHp <= 0)

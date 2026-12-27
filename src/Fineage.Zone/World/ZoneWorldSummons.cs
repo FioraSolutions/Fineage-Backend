@@ -24,6 +24,12 @@ public sealed partial class ZoneWorld
     public const int SysMsgSummonWrongTarget = 652;
     public const int SysMsgServitorInBattle = 1724;
     public const int SysMsgNotEnoughItems = 351;
+    /// <summary>Mobius <c>YOUR_PET_IS_TOO_HIGH_LEVEL_TO_CONTROL</c>.</summary>
+    public const int SysMsgPetTooHighLevel = 1918;
+    /// <summary>Mobius <c>YOUR_PET_SERVITOR_IS_CURRENTLY_IN_A_STATE_OF_DISTRESS</c>.</summary>
+    public const int SysMsgSummonImmobilized = 1865;
+    /// <summary>Mobius summon skill id for Wild Hog Cannon (action 32 / 41).</summary>
+    public const int SummonWildHogCannonSkillId = 299;
 
     /// <summary>Mobius <c>Servitor</c>: <c>scheduleAtFixedRate(this, 0, 5000)</c>.</summary>
     public const int SummonLifeTickMs = 5000;
@@ -262,6 +268,7 @@ public sealed partial class ZoneWorld
         summon.Dead = true;
         st.TargetId = 0;
         st.PendingSkillId = 0;
+        st.PendingSkillLevel = 0;
         st.MoveOrder = false;
         SetMoveActive(summon, false);
         summon.MovePath.Clear();
@@ -453,18 +460,27 @@ public sealed partial class ZoneWorld
             return;
         if (s.CastingUntilMs > now)
             return;
+        if (st.SiegeMode)
+        {
+            if (s.MoveActive)
+                HaltSummon(s);
+            st.Following = false;
+        }
         if (st.TargetId == 0 && st.PendingSkillId == 0 && st.Pet?.PickupTargetId is not > 0 && !st.MoveOrder)
-            st.Following = st.StartFollow;
+            st.Following = st.SiegeMode ? false : st.StartFollow;
 
         ZoneEntity? target = null;
         if (st.TargetId != 0)
         {
-            if (_byId.TryGetValue(st.TargetId, out var t) && ValidSummonTarget(owner, s, t))
+            bool skillOrder = st.PendingSkillId != 0;
+            if (_byId.TryGetValue(st.TargetId, out var t) &&
+                (skillOrder ? ValidSummonSkillTarget(owner, s, t, st.PendingSkillId) : ValidSummonTarget(owner, s, t)))
                 target = t;
             else
             {
                 st.TargetId = 0;
                 st.PendingSkillId = 0;
+                st.PendingSkillLevel = 0;
                 st.Following = st.StartFollow;
                 SendSummonInfo(s);
             }
@@ -501,10 +517,53 @@ public sealed partial class ZoneWorld
                 st.MoveOrder = false;
             return;
         }
-        if (!st.Following || owner.InstanceId != s.InstanceId)
+        if (st.SiegeMode || !st.Following || owner.InstanceId != s.InstanceId)
             return;
         if (!ZoneCombat.Within(s.X, s.Y, owner.X, owner.Y, SummonFollowRange))
             SummonApproach(s, owner, SummonFollowStop, now);
+    }
+
+    /// <summary>
+    /// Skill-order target: combat skills keep <see cref="ValidSummonTarget"/>; support / owner-target skills
+    /// may land on the owner or the summon itself (Mobius <c>useMagic</c> on <c>player.getTarget()</c> / owner).
+    /// </summary>
+    bool ValidSummonSkillTarget(ZoneEntity owner, ZoneEntity s, ZoneEntity t, int skillId)
+    {
+        if (t.Dead || t.CurHp <= 0 || t.InstanceId != s.InstanceId)
+            return false;
+        if (!ZoneCombat.Within(s.X, s.Y, t.X, t.Y, SummonMaxChase))
+            return false;
+        if (SummonSkillIsFriendly(skillId))
+            return ReferenceEquals(t, owner) || ReferenceEquals(t, s) || t.Kind is ZoneEntityKind.Player or ZoneEntityKind.Npc;
+        if (t.SiegeNpc?.Role is SiegeNpcRole.Door or SiegeNpcRole.Flag)
+        {
+            var st = s.Summon;
+            return st != null && SummonDoorAttackAllowed(owner, t);
+        }
+        return ValidSummonTarget(owner, s, t);
+    }
+
+    bool SummonSkillIsFriendly(int skillId)
+    {
+        if (_skillCombat.TryGet(skillId, out _))
+            return false;
+        var template = _game.Skills.Find(skillId);
+        if (template == null)
+            return false;
+        if (template.IsDebuffSkill)
+            return false;
+        if (_skillEffects.TryGet(skillId, out var rows))
+        {
+            foreach (var row in rows)
+            {
+                if (row.Name.Equals("DamOverTime", StringComparison.OrdinalIgnoreCase) ||
+                    row.Name.Equals("Debuff", StringComparison.OrdinalIgnoreCase) ||
+                    row.Name.Equals("Root", StringComparison.OrdinalIgnoreCase) ||
+                    row.Name.Equals("HpDrain", StringComparison.OrdinalIgnoreCase))
+                    return false;
+            }
+        }
+        return true;
     }
 
     bool ValidSummonTarget(ZoneEntity owner, ZoneEntity s, ZoneEntity t)
@@ -571,29 +630,90 @@ public sealed partial class ZoneWorld
     void TrySummonSkill(ZoneEntity s, SummonState st, ZoneEntity target, long now)
     {
         int skillId = st.PendingSkillId;
-        var known = st.Skills.FirstOrDefault(k => k.SkillId == skillId);
-        if (known.SkillId == 0 || !_skillCombat.TryGet(skillId, out var combat) || combat == null)
+        int level = st.PendingSkillLevel;
+        if (level <= 0)
+        {
+            var known = st.Skills.FirstOrDefault(k => k.SkillId == skillId);
+            level = known.SkillId == 0 ? 0 : known.Level;
+        }
+        if (level <= 0)
         {
             st.PendingSkillId = 0;
+            st.PendingSkillLevel = 0;
             return;
         }
-        int level = Math.Clamp(known.Level, 1, Math.Max(1, combat.Levels));
-        if (s.SkillReuseUntilMs.TryGetValue(skillId, out long until) && until > now)
+
+        if (_skillCombat.TryGet(skillId, out var combat) && combat != null)
+        {
+            level = Math.Clamp(level, 1, Math.Max(1, combat.Levels));
+            if (s.SkillReuseUntilMs.TryGetValue(skillId, out long until) && until > now)
+            {
+                st.PendingSkillId = 0;
+                st.PendingSkillLevel = 0;
+                return;
+            }
+            if (s.CurMp < combat.MpAt(level) + combat.MpInitialAt(level))
+            {
+                st.PendingSkillId = 0;
+                st.PendingSkillLevel = 0;
+                return;
+            }
+            int range = combat.CastRange > 0
+                ? SkillCastReach(combat.CastRange, s, target)
+                : AttackReachAgainst(s, target);
+            if (!ReferenceEquals(s, target) &&
+                (!ZoneCombat.Within(s.X, s.Y, target.X, target.Y, range) || !CanSeeTarget(s, target)))
+            {
+                SummonApproach(s, target, range, now);
+                return;
+            }
+            if (s.MoveActive)
+            {
+                StopTimedMove(s);
+                BroadcastNpcMove(s, s.X, s.Y, s.Z);
+            }
+            st.PendingSkillId = 0;
+            st.PendingSkillLevel = 0;
+            if (CastNpcAttackSkill(s, target, new NpcAiSkill(skillId, level), combat, now))
+            {
+                st.NextAttackMs = s.CastingUntilMs;
+                s.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            }
+            return;
+        }
+
+        var template = _game.Skills.Require(skillId);
+        if (!template.TryLevelData(level, out var levelData))
         {
             st.PendingSkillId = 0;
+            st.PendingSkillLevel = 0;
             return;
         }
-        if (s.CurMp < combat.MpAt(level) + combat.MpInitialAt(level))
+        if (s.SkillReuseUntilMs.TryGetValue(skillId, out long supportUntil) && supportUntil > now)
         {
             st.PendingSkillId = 0;
+            st.PendingSkillLevel = 0;
             return;
         }
-        int range = combat.CastRange > 0
-            ? SkillCastReach(combat.CastRange, s, target)
+        if (s.CurMp < levelData.MpConsume + levelData.MpInitialConsume)
+        {
+            st.PendingSkillId = 0;
+            st.PendingSkillLevel = 0;
+            return;
+        }
+        if (levelData.HpConsume > 0 && s.CurHp <= levelData.HpConsume)
+        {
+            st.PendingSkillId = 0;
+            st.PendingSkillLevel = 0;
+            return;
+        }
+        int supportRange = template.CastRange > 0
+            ? SkillCastReach(template.CastRange, s, target)
             : AttackReachAgainst(s, target);
-        if (!ZoneCombat.Within(s.X, s.Y, target.X, target.Y, range) || !CanSeeTarget(s, target))
+        if (!ReferenceEquals(s, target) &&
+            (!ZoneCombat.Within(s.X, s.Y, target.X, target.Y, supportRange) || !CanSeeTarget(s, target)))
         {
-            SummonApproach(s, target, range, now);
+            SummonApproach(s, target, supportRange, now);
             return;
         }
         if (s.MoveActive)
@@ -602,11 +722,90 @@ public sealed partial class ZoneWorld
             BroadcastNpcMove(s, s.X, s.Y, s.Z);
         }
         st.PendingSkillId = 0;
-        if (CastNpcAttackSkill(s, target, new NpcAiSkill(skillId, level), combat, now))
+        st.PendingSkillLevel = 0;
+        CastSummonSupportSkill(s, target, template, levelData, level, now);
+        st.NextAttackMs = s.CastingUntilMs;
+    }
+
+    void CastSummonSupportSkill(
+        ZoneEntity s,
+        ZoneEntity target,
+        Fineage.Game.Skills.SkillDefinition template,
+        Fineage.Game.Skills.SkillLevelData levelData,
+        int level,
+        long now)
+    {
+        var skill = new Fineage.Zone.Npcs.NpcAiSupportSkill(
+            template.SkillId,
+            level,
+            template.ReuseDelayMsAt(level),
+            levelData.MpConsume,
+            levelData.MpInitialConsume,
+            Amount: levelData.Power,
+            AbnormalTimeSeconds: template.AbnormalTimeSeconds,
+            AbnormalLevel: levelData.AbnormalLevel,
+            Slot: template.AbnormalType);
+        var kind = template.IsDebuffSkill ? NpcSupportKind.Debuff
+            : template.IsBuffSkill ? NpcSupportKind.Buff
+            : NpcSupportKind.Heal;
+        s.CurMp = Math.Max(0, s.CurMp - skill.MpInitial);
+        var times = NpcCastTimes(s, skill.SkillId, skill.Level);
+        int hitTime = times.HitMs;
+        if (skill.ReuseDelayMs > 0)
+            s.SkillReuseUntilMs[skill.SkillId] = now + skill.ReuseDelayMs;
+        s.Heading = ZoneCombat.HeadingFrom(s.X, s.Y, target.X, target.Y);
+        int castTime = times.CastMs;
+        FanoutNpcMagicSkillUse(s, target, skill.SkillId, skill.Level, hitTime, skill.ReuseDelayMs, castTime);
+        s.CastingUntilMs = now + castTime;
+        s.NextMobAttackMs = s.CastingUntilMs;
+        SetPendingHit(s, new PendingSkillHit(target.ObjectId, 0, now + hitTime, null, skill.Level)
         {
-            st.NextAttackMs = s.CastingUntilMs;
-            s.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            SkillId = skill.SkillId,
+            EscapeRange = ReferenceEquals(s, target) ? 0 : Math.Max(template.EffectRange, 600),
+            TargetIsNpc = target.Kind == ZoneEntityKind.Npc,
+            Apply = (Action<ZoneEntity, long>)((t, at) => ApplySummonSupportEffect(s, t, template, levelData, level, skill, kind, at))
+        });
+        if (hitTime == 0)
+            ResolveNpcPendingHit(s, now);
+    }
+
+    void ApplySummonSupportEffect(
+        ZoneEntity caster,
+        ZoneEntity target,
+        Fineage.Game.Skills.SkillDefinition template,
+        Fineage.Game.Skills.SkillLevelData levelData,
+        int level,
+        Fineage.Zone.Npcs.NpcAiSupportSkill skill,
+        NpcSupportKind kind,
+        long now)
+    {
+        caster.CurMp = Math.Max(0, caster.CurMp - skill.Mp);
+        if (levelData.HpConsume > 0)
+            caster.CurHp = Math.Max(1, caster.CurHp - levelData.HpConsume);
+        if (HasRecoveryAmount(template, levelData, level))
+            ApplyRecoveryEffects(caster, target, template, levelData, level);
+        if (_skillEffects.TryGet(template.SkillId, out var rows))
+        {
+            foreach (var row in rows)
+            {
+                if (!row.Name.Equals("DispelBySlot", StringComparison.OrdinalIgnoreCase) &&
+                    !row.Name.Equals("DispelBySlotProbability", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                int rate = row.Rate > 0 ? row.Rate : 100;
+                if (row.Name.Equals("DispelBySlotProbability", StringComparison.OrdinalIgnoreCase) &&
+                    Rng(_combatRandom, caster).Next(100) >= rate)
+                    continue;
+                int removed = 0;
+                foreach (var (slot, count) in CleansedSlots([row], level))
+                    removed += ZoneAbnormals.DispelBySlot(target.Abnormals, slot, count);
+                if (removed > 0)
+                    FanoutAbnormal(target);
+            }
         }
+        if (template.AppliesAbnormal)
+            ApplyAbnormalFromSkill(template, levelData, target, now, attacker: caster, force: !template.IsDebuff);
+        else if (kind == NpcSupportKind.Heal && !HasRecoveryAmount(template, levelData, level) && skill.Amount > 0)
+            ApplyNpcSupportEffect(caster, target, skill, NpcSupportKind.Heal, now);
     }
 
     // ---------------------------------------------------------------- commands
@@ -676,6 +875,7 @@ public sealed partial class ZoneWorld
                     if (!st.Skills.Any(k => k.SkillId == msg.SkillId))
                         return null;
                     st.PendingSkillId = msg.SkillId;
+                    st.PendingSkillLevel = 0;
                     st.TargetId = target.ObjectId;
                     st.MoveOrder = false;
                     break;
@@ -689,6 +889,7 @@ public sealed partial class ZoneWorld
                     return null;
                 st.TargetId = 0;
                 st.PendingSkillId = 0;
+                st.PendingSkillLevel = 0;
                 st.MoveOrder = false;
                 pet.PickupTargetId = ground.ObjectId;
                 break;
