@@ -204,6 +204,24 @@ sealed partial class ZoneEntity
         set => EnsureStatus().ChannelAffectRange = value;
     }
 
+    public bool ChannelLaunchMpPending
+    {
+        get => Status?.ChannelLaunchMpPending ?? false;
+        set => EnsureStatus().ChannelLaunchMpPending = value;
+    }
+
+    public long ChannelLaunchMpDueMs
+    {
+        get => Status?.ChannelLaunchMpDueMs ?? 0;
+        set => EnsureStatus().ChannelLaunchMpDueMs = value;
+    }
+
+    public bool SkillCastChargeLaunchMp
+    {
+        get => Status?.SkillCastChargeLaunchMp ?? false;
+        set => EnsureStatus().SkillCastChargeLaunchMp = value;
+    }
+
     /// <summary>Mobius <c>Player._isInvul</c>.</summary>
     public bool Invulnerable
     {

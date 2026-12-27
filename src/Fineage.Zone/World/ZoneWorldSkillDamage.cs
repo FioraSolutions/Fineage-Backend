@@ -16,8 +16,8 @@ public sealed partial class ZoneWorld
         SkillCombatData combat, SkillDefinition template, SkillLevelData levelData, long now)
     {
         var anim = target ?? player;
-        int mpInitial = SkillMpCost(player, template, combat.MpInitialAt(level));
-        int mpLaunch = SkillMpCost(player, template, combat.MpAt(level));
+        int mpInitial = SkillMpInitialCost(player, template, levelData);
+        int mpLaunch = SkillMpLaunchCost(player, template, levelData);
         if (player.CurMp < mpInitial + mpLaunch)
             return SkillProtocol.Mp;
         // Mobius checkDoCastConditions: NOT_ENOUGH_HP (23) instead of a self-kill from the skill's own price.
@@ -70,7 +70,8 @@ public sealed partial class ZoneWorld
         player.CastingUntilMs = now + castMs;
         var pending = new PendingSkillHit(target?.ObjectId ?? 0, 0, now + hitTime, combat, level)
         {
-            HpConsume = Math.Max(0, levelData.HpConsume)
+            HpConsume = Math.Max(0, levelData.HpConsume),
+            ChargeLaunchMp = true
         };
         SetPendingHit(player, pending);
         ZoneHotPathLogs.SkillCast(skillId, level, combat.Kind.ToString(), hitTime, times.CoolMs, reuse);
@@ -122,16 +123,9 @@ public sealed partial class ZoneWorld
     SkillHitRoll RollSkillDamageCore(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level,
         bool consumeResources, SkillCastResourceShare? share = null)
     {
-        if (consumeResources)
-        {
-            if (share == null)
-                player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
-            else if (!share.MpPaid)
-            {
-                player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
-                share.MpPaid = true;
-            }
-        }
+        if (consumeResources && share != null && !share.MpPaid)
+            throw new InvalidOperationException(
+                $"skill {combat.SkillId} lv{level}: launch MP must be paid before RollSkillDamage (onMagicHitTimer)");
 
         if (consumeResources && share != null && !share.ShotsCaptured)
         {
@@ -298,18 +292,27 @@ public sealed partial class ZoneWorld
             }
         }
 
+        if (hit.ChargeLaunchMp)
+        {
+            if (!template.TryLevelData(hit.Level, out var levelData))
+                throw Fineage.Game.RequiredData.Required.Missing(
+                    Fineage.Game.RequiredData.RequiredDataKind.Skill, template.SkillId,
+                    $"skill {template.SkillId} missing lv{hit.Level}");
+            if (!TryPaySkillLaunchMpAtHit(player, template, levelData))
+                return;
+        }
+
         PayCastHpAtHit(player, hit);
         var victims = HostileAffectTargets(player, primary, template, hit.Level);
         if (victims.Count == 0)
         {
-            PaySkillMpConsumeAtHit(player, combat, hit.Level);
             FanoutSkillLaunched(player, combat.SkillId, hit.Level, [], []);
             ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
             return;
         }
 
         var rows = new SkillHitRow[victims.Count];
-        var share = new SkillCastResourceShare();
+        var share = new SkillCastResourceShare { MpPaid = true };
         bool consumeResources = true;
         for (int i = 0; i < victims.Count; i++)
         {
@@ -334,8 +337,4 @@ public sealed partial class ZoneWorld
         ZoneHotPathLogs.MobSkillHit(combat.SkillId, hit.Level, victims[0].ObjectId, rows[0].Damage);
     }
 
-    void PaySkillMpConsumeAtHit(ZoneEntity player, SkillCombatData combat, int level)
-    {
-        player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, _game.Skills.Find(combat.SkillId), combat.MpAt(level)));
-    }
 }
