@@ -284,11 +284,10 @@ public sealed partial class ZoneWorld
             session.Y = y;
             session.Z = z;
             _aoi.Move(player.ObjectId, x, y);
-            ApplyMobiusTeleportCombatReset(player);
-            BeginTargetLossBatch(coRelocateOwnerObjectId: player.ObjectId);
+            ApplyMobiusTeleportRelocationReset(player);
+            BeginTargetLossBatch();
             try
             {
-                ClearPlayerTargetOnTeleport(player);
                 foreach (int id in player.Knownlist.ToArray())
                     Forget(player, id);
                 FlushTargetLossBatch();

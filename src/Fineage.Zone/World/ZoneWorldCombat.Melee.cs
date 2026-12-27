@@ -307,7 +307,7 @@ public sealed partial class ZoneWorld
                     || player.Intent.AutoAttackTargetId == objectId
                     || player.Intent.ApproachTargetId == objectId
                     || player.Intent.PendingCastTargetId == objectId)
-                    QueueKnownlistTargetLoss(player, objectId, retainDeadNpcSelection: false);
+                    QueueKnownlistTargetLoss(player, objectId);
             }
 
             FlushTargetLossBatch();

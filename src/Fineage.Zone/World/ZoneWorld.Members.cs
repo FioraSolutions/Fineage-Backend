@@ -227,7 +227,7 @@ public sealed partial class ZoneWorld
         if (!_byId.TryGetValue(otherId, out var other))
         {
             if (selfRemoved)
-                QueueKnownlistTargetLoss(self, otherId, retainDeadNpcSelection: false);
+                QueueKnownlistTargetLoss(self, otherId);
             return;
         }
         bool otherRemoved = other.Knownlist.Remove(self.ObjectId);
@@ -269,19 +269,31 @@ public sealed partial class ZoneWorld
         entity.Intent.PendingCastTargetId = 0;
         entity.Intent.PendingCastAtUnixMs = 0;
 
+        int leaverId = session.ObjectId;
         int[] seen = entity.Knownlist.ToArray();
         BeginTargetLossBatch();
         try
         {
+            foreach (var player in Players())
+            {
+                if (player.Session is not { InWorld: true } ps || ps.ObjectId == leaverId)
+                    continue;
+                if (ps.SelectedTargetId == leaverId
+                    || player.Intent.AutoAttackTargetId == leaverId
+                    || player.Intent.ApproachTargetId == leaverId
+                    || player.Intent.PendingCastTargetId == leaverId)
+                    QueueKnownlistTargetLoss(player, leaverId);
+            }
+
             foreach (int id in seen)
             {
                 if (!_byId.TryGetValue(id, out var other))
                     continue;
-                if (other.Knownlist.Remove(session.ObjectId))
+                if (other.Knownlist.Remove(leaverId))
                 {
-                    UntrackWatcher(other.ObjectId, session.ObjectId);
+                    UntrackWatcher(other.ObjectId, leaverId);
                     if (other.Session is { InWorld: true })
-                        QueueKnownlistTargetLoss(other, session.ObjectId, retainDeadNpcSelection: false);
+                        QueueKnownlistTargetLoss(other, leaverId);
                 }
             }
             FlushTargetLossBatch();

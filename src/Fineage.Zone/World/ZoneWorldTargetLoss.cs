@@ -10,10 +10,9 @@ public sealed partial class ZoneWorld
 
     sealed class TargetLossBatch
     {
-        public readonly List<(ZoneEntity Observer, int LostObjectId, bool RetainDeadNpcSelection)> Pairs = [];
+        public readonly List<(ZoneEntity Observer, int LostObjectId)> Pairs = [];
         public readonly HashSet<(int ObserverId, int LostId)> Notified = [];
         public bool SuppressOutbound;
-        public int CoRelocateOwnerObjectId;
     }
 
     static TargetLossBatch? CurrentTargetLossBatch =>
@@ -21,14 +20,10 @@ public sealed partial class ZoneWorld
 
     internal int TargetLossBatchNestingDepth => t_targetLossStack?.Count ?? 0;
 
-    internal void BeginTargetLossBatch(bool suppressOutbound = false, int coRelocateOwnerObjectId = 0)
+    internal void BeginTargetLossBatch(bool suppressOutbound = false)
     {
         t_targetLossStack ??= new();
-        t_targetLossStack.Push(new TargetLossBatch
-        {
-            SuppressOutbound = suppressOutbound,
-            CoRelocateOwnerObjectId = coRelocateOwnerObjectId
-        });
+        t_targetLossStack.Push(new TargetLossBatch { SuppressOutbound = suppressOutbound });
     }
 
     internal void EndTargetLossBatch()
@@ -37,18 +32,18 @@ public sealed partial class ZoneWorld
             t_targetLossStack.Pop();
     }
 
-    void QueueKnownlistTargetLoss(ZoneEntity observer, int lostObjectId, bool retainDeadNpcSelection = true)
+    void QueueKnownlistTargetLoss(ZoneEntity observer, int lostObjectId)
     {
         if (observer.Session == null || lostObjectId <= 0)
             return;
         if (CurrentTargetLossBatch == null)
         {
-            if (ApplyKnownlistTargetLoss(observer, lostObjectId, retainDeadNpcSelection, out bool clearedSelection))
+            if (ApplyKnownlistTargetLoss(observer, lostObjectId, out bool clearedSelection))
                 FanoutTargetUnselectedIfNeeded(observer, lostObjectId, clearedSelection);
             return;
         }
 
-        CurrentTargetLossBatch.Pairs.Add((observer, lostObjectId, retainDeadNpcSelection));
+        CurrentTargetLossBatch.Pairs.Add((observer, lostObjectId));
     }
 
     void FlushTargetLossBatch()
@@ -57,22 +52,20 @@ public sealed partial class ZoneWorld
         if (batch is not { Pairs.Count: > 0 })
             return;
 
-        foreach (var (observer, lostId, retainDeadNpc) in batch.Pairs)
+        foreach (var (observer, lostId) in batch.Pairs)
         {
-            if (ApplyKnownlistTargetLoss(observer, lostId, retainDeadNpc, out bool clearedSelection))
+            if (ApplyKnownlistTargetLoss(observer, lostId, out bool clearedSelection))
                 FanoutTargetUnselectedIfNeeded(observer, lostId, clearedSelection);
         }
         batch.Pairs.Clear();
     }
 
-    bool ApplyKnownlistTargetLoss(ZoneEntity observer, int lostObjectId, bool retainDeadNpcSelection, out bool clearedSelection)
+    bool ApplyKnownlistTargetLoss(ZoneEntity observer, int lostObjectId, out bool clearedSelection)
     {
         clearedSelection = false;
         if (observer.Session is not { } session)
             return false;
         if (ShouldSkipKnownlistTargetLoss(observer, lostObjectId))
-            return false;
-        if (retainDeadNpcSelection && IsDeadNpcStillInWorld(lostObjectId))
             return false;
 
         if (session.SelectedTargetId == lostObjectId)
@@ -85,24 +78,8 @@ public sealed partial class ZoneWorld
         return true;
     }
 
-    bool IsDeadNpcStillInWorld(int objectId) =>
-        _byId.TryGetValue(objectId, out var entity) && entity.Kind == ZoneEntityKind.Npc && (entity.Dead || entity.CurHp <= 0);
-
-    bool ShouldSkipKnownlistTargetLoss(ZoneEntity observer, int lostObjectId)
-    {
-        if (lostObjectId == observer.ObjectId)
-            return true;
-        return CurrentTargetLossBatch is { CoRelocateOwnerObjectId: > 0 } batch
-            && observer.ObjectId == batch.CoRelocateOwnerObjectId
-            && IsOwnedSummonOf(observer, lostObjectId);
-    }
-
-    bool IsOwnedSummonOf(ZoneEntity owner, int objectId)
-    {
-        if (SummonOf(owner)?.ObjectId == objectId)
-            return true;
-        return _byId.TryGetValue(objectId, out var entity) && entity.Summon?.OwnerObjectId == owner.ObjectId;
-    }
+    bool ShouldSkipKnownlistTargetLoss(ZoneEntity observer, int lostObjectId) =>
+        lostObjectId == observer.ObjectId;
 
     void StopPlayerIntentsReferencingTarget(ZoneEntity player, int targetId)
     {
@@ -159,25 +136,42 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// Mobius <c>Creature.teleToLocation</c> (<c>java/org/l2jmobius/gameserver/model/actor/Creature.java</c> @ CT0
-    /// <c>e4b90cdf</c>): <c>abortAttack()</c>, <c>abortCast()</c>, then <c>setTarget(null)</c> before <c>decayMe()</c>.
-    /// Knownlist forget does not abort casts; teleport does.
+    /// <c>e4b90cdf</c>): <c>abortAttack()</c>, <c>abortCast()</c>, unconditional <c>setTarget(null)</c>, then intention
+    /// reset / <c>decayMe()</c>. Knownlist forget does not abort casts; teleport/relocate does.
     /// </summary>
-    void ApplyMobiusTeleportCombatReset(ZoneEntity player)
+    void ApplyMobiusTeleportRelocationReset(ZoneEntity entity)
     {
-        AbortCast(player, "teleport", notify: false, force: true);
-        AbortAttack(player, "teleport");
+        if (entity.Session is not { } session)
+            return;
+        AbortCast(entity, "teleport", notify: false, force: true);
+        entity.Intent.PendingPickupId = 0;
+        entity.Intent.PendingPickupAtUnixMs = 0;
+        AbortAttack(entity, "teleport");
+        SetMoveActive(entity, false);
+        entity.MovePath.Clear();
+
+        int previous = session.SelectedTargetId;
+        session.SelectedTargetId = 0;
+        ClearAllQueuedCombatIntents(entity);
+        if (previous > 0)
+            FanoutTargetUnselectedIfNeeded(entity, previous, clearedSelection: true);
     }
 
-    /// <summary>Mobius <c>setTarget(null)</c> on teleport — selection plus attack/approach/pending-cast on that id.</summary>
-    void ClearPlayerTargetOnTeleport(ZoneEntity player)
+    void ClearAllQueuedCombatIntents(ZoneEntity player)
     {
-        if (player.Session is not { } session)
-            return;
-        int previous = session.SelectedTargetId;
-        if (previous == 0 || ShouldSkipKnownlistTargetLoss(player, previous))
-            return;
-        session.SelectedTargetId = 0;
-        StopPlayerIntentsReferencingTarget(player, previous);
-        FanoutTargetUnselectedIfNeeded(player, previous, clearedSelection: true);
+        long now = NowUnixMs();
+        if (player.Intent.AutoAttackTargetId > 0 && player.Attack.IsAttackingNow(now))
+            player.Attack.CancelInFlight(now);
+        player.Intent.AutoAttackTargetId = 0;
+        player.Intent.AutoAttackForced = false;
+        player.Intent.PendingForceRevalidate = false;
+        player.Intent.ApproachTargetId = 0;
+        player.Intent.ApproachArriveUnixMs = 0;
+        player.Intent.ApproachRetryAtUnixMs = 0;
+        player.Intent.ApproachAttempts = 0;
+        player.Intent.PendingCastSkillId = 0;
+        player.Intent.PendingCastTargetId = 0;
+        player.Intent.PendingCastAtUnixMs = 0;
+        player.Intent.PendingCastCtrlPressed = false;
     }
 }

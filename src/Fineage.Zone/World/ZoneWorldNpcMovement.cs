@@ -382,6 +382,7 @@ public sealed partial class ZoneWorld
     }
 
     [ThreadStatic] static List<int>? t_visibleScratch;
+    [ThreadStatic] static List<int>? t_droppedFromScratch;
 
     /// <summary>
     /// Moving NPC knownlist revalidate (Mobius knownlist update while the creature walks/chases): players whose view now
@@ -396,6 +397,8 @@ public sealed partial class ZoneWorld
             BeginTargetLossBatch();
         try
         {
+            var droppedFrom = t_droppedFromScratch ??= [];
+            droppedFrom.Clear();
             foreach (int playerId in WatcherPlayerIds(npc.ObjectId).ToArray())
             {
                 if (!_byId.TryGetValue(playerId, out var player) || player.Session == null)
@@ -406,13 +409,16 @@ public sealed partial class ZoneWorld
                     player.Knownlist.Remove(npc.ObjectId);
                     UntrackWatcher(player.ObjectId, npc.ObjectId);
                     QueueKnownlistTargetLoss(player, npc.ObjectId);
-                    NetBridge?.FanoutKnownlistDiff(player.ObjectId, [], [npc.ObjectId]);
+                    droppedFrom.Add(player.ObjectId);
                     ReleaseThink(npc);
                 }
             }
 
             if (ownedBatch)
                 FlushTargetLossBatch();
+
+            foreach (int playerId in droppedFrom)
+                NetBridge?.FanoutKnownlistDiff(playerId, [], [npc.ObjectId]);
         }
         finally
         {
