@@ -124,11 +124,18 @@ public sealed class ImmobileBuffUltimateDefenseTests
         Assert.All(ownerStops, args => Assert.Equal(player.X, args[2]));
     }
 
+    sealed class NeverLandDebuffRandom : Random
+    {
+        public override int Next(int maxValue) => maxValue > 0 ? maxValue - 1 : 0;
+        public override int Next(int minValue, int maxValue) => maxValue > minValue ? maxValue - 1 : minValue;
+    }
+
     [Fact]
     public async Task Resisted_debuff_does_not_stop_an_active_run()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled,
-            spawns: SpawnCatalog.LoadDefault(), map: "elven_starting");
+            spawns: SpawnCatalog.LoadDefault(), map: "elven_starting",
+            combatRandom: new NeverLandDebuffRandom());
         var mob = kit.World.FirstAttackableNpc()!;
         mob.Level = 1;
         var (session, player) = await kit.EnterAsync(level: 80, x: mob.X + 40, y: mob.Y, z: mob.Z);
