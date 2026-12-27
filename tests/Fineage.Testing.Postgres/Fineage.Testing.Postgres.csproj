@@ -16,5 +16,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Fineage.Accounts\Fineage.Accounts.csproj" />
+    <ProjectReference Include="..\Fineage.Testing\Fineage.Testing.csproj" />
   </ItemGroup>
 </Project>

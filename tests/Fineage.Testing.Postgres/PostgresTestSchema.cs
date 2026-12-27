@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Fineage.Accounts;
+using Fineage.Testing;
 using Npgsql;
 using Xunit.Sdk;
 
@@ -387,9 +388,12 @@ public sealed class PostgresTestSchema : IDisposable
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            throw SkipException.ForSkip(
+            string message =
                 "PostgreSQL is not reachable. Start `docker compose up -d postgres` or set " +
-                $"{AccountStoreFactory.DatabaseUrlEnv}. Underlying error: {ex.Message}");
+                $"{AccountStoreFactory.DatabaseUrlEnv}. Underlying error: {ex.Message}";
+            if (CiEnvironment.IsCi)
+                throw new InvalidOperationException(message, ex);
+            throw SkipException.ForSkip(message);
         }
     }
 
