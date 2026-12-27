@@ -775,7 +775,7 @@ public sealed partial class ZoneWorld
     {
         caster.CurMp = Math.Max(0, caster.CurMp - skill.Mp);
         if (levelData.HpConsume > 0)
-            caster.CurHp = Math.Max(1, caster.CurHp - levelData.HpConsume);
+            caster.CurHp = Math.Max(1, caster.CurHp - levelData.HpConsume); // hp-write: skill HP cost (Mobius reduceHp isHPConsumption)
         if (HasRecoveryAmount(template, levelData, level))
             ApplyRecoveryEffects(caster, target, template, levelData, level);
         if (_skillEffects.TryGet(template.SkillId, out var rows))
