@@ -82,6 +82,9 @@ internal sealed class EconomyPersistService
 
     public int PendingCount => _queued + _inFlight;
 
+    /// <summary>Batches handed to the worker that have not finished through <see cref="DrainCompletions"/> yet.</summary>
+    internal int UnfinishedBatchCount => _pending.Count;
+
     public double OldestAgeMilliseconds
     {
         get

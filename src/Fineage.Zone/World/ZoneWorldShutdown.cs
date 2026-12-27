@@ -84,6 +84,9 @@ public sealed partial class ZoneWorld : IDisposable
             }
 
             CountOnlinePlayers();
+            // Server-wide sidecars (SevenSigns, boss schedule, …) stay after per-player logout commits so shutdown
+            // does not add parallel economy contention on shared state. They are marked dirty here and written in the
+            // final quiescence flush after persist workers stop (#1477).
             _stateFlushes.FlushAll();
         });
     }

@@ -265,6 +265,9 @@ public sealed class StoredStateAuditTests
         public IAccountStore Proxy { get; }
         public bool FailCommits { get; set; }
 
+        /// <summary>Inner store write succeeds, then the proxy throws (simulates a dropped connection after commit).</summary>
+        public bool ThrowAfterInnerCommit { get; set; }
+
         /// <summary>When set, an economy commit waits here (after <see cref="Entered"/>) before it writes.</summary>
         public ManualResetEventSlim? Gate { get; set; }
         public ManualResetEventSlim Entered { get; } = new(false);
@@ -274,6 +277,9 @@ public sealed class StoredStateAuditTests
 
         int _failed;
         public int Failed => Volatile.Read(ref _failed);
+
+        int _economyCommitInvocations;
+        public int EconomyCommitInvocations => Volatile.Read(ref _economyCommitInvocations);
 
         public DurableStore()
         {
@@ -293,6 +299,7 @@ public sealed class StoredStateAuditTests
                 ArgumentNullException.ThrowIfNull(targetMethod);
                 if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
                 {
+                    Interlocked.Increment(ref _owner._economyCommitInvocations);
                     if (_owner.Gate is { } gate)
                     {
                         _owner.Entered.Set();
@@ -307,6 +314,12 @@ public sealed class StoredStateAuditTests
 
                     // The entries are the journal's: TxJournal keeps them once this returns.
                     _owner.Inner.CommitEconomy([], (IReadOnlyList<EconomyBagWrite>)args![1]!, (IReadOnlyList<WorldStateDocument>?)args[2]);
+                    if (_owner.ThrowAfterInnerCommit)
+                    {
+                        Interlocked.Increment(ref _owner._failed);
+                        throw new InvalidOperationException("simulated disconnect after the economy commit landed");
+                    }
+
                     return null;
                 }
 

@@ -1,6 +1,7 @@
 using Fineage.Accounts;
 using Fineage.Accounts.Security;
 using Fineage.Game;
+using Fineage.Game.Services;
 
 namespace Fineage.Zone.World;
 
@@ -277,5 +278,45 @@ public sealed partial class ZoneWorld
     {
         using (_economyLock.Enter())
             _dirtyInventories[session.ObjectId] = (session, inventory);
+    }
+
+    internal void StageDirtyWarehouse(int objectId, ZoneEntity player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        using (_economyLock.Enter())
+            _dirtyWarehouses[objectId] = player;
+    }
+
+    internal void StageDirtyFreight(int objectId, ZoneEntity player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        using (_economyLock.Enter())
+            _dirtyFreight[objectId] = player;
+    }
+
+    internal PrivateWarehouse CreatePrivateWarehouse() => new(_game.Items, _itemIds);
+
+    /// <summary>Queues an offline bag write the same way freight reopen does (#984).</summary>
+    internal void QueueOfflineEconomyBag(EconomyBagWrite write)
+    {
+        ArgumentNullException.ThrowIfNull(write);
+        using (_economyLock.Enter())
+        {
+            for (int i = _dirtyOfflineBags.Count - 1; i >= 0; i--)
+            {
+                if (_dirtyOfflineBags[i].CharacterId != write.CharacterId)
+                    continue;
+                var existing = _dirtyOfflineBags[i];
+                if (write.Inventory != null)
+                    existing.Inventory = write.Inventory;
+                if (write.Warehouse != null)
+                    existing.Warehouse = write.Warehouse;
+                if (write.Freight != null)
+                    existing.Freight = write.Freight;
+                return;
+            }
+
+            _dirtyOfflineBags.Add(write);
+        }
     }
 }

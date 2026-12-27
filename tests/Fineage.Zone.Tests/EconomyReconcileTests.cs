@@ -35,7 +35,7 @@ public sealed class EconomyReconcileTests
             var catalog = Fineage.Zone.NpcHtml.NpcHtmlCatalog.FromDocuments(new Dictionary<string, string>
             {
                 ["warehouse/30005.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_Chat 1\">Private</a></body></html>",
-                ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositP\">Deposit</a> <a action=\"bypass -h npc_%objectId%_WithdrawP\">Withdraw</a></body></html>",
+                ["warehouse/30005-1.htm"] = "<html><body><a action=\"bypass -h npc_%objectId%_DepositP\">Deposit</a> <a action=\"bypass -h npc_%objectId%_WithdrawP\">Withdraw</a> <a action=\"bypass -h npc_%objectId%_package_deposit\">Package deposit</a></body></html>",
             });
             return new WorldBench(
                 loadTestCombat: LoadTestCombatSettings.Disabled,

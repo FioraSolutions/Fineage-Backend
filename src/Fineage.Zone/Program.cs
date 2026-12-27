@@ -325,7 +325,11 @@ finally
     }
     finally
     {
-        world.FlushLedgerOnShutdown();
+        if (!world.FlushLedgerOnShutdown())
+        {
+            Console.Error.WriteLine("[ZONE] shutdown economy flush failed; unsaved economy remains dirty");
+            Environment.ExitCode = 1;
+        }
     }
 
     try
