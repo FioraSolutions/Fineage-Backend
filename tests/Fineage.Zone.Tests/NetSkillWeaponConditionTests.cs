@@ -90,6 +90,9 @@ public sealed class NetSkillWeaponConditionTests
 
         bag.Equip(bag.Add(10)); // Dagger
         Assert.Null(await kit.World.TrySkillUseAsync(session, FocusChance, 0, CancellationToken.None));
+        // Mobius launch MP (mpConsume) is paid at hit time, not at cast start (#1492 SkillMpCostSplit).
+        kit.Now = kit.Now.AddMilliseconds(2500);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
         Assert.True(player.CurMp < mp);
     }
 }

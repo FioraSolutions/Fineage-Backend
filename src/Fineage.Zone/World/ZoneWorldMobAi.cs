@@ -119,6 +119,8 @@ public sealed partial class ZoneWorld
             ? RollSkillDamage(player, target, hit.Combat, hit.Level, share: share)
             : new SkillHitRoll(hit.Damage, 0);
         int damage = roll.Damage;
+        if (share != null && share.ShotsCaptured && (share.Soulshot || share.Spiritshot > 0))
+            RechargeAutoShots(player);
         if (hit.Combat != null)
         {
             FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);

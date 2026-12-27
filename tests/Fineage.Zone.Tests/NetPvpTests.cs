@@ -124,6 +124,14 @@ public sealed class NetPvpTests
         player.PvpFlagged = true;
         int hp = player.CurHp;
 
+        // Mobius AttackRequest on self: first explicit id selects (TrySelectTarget); the swing is refused once selected.
+        Assert.Null(await kit.World.TryAttackAsync(session, session.ObjectId, CancellationToken.None));
+        Assert.Equal(session.ObjectId, session.SelectedTargetId);
+        Assert.Equal(0, player.Intent.AutoAttackTargetId);
+        Assert.Equal(hp, player.CurHp);
+        Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)));
+
+        rec.Calls.Clear();
         Assert.Equal("attack", await kit.World.TryAttackAsync(session, session.ObjectId, CancellationToken.None));
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
         Assert.Equal(hp, player.CurHp);

@@ -22,6 +22,15 @@ public sealed class NetPvpPkWireTests
         who.Net.SendAsync(NetOpcode.AttackRequest,
             NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = target.ObjectId, Forced = forced }), Ct);
 
+    /// <summary>Mobius AttackRequest: first explicit target id selects; a second packet attacks (#1490 BE-3).</summary>
+    static async Task SendForcedAttackAsync(NetMoveVisibilityRig.Player who, NetMoveVisibilityRig.Player target)
+    {
+        await SendAttackAsync(who, target, forced: true);
+        await who.DrainAsync();
+        await SendAttackAsync(who, target, forced: true);
+        await who.DrainAsync();
+    }
+
     static async Task<(NetMoveVisibilityRig Rig, NetMoveVisibilityRig.Player A, NetMoveVisibilityRig.Player B,
         NetMoveVisibilityRig.Player Watcher)> TrioAsync()
     {
@@ -48,8 +57,7 @@ public sealed class NetPvpPkWireTests
     /// <summary>Swing until <paramref name="done"/>: the attack loop re-swings on its own once started.</summary>
     static async Task FightUntilAsync(NetMoveVisibilityRig rig, NetMoveVisibilityRig.Player a, NetMoveVisibilityRig.Player b, Func<bool> done)
     {
-        await SendAttackAsync(a, b, forced: true);
-        await a.DrainAsync();
+        await SendForcedAttackAsync(a, b);
         for (int i = 0; i < 40 && !done(); i++)
             await rig.AdvanceAsync(500);
     }
@@ -86,6 +94,8 @@ public sealed class NetPvpPkWireTests
 
         await SendAttackAsync(a, b, forced: null);
         await a.DrainAsync();
+        await SendAttackAsync(a, b, forced: null);
+        await a.DrainAsync();
         await rig.AdvanceAsync(2000);
         Assert.True(a.Entity.PvpFlagged);
     }
@@ -95,8 +105,7 @@ public sealed class NetPvpPkWireTests
     {
         var (rig, a, b, w) = await TrioAsync();
         await using var _ = rig;
-        await SendAttackAsync(a, b, forced: true);
-        await a.DrainAsync();
+        await SendForcedAttackAsync(a, b);
         await rig.AdvanceAsync(1000);
         // Stop swinging, so nothing refreshes the timer.
         a.Entity.Intent.AutoAttackTargetId = 0;
@@ -117,12 +126,13 @@ public sealed class NetPvpPkWireTests
         var (rig, a, b, _) = await TrioAsync();
         await using var _r = rig;
         a.Entity.MaxHp = a.Entity.CurHp = 100_000;
-        await SendAttackAsync(a, b, forced: true);
-        await a.DrainAsync();
+        await SendForcedAttackAsync(a, b);
         await rig.AdvanceAsync(1000);
         Assert.True(a.Entity.PvpFlagged);
 
-        // A plain click works now: the attacker is purple, so auto-attackable.
+        // A plain click works now: the attacker is purple, so auto-attackable (still select-then-attack on wire).
+        await SendAttackAsync(b, a, forced: false);
+        await b.DrainAsync();
         await SendAttackAsync(b, a, forced: false);
         await b.DrainAsync();
         await rig.AdvanceAsync(2000);
