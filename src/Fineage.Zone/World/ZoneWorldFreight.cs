@@ -102,7 +102,7 @@ public sealed partial class ZoneWorld
         }
 
         using (_economyLock.Enter())
-            _dirtyOfflineBags.Add(new EconomyBagWrite(account, characterId) { Freight = stored });
+            OfflineBagWriteFor(characterId, account).Freight = stored;
     }
 
     string? OpenPackageDeposit(ZoneSession session, ZoneEntity player, ZoneEntity npc)

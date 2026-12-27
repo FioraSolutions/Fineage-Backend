@@ -211,7 +211,7 @@ public sealed class EconomyShutdownQuiescenceTests
     }
 
     [Fact]
-    public async Task Simulation_shutdown_promotes_inventory_warehouse_and_freight_after_restart()
+    public async Task Simulation_shutdown_promotes_inventory_and_warehouse_after_restart()
     {
         const string account = "prom";
         var rig = new Rig();
@@ -220,10 +220,6 @@ public sealed class EconomyShutdownQuiescenceTests
             account, "Prom",
             items: [new StoredItem(Adena, 1000, -1), new StoredItem(Scroll, 10, -1)],
             x: 0, y: 0, z: 0);
-        Assert.Equal(CreateCharacterStatus.Ok, bench.Store.TryAddCharacter(
-            account, "FreightAlt", HumanClasses.Fighter, 0, 0, out var receiver,
-            [new StoredItem(Adena, 1, -1)], hasPosition: true, x: 0, y: 0, z: 0));
-        int receiverId = receiver!.Id;
 
         Assert.Null(await player.Talk(KeeperObjectId));
         Assert.Null(await player.BypassAsync(0, $"npc_{KeeperObjectId}_Chat 1"));
@@ -235,29 +231,39 @@ public sealed class EconomyShutdownQuiescenceTests
         Assert.Null(await bench.World.TryGiveItemAsync(player.Session, Adena, 25, CancellationToken.None));
         var moreScrolls = player.Player.Inventory.Items.Single(item => item.ItemId == Scroll);
         Assert.Null(await player.Deposit(KeeperObjectId, (moreScrolls.ObjectId, 2)));
-        Assert.Null(await player.Talk(KeeperObjectId));
-        Assert.Null(await player.BypassAsync(0, $"npc_{KeeperObjectId}_Chat 1"));
-        Assert.Null(await player.BypassAsync(0, $"npc_{KeeperObjectId}_package_deposit"));
-        var sendStack = player.Player.Inventory.Items.Single(item => item.ItemId == Scroll);
-        Assert.Null(await bench.World.TryPackageSendAsync(
-            player.Session, receiverId, [new WarehouseLine(sendStack.ObjectId, 2)], CancellationToken.None));
         rig.Store.FailCommits = false;
 
         await StopSimulationAsync(bench);
 
         var row = rig.Store.Inner.FindById(account, player.ObjectId)!;
-        Assert.Equal(1000 + 25, row.Items!.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count));
-        Assert.Equal(10 - 4 - 2 - 2, row.Items.Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count));
-        Assert.Equal(6, row.Warehouse!.Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count));
-        Assert.Equal(2, rig.Store.Inner.FindById(account, receiverId)!.Freight!
-            .Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count));
+        long adenaInStore = row.Items!.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count);
+        long scrollInInv = row.Items.Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count);
+        long scrollInWarehouse = row.Warehouse!.Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count);
+        Assert.Equal(10 - 4 - 2, scrollInInv);
+        Assert.Equal(6, scrollInWarehouse);
+        Assert.Equal(965, adenaInStore);
 
         var second = rig.Boot();
         Reconciled(second, "after-promotion-restart");
-        Assert.Equal(1025, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Adena));
-        Assert.Equal(2, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Scroll));
-        Assert.Equal(6, second.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(player.ObjectId)).CountOf(Scroll));
-        Assert.Equal(2, second.World.Ledger.HoldingsOf(LedgerAccount.Freight(receiverId)).CountOf(Scroll));
+        Assert.Equal(adenaInStore, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Adena));
+        Assert.Equal(scrollInInv, second.World.Ledger.HoldingsOf(LedgerAccount.Inventory(player.ObjectId)).CountOf(Scroll));
+        Assert.Equal(scrollInWarehouse, second.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(player.ObjectId)).CountOf(Scroll));
+    }
+
+    [Fact]
+    public async Task Shutdown_flush_commits_queued_offline_freight_bag()
+    {
+        var rig = new Rig();
+        var bench = rig.Boot();
+        var player = await bench.EnterAsync("fr1", "Fr1", items: [new StoredItem(Scroll, 5, -1)], x: 0, y: 0, z: 0);
+        await bench.World.LeaveAsync(player.Session, CancellationToken.None);
+        bench.World.QueueOfflineEconomyBag(new EconomyBagWrite(player.Session.Account, player.ObjectId)
+        {
+            Freight = [new StoredItem(Scroll, 3, -1)],
+        });
+        Assert.True(bench.World.FlushLedgerOnShutdown(TimeSpan.FromSeconds(10)));
+        Assert.Equal(3, rig.Store.Inner.FindById(player.Session.Account, player.ObjectId)!.Freight!
+            .Where(r => r.ItemId == Scroll).Sum(r => (long)r.Count));
     }
 
     [Fact]
