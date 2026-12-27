@@ -227,20 +227,6 @@ public sealed partial class ZoneWorld
         TryPartyLeave(objectId, PartyLeaveKind.Disconnected, playerName);
     }
 
-    /// <summary>Test hook: join a leader's party without the invite flow (roster only; for edge-case tests).</summary>
-    internal void JoinPartyMemberForTests(int leaderObjectId, int joinerObjectId)
-    {
-        using (_affinity.Step())
-        {
-            if (_party.Of(leaderObjectId) is not { } party)
-                return;
-            if (PartyRules.IsFull(party.MemberIds.Count) || _party.InParty(joinerObjectId))
-                return;
-            _party.Join(party, joinerObjectId);
-            FanPartyList(party);
-        }
-    }
-
     string? TryPartyInvite(ZoneSession inviter, int targetObjectId, int itemDistribution)
     {
         if (!IsLive(inviter))

@@ -30,6 +30,26 @@ public sealed class NetCommandChannelTests
         Assert.True(kit.World.SetClanLevel(leaderEntity.ClanId, CommandChannelProtocol.MinClanLevel));
     }
 
+    static HashSet<int> CommandChannelCloseRecipients(NetBridgeRecorder rec) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutCommandChannelClose))
+            .SelectMany(call => (IReadOnlyList<int>)call[0])
+            .ToHashSet();
+
+    static void AssertAllFourReceivedCommandChannelClose(
+        NetBridgeRecorder rec,
+        ZoneEntity inviterLeader,
+        ZoneEntity inviterMember,
+        ZoneEntity acceptorLeader,
+        ZoneEntity acceptorMember)
+    {
+        var recipients = CommandChannelCloseRecipients(rec);
+        Assert.Equal(4, recipients.Count);
+        Assert.Contains(inviterLeader.ObjectId, recipients);
+        Assert.Contains(inviterMember.ObjectId, recipients);
+        Assert.Contains(acceptorLeader.ObjectId, recipients);
+        Assert.Contains(acceptorMember.ObjectId, recipients);
+    }
+
     [Fact]
     public async Task Formation_gate_requires_clan_leader_level5_or_alternate_paths()
     {
@@ -84,32 +104,34 @@ public sealed class NetCommandChannelTests
     public async Task Leaving_CC_commander_party_disbands_command_channel()
     {
         var (kit, rec) = World();
-        var (inviter, inviterEntity, inviterMember, _) = await PartyOfTwo(kit);
-        var (acceptorLeader, _, _, acceptorEntity) = await PartyOfTwo(kit);
+        var (inviter, inviterEntity, inviterMember, inviterMemberEntity) = await PartyOfTwo(kit);
+        var (acceptorLeader, acceptorLeaderEntity, acceptorMember, acceptorMemberEntity) = await PartyOfTwo(kit);
         await ClanLeaderLevel5(kit, inviter, inviterEntity);
 
-        Assert.Null(await kit.World.TryCommandChannelAskAsync(inviter, acceptorEntity.Name, default));
+        Assert.Null(await kit.World.TryCommandChannelAskAsync(inviter, acceptorLeaderEntity.Name, default));
         Assert.Null(await kit.World.TryCommandChannelAcceptAsync(acceptorLeader, 1, default));
         rec.Calls.Clear();
 
         Assert.Null(await kit.World.TryPartyLeaveAsync(inviterMember, default));
-        Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutCommandChannelClose)));
+        AssertAllFourReceivedCommandChannelClose(
+            rec, inviterEntity, inviterMemberEntity, acceptorLeaderEntity, acceptorMemberEntity);
     }
 
     [Fact]
     public async Task Leaving_second_party_dissolves_command_channel()
     {
         var (kit, rec) = World();
-        var (inviter, inviterEntity, _, _) = await PartyOfTwo(kit);
-        var (acceptorLeader, _, _, acceptorEntity) = await PartyOfTwo(kit);
+        var (inviter, inviterEntity, inviterMember, inviterMemberEntity) = await PartyOfTwo(kit);
+        var (acceptorLeader, acceptorLeaderEntity, acceptorMember, acceptorMemberEntity) = await PartyOfTwo(kit);
         await ClanLeaderLevel5(kit, inviter, inviterEntity);
 
-        Assert.Null(await kit.World.TryCommandChannelAskAsync(inviter, acceptorEntity.Name, default));
+        Assert.Null(await kit.World.TryCommandChannelAskAsync(inviter, acceptorLeaderEntity.Name, default));
         Assert.Null(await kit.World.TryCommandChannelAcceptAsync(acceptorLeader, 1, default));
         rec.Calls.Clear();
 
         Assert.Null(await kit.World.TryPartyLeaveAsync(acceptorLeader, default));
-        Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutCommandChannelClose)));
+        AssertAllFourReceivedCommandChannelClose(
+            rec, inviterEntity, inviterMemberEntity, acceptorLeaderEntity, acceptorMemberEntity);
     }
 
     [Fact]

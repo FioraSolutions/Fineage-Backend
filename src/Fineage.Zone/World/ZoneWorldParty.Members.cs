@@ -76,15 +76,15 @@ public sealed partial class ZoneWorld
         if (online.Length > 0)
             FanPartyLines(online, PartyLines.PartyDispersed());
 
+        RiftOnPartyDisband(party);
+        CommandChannelOnPartyEmpty(party);
+
         foreach (int id in ids)
         {
-            RiftOnPartyLeave(id);
             _party.Remove(party, id);
             DuelOnPartyRemove(id);
             FanPartyList([id], 0, 0, []);
         }
-
-        CommandChannelOnPartyEmpty(party);
     }
 
     string? TryPartyKick(ZoneSession leader, int targetObjectId)

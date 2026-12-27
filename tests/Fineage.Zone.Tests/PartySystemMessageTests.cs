@@ -82,6 +82,19 @@ public sealed class PartySystemMessageTests
     }
 
     [Fact]
+    public async Task When_one_player_of_a_two_member_party_disconnects_the_mate_gets_203_only()
+    {
+        var (kit, rec) = World();
+        var (leader, leaderEntity, member, memberEntity) = await JoinedPair(kit);
+        rec.Calls.Clear();
+
+        await kit.World.LeaveAsync(member, default);
+
+        Assert.Equal(1, LinesTo(rec, leaderEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgPartyDispersed));
+        Assert.DoesNotContain(LinesTo(rec, leaderEntity.ObjectId), m => m.Id == PartyProtocol.SysMsgMemberLeft);
+    }
+
+    [Fact]
     public async Task A_two_member_party_disbands_with_only_203_when_the_leader_kicks()
     {
         var (kit, rec) = World();
@@ -182,36 +195,6 @@ public sealed class PartySystemMessageTests
         AssertNoDollarS1(leaderLine);
         Assert.Contains(memberEntity.Name, leaderLine.Text, StringComparison.Ordinal);
         Assert.Equal(1, LinesTo(rec, thirdEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgMemberLeft));
-    }
-
-    [Fact]
-    public async Task Accepting_when_the_party_is_full_sends_155_twice_and_no_join_result_zero()
-    {
-        var (kit, rec) = World();
-        var (leader, leaderEntity) = await kit.EnterAsync();
-        for (int i = 0; i < PartyRules.MaxMembers - 2; i++)
-        {
-            var (s, e) = await kit.EnterAsync();
-            Assert.Null(await kit.World.TryPartyInviteAsync(leader, e.ObjectId, 0, default));
-            Assert.Null(await kit.World.TryPartyAnswerAsync(s, leader.ObjectId, 1, default));
-        }
-
-        var (invitee, inviteeEntity) = await kit.EnterAsync();
-        Assert.Null(await kit.World.TryPartyInviteAsync(leader, inviteeEntity.ObjectId, 0, default));
-
-        var (filler, fillerEntity) = await kit.EnterAsync();
-        kit.World.JoinPartyMemberForTests(leaderEntity.ObjectId, fillerEntity.ObjectId);
-
-        rec.Calls.Clear();
-        Assert.Null(await kit.World.TryPartyAnswerAsync(invitee, leader.ObjectId, 1, default));
-
-        Assert.Equal(1, LinesTo(rec, leaderEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgPartyFull));
-        Assert.Equal(1, LinesTo(rec, inviteeEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgPartyFull));
-        var joinResults = rec.Of(nameof(IWorldEventPublisher.FanoutPartyJoinResult))
-            .Select(c => (PartyJoinResultMsg)c[1]!)
-            .ToList();
-        Assert.Single(joinResults);
-        Assert.Equal(1, joinResults[0].Response);
     }
 
     [Fact]

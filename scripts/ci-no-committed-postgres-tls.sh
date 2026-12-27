@@ -3,7 +3,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$root"
-tracked=$(git ls-files 'docker/postgres/tls/*.key' 'docker/postgres/tls/*.crt' 2>/dev/null || true)
+tracked=$(git ls-files 'docker/postgres/tls/*.key' 'docker/postgres/tls/*.crt')
 if [[ -n "$tracked" ]]; then
   echo "Committed TLS material must not be tracked (use CI generate script):" >&2
   echo "$tracked" >&2
