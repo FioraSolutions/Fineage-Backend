@@ -101,8 +101,10 @@ public sealed partial class ZoneWorld
             EscapeRange = self ? 0 : CastRules.EscapeRange(template.CastRange, template.EffectRange),
             TargetIsNpc = target.Kind == ZoneEntityKind.Npc,
             AllowDeadTarget = allowDeadTarget,
-            Apply = effect
+            Apply = effect,
+            ChargeLaunchMp = player.SkillCastChargeLaunchMp
         };
+        player.SkillCastChargeLaunchMp = false;
         SetPendingHit(player, pending);
         if (hitTimeMs <= 0)
             ResolvePendingHit(player, now);
@@ -154,6 +156,14 @@ public sealed partial class ZoneWorld
                 AbortCast(player, "no-los", notify: false);
                 return;
             }
+        }
+
+        if (hit.ChargeLaunchMp)
+        {
+            var template = _game.Skills.Find(hit.SkillId) ?? _game.Skills.Require(hit.SkillId);
+            template.TryLevelData(hit.Level, out var levelData);
+            if (!TryPaySkillLaunchMpAtHit(player, template, levelData))
+                return;
         }
 
         PayCastHpAtHit(player, hit);

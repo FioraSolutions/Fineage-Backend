@@ -62,7 +62,7 @@ public sealed partial class ZoneWorld
         FlagForcedSupport(player, target, request.CtrlPressed, now);
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
         session.SelectedTargetId = targetId;

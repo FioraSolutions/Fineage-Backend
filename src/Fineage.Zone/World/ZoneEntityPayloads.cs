@@ -368,6 +368,12 @@ sealed class ZonePlayerStatusPayload
     public int ChannelTickMs { get; set; }
     public int ChannelMpPerTick { get; set; }
     public int ChannelAffectRange { get; set; }
+    /// <summary>Mobius <c>onMagicHitTimer</c> launch MP still owed for an active CA1 channel.</summary>
+    public bool ChannelLaunchMpPending { get; set; }
+    public long ChannelLaunchMpDueMs { get; set; }
+
+    /// <summary>Set by <see cref="ZoneWorld.PaySkillCost"/>; consumed when a deferred cast is scheduled.</summary>
+    public bool SkillCastChargeLaunchMp { get; set; }
 }
 
 /// <summary>Player private-store / manufacture fields composed off <see cref="ZoneEntity"/> (#353).</summary>

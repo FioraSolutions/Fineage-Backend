@@ -168,6 +168,8 @@ public sealed partial class ZoneWorld
         if (!_byId.TryGetValue(session.ObjectId, out var player) || player.Session == null)
             return "world";
 
+        player.SkillCastChargeLaunchMp = false;
+
         bool skillKnown = player.KnownSkills.TryGetValue(request.SkillId, out int level);
         var template = skillKnown ? _game.Skills.Find(request.SkillId) : null;
         SkillLevelData? levelData = null;
@@ -217,7 +219,9 @@ public sealed partial class ZoneWorld
                 levelDataOk: levelDataOk,
                 onReuse: onReuse,
                 curMp: player.CurMp,
-                mpConsume: SkillMpCost(player, template, levelData?.MpConsume ?? 0),
+                mpConsume: template != null && levelDataOk
+                    ? SkillMpTotalPrecheck(player, template, levelData!)
+                    : 0,
                 curHp: player.CurHp,
                 hpConsume: levelData?.HpConsume ?? 0) is { } precheckError)
             return precheckError;
