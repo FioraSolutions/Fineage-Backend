@@ -284,8 +284,19 @@ public sealed partial class ZoneWorld
             session.Y = y;
             session.Z = z;
             _aoi.Move(player.ObjectId, x, y);
-            foreach (int id in player.Knownlist.ToArray())
-                Forget(player, id);
+            BeginTargetLossBatch(coRelocateOwnerObjectId: player.ObjectId);
+            try
+            {
+                ClearPlayerTargetOnTeleport(player);
+                foreach (int id in player.Knownlist.ToArray())
+                    Forget(player, id);
+                FlushTargetLossBatch();
+            }
+            finally
+            {
+                EndTargetLossBatch();
+            }
+            SummonFollowTeleport(player);
             foreach (var other in OrderedVisible(player.ObjectId))
                 LinkSeen(player, other.ObjectId);
             UpdateRuleZoneState(player);

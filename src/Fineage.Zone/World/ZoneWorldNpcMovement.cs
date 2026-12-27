@@ -388,6 +388,13 @@ public sealed partial class ZoneWorld
     /// covers the NPC get NpcInfo / Net EntitySpawn (+ MoveState), players it left get DeleteObject / EntityDespawn.
     /// Same hysteresis as players: StillKnown (5x5 cells) or combat pin keeps an existing link.
     /// </summary>
+    /// <summary>Test hook: AOI move + watcher refresh after a mob position snap.</summary>
+    internal void SyncNpcKnownlistAfterPositionChange(ZoneEntity npc)
+    {
+        _aoi.Move(npc.ObjectId, npc.X, npc.Y);
+        RefreshNpcWatchers(npc);
+    }
+
     void RefreshNpcWatchers(ZoneEntity npc)
     {
         StampKnownlistRefreshAnchor(npc);
@@ -396,10 +403,20 @@ public sealed partial class ZoneWorld
             if (!_byId.TryGetValue(playerId, out var player) || player.Session == null)
                 continue;
             if (player.InstanceId != npc.InstanceId ||
-                (!_aoi.StillKnown(player.ObjectId, npc.ObjectId) && !CombatPinned(player, npc)))
+                !_aoi.StillKnown(player.ObjectId, npc.ObjectId))
             {
                 player.Knownlist.Remove(npc.ObjectId);
                 UntrackWatcher(player.ObjectId, npc.ObjectId);
+                BeginTargetLossBatch();
+                try
+                {
+                    QueueKnownlistTargetLoss(player, npc.ObjectId);
+                    FlushTargetLossBatch();
+                }
+                finally
+                {
+                    EndTargetLossBatch();
+                }
                 NetBridge?.FanoutKnownlistDiff(player.ObjectId, [], [npc.ObjectId]);
                 ReleaseThink(npc);
             }

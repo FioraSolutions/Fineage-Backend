@@ -288,26 +288,37 @@ public sealed partial class ZoneWorld
         npc.LastAiTickMs = 0;
         ScheduleRespawn(objectId);
 
-        // Every player, not only watchers: a target selected before the NPC left view must be cleared too.
+        // Every player, not only watchers: corpse despawn must clear selection and combat intents that still name this id.
         List<int>? netWatchers = null;
-        foreach (var player in Players())
+        BeginTargetLossBatch();
+        try
         {
-            if (player.Session == null)
-                continue;
-            if (player.Knownlist.Remove(objectId))
+            foreach (var player in Players())
             {
-                UntrackWatcher(player.ObjectId, objectId);
-                netWatchers ??= [];
-                netWatchers.Add(player.ObjectId);
+                if (player.Session == null)
+                    continue;
+                if (player.Knownlist.Remove(objectId))
+                {
+                    UntrackWatcher(player.ObjectId, objectId);
+                    netWatchers ??= [];
+                    netWatchers.Add(player.ObjectId);
+                }
+                if (player.Session.SelectedTargetId == objectId
+                    || player.Intent.AutoAttackTargetId == objectId
+                    || player.Intent.ApproachTargetId == objectId
+                    || player.Intent.PendingCastTargetId == objectId)
+                    QueueKnownlistTargetLoss(player, objectId, retainDeadNpcSelection: false);
             }
-            if (player.Session.SelectedTargetId == objectId)
-                player.Session.SelectedTargetId = 0;
+
+            FlushTargetLossBatch();
+        }
+        finally
+        {
+            EndTargetLossBatch();
         }
 
         if (netWatchers is { Count: > 0 } && NetBridge != null)
-        {
             NetBridge.FanoutEntityDespawn(netWatchers, objectId);
-        }
     }
 
     internal void ApplyNpcDamageOnStep(ZoneEntity attacker, ZoneEntity target, int damage)

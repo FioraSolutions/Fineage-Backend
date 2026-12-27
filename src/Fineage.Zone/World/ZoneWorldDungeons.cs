@@ -233,10 +233,20 @@ public sealed partial class ZoneWorld
             }
         }
 
-        foreach (int id in SortedExcept(before, after))
+        BeginTargetLossBatch(coRelocateOwnerObjectId: entity.ObjectId);
+        try
         {
-            Forget(entity, id);
-            removed.Add(id);
+            ClearPlayerTargetOnTeleport(entity);
+            foreach (int id in SortedExcept(before, after))
+            {
+                Forget(entity, id);
+                removed.Add(id);
+            }
+            FlushTargetLossBatch();
+        }
+        finally
+        {
+            EndTargetLossBatch();
         }
 
         // Teleport reconciled the knownlist at the landing cell; later move starts use this as their anchor so a

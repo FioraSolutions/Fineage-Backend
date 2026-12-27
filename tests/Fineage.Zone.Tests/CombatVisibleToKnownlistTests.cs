@@ -108,6 +108,7 @@ public sealed class CombatVisibleToKnownlistTests
         player.Inventory!.Equip(player.Inventory.Add(SquiresSword));
         player.KnownSkills[PowerStrike] = 1;
         int hp = player.CurHp;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, session.ObjectId, CancellationToken.None));
 
         Assert.Equal("attack", await kit.World.TryAttackAsync(session, session.ObjectId, CancellationToken.None));
         Assert.Equal(0, player.Intent.AutoAttackTargetId);
