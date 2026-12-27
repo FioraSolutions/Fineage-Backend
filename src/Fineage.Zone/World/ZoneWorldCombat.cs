@@ -172,7 +172,17 @@ public sealed partial class ZoneWorld
         if (!VisibleTo(session.ObjectId, targetObjectId))
             return null;
 
+        bool sameTarget = session.SelectedTargetId == targetObjectId;
         session.SelectedTargetId = targetObjectId;
+        if (sameTarget)
+        {
+            // Mobius does not broadcast TargetSelected toKnownPlayers again for an unchanged id.
+            // Interlude Net still refreshes self MyTargetSelected + target-window HP on re-click (Mobius may
+            // ValidateLocation instead) — intentional client parity gap; peers are not spammed.
+            PublishTargetSelection(session, player, target, broadcastPeers: false);
+            return null;
+        }
+
         PublishTargetSelection(session, player, target);
         return null;
     }

@@ -45,10 +45,7 @@ public sealed partial class ZoneWorld
             return false;
         var changes = new List<InventoryUpdateEntryMsg>();
         if (!RecordConsume(player, levelData.ItemConsumeId, levelData.ItemConsumeId, levelData.ItemConsumeCount, changes))
-        {
-            SelfLine(session, SysMsgNotEnoughItems, "There are not enough necessary items to use the skill.");
             return false;
-        }
         FanInventory(session, Collapse(changes));
         SaveInventory(session, inventory);
         return true;

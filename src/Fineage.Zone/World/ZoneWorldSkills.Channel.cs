@@ -44,18 +44,17 @@ public sealed partial class ZoneWorld
         if (range <= 0)
             range = 200;
 
-        var casterStatus = PaySkillCost(player, template, levelData);
-        // Same beginCast resource step every other cast uses (charges + itemConsumeId), so a channel cannot drift from it.
-        if (!ArmCastResources(session, player, template, levelData))
-        {
-            AbortCast(player, "item-consume", notify: true);
-            return null;
-        }
         var (scaledHitMs, reuseMs, scaledCastMs) = ScaledSkillTimes(player, template, level);
-        // The channel runs for its own duration; the aftercast is the template's scaled cool (cast - hit).
         int castMs = duration + (scaledCastMs - scaledHitMs);
+        player.CastingUntilMs = now + castMs;
+
+        var casterStatus = PaySkillCost(player, template, levelData);
         if (reuseMs > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + reuseMs;
+
+        // Same beginCast resource step every other cast uses (charges + itemConsumeId), so a channel cannot drift from it.
+        if (!ArmCastResources(session, player, template, levelData))
+            return FailCastStartAfterMobiusEconomy(session, player, castAnimationVisible: true);
 
         var anim = player;
         var cast = BuildCast(player, anim, request.SkillId, level, duration, castMs, reuseMs);

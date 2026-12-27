@@ -29,18 +29,20 @@ public sealed partial class ZoneWorld
         var times = ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
         int hitTime = times.HitMs;
         int reuse = SkillReuseMsFor(player, combat.Magic, combat.ReuseDelayMs);
+        int castMs = times.CastMs;
 
-        // Mobius beginCast order: the initial MP is taken and the reuse is booked, and only then the consumable leaves
-        // the bag. The bag has already been checked in checkDoCastConditions (ConsumeItemBlocked in the dispatch), so a
-        // short bag never reaches here; the destroy failing mid-step is the rare race Mobius answers with abortCast.
-        player.CurMp = Math.Max(0, player.CurMp - mpInitial);
-        // Mobius onMagicHitTimer takes hpConsume at hit time, next to the damage roll, not at cast start: an aborted
-        // cast (Escape, interruption) costs no HP. checkDoCastConditions above already guaranteed CurHp > hpConsume.
+        // Mobius beginCast ~1850: setCastingNow before reuse/MP/consumable (Creature.java @ e4b90cdf).
+        player.CastingUntilMs = now + castMs;
+
+        // Mobius beginCast order: reuse delay booked, initial MP taken + StatusUpdate, then consumable destroy.
         if (reuse > 0)
             player.SkillReuseUntilMs[skillId] = now + reuse;
 
+        if (mpInitial > 0)
+            player.CurMp = Math.Max(0, player.CurMp - mpInitial);
+
         if (!ArmCastResources(session, player, template, levelData))
-            return SkillProtocol.ItemConsume;
+            return FailCastStartAfterMobiusEconomy(session, player, castAnimationVisible: true);
 
         var cast = new MagicSkillUseMsg
         {
@@ -65,7 +67,7 @@ public sealed partial class ZoneWorld
         EnterCombatStanceOnCast(player, template, level, now);
         if (target != null)
             SetPlayerCombatTarget(session, player, target);
-        player.CastingUntilMs = now + times.CastMs;
+        player.CastingUntilMs = now + castMs;
         var pending = new PendingSkillHit(target?.ObjectId ?? 0, 0, now + hitTime, combat, level)
         {
             HpConsume = Math.Max(0, levelData.HpConsume)
