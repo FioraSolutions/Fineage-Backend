@@ -47,6 +47,77 @@ public sealed class SummonCatalog
 
     public SummonActionCatalog Actions => _actions;
 
+    /// <summary>Find an NPC id whose parameters or PetSkillData can cast <paramref name="action"/>.</summary>
+    public bool TryFindNpcForAction(SummonActionRow action, int summonLevel, out int npcId, bool servitorOnly) =>
+        TryFindNpcForAction(action, out npcId, out _, servitorOnly, probeLevel: summonLevel);
+
+    /// <summary>
+    /// Pick an NPC and summon level that <see cref="SummonActionCatalog.TryResolve"/> accepts (matrix / tests must spawn at
+    /// <paramref name="summonLevel"/>).
+    /// </summary>
+    public bool TryFindNpcForAction(
+        SummonActionRow action,
+        out int npcId,
+        out int summonLevel,
+        bool servitorOnly,
+        int probeLevel = 0)
+    {
+        npcId = 0;
+        summonLevel = 0;
+        foreach (int id in ActionNpcCandidates(servitorOnly))
+        {
+            int level = probeLevel > 0
+                ? probeLevel
+                : id is 12311 or 12312
+                    ? 20
+                    : DefaultLevelForServitorNpc(id);
+            if (level <= 0 || !Actions.TryResolve(id, action, level, out _, out _))
+                continue;
+            npcId = id;
+            summonLevel = level;
+            return true;
+        }
+
+        return false;
+    }
+
+    IEnumerable<int> ActionNpcCandidates(bool servitorOnly)
+    {
+        if (servitorOnly)
+        {
+            foreach (int id in _bySkill.Values.SelectMany(s => s.Levels).Select(l => l.NpcId).Distinct())
+                yield return id;
+            yield break;
+        }
+
+        var seen = new HashSet<int>();
+        foreach (int id in _bySkill.Values.SelectMany(s => s.Levels).Select(l => l.NpcId).Distinct())
+        {
+            if (seen.Add(id))
+                yield return id;
+        }
+
+        foreach (int id in Actions.KnownNpcIds())
+        {
+            if (seen.Add(id))
+                yield return id;
+        }
+    }
+
+    int DefaultLevelForServitorNpc(int npcId)
+    {
+        foreach (var skill in _bySkill.Values)
+        {
+            foreach (var level in skill.Levels)
+            {
+                if (level.NpcId == npcId)
+                    return level.Level;
+            }
+        }
+
+        return 40;
+    }
+
     /// <summary>Attack skills the servitor can be ordered to use (Mobius NPC skillList, rollable by skill-combat.json).</summary>
     public IReadOnlyList<(int SkillId, int Level)> SkillsOf(int npcId) =>
         _npcSkills.TryGetValue(npcId, out var rows) ? rows : [];
@@ -135,7 +206,34 @@ public sealed class SummonActionCatalog
 
     public IReadOnlyCollection<SummonActionRow> All => _actions.Values;
 
+    public IEnumerable<int> KnownNpcIds() =>
+        _npcParams.Keys.Concat(_petSkills.Keys).Distinct();
+
     public SummonActionRow? Find(int actionId) => _actions.TryGetValue(actionId, out var row) ? row : null;
+
+    public bool TryFindSupportingNpc(SummonActionRow action, int summonLevel, out int npcId)
+    {
+        npcId = 0;
+        foreach (var (id, _) in _npcParams)
+        {
+            if (TryResolve(id, action, summonLevel, out _, out _))
+            {
+                npcId = id;
+                return true;
+            }
+        }
+
+        foreach (var (id, _) in _petSkills)
+        {
+            if (TryResolve(id, action, summonLevel, out _, out _))
+            {
+                npcId = id;
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /// <summary>
     /// Resolve the skill a summon casts for a special action. Named actions read the NPC parameter;

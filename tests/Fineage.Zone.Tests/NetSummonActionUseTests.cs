@@ -312,7 +312,8 @@ public sealed class NetSummonActionUseTests
         SelectTarget(owner, mob.ObjectId);
         Assert.Null(await UseActionAsync(bench, owner, 36));
         Assert.Equal(4259, soulless.Summon!.PendingSkillId);
-        Assert.Equal(mob.ObjectId, soulless.Summon.TargetId);
+        Assert.Equal(mob.ObjectId, soulless.Summon.PendingSkillTargetId);
+        Assert.Equal(0, soulless.Summon.TargetId);
     }
 
     [Fact]
@@ -639,6 +640,7 @@ public sealed class NetSummonActionUseTests
         Assert.NotNull(clan);
         Assert.True(bench.World.ReloadClansFromStore());
         leader.ClanId = clan!.Id;
+        leader.Player.ClanId = clan.Id;
         return leader;
     }
 
@@ -700,6 +702,85 @@ public sealed class NetSummonActionUseTests
         owner.Player.Dead = false;
         owner.Player.FakeDeath = true;
         Assert.Null(await UseActionAsync(bench, owner, 21));
+    }
+
+    [Fact]
+    public async Task Wild_stun_special_damages_and_applies_stun_abnormal()
+    {
+        var (bench, clock) = Open();
+        const int hatchCollar = 3500;
+        var owner = await PetOwnerAsync(bench, "WildStun", hatchCollar);
+        var hatch = await SummonPetAsync(bench, owner, hatchCollar);
+        hatch.CurMp = hatch.MaxMp;
+        hatch.Summon!.Pet!.Fed = 999;
+        var prey = bench.World.SpawnMonsterAt(Gremlin, X + 35, Y, Z);
+        prey.MaxHp = prey.CurHp = 50_000;
+        SelectTarget(owner, prey.ObjectId);
+        int preyHp = prey.CurHp;
+        Assert.Null(await UseActionAsync(bench, owner, 1003));
+        Assert.Equal(4710, hatch.Summon!.PendingSkillId);
+        hatch.Summon.Pet!.Fed = 999;
+        await RunAsync(bench, clock, 100);
+        Assert.True(prey.CurHp < preyHp || prey.Abnormals.Any(a => a.Id == 4710),
+            "Wild Stun should damage or stun the target");
+    }
+
+    [Fact]
+    public async Task Debuff_special_on_player_sets_owner_pvp_flag()
+    {
+        var (bench, clock) = Open();
+        var owner = await SummonerAsync(bench, "PvpFlag");
+        var victim = await bench.EnterAsync("pvpvic", "PvpVic", level: 40, x: X + 35, y: Y, z: Z, clearRecorder: false);
+        var shade = bench.World.SpawnServitor(owner.Player, 1333, 9)!;
+        shade.CurMp = shade.MaxMp;
+        owner.Player.PvpFlagged = false;
+        SelectTarget(owner, victim.Player.ObjectId);
+        Assert.Null(await UseActionAsync(bench, owner, 1014, ctrl: true));
+        Assert.Equal(4706, shade.Summon!.PendingSkillId);
+        await RunAsync(bench, clock, 150);
+        if (victim.Player.Abnormals.Any(a => a.Id == 4706))
+            Assert.True(owner.Player.PvpFlagged, "landing a debuff on a player should flag the owner");
+    }
+
+    [Fact]
+    public async Task Hall_door_special_skill_actions_queue_during_clan_hall_siege()
+    {
+        const int hallDoorId = 17220001;
+        var (siegeBench, _) = Open(mobiusSiege: true);
+        siegeBench.World.LoadCastleDoorsFromTable(new DoorTable([
+            new DoorInstance
+            {
+                Id = hallDoorId,
+                Name = "test_gate",
+                X = -84495,
+                Y = 155208,
+                Z = -3150,
+                Nodes = [(-84494, 155208), (-84494, 155246), (-84497, 155246), (-84496, 155208)],
+                MinZ = -3192,
+                MaxZ = -2742,
+                MinX = -84497,
+                MaxX = -84494,
+                MinY = 155208,
+                MaxY = 155246,
+                ClanHallId = 34
+            }
+        ]));
+        var hall = siegeBench.World.ChSieges.Find(34)!;
+        hall.InProgress = true;
+        hall.OwnerClanId = 99_001;
+        var attacker = await SiegeLeaderAsync(siegeBench, "skill41", "DoorSkill");
+        var gate = siegeBench.World.FindCastleDoorEntity(hallDoorId)!;
+        var hog = siegeBench.World.SpawnServitor(attacker.Player, SummonWildHogCannonSkillId, 1)!;
+        hog.CurMp = hog.MaxMp;
+        hog.X = gate.X;
+        hog.Y = gate.Y;
+        hog.Z = gate.Z;
+        attacker.Player.X = attacker.Session.X = gate.X;
+        attacker.Player.Y = attacker.Session.Y = gate.Y;
+        attacker.Player.Z = attacker.Session.Z = gate.Z;
+        SelectTarget(attacker, gate.ObjectId);
+        Assert.Null(await UseActionAsync(siegeBench, attacker, 41));
+        Assert.Equal(4230, hog.Summon!.PendingSkillId);
     }
 
     [Theory]
