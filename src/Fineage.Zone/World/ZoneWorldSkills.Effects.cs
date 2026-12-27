@@ -437,6 +437,8 @@ public sealed partial class ZoneWorld
         caster.CurHp += drain;
         if (caster.Kind == ZoneEntityKind.Player)
             FanoutVitals(caster, PlayerVitalsStatus(caster));
+        else
+            FanoutVitals(caster, StatusFor(caster));
     }
 
     /// <summary>

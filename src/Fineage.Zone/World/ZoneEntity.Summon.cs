@@ -33,6 +33,18 @@ sealed class SummonState
     public bool MoveOrder { get; set; }
     /// <summary>Ordered skill waiting for range (Mobius <c>useMagic</c> through the summon); 0 = none.</summary>
     public int PendingSkillId { get; set; }
+    /// <summary>Rank of <see cref="PendingSkillId"/> when the order named a level (RequestActionUse specials); 0 = look up <see cref="Skills"/>.</summary>
+    public int PendingSkillLevel { get; set; }
+    /// <summary>Skill recipient when <see cref="TargetId"/> must stay on an attack order (self / party buffs).</summary>
+    public int PendingSkillTargetId { get; set; }
+    /// <summary>Mobius shift-click: cast without approaching the target.</summary>
+    public bool PendingSkillShift { get; set; }
+    /// <summary>Ctrl on the action that queued <see cref="PendingSkillId"/> (debuff PvP recheck on hit).</summary>
+    public bool PendingSkillForced { get; set; }
+    /// <summary>Restore follow after the pending skill when there was no attack order (Mobius one-shot special).</summary>
+    public bool PendingSkillReturnToFollow { get; set; }
+    /// <summary>Attack target to restore after a one-shot hostile special skill.</summary>
+    public int ResumeAttackTargetId { get; set; }
     public long NextLifeTickMs { get; set; }
     public long NextAttackMs { get; set; }
     /// <summary>Dead summon: when the corpse goes away.</summary>

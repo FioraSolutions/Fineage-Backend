@@ -761,6 +761,20 @@ def referenced_skill_ids() -> set[int]:
     # pets.json: baby-pet skills (Mobius BabyPet.castSkill -> useMagic, a real cast)
     for name in ("herbs.json", "newbie-buffs.json", "pets.json"):
         walk(json.loads((ROOT / "data" / name).read_text()))
+    actions_path = ROOT / "data" / "summon-actions.json"
+    if actions_path.is_file():
+        doc = json.loads(actions_path.read_text())
+        for names in (doc.get("npcParams") or {}).values():
+            for pair in names.values():
+                if isinstance(pair, list) and pair and isinstance(pair[0], int) and pair[0] > 0:
+                    ids.add(pair[0])
+        for rows in (doc.get("petSkills") or {}).values():
+            for pair in rows:
+                if isinstance(pair, list) and pair and isinstance(pair[0], int) and pair[0] > 0:
+                    ids.add(pair[0])
+        for sid in doc.get("hardcodedSkillIds") or []:
+            if isinstance(sid, int) and sid > 0:
+                ids.add(sid)
     return ids
 
 

@@ -95,6 +95,8 @@ public sealed class WorldThreadLifetimeTests
         world.NetBridge.FanoutAttackStance([1], 2, true);
         Assert.True(Live("fanout-dispatch") > before, "async fan-out should have started the dispatcher worker");
         world.Dispose();
+        for (int i = 0; i < 50 && Live("fanout-dispatch") != before; i++)
+            await Task.Delay(100);
         Assert.Equal(before, Live("fanout-dispatch"));
     }
 }

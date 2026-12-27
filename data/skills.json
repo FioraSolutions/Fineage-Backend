@@ -84603,6 +84603,115 @@
       "abnormalType": "SPEED_DOWN"
     },
     {
+      "skillId": 4025,
+      "name": "Master Recharge",
+      "levels": 12,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "OWNER_PET",
+      "castRange": 400,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 24,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 39,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 53,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 70,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 90,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 110,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 130,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 138,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 145,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 150,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 153,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 155,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2500,
+          "coolTimeMs": 0
+        }
+      ],
+      "magicType": 1
+    },
+    {
       "skillId": 4026,
       "name": "Gludio Flame",
       "levels": 1,
@@ -89351,6 +89460,118 @@
           "hitTimeMs": 6000
         }
       ]
+    },
+    {
+      "skillId": 4140,
+      "name": "Contract Payment",
+      "levels": 12,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "ONE",
+      "castRange": 600,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 4,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 5,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 6,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 7,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 7,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 8,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 8,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 9,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 9,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 60,
+      "isDebuff": true,
+      "abnormalType": "DOT_MP",
+      "magicType": 2
     },
     {
       "skillId": 4141,
@@ -96076,6 +96297,26 @@
       "affectRange": 20
     },
     {
+      "skillId": 4233,
+      "name": "Vampiric Attack",
+      "levels": 1,
+      "passive": true,
+      "operateType": "P",
+      "targetType": "SELF",
+      "castRange": 40,
+      "reuseDelayMs": 0,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 0,
+          "coolTimeMs": 0
+        }
+      ]
+    },
+    {
       "skillId": 4234,
       "name": "BOSS Spear Attack",
       "levels": 12,
@@ -97518,6 +97759,227 @@
       "affectRange": 200
     },
     {
+      "skillId": 4259,
+      "name": "Toxic Smoke",
+      "levels": 12,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "AREA",
+      "castRange": 500,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 18,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 29,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 40,
+          "power": 0,
+          "abnormalLevel": 4,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 53,
+          "power": 0,
+          "abnormalLevel": 5,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 68,
+          "power": 0,
+          "abnormalLevel": 6,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 83,
+          "power": 0,
+          "abnormalLevel": 7,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 98,
+          "power": 0,
+          "abnormalLevel": 8,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 104,
+          "power": 0,
+          "abnormalLevel": 8,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 109,
+          "power": 0,
+          "abnormalLevel": 9,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 113,
+          "power": 0,
+          "abnormalLevel": 9,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 115,
+          "power": 0,
+          "abnormalLevel": 10,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 117,
+          "power": 0,
+          "abnormalLevel": 10,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 30,
+      "isDebuff": true,
+      "abnormalType": "POISON",
+      "magicType": 1
+    },
+    {
+      "skillId": 4260,
+      "name": "Steal Blood",
+      "levels": 12,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "ONE",
+      "castRange": 600,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 17,
+          "power": 18,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 28,
+          "power": 26,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 38,
+          "power": 38,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 49,
+          "power": 52,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 63,
+          "power": 68,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 78,
+          "power": 85,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 92,
+          "power": 102,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 97,
+          "power": 110,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 102,
+          "power": 116,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 105,
+          "power": 122,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 108,
+          "power": 126,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 109,
+          "power": 129,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        }
+      ],
+      "magicType": 1
+    },
+    {
       "skillId": 4261,
       "name": "Mega Storm Strike",
       "levels": 12,
@@ -98539,6 +99001,116 @@
         -100,
         -100
       ]
+    },
+    {
+      "skillId": 4378,
+      "name": "NPC Self-Damage Shield",
+      "levels": 12,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "SELF",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 12,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 19,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 26,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 35,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 45,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 55,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 65,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 69,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 72,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 75,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 77,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 78,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 1800,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 300,
+      "abnormalType": "DMG_SHIELD"
     },
     {
       "skillId": 4382,
@@ -106976,6 +107548,1070 @@
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ULTIMATE_DEBUFF"
+    },
+    {
+      "skillId": 4699,
+      "name": "Blessing of Queen",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "PARTY",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 97,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 125,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 155,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 161,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 165,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 169,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 172,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 176,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 179,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 183,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 186,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 189,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 193,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalType": "BUFF_QUEEN_OF_CAT",
+      "magicType": 1
+    },
+    {
+      "skillId": 4700,
+      "name": "Gift of Queen",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "PARTY",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 122,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 157,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 194,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 202,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 207,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 212,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 215,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 220,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 224,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 229,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 233,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 237,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 242,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalType": "BUFF_QUEEN_OF_CAT",
+      "magicType": 1
+    },
+    {
+      "skillId": 4701,
+      "name": "Cure of Queen",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "PARTY",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 62,
+          "power": 40,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 79,
+          "power": 45,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 98,
+          "power": 50,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 102,
+          "power": 55,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 104,
+          "power": 60,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 107,
+          "power": 65,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 108,
+          "power": 70,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 110,
+          "power": 75,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 113,
+          "power": 80,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 115,
+          "power": 85,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 117,
+          "power": 90,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 119,
+          "power": 95,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 122,
+          "power": 100,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        }
+      ],
+      "magicType": 1
+    },
+    {
+      "skillId": 4702,
+      "name": "Blessing of Seraphim",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "PARTY",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 122,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 157,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 194,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 202,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 207,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 212,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 215,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 220,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 224,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 229,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 233,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 237,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 242,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 300,
+      "abnormalType": "BUFF_UNICORN_SERAPHIM",
+      "magicType": 1
+    },
+    {
+      "skillId": 4703,
+      "name": "Gift of Seraphim",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "PARTY",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 122,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 157,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 194,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 202,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 207,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 212,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 215,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 220,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 224,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 229,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 233,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 237,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 242,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalType": "BUFF_UNICORN_SERAPHIM",
+      "magicType": 1
+    },
+    {
+      "skillId": 4704,
+      "name": "Cure of Seraphim",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "PARTY",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 62,
+          "power": 40,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 79,
+          "power": 45,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 98,
+          "power": 50,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 102,
+          "power": 55,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 104,
+          "power": 60,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 107,
+          "power": 65,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 108,
+          "power": 70,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 110,
+          "power": 75,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 113,
+          "power": 80,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 115,
+          "power": 85,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 117,
+          "power": 90,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 119,
+          "power": 95,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 122,
+          "power": 100,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        }
+      ],
+      "magicType": 1
+    },
+    {
+      "skillId": 4705,
+      "name": "Curse of Shade",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "ONE",
+      "castRange": 400,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 42,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 49,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 55,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 56,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 57,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 58,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 58,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 58,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 59,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 59,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 60,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 60,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 60,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 30,
+      "isDebuff": true,
+      "abnormalType": "DEBUFF_NIGHTSHADE",
+      "magicType": 1
+    },
+    {
+      "skillId": 4706,
+      "name": "Mass Curse of Shade",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "AURA",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 63,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 74,
+          "power": 0,
+          "abnormalLevel": 2,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 83,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 84,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 85,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 86,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 87,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 87,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 88,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 89,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 89,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 90,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 90,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 30,
+      "isDebuff": true,
+      "abnormalType": "DEBUFF_NIGHTSHADE",
+      "magicType": 1
+    },
+    {
+      "skillId": 4707,
+      "name": "Shade Sacrifice",
+      "levels": 13,
+      "passive": false,
+      "operateType": "A1",
+      "targetType": "ONE",
+      "castRange": 600,
+      "reuseDelayMs": 3000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 2,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 3,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 4,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 5,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 6,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 7,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 8,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 9,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 10,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 11,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 12,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        },
+        {
+          "level": 13,
+          "mpConsume": 0,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 2000,
+          "coolTimeMs": 0
+        }
+      ],
+      "magicType": 1
     },
     {
       "skillId": 4708,
@@ -118936,6 +120572,30 @@
       "affectRange": 150
     },
     {
+      "skillId": 5137,
+      "name": "Hold of King",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "AURA",
+      "castRange": 40,
+      "reuseDelayMs": 20000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 258,
+          "power": 0,
+          "abnormalLevel": 1,
+          "hitTimeMs": 4000,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 30,
+      "isDebuff": true,
+      "abnormalType": "ROOT_MAGICALLY",
+      "magicType": 1
+    },
+    {
       "skillId": 5138,
       "name": "Whiplash",
       "levels": 1,
@@ -118993,6 +120653,30 @@
         -100
       ],
       "affectRange": 200
+    },
+    {
+      "skillId": 5140,
+      "name": "Force Curse",
+      "levels": 1,
+      "passive": false,
+      "operateType": "A2",
+      "targetType": "AURA",
+      "castRange": 40,
+      "reuseDelayMs": 8000,
+      "levelData": [
+        {
+          "level": 1,
+          "mpConsume": 258,
+          "power": 0,
+          "abnormalLevel": 3,
+          "hitTimeMs": 1500,
+          "coolTimeMs": 0
+        }
+      ],
+      "abnormalTimeSeconds": 30,
+      "isDebuff": true,
+      "abnormalType": "ATTACK_TIME_UP",
+      "magicType": 1
     },
     {
       "skillId": 5141,
