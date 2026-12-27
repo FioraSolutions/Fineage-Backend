@@ -5,7 +5,7 @@ namespace Fineage.Zone.World;
 
 public sealed partial class ZoneWorld
 {
-    string? TryPartyLeave(int objectId)
+    string? TryPartyLeave(int objectId, bool expelled = false)
     {
         if (_party.Of(objectId) is not { } party)
         {
@@ -14,6 +14,21 @@ public sealed partial class ZoneWorld
         }
 
         bool loneMember = party.MemberIds.Count == 1;
+        bool wasLeader = party.LeaderObjectId == objectId;
+        string leaverName = LiveNameOr(objectId, "");
+        var remainingOnline = _party.OnlineMatesOf(party, objectId);
+        if (expelled)
+        {
+            NotifyLine(objectId, PartyProtocol.SysMsgYouExpelled, "You have been expelled from the party.");
+            if (remainingOnline.Count > 0)
+                NotifyLine(remainingOnline, PartyProtocol.SysMsgMemberExpelled, "$s1 was expelled from the party.", leaverName);
+        }
+        else
+        {
+            NotifyLine(objectId, PartyProtocol.SysMsgYouLeftParty, "You have withdrawn from the party.");
+            if (remainingOnline.Count > 0)
+                NotifyLine(remainingOnline, PartyProtocol.SysMsgMemberLeft, "$s1 has left the party.", leaverName);
+        }
 
         RiftOnPartyLeave(objectId);
         _party.Remove(party, objectId);
@@ -32,19 +47,23 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        if (party.LeaderObjectId == objectId)
+        if (wasLeader && party.MemberIds.Count > 0)
             party.LeaderObjectId = party.MemberIds[0];
 
         if (party.MemberIds.Count == 1)
         {
             CommandChannelOnPartyShrunkToOne(party);
             int lastId = party.MemberIds[0];
+            NotifyLine([lastId], PartyProtocol.SysMsgPartyDispersed, "The party has dispersed.");
             _party.Remove(party, lastId);
             DuelOnPartyRemove(lastId);
             // Mobius sends an empty list so the last member's window closes.
             FanPartyList([lastId], 0, 0, []);
             return null;
         }
+
+        if (wasLeader && party.MemberIds.Count >= 2)
+            NotifyPartyLeaderChange(party);
 
         FanPartyList(party);
         return null;
@@ -61,7 +80,15 @@ public sealed partial class ZoneWorld
         if (!_party.SameParty(leader.ObjectId, targetObjectId))
             return "target";
 
-        return TryPartyLeave(targetObjectId);
+        return TryPartyLeave(targetObjectId, expelled: true);
+    }
+
+    void NotifyPartyLeaderChange(ZoneParty party)
+    {
+        string leaderName = LiveNameOr(party.LeaderObjectId, "");
+        var online = party.MemberIds.Where(id => Online(id) != null).ToArray();
+        if (online.Length > 0)
+            NotifyLine(online, PartyProtocol.SysMsgNewPartyLeader, "$s1 has become the party leader.", leaderName);
     }
 
     void FanPartyList(ZoneParty party) =>
