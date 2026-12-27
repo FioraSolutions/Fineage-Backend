@@ -129,15 +129,16 @@ public sealed class ZoneRecoveryHandlerTests
 
         Assert.Null(await kit.World.TrySkillUseAsync(session, Braveheart, 0, CancellationToken.None));
 
-        // Reuse and MP are paid when the cast starts, the bar moves at hitTime.
+        // Reuse at cast start; launch MP and CP restore at hitTime (Mobius onMagicHitTimer).
         Assert.True(player.SkillReuseUntilMs.TryGetValue(Braveheart, out long until));
         Assert.True(until > kit.Now.ToUnixTimeMilliseconds());
         Assert.Equal(100, player.CurCp);
-        Assert.True(player.CurMp < mpBefore);
+        Assert.Equal(mpBefore, player.CurMp);
 
         await kit.World.CompleteCastNowAsync(session);
 
         Assert.Equal(1100, player.CurCp);
+        Assert.True(player.CurMp < mpBefore);
         var updates = rec.Of(nameof(IWorldEventPublisher.FanoutStatusUpdate));
         Assert.Contains(updates, args =>
         {

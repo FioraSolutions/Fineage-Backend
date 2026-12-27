@@ -115,12 +115,13 @@ public sealed class ZoneDispelBySlotTests
         int mp = player.CurMp;
         var cast = await kit.World.TrySkillUseAsync(session, EscapeShackle, 0, CancellationToken.None);
         Assert.Null(cast);
-        Assert.True(player.CurMp < mp, "the cleanse must cost MP");
+        Assert.Equal(mp, player.CurMp);
 
-        // Hit time is 4 s in skills.json; the scheduled effect fires when the pending cast resolves.
+        // Hit time is 4 s in skills.json; launch MP and the cleanse land when the pending cast resolves.
         kit.Now = kit.Now.AddSeconds(5);
         kit.World.ResolvePendingHitNow(player);
 
+        Assert.True(player.CurMp < mp, "the cleanse must cost MP at hit time (Mobius onMagicHitTimer)");
         Assert.DoesNotContain(player.Abnormals, a => a.Slot == "ROOT_PHYSICALLY");
         Assert.NotEmpty(rec.Of(nameof(IWorldEventPublisher.FanoutAbnormalStatusUpdate)));
     }

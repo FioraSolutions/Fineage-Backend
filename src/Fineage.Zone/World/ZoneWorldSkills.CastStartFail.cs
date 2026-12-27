@@ -53,6 +53,9 @@ public sealed partial class ZoneWorld
         player.ChannelSkillId = 0;
         player.ChannelSkillLevel = 0;
         player.ChannelNextTickMs = 0;
+        player.ChannelLaunchMpPending = false;
+        player.ChannelLaunchMpDueMs = 0;
+        player.SkillCastChargeLaunchMp = false;
         SetPendingHit(player, null);
         if (player.Session is { } session)
         {

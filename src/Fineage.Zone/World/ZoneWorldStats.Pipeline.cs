@@ -48,6 +48,56 @@ public sealed partial class ZoneWorld
     internal void ConsumeSkillMp(ZoneEntity player, SkillDefinition template, int rawMp) =>
         player.CurMp = Math.Max(0, player.CurMp - SkillMpCost(player, template, rawMp));
 
+    /// <summary>Mobius SysMsg 24 NOT_ENOUGH_MP.</summary>
+    public const int SysMsgNotEnoughMp = 24;
+
+    /// <summary>
+    /// Mobius <c>CreatureStat.getMpInitialConsume</c>: scaled <c>mpInitialConsume</c> only (dance/stack surcharges are launch-only).
+    /// </summary>
+    internal int SkillMpInitialCost(ZoneEntity player, SkillDefinition template, SkillLevelData levelData) =>
+        SkillMpCost(player, template, levelData.MpInitialConsume);
+
+    /// <summary>
+    /// Active songs/dances already on the bar (Mobius <c>EffectList.getDanceCount</c>, <c>isMagic == 3</c>).
+    /// </summary>
+    internal int ActiveSongDanceCount(ZoneEntity player)
+    {
+        int count = 0;
+        foreach (var entry in player.Abnormals)
+        {
+            if (SkillPersistRules.IsDance(entry.Id))
+                count++;
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Mobius <c>CreatureStat.getMpConsume</c> at launch: base <c>mpConsume</c> plus active dance/song surcharge (never on initial).
+    /// </summary>
+    internal int SkillMpLaunchRaw(ZoneEntity player, SkillDefinition template, SkillLevelData levelData)
+    {
+        int raw = Math.Max(0, levelData.MpConsume);
+        if (raw > 0 && SkillPersistRules.IsDance(template.SkillId))
+        {
+            int active = ActiveSongDanceCount(player);
+            if (active > 0)
+            {
+                int nextCost = (int)Math.Ceiling(raw / 2d);
+                raw += active * nextCost;
+            }
+        }
+
+        return raw;
+    }
+
+    internal int SkillMpLaunchCost(ZoneEntity player, SkillDefinition template, SkillLevelData levelData) =>
+        SkillMpCost(player, template, SkillMpLaunchRaw(player, template, levelData));
+
+    /// <summary>Mobius <c>checkDoCastConditions</c> MP gate: initial + launch (with dance surcharge on launch).</summary>
+    internal int SkillMpTotalPrecheck(ZoneEntity player, SkillDefinition template, SkillLevelData levelData) =>
+        SkillMpInitialCost(player, template, levelData) + SkillMpLaunchCost(player, template, levelData);
+
     /// <summary>
     /// Mobius <c>Creature.reduceHp(value, this, awake, dot=false, isHPConsumption=true)</c>: the flat <c>hpConsume</c>
     /// comes off the caster with the normal HP floor. <c>checkDoCastConditions</c> has already required
@@ -65,16 +115,42 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// The cast's MP price, paid at cast start (Mobius <c>beginCast</c> takes <c>mpInitialConsume</c> there and
-    /// <c>mpConsume</c> at launch). The flat <c>hpConsume</c> is NOT paid here: Mobius takes it in
-    /// <c>onMagicHitTimer</c>, in the same step that runs the skill's effect, so an aborted cast costs no HP.
-    /// Body To Mind (1157), Sacrifice (69), Touch of Life (341), Zealot (420) all pay through the hit.
+    /// Mobius <c>beginCast</c> initial MP only. Launch <c>mpConsume</c> is paid at hit time
+    /// (<see cref="TryPaySkillLaunchMpAtHit"/>). HP cost is also at hit. Sets <c>SkillCastChargeLaunchMp</c> when this
+    /// cast entered the normal skill economy; item / 0-mp scroll paths leave it false.
     /// </summary>
-    /// <returns>The caster's MP bar to hand to <see cref="FanoutSkill"/>.</returns>
+    /// <returns>The caster's MP bar to hand to <see cref="FanoutSkill"/>, or null when initial MP is zero.</returns>
     internal StatusUpdateMsg? PaySkillCost(ZoneEntity player, SkillDefinition template, SkillLevelData levelData)
     {
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        player.SkillCastChargeLaunchMp = true;
+        int initial = SkillMpInitialCost(player, template, levelData);
+        if (initial <= 0)
+            return null;
+        ConsumeSkillMp(player, template, levelData.MpInitialConsume);
         return CasterMpStatus(player);
+    }
+
+    /// <summary>
+    /// Mobius <c>onMagicHitTimer</c>: pay launch MP or abort the cast with SysMsg 24, skipping HP cost and skill effect.
+    /// </summary>
+    /// <returns><see langword="true"/> when launch MP was paid or not required.</returns>
+    internal bool TryPaySkillLaunchMpAtHit(ZoneEntity player, SkillDefinition template, SkillLevelData levelData)
+    {
+        int cost = SkillMpLaunchCost(player, template, levelData);
+        if (cost <= 0)
+            return true;
+        if (player.CurMp < cost)
+        {
+            if (player.Session is { } session)
+                ShotNotice(session, SysMsgNotEnoughMp, "Not enough MP.");
+            AbortCast(player, "no-mp", notify: false);
+            return false;
+        }
+
+        ConsumeSkillMp(player, template, SkillMpLaunchRaw(player, template, levelData));
+        if (NetBridge != null)
+            NetBridge.FanoutStatusUpdate([player.ObjectId], CasterMpStatus(player));
+        return true;
     }
 
     /// <summary>

@@ -57,7 +57,7 @@ public sealed partial class ZoneWorld
         FlagForcedSupport(player, target, request.CtrlPressed, now);
         var cast = BuildCast(player, target, request.SkillId, level, hitMs, castMs, reuseMs);
         StopForCast(player, target, now);
-        FanoutSkill(player, target, cast, targetStatus: null, casterStatus!);
+        FanoutSkill(player, target, cast, targetStatus: null, casterStatus);
         // Mobius onMagicFinalizer: a heal / resurrection is not isBad() → no attack stance.
         EnterCombatStanceOnCast(player, template, level, now);
         player.CastingUntilMs = now + Math.Max(0, castMs);
@@ -114,7 +114,7 @@ public sealed partial class ZoneWorld
             return null;
         }
 
-        ConsumeSkillMp(player, template, levelData.MpConsume);
+        PaySkillCost(player, template, levelData);
         if (template.ReuseDelayMsAt(level) > 0)
             player.SkillReuseUntilMs[request.SkillId] = now + template.ReuseDelayMsAt(level);
 
