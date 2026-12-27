@@ -270,7 +270,16 @@ public sealed class StoredStateAuditTests
 
         /// <summary>When set, an economy commit waits here (after <see cref="Entered"/>) before it writes.</summary>
         public ManualResetEventSlim? Gate { get; set; }
+
+        /// <summary>
+        /// When set with <see cref="Gate"/>, only matching commits block on the gate; others proceed (#1477 ordering).
+        /// </summary>
+        public Func<IReadOnlyList<EconomyBagWrite>, bool>? GateWhen { get; set; }
+
         public ManualResetEventSlim Entered { get; } = new(false);
+
+        /// <summary>Bags of the commit that last reached <see cref="Entered"/> (set before the gate wait).</summary>
+        public IReadOnlyList<EconomyBagWrite>? LastEnteredBags { get; private set; }
 
         /// <summary>A commit whose bags match dies inside the transaction.</summary>
         public Func<IReadOnlyList<EconomyBagWrite>, bool>? FailWhen { get; set; }
@@ -288,6 +297,12 @@ public sealed class StoredStateAuditTests
             Proxy = proxy;
         }
 
+        public void ResetEnteredSignal()
+        {
+            LastEnteredBags = null;
+            Entered.Reset();
+        }
+
         class Forward : DispatchProxy
         {
             DurableStore _owner = null!;
@@ -299,9 +314,12 @@ public sealed class StoredStateAuditTests
                 ArgumentNullException.ThrowIfNull(targetMethod);
                 if (targetMethod.Name == nameof(IAccountStore.CommitEconomy))
                 {
+                    var bags = (IReadOnlyList<EconomyBagWrite>)args![1]!;
                     Interlocked.Increment(ref _owner._economyCommitInvocations);
-                    if (_owner.Gate is { } gate)
+                    if (_owner.Gate is { } gate
+                        && (_owner.GateWhen == null || _owner.GateWhen(bags)))
                     {
+                        _owner.LastEnteredBags = bags;
                         _owner.Entered.Set();
                         gate.Wait();
                     }
