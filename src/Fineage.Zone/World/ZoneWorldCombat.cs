@@ -91,14 +91,13 @@ public sealed partial class ZoneWorld
                 ("t", now0), ("atk", session.ObjectId), ("tgt", requested), ("forced", forced),
                 ("alreadySwinging", player.Attack.IsAttackingNow(now0)), ("nextSwing", player.Attack.SwingEndUnixMs));
         // Mobius AttackRequest.java (CT0 e4b90cdf): when the creature is not already selected, `target.onAction` runs
-        // (select only). `onForcedAttack` runs only when `player.getTarget() == target`. While a queued auto-attack
-        // is active (but not while casting — CreatureAI.setIntentionAttack refuses), an explicit object id is an
-        // attack order on that target, not a first click select.
+        // (select only), including while casting — switching target is allowed; setIntentionAttack still refuses until
+        // the cast ends. While a queued auto-attack is active, an explicit object id is an attack order on that
+        // target, not a first click select.
         bool mobiusSelectOnly = targetObjectId > 0
             && session.SelectedTargetId != targetObjectId
             && player.Intent.AutoAttackTargetId == 0
-            && !player.Attack.IsAttackingNow(now0)
-            && player.CastingUntilMs <= now0;
+            && !player.Attack.IsAttackingNow(now0);
         if (mobiusSelectOnly)
         {
             if (!_byId.TryGetValue(targetObjectId, out _))
