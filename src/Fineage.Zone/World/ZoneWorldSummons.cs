@@ -891,7 +891,7 @@ public sealed partial class ZoneWorld
             {
                 s.CurMp = Math.Max(0, s.CurMp - mpStep);
                 if (hpStep > 0)
-                    s.CurHp = Math.Max(1, s.CurHp - hpStep);
+                    s.CurHp = Math.Max(1, s.CurHp - hpStep); // hp-write: summon skill HP cost (Mobius reduceHp isHPConsumption)
                 foreach (var recipient in CollectSummonSupportRecipients(s, owner, target, template, level))
                     ApplySummonSupportEffect(s, owner, recipient, template, levelData, level, skill, kind, forced, at);
             })
