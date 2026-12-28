@@ -95,6 +95,8 @@ public static class ChainProbe
 
             var session = new ZoneSession();
             session.BindAuth(character.Id, account, name, character.ClassId, fence, actor.Race);
+            // Mobius chains enter without NetZoneServer; mirror zone auth BeginLife before TryEnterAsync.
+            worlds.World.BeginEntityWireLife(character.Id);
             if (!await worlds.EnterAsync(session, cancellationToken))
                 throw new InvalidOperationException($"{scene.Id}: actor '{actor.Key}' could not enter the world.");
             if (!worlds.World.TryGetLivePlayer(session, out var live))
