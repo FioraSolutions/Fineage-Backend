@@ -22,5 +22,44 @@ public sealed class DebuffLandMetadataTests
         Assert.Equal(80, skill.ActivateRate);
         Assert.Equal("WIT", skill.BasicProperty);
         Assert.Equal(10, skill.LevelData(1).MagicLevel);
+        Assert.Equal(80, skill.ActivateRateAt(1));
+        Assert.Equal(70, skill.LevelData(5).MagicLevel);
+    }
+
+    [Fact]
+    public void Skill_4705_and_4706_use_per_level_activate_rate_table()
+    {
+        foreach (int skillId in new[] { 4705, 4706 })
+        {
+            var skill = GameData.LoadDefault().Skills.Require(skillId);
+            Assert.Equal("WIT", skill.BasicProperty);
+            Assert.True(skill.ActivateRateLevels.Length >= 13);
+            Assert.Equal(40, skill.ActivateRateAt(1));
+            Assert.Equal(43, skill.ActivateRateAt(6));
+            Assert.Equal(50, skill.ActivateRateAt(13));
+        }
+    }
+
+    [Fact]
+    public void Mobius_parser_records_unresolved_activate_rate_table_ref()
+    {
+        string repo = DebuffLandGuaranteedRegistryTests.FindRepoRoot();
+        string dir = Path.Combine(repo, "tests", "Fineage.Game.Tests", "Fixtures", "mobius-skills-unresolved");
+        var psi = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "python3",
+            Arguments =
+                "-c \"from pathlib import Path; import sys; sys.path.insert(0, 'scripts'); " +
+                "import sync_skill_defs_from_mobius as m; " +
+                "mob = m.parse_mobius_skills(Path('" + dir.Replace("\\", "/") + "')); " +
+                "assert mob[99001].get('activateRateUnresolved') == '#doesNotExist'\"",
+            WorkingDirectory = repo,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+        };
+        using var proc = System.Diagnostics.Process.Start(psi)!;
+        string err = proc.StandardError.ReadToEnd();
+        proc.WaitForExit(30_000);
+        Assert.True(proc.ExitCode == 0, err);
     }
 }

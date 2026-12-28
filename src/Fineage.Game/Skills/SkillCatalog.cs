@@ -148,6 +148,7 @@ public sealed class SkillCatalog
             }
 
             var (affectScalar, affectLevels) = ParseAffectRange(row.AffectRange);
+            var (activateScalar, activateLevels) = ParseActivateRate(row.ActivateRate, row.SkillId);
 
             skills.Add(new SkillDefinition(
                 row.SkillId,
@@ -168,7 +169,8 @@ public sealed class SkillCatalog
                 AbnormalType = (row.AbnormalType ?? "").Trim(),
                 AbnormalVisualEffect = (row.AbnormalVisualEffect ?? "").Trim(),
                 Trait = (row.Trait ?? "").Trim().ToUpperInvariant(),
-                ActivateRate = row.ActivateRate,
+                ActivateRate = activateScalar,
+                ActivateRateLevels = activateLevels,
                 LvlBonusRate = row.LvlBonusRate <= 0 ? 1 : row.LvlBonusRate,
                 BasicProperty = (row.BasicProperty ?? "").Trim().ToUpperInvariant(),
                 EffectPoints = row.EffectPoint is { Count: > 0 } ep ? ep : [],
@@ -187,6 +189,24 @@ public sealed class SkillCatalog
         return new SkillCatalog(skills, where);
     }
 
+
+    static (int Scalar, int[] Levels) ParseActivateRate(JsonElement raw, int skillId)
+    {
+        if (raw.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+            return (0, []);
+        if (raw.ValueKind == JsonValueKind.Number)
+            return (raw.GetInt32(), []);
+        if (raw.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException(
+                $"skills.json skill {skillId} activateRate must be a number or array, got {raw.ValueKind}.");
+        var levels = new int[raw.GetArrayLength()];
+        int i = 0;
+        foreach (var item in raw.EnumerateArray())
+            levels[i++] = item.GetInt32();
+        if (levels.Length == 0)
+            return (0, []);
+        return levels.All(v => v == levels[0]) ? (levels[0], []) : (levels[0], levels);
+    }
 
     static (int Scalar, int[] Levels) ParseAffectRange(JsonElement? raw)
     {
@@ -242,7 +262,7 @@ public sealed class SkillCatalog
         public string? AbnormalType { get; set; }
         public string? AbnormalVisualEffect { get; set; }
         public string? Trait { get; set; }
-        public int ActivateRate { get; set; }
+        public JsonElement ActivateRate { get; set; }
         public int LvlBonusRate { get; set; } = 1;
         public string? BasicProperty { get; set; }
         public int MagicType { get; set; }

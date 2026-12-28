@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<list>
+  <skill id="99001" toLevel="1" name="Unresolved Ref Test">
+    <operateType>A2</operateType>
+    <targetType>TARGET</targetType>
+    <isDebuff>true</isDebuff>
+    <activateRate>#doesNotExist</activateRate>
+    <basicProperty>WIT</basicProperty>
+    <magicLevel>10</magicLevel>
+    <mpConsume>1</mpConsume>
+    <power>0</power>
+  </skill>
+</list>

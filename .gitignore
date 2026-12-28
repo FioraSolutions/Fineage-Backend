@@ -33,6 +33,7 @@ data/*
 !data/mobius-quest-dialogs/**
 !data/skills.json
 !data/debuff-land-rate-overrides.json
+!data/debuff-land-rate-guaranteed.json
 !data/interlude-skill-ids.tsv
 !data/skill-combat.json
 !data/skill-stat-effects.json

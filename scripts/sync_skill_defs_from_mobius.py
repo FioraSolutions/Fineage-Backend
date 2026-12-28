@@ -115,8 +115,28 @@ def skill_level_count(node: ET.Element) -> int:
     return max(1, int(n)) if n is not None else 1
 
 
+def unresolved_table_ref(
+    node: ET.Element, tag: str, tables: dict[str, list[str]], levels: int, fallback_table: str | None = None
+) -> str | None:
+    """When the element names a #table that does not resolve, return the ref text."""
+    el = direct(node, tag)
+    text = (el.text or "").strip() if el is not None else ""
+    if text.startswith("#"):
+        vals = tables.get(text) or tables.get(text.lstrip("#"))
+        if not vals:
+            return text
+    if el is None and fallback_table:
+        ref = fallback_table if fallback_table.startswith("#") else f"#{fallback_table}"
+        vals = tables.get(ref) or tables.get(ref.lstrip("#"))
+        if not vals:
+            return ref
+    return None
+
+
 def resolve(node: ET.Element, tag: str, tables: dict[str, list[str]], levels: int, fallback_table: str | None = None):
     """Return a per-level numeric list, or None if Mobius does not publish the field."""
+    if unresolved_table_ref(node, tag, tables, levels, fallback_table):
+        return None
     el = direct(node, tag)
     if el is not None:
         leveled = leveled_child_values(el, levels)
@@ -223,7 +243,8 @@ def parse_mobius_skills(src: Path) -> dict[int, dict]:
                 "abnormalVisualEffect": none_as_empty(text_of(node, "abnormalVisualEffect")),
                 "trait": text_of(node, "trait"),
                 "basicProperty": text_of(node, "basicProperty"),
-                "activateRate": parse_num(text_of(node, "activateRate")),
+                "activateRate": resolve(node, "activateRate", tables, levels),
+                "activateRateUnresolved": unresolved_table_ref(node, "activateRate", tables, levels),
                 "lvlBonusRate": parse_num(text_of(node, "lvlBonusRate")),
                 "castRange": resolve(node, "castRange", tables, levels),
                 "effectRange": resolve(node, "effectRange", tables, levels),
@@ -675,7 +696,11 @@ def definition_snapshot_row(ms: dict) -> dict:
         "abnormalVisualEffect": ave,
         "trait": ms["trait"] or "",
         "basicProperty": ms["basicProperty"] or "",
-        "activateRate": int(ms["activateRate"]) if ms["activateRate"] is not None else None,
+        "activateRate": (
+            int(first_or_scalar(ms["activateRate"]))
+            if isinstance(ms.get("activateRate"), list)
+            else (int(ms["activateRate"]) if ms["activateRate"] is not None else None)
+        ),
         "lvlBonusRate": int(ms["lvlBonusRate"]) if ms["lvlBonusRate"] is not None else None,
         "abnormalTimeSeconds": int(ms["abnormalTime"][0]) if ms["abnormalTime"] is not None and len(set(ms["abnormalTime"])) == 1 else None,
         "usingKinds": list(ms["usingKinds"]),

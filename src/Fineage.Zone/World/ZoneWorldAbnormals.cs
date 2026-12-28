@@ -173,16 +173,13 @@ public sealed partial class ZoneWorld
         chance = 100d;
         if (!template.IsDebuff)
             return true;
-        if (DebuffLandMetadata.IsGuaranteedLand(template.ActivateRate))
+        int activateRate = template.ActivateRateAt(levelData.Level);
+        if (DebuffLandMetadata.IsGuaranteedLand(template.ActivateRate)
+            || DebuffLandMetadata.IsGuaranteedLand(activateRate)
+            || DebuffLandMetadata.IsGuaranteedByBasicProperty(template.BasicProperty))
             return true;
 
-        if (DebuffLandMetadata.ValidateLandRateFields(
-                template.SkillId,
-                template.IsDebuff,
-                template.ActivateRate,
-                template.BasicProperty,
-                template.MaxLevel,
-                template.LevelData) is { } missing)
+        if (DebuffLandMetadata.ValidateLandRateFields(template) is { } missing)
         {
             NoteMissingDebuffLandMetadata(template.SkillId, missing);
             chance = 0d;
@@ -199,7 +196,7 @@ public sealed partial class ZoneWorld
             mAtkMod = DebuffMAtkMod(attacker, target);
 
         chance = ZoneCombat.DebuffLandChance(
-            template.ActivateRate,
+            activateRate,
             template.BasicProperty,
             levelData.MagicLevel,
             template.LvlBonusRate,
@@ -210,7 +207,7 @@ public sealed partial class ZoneWorld
 
         bool landed = ZoneCombat.RollDebuffLand(Rng(_combatRandom, target), chance);
         ZoneHotPathLogs.DebuffLand(
-            template.SkillId, levelData.Level, levelData.MagicLevel, template.ActivateRate, template.Trait,
+            template.SkillId, levelData.Level, levelData.MagicLevel, activateRate, template.Trait,
             traitMod, mAtkMod, chance, landed, attacker?.ObjectId ?? 0, target.ObjectId);
         if (!landed)
         {
