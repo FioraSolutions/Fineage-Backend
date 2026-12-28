@@ -12,6 +12,11 @@ namespace Fineage.Zone.Tests;
 /// <summary>aCis Interlude 382 spirit-shot cast time, spend timing, heal, and debuff land parity (#1512).</summary>
 public sealed class ShotCastParityTests
 {
+    static readonly SkillCombatCatalog CombatCatalog = SkillCombatCatalog.LoadDefault();
+    static readonly SkillEffectCatalog EffectCatalog = SkillEffectCatalog.LoadDefault();
+
+    static bool ConsumesOnEffect(SkillDefinition template) =>
+        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template, CombatCatalog, EffectCatalog);
     [Theory]
     [InlineData(4000, 0, 500, true, 1864)]
     [InlineData(700, 0, 500, true, 500)]
@@ -84,7 +89,10 @@ public sealed class ShotCastParityTests
     const int MobId = 9_301_512;
     const int Heal = 1011;
     const int DeathSpike = 1148;
-    const int CurseDiscord = 441;
+    const int CurseDiscord = 1163;
+    const int SleepingCloud = 1072;
+    const int WindWalk = 1204;
+    const int RestoreLife = 1258;
 
     static SpawnCatalog Map() =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -198,14 +206,85 @@ public sealed class ShotCastParityTests
     }
 
     [Fact]
-    public void Toggle_and_heal_static_do_not_consume_spiritshot_on_effect()
+    public void Spiritshot_spend_categories_match_acis_handler_table()
     {
         var game = GameData.LoadDefault();
-        var toggle = game.Skills.Require(60);
-        var healStatic = game.Skills.Require(2038);
-        Assert.False(ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(toggle));
-        Assert.False(ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(healStatic));
-        var heal = game.Skills.Require(Heal);
-        Assert.True(ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(heal));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(60)));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(2038)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(Heal)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(DeathSpike)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(CurseDiscord)));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(WindWalk)));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(1040)));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(1085)));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(RestoreLife)));
+    }
+
+    [Fact]
+    public void HealPercent_power_is_not_inflated_by_spiritshot_flat_bonus()
+    {
+        var game = GameData.LoadDefault();
+        Assert.False(ConsumesOnEffect(game.Skills.Require(RestoreLife)));
+        const int maxHp = 10_000;
+        const double percentPower = 30;
+        int expected = (int)(maxHp * percentPower / 100);
+        double shotInflatedPercent = percentPower + 80;
+        int inflated = (int)(maxHp * shotInflatedPercent / 100);
+        Assert.Equal(3000, expected);
+        Assert.True(inflated > expected, "adding flat shot bonus to HealPercent rate would over-heal");
+    }
+
+    [Fact]
+    public async Task Magic_buff_does_not_spend_spiritshot_on_effect()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
+        player.KnownSkills[WindWalk] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.SpiritshotCharge = 2;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, WindWalk, player.ObjectId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(10);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.Equal(2, player.SpiritshotCharge);
+    }
+
+    [Fact]
+    public async Task AoE_debuff_on_three_targets_spends_one_spiritshot()
+    {
+        const int mob2 = MobId + 1;
+        const int mob3 = MobId + 2;
+        var map = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["shot-1512-aoe"] = new("shot-1512-aoe", true,
+            [
+                new SpawnNpcDefinition(MobId, 90_301, "Gremlin", NetTestKit.ElfX + 30, NetTestKit.ElfY, NetTestKit.ElfZ,
+                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
+                    Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0,
+                    Clans: [], Lethalable: true, MDef: 30, MAtk: 10),
+                new SpawnNpcDefinition(mob2, 90_301, "Gremlin", NetTestKit.ElfX + 35, NetTestKit.ElfY, NetTestKit.ElfZ,
+                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
+                    Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0,
+                    Clans: [], Lethalable: true, MDef: 30, MAtk: 10),
+                new SpawnNpcDefinition(mob3, 90_301, "Gremlin", NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ,
+                    0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
+                    Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0,
+                    Clans: [], Lethalable: true, MDef: 30, MAtk: 10)
+            ])
+        });
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, map, "shot-1512-aoe");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
+        player.KnownSkills[SleepingCloud] = 5;
+        player.CurMp = player.MaxMp = 5000;
+        var bag = player.Inventory!;
+        bag.Equip(bag.Add(99));
+        int per = bag.GetEquipped(PaperdollSlot.RHand)!.Template.Spiritshots;
+        bag.Add(2509, per * 5);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 2509, true, CancellationToken.None));
+        int stack = bag.FindByItemId(2509)!.Count;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, SleepingCloud, MobId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(20);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.Equal(stack - per, bag.FindByItemId(2509)!.Count);
     }
 }

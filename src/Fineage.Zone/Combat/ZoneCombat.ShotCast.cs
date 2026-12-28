@@ -7,8 +7,14 @@ public static partial class ZoneCombat
     /// <summary>aCis Interlude 382 spirit-shot / cast-time rules (issue #1512).</summary>
     public static class ShotCastRules
     {
-        /// <summary>aCis <c>L2Skill.useSpiritShot</c>: magic skills only; exclusions below.</summary>
-        public static bool ConsumesSpiritshotOnEffect(SkillDefinition template)
+        /// <summary>
+        /// aCis <c>L2Skill.useSpiritShot</c> at effect time: magic damage, magic debuffs/DoTs, and flat <c>Heal</c> only
+        /// (not HealPercent, buffs, teleports, resurrects, mana heals, cancel/cleanse, toggles, or potions).
+        /// </summary>
+        public static bool ConsumesSpiritshotOnEffect(
+            SkillDefinition template,
+            SkillCombatCatalog combat,
+            SkillEffectCatalog effects)
         {
             if (template.MagicType != 1)
                 return false;
@@ -20,7 +26,21 @@ public static partial class ZoneCombat
                 return false;
             if (IsPotionLike(template))
                 return false;
-            return true;
+            if (effects.HasResurrection(template.SkillId))
+                return false;
+            if (effects.TryEscape(template.SkillId, out _))
+                return false;
+            if (template.IsBuffSkill)
+                return false;
+            if (combat.TryGet(template.SkillId, out var row) && (row.Kind == SkillDamageKind.Magical || row.Magic))
+                return true;
+            if (effects.HasMagicalAttackMp(template.SkillId))
+                return true;
+            if (template.IsDebuffSkill)
+                return true;
+            if (effects.HasFlatHeal(template.SkillId))
+                return true;
+            return false;
         }
 
         public static bool IsHealStatic(int skillId) => skillId is 2038 or 2287;

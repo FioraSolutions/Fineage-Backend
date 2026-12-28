@@ -141,7 +141,7 @@ public sealed partial class ZoneWorld
             if (combat.IsPhysical)
                 share.Soulshot = player.SoulshotCharged;
             else if (_game.Skills.Find(combat.SkillId) is { } shotTpl &&
-                     ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(shotTpl))
+                     ConsumesSpiritshotOnEffect(shotTpl))
                 share.Spiritshot = player.SpiritshotCharge;
             share.ShotsCaptured = true;
         }
@@ -299,7 +299,7 @@ public sealed partial class ZoneWorld
         var victims = HostileAffectTargets(player, primary, template, hit.Level);
         var share = new SkillCastResourceShare { MpPaid = true };
         if (_game.Skills.Find(combat.SkillId) is { } areaTpl &&
-            ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(areaTpl))
+            ConsumesSpiritshotOnEffect(areaTpl))
         {
             share.Spiritshot = player.SpiritshotCharge;
             share.ShotsCaptured = true;

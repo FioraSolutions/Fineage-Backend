@@ -164,7 +164,7 @@ public sealed partial class ZoneWorld
                 finally
                 {
                     if (spiritAtEffect >= 0 &&
-                        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(effectTemplate) &&
+                        ConsumesSpiritshotOnEffect(effectTemplate) &&
                         spiritAtEffect > 0)
                         DischargeCastShots(holder, soulshot: false, spiritAtEffect);
                     holder.EffectSpiritshotCharge = 0;

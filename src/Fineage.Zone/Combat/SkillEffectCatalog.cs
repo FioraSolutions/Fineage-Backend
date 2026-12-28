@@ -167,6 +167,19 @@ public sealed class SkillEffectCatalog
         return false;
     }
 
+    /// <summary>Mobius <c>Heal</c> row only (not HealPercent / mana recovery); aCis spirit-shot heal bonus applies here.</summary>
+    public bool HasFlatHeal(int skillId)
+    {
+        if (!_byId.TryGetValue(skillId, out var rows))
+            return false;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            if (rows[i].Name.Equals("Heal", StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+        return false;
+    }
+
     public bool HasResurrection(int skillId)
     {
         if (!_byId.TryGetValue(skillId, out var rows))

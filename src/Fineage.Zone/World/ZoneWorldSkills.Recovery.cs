@@ -27,9 +27,6 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius S1_CPS_HAVE_BEEN_RESTORED / S1_RESTORES_S2_CP.</summary>
     public const int SysMsgCpRestored = 1405, SysMsgCpRestoredBy = 1406;
 
-    static bool AcisHealStaticPowerOnly(ZoneEntity caster, SkillDefinition template, double power) =>
-        ZoneCombat.ShotCastRules.IsHealStatic(template.SkillId);
-
     double AcisHealRowPower(ZoneEntity caster, SkillDefinition template, SkillLevelData levelData, double power)
     {
         if (ZoneCombat.ShotCastRules.IsHealStatic(template.SkillId))
@@ -37,7 +34,9 @@ public sealed partial class ZoneWorld
         int spirit = caster.EffectSpiritshotCharge;
         if (spirit <= 0)
             return power;
-        var ps = PlayerStats(caster);
+        double mAtk = caster.Kind == ZoneEntityKind.Player
+            ? PlayerStats(caster).MAtk
+            : Math.Max(0, caster.MAtk);
         bool mage = caster.Kind == ZoneEntityKind.Player && ZoneCombat.IsMageClass(caster.ClassId);
         bool summon = caster.Summon != null;
         bool npc = caster.Kind == ZoneEntityKind.Npc && caster.Summon == null;
@@ -49,7 +48,7 @@ public sealed partial class ZoneWorld
             mage,
             summon,
             npc,
-            ps.MAtk,
+            mAtk,
             mpLaunch);
     }
 
@@ -96,10 +95,8 @@ public sealed partial class ZoneWorld
                     }
                 case "healpercent":
                     {
-                        double pctPower = AcisHealStaticPowerOnly(caster, template, power)
-                            ? power
-                            : AcisHealRowPower(caster, template, levelData, power);
-                        hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, pctPower));
+                        // aCis HealPercent: percentage of MaxHp only — no flat spirit-shot bonus on the rate.
+                        hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, power));
                         break;
                     }
                 case "cpheal":

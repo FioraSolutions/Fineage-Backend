@@ -1,6 +1,8 @@
 using Fineage.Game;
 using Fineage.Game.Economy;
+using Fineage.Game.Skills;
 using Fineage.Protocol;
+using Fineage.Zone.Combat;
 using Fineage.Zone.Inventory;
 
 namespace Fineage.Zone.World;
@@ -247,6 +249,9 @@ public sealed partial class ZoneWorld
             TryChargeShot(player.Session, player, stack, quiet: true);
         }
     }
+
+    internal bool ConsumesSpiritshotOnEffect(SkillDefinition template) =>
+        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template, _skillCombat, _skillEffects);
 
     /// <summary>Spend a captured soulshot or spiritshot after a skill effect lands (aCis onMagicHitTimer).</summary>
     internal void DischargeCastShots(ZoneEntity player, bool soulshot, int spiritshotCharge)

@@ -171,7 +171,7 @@ public sealed partial class ZoneWorld
         FanoutSkillLaunched(player, hit.SkillId, hit.Level, target);
         var effectTemplate = _game.Skills.Require(hit.SkillId);
         int spiritAtEffect = -1;
-        if (ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(effectTemplate))
+        if (ConsumesSpiritshotOnEffect(effectTemplate))
             spiritAtEffect = player.SpiritshotCharge;
         var resolved = hit with { SpiritshotAtEffect = spiritAtEffect };
         Post(new SkillEffectMessage(player.ObjectId, resolved, now));
