@@ -697,6 +697,14 @@ public sealed partial class ZoneWorld
                 damage2 /= 2;
         }
 
+        long now = NowUnixMs();
+        long atk = PlayerAttackTimeMs(player.ObjectId);
+        long timeAtk = ZoneCombat.AttackTimeMs(ps.PAtkSpdPrecise);
+        long firstHitMs = ZoneCombat.FirstHitDelayMs(ps.Weapon, timeAtk);
+        // Mobius doAttackHitByPole ORs splash hits into hitted before the discharge (Creature.java:1456-1517,
+        // 1218-1226). Collect them first so a splash hit still spends the charge, a total miss does not.
+        var splash = CollectPoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
+
         var attack = new AttackMsg
         {
             AttackerObjectId = player.ObjectId,
@@ -711,20 +719,13 @@ public sealed partial class ZoneWorld
             TargetX = target.X,
             TargetY = target.Y,
             TargetZ = target.Z,
-            SecondHit = dual ? (damage2, flags2) : null
+            SecondHit = dual ? (damage2, flags2) : null,
+            SplashHits = AttackSplashWireSnapshot.FromPendingHits(splash, targetId)
         };
 
         // Swing now; HP drops at hitTime (Mobius onHitTimer). The attacker's damage lines go out with the hit
         // (Mobius onHitTimer -> sendDamageMessage), not here: sent at swing start they ran half a swing ahead of
         // the HP bar and the hit animation.
-        long now = NowUnixMs();
-        long atk = PlayerAttackTimeMs(player.ObjectId);
-        // atk is the swing-to-swing interval (a bow adds its reuse); the hit rows key off timeAtk alone.
-        long timeAtk = ZoneCombat.AttackTimeMs(ps.PAtkSpdPrecise);
-        long firstHitMs = ZoneCombat.FirstHitDelayMs(ps.Weapon, timeAtk);
-        // Mobius doAttackHitByPole ORs splash hits into hitted before the discharge (Creature.java:1456-1517,
-        // 1218-1226). Collect them first so a splash hit still spends the charge, a total miss does not.
-        var splash = CollectPoleSplashHits(player, target, ps, soulshot, now + firstHitMs);
         bool landed = ZoneCombat.HitLanded(flags)
             || (dual && ZoneCombat.HitLanded(flags2))
             || splash.Exists(h => ZoneCombat.HitLanded(h.Flags));

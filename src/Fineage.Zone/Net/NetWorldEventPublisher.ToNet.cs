@@ -137,7 +137,7 @@ sealed partial class NetWorldEventPublisher
             TargetX = attack.TargetX,
             TargetY = attack.TargetY,
             TargetZ = attack.TargetZ,
-            ExtraHits = BuildAttackExtraHits(attack)
+            ExtraHits = AttackFanoutEncoding.BuildExtraHits(attack)
         });
         _presence.TryBroadcastCombat(watcherObjectIds, NetOpcode.AttackState, payload, attack.AttackerObjectId, allRecipientsReliable: false);
     }
@@ -262,10 +262,4 @@ sealed partial class NetWorldEventPublisher
     void IWorldEventPublisher.FanoutVehicleDeparture(IReadOnlyList<int> watcherObjectIds, VehicleDepartureNetMsg departure) =>
         SendAll(watcherObjectIds, NetOpcode.VehicleDeparture, NetCodec.EncodeVehicleDeparture(departure));
 
-    static AttackHitNet[] BuildAttackExtraHits(AttackMsg attack)
-    {
-        if (attack.SecondHit is not { } second)
-            return [];
-        return [new AttackHitNet { Damage = second.Damage, Flags = second.Flags }];
-    }
 }
