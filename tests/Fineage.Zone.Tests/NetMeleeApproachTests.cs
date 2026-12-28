@@ -59,7 +59,7 @@ public sealed class NetMeleeApproachTests
         // Self got a MoveState (client animates the run) from the start point to the stop point.
         var moves = rec.Of(nameof(IWorldEventPublisher.FanoutMoveState));
         Assert.Contains(moves, m => ((IReadOnlyList<int>)m[0]!).Contains(player.ObjectId) && (int)m[1]! == player.ObjectId &&
-                                    (int)m[2]! == startX && (int)m[5]! == player.MoveDestX);
+                                    (int)m[3]! == startX && (int)m[6]! == player.MoveDestX);
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutAttackState)));
 
         // Halfway: the client is mid-run; ValidatePosition at its interpolated spot is NOT corrected.
