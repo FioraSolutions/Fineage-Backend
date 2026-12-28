@@ -19,7 +19,7 @@ public sealed class PlayerLanguageTests
 
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, accounts: store, ledgerJournal: new MemoryLedgerJournal(), adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, 1, "alice", "Aria", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, world, 1, "alice", "Aria", 0);
 
         world.ApplyPlayerLanguage(session, sent: null);
         Assert.Equal("ru", session.Language);

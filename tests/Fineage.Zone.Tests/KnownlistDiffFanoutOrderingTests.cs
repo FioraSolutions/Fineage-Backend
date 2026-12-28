@@ -204,7 +204,7 @@ public sealed class KnownlistDiffFanoutOrderingTests
 
         fanout.Begin();
         bridge.FanoutKnownlistDiff(1, added: [7], removed: []);
-        bridge.FanoutMoveState([1], moverObjectId: 7, 0, 0, 0, 100, 0, 0, running: true);
+        bridge.FanoutMoveState([1], moverObjectId: 7, 1u, 0, 0, 0, 100, 0, 0, running: true);
         fanout.Seal();
         try
         {

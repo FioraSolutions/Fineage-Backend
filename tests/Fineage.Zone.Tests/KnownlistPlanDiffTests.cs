@@ -63,7 +63,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
     {
         var (kit, session, self, ids) = await BuildWorldIdsAsync();
         var live = ids.Where(id => kit.World.TryGetEntityById(id, out _)).ToList();
-        var map = new EntityIdMap();
+        var map = (EntityIdMap)kit.World.EntityWireGenerations!;
         var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
         var selfId = EntityId.FromObjectId(self.ObjectId);
         var same = new HashSet<int>(live);
@@ -169,7 +169,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         hub.Register(self.ObjectId, selfConnection.Connection, EntityId.FromObjectId(self.ObjectId));
         hub.Register(other.ObjectId, otherConnection.Connection, EntityId.FromObjectId(other.ObjectId));
 
-        var map = new EntityIdMap();
+        var map = (EntityIdMap)kit.World.EntityWireGenerations!;
         var fanout = new NetKnownlistFanout(kit.World, map, hub, _ => 300, _ => 0);
         return new OracleWorld(
             kit,
@@ -278,7 +278,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
             return [];
 
         var frames = new List<NetFrame>();
-        var self = EntityId.FromObjectId(zoneSession.ObjectId);
+        if (!world.TryGetEntityById(zoneSession.ObjectId, out var observer))
+            throw new InvalidOperationException("oracle observer missing from world");
+        var self = EntityWireRefs.FromEntity(observer);
         var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
         {
             EntityValue = self.Value,
@@ -286,7 +288,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         });
         foreach (int id in removed)
         {
-            var forgottenId = ids.AllocateOrGet(id);
+            var forgottenId = world.TryGetEntityById(id, out var forgotten)
+                ? EntityWireRefs.FromEntity(forgotten)
+                : ids.ToEntityId(id);
             frames.Add(NetFrame.ToSelf(
                 NetOpcode.EntityDespawn,
                 NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
@@ -306,7 +310,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
             if (!world.TryGetEntityById(id, out var newlySeen))
                 continue;
 
-            var otherId = ids.AllocateOrGet(id);
+            var otherId = EntityWireRefs.FromEntity(newlySeen);
             if (newlySeen.Kind == ZoneEntityKind.GroundItem)
             {
                 frames.Add(NetFrame.ToSelf(

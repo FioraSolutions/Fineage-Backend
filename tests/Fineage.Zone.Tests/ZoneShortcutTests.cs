@@ -24,7 +24,7 @@ public sealed class ZoneShortcutTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, characterId, account, name, HumanClasses.Fighter);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, world, characterId, account, name, HumanClasses.Fighter);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var player));
         return (world, session, player);

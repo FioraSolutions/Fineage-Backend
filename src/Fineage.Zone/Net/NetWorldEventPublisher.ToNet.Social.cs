@@ -76,7 +76,7 @@ sealed partial class NetWorldEventPublisher
     internal static EtcStatusUpdateNetMsg ToNetEtcStatus(Fineage.Protocol.EtcStatusUpdateMsg status, int objectId) => new()
     {
         EntityValue = (ulong)(uint)objectId,
-        EntityGeneration = 1,
+        EntityGeneration = status.WireGeneration,
         Charges = status.Charges,
         WeightPenalty = status.WeightPenalty,
         ChatBlocked = status.ChatBlocked,
@@ -154,7 +154,7 @@ sealed partial class NetWorldEventPublisher
         var payload = NetCodec.EncodePlayerStats(new Fineage.Net.Contract.PlayerStatsMsg
         {
             EntityValue = (ulong)(uint)stats.ObjectId,
-            EntityGeneration = 1,
+            EntityGeneration = stats.WireGeneration,
             Level = stats.Level,
             Exp = stats.Exp,
             Sp = stats.Sp,

@@ -51,7 +51,7 @@ public sealed class ZoneRandomWalkTests
             ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow, world);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);
@@ -81,7 +81,7 @@ public sealed class ZoneRandomWalkTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
         var ticket = login.Play("walk", "passpass1234", created.Value!.Name, HumanClasses.Fighter);
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetEntityById(id, out var before));
         Assert.False(before.MoveActive);
@@ -133,7 +133,7 @@ public sealed class ZoneRandomWalkTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow, probe);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probe.TryGetLivePlayer(session, out var player));
 
@@ -160,7 +160,7 @@ public sealed class ZoneRandomWalkTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session2 = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromFreshSelect(
-            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow);
+            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
 
         Assert.True(world.TryGetEntityById(id, out var before));
@@ -197,7 +197,7 @@ public sealed class ZoneRandomWalkTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow, probe);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probe.TryGetLivePlayer(session, out var player));
 
@@ -221,7 +221,7 @@ public sealed class ZoneRandomWalkTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session2 = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromFreshSelect(
-            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow);
+            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
         Assert.True(world.TryGetEntityById(9_200_020, out var lead));
         Assert.True(world.TryGetEntityById(9_200_021, out var pet));
@@ -261,7 +261,7 @@ public sealed class ZoneRandomWalkTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, probe.SessionOwner, ticket.Value!, DateTimeOffset.UtcNow, probe);
         Assert.True(await probe.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probe.TryGetLivePlayer(session, out var player));
 
@@ -283,7 +283,7 @@ public sealed class ZoneRandomWalkTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session2 = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromFreshSelect(
-            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow);
+            session2, store, world.SessionOwner, ticket.Value.Account, ticket.Value.CharacterId, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session2, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session2, out player));
         Assert.True(world.TryGetEntityById(id, out var npc));

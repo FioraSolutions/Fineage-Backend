@@ -570,7 +570,7 @@ public sealed partial class ZoneWorld
                 s.CurMp = (int)Math.Min(s.MaxMp, mp);
             }
             if (up && NetBridge != null && KnownWatchers(s.ObjectId) is { Count: > 0 } watchers)
-                NetBridge.FanoutSocialAction(watchers, s.ObjectId, SocialActionId.LevelUp);
+                NetBridge.FanoutSocialAction(watchers, s.ObjectId, RequireWireGeneration(s), SocialActionId.LevelUp);
             FanoutVitals(s, StatusFor(s));
             SetCollarLevel(owner, pet, level);
             StorePet(owner, s);

@@ -89,7 +89,7 @@ public sealed partial class ZoneWorld
     {
         if (player.Session == null || NetBridge == null)
             return;
-        NetBridge.FanoutMoveState([player.ObjectId], player.ObjectId,
+        NetBridge.FanoutMoveState([player.ObjectId], player.ObjectId, RequireWireGeneration(player),
             player.X, player.Y, player.Z,
             player.X, player.Y, player.Z, player.Running);
     }

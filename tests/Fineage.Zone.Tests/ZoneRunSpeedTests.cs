@@ -86,7 +86,7 @@ public sealed class ZoneRunSpeedTests
         var moves = rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType));
         // ChangeMoveType carries both gaits: the client animates walk speed from the same packet.
         Assert.Contains(moves, m => (int)m[1]! == player.ObjectId
-            && (float)m[3]! == baseRun + 20f && (float)m[4]! == baseWalk + 20f);
+            && (float)m[4]! == baseRun + 20f && (float)m[5]! == baseWalk + 20f);
     }
 
     [Fact]

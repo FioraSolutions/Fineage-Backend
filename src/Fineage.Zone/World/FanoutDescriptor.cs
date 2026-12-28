@@ -29,4 +29,5 @@ internal readonly record struct FanoutArgs(
     float Fb = 0,
     bool Flag = false,
     bool Flag2 = false,
+    uint SubjectGeneration = 0,
     object? Payload = null);

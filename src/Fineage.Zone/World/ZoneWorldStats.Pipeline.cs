@@ -173,6 +173,7 @@ public sealed partial class ZoneWorld
     internal static StatusUpdateMsg CasterVitalsStatus(ZoneEntity player) => new()
     {
         ObjectId = player.ObjectId,
+        WireGeneration = RequireWireGeneration(player),
         AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp, InterludeStatus.CurMp, InterludeStatus.MaxMp],
         Values = [player.CurHp, player.MaxHp, player.CurMp, player.MaxMp]
     };

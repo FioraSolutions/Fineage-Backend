@@ -242,6 +242,6 @@ public sealed partial class ZoneWorld
         e.StanceShown = inStance;
         var watchers = NetWatchersOf(e);
         if (watchers.Count > 0)
-            NetBridge!.FanoutAttackStance(watchers, e.ObjectId, inStance);
+            NetBridge!.FanoutAttackStance(watchers, e.ObjectId, RequireWireGeneration(e), inStance);
     }
 }

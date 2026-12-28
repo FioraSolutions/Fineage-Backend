@@ -180,6 +180,7 @@ public sealed partial class ZoneWorld
         NoteBossDeath(npc);
         NoteRaidBossPoints(npc, killer);
         int objectId = npc.ObjectId;
+        uint dieGeneration = RequireWireGeneration(npc);
         int npcId = npc.NpcId;
         int x = npc.X;
         int y = npc.Y;
@@ -219,7 +220,7 @@ public sealed partial class ZoneWorld
 
         if (netWatchers is { Count: > 0 } && NetBridge != null)
         {
-            NetBridge.FanoutDie(netWatchers, objectId, killer?.ObjectId ?? 0);
+            NetBridge.FanoutDie(netWatchers, objectId, dieGeneration, killer?.ObjectId ?? 0);
         }
 
         npc.SweepItems.Clear();
@@ -272,6 +273,7 @@ public sealed partial class ZoneWorld
     void DespawnNpc(ZoneEntity npc)
     {
         int objectId = npc.ObjectId;
+        uint despawnGeneration = RequireWireGeneration(npc);
         _signets.Remove(objectId);
 
         _aoi.Leave(objectId);
@@ -318,7 +320,7 @@ public sealed partial class ZoneWorld
         }
 
         if (netWatchers is { Count: > 0 } && NetBridge != null)
-            NetBridge.FanoutEntityDespawn(netWatchers, objectId);
+            NetBridge.FanoutEntityDespawn(netWatchers, objectId, despawnGeneration);
     }
 
     internal void ApplyNpcDamageOnStep(ZoneEntity attacker, ZoneEntity target, int damage)

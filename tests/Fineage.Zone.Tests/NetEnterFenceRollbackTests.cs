@@ -148,7 +148,7 @@ public sealed class NetEnterFenceRollbackTests
         world.SessionOwner = zoneId;
 
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         SupersedeLease(store, world.SessionOwner, ticket.Account, ticket.CharacterId);
 

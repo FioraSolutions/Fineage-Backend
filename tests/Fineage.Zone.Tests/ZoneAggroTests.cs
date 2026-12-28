@@ -21,7 +21,7 @@ public sealed class ZoneAggroTests
         protected override object? Invoke(MethodInfo? method, object?[]? args)
         {
             if (method?.Name == nameof(IWorldEventPublisher.FanoutAttackStance))
-                Stances.Add(((int)args![1]!, (bool)args[2]!));
+                Stances.Add(((int)args![1]!, (bool)args[3]!));
             return method?.ReturnType == typeof(bool) ? false : null;
         }
     }
@@ -57,7 +57,7 @@ public sealed class ZoneAggroTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             var session = new ZoneSession();
             world.SessionOwner = zoneId;
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow, world);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             return (world, player);
@@ -132,7 +132,7 @@ public sealed class ZoneAggroTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         probeWorld.SessionOwner = zoneId;
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow, probeWorld);
         Assert.True(await probeWorld.TryEnterAsync(session, CancellationToken.None));
         Assert.True(probeWorld.TryGetLivePlayer(session, out var player));
         int px = player.X, py = player.Y, pz = player.Z;
@@ -154,7 +154,7 @@ public sealed class ZoneAggroTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         world2.SessionOwner = zoneId;
         var session2 = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session2, store, zoneId, ticket2.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session2, store, zoneId, ticket2.Value!, DateTimeOffset.UtcNow, world2);
         Assert.True(await world2.TryEnterAsync(session2, CancellationToken.None));
         await world2.RunCombatTickAsync(CancellationToken.None);
         Assert.True(world2.TryGetEntityById(9_100_010, out var spawned));

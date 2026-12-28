@@ -568,6 +568,7 @@ public sealed partial class ZoneWorld
             bridge.FanoutMoveState(
                 [player.ObjectId],
                 player.ObjectId,
+                RequireWireGeneration(player),
                 player.X, player.Y, player.Z,
                 destX, destY, destZ,
                 player.Running);

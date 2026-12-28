@@ -80,6 +80,7 @@ public static class StatusUpdateMerge
         merged = new StatusUpdateMsg
         {
             ObjectId = latest.ObjectId,
+            WireGeneration = latest.WireGeneration,
             AttributeIds = [.. ids],
             Values = [.. values],
             HpIsSkillCost = hpIsSkillCost

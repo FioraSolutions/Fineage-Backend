@@ -116,6 +116,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     ZoneEntity RegisterNpcPawn(ZoneEntity entity)
     {
+        AssignEntityWireLife(entity);
         _byId.Add(entity.ObjectId, entity);
         _aoi.Enter(entity.ObjectId, entity.X, entity.Y);
         return entity;

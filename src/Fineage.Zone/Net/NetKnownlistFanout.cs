@@ -36,6 +36,15 @@ sealed class NetKnownlistFanout
         _playerSpawnMAtkSpd = playerSpawnMAtkSpd ?? throw new ArgumentNullException(nameof(playerSpawnMAtkSpd));
     }
 
+    EntityId WireId(ZoneEntity entity) => EntityWireRefs.FromEntity(entity);
+
+    EntityId WireId(int objectId)
+    {
+        if (_world.TryGetEntityById(objectId, out var entity) && entity.WireGeneration != 0)
+            return EntityWireRefs.FromEntity(entity);
+        return _ids.ToEntityId(objectId);
+    }
+
     /// <summary>EntitySpawn frames emitted at the last knownlist diff send (tests).</summary>
     internal int LastSpawnCount { get; private set; }
 
@@ -222,7 +231,7 @@ sealed class NetKnownlistFanout
                 ("self", selfObjectId), ("left", removed.Count), ("entered", enteredCount), ("path", "knownlist-diff"),
                 ("ids", string.Join(',', removed.Take(16))));
 
-        var self = _ids.AllocateOrGet(selfObjectId);
+        var self = WireId(selfObjectId);
         var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
         {
             EntityValue = self.Value,
@@ -230,7 +239,7 @@ sealed class NetKnownlistFanout
         });
         foreach (int id in removed)
         {
-            var forgotten = _ids.AllocateOrGet(id);
+            var forgotten = WireId(id);
             frames.Critical(selfObjectId, NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
             {
                 EntityValue = forgotten.Value,
@@ -258,7 +267,7 @@ sealed class NetKnownlistFanout
         _ = audience;
         if (removed.Count == 0)
             return count;
-        var self = _ids.AllocateOrGet(selfObjectId);
+        var self = WireId(selfObjectId);
         var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
         {
             EntityValue = self.Value,
@@ -266,7 +275,7 @@ sealed class NetKnownlistFanout
         });
         foreach (int id in removed)
         {
-            var forgotten = _ids.AllocateOrGet(id);
+            var forgotten = WireId(id);
             Add(dest, ref count, NetFrame.ToSelf(NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
             {
                 EntityValue = forgotten.Value,
@@ -290,7 +299,7 @@ sealed class NetKnownlistFanout
         if (!_world.TryGetEntityById(selfObjectId, out var selfEntity))
             return count;
 
-        var self = _ids.AllocateOrGet(selfObjectId);
+        var self = WireId(selfEntity);
         byte[]? selfSpawn = null;
         IReadOnlyList<(ushort Opcode, byte[] Payload)>? selfFollowUps = null;
         foreach (int id in addedIds)
@@ -326,7 +335,7 @@ sealed class NetKnownlistFanout
         if (!_world.TryGetEntityById(id, out var seen))
             return count;
 
-        var otherId = _ids.AllocateOrGet(id);
+        var otherId = WireId(seen);
         if (seen.Kind == ZoneEntityKind.GroundItem)
         {
             Add(dest, ref count, NetFrame.ToSelf(NetOpcode.DropItem, NetCodec.EncodeDropItem(new DropItemNetMsg
@@ -417,7 +426,7 @@ sealed class NetKnownlistFanout
         _ = audience;
         if (removed.Count == 0)
             return;
-        var self = _ids.AllocateOrGet(selfObjectId);
+        var self = WireId(selfObjectId);
         var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
         {
             EntityValue = self.Value,
@@ -425,7 +434,7 @@ sealed class NetKnownlistFanout
         });
         foreach (int id in removed)
         {
-            var forgotten = _ids.AllocateOrGet(id);
+            var forgotten = WireId(id);
             dest.Add(NetFrame.ToSelf(NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
             {
                 EntityValue = forgotten.Value,
@@ -449,7 +458,7 @@ sealed class NetKnownlistFanout
             return;
         }
 
-        var self = _ids.AllocateOrGet(selfObjectId);
+        var self = WireId(selfEntity);
         byte[]? selfSpawn = null;
         IReadOnlyList<(ushort Opcode, byte[] Payload)>? selfFollowUps = null;
         foreach (int id in addedIds)
@@ -477,7 +486,7 @@ sealed class NetKnownlistFanout
         if (!_world.TryGetEntityById(selfObjectId, out var selfEntity))
             return;
 
-        var self = _ids.AllocateOrGet(selfObjectId);
+        var self = WireId(selfEntity);
         byte[]? selfSpawn = null;
         IReadOnlyList<(ushort Opcode, byte[] Payload)>? selfFollowUps = null;
         foreach (int id in addedIds)
@@ -520,7 +529,7 @@ sealed class NetKnownlistFanout
             return;
         }
 
-        var otherId = _ids.AllocateOrGet(id);
+        var otherId = WireId(seen);
         if (seen.Kind == ZoneEntityKind.GroundItem)
         {
             onDrop(NetCodec.EncodeDropItem(new DropItemNetMsg

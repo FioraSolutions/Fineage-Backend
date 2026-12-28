@@ -74,7 +74,7 @@ public sealed partial class ZoneWorld
         watchers.Remove(player.ObjectId);
         if (watchers.Count == 0)
             return;
-        NetBridge.FanoutMoveState(watchers, player.ObjectId, player.X, player.Y, player.Z,
+        NetBridge.FanoutMoveState(watchers, player.ObjectId, RequireWireGeneration(player), player.X, player.Y, player.Z,
             player.X, player.Y, player.Z, player.Running);
     }
 

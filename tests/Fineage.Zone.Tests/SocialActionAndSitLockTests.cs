@@ -62,7 +62,7 @@ public sealed class SocialActionAndSitLockTests
         Assert.Contains(aEntity.ObjectId, watchers);
         Assert.Contains(bEntity.ObjectId, watchers);
         Assert.Equal(aEntity.ObjectId, (int)call[1]!);
-        Assert.Equal(SocialActionId.Dance, (SocialActionId)call[2]!);
+        Assert.Equal(SocialActionId.Dance, (SocialActionId)call[3]!);
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class SocialActionAndSitLockTests
 
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
         Assert.Equal(2, waits.Count);
-        Assert.Equal(ActionProtocol.WaitStanding, (int)waits[1][2]!);
+        Assert.Equal(ActionProtocol.WaitStanding, (int)waits[1][3]!);
         Assert.True(elf.Sitting);
         Assert.True(elf.SittingInProgress);
         Assert.Equal(ActionProtocol.Sitting, await kit.World.TryMoveAsync(a, elf.X + 100, elf.Y, elf.Z, default));

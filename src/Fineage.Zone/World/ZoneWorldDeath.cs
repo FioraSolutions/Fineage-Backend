@@ -284,6 +284,7 @@ public sealed partial class ZoneWorld
         var status = new StatusUpdateMsg
         {
             ObjectId = dead.ObjectId,
+            WireGeneration = RequireWireGeneration(dead),
             AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp],
             Values = [0, dead.MaxHp]
         };
@@ -292,7 +293,7 @@ public sealed partial class ZoneWorld
 
         if (netWatchers.Count > 0 && NetBridge != null)
         {
-            NetBridge.FanoutDie(netWatchers, dead.ObjectId, killerObjectId, RestartFlagsFor(dead));
+            NetBridge.FanoutDie(netWatchers, dead.ObjectId, RequireWireGeneration(dead), killerObjectId, RestartFlagsFor(dead));
             NetBridge.FanoutStatusUpdate(netWatchers, status);
         }
     }

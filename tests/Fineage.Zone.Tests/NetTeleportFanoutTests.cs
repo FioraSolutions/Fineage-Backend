@@ -132,7 +132,7 @@ public sealed class NetTeleportFanoutTests
             store, ticket.Value.Account, ticket.Value.CharacterId, 0, 0, 0, null, zoneId));
 
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket.Value, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         return (world, session);
     }

@@ -196,7 +196,7 @@ sealed partial class SessionLifecyclePacketHandler
         var peers = new List<PeerFanoutSlot>();
         foreach (var other in known)
         {
-            var otherId = _ids.AllocateOrGet(other.ObjectId);
+            var otherId = EntityWireRefs.FromEntity(other);
             if (other.Kind == ZoneEntityKind.GroundItem)
             {
                 rows.Add(new KnownPresenceSlot

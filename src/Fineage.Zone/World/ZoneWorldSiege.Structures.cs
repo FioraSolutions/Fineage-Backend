@@ -357,7 +357,7 @@ public sealed partial class ZoneWorld
 
         if (watchers.Count > 0 && NetBridge != null)
         {
-            NetBridge.FanoutDie(watchers, door.ObjectId, attacker.ObjectId);
+            NetBridge.FanoutDie(watchers, door.ObjectId, RequireWireGeneration(door), attacker.ObjectId);
             NetBridge.FanoutSystemMessage(watchers, new SystemMessageMsg
             {
                 Id = SiegeProtocol.GateBroken,

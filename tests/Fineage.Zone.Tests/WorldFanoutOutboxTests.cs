@@ -56,7 +56,7 @@ public sealed class WorldFanoutOutboxTests
 
         fanout.Begin();
         bridge.FanoutStatusUpdate([1], first);
-        bridge.FanoutAttackStance([1], 7, true);
+        bridge.FanoutAttackStance([1], 7, 1u, true);
         bridge.FanoutStatusUpdate([1], Status(7, (Hp, 40)));
         fanout.Seal();
         fanout.Drain();
@@ -72,10 +72,10 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([1], 7, 0, 0, 0, 100, 0, 0, true);
-        bridge.FanoutAttackStance([1], 7, true);
-        bridge.FanoutMoveState([1], 8, 0, 0, 0, 5, 0, 0, true);
-        bridge.FanoutMoveState([1], 8, 0, 0, 0, 6, 0, 0, true);
+        bridge.FanoutMoveState([1], 7, 1u,  0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutAttackStance([1], 7, 1u, true);
+        bridge.FanoutMoveState([1], 8, 1u,  0, 0, 0, 5, 0, 0, true);
+        bridge.FanoutMoveState([1], 8, 1u,  0, 0, 0, 6, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -103,10 +103,10 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([2], 7, 0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutMoveState([2], 7, 1u,  0, 0, 0, 100, 0, 0, true);
         bridge.FanoutKnownlistDiff(2, added: [], removed: [7]);
         bridge.FanoutKnownlistDiff(2, added: [7], removed: []);
-        bridge.FanoutMoveState([2], 7, 100, 0, 0, 200, 0, 0, true);
+        bridge.FanoutMoveState([2], 7, 1u,  100, 0, 0, 200, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -120,7 +120,7 @@ public sealed class WorldFanoutOutboxTests
 
         fanout.Begin();
         bridge.FanoutStatusUpdate([1], Status(7, (Hp, 80)));
-        bridge.FanoutEntityDespawn([1], 7);
+        bridge.FanoutEntityDespawn([1], 7, 1u);
         bridge.FanoutStatusUpdate([1], Status(7, (Hp, 40)));
         fanout.Seal();
         fanout.Drain();
@@ -165,7 +165,7 @@ public sealed class WorldFanoutOutboxTests
         var watchers = new List<int> { 1 };
 
         fanout.Begin();
-        bridge.FanoutAttackStance(watchers, 7, true);
+        bridge.FanoutAttackStance(watchers, 7, 1u, true);
         watchers.Add(2);
         fanout.Seal();
         fanout.Drain();
@@ -180,9 +180,9 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutAttackStance([1], 7, true);
-        bridge.FanoutAttackStance([1], FakePublisher.Throws, true);
-        bridge.FanoutAttackStance([1], 8, true);
+        bridge.FanoutAttackStance([1], 7, 1u, true);
+        bridge.FanoutAttackStance([1], FakePublisher.Throws, 1u, true);
+        bridge.FanoutAttackStance([1], 8, 1u, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -195,16 +195,16 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox(failFast: true);
 
         fanout.Begin();
-        bridge.FanoutAttackStance([1], 7, true);
+        bridge.FanoutAttackStance([1], 7, 1u, true);
         fanout.Seal();
         fanout.Drain();
-        bridge.FanoutAttackStance([1], 8, true);
+        bridge.FanoutAttackStance([1], 8, 1u, true);
         fanout.Drain();
 
         Assert.Equal(["stance 7", "stance 8"], rec.Sent);
         var failed = Assert.Throws<InvalidOperationException>(() =>
         {
-            bridge.FanoutAttackStance([1], FakePublisher.Throws, true);
+            bridge.FanoutAttackStance([1], FakePublisher.Throws, 1u, true);
             fanout.Drain();
         });
         Assert.Contains("fan-out delivery failed", failed.Message);
@@ -232,8 +232,8 @@ public sealed class WorldFanoutOutboxTests
                 lock (gate)
                 {
                     fanout.Begin();
-                    bridge.FanoutAttackStance([1], ++next, true);
-                    bridge.FanoutAttackStance([1], ++next, true);
+                    bridge.FanoutAttackStance([1], ++next, 1u, true);
+                    bridge.FanoutAttackStance([1], ++next, 1u, true);
                     fanout.Seal();
                 }
 
@@ -246,7 +246,7 @@ public sealed class WorldFanoutOutboxTests
             for (int i = 0; i < perThread; i++)
             {
                 lock (gate)
-                    bridge.FanoutAttackStance([1], ++next, true);
+                    bridge.FanoutAttackStance([1], ++next, 1u, true);
             }
         }
 
@@ -265,9 +265,9 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([watcher], attacker, 0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutMoveState([watcher], attacker, 1u, 0, 0, 0, 100, 0, 0, true);
         bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = target, Damage = 3 });
-        bridge.FanoutMoveState([watcher], attacker, 100, 0, 0, 200, 0, 0, true);
+        bridge.FanoutMoveState([watcher], attacker, 1u, 100, 0, 0, 200, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -283,9 +283,9 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([watcher], target, 0, 0, 0, 50, 0, 0, true);
+        bridge.FanoutMoveState([watcher], target, 1u, 0, 0, 0, 50, 0, 0, true);
         bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = target, Damage = 3 });
-        bridge.FanoutMoveState([watcher], target, 50, 0, 0, 60, 0, 0, true);
+        bridge.FanoutMoveState([watcher], target, 1u, 50, 0, 0, 60, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -301,8 +301,8 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 10, 0, 0, true);
-        bridge.FanoutMoveState([watcher], target, 0, 0, 0, 20, 0, 0, true);
+        bridge.FanoutMoveState([watcher], caster, 1u, 0, 0, 0, 10, 0, 0, true);
+        bridge.FanoutMoveState([watcher], target, 1u, 0, 0, 0, 20, 0, 0, true);
         bridge.FanoutMagicSkillUse([watcher], new MagicSkillUseMsg
         {
             CasterObjectId = caster,
@@ -315,7 +315,7 @@ public sealed class WorldFanoutOutboxTests
             CasterPos = new WorldPoint(0, 0, 0),
             TargetPos = new WorldPoint(1, 0, 0)
         });
-        bridge.FanoutMoveState([watcher], caster, 10, 0, 0, 11, 0, 0, true);
+        bridge.FanoutMoveState([watcher], caster, 1u, 10, 0, 0, 11, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -338,9 +338,9 @@ public sealed class WorldFanoutOutboxTests
         IWorldEventPublisher bridge = new OutboxingWorldEventPublisher(inner, fanout);
 
         fanout.Begin();
-        bridge.FanoutMoveState([watcher], attacker, 0, 0, 0, 7, 0, 0, true);
+        bridge.FanoutMoveState([watcher], attacker, 1u, 0, 0, 0, 7, 0, 0, true);
         bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = 99, Damage = 1 });
-        bridge.FanoutMoveState([watcher], attacker, 7, 0, 0, 8, 0, 0, true);
+        bridge.FanoutMoveState([watcher], attacker, 1u, 7, 0, 0, 8, 0, 0, true);
         fanout.Seal();
         Assert.Empty(deliveries);
 
@@ -359,9 +359,9 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 30, 0, 0, true);
+        bridge.FanoutMoveState([watcher], caster, 1u, 0, 0, 0, 30, 0, 0, true);
         bridge.FanoutMagicSkillLaunched([watcher], caster, skillId: 3, skillLevel: 1, [target], []);
-        bridge.FanoutMoveState([watcher], caster, 30, 0, 0, 31, 0, 0, true);
+        bridge.FanoutMoveState([watcher], caster, 1u, 30, 0, 0, 31, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -376,9 +376,9 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([watcher], caster, 0, 0, 0, 40, 0, 0, true);
+        bridge.FanoutMoveState([watcher], caster, 1u, 0, 0, 0, 40, 0, 0, true);
         bridge.FanoutMagicSkillCanceled([watcher], caster);
-        bridge.FanoutMoveState([watcher], caster, 40, 0, 0, 41, 0, 0, true);
+        bridge.FanoutMoveState([watcher], caster, 1u, 40, 0, 0, 41, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -393,9 +393,9 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([watcher], entity, 0, 0, 0, 50, 0, 0, true);
-        bridge.FanoutAttackStance([watcher], entity, true);
-        bridge.FanoutMoveState([watcher], entity, 50, 0, 0, 51, 0, 0, true);
+        bridge.FanoutMoveState([watcher], entity, 1u, 0, 0, 0, 50, 0, 0, true);
+        bridge.FanoutAttackStance([watcher], entity, 1u, true);
+        bridge.FanoutMoveState([watcher], entity, 1u, 50, 0, 0, 51, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -414,7 +414,7 @@ public sealed class WorldFanoutOutboxTests
         fanout.Begin();
         for (int i = 0; i < 10; i++)
         {
-            bridge.FanoutMoveState([watcher], bystander, 0, 0, 0, 100 + i, 0, 0, true);
+            bridge.FanoutMoveState([watcher], bystander, 1u, 0, 0, 0, 100 + i, 0, 0, true);
             bridge.FanoutAttackState([watcher], new AttackMsg { AttackerObjectId = attacker, TargetObjectId = 70 + i, Damage = 1 });
         }
 
@@ -435,8 +435,8 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([2, 1], 7, 0, 0, 0, 4, 0, 0, true);
-        bridge.FanoutMoveState([1, 2], 7, 0, 0, 0, 9, 0, 0, true);
+        bridge.FanoutMoveState([2, 1], 7, 1u,  0, 0, 0, 4, 0, 0, true);
+        bridge.FanoutMoveState([1, 2], 7, 1u,  0, 0, 0, 9, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -451,11 +451,11 @@ public sealed class WorldFanoutOutboxTests
         int[] watchers = [1];
         fanout.Begin();
         for (int i = 0; i < 300; i++)
-            bridge.FanoutAttackStance(watchers, i, true);
+            bridge.FanoutAttackStance(watchers, i, 1u, true);
 
         long before = GC.GetAllocatedBytesForCurrentThread();
         for (int i = 0; i < n; i++)
-            bridge.FanoutAttackStance(watchers, i, true);
+            bridge.FanoutAttackStance(watchers, i, 1u, true);
         long recorded = GC.GetAllocatedBytesForCurrentThread() - before;
         fanout.Seal();
         fanout.Drain();
@@ -494,7 +494,7 @@ public sealed class WorldFanoutOutboxTests
         var batch = new WorldFanoutBatch();
         batch.Bind(publisher);
         var audience = AudienceSnapshots.Capture([watcher], sort: false);
-        batch.AddOrdered(FanoutKind.AttackStance, audience, new FanoutArgs(A: target, Flag: true));
+        batch.AddOrdered(FanoutKind.AttackStance, audience, new FanoutArgs(A: target, SubjectGeneration: 1, Flag: true));
         batch.AddOrdered(FanoutKind.StatusUpdate, audience,
             new FanoutArgs(Payload: Status(target, (Hp, hp))));
         return batch;
@@ -571,7 +571,7 @@ public sealed class WorldFanoutOutboxTests
                     Add($"canceled {args[1]}");
                     return null;
                 case nameof(IWorldEventPublisher.FanoutMoveState):
-                    Add($"move {args[1]} to {args[5]}");
+                    Add($"move {args[1]} to {args[6]}");
                     return null;
                 case nameof(IWorldEventPublisher.FanoutStatusUpdate):
                     var status = (StatusUpdateMsg)args[1]!;

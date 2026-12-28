@@ -253,7 +253,8 @@ sealed partial class SessionLifecyclePacketHandler
             parsed.Race,
             parsed.Sex);
         await _world.SupersedeAccountSessionAsync(zoneSession, parsed.SessionFence, ct).ConfigureAwait(false);
-        var entityId = _ids.AllocateOrGet(parsed.CharacterId);
+        uint generation = _ids.BeginLife(parsed.CharacterId);
+        var entityId = EntityId.FromObjectId(parsed.CharacterId, generation);
         conn.MarkTransportAuthenticated();
 
         await conn.SendAsync(
@@ -262,7 +263,7 @@ sealed partial class SessionLifecyclePacketHandler
             {
                 Ok = true,
                 EntityValue = entityId.Value,
-                EntityGeneration = entityId.Generation
+                EntityGeneration = generation
             }),
             envelope.RequestSequence,
             ct).ConfigureAwait(false);

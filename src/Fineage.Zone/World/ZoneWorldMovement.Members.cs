@@ -54,6 +54,7 @@ public sealed partial class ZoneWorld
         NetBridge.FanoutMoveState(
             watchers,
             mover.ObjectId,
+            RequireWireGeneration(mover),
             mover.X, mover.Y, mover.Z,
             mover.MoveDestX, mover.MoveDestY, mover.MoveDestZ,
             mover.Running);

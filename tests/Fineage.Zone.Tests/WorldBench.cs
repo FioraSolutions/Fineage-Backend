@@ -144,6 +144,8 @@ internal sealed class WorldBench : IDisposable
         if (zoneId != null)
             World.SessionOwner = zoneId;
 
+        World.EntityWireGenerations ??= new EntityIdMap();
+
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersist();
@@ -226,7 +228,7 @@ internal sealed class WorldBench : IDisposable
         HandoffTicket ticket = play.Value!;
 
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket, Now(), ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket, Now(), World, ticket.Race, ticket.Sex);
         Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(World.TryGetLivePlayer(session, out var player));
         if (clearRecorder)

@@ -58,7 +58,15 @@ public sealed partial class ZoneWorld
             if (batch.Despawn is { } despawn)
             {
                 foreach (int oid in despawn.ObjectIds)
-                    NetBridge?.FanoutEntityDespawn(watchers, oid);
+                {
+                    if (!_byId.TryGetValue(oid, out var entity))
+                    {
+                        ZoneLog.Error($"monster race despawn has no entity objectId={oid}");
+                        continue;
+                    }
+
+                    NetBridge?.FanoutEntityDespawn(watchers, oid, RequireWireGeneration(entity));
+                }
             }
         }
 

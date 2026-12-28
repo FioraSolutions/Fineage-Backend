@@ -2,6 +2,7 @@ using Fineage.Accounts;
 using Fineage.Login;
 using Fineage.Testing;
 using Fineage.Zone;
+using Fineage.Zone.Net;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -36,6 +37,13 @@ static class ZoneHandoffTestKit
         return TestZoneWorld.Own(world);
     }
 
+    /// <summary>Mirrors production zone auth: <see cref="EntityIdMap.BeginLife"/> on every handoff bind.</summary>
+    public static void MirrorZoneAuthBeginLife(ZoneWorld zoneWorld, int objectId)
+    {
+        zoneWorld.EntityWireGenerations ??= new EntityIdMap();
+        zoneWorld.BeginEntityWireLife(objectId);
+    }
+
     /// <summary>No-op: zone ids are passed explicitly per world; nothing is pinned in the process environment.</summary>
     public static void ReassertZoneId(string zoneId) { }
 
@@ -49,6 +57,7 @@ static class ZoneHandoffTestKit
         ZoneSession session,
         IAccountStore store,
         string zoneId,
+        ZoneWorld zoneWorld,
         int objectId,
         string account,
         string name,
@@ -58,18 +67,20 @@ static class ZoneHandoffTestKit
     {
         AccountSessionFence fence = AccountSessionLeaseTestKit.AcquireLease(store, account, objectId, zoneId);
         session.BindAuth(objectId, account, name, classId, fence, race, sex);
+        MirrorZoneAuthBeginLife(zoneWorld, objectId);
     }
 
     public static void BindSessionWithLease(
         ZoneSession session,
         IAccountStore store,
         string zoneId,
+        ZoneWorld zoneWorld,
         int objectId,
         string account,
         string name,
         int classId)
     {
-        BindSessionWithLease(session, store, zoneId, objectId, account, name, classId, 0, 0);
+        BindSessionWithLease(session, store, zoneId, zoneWorld, objectId, account, name, classId, 0, 0);
     }
 
     public static void BindSessionFromHandoff(
@@ -78,8 +89,9 @@ static class ZoneHandoffTestKit
         string zoneId,
         HandoffTicket ticket,
         DateTimeOffset now,
-        int race,
-        int sex)
+        ZoneWorld zoneWorld,
+        int race = 0,
+        int sex = 0)
     {
         var handoff = new ZoneTicketStore(store, zoneId);
         Assert.Equal(
@@ -93,16 +105,7 @@ static class ZoneHandoffTestKit
             consumed!.SessionFence,
             race,
             sex);
-    }
-
-    public static void BindSessionFromHandoff(
-        ZoneSession session,
-        IAccountStore store,
-        string zoneId,
-        HandoffTicket ticket,
-        DateTimeOffset now)
-    {
-        BindSessionFromHandoff(session, store, zoneId, ticket, now, 0, 0);
+        MirrorZoneAuthBeginLife(zoneWorld, ticket.CharacterId);
     }
 
     /// <summary>Issues a new Login→Zone ticket and binds it — required after <see cref="ZoneWorld.LeaveAsync"/> releases the lease.</summary>
@@ -113,6 +116,7 @@ static class ZoneHandoffTestKit
         string account,
         int characterId,
         DateTimeOffset now,
+        ZoneWorld zoneWorld,
         int race = 0,
         int sex = 0)
     {
@@ -120,7 +124,7 @@ static class ZoneHandoffTestKit
         var login = new LoginService(store, handoff, WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(() => now));
         var play = login.Select(account, characterId);
         Assert.True(play.Ok && play.Value != null, play.Message);
-        BindSessionFromHandoff(session, store, zoneId, play.Value!, now, race, sex);
+        BindSessionFromHandoff(session, store, zoneId, play.Value!, now, zoneWorld, race, sex);
     }
 
     public static ZoneSession NewRelogSession(BenchPlayer player, DateTimeOffset now)
@@ -133,6 +137,7 @@ static class ZoneHandoffTestKit
             player.Ticket.Account,
             player.ObjectId,
             now,
+            player.World,
             player.Ticket.Race,
             player.Ticket.Sex);
         return session;

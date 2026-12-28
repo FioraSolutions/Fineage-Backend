@@ -404,7 +404,7 @@ public class OlympiadTests
     static async Task<ZoneSession> Enter(ZoneWorld world, MemoryAccountStore store, string account, CharacterRecord character)
     {
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, character.Id, account, character.Name, character.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, world, character.Id, account, character.Name, character.ClassId);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         return session;
     }

@@ -119,9 +119,9 @@ public sealed class ImmobileBuffUltimateDefenseTests
             .Where(a => a[0] is IReadOnlyList<int> watchers &&
                         watchers.Count == 1 && watchers[0] == player.ObjectId &&
                         (int)a[1]! == player.ObjectId &&
-                        (int)a[2]! == (int)a[5]!).ToList();
+                        (int)a[3]! == (int)a[6]!).ToList();
         Assert.NotEmpty(ownerStops);
-        Assert.All(ownerStops, args => Assert.Equal(player.X, args[2]));
+        Assert.All(ownerStops, args => Assert.Equal(player.X, args[3]));
     }
 
     sealed class NeverLandDebuffRandom : Random

@@ -197,6 +197,7 @@ public sealed partial class ZoneWorld
         var status = new StatusUpdateMsg
         {
             ObjectId = player.ObjectId,
+            WireGeneration = RequireWireGeneration(player),
             AttributeIds =
             [
                 InterludeStatus.Level,
@@ -221,6 +222,7 @@ public sealed partial class ZoneWorld
         NetBridge.FanoutPlayerStats(self, new Fineage.Protocol.PlayerStatsMsg
         {
             ObjectId = player.ObjectId,
+            WireGeneration = RequireWireGeneration(player),
             Level = player.Level,
             Exp = player.Exp,
             Sp = player.Sp,

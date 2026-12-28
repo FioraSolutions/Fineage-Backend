@@ -133,7 +133,7 @@ public sealed class StatusUpdateMergeTests
         const int entity = 6;
 
         fanout.Begin();
-        bridge.FanoutAttackStance([watcher], entity, true);
+        bridge.FanoutAttackStance([watcher], entity, 1u, true);
         bridge.FanoutStatusUpdate([watcher], Msg(entity, (Mp, 8)));
         bridge.FanoutStatusUpdate([watcher], Msg(entity, (Hp, 55)));
         fanout.Seal();
@@ -162,7 +162,7 @@ public sealed class StatusUpdateMergeTests
         const int target = 6;
 
         fanout.Begin();
-        bridge.FanoutAttackStance([attacker, other], target, true);
+        bridge.FanoutAttackStance([attacker, other], target, 1u, true);
         bridge.FanoutStatusUpdate([attacker], Msg(target, (Hp, 80)));
         bridge.FanoutStatusUpdate([other], Msg(target, (Hp, 30)));
         bridge.FanoutStatusUpdate([attacker], Msg(target, (Mp, 5)));

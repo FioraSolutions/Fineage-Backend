@@ -89,7 +89,7 @@ public sealed class NetEnchantRulesTests
                 Assert.True(Store.TryReplaceItems(ticket.Value.Account, ticket.Value.CharacterId, default, items));
 
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket.Value, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, Store, World.SessionOwner, ticket.Value, DateTimeOffset.UtcNow, World);
             Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
             Assert.True(World.TryGetLivePlayer(session, out var player));
             Rec.Calls.Clear();

@@ -131,6 +131,7 @@ public sealed partial class NetZoneServer
             WorldStatePunishments.Gate(_accounts));
         _events = new NetWorldEventPublisher(_world, _ids, _presence, _knownlist, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
+        _world.AttachEntityWireGenerationRegistry(_ids);
     }
 
     int PlayerSpawnPAtkSpd(ZoneEntity entity) =>

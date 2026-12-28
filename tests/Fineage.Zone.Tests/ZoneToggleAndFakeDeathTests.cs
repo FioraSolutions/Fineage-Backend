@@ -141,7 +141,7 @@ public sealed class ZoneToggleAndFakeDeathTests
         Assert.Contains(player.Abnormals, a => a.Id == Relax);
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
         Assert.Contains(waits, a =>
-            (int)a[1]! == player.ObjectId && (int)a[2]! == ActionProtocol.WaitSitting);
+            (int)a[1]! == player.ObjectId && (int)a[3]! == ActionProtocol.WaitSitting);
         var relaxUpdates = rec.Of(nameof(IWorldEventPublisher.FanoutAbnormalStatusUpdate));
         Assert.Contains(relaxUpdates, a =>
         {
@@ -204,7 +204,7 @@ public sealed class ZoneToggleAndFakeDeathTests
         Assert.DoesNotContain(player.Abnormals, a => a.Id == Relax);
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
         Assert.Contains(waits, a =>
-            (int)a[1]! == player.ObjectId && (int)a[2]! == ActionProtocol.WaitStanding);
+            (int)a[1]! == player.ObjectId && (int)a[3]! == ActionProtocol.WaitStanding);
         var updates = rec.Of(nameof(IWorldEventPublisher.FanoutAbnormalStatusUpdate));
         Assert.True(updates.Count > before);
         var last = (AbnormalStatusUpdateMsg)updates[^1][1]!;
@@ -242,7 +242,7 @@ public sealed class ZoneToggleAndFakeDeathTests
         Assert.Equal(200, player.CurMp); // Mobius 60 mpConsume
 
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
-        Assert.Contains(waits, a => (int)a[2]! == ActionProtocol.WaitStartFakeDeath);
+        Assert.Contains(waits, a => (int)a[3]! == ActionProtocol.WaitStartFakeDeath);
 
         // Mobius updateEffectIcons includes a toggle; Fake Death must be on the bar and
         // the shortcut toggle shine (client reads AbnormalStatusUpdate, self included).
@@ -289,7 +289,7 @@ public sealed class ZoneToggleAndFakeDeathTests
         Assert.False(player.FakeDeath);
         Assert.DoesNotContain(player.Abnormals, a => a.Id == FakeDeath);
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
-        Assert.Contains(waits, a => (int)a[2]! == ActionProtocol.WaitStopFakeDeath);
+        Assert.Contains(waits, a => (int)a[3]! == ActionProtocol.WaitStopFakeDeath);
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutRevive)), a => (int)a[1]! == player.ObjectId);
     }
 
@@ -307,7 +307,7 @@ public sealed class ZoneToggleAndFakeDeathTests
         Assert.False(player.Sitting);
         Assert.DoesNotContain(player.Abnormals, a => a.Id == FakeDeath);
         var waits = rec.Of(nameof(IWorldEventPublisher.FanoutChangeWaitType));
-        Assert.Contains(waits, a => (int)a[2]! == ActionProtocol.WaitStopFakeDeath);
+        Assert.Contains(waits, a => (int)a[3]! == ActionProtocol.WaitStopFakeDeath);
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutRevive)), a => (int)a[1]! == player.ObjectId);
     }
 

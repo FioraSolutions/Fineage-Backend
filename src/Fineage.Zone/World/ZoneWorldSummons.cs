@@ -260,11 +260,12 @@ public sealed partial class ZoneWorld
             EndTargetLossBatch();
         }
 
+        uint despawnGeneration = RequireWireGeneration(summon);
         _aoi.Leave(id);
         summon.DropNetWatcherAudience();
         _byId.Remove(id);
         if (watchers is { Count: > 0 })
-            NetBridge?.FanoutEntityDespawn(watchers, id);
+            NetBridge?.FanoutEntityDespawn(watchers, id, despawnGeneration);
         if (owner?.Session != null)
         {
             NetBridge?.FanoutSummonGone([owner.ObjectId], new SummonGoneNetMsg { ObjectId = id, Kind = st.Kind, Reason = reason });
@@ -296,7 +297,7 @@ public sealed partial class ZoneWorld
                 p.Intent.AutoAttackTargetId = 0;
         }
         if (watchers.Count > 0)
-            NetBridge?.FanoutDie(watchers, summon.ObjectId, killer == null ? 0 : CreditOf(killer).ObjectId);
+            NetBridge?.FanoutDie(watchers, summon.ObjectId, RequireWireGeneration(summon), killer == null ? 0 : CreditOf(killer).ObjectId);
         SendSummonInfo(summon);
     }
 
@@ -641,7 +642,9 @@ public sealed partial class ZoneWorld
         var attack = new AttackMsg
         {
             AttackerObjectId = s.ObjectId,
+            AttackerWireGeneration = RequireWireGeneration(s),
             TargetObjectId = target.ObjectId,
+            TargetWireGeneration = RequireWireGeneration(target),
             Damage = damage,
             Flags = flags,
             AttackerX = s.X,

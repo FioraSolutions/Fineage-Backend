@@ -94,7 +94,7 @@ public sealed class NetInventoryPersistTests
         HandoffTicket ticket = play.Value!;
 
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, ticket, bench.Now(), ticket.Race, ticket.Sex);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, bench.Store, bench.World.SessionOwner, ticket, bench.Now(), bench.World, ticket.Race, ticket.Sex);
         Assert.True(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(bench.World.TryGetLivePlayer(session, out var player));
         bench.Rec.Calls.Clear();
