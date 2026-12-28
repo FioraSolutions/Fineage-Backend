@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 
@@ -30,9 +29,6 @@ internal static class AttackFanoutEncoding
         var rows = new List<AttackHitNet>(splash.Length + 1);
         if (attack.SecondHit is { } dual)
         {
-            Debug.Assert(
-                attack.SplashHits is { Length: > 0 },
-                "AttackMsg carried SecondHit and SplashHits; emitting both on the extended tail");
             rows.Add(new AttackHitNet
             {
                 TargetObjectId = attack.TargetObjectId,
