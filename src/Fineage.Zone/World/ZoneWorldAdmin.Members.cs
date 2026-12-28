@@ -50,9 +50,10 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius <c>AdminLevel.admin_set_level</c>: set exp for the target level, then refresh. Fineage GM variant also
-    /// grants every class/NPC-tree skill for that level (Mobius does this only when <c>AUTO_LEARN_SKILLS</c> is on via
-    /// <c>addLevel</c> → <c>rewardSkills</c>). Ordinary trainer SP-learn and normal level-up are unchanged.
+    /// Mobius <c>AdminLevel.admin_set_level</c>: set exp for the target level, then refresh. Does not SP-grant or
+    /// persist NPC-tree rows (trainer testing stays manual); auto-get rows and Expertise follow the same
+    /// <see cref="RefreshKnownSkills"/> path as ordinary level-up. On delevel, aCis
+    /// <see cref="DecreaseSkillsOnDelevel"/> trims persisted learned rows above level+9 (Expertise exempt).
     /// </summary>
     string? AdminSetLevel(ZoneSession session, ZoneEntity player, int level)
     {
@@ -70,13 +71,17 @@ public sealed partial class ZoneWorld
         player.Level = level;
         player.Exp = table.ExpToBeLevel(level);
 
-        // Mobius rewardSkills(): delevel the rows the new level no longer reaches (checkPlayerSkills / Expertise
-        // exempt), then prune whatever else the class tree does not own, so only this level's book survives.
         if (level < previous)
+        {
+            var before = player.LearnedSkills.ToDictionary();
             DecreaseSkillsOnDelevel(player);
-        AdminPruneOtherProfessionSkills(session, player);
+            if (!LearnedSkillMapsEqual(before, player.LearnedSkills))
+            {
+                _persist.ReplaceLearnedSkills(session,
+                    player.LearnedSkills.Select(kv => new StoredSkill(kv.Key, kv.Value)).ToList());
+            }
+        }
 
-        AdminGrantAllAvailableClassSkills(session, player);
         // Mobius admin_set_level ends with setCurrentHpMp/Cp to maxima after the level change.
         RefreshPlayerDerivedState(player, fillHpMp: true);
         if (level > previous)
@@ -156,12 +161,11 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Drop every learned row that belongs to another profession's skill tree (Mobius <c>setClassId</c> /
-    /// <c>admin_set_level</c> semantics after a class or level change).
+    /// Drop every learned row that belongs to another profession's skill tree (Mobius <c>setClassId</c> after a class
+    /// change). Used by <c>//setclass</c>, not <c>//setlevel</c>.
     /// <para>
-    /// Fineage persists learned rows per character (<see cref="ZoneEntity.LearnedSkills"/>) and never pruned them, so
-    /// <c>//setlevel</c> and <c>//setclass</c> left the previous profession's actives and passives in the book: a
-    /// Necromancer kept Body To Mind after being turned into a Knight.
+    /// Fineage persists learned rows per character (<see cref="ZoneEntity.LearnedSkills"/>); without pruning on class
+    /// change a Necromancer kept Body To Mind after being turned into a Knight.
     /// </para>
     /// <para>
     /// The test is "this skill id exists in some class skill tree, but none of them is in the character's own class
@@ -334,5 +338,18 @@ public sealed partial class ZoneWorld
 
         ZoneLog.Info($"admin spawn object={player.ObjectId} npc={npcId} x={ahead.X} y={ahead.Y} count={spawned}");
         return null;
+    }
+
+    static bool LearnedSkillMapsEqual(IReadOnlyDictionary<int, int> before, IReadOnlyDictionary<int, int> after)
+    {
+        if (before.Count != after.Count)
+            return false;
+        foreach (var (skillId, level) in before)
+        {
+            if (!after.TryGetValue(skillId, out int have) || have != level)
+                return false;
+        }
+
+        return true;
     }
 }
