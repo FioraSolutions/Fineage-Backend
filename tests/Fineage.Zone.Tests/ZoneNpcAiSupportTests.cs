@@ -8,6 +8,16 @@ namespace Fineage.Zone.Tests;
 /// <summary>Mobius AISkillScope HEAL / BUFF / DEBUFF — second #259 slice.</summary>
 public sealed class ZoneNpcAiSupportTests
 {
+    /// <summary>Activate-rate debuffs must land when the test asserts abnormal / immobilize behavior.</summary>
+    sealed class AlwaysLandCombatRandom : Random
+    {
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
+    }
+
+    static NetTestKit DebuffTestKit() =>
+        new(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: new AlwaysLandCombatRandom());
     [Fact]
     public void Catalog_loads_beast_seer_heal()
     {
@@ -79,7 +89,7 @@ public sealed class ZoneNpcAiSupportTests
     [Fact]
     public async Task Npc_debuff_applies_to_player()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = DebuffTestKit();
         var mob = kit.World.FirstAttackableNpc()!;
         var (_, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         var skill = new NpcAiSupportSkill(4038, 2, ReuseDelayMs: 8000, Mp: 20, MpInitial: 0,
@@ -107,7 +117,7 @@ public sealed class ZoneNpcAiSupportTests
     [Fact]
     public async Task Npc_sleep_blocks_player_move_and_skills()
     {
-        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var kit = DebuffTestKit();
         var mob = kit.World.FirstAttackableNpc()!;
         var (session, player) = await kit.EnterAsync(classId: 54, race: 4, x: mob.X + 10, y: mob.Y, z: mob.Z);
         player.KnownSkills[4032] = 1;
