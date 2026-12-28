@@ -174,6 +174,13 @@ sealed partial class ZoneEntity
     /// </summary>
     public Dictionary<int, long> DamageBy => EnsureAggro().DamageBy;
 
+    /// <summary>Max attacker level seen on this mob for deep-blue drop/spoil rolls (survives attacker despawn).</summary>
+    public int HighestAttackerLevel
+    {
+        get => Aggro?.HighestAttackerLevel ?? 0;
+        set => EnsureAggro().HighestAttackerLevel = value;
+    }
+
     public long NextAggroScanMs
     {
         get => Aggro?.NextAggroScanMs ?? 0;

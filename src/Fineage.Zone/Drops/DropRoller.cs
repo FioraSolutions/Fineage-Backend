@@ -83,15 +83,20 @@ public static class DropRoller
     /// <c>gap = attackerLevel - victimLevel</c>; if <c>gap &lt; 9</c> no penalty; else
     /// <c>levelMod = max(0, 100 - 9 * (gap - 8))</c> and base chance scales by <c>levelMod / 100 / deepBlueDrop</c>
     /// with <c>deepBlueDrop = 3</c> on deep-blue mobs. Adena (item 57) further divides by the server item drop rate
-    /// (aCis <c>RATE_DROP_ITEMS</c> or <c>RATE_DROP_ITEMS_BY_RAID</c>, not the adena amount rate) so boosted drop
-    /// servers keep adena scarce on deep-blue mobs. Raids use the same level modifier (no bypass).
+    /// (aCis <c>RATE_DROP_ITEMS</c> at x1, not the adena amount rate) so boosted drop servers keep adena scarce on
+    /// deep-blue mobs. Raid bosses use the same level gap modifier on this pre-roll (no bypass).
     /// </summary>
-    public static double DeepBlueAllowFraction(int victimLevel, int attackerLevel, bool adena, DropRates rates, bool raid)
+    public static double DeepBlueAllowFraction(int victimLevel, int attackerLevel, bool adena, DropRates rates)
     {
+        if (victimLevel <= 0)
+            return 1d;
+
         int gap = attackerLevel - victimLevel;
         if (gap < DeepBlueMinGap)
             return 1d;
 
+        // At gap ≥ <see cref="DeepBlueZeroGap"/> the pre-roll is strictly 0%. aCis retains Math.max(chance, 1) on a
+        // 1-in-1,000,000 remainder; Fineage omits that floor (Nikita's intentional deviation).
         if (gap >= DeepBlueZeroGap)
             return 0d;
 
@@ -106,8 +111,8 @@ public static class DropRoller
     }
 
     /// <summary>Pre-roll gate chance in [0, 100] (aCis deep-blue parity).</summary>
-    public static double DeepBlueAllowPercent(int victimLevel, int attackerLevel, bool adena, DropRates? rates = null, bool raid = false) =>
-        DeepBlueAllowFraction(victimLevel, attackerLevel, adena, rates ?? DropRates.Retail, raid) * 100d;
+    public static double DeepBlueAllowPercent(int victimLevel, int attackerLevel, bool adena, DropRates? rates = null) =>
+        DeepBlueAllowFraction(victimLevel, attackerLevel, adena, rates ?? DropRates.Retail) * 100d;
 
     /// <summary>
     /// aCis anti-leech: highest level among everyone who dealt damage, else <paramref name="fallbackAttackerLevel"/>.
@@ -176,15 +181,19 @@ public static class DropRoller
                     occurrences = 1;
                 }
 
-                bool adena = item.ItemId == AdenaItemId;
-                double allow = applyDeepBlue
-                    ? DeepBlueAllowFraction(victimLevel, effectiveAttacker, adena, rates, raid)
-                    : 1d;
-                if (allow <= 0d || random.NextDouble() >= allow)
-                    continue;
-
                 if (random.NextDouble() * 100 >= groupItemChance)
                     continue;
+
+                bool adena = item.ItemId == AdenaItemId;
+                double allow = applyDeepBlue
+                    ? DeepBlueAllowFraction(victimLevel, effectiveAttacker, adena, rates)
+                    : 1d;
+                if (allow <= 0d || random.NextDouble() >= allow)
+                {
+                    if (retailRate)
+                        break;
+                    continue;
+                }
 
                 int count = RollCount(item.Min, item.Max, AmountMultiplier(item.ItemId, amountMultiplier, rates), random);
                 if (count <= 0)

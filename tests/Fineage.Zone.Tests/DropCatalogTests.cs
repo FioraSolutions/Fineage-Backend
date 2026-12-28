@@ -131,7 +131,6 @@ public sealed class DropRollerTests
         int attacker = victim + gap;
         Assert.Equal(expectedPercent, DropRoller.DeepBlueAllowPercent(victim, attacker, adena: false), 8);
         Assert.Equal(expectedPercent, DropRoller.DeepBlueAllowPercent(victim, attacker, adena: true), 8);
-        Assert.Equal(expectedPercent, DropRoller.DeepBlueAllowPercent(victim, attacker, adena: false, raid: true), 8);
     }
 
     [Fact]
@@ -156,26 +155,52 @@ public sealed class DropRollerTests
         {
             Assert.Empty(DropRoller.RollDeath(deathAdena, new Random(seed), victimLevel: victim, attackerLevel: attacker));
             Assert.Empty(DropRoller.RollCorpse(spoil, new Random(seed), victimLevel: victim, attackerLevel: attacker));
-            Assert.Empty(DropRoller.RollDeath(deathAdena, new Random(seed), victimLevel: victim, attackerLevel: attacker, raid: true));
         }
     }
 
     [Fact]
-    public void Highest_damager_level_controls_deep_blue_not_last_hit()
+    public void Victim_level_zero_skips_deep_blue_penalty()
     {
-        var damage = new Dictionary<int, long> { [1] = 500, [2] = 50 };
-        int fallback = 5;
-        int victim = 10;
-        int resolved = DropRoller.ResolveHighestAttackerLevel(
-            victim,
-            fallback,
-            damage,
-            id => id switch { 1 => 80, 2 => fallback, _ => null });
-        Assert.Equal(80, resolved);
+        const int attacker = 80;
+        Assert.Equal(100, DropRoller.DeepBlueAllowPercent(victimLevel: 0, attacker, adena: false));
+        var deathAdena = Adena(chance: 100);
+        Assert.Single(DropRoller.RollDeath(deathAdena, new Random(7), victimLevel: 0, attackerLevel: attacker));
+    }
 
-        var definition = Adena(chance: 100);
-        Assert.Equal(0, DropRoller.DeepBlueAllowPercent(victim, resolved, adena: true));
-        Assert.Equal(100, DropRoller.DeepBlueAllowPercent(victim, fallback, adena: true));
+    [Fact]
+    public void Ten_item_group_at_gap_nine_drops_at_group_allow_rate_not_per_item()
+    {
+        const int victim = 5;
+        const int attacker = victim + 9;
+        double allow = DropRoller.DeepBlueAllowFraction(victim, attacker, adena: false, DropRates.Retail);
+        Assert.InRange(allow, 0.302, 0.304);
+
+        var items = new List<DropItemDefinition>();
+        for (int i = 0; i < 10; i++)
+            items.Add(new DropItemDefinition { ItemId = 1000 + i, Min = 1, Max = 1, Chance = 10 });
+
+        var definition = new DropNpcDefinition
+        {
+            NpcId = 99,
+            Death = new DropDeathDefinition
+            {
+                Groups =
+                [
+                    new DropGroupDefinition { Chance = 100, Items = items }
+                ]
+            }
+        };
+
+        int hits = 0;
+        const int trials = 20_000;
+        for (int seed = 0; seed < trials; seed++)
+        {
+            if (DropRoller.RollDeath(definition, new Random(seed), victimLevel: victim, attackerLevel: attacker).Count > 0)
+                hits++;
+        }
+
+        double rate = (double)hits / trials;
+        Assert.InRange(rate, allow - 0.03, allow + 0.03);
     }
 
     [Fact]

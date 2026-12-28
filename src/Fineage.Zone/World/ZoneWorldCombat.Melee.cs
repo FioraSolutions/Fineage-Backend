@@ -144,6 +144,7 @@ public sealed partial class ZoneWorld
         ApplyReflectAndAbsorb(attacker, target, damage);
         FanoutVitals(target, StatusFor(target));
         RecordDamage(target, credit, damage);
+        NoteHighestAttackerLevelForDrops(target, attacker);
         TryApplyRaidCurse(target, attacker, magicSkill: false, now);
         ApplyQuestAttack(credit, target, byPet: attacker.Summon?.Pet != null);
         AddHate(target, attacker, DamageHate(damage, target.Level));
@@ -225,11 +226,9 @@ public sealed partial class ZoneWorld
 
         npc.SweepItems.Clear();
         bool raid = npc.NpcType is "RaidBoss" or "GrandBoss";
-        int dropAttackerLevel = DropRoller.ResolveHighestAttackerLevel(
-            npc.Level,
-            killer?.Level ?? npc.Level,
-            npc.DamageBy,
-            id => _byId.TryGetValue(id, out var e) ? e.Level : null);
+        int dropAttackerLevel = npc.HighestAttackerLevel > 0
+            ? npc.HighestAttackerLevel
+            : killer?.Level ?? npc.Level;
         if (npc.SpoilerObjectId != 0 && _dropCatalog.TryGet(npcId, out var definition))
         {
             foreach (var stack in DropRoller.RollCorpse(definition, Rng(_dropRandom, npc), _dropRates, npc.Level, dropAttackerLevel, raid))

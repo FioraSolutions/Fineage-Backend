@@ -392,6 +392,8 @@ sealed class ZoneNpcAggroPayload
 {
     public Dictionary<int, long> HateList { get; } = [];
     public Dictionary<int, long> DamageBy { get; } = [];
+    /// <summary>Highest level credited for deep-blue drops among every attacker who damaged or hostile-skilled this mob.</summary>
+    public int HighestAttackerLevel { get; set; }
     /// <summary>Mobius <c>_overhit</c> armed by <c>skill.isOverhit()</c> until <c>setOverhitValues</c> or clear.</summary>
     public bool OverhitArmed { get; set; }
     /// <summary>Excess damage on the killing over-hit strike (<c>Attackable._overhitDamage</c>).</summary>
