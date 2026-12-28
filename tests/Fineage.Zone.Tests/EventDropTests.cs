@@ -58,7 +58,7 @@ public sealed class EventDropTests
                 Items = [new DropItemDefinition { ItemId = 57, Min = 10, Max = 10, Chance = 100 }]
             }
         };
-        var stacks = DropRoller.RollEventDeath(groups, new Random(2), victimLevel: 5, killerLevel: 40);
+        var stacks = DropRoller.RollEventDeath(groups, new Random(2), victimLevel: 5, attackerLevel: 40);
         Assert.Single(stacks);
         Assert.Equal(10, stacks[0].Count);
     }

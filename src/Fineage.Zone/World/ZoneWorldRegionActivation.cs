@@ -266,6 +266,7 @@ public sealed partial class ZoneWorld
         SetAggroTarget(npc, 0);
         npc.HateList.Clear();
         npc.DamageBy.Clear();
+        npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         npc.AttackTimeoutAtMs = 0;
         SetReturningHome(npc, false);

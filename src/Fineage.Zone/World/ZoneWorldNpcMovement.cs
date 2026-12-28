@@ -82,6 +82,7 @@ public sealed partial class ZoneWorld
         // Mobius clearAggroList drops the whole AggroList, damage shares included: a mob that disengaged must not
         // pay the old attacker's damage to whoever kills it next.
         npc.DamageBy.Clear();
+        npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         if (!npc.HomeSet)
         {
@@ -129,6 +130,7 @@ public sealed partial class ZoneWorld
         SetAggroTarget(npc, 0);
         npc.HateList.Clear();
         npc.DamageBy.Clear();
+        npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         if (npc.Running)
         {
@@ -147,6 +149,7 @@ public sealed partial class ZoneWorld
         SetAggroTarget(npc, 0);
         npc.HateList.Clear();
         npc.DamageBy.Clear();
+        npc.HighestAttackerLevel = 0;
         npc.Chasing = false;
         npc.AttackTimeoutAtMs = 0;
         SetReturningHome(npc, false);
