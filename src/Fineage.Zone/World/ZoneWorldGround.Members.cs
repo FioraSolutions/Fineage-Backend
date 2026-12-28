@@ -188,6 +188,7 @@ public sealed partial class ZoneWorld
         ZoneEntity? killer,
         IReadOnlyList<ZoneEntity> watchers,
         int victimLevel = 0,
+        int dropAttackerLevel = 0,
         bool raid = false,
         bool seeded = false,
         int lootOwnerObjectId = 0)
@@ -200,17 +201,18 @@ public sealed partial class ZoneWorld
 
         int instanceId = killer?.InstanceId ?? (watchers.Count > 0 ? watchers[0].InstanceId : 0);
         var dropRng = _dropRandom.For(_regions.RegionOf(instanceId, x, y));
-        int killerLevel = killer?.Level ?? victimLevel;
+        int eventLevel = killer?.Level ?? victimLevel;
+        int attackerLevel = dropAttackerLevel > 0 ? dropAttackerLevel : eventLevel;
         long now = NowUnixMs();
-        var rolls = DropRoller.RollDeath(definition, dropRng, _dropRates, victimLevel, killerLevel, raid).ToList();
+        var rolls = DropRoller.RollDeath(definition, dropRng, _dropRates, victimLevel, attackerLevel, raid).ToList();
         if (killer != null && !seeded)
         {
-            rolls.AddRange(_eventDropCatalog.RollExtra(dropRng, _dropRates, now, victimLevel, killerLevel));
+            rolls.AddRange(_eventDropCatalog.RollExtra(dropRng, _dropRates, now, victimLevel, eventLevel));
             // Mobius LongTimeEvent → EventDropManager.addDrops while the seasonal window is active (#934).
             foreach (var window in _seasonalEvents.ActiveDropWindows(now))
             {
                 rolls.AddRange(DropRoller.RollEventDeath(
-                    window.Groups, dropRng, _dropRates, victimLevel, killerLevel, raid: false));
+                    window.Groups, dropRng, _dropRates, victimLevel, eventLevel, raid: false));
             }
         }
         // Mobius NpcTemplate.calculateDrops: a seeded monster drops only adena and seal stones (the crop replaces the rest).

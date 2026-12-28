@@ -1,51 +1,50 @@
 namespace Fineage.Zone.Drops;
 
 /// <summary>
-/// Mobius <c>NpcTemplate.calculateDrops</c> at retail rates (x1): one item per group via the cumulative
-/// chance, a level-gap roll, and at most <see cref="DropMaxOccurrencesNormal"/> non-guaranteed stacks
-/// (<see cref="DropMaxOccurrencesRaid"/> on a raid). Spoil is the ungrouped list and never becomes a ground drop.
+/// Mobius-style grouped death rolls at retail rates (x1), with aCis Interlude deep-blue penalty on top.
+/// Spoil uses the ungrouped corpse list and never becomes a ground drop; quest items bypass this roller.
 /// </summary>
 public static class DropRoller
 {
     public const int AdenaItemId = 57;
     public const int DropMaxOccurrencesNormal = 2;
     public const int DropMaxOccurrencesRaid = 7;
-    public const int DropAdenaMinLevelDifference = 8;
-    public const int DropAdenaMaxLevelDifference = 15;
-    public const double DropAdenaMinLevelGapChance = 10;
-    public const int DropItemMinLevelDifference = 5;
-    public const int DropItemMaxLevelDifference = 10;
-    public const double DropItemMinLevelGapChance = 10;
+
+    /// <summary>aCis/Prima: deep-blue rules apply when attacker is at least this many levels above the victim.</summary>
+    public const int DeepBlueMinGap = 9;
+
+    /// <summary>At this gap and above, deep-blue pre-roll chance is strictly zero (no 1-in-1M floor).</summary>
+    public const int DeepBlueZeroGap = 20;
 
     public static IReadOnlyList<DropStack> RollDeath(
         DropNpcDefinition definition,
         Random random,
         DropRates? rates = null,
         int victimLevel = 0,
-        int killerLevel = 0,
+        int attackerLevel = 0,
         bool raid = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(random);
         rates ??= DropRates.Retail;
         return RollGroups(definition.Death.Groups, random, rates, rates.DeathDropChanceMultiplier, rates.DeathDropAmountMultiplier,
-            victimLevel, killerLevel, raid);
+            victimLevel, attackerLevel, raid, applyDeepBlue: true);
     }
 
-    /// <summary>Mobius <c>doEventDrop</c>: each configured group may add one extra stack (no level-gap reuse on raid).</summary>
+    /// <summary>Mobius <c>doEventDrop</c>: each configured group may add one extra stack (no deep-blue reuse).</summary>
     public static IReadOnlyList<DropStack> RollEventDeath(
         IReadOnlyList<DropGroupDefinition> groups,
         Random random,
         DropRates? rates = null,
         int victimLevel = 0,
-        int killerLevel = 0,
+        int attackerLevel = 0,
         bool raid = false)
     {
         if (groups.Count == 0)
             return [];
         rates ??= DropRates.Retail;
         return RollGroups(groups, random, rates, rates.DeathDropChanceMultiplier, rates.DeathDropAmountMultiplier,
-            victimLevel, killerLevel, raid, skipLevelGap: true);
+            victimLevel, attackerLevel, raid, applyDeepBlue: false);
     }
 
     public static IReadOnlyList<DropStack> RollCorpse(
@@ -53,7 +52,7 @@ public static class DropRoller
         Random random,
         DropRates? rates = null,
         int victimLevel = 0,
-        int killerLevel = 0,
+        int attackerLevel = 0,
         bool raid = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
@@ -62,7 +61,6 @@ public static class DropRoller
             return [];
 
         rates ??= DropRates.Retail;
-        // Spoil rows are Mobius ungrouped drops: each line rolls its own chance, not a group weight.
         var groups = new List<DropGroupDefinition>(definition.Corpse.Items.Count);
         foreach (var item in definition.Corpse.Items)
         {
@@ -75,24 +73,65 @@ public static class DropRoller
                 ]
             });
         }
+
         return RollGroups(groups, random, rates, rates.CorpseDropChanceMultiplier, rates.CorpseDropAmountMultiplier,
-            victimLevel, killerLevel, raid, skipLevelGap: false);
+            victimLevel, attackerLevel, raid, applyDeepBlue: true);
     }
 
     /// <summary>
-    /// Mobius <c>Util.map</c> of <c>victimLevel - killerLevel</c> onto the gap window.
-    /// A killer at or below the mob rolls 100. Past the max gap the chance stays at the configured floor.
+    /// Mobius <c>Attackable.calculateLevelModifierForDrop</c> / aCis <c>players.properties</c>:
+    /// <c>gap = attackerLevel - victimLevel</c>; if <c>gap &lt; 9</c> no penalty; else
+    /// <c>levelMod = max(0, 100 - 9 * (gap - 8))</c> and base chance scales by <c>levelMod / 100 / deepBlueDrop</c>
+    /// with <c>deepBlueDrop = 3</c> on deep-blue mobs. Adena (item 57) further divides by the server item drop rate
+    /// (aCis <c>RATE_DROP_ITEMS</c> or <c>RATE_DROP_ITEMS_BY_RAID</c>, not the adena amount rate) so boosted drop
+    /// servers keep adena scarce on deep-blue mobs. Raids use the same level modifier (no bypass).
     /// </summary>
-    public static double LevelGapChance(int victimLevel, int killerLevel, bool adena)
+    public static double DeepBlueAllowFraction(int victimLevel, int attackerLevel, bool adena, DropRates rates, bool raid)
     {
-        int diff = victimLevel - killerLevel;
-        int minDiff = adena ? DropAdenaMinLevelDifference : DropItemMinLevelDifference;
-        int maxDiff = adena ? DropAdenaMaxLevelDifference : DropItemMaxLevelDifference;
-        double minChance = adena ? DropAdenaMinLevelGapChance : DropItemMinLevelGapChance;
-        double inputMin = -maxDiff;
-        double inputMax = -minDiff;
-        double clamped = Math.Clamp(diff, inputMin, inputMax);
-        return ((clamped - inputMin) * (100d - minChance) / (inputMax - inputMin)) + minChance;
+        int gap = attackerLevel - victimLevel;
+        if (gap < DeepBlueMinGap)
+            return 1d;
+
+        if (gap >= DeepBlueZeroGap)
+            return 0d;
+
+        int levelMod = Math.Max(0, 100 - 9 * (gap - 8));
+        double fraction = levelMod / 100d / 3d;
+        if (!adena)
+            return fraction;
+
+        // aCis L2Attackable.calculateRewardItem: adena deepBlueDrop *= (int) item drop rate at x1 divisor only.
+        double itemDropRate = Math.Max(1d, rates.DeathDropChanceMultiplier);
+        return fraction / itemDropRate;
+    }
+
+    /// <summary>Pre-roll gate chance in [0, 100] for tests and documentation parity.</summary>
+    public static double DeepBlueAllowPercent(int victimLevel, int attackerLevel, bool adena, DropRates? rates = null, bool raid = false) =>
+        DeepBlueAllowFraction(victimLevel, attackerLevel, adena, rates ?? DropRates.Retail, raid) * 100d;
+
+    /// <summary>
+    /// aCis anti-leech: highest level among everyone who dealt damage, else <paramref name="fallbackAttackerLevel"/>.
+    /// </summary>
+    public static int ResolveHighestAttackerLevel(
+        int victimLevel,
+        int fallbackAttackerLevel,
+        IReadOnlyDictionary<int, long>? damageBy,
+        Func<int, int?> resolveAttackerLevel)
+    {
+        int highest = fallbackAttackerLevel;
+        if (damageBy is not { Count: > 0 })
+            return highest > 0 ? highest : victimLevel;
+
+        foreach (var (attackerId, dealt) in damageBy)
+        {
+            if (dealt <= 0)
+                continue;
+            int? level = resolveAttackerLevel(attackerId);
+            if (level is > 0 and var l && l > highest)
+                highest = l;
+        }
+
+        return highest > 0 ? highest : victimLevel;
     }
 
     static List<DropStack> RollGroups(
@@ -102,15 +141,16 @@ public static class DropRoller
         double chanceMultiplier,
         double amountMultiplier,
         int victimLevel,
-        int killerLevel,
+        int attackerLevel,
         bool raid,
-        bool skipLevelGap = false)
+        bool applyDeepBlue)
     {
         var calculated = new List<Rolled>();
         var randomDrops = new List<Rolled>();
         Rolled? cached = null;
         int occurrences = raid ? DropMaxOccurrencesRaid : DropMaxOccurrencesNormal;
         bool retailRate = chanceMultiplier == 1;
+        int effectiveAttacker = attackerLevel > 0 ? attackerLevel : victimLevel;
 
         foreach (var group in groups)
         {
@@ -132,12 +172,15 @@ public static class DropRoller
                         randomDrops.RemoveAt(0);
                         calculated.Remove(cached);
                     }
+
                     occurrences = 1;
                 }
 
                 bool adena = item.ItemId == AdenaItemId;
-                double gap = skipLevelGap || raid ? 100 : LevelGapChance(victimLevel, killerLevel, adena);
-                if (random.NextDouble() * 100 > gap)
+                double allow = applyDeepBlue
+                    ? DeepBlueAllowFraction(victimLevel, effectiveAttacker, adena, rates, raid)
+                    : 1d;
+                if (allow <= 0d || random.NextDouble() >= allow)
                     continue;
 
                 if (random.NextDouble() * 100 >= groupItemChance)
@@ -158,6 +201,7 @@ public static class DropRoller
                     if (retailRate)
                         randomDrops.Add(stack);
                 }
+
                 calculated.Add(stack);
                 if (retailRate)
                     break;
