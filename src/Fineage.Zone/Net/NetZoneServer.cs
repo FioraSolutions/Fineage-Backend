@@ -113,7 +113,7 @@ public sealed partial class NetZoneServer
         _skillLearn = new SkillLearnPacketHandler(_world, RejectAsync);
         _skillEnchant = new SkillEnchantPacketHandler(_world, RejectAsync);
         _recipes = new RecipePacketHandler(_world, RejectAsync);
-        _userCommands = new UserCommandPacketHandler(_world, RejectAsync);
+        _userCommands = new UserCommandPacketHandler(_world);
         _chat = new ChatPacketHandler(_world, RejectAsync);
         _worldEvents = new WorldEventPacketHandler(_world, _adminCommands, RejectAsync);
         _knownlist = new NetKnownlistFanout(_world, _ids, _presence, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);

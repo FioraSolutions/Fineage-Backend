@@ -8,14 +8,10 @@ namespace Fineage.Zone.Net;
 public sealed class UserCommandPacketHandler
 {
     readonly ZoneWorld _world;
-    readonly Func<NetConnection, string, string, CancellationToken, Task> _reject;
 
-    public UserCommandPacketHandler(
-        ZoneWorld world,
-        Func<NetConnection, string, string, CancellationToken, Task> reject)
+    public UserCommandPacketHandler(ZoneWorld world)
     {
         _world = world ?? throw new ArgumentNullException(nameof(world));
-        _reject = reject ?? throw new ArgumentNullException(nameof(reject));
     }
 
     public async Task OnBypassAsync(
@@ -33,6 +29,6 @@ public sealed class UserCommandPacketHandler
             new UserCommandCommand(req.CommandId),
             ct).ConfigureAwait(false);
         if (error != null)
-            await _reject(conn, error, "User command failed.", ct).ConfigureAwait(false);
+            ZoneGameplayIngressRefusal.LogUserCommandRefused(zoneSession, req.CommandId, error);
     }
 }
