@@ -5,6 +5,12 @@ namespace Fineage.Zone.Party;
 /// <summary>Party system messages. <see cref="Fineage.Protocol.SystemMessageMsg.Text"/> is what the client shows.</summary>
 internal static class PartyLines
 {
+    public static SystemMessageMsg YouInvitedToParty(string targetName) =>
+        Line(PartyProtocol.SysMsgYouInvitedToParty, $"You have invited {targetName} to your party.", targetName);
+
+    public static SystemMessageMsg OnlyLeaderCanInvite() =>
+        Line(PartyProtocol.SysMsgOnlyLeaderCanInvite, "Only the leader can give out invitations.");
+
     public static SystemMessageMsg YouJoinedParty(string leaderName) =>
         Line(PartyProtocol.SysMsgYouJoinedParty, $"You have joined {leaderName}'s party.", leaderName);
 

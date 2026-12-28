@@ -6,6 +6,7 @@ namespace Fineage.Protocol;
 /// </summary>
 public static class PartyProtocol
 {
+    public const int SysMsgYouInvitedToParty = 105;
     public const int SysMsgYouJoinedParty = 106;
     public const int SysMsgMemberJoined = 107;
     public const int SysMsgMemberLeft = 108;
@@ -13,6 +14,7 @@ public static class PartyProtocol
     public const int SysMsgMemberExpelled = 201;
     public const int SysMsgYouExpelled = 202;
     public const int SysMsgPartyDispersed = 203;
+    public const int SysMsgOnlyLeaderCanInvite = 154;
     public const int SysMsgPartyFull = 155;
     public const int SysMsgTargetInAnotherParty = 160;
     public const int SysMsgNewPartyLeader = 1384;
