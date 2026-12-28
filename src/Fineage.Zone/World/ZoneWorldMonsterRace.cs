@@ -48,7 +48,9 @@ public sealed partial class ZoneWorld
 
         foreach (var batch in batches)
         {
-            if (batch.Packet is { SendSpeeds: true } && MonsterRace.State == MonsterRaceState.AcceptingBets)
+            // Interlude open MonRaceInfo uses packet code -1 (not 0), so <see cref="MonsterRacePacketOrder.SendSpeeds"/> is
+            // false even though runners are announced. Wire life starts on that open packet, not on the later speed packet.
+            if (batch.Packet is not null && MonsterRace.State == MonsterRaceState.AcceptingBets)
             {
                 foreach (var runner in MonsterRace.Runners)
                     BeginEntityWireLife(runner.ObjectId);

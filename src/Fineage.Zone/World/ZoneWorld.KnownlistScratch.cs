@@ -80,7 +80,7 @@ public sealed partial class ZoneWorld
         _pendingPacketMoveFanout = null;
         if (!_byId.TryGetValue(pending.Ack.ObjectId, out var mover))
         {
-            ZoneLog.Error($"pending packet move fanout has no entity objectId={pending.Ack.ObjectId}");
+            ZoneLog.Warn($"pending packet move fanout has no entity objectId={pending.Ack.ObjectId}");
             return;
         }
 

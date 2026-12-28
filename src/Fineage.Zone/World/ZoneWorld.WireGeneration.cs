@@ -5,20 +5,9 @@ namespace Fineage.Zone.World;
 public sealed partial class ZoneWorld
 {
     /// <summary>
-    /// The single zone-scoped generation registry (owned by <see cref="Fineage.Zone.Net.NetZoneServer"/>).
-    /// A default map covers <see cref="ZoneWorld"/> construction/bootstrap before <see cref="AttachEntityWireGenerationRegistry"/>.
+    /// The single zone-scoped generation registry; <see cref="Fineage.Zone.Net.NetZoneServer"/> shares this map.
     /// </summary>
-    public IEntityWireGeneration EntityWireGenerations { get; private set; } = new EntityIdMap();
-
-    /// <summary>
-    /// Replaces the bootstrap registry with the live zone server map and reconciles every spawned entity's
-    /// <see cref="ZoneEntity.WireGeneration"/>.
-    /// </summary>
-    internal void AttachEntityWireGenerationRegistry(IEntityWireGeneration registry)
-    {
-        ArgumentNullException.ThrowIfNull(registry);
-        EntityWireGenerations = registry;
-    }
+    public IEntityWireGeneration EntityWireGenerations { get; } = new EntityIdMap();
 
     internal uint BeginEntityWireLife(int objectId) =>
         EntityWireGenerations?.BeginLife(objectId)
@@ -49,6 +38,8 @@ public sealed partial class ZoneWorld
 
     internal void BindPlayerWireGenerationFromRegistry(ZoneEntity entity)
     {
+        if (entity.WireGeneration != 0)
+            return;
         if (!TryGetEntityWireGeneration(entity.ObjectId, out uint gen))
             throw new InvalidOperationException(
                 $"player objectId={entity.ObjectId} entered world without a wire generation (zone auth BeginLife missing).");

@@ -45,19 +45,6 @@ sealed class NetKnownlistFanout
         return _ids.ToEntityId(objectId);
     }
 
-    /// <summary>
-    /// Generation for a knownlist leave at diff time — before encode may reuse the object id for a new life.
-    /// </summary>
-    uint CaptureRemovedGeneration(int objectId)
-    {
-        if (_world.TryGetEntityById(objectId, out var entity) && entity.WireGeneration != 0)
-            return entity.WireGeneration;
-        if (_ids.TryGetGeneration(objectId, out uint gen))
-            return gen;
-        ZoneLog.Error($"knownlist despawn missing wire generation objectId={objectId}");
-        return 0;
-    }
-
     EntityId WireIdFromCaptured(int objectId, uint generation) =>
         EntityWireEncodeGuard.ShouldDrop(generation, "EntityDespawn", objectId)
             ? default
@@ -70,10 +57,13 @@ sealed class NetKnownlistFanout
     /// On the simulation thread: encode despawn and spawn frames before hand-off; <see cref="PreparedFanout.Send"/> only
     /// delivers the prepared snapshot (safe on the fan-out dispatcher).
     /// </summary>
-    public PreparedFanout PrepareKnownlistDiff(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
+    public PreparedFanout PrepareKnownlistDiff(
+        int selfObjectId,
+        IReadOnlyList<int> added,
+        IReadOnlyList<KnownlistRemoval> removed)
     {
         var frames = new PreparedFrames(_presence);
-        var removedSet = new HashSet<int>(removed);
+        var removedSet = new HashSet<int>(removed.Select(r => r.ObjectId));
         var addedIds = added as int[] ?? added.ToArray();
         var audience = BuildAudience(selfObjectId, addedIds, removed);
 
@@ -92,11 +82,11 @@ sealed class NetKnownlistFanout
     internal List<NetFrame> EncodeKnownlistDiffNetFrames(
         int selfObjectId,
         IReadOnlyList<int> added,
-        IReadOnlyList<int> removed)
+        IReadOnlyList<KnownlistRemoval> removed)
     {
         LastSpawnCount = 0;
         var frames = new List<NetFrame>();
-        var removedSet = new HashSet<int>(removed);
+        var removedSet = new HashSet<int>(removed.Select(r => r.ObjectId));
         var addedIds = added as int[] ?? added.ToArray();
         var audience = new HashSet<int>();
         AppendDespawnNetFrames(frames, audience, selfObjectId, removed);
@@ -150,8 +140,9 @@ sealed class NetKnownlistFanout
                 return NoDiff;
 
             var added = new List<int>(entered);
-            var removed = new List<int>(left);
-            MergeDiffLists(beforeIds, afterIds, added, removed);
+            var removedIds = new List<int>(left);
+            MergeDiffLists(beforeIds, afterIds, added, removedIds);
+            var removed = KnownlistRemoval.Capture(_world, removedIds);
 
             frameLimit = entered * FramesPerEnter + left * FramesPerLeave;
             frameBuf = ArrayPool<NetFrame>.Shared.Rent(frameLimit);
@@ -164,7 +155,7 @@ sealed class NetKnownlistFanout
                 audience,
                 zoneSession.ObjectId,
                 added,
-                new HashSet<int>(removed));
+                new HashSet<int>(removedIds));
             if (written == 0)
                 return NoDiff;
 
@@ -205,13 +196,13 @@ sealed class NetKnownlistFanout
         removed.Sort();
     }
 
-    HashSet<int> BuildAudience(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<int> removed)
+    HashSet<int> BuildAudience(int selfObjectId, IReadOnlyList<int> added, IReadOnlyList<KnownlistRemoval> removed)
     {
         var audience = new HashSet<int> { selfObjectId };
-        foreach (int id in removed)
+        foreach (var rem in removed)
         {
-            if (_world.TryGetLivePlayerById(id, out _))
-                audience.Add(id);
+            if (_world.TryGetLivePlayerById(rem.ObjectId, out _))
+                audience.Add(rem.ObjectId);
         }
 
         foreach (int id in added)
@@ -238,7 +229,7 @@ sealed class NetKnownlistFanout
         HashSet<int> audience,
         int selfObjectId,
         int enteredCount,
-        IReadOnlyList<int> removed)
+        IReadOnlyList<KnownlistRemoval> removed)
     {
         _ = audience;
         if (removed.Count == 0)
@@ -247,17 +238,14 @@ sealed class NetKnownlistFanout
         if (Fineage.Zone.Combat.CombatTrace.Enabled)
             Fineage.Zone.Combat.CombatTrace.Write("aoi.forget",
                 ("self", selfObjectId), ("left", removed.Count), ("entered", enteredCount), ("path", "knownlist-diff"),
-                ("ids", string.Join(',', removed.Take(16))));
+                ("ids", string.Join(',', removed.Select(r => r.ObjectId).Take(16))));
 
-        var self = WireId(selfObjectId);
-        var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+        if (!TryEncodeDespawnSelf(selfObjectId, out byte[]? despawnSelf))
+            despawnSelf = null;
+
+        foreach (var rem in removed)
         {
-            EntityValue = self.Value,
-            EntityGeneration = self.Generation
-        });
-        foreach (int id in removed)
-        {
-            var forgotten = WireIdFromCaptured(id, CaptureRemovedGeneration(id));
+            var forgotten = WireIdFromCaptured(rem.ObjectId, rem.WireGeneration);
             if (forgotten.Generation == 0)
                 continue;
             frames.Critical(selfObjectId, NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
@@ -265,8 +253,8 @@ sealed class NetKnownlistFanout
                 EntityValue = forgotten.Value,
                 EntityGeneration = forgotten.Generation
             }));
-            if (_world.TryGetLivePlayerById(id, out _))
-                frames.Critical(id, NetOpcode.EntityDespawn, despawnSelf);
+            if (despawnSelf != null && _world.TryGetLivePlayerById(rem.ObjectId, out _))
+                frames.Critical(rem.ObjectId, NetOpcode.EntityDespawn, despawnSelf);
         }
     }
 
@@ -282,20 +270,17 @@ sealed class NetKnownlistFanout
         int count,
         HashSet<int> audience,
         int selfObjectId,
-        IReadOnlyList<int> removed)
+        IReadOnlyList<KnownlistRemoval> removed)
     {
         _ = audience;
         if (removed.Count == 0)
             return count;
-        var self = WireId(selfObjectId);
-        var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+        if (!TryEncodeDespawnSelf(selfObjectId, out byte[]? despawnSelf))
+            despawnSelf = null;
+
+        foreach (var rem in removed)
         {
-            EntityValue = self.Value,
-            EntityGeneration = self.Generation
-        });
-        foreach (int id in removed)
-        {
-            var forgotten = WireIdFromCaptured(id, CaptureRemovedGeneration(id));
+            var forgotten = WireIdFromCaptured(rem.ObjectId, rem.WireGeneration);
             if (forgotten.Generation == 0)
                 continue;
             Add(dest, ref count, NetFrame.ToSelf(NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
@@ -303,8 +288,8 @@ sealed class NetKnownlistFanout
                 EntityValue = forgotten.Value,
                 EntityGeneration = forgotten.Generation
             })));
-            if (_world.TryGetLivePlayerById(id, out _))
-                Add(dest, ref count, new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
+            if (despawnSelf != null && _world.TryGetLivePlayerById(rem.ObjectId, out _))
+                Add(dest, ref count, new NetFrame(rem.ObjectId, NetOpcode.EntityDespawn, despawnSelf));
         }
 
         return count;
@@ -443,20 +428,17 @@ sealed class NetKnownlistFanout
         }
     }
 
-    void AppendDespawnNetFrames(List<NetFrame> dest, HashSet<int> audience, int selfObjectId, IReadOnlyList<int> removed)
+    void AppendDespawnNetFrames(List<NetFrame> dest, HashSet<int> audience, int selfObjectId, IReadOnlyList<KnownlistRemoval> removed)
     {
         _ = audience;
         if (removed.Count == 0)
             return;
-        var self = WireId(selfObjectId);
-        var despawnSelf = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+        if (!TryEncodeDespawnSelf(selfObjectId, out byte[]? despawnSelf))
+            despawnSelf = null;
+
+        foreach (var rem in removed)
         {
-            EntityValue = self.Value,
-            EntityGeneration = self.Generation
-        });
-        foreach (int id in removed)
-        {
-            var forgotten = WireIdFromCaptured(id, CaptureRemovedGeneration(id));
+            var forgotten = WireIdFromCaptured(rem.ObjectId, rem.WireGeneration);
             if (forgotten.Generation == 0)
                 continue;
             dest.Add(NetFrame.ToSelf(NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
@@ -464,9 +446,30 @@ sealed class NetKnownlistFanout
                 EntityValue = forgotten.Value,
                 EntityGeneration = forgotten.Generation
             })));
-            if (_world.TryGetLivePlayerById(id, out _))
-                dest.Add(new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
+            if (despawnSelf != null && _world.TryGetLivePlayerById(rem.ObjectId, out _))
+                dest.Add(new NetFrame(rem.ObjectId, NetOpcode.EntityDespawn, despawnSelf));
         }
+    }
+
+    bool TryEncodeDespawnSelf(int selfObjectId, out byte[] payload)
+    {
+        payload = [];
+        if (!_world.TryGetEntityById(selfObjectId, out var selfEntity) || selfEntity.WireGeneration == 0)
+        {
+            ZoneLog.Error($"knownlist despawnSelf missing wire generation objectId={selfObjectId}");
+            return false;
+        }
+
+        var self = WireIdFromCaptured(selfObjectId, selfEntity.WireGeneration);
+        if (self.Generation == 0)
+            return false;
+
+        payload = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
+        {
+            EntityValue = self.Value,
+            EntityGeneration = self.Generation
+        });
+        return true;
     }
 
     void AppendEnterPrepared(

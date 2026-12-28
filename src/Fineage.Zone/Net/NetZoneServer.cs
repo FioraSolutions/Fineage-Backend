@@ -78,7 +78,9 @@ public sealed partial class NetZoneServer
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
         _world = world;
-        _ids = world.EntityWireGenerations as EntityIdMap ?? new EntityIdMap();
+        _ids = world.EntityWireGenerations as EntityIdMap
+               ?? throw new InvalidOperationException(
+                   $"{nameof(ZoneWorld)}.{nameof(ZoneWorld.EntityWireGenerations)} must be an {nameof(EntityIdMap)}.");
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
         // Character durable state is loaded by ZoneWorld.TryEnterAsync via the shared store.
@@ -133,7 +135,8 @@ public sealed partial class NetZoneServer
         _events = new NetWorldEventPublisher(_world, _ids, _presence, _knownlist, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
         if (!ReferenceEquals(_ids, world.EntityWireGenerations))
-            _world.AttachEntityWireGenerationRegistry(_ids);
+            throw new InvalidOperationException(
+                $"{nameof(NetZoneServer)} requires {nameof(ZoneWorld)}.{nameof(ZoneWorld.EntityWireGenerations)} to be the same {nameof(EntityIdMap)} instance.");
     }
 
     int PlayerSpawnPAtkSpd(ZoneEntity entity) =>

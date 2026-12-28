@@ -100,8 +100,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         if (added.Count == 0 && removed.Count == 0)
             return [];
 
-        var encoded = world.Fanout.EncodeKnownlistDiffNetFrames(world.Session.ObjectId, added, removed);
-        var prepared = world.Fanout.PrepareKnownlistDiff(world.Session.ObjectId, added, removed);
+        var capturedRemoved = KnownlistRemoval.Capture(world.World, removed);
+        var encoded = world.Fanout.EncodeKnownlistDiffNetFrames(world.Session.ObjectId, added, capturedRemoved);
+        var prepared = world.Fanout.PrepareKnownlistDiff(world.Session.ObjectId, added, capturedRemoved);
         int spawnPrepared = world.Fanout.LastSpawnCount;
         prepared.Send();
         Assert.True(
@@ -289,14 +290,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
             EntityValue = self.Value,
             EntityGeneration = self.Generation
         });
-        foreach (int id in removed)
+        foreach (var rem in KnownlistRemoval.Capture(world, removed))
         {
-            uint forgottenGen = world.TryGetEntityById(id, out var forgotten) && forgotten.WireGeneration != 0
-                ? forgotten.WireGeneration
-                : ids.TryGetGeneration(id, out uint registered) ? registered : 0u;
-            if (forgottenGen == 0)
-                continue;
-            var forgottenId = EntityId.FromObjectId(id, forgottenGen);
+            var forgottenId = EntityId.FromObjectId(rem.ObjectId, rem.WireGeneration);
             frames.Add(NetFrame.ToSelf(
                 NetOpcode.EntityDespawn,
                 NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
@@ -304,8 +300,8 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
                     EntityValue = forgottenId.Value,
                     EntityGeneration = forgottenId.Generation
                 })));
-            if (world.TryGetLivePlayerById(id, out _))
-                frames.Add(new NetFrame(id, NetOpcode.EntityDespawn, despawnSelf));
+            if (world.TryGetLivePlayerById(rem.ObjectId, out _))
+                frames.Add(new NetFrame(rem.ObjectId, NetOpcode.EntityDespawn, despawnSelf));
         }
 
         if (!world.TryGetEntityById(zoneSession.ObjectId, out var selfEntity))

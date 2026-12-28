@@ -3,7 +3,7 @@
 ## Registry
 
 - Single zone-scoped map: `EntityIdMap` owned by `NetZoneServer`. `ZoneWorld` bootstraps with its own `EntityIdMap` during world load (NPC `BeginLife`); `NetZoneServer` reuses that instance when it is already an `EntityIdMap`, otherwise attaches a fresh map.
-- `AttachEntityWireGenerationRegistry` only swaps the registry reference (sim-thread entity `WireGeneration` is set at `PlaceEntity` / enter / `RegisterNpcPawn`, not by scanning `_byId` at attach).
+- `ZoneWorld` and `NetZoneServer` share one `EntityIdMap` instance (`EntityWireGenerations`); entity `WireGeneration` is set at `PlaceEntity` / enter / `RegisterNpcPawn`, not by scanning `_byId` at net startup.
 - `BeginLife(objectId)` bumps generation (wraps `uint.MaxValue` → `1`). Entries are **not** removed on despawn; the map only grows with distinct object ids that have ever begun a life in this zone process.
 - **Memory:** one `int → uint` per object id that has used `BeginLife`. Object ids are reused after NPC death / item pickup; the map retains the latest generation for that id until the zone process exits. There is no explicit cap beyond distinct ids seen at runtime (production ids come from the zone allocator).
 
@@ -40,7 +40,7 @@ Generation `0` is never sent: `EntityWireEncodeGuard` logs and drops at encode t
 | `DoorStatus` | Door object id |
 | Inventory / chat / quest opcodes | No entity generation field on wire |
 
-Knownlist despawn captures `(objectId, generation)` at diff planning time via `CaptureRemovedGeneration`, not a live `WireId` lookup at encode.
+Knownlist despawn carries `KnownlistRemoval(objectId, wireGeneration)` captured from the live entity (no registry fallback); `despawnSelf` uses the same guard as forget packets.
 
 ## `origin/dev` failure evidence (before this PR)
 
