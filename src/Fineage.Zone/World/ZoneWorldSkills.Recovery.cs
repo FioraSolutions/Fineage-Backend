@@ -89,19 +89,19 @@ public sealed partial class ZoneWorld
             switch (row.Name.ToLowerInvariant())
             {
                 case "heal":
-                {
-                    int amount = (int)AcisHealRowPower(caster, template, levelData, power);
-                    hp |= RestoreHp(caster, target, HealedAmount(target, amount));
-                    break;
-                }
+                    {
+                        int amount = (int)AcisHealRowPower(caster, template, levelData, power);
+                        hp |= RestoreHp(caster, target, HealedAmount(target, amount));
+                        break;
+                    }
                 case "healpercent":
-                {
-                    double pctPower = AcisHealStaticPowerOnly(caster, template, power)
-                        ? power
-                        : AcisHealRowPower(caster, template, levelData, power);
-                    hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, pctPower));
-                    break;
-                }
+                    {
+                        double pctPower = AcisHealStaticPowerOnly(caster, template, power)
+                            ? power
+                            : AcisHealRowPower(caster, template, levelData, power);
+                        hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, pctPower));
+                        break;
+                    }
                 case "cpheal":
                     cp |= RestoreCp(caster, target, (int)power);
                     break;

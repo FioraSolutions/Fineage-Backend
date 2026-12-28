@@ -15,7 +15,7 @@ public sealed class ShotCastParityTests
     [Theory]
     [InlineData(4000, 0, 500, true, 1864)]
     [InlineData(700, 0, 500, true, 500)]
-  public void Acis_cast_hit_time_examples_with_spirit_at_cast_start(int hitBase, int coolBase, int mAtkSpd, bool magic, int expectedHit)
+    public void Acis_cast_hit_time_examples_with_spirit_at_cast_start(int hitBase, int coolBase, int mAtkSpd, bool magic, int expectedHit)
     {
         var times = ZoneCombat.AcisPlayerSkillCastTimes(
             hitBase, coolBase, magic, mAtkSpd, pAtkSpd: 333,
