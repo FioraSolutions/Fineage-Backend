@@ -4,6 +4,7 @@ using Fineage.Zone.Net;
 using Fineage.Zone.Party;
 using Fineage.Zone.World;
 using Xunit;
+using TradeRequestMsg = Fineage.Protocol.TradeRequestMsg;
 
 namespace Fineage.Zone.Tests;
 
@@ -23,6 +24,23 @@ public sealed class PartySystemMessageTests
             .Where(call => ((IReadOnlyList<int>)call[0]).Contains(objectId))
             .Select(call => (SystemMessageMsg)call[1]!)
             .ToList();
+
+  static List<int> OrderedMessageIds(NetBridgeRecorder rec, int objectId)
+    {
+        lock (rec.Calls)
+        {
+            return rec.Calls
+                .Where(c => c.Method == nameof(IWorldEventPublisher.FanoutSystemMessage))
+                .Select(c => c.Args)
+                .Where(args => ((IReadOnlyList<int>)args[0]!).Contains(objectId))
+                .Select(args => ((SystemMessageMsg)args[1]!).Id)
+                .ToList();
+        }
+    }
+
+    static int PartyAskCount(NetBridgeRecorder rec, int objectId) =>
+        rec.Of(nameof(IWorldEventPublisher.FanoutPartyAskJoin))
+            .Count(call => ((IReadOnlyList<int>)call[0]).Contains(objectId));
 
     static void AssertNoDollarS1(SystemMessageMsg line)
     {
@@ -246,5 +264,131 @@ public sealed class PartySystemMessageTests
         Assert.Equal(PartyProtocol.SysMsgTargetInAnotherParty, line.Id);
         AssertNoDollarS1(line);
         _ = member;
+    }
+
+    [Fact]
+    public async Task A_solo_invite_fanouts_ordered_105_to_the_inviter_only()
+    {
+        var (kit, rec) = World();
+        var (inviter, inviterEntity) = await kit.EnterAsync();
+        var (invitee, inviteeEntity) = await kit.EnterAsync();
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryPartyInviteAsync(inviter, inviteeEntity.ObjectId, 0, default));
+
+        Assert.Equal([PartyProtocol.SysMsgYouInvitedToParty], OrderedMessageIds(rec, inviterEntity.ObjectId));
+        var invited = Assert.Single(LinesTo(rec, inviterEntity.ObjectId), m => m.Id == PartyProtocol.SysMsgYouInvitedToParty);
+        Assert.Equal(inviteeEntity.Name, Assert.Single(invited.Params));
+        AssertNoDollarS1(invited);
+
+        Assert.Empty(OrderedMessageIds(rec, inviteeEntity.ObjectId));
+        Assert.Equal(1, PartyAskCount(rec, inviteeEntity.ObjectId));
+    }
+
+    [Fact]
+    public async Task A_party_leader_invite_fanouts_ordered_105_to_the_inviter_only()
+    {
+        var (kit, rec) = World();
+        var (leader, leaderEntity, _, _) = await JoinedPair(kit);
+        var (third, thirdEntity) = await kit.EnterAsync();
+        rec.Calls.Clear();
+
+        Assert.Null(await kit.World.TryPartyInviteAsync(leader, thirdEntity.ObjectId, 0, default));
+
+        Assert.Equal([PartyProtocol.SysMsgYouInvitedToParty], OrderedMessageIds(rec, leaderEntity.ObjectId));
+        Assert.Equal(thirdEntity.Name,
+            Assert.Single(LinesTo(rec, leaderEntity.ObjectId), m => m.Id == PartyProtocol.SysMsgYouInvitedToParty).Params[0]);
+        Assert.Empty(OrderedMessageIds(rec, thirdEntity.ObjectId));
+        Assert.Equal(1, PartyAskCount(rec, thirdEntity.ObjectId));
+    }
+
+    [Fact]
+    public async Task A_non_leader_member_invite_fanouts_ordered_154_without_party_ask()
+    {
+        var (kit, rec) = World();
+        var (_, _, member, memberEntity) = await JoinedPair(kit);
+        var (target, targetEntity) = await kit.EnterAsync();
+        rec.Calls.Clear();
+
+        Assert.Equal("party_leader", await kit.World.TryPartyInviteAsync(member, targetEntity.ObjectId, 0, default));
+
+        Assert.Equal([PartyProtocol.SysMsgOnlyLeaderCanInvite], OrderedMessageIds(rec, memberEntity.ObjectId));
+        Assert.Empty(OrderedMessageIds(rec, targetEntity.ObjectId));
+        Assert.Equal(0, PartyAskCount(rec, targetEntity.ObjectId));
+    }
+
+    [Fact]
+    public async Task Inviting_into_a_full_party_fanouts_ordered_155_once()
+    {
+        var (kit, rec) = World();
+        var (leader, leaderEntity) = await kit.EnterAsync();
+        for (int i = 0; i < PartyRules.MaxMembers - 1; i++)
+        {
+            var (s, e) = await kit.EnterAsync();
+            Assert.Null(await kit.World.TryPartyInviteAsync(leader, e.ObjectId, 0, default));
+            Assert.Null(await kit.World.TryPartyAnswerAsync(s, leader.ObjectId, 1, default));
+        }
+
+        var (_, extraEntity) = await kit.EnterAsync();
+        rec.Calls.Clear();
+        Assert.Equal("party_full", await kit.World.TryPartyInviteAsync(leader, extraEntity.ObjectId, 0, default));
+        Assert.Equal([PartyProtocol.SysMsgPartyFull], OrderedMessageIds(rec, leaderEntity.ObjectId));
+        Assert.Equal(0, PartyAskCount(rec, extraEntity.ObjectId));
+    }
+
+    [Fact]
+    public async Task Inviting_a_busy_target_fanouts_ordered_153_once()
+    {
+        var (kit, rec) = World();
+        var (inviter, inviterEntity) = await kit.EnterAsync();
+        var (trader, _) = await kit.EnterAsync();
+        var (target, targetEntity) = await kit.EnterAsync();
+
+        Assert.Null(await kit.World.TryTradeRequestAsync(
+            trader, new TradeRequestMsg { TargetObjectId = targetEntity.ObjectId }, default));
+        rec.Calls.Clear();
+
+        Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(inviter, targetEntity.ObjectId, 0, default));
+        Assert.Equal([RequestProtocol.SysMsgTargetBusy], OrderedMessageIds(rec, inviterEntity.ObjectId));
+        Assert.Equal(targetEntity.Name, Assert.Single(LinesTo(rec, inviterEntity.ObjectId)).Params[0]);
+        Assert.Equal(0, PartyAskCount(rec, targetEntity.ObjectId));
+    }
+
+    [Fact]
+    public async Task Inviting_someone_in_a_party_fanouts_ordered_160_once()
+    {
+        var (kit, rec) = World();
+        var (_, _, member, memberEntity) = await JoinedPair(kit);
+        var (outsider, outsiderEntity) = await kit.EnterAsync();
+        rec.Calls.Clear();
+
+        Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(outsider, memberEntity.ObjectId, 0, default));
+        Assert.Equal([PartyProtocol.SysMsgTargetInAnotherParty], OrderedMessageIds(rec, outsiderEntity.ObjectId));
+        Assert.Equal(0, PartyAskCount(rec, memberEntity.ObjectId));
+    }
+
+    [Fact]
+    public async Task A_non_leader_kick_returns_party_leader_with_no_system_messages()
+    {
+        var (kit, rec) = World();
+        var (leader, leaderEntity, member, memberEntity) = await JoinedPair(kit);
+        rec.Calls.Clear();
+
+        Assert.Equal("party_leader", await kit.World.TryPartyKickAsync(member, leaderEntity.ObjectId, default));
+        Assert.Empty(OrderedMessageIds(rec, memberEntity.ObjectId));
+        Assert.Empty(OrderedMessageIds(rec, leaderEntity.ObjectId));
+    }
+
+    [Fact]
+    public async Task A_non_leader_change_leader_returns_party_leader_with_no_system_messages()
+    {
+        var (kit, rec) = World();
+        var (leader, leaderEntity, member, memberEntity) = await JoinedPair(kit);
+        rec.Calls.Clear();
+
+        Assert.Equal("party_leader",
+            await kit.World.TryPartyChangeLeaderAsync(member, leaderEntity.ObjectId, default));
+        Assert.Empty(OrderedMessageIds(rec, memberEntity.ObjectId));
+        Assert.Empty(OrderedMessageIds(rec, leaderEntity.ObjectId));
     }
 }

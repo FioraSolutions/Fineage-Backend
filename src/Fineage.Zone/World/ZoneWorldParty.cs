@@ -262,7 +262,10 @@ public sealed partial class ZoneWorld
             if (_party.Of(inviter.ObjectId) is not { } party)
                 return "party";
             if (party.LeaderObjectId != inviter.ObjectId)
+            {
+                FanPartyLine(inviter.ObjectId, PartyLines.OnlyLeaderCanInvite());
                 return "party_leader";
+            }
             if (PartyRules.IsFull(party.MemberIds.Count))
             {
                 FanPartyLine(inviter.ObjectId, PartyLines.PartyFull());
@@ -290,6 +293,7 @@ public sealed partial class ZoneWorld
             return "party_busy";
         }
 
+        FanPartyLine(inviter.ObjectId, PartyLines.YouInvitedToParty(targetEntity.Name));
         FanPartyAsk([targetEntity.ObjectId], new PartyAskJoinMsg
         {
             RequestorObjectId = inviter.ObjectId,
