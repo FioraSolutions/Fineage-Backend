@@ -156,6 +156,48 @@ public sealed class ShotCastParityTests
     }
 
     [Fact]
+    public async Task Mid_cast_spirit_charge_applies_heal_bonus_and_spends_at_land()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
+        player.KnownSkills[Heal] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.CurHp = Math.Max(1, player.MaxHp / 2);
+        player.SpiritshotCharge = 0;
+        var (bridge, _) = NetBridgeRecorder.Create();
+        kit.World.NetBridge = bridge;
+        int hpBeforeCast = player.CurHp;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Heal, player.ObjectId, CancellationToken.None));
+        player.SpiritshotCharge = 2;
+        kit.Now = kit.Now.AddSeconds(10);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.True(player.CurHp > hpBeforeCast);
+        Assert.Equal(0, player.SpiritshotCharge);
+    }
+
+    [Fact]
+    public async Task Magic_damage_spends_exactly_one_spiritshot_per_cast_with_auto_recharge()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
+        player.KnownSkills[DeathSpike] = 1;
+        player.Inventory!.Add(2508, 5);
+        player.CurMp = player.MaxMp = 5000;
+        var bag = player.Inventory!;
+        bag.Equip(bag.Add(99));
+        int per = bag.GetEquipped(PaperdollSlot.RHand)!.Template.Spiritshots;
+        bag.Add(2509, per * 5);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 2509, true, CancellationToken.None));
+        int stack = bag.FindByItemId(2509)!.Count;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, DeathSpike, MobId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(8);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.True(player.SpiritshotCharge > 0);
+        Assert.Equal(stack - per, bag.FindByItemId(2509)!.Count);
+    }
+
+    [Fact]
     public void Toggle_and_heal_static_do_not_consume_spiritshot_on_effect()
     {
         var game = GameData.LoadDefault();
