@@ -1,4 +1,5 @@
 using Fineage.Accounts;
+using Fineage.Game;
 using Fineage.Protocol;
 
 namespace Fineage.Zone.World;
@@ -20,11 +21,11 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius PvPFlagTask: <c>updatePvPFlag(2)</c> once the flag has less than this left.</summary>
     public const int PvpBlinkMs = 20_000;
 
-    /// <summary>
-    /// Mobius <c>Formulas.calculateKarmaLost</c> divisor. <c>KarmaLossData</c> (karmaLoss.xml) defaults every level
-    /// to 1.0 and the datapack file is not imported, so the per-level modifier is 1.
-    /// </summary>
+    /// <summary>Mobius <c>Formulas.calculateKarmaLost</c> divisor.</summary>
     public const int KarmaLostDivisor = 30;
+
+    /// <summary>Mobius CT0 <c>SystemMessageId.YOUR_KARMA_HAS_BEEN_CHANGED_TO_S1</c>.</summary>
+    public const int KarmaChangedMessageId = 1282;
 
     /// <summary>Wire value of the nameplate flag: 0 white, 1 purple, 2 purple blinking.</summary>
     internal static byte PvpFlagWire(ZoneEntity e) =>
@@ -162,14 +163,20 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>
-    /// Mobius CT_0 <c>Formulas.calculateKarmaLost</c> for gained exp: <c>exp / RateKarmaLost / levelMod / 30</c>
-    /// (RateKarmaLost = -1 → RateXp), capped at the karma held.
+    /// Mobius CT0 <c>Formulas.calculateKarmaLost</c> at <paramref name="level"/>:
+    /// <c>(int)((abs(exp / rate) / karmaLossMod) / 30)</c>, capped at the karma held.
     /// </summary>
-    internal static int CalculateKarmaLost(int karma, long exp, double rateXp)
+    internal int CalculateKarmaLost(int karma, long exp, int level, float rateXp) =>
+        CalculateKarmaLost(karma, exp, _karmaLoss.ModifierForLevel(level), rateXp);
+
+    /// <summary>Test and parity helper with an explicit level modifier.</summary>
+    internal static int CalculateKarmaLost(int karma, long exp, double levelModifier, float rateXp)
     {
-        double rate = rateXp > 0 ? rateXp : 1d;
-        double lost = Math.Abs(exp) / rate / KarmaLostDivisor;
-        return (int)Math.Clamp(Math.Floor(lost), 0, Math.Max(0, karma));
+        if (karma <= 0 || exp <= 0)
+            return 0;
+        float rate = rateXp > 0 ? rateXp : 1f;
+        double lost = (Math.Abs(exp) / rate) / levelModifier / KarmaLostDivisor;
+        return Math.Clamp((int)lost, 0, Math.Max(0, karma));
     }
 
     /// <summary>
@@ -178,23 +185,59 @@ public sealed partial class ZoneWorld
     internal static int KarmaAfterDeath(int karma) => karma <= 0 ? 0 : karma < 200 ? 0 : karma - (karma / 4);
 
     /// <summary>
-    /// Mobius <c>PlayerStat.addExp</c>: gained exp (mob kill, quest) burns karma outside a PVP zone. Hitting 0 turns
-    /// the name white for every watcher.
+    /// Mobius <c>PlayerStat.decreaseKarma</c> after <c>super.addExp</c>: uses the player's current level row.
+    /// Called for every <c>exp &gt; 0</c> where Mobius <c>super.addExp</c> would return true (including max-level full bar).
     /// </summary>
-    void BurnKarmaByExp(ZoneEntity player, long exp)
+    void DecreaseKarmaByGainedExp(ZoneEntity player, long gainedExp)
     {
-        if (player.Kind != ZoneEntityKind.Player || player.Karma <= 0 || exp <= 0 || InPvpArea(player))
+        if (player.Kind != ZoneEntityKind.Player || player.Karma <= 0 || gainedExp <= 0)
             return;
-        int lost = CalculateKarmaLost(player.Karma, exp, _rates.RateXp);
+        if (WieldsCursedWeapon(player) || InPvpArea(player))
+            return;
+
+        int lost = CalculateKarmaLost(player.Karma, gainedExp, player.Level, (float)_rates.RateXp);
         if (lost <= 0)
             return;
+
         player.Karma -= lost;
         PersistKarmaPk(player);
         ZoneLog.Info($"[pvp] karma -{lost} object={player.ObjectId} karma={player.Karma}");
-        if (player.Karma == 0)
-            BroadcastPvpAppearance(player);
-        else if (player.Session != null)
-            SelfUserInfo(player);
+
+        if (player.Session != null)
+        {
+            string karmaText = player.Karma.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            SelfLine(
+                player.Session,
+                KarmaChangedMessageId,
+                $"Your karma has been changed to {karmaText}.",
+                karmaText);
+        }
+
+        BroadcastKarma(player);
+    }
+
+    /// <summary>Mobius <c>broadcastKarma</c>: RelationChanged with updated karma, no CharInfo on partial loss.</summary>
+    void BroadcastKarma(ZoneEntity player)
+    {
+        if (NetBridge == null || player.Kind != ZoneEntityKind.Player)
+            return;
+
+        foreach (int id in player.Knownlist)
+        {
+            if (!_byId.TryGetValue(id, out var viewer) || viewer.Session == null || viewer.Kind != ZoneEntityKind.Player)
+                continue;
+            SendRelation(player, viewer);
+        }
+
+        if (SummonOf(player) is { } summon)
+        {
+            foreach (int id in summon.Knownlist)
+            {
+                if (!_byId.TryGetValue(id, out var viewer) || viewer.Session == null || viewer.Kind != ZoneEntityKind.Player)
+                    continue;
+                SendRelation(summon, viewer);
+            }
+        }
     }
 
     /// <summary>Mobius PvPFlagTask: blink for the last 20 s, then drop the flag and repaint the nameplate.</summary>

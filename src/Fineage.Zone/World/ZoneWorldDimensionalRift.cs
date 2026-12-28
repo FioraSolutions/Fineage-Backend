@@ -400,6 +400,16 @@ public sealed partial class ZoneWorld
             EndRiftInstance(instance, questExit: true);
     }
 
+    /// <summary>One rift teardown per party disband (avoids repeated <see cref="EndRiftInstance"/> while emptying the roster).</summary>
+    void RiftOnPartyDisband(ZoneParty party)
+    {
+        if (!RiftBoard.PartyInRift(party.PartyId))
+            return;
+        if (RiftBoard.OfParty(party.PartyId) is not { } instance)
+            return;
+        EndRiftInstance(instance, questExit: true);
+    }
+
     void RiftOnPlayerDeath(ZoneEntity player)
     {
         if (_party.Of(player.ObjectId) is not { } party || !RiftBoard.PartyInRift(party.PartyId))

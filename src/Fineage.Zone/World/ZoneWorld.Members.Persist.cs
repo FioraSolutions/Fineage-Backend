@@ -565,6 +565,7 @@ public sealed partial class ZoneWorld
             // must never wait for the durable commit. Off-tick callers wait so their change is durable on return.
             if (!InSimulationStep)
                 AwaitEconomyPersistOffStep();
+            FlushPendingDeferredSelfUserInfo();
             AwaitTestFanoutDelivery();
         }
 

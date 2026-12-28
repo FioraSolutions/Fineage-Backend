@@ -125,3 +125,7 @@ publish/
 !data/armor-sets.json
 !data/item-equip-skills.json
 __pycache__/
+
+# Ephemeral TLS material from scripts/postgres-generate-tls.sh (never commit).
+docker/postgres/tls/*.key
+docker/postgres/tls/*.crt

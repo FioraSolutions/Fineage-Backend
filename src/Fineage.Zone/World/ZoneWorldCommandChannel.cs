@@ -188,16 +188,6 @@ public sealed partial class ZoneWorld
         RemovePartyFromCommandChannel(party, channel);
     }
 
-    void CommandChannelOnPartyShrunkToOne(ZoneParty party)
-    {
-        if (_commandChannel.OfParty(party.PartyId) is not { } channel)
-            return;
-        if (channel.LeaderObjectId == party.LeaderObjectId)
-            DisbandCommandChannel(channel);
-        else
-            RemovePartyFromCommandChannel(party, channel);
-    }
-
     void RemovePartyFromCommandChannel(ZoneParty party, ZoneCommandChannel? channel = null)
     {
         channel ??= _commandChannel.OfParty(party.PartyId);
