@@ -168,8 +168,8 @@ public sealed partial class ZoneWorld
         if (target.Kind == ZoneEntityKind.Player)
         {
             var playerLoss = ApplySkillDamageToPlayer(player, target, damage, now);
-            if (skillId > 0 && playerLoss.HpLoss > 0)
-                ApplyHpDrainAfterDamage(player, target, playerLoss.HpLoss, skillId);
+            if (skillId > 0 && playerLoss.Split.HpLoss > 0)
+                ApplyHpDrainAfterDamage(player, target, playerLoss.Split.HpLoss, skillId);
             return;
         }
         if (SiegeNpcHit(player, target, damage, now))
@@ -191,8 +191,8 @@ public sealed partial class ZoneWorld
         TrySetOverhitValues(target, player, damage);
         var npcLoss = ApplyTargetDamage(target, player, damage);
         FanoutVitals(target, StatusFor(target));
-        if (skillId > 0 && npcLoss.HpLoss > 0)
-            ApplyHpDrainAfterDamage(player, target, npcLoss.HpLoss, skillId);
+        if (skillId > 0 && npcLoss.Split.HpLoss > 0)
+            ApplyHpDrainAfterDamage(player, target, npcLoss.Split.HpLoss, skillId);
         RecordDamage(target, player, damage);
         ApplyQuestAttack(player, target);
         AddHate(target, player, DamageHate(damage, target.Level));
@@ -203,7 +203,7 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Offensive skill landing on a player: CP/HP, purple name, cast break, death. Same gate as a melee hit.</summary>
-    DamageSplit ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now)
+    TargetDamageOutcome ApplySkillDamageToPlayer(ZoneEntity attacker, ZoneEntity target, int damage, long now)
     {
         // Mobius callSkill: an offensive skill on a playable flags the caster whether it landed for damage or not.
         if (attacker.Kind == ZoneEntityKind.Player)
@@ -212,13 +212,13 @@ public sealed partial class ZoneWorld
         {
             attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
             target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-            return DamageSplit.None;
+            return TargetDamageOutcome.None;
         }
 
         if (DuelBlocksHit(attacker, target))
-            return DamageSplit.None;
+            return TargetDamageOutcome.None;
         if (target.Invulnerable)
-            return DamageSplit.None;
+            return TargetDamageOutcome.None;
         // Mobius CreatureAI.checkTargetLostOrDead with Config.FAKE_DEATH_DAMAGE_STAND=true (CT0 default): a hit on a
         // playing-dead pawn stands it up (stopFakeDeath(true)) instead of killing the corpse.
         if (target.FakeDeath)
@@ -227,7 +227,7 @@ public sealed partial class ZoneWorld
         ApplyReflectAndAbsorb(attacker, target, damage);
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         FanoutVitals(target, PlayerVitalsStatus(target));
-        SendVictimHitLines(attacker, target, damage, 0);
+        FanoutPlayableHitMessages(attacker, target, dealt, 0);
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, attacker, damage);
         if (target.CurHp > 0)

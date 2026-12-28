@@ -216,7 +216,7 @@ public sealed partial class ZoneWorld
         target.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
         // Mobius onCreatureDamageReceived → TriggerSkillByDamage (Mirage 445).
         RunDamageTriggers(target, npc, damage);
-        ApplyHpDrainAfterDamage(npc, target, loss.HpLoss, skillId);
+        ApplyHpDrainAfterDamage(npc, target, loss.Split.HpLoss, skillId);
         if (target.CurHp > 0)
             MaybeBreakCast(target, damage);
         if (target.CurHp <= 0)

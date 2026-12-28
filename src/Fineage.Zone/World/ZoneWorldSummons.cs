@@ -316,7 +316,7 @@ public sealed partial class ZoneWorld
             SummonDied(summon, attacker, now);
         else
             SendSummonInfo(summon);
-        return dealt;
+        return dealt.Split;
     }
 
     void UnsummonOnLeave(ZoneEntity player)

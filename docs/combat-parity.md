@@ -389,7 +389,7 @@ Source: `ref/mobius-ct0-interlude/java/org/l2jmobius/gameserver/model/actor/stat
   and the MobiusDiff CP/pilot tests. The source guard rejects new subtractive `CurHp` writes outside
   `ZoneWorldTargetDamage.cs` unless the line carries an explicit `hp-write: <reason>` marker.
 - Incoming redirects now follow the CT0 order in `IncomingDamage.PlanPlayer` / `PlanSummon` and `ApplyTargetDamage`:
-  Transfer Pain (`transDam`, skill 1262) to an in-range servitor (never a pet, never fatal), then Arcane Shield
+  Transfer Pain (`transDam`, skill 1262) to an in-range servitor within 900 world units strict 3D (`TransferPainRange`, aCis/L2Off PTS; party redirects stay 1000), servitors only (never pets, never fatal; self-damage and skill HP costs skip redirects), then Arcane Shield
   (`manaShield` add 70 on skill 1556: 30% of the remainder is paid as MP; if MP covers it the hit is fully absorbed
   and the party transfer is skipped; if not, the shield is removed and the leftover continues), then
   `TRANSFER_DAMAGE_TO_PLAYER` to `TransferDamageToObjectId` (party + range checks, `reduceCp` (which mutates the transferred amount when CP cannot cover it) then

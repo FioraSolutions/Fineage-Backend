@@ -24,6 +24,10 @@ public readonly record struct IncomingDamagePlan(
 
 public static class IncomingDamage
 {
+    /// <summary>aCis Interlude C6 / L2Off PTS <c>PcStatus.reduceHp</c> servitor check (<c>Util.checkIfInRange(900, …)</c>).</summary>
+    public const int TransferPainRange = 900;
+
+    /// <summary>Party <c>TRANSFER_DAMAGE_TO_PLAYER</c> and caster proximity (aCis <c>checkIfInRange(1000, …)</c>).</summary>
     public const int TransferRange = 1000;
     public const int ArcaneShieldSkillId = 1556;
 
@@ -151,10 +155,16 @@ public static class IncomingDamage
         return (raw, transferDmg, remaining - transferDmg, cpOnCaster);
     }
 
-    public static bool InRange3d(int x1, int y1, int z1, int x2, int y2, int z2, int range = TransferRange)
+    /// <param name="exclusive">
+    /// When true, distance must be strictly below <paramref name="range"/> (<c>dist² &lt; range²</c>), matching L2Off PTS
+    /// transfer pain (aCis 900 with the same center-to-center test).
+    /// </param>
+    public static bool InRange3d(
+        int x1, int y1, int z1, int x2, int y2, int z2, int range = TransferRange, bool exclusive = false)
     {
         long dx = x1 - (long)x2, dy = y1 - (long)y2, dz = z1 - (long)z2, limit = (long)range * range;
-        return dx * dx + dy * dy + dz * dz <= limit;
+        long distSq = dx * dx + dy * dy + dz * dz;
+        return exclusive ? distSq < limit : distSq <= limit;
     }
 
     public static bool InRange2d(int x1, int y1, int x2, int y2, int range = TransferRange)
