@@ -8,7 +8,7 @@ public sealed partial class ZoneWorld
     /// The single zone-scoped generation registry (owned by <see cref="Fineage.Zone.Net.NetZoneServer"/>).
     /// A default map covers <see cref="ZoneWorld"/> construction/bootstrap before <see cref="AttachEntityWireGenerationRegistry"/>.
     /// </summary>
-    public IEntityWireGeneration? EntityWireGenerations { get; set; } = new EntityIdMap();
+    public IEntityWireGeneration EntityWireGenerations { get; private set; } = new EntityIdMap();
 
     /// <summary>
     /// Replaces the bootstrap registry with the live zone server map and reconciles every spawned entity's

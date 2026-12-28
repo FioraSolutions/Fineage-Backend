@@ -353,7 +353,7 @@ public sealed class ImmobileBuffUltimateDefenseTests
         var frames = await who.DrainAsync();
         var move = Assert.Single(frames.Where(f => f.Opcode == NetOpcode.MoveState)
             .Select(f => NetCodec.DecodeMoveState(f.Payload))
-            .Where(m => m.EntityValue == who.EntityValue));
+, m => m.EntityValue == who.EntityValue);
         Assert.Equal(sx, move.DestX);
         Assert.Equal(sx, move.OriginX);
     }

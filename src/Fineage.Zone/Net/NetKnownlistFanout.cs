@@ -45,6 +45,24 @@ sealed class NetKnownlistFanout
         return _ids.ToEntityId(objectId);
     }
 
+    /// <summary>
+    /// Generation for a knownlist leave at diff time — before encode may reuse the object id for a new life.
+    /// </summary>
+    uint CaptureRemovedGeneration(int objectId)
+    {
+        if (_world.TryGetEntityById(objectId, out var entity) && entity.WireGeneration != 0)
+            return entity.WireGeneration;
+        if (_ids.TryGetGeneration(objectId, out uint gen))
+            return gen;
+        ZoneLog.Error($"knownlist despawn missing wire generation objectId={objectId}");
+        return 0;
+    }
+
+    EntityId WireIdFromCaptured(int objectId, uint generation) =>
+        EntityWireEncodeGuard.ShouldDrop(generation, "EntityDespawn", objectId)
+            ? default
+            : EntityId.FromObjectId(objectId, generation);
+
     /// <summary>EntitySpawn frames emitted at the last knownlist diff send (tests).</summary>
     internal int LastSpawnCount { get; private set; }
 
@@ -239,7 +257,9 @@ sealed class NetKnownlistFanout
         });
         foreach (int id in removed)
         {
-            var forgotten = WireId(id);
+            var forgotten = WireIdFromCaptured(id, CaptureRemovedGeneration(id));
+            if (forgotten.Generation == 0)
+                continue;
             frames.Critical(selfObjectId, NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
             {
                 EntityValue = forgotten.Value,
@@ -275,7 +295,9 @@ sealed class NetKnownlistFanout
         });
         foreach (int id in removed)
         {
-            var forgotten = WireId(id);
+            var forgotten = WireIdFromCaptured(id, CaptureRemovedGeneration(id));
+            if (forgotten.Generation == 0)
+                continue;
             Add(dest, ref count, NetFrame.ToSelf(NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
             {
                 EntityValue = forgotten.Value,
@@ -434,7 +456,9 @@ sealed class NetKnownlistFanout
         });
         foreach (int id in removed)
         {
-            var forgotten = WireId(id);
+            var forgotten = WireIdFromCaptured(id, CaptureRemovedGeneration(id));
+            if (forgotten.Generation == 0)
+                continue;
             dest.Add(NetFrame.ToSelf(NetOpcode.EntityDespawn, NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
             {
                 EntityValue = forgotten.Value,

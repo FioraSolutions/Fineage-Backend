@@ -144,8 +144,6 @@ internal sealed class WorldBench : IDisposable
         if (zoneId != null)
             World.SessionOwner = zoneId;
 
-        World.EntityWireGenerations ??= new EntityIdMap();
-
         (Bridge, Rec) = NetBridgeRecorder.Create();
         World.NetBridge = Bridge;
         World.StartEconomyPersist();

@@ -46,6 +46,12 @@ public static class StatusUpdateMerge
         AuthoritativeHp? authoritativeBeforeLatest,
         out StatusUpdateMsg merged)
     {
+        if (superseded.WireGeneration != latest.WireGeneration)
+        {
+            merged = default!;
+            return false;
+        }
+
         bool supersededHasHp = TryGetCurHp(superseded, out int supersededHp);
         bool latestHasHp = TryGetCurHp(latest, out _);
         if (supersededHasHp && latestHasHp && superseded.HpIsSkillCost != latest.HpIsSkillCost)

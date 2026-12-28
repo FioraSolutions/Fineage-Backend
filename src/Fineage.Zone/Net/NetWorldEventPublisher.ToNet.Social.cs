@@ -66,6 +66,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutEtcStatusUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.EtcStatusUpdateMsg status)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(status.WireGeneration, "EtcStatusUpdate", watcherObjectIds.Count > 0 ? watcherObjectIds[0] : 0))
+            return;
         foreach (int watcher in watcherObjectIds)
         {
             var payload = NetCodec.EncodeEtcStatusUpdate(ToNetEtcStatus(status, watcher));
@@ -151,6 +153,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutPlayerStats(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.PlayerStatsMsg stats)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(stats.WireGeneration, "PlayerStats", stats.ObjectId))
+            return;
         var payload = NetCodec.EncodePlayerStats(new Fineage.Net.Contract.PlayerStatsMsg
         {
             EntityValue = (ulong)(uint)stats.ObjectId,

@@ -78,7 +78,7 @@ public sealed class NetInventoryPersistTests
     {
         Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var entity));
         var packets = NetEnterWorldProjector.FromEntity(
-            entity, EntityId.FromObjectId(actor.ObjectId), bench.Now().ToUnixTimeMilliseconds());
+            entity, EntityId.FromObjectId(actor.ObjectId, 1u), bench.Now().ToUnixTimeMilliseconds());
         return packets.Items.Items;
     }
 

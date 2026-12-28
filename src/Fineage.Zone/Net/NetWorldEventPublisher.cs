@@ -51,6 +51,8 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
         int destZ,
         bool running)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(moverGeneration, "MoveState", moverObjectId))
+            return;
         var mover = EntityWireRefs.FromObject(moverObjectId, moverGeneration);
         var payload = NetCodec.EncodeMoveState(new MoveStateMsg
         {
@@ -128,6 +130,8 @@ sealed partial class NetWorldEventPublisher : IWorldEventPublisher
 
     void IWorldEventPublisher.FanoutUserInfo(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.UserInfoMsg info)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(info.WireGeneration, "UserInfo", info.ObjectId))
+            return;
         var payload = NetCodec.EncodeUserInfo(ToNetUserInfo(info));
         _presence.TryBroadcastCritical(watcherObjectIds, NetOpcode.UserInfo, payload);
     }

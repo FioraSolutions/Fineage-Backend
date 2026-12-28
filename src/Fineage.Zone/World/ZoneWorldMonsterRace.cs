@@ -48,6 +48,12 @@ public sealed partial class ZoneWorld
 
         foreach (var batch in batches)
         {
+            if (batch.Packet is { SendSpeeds: true } && MonsterRace.State == MonsterRaceState.AcceptingBets)
+            {
+                foreach (var runner in MonsterRace.Runners)
+                    BeginEntityWireLife(runner.ObjectId);
+            }
+
             foreach (var n in batch.Notices)
                 NetBridge?.FanoutSystemMessage(watchers,
                     new SystemMessageMsg { Id = n.MessageId, Params = n.Params, Text = n.Text });
@@ -59,13 +65,13 @@ public sealed partial class ZoneWorld
             {
                 foreach (int oid in despawn.ObjectIds)
                 {
-                    if (!_byId.TryGetValue(oid, out var entity))
+                    if (!TryGetEntityWireGeneration(oid, out uint generation))
                     {
-                        ZoneLog.Error($"monster race despawn has no entity objectId={oid}");
+                        ZoneLog.Error($"monster race despawn missing wire generation objectId={oid} (runner is not in _byId; BeginLife at race open)");
                         continue;
                     }
 
-                    NetBridge?.FanoutEntityDespawn(watchers, oid, RequireWireGeneration(entity));
+                    NetBridge?.FanoutEntityDespawn(watchers, oid, generation);
                 }
             }
         }

@@ -40,7 +40,6 @@ static class ZoneHandoffTestKit
     /// <summary>Mirrors production zone auth: <see cref="EntityIdMap.BeginLife"/> on every handoff bind.</summary>
     public static void MirrorZoneAuthBeginLife(ZoneWorld zoneWorld, int objectId)
     {
-        zoneWorld.EntityWireGenerations ??= new EntityIdMap();
         zoneWorld.BeginEntityWireLife(objectId);
     }
 

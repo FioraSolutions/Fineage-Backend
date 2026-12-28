@@ -120,6 +120,9 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutAttackState(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.AttackMsg attack)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(attack.AttackerWireGeneration, "AttackState(attacker)", attack.AttackerObjectId)
+            || EntityWireEncodeGuard.ShouldDrop(attack.TargetWireGeneration, "AttackState(target)", attack.TargetObjectId))
+            return;
         var payload = NetCodec.EncodeAttackState(new AttackStateMsg
         {
             AttackerValue = (ulong)(uint)attack.AttackerObjectId,
@@ -176,6 +179,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutStatusUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.StatusUpdateMsg status)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(status.WireGeneration, "StatusUpdate", status.ObjectId))
+            return;
         var payload = NetCodec.EncodeStatusUpdate(new StatusUpdateNetMsg
         {
             EntityValue = (ulong)(uint)status.ObjectId,
@@ -189,6 +194,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutDie(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int killerObjectId, int restartFlags)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "EntityDie", objectId))
+            return;
         var payload = NetCodec.EncodeEntityDie(new EntityDieMsg
         {
             EntityValue = (ulong)(uint)objectId,
@@ -201,6 +208,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutDropItem(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.DropItemMsg drop)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(drop.WireGeneration, "DropItem", drop.ObjectId))
+            return;
         var payload = NetCodec.EncodeDropItem(new DropItemNetMsg
         {
             DropperObjectId = drop.CharObjectId,
@@ -231,6 +240,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "EntityDespawn", objectId))
+            return;
         var payload = NetCodec.EncodeEntityDespawn(new EntityDespawnMsg
         {
             EntityValue = (ulong)(uint)objectId,

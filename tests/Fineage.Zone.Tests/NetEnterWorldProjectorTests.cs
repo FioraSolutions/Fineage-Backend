@@ -67,7 +67,7 @@ public class NetEnterWorldProjectorTests
         Assert.True(entity.Inventory!.Items.Count > 0);
         Assert.True(entity.KnownSkills.Count > 0);
 
-        var self = EntityId.FromObjectId(ch.Id);
+        var self = EntityId.FromObjectId(ch.Id, 1u);
         var packets = NetEnterWorldProjector.FromEntity(entity, self, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         Assert.Equal(1, packets.Spawn.Race);
         Assert.Equal(25, packets.Spawn.ClassId);

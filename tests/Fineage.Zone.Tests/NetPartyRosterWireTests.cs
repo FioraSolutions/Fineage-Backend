@@ -27,8 +27,8 @@ public sealed class NetPartyRosterWireTests
         var hub = new NetPresenceHub(stripes);
         using var leaderPeer = new Pair();
         using var memberPeer = new Pair();
-        hub.Register(Leader, leaderPeer.Connection, EntityId.FromObjectId(Leader));
-        hub.Register(Member, memberPeer.Connection, EntityId.FromObjectId(Member));
+        hub.Register(Leader, leaderPeer.Connection, EntityId.FromObjectId(Leader, 1u));
+        hub.Register(Member, memberPeer.Connection, EntityId.FromObjectId(Member, 1u));
 
         var world = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled).World;
         var ids = new EntityIdMap();
@@ -68,8 +68,8 @@ public sealed class NetPartyRosterWireTests
         var hub = new NetPresenceHub(stripes);
         using var leaderPeer = new Pair();
         using var memberPeer = new Pair();
-        hub.Register(Leader, leaderPeer.Connection, EntityId.FromObjectId(Leader));
-        hub.Register(Member, memberPeer.Connection, EntityId.FromObjectId(Member));
+        hub.Register(Leader, leaderPeer.Connection, EntityId.FromObjectId(Leader, 1u));
+        hub.Register(Member, memberPeer.Connection, EntityId.FromObjectId(Member, 1u));
 
         var world = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled).World;
         var ids = new EntityIdMap();

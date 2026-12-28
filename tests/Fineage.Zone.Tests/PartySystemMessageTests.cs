@@ -77,8 +77,8 @@ public sealed class PartySystemMessageTests
 
         Assert.Equal(1, LinesTo(rec, memberEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgPartyDispersed));
         Assert.Equal(1, LinesTo(rec, leaderEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgPartyDispersed));
-        Assert.Empty(LinesTo(rec, memberEntity.ObjectId).Where(m => m.Id is PartyProtocol.SysMsgYouLeftParty or PartyProtocol.SysMsgMemberLeft));
-        Assert.Empty(LinesTo(rec, leaderEntity.ObjectId).Where(m => m.Id is PartyProtocol.SysMsgYouLeftParty or PartyProtocol.SysMsgMemberLeft));
+        Assert.DoesNotContain(LinesTo(rec, memberEntity.ObjectId), m => m.Id is PartyProtocol.SysMsgYouLeftParty or PartyProtocol.SysMsgMemberLeft);
+        Assert.DoesNotContain(LinesTo(rec, leaderEntity.ObjectId), m => m.Id is PartyProtocol.SysMsgYouLeftParty or PartyProtocol.SysMsgMemberLeft);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class PartySystemMessageTests
 
         Assert.Equal(1, LinesTo(rec, memberEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgPartyDispersed));
         Assert.Equal(1, LinesTo(rec, leaderEntity.ObjectId).Count(m => m.Id == PartyProtocol.SysMsgPartyDispersed));
-        Assert.Empty(LinesTo(rec, memberEntity.ObjectId).Where(m => m.Id is PartyProtocol.SysMsgYouExpelled or PartyProtocol.SysMsgMemberExpelled));
+        Assert.DoesNotContain(LinesTo(rec, memberEntity.ObjectId), m => m.Id is PartyProtocol.SysMsgYouExpelled or PartyProtocol.SysMsgMemberExpelled);
     }
 
     [Fact]

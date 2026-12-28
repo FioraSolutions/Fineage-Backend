@@ -65,7 +65,7 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         var live = ids.Where(id => kit.World.TryGetEntityById(id, out _)).ToList();
         var map = (EntityIdMap)kit.World.EntityWireGenerations!;
         var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
-        var selfId = EntityId.FromObjectId(self.ObjectId);
+        var selfId = EntityId.FromObjectId(self.ObjectId, 1u);
         var same = new HashSet<int>(live);
         var before = new HashSet<int>(live.Take(live.Count * 3 / 4));
         var after = new HashSet<int>(live.Skip(live.Count / 4));
@@ -166,8 +166,8 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         var hub = new NetPresenceHub();
         var selfConnection = await PresenceLoopback.OpenAsync();
         var otherConnection = await PresenceLoopback.OpenAsync();
-        hub.Register(self.ObjectId, selfConnection.Connection, EntityId.FromObjectId(self.ObjectId));
-        hub.Register(other.ObjectId, otherConnection.Connection, EntityId.FromObjectId(other.ObjectId));
+        hub.Register(self.ObjectId, selfConnection.Connection, EntityId.FromObjectId(self.ObjectId, 1u));
+        hub.Register(other.ObjectId, otherConnection.Connection, EntityId.FromObjectId(other.ObjectId, 1u));
 
         var map = (EntityIdMap)kit.World.EntityWireGenerations!;
         var fanout = new NetKnownlistFanout(kit.World, map, hub, _ => 300, _ => 0);

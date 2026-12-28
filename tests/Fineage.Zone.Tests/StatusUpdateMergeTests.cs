@@ -369,10 +369,31 @@ public sealed class StatusUpdateMergeTests
     static StatusUpdateMsg Msg(int objectId, bool skillCost, params (int Id, int Value)[] attributes) => new()
     {
         ObjectId = objectId,
+        WireGeneration = 1,
         AttributeIds = attributes.Select(a => a.Id).ToArray(),
         Values = attributes.Select(a => a.Value).ToArray(),
         HpIsSkillCost = skillCost
     };
+
+    [Fact]
+    public void TryMerge_refuses_different_wire_generations_same_object_id()
+    {
+        var older = new StatusUpdateMsg
+        {
+            ObjectId = 7,
+            WireGeneration = 1,
+            AttributeIds = [Hp],
+            Values = [40]
+        };
+        var newer = new StatusUpdateMsg
+        {
+            ObjectId = 7,
+            WireGeneration = 2,
+            AttributeIds = [Hp],
+            Values = [30]
+        };
+        Assert.False(StatusUpdateMerge.TryMerge(older, newer, authoritativeBeforeLatest: null, out _));
+    }
 
     static int Attr(StatusUpdateMsg msg, int id)
     {

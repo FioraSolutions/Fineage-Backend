@@ -203,7 +203,6 @@ internal sealed class NetTestKit : IDisposable
             adminPolicy: adminPolicy ?? ZoneTestAdminPolicy.DefaultWorldGate,
             chatSettings: chatSettings
 );
-        World.EntityWireGenerations ??= new EntityIdMap();
         World.StartEconomyPersist();
         DisposeTestOwnersAttribute.Own(this);
     }

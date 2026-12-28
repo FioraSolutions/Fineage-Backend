@@ -26,6 +26,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutChangeWaitType(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int waitType, int x, int y, int z)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "ChangeWaitType", objectId))
+            return;
         var payload = NetCodec.EncodeChangeWaitType(new ChangeWaitTypeNetMsg
         {
             EntityValue = (ulong)(uint)objectId,
@@ -40,6 +42,8 @@ sealed partial class NetWorldEventPublisher
 
     void IWorldEventPublisher.FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, SocialActionId actionId)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "SocialAction", objectId))
+            return;
         var payload = NetCodec.EncodeSocialAction(new SocialActionNetMsg
         {
             EntityValue = (ulong)(uint)objectId,
