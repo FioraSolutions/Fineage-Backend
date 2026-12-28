@@ -204,11 +204,11 @@ public sealed class NetObserverParityTests
     }
 
     static async Task<(NetMoveVisibilityRig Rig, NetMoveVisibilityRig.Player Caster, NetMoveVisibilityRig.Player SeesCaster,
-        NetMoveVisibilityRig.Player SeesOnlyTarget)> CastSceneAsync()
+        NetMoveVisibilityRig.Player SeesOnlyTarget)> CastSceneAsync(Random? combatRandom = null)
     {
         // Mob 500 to the east. One watcher 1600 west sees the caster but not the mob; another 1800 east of the mob
         // sees the mob but not the caster: Mobius broadcasts from the caster's knownlist only.
-        var rig = await NetMoveVisibilityRig.StartAsync(Ct, Mob(X + 500, aggressive: false), "parity");
+        var rig = await NetMoveVisibilityRig.StartAsync(Ct, Mob(X + 500, aggressive: false), "parity", combatRandom);
         var a = await rig.JoinAsync(X, Y, Z);
         var west = await rig.JoinAsync(X - 1600, Y, Z);
         var east = await rig.JoinAsync(X + 2300, Y, Z);
@@ -305,7 +305,8 @@ public sealed class NetObserverParityTests
     [Fact]
     public async Task A_mob_skill_reaches_everyone_who_sees_the_mob_identically()
     {
-        var (rig, a, west, east) = await CastSceneAsync();
+        // Observer parity cares about packets, not activate-rate RNG (4038 now rolls land rate).
+        var (rig, a, west, east) = await CastSceneAsync(combatRandom: new AlwaysLandCombatRandom());
         await using var _ = rig;
         var mob = rig.EntityOf(MobId);
         a.Entity.MaxHp = a.Entity.CurHp = 1_000_000;
@@ -356,5 +357,12 @@ public sealed class NetObserverParityTests
         // A pawn with an empty bar sends nothing extra.
         Assert.DoesNotContain(frames, f => f.Opcode == NetOpcode.AbnormalStatusUpdate &&
                                             NetCodec.DecodeAbnormalStatusUpdate(f.Payload).ObjectId == late.ObjectId);
+    }
+
+    /// <summary>Every combat roll succeeds so activate-rate debuffs land when the test is about observer packets.</summary>
+    sealed class AlwaysLandCombatRandom : Random
+    {
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
     }
 }
