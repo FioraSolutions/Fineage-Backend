@@ -105,7 +105,7 @@ public static class DropRoller
         return fraction / itemDropRate;
     }
 
-    /// <summary>Pre-roll gate chance in [0, 100] for tests and documentation parity.</summary>
+    /// <summary>Pre-roll gate chance in [0, 100] (aCis deep-blue parity).</summary>
     public static double DeepBlueAllowPercent(int victimLevel, int attackerLevel, bool adena, DropRates? rates = null, bool raid = false) =>
         DeepBlueAllowFraction(victimLevel, attackerLevel, adena, rates ?? DropRates.Retail, raid) * 100d;
 
