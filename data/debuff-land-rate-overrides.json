@@ -1,0 +1,4 @@
+{
+  "guaranteed": [],
+  "_comment": "Mobius CT0 Interlude: activateRate defaults to -1 when omitted; basicProperty NONE also skips calcEffectSuccess. scripts/sync_debuff_land_meta_from_mobius.py applies that automatically. List skill ids here only for manual exceptions."
+}
