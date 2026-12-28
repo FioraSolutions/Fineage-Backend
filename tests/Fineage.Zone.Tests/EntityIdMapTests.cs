@@ -7,15 +7,25 @@ namespace Fineage.Zone.Tests;
 public sealed class EntityIdMapTests
 {
     [Fact]
-    public void AllocateOrGet_maps_object_id_to_entity_value_used_on_wire()
+    public void BeginLife_starts_at_one_and_ToEntityId_round_trips()
     {
         var map = new EntityIdMap();
-        EntityId first = map.AllocateOrGet(0x00BEEF);
-        EntityId second = map.AllocateOrGet(0x00BEEF);
+        uint gen = map.BeginLife(0x00BEEF);
+        EntityId wire = map.ToEntityId(0x00BEEF);
 
-        Assert.Equal(first, second);
-        Assert.Equal((ulong)0x00BEEFu, first.Value);
-        Assert.Equal(1u, first.Generation);
-        Assert.Equal(0x00BEEF, first.ToObjectId());
+        Assert.Equal(1u, gen);
+        Assert.Equal((ulong)0x00BEEFu, wire.Value);
+        Assert.Equal(1u, wire.Generation);
+        Assert.Equal(0x00BEEF, wire.ToObjectId());
     }
+
+    [Fact]
+    public void BeginLife_bumps_generation_for_same_object_id()
+    {
+        var map = new EntityIdMap();
+        Assert.Equal(1u, map.BeginLife(7));
+        Assert.Equal(2u, map.BeginLife(7));
+        Assert.Equal(2u, map.ToEntityId(7).Generation);
+    }
+
 }

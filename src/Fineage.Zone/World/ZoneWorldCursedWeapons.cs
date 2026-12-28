@@ -481,6 +481,7 @@ public sealed partial class ZoneWorld
         NetBridge.FanoutPlayerStats([player.ObjectId], new PlayerStatsMsg
         {
             ObjectId = player.ObjectId,
+            WireGeneration = RequireWireGeneration(player),
             Level = player.Level,
             Exp = player.Exp,
             Sp = player.Sp,

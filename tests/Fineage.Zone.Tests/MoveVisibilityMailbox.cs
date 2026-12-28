@@ -75,5 +75,5 @@ internal sealed class MoveVisibilityMailbox
             .ToList();
 
     public static (int originX, int originY, int destX, int destY, bool running) DecodeMove(object?[] args) =>
-        ((int)args[2]!, (int)args[3]!, (int)args[5]!, (int)args[6]!, (bool)args[8]!);
+        ((int)args[3]!, (int)args[4]!, (int)args[6]!, (int)args[7]!, (bool)args[9]!);
 }

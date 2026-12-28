@@ -99,8 +99,8 @@ public sealed class NetMoveVisibilityMailboxTests
         m.Step(1);
         var gait = m.Rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType))
             .Last(a => ((IReadOnlyList<int>)a[0]!).Contains(b.ObjectId));
-        Assert.False((bool)gait[2]!);
-        Assert.Equal(walk, (float)gait[4]!);
+        Assert.False((bool)gait[3]!);
+        Assert.Equal(walk, (float)gait[5]!);
         var leg = MoveVisibilityMailbox.DecodeMove(MoveVisibilityMailbox.MovesFor(m.Rec, b.ObjectId, a.ObjectId).Skip(moves0).Last());
         Assert.False(leg.running);
         int fromX = a.Player.X;

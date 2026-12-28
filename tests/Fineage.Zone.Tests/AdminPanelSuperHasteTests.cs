@@ -132,7 +132,7 @@ public sealed class AdminPanelSuperHasteTests
 
         var moveTypes = kit.Rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType));
         Assert.Contains(moveTypes, m => (int)m[1]! == gm.Player.ObjectId
-            && (float)m[3]! == ZoneCombat.MaxRunSpeed && (float)m[4]! == ZoneCombat.MaxRunSpeed);
+            && (float)m[4]! == ZoneCombat.MaxRunSpeed && (float)m[5]! == ZoneCombat.MaxRunSpeed);
     }
 
     [Fact]

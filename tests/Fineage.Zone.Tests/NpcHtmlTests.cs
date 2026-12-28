@@ -409,10 +409,10 @@ public sealed class NpcHtmlTests
 
         var turns = Bench(bench, "FanoutPositionCorrection");
         var playerTurn = Assert.Single(turns, c => (int)c[1]! == actor.Player.ObjectId);
-        Assert.Equal(playerToNpc, (int)playerTurn[5]!);
+        Assert.Equal(playerToNpc, (int)playerTurn[6]!);
         Assert.Contains(actor.Player.ObjectId, (IReadOnlyList<int>)playerTurn[0]!);
         var npcTurn = Assert.Single(turns, c => (int)c[1]! == MerchantObjectId);
-        Assert.Equal(npcToPlayer, (int)npcTurn[5]!);
+        Assert.Equal(npcToPlayer, (int)npcTurn[6]!);
         Assert.Contains(actor.Player.ObjectId, (IReadOnlyList<int>)npcTurn[0]!);
     }
 

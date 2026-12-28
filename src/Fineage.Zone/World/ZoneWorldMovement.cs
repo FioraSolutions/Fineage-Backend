@@ -97,6 +97,7 @@ public sealed partial class ZoneWorld
                 bridge.FanoutMoveState(
                     [entity.ObjectId],
                     entity.ObjectId,
+                    RequireWireGeneration(entity),
                     ack.OriginX, ack.OriginY, ack.OriginZ,
                     ack.DestX, ack.DestY, ack.DestZ,
                     entity.Running);

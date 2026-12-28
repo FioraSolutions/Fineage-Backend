@@ -75,7 +75,7 @@ cover them.
 | `RunCombatTimersUntil` | `src/Fineage.Zone/World/ZoneWorldAttack.cs:215` | <summary>Test hook: drain the timers due by <paramref name="untilUnixMs"/> (each at its due ms) without a tick.</summary> |
 | `RunDamageTriggersOnStep` | `src/Fineage.Zone/World/ZoneWorldCastInterrupt.cs:72` | <summary>Test hook: hand damage to a player from an attacker (Mobius onCreatureDamageReceived path).</summary> |
 | `ReloadClansFromStore` | `src/Fineage.Zone/World/ZoneWorldClan.cs:135` | <summary>Test hook: reread clan rows the store gained after boot (siege registration reads this cache).</summary> |
-| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:334` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
+| `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:335` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:517` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
 | `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:585` | test hooks |
 | `ApplyPlayerDeathOnStep` | `src/Fineage.Zone/World/ZoneWorldDeath.cs:41` | <summary>Test hook: full player death pipeline with a killer object id.</summary> |
@@ -128,7 +128,7 @@ cover them.
 | `DespawnNpcNow` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:171` | <summary>Test hook: despawn an NPC (corpse decay path) so its respawn timer starts.</summary> |
 | `AdvanceSpawnSystem` | `src/Fineage.Zone/World/ZoneWorldSpawns.cs:178` | <summary>Test hook: advance respawn timers without waiting on the simulation loop.</summary> |
 | `LivingAttackableNpcs` | `src/Fineage.Zone/World/ZoneWorldSpoil.Members.cs:200` | <summary>Test hook: up to <paramref name="take"/> living attackable NPCs.</summary> |
-| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:1190` | test hooks |
+| `SummonOfOnStep` | `src/Fineage.Zone/World/ZoneWorldSummons.cs:1193` | test hooks |
 
 ### Settable state members that only tests assign
 

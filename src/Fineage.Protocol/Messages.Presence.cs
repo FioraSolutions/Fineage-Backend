@@ -61,6 +61,7 @@ public sealed class PaperdollSlotMsg
 public sealed class UserInfoMsg
 {
     public int ObjectId { get; set; }
+    public uint WireGeneration { get; set; }
     public string Name { get; set; } = "";
     public int ClassId { get; set; }
     /// <summary>0 human … race ordinals. Net clients need this on the owner sheet.</summary>

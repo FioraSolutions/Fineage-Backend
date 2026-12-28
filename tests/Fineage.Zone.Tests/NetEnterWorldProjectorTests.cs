@@ -57,7 +57,7 @@ public class NetEnterWorldProjectorTests
         ledgerJournal: new MemoryLedgerJournal()
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, ch.Id, ch.Account, ch.Name, ch.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, store, world.SessionOwner, world, ch.Id, ch.Account, ch.Name, ch.ClassId);
 
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         Assert.True(world.TryGetLivePlayer(session, out var entity));
@@ -67,7 +67,7 @@ public class NetEnterWorldProjectorTests
         Assert.True(entity.Inventory!.Items.Count > 0);
         Assert.True(entity.KnownSkills.Count > 0);
 
-        var self = EntityId.FromObjectId(ch.Id);
+        var self = EntityId.FromObjectId(ch.Id, 1u);
         var packets = NetEnterWorldProjector.FromEntity(entity, self, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         Assert.Equal(1, packets.Spawn.Race);
         Assert.Equal(25, packets.Spawn.ClassId);

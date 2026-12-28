@@ -237,7 +237,7 @@ public sealed class NpcTemplateSpawnTests
         var login = new LoginService(store, ZoneHandoffTestKit.HandoffStore(store, world.SessionOwner), WorldStatePunishments.Gate(store), LoginServiceDependencies.Create(TimeProvider.System));
         var ticket = login.Play("merchant", "secretsecret1", "Buyer", HumanClasses.Fighter).Value!;
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(session, store, world.SessionOwner, ticket, DateTimeOffset.UtcNow, world);
         Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
         // Non-attackable NPCs must still be selectable (talk / target frame); combat stays blocked.
         Assert.Null(await world.TrySelectTargetAsync(session, info.ObjectId, CancellationToken.None));

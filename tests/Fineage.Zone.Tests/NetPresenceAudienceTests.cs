@@ -16,7 +16,7 @@ public sealed class NetPresenceAudienceTests
         var hub = new NetPresenceHub();
         using var first = new Pair();
         using var second = new Pair();
-        hub.Register(1, first.Connection, EntityId.FromObjectId(1));
+        hub.Register(1, first.Connection, EntityId.FromObjectId(1, 1u));
         hub.Register(2, second.Connection, EntityId.FromObjectId(2, generation: 4));
 
         AudienceSnapshot audience = hub.CaptureAudience([1, 99, 2], NetOpcode.MoveState);
@@ -68,8 +68,8 @@ public sealed class NetPresenceAudienceTests
         var hub = new NetPresenceHub();
         using var stillHere = new Pair();
         using var gone = new Pair();
-        hub.Register(11, stillHere.Connection, EntityId.FromObjectId(11));
-        hub.Register(12, gone.Connection, EntityId.FromObjectId(12));
+        hub.Register(11, stillHere.Connection, EntityId.FromObjectId(11, 1u));
+        hub.Register(12, gone.Connection, EntityId.FromObjectId(12, 1u));
 
         // Detaching runs one player at a time: the snapshot taken before the leave still lists a peer whose entry the
         // earlier player's unload already removed. That is not a lost frame, so it must not report a missing handle.

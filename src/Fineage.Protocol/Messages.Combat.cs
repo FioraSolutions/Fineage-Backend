@@ -14,7 +14,9 @@ public sealed class AttackRequestMsg
 public sealed class AttackMsg
 {
     public int AttackerObjectId { get; set; }
+    public uint AttackerWireGeneration { get; set; }
     public int TargetObjectId { get; set; }
+    public uint TargetWireGeneration { get; set; }
     public int Damage { get; set; }
     public byte Flags { get; set; }
     public int AttackerX { get; set; }
@@ -31,6 +33,7 @@ public sealed class AttackMsg
 public sealed class StatusUpdateMsg
 {
     public int ObjectId { get; set; }
+    public uint WireGeneration { get; set; }
     public int[] AttributeIds { get; set; } = [];
     public int[] Values { get; set; } = [];
     /// <summary>
@@ -47,6 +50,7 @@ public sealed class StatusUpdateMsg
 public sealed class PlayerStatsMsg
 {
     public int ObjectId { get; set; }
+    public uint WireGeneration { get; set; }
     public int Level { get; set; }
     public long Exp { get; set; }
     public int Sp { get; set; }

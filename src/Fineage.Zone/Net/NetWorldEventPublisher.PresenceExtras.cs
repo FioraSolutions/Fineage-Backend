@@ -24,12 +24,14 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.MacroList, payload);
     }
 
-    void IWorldEventPublisher.FanoutChangeWaitType(IReadOnlyList<int> watcherObjectIds, int objectId, int waitType, int x, int y, int z)
+    void IWorldEventPublisher.FanoutChangeWaitType(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int waitType, int x, int y, int z)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "ChangeWaitType", objectId))
+            return;
         var payload = NetCodec.EncodeChangeWaitType(new ChangeWaitTypeNetMsg
         {
             EntityValue = (ulong)(uint)objectId,
-            EntityGeneration = 1,
+            EntityGeneration = entityGeneration,
             WaitType = waitType,
             X = x,
             Y = y,
@@ -38,12 +40,14 @@ sealed partial class NetWorldEventPublisher
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.ChangeWaitType, payload);
     }
 
-    void IWorldEventPublisher.FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, SocialActionId actionId)
+    void IWorldEventPublisher.FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, SocialActionId actionId)
     {
+        if (EntityWireEncodeGuard.ShouldDrop(entityGeneration, "SocialAction", objectId))
+            return;
         var payload = NetCodec.EncodeSocialAction(new SocialActionNetMsg
         {
             EntityValue = (ulong)(uint)objectId,
-            EntityGeneration = 1,
+            EntityGeneration = entityGeneration,
             ActionId = actionId.Value
         });
         _presence.TryBroadcast(watcherObjectIds, NetOpcode.SocialAction, payload);

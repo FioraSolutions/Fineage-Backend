@@ -114,7 +114,7 @@ public sealed class NetSkillTests
 
         // The Net enter burst ships the same book the projector builds from the live entity.
         Assert.True(bench.World.TryGetLivePlayer(actor.Session, out var entity));
-        var packets = NetEnterWorldProjector.FromEntity(entity, EntityId.FromObjectId(actor.ObjectId), 0);
+        var packets = NetEnterWorldProjector.FromEntity(entity, EntityId.FromObjectId(actor.ObjectId, 1u), 0);
         Assert.Contains(packets.Skills.Skills, row => row.SkillId == 194);
         Assert.Equal(entity.KnownSkills.Count, packets.Skills.Skills.Length);
 

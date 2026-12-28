@@ -186,6 +186,11 @@ public sealed partial class ZoneWorld
                     return 1;
 
                 var watchers = SnapshotKnownPlayers(session).ConvertAll(peer => peer.ObjectId);
+                uint despawnGeneration = 0;
+                if (_byId.TryGetValue(session.ObjectId, out var rollbackEntity))
+                    despawnGeneration = RequireWireGeneration(rollbackEntity);
+                else if (!TryGetEntityWireGeneration(session.ObjectId, out despawnGeneration))
+                    ZoneLog.Error($"enter fence rollback despawn missing wire generation objectId={session.ObjectId}");
                 if (!TryDetachPlayer(session, capturePersist: false, out _, out _))
                 {
                     ZoneLog.Error(
@@ -194,8 +199,8 @@ public sealed partial class ZoneWorld
                 }
 
                 CountOnlinePlayers();
-                if (watchers.Count > 0 && session.ObjectId != 0)
-                    NetBridge?.FanoutEntityDespawn(watchers, session.ObjectId);
+                if (watchers.Count > 0 && session.ObjectId != 0 && despawnGeneration != 0)
+                    NetBridge?.FanoutEntityDespawn(watchers, session.ObjectId, despawnGeneration);
                 return 1;
             }, rollbackCts.Token).ConfigureAwait(false);
             return result > 0;
@@ -512,6 +517,7 @@ public sealed partial class ZoneWorld
         RememberPenalties(session, loaded.Stored);
         // One subscription per live player: the HP setter asks this for every assignment (Mobius setCurrentHp's CE45).
         entity.HpChanged = OnPlayerHpChanged;
+        BindPlayerWireGenerationFromRegistry(entity);
         _byId[entity.ObjectId] = entity;
         if (entity.Abnormals.Count > 0)
             _byId.Join(entity, ActiveSets.WithAbnormals);

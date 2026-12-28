@@ -27,6 +27,9 @@ sealed partial class ZoneEntity : IRegionMember
 
     public int ObjectId { get; init; }
 
+    /// <summary>Wire EntityGeneration for the current client-visible life (set once at BeginLife).</summary>
+    public uint WireGeneration { get; set; }
+
     /// <summary>The scheduling sets this entity is in; the owning region indexes them.</summary>
     public ActiveSets ActiveSets => _activeSets;
 

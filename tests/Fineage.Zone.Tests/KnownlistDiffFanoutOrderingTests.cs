@@ -204,7 +204,7 @@ public sealed class KnownlistDiffFanoutOrderingTests
 
         fanout.Begin();
         bridge.FanoutKnownlistDiff(1, added: [7], removed: []);
-        bridge.FanoutMoveState([1], moverObjectId: 7, 0, 0, 0, 100, 0, 0, running: true);
+        bridge.FanoutMoveState([1], moverObjectId: 7, 1u, 0, 0, 0, 100, 0, 0, running: true);
         fanout.Seal();
         try
         {
@@ -284,11 +284,12 @@ public sealed class KnownlistDiffFanoutOrderingTests
         int entering1 = kit.World.SpawnMonsterAt(20001, observer.X + 5000, observer.Y, observer.Z).ObjectId;
         int entering2 = kit.World.SpawnMonsterAt(20001, observer.X + 5100, observer.Y, observer.Z).ObjectId;
 
-        var fanout = new NetKnownlistFanout(kit.World, new EntityIdMap(), new NetPresenceHub(), _ => 300, _ => 0);
+        var map = (EntityIdMap)kit.World.EntityWireGenerations;
+        var fanout = new NetKnownlistFanout(kit.World, map, new NetPresenceHub(), _ => 300, _ => 0);
         var frames = fanout.EncodeKnownlistDiffNetFrames(
             observer.ObjectId,
             added: [entering1, entering2],
-            removed: [leaving1, leaving2]);
+            removed: KnownlistRemoval.Capture(kit.World, [leaving1, leaving2]));
 
         int lastDespawn = frames.FindLastIndex(f => f.Opcode == NetOpcode.EntityDespawn);
         int firstSpawn = frames.FindIndex(f => f.Opcode == NetOpcode.EntitySpawn);

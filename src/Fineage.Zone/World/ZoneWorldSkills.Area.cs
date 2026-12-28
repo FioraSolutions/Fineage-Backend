@@ -203,6 +203,7 @@ public sealed partial class ZoneWorld
                 FanoutVitals(t, new StatusUpdateMsg
                 {
                     ObjectId = t.ObjectId,
+                    WireGeneration = RequireWireGeneration(t),
                     AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
                     Values = [t.CurMp, t.MaxMp]
                 });
@@ -416,6 +417,7 @@ public sealed partial class ZoneWorld
     static StatusUpdateMsg CasterMpStatus(ZoneEntity player) => new()
     {
         ObjectId = player.ObjectId,
+        WireGeneration = RequireWireGeneration(player),
         AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
         Values = [player.CurMp, player.MaxMp]
     };

@@ -377,7 +377,7 @@ public sealed class WeightPenaltyWorldTests
 
         // Re-entering rebuilds the inventory from the store and runs refreshOverloaded again after RefreshKnownSkills.
         ZoneHandoffTestKit.BindSessionWithLease(
-            session, kit.Store, kit.World.SessionOwner, session.ObjectId, session.Account, session.Name, session.ClassId, session.Race, session.Sex);
+            session, kit.Store, kit.World.SessionOwner, kit.World, session.ObjectId, session.Account, session.Name, session.ClassId, session.Race, session.Sex);
         Assert.True(await kit.World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(kit.World.TryGetLivePlayer(session, out var back));
         Assert.Equal(target, back.Inventory!.TotalWeight);
@@ -424,10 +424,10 @@ public sealed class WeightPenaltyWorldTests
 
         var move = rec.Of(nameof(IWorldEventPublisher.FanoutChangeMoveType)).Last();
         Assert.Equal(player.ObjectId, (int)move[1]!);
-        Assert.Equal(player.Running, (bool)move[2]!);
-        Assert.Equal(player.RunSpeed, (float)move[3]!, 2);
-        Assert.Equal(player.WalkSpeed, (float)move[4]!, 2);
-        Assert.False((bool)move[5]!); // dry land
+        Assert.Equal(player.Running, (bool)move[3]!);
+        Assert.Equal(player.RunSpeed, (float)move[4]!, 2);
+        Assert.Equal(player.WalkSpeed, (float)move[5]!, 2);
+        Assert.False((bool)move[6]!); // dry land
     }
 
     [Fact]

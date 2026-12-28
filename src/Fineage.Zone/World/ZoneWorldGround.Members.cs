@@ -359,6 +359,7 @@ public sealed partial class ZoneWorld
             GroundProtectUntilMs = ownerObjectId != 0 ? NowUnixMs() + DropProtectMs : 0,
             GroundExpireAtMs = expireAtMs
         };
+        AssignEntityWireLife(ground);
         _byId[objectId] = ground;
         if (expireAtMs > 0)
             _expiringGround.Add(objectId);
@@ -383,6 +384,7 @@ public sealed partial class ZoneWorld
             {
                 CharObjectId = dropperObjectId,
                 ObjectId = objectId,
+                WireGeneration = ground.WireGeneration,
                 ItemId = itemId,
                 X = x,
                 Y = y,
@@ -436,10 +438,9 @@ public sealed partial class ZoneWorld
         });
         DropWatcherIndex(objectId);
 
+        uint despawnGeneration = ground.WireGeneration;
         if (netWatchers is { Count: > 0 } && NetBridge != null)
-        {
-            NetBridge.FanoutEntityDespawn(netWatchers, objectId);
-        }
+            NetBridge.FanoutEntityDespawn(netWatchers, objectId, despawnGeneration);
     }
 
 }

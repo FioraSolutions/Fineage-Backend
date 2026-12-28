@@ -186,6 +186,7 @@ public sealed partial class ZoneWorld
                 NetBridge.FanoutMoveState(
                     netWatchers,
                     entity.ObjectId,
+                    RequireWireGeneration(entity),
                     ack.OriginX, ack.OriginY, ack.OriginZ,
                     ack.DestX, ack.DestY, ack.DestZ,
                     entity.Running);

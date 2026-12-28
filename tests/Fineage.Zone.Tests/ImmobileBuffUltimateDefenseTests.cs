@@ -119,9 +119,9 @@ public sealed class ImmobileBuffUltimateDefenseTests
             .Where(a => a[0] is IReadOnlyList<int> watchers &&
                         watchers.Count == 1 && watchers[0] == player.ObjectId &&
                         (int)a[1]! == player.ObjectId &&
-                        (int)a[2]! == (int)a[5]!).ToList();
+                        (int)a[3]! == (int)a[6]!).ToList();
         Assert.NotEmpty(ownerStops);
-        Assert.All(ownerStops, args => Assert.Equal(player.X, args[2]));
+        Assert.All(ownerStops, args => Assert.Equal(player.X, args[3]));
     }
 
     sealed class NeverLandDebuffRandom : Random
@@ -334,8 +334,13 @@ public sealed class ImmobileBuffUltimateDefenseTests
         Assert.True(ZoneWorld.IsImmobilized(mob));
         kit.World.SetAggroTarget(mob, player.ObjectId);
         mob.NextMobAttackMs = 0;
+        mob.CastingUntilMs = 0;
         await kit.World.RunCombatTickAsync(CancellationToken.None);
-        kit.World.RunCombatTimersUntil(kit.Now.ToUnixTimeMilliseconds() + ZoneCombat.AttackTimeMs(253) / 2 + 50);
+        Assert.True(
+            mob.Attack.SwingStartUnixMs > 0,
+            "adjacent immobile NPC must begin a melee swing on the combat tick (Mobius ImmobileBuff still attacks in range)");
+        int hitMs = ZoneCombat.HitTimeMs(253);
+        kit.World.RunCombatTimersUntil(mob.Attack.SwingStartUnixMs + hitMs + 1);
         Assert.True(player.CurHp < hpBefore, "adjacent NPC under ImmobileBuff must still land melee");
     }
 
@@ -353,7 +358,7 @@ public sealed class ImmobileBuffUltimateDefenseTests
         var frames = await who.DrainAsync();
         var move = Assert.Single(frames.Where(f => f.Opcode == NetOpcode.MoveState)
             .Select(f => NetCodec.DecodeMoveState(f.Payload))
-            .Where(m => m.EntityValue == who.EntityValue));
+, m => m.EntityValue == who.EntityValue);
         Assert.Equal(sx, move.DestX);
         Assert.Equal(sx, move.OriginX);
     }

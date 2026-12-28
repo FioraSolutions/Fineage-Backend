@@ -129,6 +129,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     internal static Fineage.Protocol.EtcStatusUpdateMsg EtcStatusOf(ZoneEntity player, bool dangerArea = false) => new()
     {
+        WireGeneration = RequireWireGeneration(player),
         Charges = player.ForceCharges,
         WeightPenalty = player.WeightPenaltyLevel,
         ChatBlocked = false,

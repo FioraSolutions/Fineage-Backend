@@ -58,7 +58,7 @@ public sealed class ZoneAttackStanceOnCastTests
         // Mobius onMagicFinalizer: not isBad() → no clientStartAutoAttack / AutoAttackStart and no stance window.
         Assert.DoesNotContain(
             bench.Rec.Of(nameof(IWorldEventPublisher.FanoutAttackStance)),
-            args => args[1] is int id && id == caster.ObjectId && args[2] is true);
+            args => args[1] is int id && id == caster.ObjectId && args[3] is true);
         Assert.True(caster.CombatUntilUnixMs <= now);
     }
 

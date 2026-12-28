@@ -355,7 +355,9 @@ public sealed partial class ZoneWorld
         var attack = new AttackMsg
         {
             AttackerObjectId = npc.ObjectId,
+            AttackerWireGeneration = RequireWireGeneration(npc),
             TargetObjectId = victim.ObjectId,
+            TargetWireGeneration = RequireWireGeneration(victim),
             Damage = damage,
             Flags = flags,
             AttackerX = npc.X,

@@ -175,7 +175,7 @@ public sealed class ZoneCrowdControlPersistTests
     {
         var session = new ZoneSession();
         ZoneHandoffTestKit.BindSessionWithLease(
-            session, bench.Store, bench.World.SessionOwner, record.Id, record.Account, record.Name, record.ClassId);
+            session, bench.Store, bench.World.SessionOwner, bench.World, record.Id, record.Account, record.Name, record.ClassId);
         return session;
     }
 

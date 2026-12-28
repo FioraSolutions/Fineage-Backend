@@ -237,7 +237,7 @@ internal sealed class NetTestKit : IDisposable
     public async Task<(ZoneSession Session, ZoneEntity Entity)> EnterAsync(Character who)
     {
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, Store, World.SessionOwner, who.CharacterId, who.Account, who.Name, who.ClassId);
+        ZoneHandoffTestKit.BindSessionWithLease(session, Store, World.SessionOwner, World, who.CharacterId, who.Account, who.Name, who.ClassId);
         Assert.True(await World.TryEnterAsync(session, CancellationToken.None));
         Assert.True(World.TryGetLivePlayer(session, out var entity));
         return (session, entity);

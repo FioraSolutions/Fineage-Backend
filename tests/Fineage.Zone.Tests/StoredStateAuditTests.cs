@@ -26,7 +26,7 @@ public sealed class StoredStateAuditTests
         Assert.Equal(CreateCharacterStatus.Ok, bench.Store.TryAddCharacter("ghost", "Ghost", 0, 0, 0, out var created,
             [new StoredItem(Adena, 10, -1, ObjectId: 0), new StoredItem(RemovedId, 1, -1, ObjectId: 0)]));
         var session = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionWithLease(session, bench.Store, bench.World.SessionOwner, created!.Id, "ghost", "Ghost", 0);
+        ZoneHandoffTestKit.BindSessionWithLease(session, bench.Store, bench.World.SessionOwner, bench.World, created!.Id, "ghost", "Ghost", 0);
 
         Assert.False(await bench.World.TryEnterAsync(session, CancellationToken.None));
         Assert.NotNull(session.EnterRefusal);
@@ -60,7 +60,7 @@ public sealed class StoredStateAuditTests
 
         var again = new ZoneSession();
         ZoneHandoffTestKit.BindSessionFromFreshSelect(
-            again, bench.Store, bench.World.SessionOwner, account, id, bench.Now());
+            again, bench.Store, bench.World.SessionOwner, account, id, bench.Now(), bench.World);
         Assert.False(await bench.World.TryEnterAsync(again, CancellationToken.None));
         Assert.Contains($"id={RemovedId}", again.EnterRefusal);
         Assert.Contains("learned-skill", again.EnterRefusal);

@@ -26,7 +26,7 @@ public sealed class KnownlistDiffLiveSimulationTests
 
         var hub = new NetPresenceHub();
         await using var conn = await PresenceLoopback.OpenAsync();
-        hub.Register(player.ObjectId, conn.Connection, EntityId.FromObjectId(player.ObjectId));
+        hub.Register(player.ObjectId, conn.Connection, EntityId.FromObjectId(player.ObjectId, 1u));
 
         var ids = new EntityIdMap();
         var knownlist = new NetKnownlistFanout(kit.World, ids, hub, _ => 300, _ => 300);

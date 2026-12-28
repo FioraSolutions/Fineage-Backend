@@ -120,7 +120,7 @@ public sealed partial class ZoneWorld
         if (watchers.Count == 0)
             return;
         NetBridge.FanoutStatusUpdate(watchers,
-            new StatusUpdateMsg { ObjectId = player.ObjectId, AttributeIds = attrs, Values = values! });
+            new StatusUpdateMsg { ObjectId = player.ObjectId, WireGeneration = RequireWireGeneration(player), AttributeIds = attrs, Values = values! });
     }
 
     static (int[], int[]) AppendAttr(int[]? attrs, int[]? values, int attr, int value)

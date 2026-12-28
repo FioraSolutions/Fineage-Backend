@@ -193,6 +193,7 @@ public sealed partial class ZoneWorld
             NetBridge.FanoutStatusUpdate([player.ObjectId], new StatusUpdateMsg
             {
                 ObjectId = player.ObjectId,
+                WireGeneration = RequireWireGeneration(player),
                 AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
                 Values = [player.CurMp, player.MaxMp]
             });

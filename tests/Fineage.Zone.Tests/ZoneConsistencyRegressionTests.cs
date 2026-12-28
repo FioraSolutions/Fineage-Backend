@@ -123,7 +123,7 @@ public sealed class ZoneConsistencyRegressionTests
         kit.World.AdvanceFanoutMoveSyncToNewWatchers(mover, [watcher.ObjectId], legAckAlreadySent: false);
 
         Assert.Contains(rec.Of(nameof(IWorldEventPublisher.FanoutMoveState)),
-            args => (int)args[1]! == mover.ObjectId && (int)args[5]! == mover.MoveDestX);
+            args => (int)args[1]! == mover.ObjectId && (int)args[6]! == mover.MoveDestX);
     }
 
     sealed class FlakyLedgerJournal(int failuresBeforeSuccess) : MemoryLedgerJournal

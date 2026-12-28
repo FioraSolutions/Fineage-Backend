@@ -251,7 +251,7 @@ public sealed class ZoneProactiveAggroTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
             world.SessionOwner = zoneId;
             var session = new ZoneSession();
-            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow);
+            ZoneHandoffTestKit.BindSessionFromHandoff(session, store, zoneId, ticket.Value!, DateTimeOffset.UtcNow, world);
             Assert.True(await world.TryEnterAsync(session, CancellationToken.None));
             Assert.True(world.TryGetLivePlayer(session, out var player));
             var pos = (player.X, player.Y, player.Z);
@@ -290,7 +290,7 @@ public sealed class ZoneProactiveAggroTests
 , adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         fight.SessionOwner = zoneId;
         var fightSession = new ZoneSession();
-        ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, zoneId, play.Value!, DateTimeOffset.UtcNow);
+        ZoneHandoffTestKit.BindSessionFromHandoff(fightSession, store, zoneId, play.Value!, DateTimeOffset.UtcNow, fight);
         Assert.True(await fight.TryEnterAsync(fightSession, CancellationToken.None));
         Assert.True(fight.TryGetLivePlayer(fightSession, out var player));
         return (fight, player);

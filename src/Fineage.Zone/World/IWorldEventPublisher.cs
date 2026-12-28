@@ -11,6 +11,7 @@ interface IWorldEventPublisher
     void FanoutMoveState(
         IReadOnlyList<int> watcherObjectIds,
         int moverObjectId,
+        uint moverGeneration,
         int originX,
         int originY,
         int originZ,
@@ -37,14 +38,14 @@ interface IWorldEventPublisher
     Action PrepareCharInfo(IReadOnlyList<int> watcherObjectIds, int objectId);
 
     /// <summary>Mobius ChangeMoveType (gait + effective speeds) for <paramref name="moverObjectId"/>. Called on the simulation thread.</summary>
-    void FanoutChangeMoveType(IReadOnlyList<int> watcherObjectIds, int moverObjectId, bool running, float runSpeed, float walkSpeed, bool inWater);
+    void FanoutChangeMoveType(IReadOnlyList<int> watcherObjectIds, int moverObjectId, uint moverGeneration, bool running, float runSpeed, float walkSpeed, bool inWater);
 
     /// <summary>
     /// Mobius <c>StopRotation</c> (also the tail of <c>StartRotation</c>): the pawn now faces <paramref name="heading"/>.
     /// Sent as PositionCorrection because the Net contract has no dedicated rotation opcode and the client already
     /// applies X/Y/Z/heading from it. Called on the simulation thread.
     /// </summary>
-    void FanoutPositionCorrection(IReadOnlyList<int> watcherObjectIds, int objectId, int x, int y, int z, int heading);
+    void FanoutPositionCorrection(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int x, int y, int z, int heading);
 
     /// <summary>
     /// Mobius EtcStatusUpdate (weight penalty level, grade-penalty flag, force charges) to the owner.
@@ -53,7 +54,7 @@ interface IWorldEventPublisher
     void FanoutEtcStatusUpdate(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.EtcStatusUpdateMsg status);
 
     /// <summary>Mobius AutoAttackStart (<paramref name="inStance"/>) / AutoAttackStop for <paramref name="objectId"/>. Called on the simulation thread.</summary>
-    void FanoutAttackStance(IReadOnlyList<int> watcherObjectIds, int objectId, bool inStance);
+    void FanoutAttackStance(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, bool inStance);
 
     /// <summary>Mobius ExAutoSoulShot: auto use of shot <paramref name="itemId"/> is now on/off. Called on the simulation thread.</summary>
     void FanoutAutoSoulShot(IReadOnlyList<int> watcherObjectIds, int itemId, bool enabled);
@@ -71,13 +72,13 @@ interface IWorldEventPublisher
 
     /// <summary>Mobius Die packet for <paramref name="objectId"/> (killer may be 0). Called on the simulation thread.</summary>
     /// <param name="restartFlags">Optional <see cref="Fineage.Net.Contract.EntityDieMsg"/> restart buttons (castle / siege HQ).</param>
-    void FanoutDie(IReadOnlyList<int> watcherObjectIds, int objectId, int killerObjectId, int restartFlags = 0);
+    void FanoutDie(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int killerObjectId, int restartFlags = 0);
 
     /// <summary>Mobius DropItem (ground spawn with dropper FX). Called on the simulation thread.</summary>
     void FanoutDropItem(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.DropItemMsg drop);
 
     /// <summary>Mobius DeleteObject for <paramref name="objectId"/>. Called on the simulation thread.</summary>
-    void FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId);
+    void FanoutEntityDespawn(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration);
 
     /// <summary>
     /// Mobius <c>GetItem</c> (Item.java:249 <c>pickupMe</c>: <c>creature.broadcastPacket(new GetItem(this, creature.getObjectId()))</c>):
@@ -167,10 +168,10 @@ interface IWorldEventPublisher
     void FanoutMacroList(IReadOnlyList<int> watcherObjectIds, Fineage.Protocol.MacroListMsg list);
 
     /// <summary>Mobius ChangeWaitType (sit/stand) for <paramref name="objectId"/>. Called on the simulation thread.</summary>
-    void FanoutChangeWaitType(IReadOnlyList<int> watcherObjectIds, int objectId, int waitType, int x, int y, int z);
+    void FanoutChangeWaitType(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, int waitType, int x, int y, int z);
 
     /// <summary>Mobius SocialAction (gesture) for <paramref name="objectId"/>. Called on the simulation thread.</summary>
-    void FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, Fineage.Protocol.SocialActionId actionId);
+    void FanoutSocialAction(IReadOnlyList<int> watcherObjectIds, int objectId, uint entityGeneration, Fineage.Protocol.SocialActionId actionId);
 
     /// <summary>
     /// Mobius <c>MyTargetSelected</c> (selector 0 + colour) or peer <c>TargetSelected</c>

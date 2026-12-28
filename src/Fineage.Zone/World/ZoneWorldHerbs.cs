@@ -54,6 +54,7 @@ public sealed partial class ZoneWorld
             FanoutVitals(player, new StatusUpdateMsg
             {
                 ObjectId = player.ObjectId,
+                WireGeneration = RequireWireGeneration(player),
                 AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp, InterludeStatus.CurMp, InterludeStatus.MaxMp],
                 Values = [player.CurHp, player.MaxHp, player.CurMp, player.MaxMp]
             });

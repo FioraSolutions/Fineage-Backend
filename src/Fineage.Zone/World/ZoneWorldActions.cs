@@ -208,7 +208,7 @@ public sealed partial class ZoneWorld
         if (player.MoveActive && NetBridge != null)
         {
             // Remote Net pawns re-target the remaining leg with the new gait.
-            NetBridge.FanoutMoveState(KnownNetPlayersOf(player), player.ObjectId,
+            NetBridge.FanoutMoveState(KnownNetPlayersOf(player), player.ObjectId, RequireWireGeneration(player),
                 player.X, player.Y, player.Z,
                 player.MoveDestX, player.MoveDestY, player.MoveDestZ, player.Running);
         }
@@ -334,7 +334,7 @@ public sealed partial class ZoneWorld
     /// </summary>
     void BroadcastSocial(ZoneEntity actor, SocialActionId id)
     {
-        NetBridge?.FanoutSocialAction(KnownNetPlayersOf(actor), actor.ObjectId, id);
+        NetBridge?.FanoutSocialAction(KnownNetPlayersOf(actor), actor.ObjectId, RequireWireGeneration(actor), id);
     }
 
     void FanoutWaitType(ZoneEntity player, int waitType)
@@ -349,7 +349,7 @@ public sealed partial class ZoneWorld
             _ => waitType.ToString()
         };
         ZoneLog.Info($"[wait-type] obj={player.ObjectId} type={label} x={player.X} y={player.Y} z={player.Z}");
-        NetBridge?.FanoutChangeWaitType(KnownNetPlayersOf(player), player.ObjectId, waitType, player.X, player.Y, player.Z);
+        NetBridge?.FanoutChangeWaitType(KnownNetPlayersOf(player), player.ObjectId, RequireWireGeneration(player), waitType, player.X, player.Y, player.Z);
     }
 
     void FanoutMoveType(ZoneEntity player) => FanoutNetMoveType(player);
@@ -409,6 +409,6 @@ public sealed partial class ZoneWorld
             return;
         float run = actor.InWater ? actor.SwimRunSpeed : actor.RunSpeed;
         float walk = actor.InWater ? actor.SwimWalkSpeed : actor.WalkSpeed;
-        NetBridge.FanoutChangeMoveType(watchers, actor.ObjectId, actor.Running, run, walk, actor.InWater);
+        NetBridge.FanoutChangeMoveType(watchers, actor.ObjectId, RequireWireGeneration(actor), actor.Running, run, walk, actor.InWater);
     }
 }

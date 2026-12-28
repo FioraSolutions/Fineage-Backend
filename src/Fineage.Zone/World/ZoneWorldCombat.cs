@@ -210,6 +210,7 @@ public sealed partial class ZoneWorld
             NetBridge.FanoutStatusUpdate(self, new StatusUpdateMsg
             {
                 ObjectId = target.ObjectId,
+                WireGeneration = RequireWireGeneration(target),
                 AttributeIds = [InterludeStatus.MaxHp, InterludeStatus.CurHp],
                 Values = [target.MaxHp, target.CurHp]
             });
@@ -699,7 +700,9 @@ public sealed partial class ZoneWorld
         var attack = new AttackMsg
         {
             AttackerObjectId = player.ObjectId,
+            AttackerWireGeneration = RequireWireGeneration(player),
             TargetObjectId = targetId,
+            TargetWireGeneration = RequireWireGeneration(target),
             Damage = damage,
             Flags = flags,
             AttackerX = player.X,

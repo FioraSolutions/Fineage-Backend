@@ -43,6 +43,7 @@ public sealed partial class ZoneWorld
         return new UserInfoMsg
         {
             ObjectId = e.ObjectId,
+            WireGeneration = RequireWireGeneration(e),
             Name = e.Name,
             ClassId = e.ClassId,
             Race = e.Race,

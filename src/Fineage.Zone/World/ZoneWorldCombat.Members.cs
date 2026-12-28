@@ -229,6 +229,7 @@ public sealed partial class ZoneWorld
     static StatusUpdateMsg StatusFor(ZoneEntity entity) => new()
     {
         ObjectId = entity.ObjectId,
+        WireGeneration = RequireWireGeneration(entity),
         AttributeIds = [InterludeStatus.CurHp, InterludeStatus.MaxHp],
         Values = [entity.CurHp, entity.MaxHp]
     };

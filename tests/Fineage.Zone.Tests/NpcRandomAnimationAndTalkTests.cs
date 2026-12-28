@@ -96,7 +96,7 @@ public sealed class NpcRandomAnimationAndTalkTests
         driver.Step(6);
 
         var social = Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutSocialAction)));
-        var actionId = (SocialActionId)social[2]!;
+        var actionId = (SocialActionId)social[3]!;
         Assert.InRange(actionId.Value, 2, 3);
         Assert.Equal(objectId, (int)social[1]!);
     }

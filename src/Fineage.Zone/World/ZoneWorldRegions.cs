@@ -35,6 +35,8 @@ public sealed partial class ZoneWorld
     {
         using (_affinity.Step())
         {
+            if (entity.WireGeneration == 0)
+                AssignEntityWireLife(entity);
             _byId.Add(entity.ObjectId, entity);
             NoteInWorldPlayer(entity);
         }
