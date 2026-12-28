@@ -19,7 +19,7 @@ public sealed partial class NetZoneServer
     readonly CharacterLobbyService _lobby;
     readonly ZoneWorld _world;
     readonly TimeProvider _time;
-    readonly EntityIdMap _ids = new();
+    readonly EntityIdMap _ids;
     readonly NetPresenceHub _presence;
     readonly Func<DateTimeOffset> _clock;
     readonly int _maxMessagesPerSecond;
@@ -78,6 +78,7 @@ public sealed partial class NetZoneServer
         _accounts = accounts ?? throw new ArgumentNullException(nameof(accounts));
         _lobby = lobby ?? throw new ArgumentNullException(nameof(lobby));
         _world = world;
+        _ids = world.EntityWireGenerations as EntityIdMap ?? new EntityIdMap();
         _time = time ?? throw new ArgumentNullException(nameof(time));
         _authThrottle = authThrottle ?? throw new ArgumentNullException(nameof(authThrottle));
         // Character durable state is loaded by ZoneWorld.TryEnterAsync via the shared store.
@@ -131,7 +132,8 @@ public sealed partial class NetZoneServer
             WorldStatePunishments.Gate(_accounts));
         _events = new NetWorldEventPublisher(_world, _ids, _presence, _knownlist, PlayerSpawnPAtkSpd, PlayerSpawnMAtkSpd);
         _world.NetBridge = _events;
-        _world.AttachEntityWireGenerationRegistry(_ids);
+        if (!ReferenceEquals(_ids, world.EntityWireGenerations))
+            _world.AttachEntityWireGenerationRegistry(_ids);
     }
 
     int PlayerSpawnPAtkSpd(ZoneEntity entity) =>

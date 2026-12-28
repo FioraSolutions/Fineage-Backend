@@ -2,8 +2,8 @@
 
 ## Registry
 
-- Single zone-scoped map: `EntityIdMap` owned by `NetZoneServer`, attached via `ZoneWorld.AttachEntityWireGenerationRegistry`.
-- `ZoneWorld.EntityWireGenerations` is always non-null; only `AttachEntityWireGenerationRegistry` replaces the bootstrap map.
+- Single zone-scoped map: `EntityIdMap` owned by `NetZoneServer`. `ZoneWorld` bootstraps with its own `EntityIdMap` during world load (NPC `BeginLife`); `NetZoneServer` reuses that instance when it is already an `EntityIdMap`, otherwise attaches a fresh map.
+- `AttachEntityWireGenerationRegistry` only swaps the registry reference (sim-thread entity `WireGeneration` is set at `PlaceEntity` / enter / `RegisterNpcPawn`, not by scanning `_byId` at attach).
 - `BeginLife(objectId)` bumps generation (wraps `uint.MaxValue` → `1`). Entries are **not** removed on despawn; the map only grows with distinct object ids that have ever begun a life in this zone process.
 - **Memory:** one `int → uint` per object id that has used `BeginLife`. Object ids are reused after NPC death / item pickup; the map retains the latest generation for that id until the zone process exits. There is no explicit cap beyond distinct ids seen at runtime (production ids come from the zone allocator).
 

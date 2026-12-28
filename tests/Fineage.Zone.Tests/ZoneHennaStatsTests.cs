@@ -36,6 +36,7 @@ public sealed class ZoneHennaStatsTests
             Kind = ZoneEntityKind.Player,
             ClassId = 1,
             Level = 20,
+            WireGeneration = 1,
             Inventory = new PlayerInventory(GameData.LoadDefault().Items)
         };
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));

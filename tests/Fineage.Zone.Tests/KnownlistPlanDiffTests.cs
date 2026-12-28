@@ -154,6 +154,9 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
 
         Assert.NotEqual(0, groundId);
         ids.Add(groundId);
+        var wireMap = (EntityIdMap)kit.World.EntityWireGenerations!;
+        wireMap.BeginLife(9_876_543);
+        wireMap.BeginLife(9_876_544);
         ids.Add(9_876_543);
         ids.Add(9_876_544);
         return (kit, session, self, ids);
@@ -288,9 +291,12 @@ public sealed class KnownlistPlanDiffTests(ITestOutputHelper output)
         });
         foreach (int id in removed)
         {
-            var forgottenId = world.TryGetEntityById(id, out var forgotten)
-                ? EntityWireRefs.FromEntity(forgotten)
-                : ids.ToEntityId(id);
+            uint forgottenGen = world.TryGetEntityById(id, out var forgotten) && forgotten.WireGeneration != 0
+                ? forgotten.WireGeneration
+                : ids.TryGetGeneration(id, out uint registered) ? registered : 0u;
+            if (forgottenGen == 0)
+                continue;
+            var forgottenId = EntityId.FromObjectId(id, forgottenGen);
             frames.Add(NetFrame.ToSelf(
                 NetOpcode.EntityDespawn,
                 NetCodec.EncodeEntityDespawn(new EntityDespawnMsg

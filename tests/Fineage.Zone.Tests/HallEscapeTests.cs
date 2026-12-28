@@ -107,7 +107,7 @@ public sealed class HallEscapeTests
 
         Assert.Null(await kit.World.TryAdminKillPlayerAsync(session, CancellationToken.None));
         var die = Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutDie)));
-        Assert.Equal(DeathProtocol.RestartClanHall, (int)die[3]!);
+        Assert.Equal(DeathProtocol.RestartClanHall, (int)die[4]!);
 
         Assert.Null(await kit.World.TryReviveAsync(session, DeathProtocol.ReviveToClanHall, CancellationToken.None));
         var spawn = ClanHallSpawnCatalog.LoadDefault();

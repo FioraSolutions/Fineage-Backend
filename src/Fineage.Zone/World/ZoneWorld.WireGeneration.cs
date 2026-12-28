@@ -18,12 +18,6 @@ public sealed partial class ZoneWorld
     {
         ArgumentNullException.ThrowIfNull(registry);
         EntityWireGenerations = registry;
-        foreach (var entity in _byId.Values)
-        {
-            if (!registry.TryGetGeneration(entity.ObjectId, out uint generation))
-                generation = registry.BeginLife(entity.ObjectId);
-            entity.WireGeneration = generation;
-        }
     }
 
     internal uint BeginEntityWireLife(int objectId) =>
