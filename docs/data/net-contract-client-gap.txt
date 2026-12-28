@@ -6,5 +6,6 @@
 
 Codec/NetCodec.Combat.cs
 Combat/AttackWire.cs
+Ids/EntityId.cs
 Messages/WorldMessages.Combat.cs
 Opcodes/NetOpcode.cs
