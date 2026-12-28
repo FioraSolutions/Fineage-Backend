@@ -325,6 +325,30 @@ public sealed class WorldFanoutOutboxTests
     }
 
     [Fact]
+    public void Move_splash_attack_move_stays_ordered_for_splash_victim()
+    {
+        const int watcher = 1;
+        const int attacker = 11;
+        const int splash = 22;
+        var (bridge, rec, fanout) = Outbox();
+
+        fanout.Begin();
+        bridge.FanoutMoveState([watcher], splash, 1u, 0, 0, 0, 3, 0, 0, true);
+        bridge.FanoutAttackState([watcher], new AttackMsg
+        {
+            AttackerObjectId = attacker,
+            TargetObjectId = 99,
+            Damage = 1,
+            SplashHits = [new AttackSplashHit(splash, 2, 0)]
+        });
+        bridge.FanoutMoveState([watcher], splash, 1u, 3, 0, 0, 4, 0, 0, true);
+        fanout.Seal();
+        fanout.Drain();
+
+        Assert.Equal(["move 22 to 3", "attack 11->99", "move 22 to 4"], rec.Sent);
+    }
+
+    [Fact]
     public void Move_attack_move_stays_ordered_when_dispatcher_lags()
     {
         const int watcher = 1;

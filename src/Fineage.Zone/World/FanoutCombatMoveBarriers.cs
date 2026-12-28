@@ -20,6 +20,11 @@ static class FanoutCombatMoveBarriers
                     var attack = (AttackMsg)args.Payload!;
                     Add(objectIds, attack.AttackerObjectId);
                     Add(objectIds, attack.TargetObjectId);
+                    if (attack.SplashHits is { Length: > 0 } splash)
+                    {
+                        foreach (var row in splash)
+                            Add(objectIds, row.TargetObjectId);
+                    }
                     break;
                 }
             case FanoutKind.MagicSkillUse:
