@@ -293,6 +293,10 @@ public sealed partial class ZoneWorld
             return "party_busy";
         }
 
+        // Mobius CT0 @ e4b90cdf RequestJoinParty.java sends YOU_HAVE_INVITED_S1 (105) at :179-181 *before*
+        // createNewParty / addTargetToParty, so party-full (:215-218) or a late busy (:236-239) can follow 105.
+        // We emit 105 only after every gate (including pending-request registration) so the inviter never sees
+        // "You have invited …" immediately followed by 155/153/154 — intentional deviation from e4b90cdf runImpl order.
         FanPartyLine(inviter.ObjectId, PartyLines.YouInvitedToParty(targetEntity.Name));
         FanPartyAsk([targetEntity.ObjectId], new PartyAskJoinMsg
         {

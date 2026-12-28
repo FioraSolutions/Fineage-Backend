@@ -318,6 +318,25 @@ public sealed class PartySystemMessageTests
     }
 
     [Fact]
+    public async Task A_non_leader_member_inviting_a_busy_target_fanouts_ordered_153_before_leader_check()
+    {
+        var (kit, rec) = World();
+        var (_, _, member, memberEntity) = await JoinedPair(kit);
+        var (trader, _) = await kit.EnterAsync();
+        var (target, targetEntity) = await kit.EnterAsync();
+
+        Assert.Null(await kit.World.TryTradeRequestAsync(
+            trader, new TradeRequestMsg { TargetObjectId = targetEntity.ObjectId }, default));
+        rec.Calls.Clear();
+
+        Assert.Equal("party_busy", await kit.World.TryPartyInviteAsync(member, targetEntity.ObjectId, 0, default));
+
+        Assert.Equal([RequestProtocol.SysMsgTargetBusy], OrderedMessageIds(rec, memberEntity.ObjectId));
+        Assert.Equal(targetEntity.Name, Assert.Single(LinesTo(rec, memberEntity.ObjectId)).Params[0]);
+        Assert.Equal(0, PartyAskCount(rec, targetEntity.ObjectId));
+    }
+
+    [Fact]
     public async Task Inviting_into_a_full_party_fanouts_ordered_155_once()
     {
         var (kit, rec) = World();
