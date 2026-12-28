@@ -334,8 +334,13 @@ public sealed class ImmobileBuffUltimateDefenseTests
         Assert.True(ZoneWorld.IsImmobilized(mob));
         kit.World.SetAggroTarget(mob, player.ObjectId);
         mob.NextMobAttackMs = 0;
+        mob.CastingUntilMs = 0;
         await kit.World.RunCombatTickAsync(CancellationToken.None);
-        kit.World.RunCombatTimersUntil(kit.Now.ToUnixTimeMilliseconds() + ZoneCombat.AttackTimeMs(253) / 2 + 50);
+        Assert.True(
+            mob.Attack.SwingStartUnixMs > 0,
+            "adjacent immobile NPC must begin a melee swing on the combat tick (Mobius ImmobileBuff still attacks in range)");
+        int hitMs = ZoneCombat.HitTimeMs(253);
+        kit.World.RunCombatTimersUntil(mob.Attack.SwingStartUnixMs + hitMs + 1);
         Assert.True(player.CurHp < hpBefore, "adjacent NPC under ImmobileBuff must still land melee");
     }
 
