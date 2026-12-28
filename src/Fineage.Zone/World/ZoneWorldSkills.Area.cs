@@ -383,8 +383,21 @@ public sealed partial class ZoneWorld
     /// </summary>
     ZoneCombat.SkillCastTimes CastTimesOf(ZoneEntity player, SkillDefinition template, int level)
     {
+        if (template.MagicType == 2)
+            return ZoneCombat.UnscaledSkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level));
         var ps = PlayerStats(player);
-        return ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), template.MagicType == 1, ps.MAtkSpd, ps.PAtkSpd);
+        bool magic = template.MagicType == 1;
+        bool spiritAtStart = magic && ZoneCombat.ShotCastRules.SpiritshotCastSpeedAtStart(player.SpiritshotCharge);
+        bool effectWhileCasting = ZoneCombat.ShotCastRules.EffectWhileCasting(template, SignetSkillIds);
+        return ZoneCombat.AcisPlayerSkillCastTimes(
+            template.HitTimeMsAt(level),
+            template.CoolTimeMsAt(level),
+            magic,
+            ps.MAtkSpd,
+            ps.PAtkSpd,
+            spiritAtStart,
+            template.StaticHitTime,
+            effectWhileCasting);
     }
 
     /// <summary>Mobius calcAtkSpd for skill HitTime + CoolTime (<see cref="CastTimesOf"/>) and ReuseDelay.</summary>

@@ -34,6 +34,12 @@ public sealed class SkillDefinition
     /// <summary>Mobius isMagic: 0 physical, 1 magic, 2 static.</summary>
     public int MagicType { get; init; }
 
+    /// <summary>aCis <c>staticHitTime</c>: catalog hit/cool without cast-speed or shot-speed changes.</summary>
+    public bool StaticHitTime { get; init; }
+
+    /// <summary>aCis <c>staticReuse</c>: spirit shot discharge skips auto-recharge behaviour tied to reuse.</summary>
+    public bool StaticReuse { get; init; }
+
     /// <summary>Mobius effectRange (escape range at launch); 0 = use <see cref="CastRange"/>.</summary>
     public int EffectRange { get; init; }
 

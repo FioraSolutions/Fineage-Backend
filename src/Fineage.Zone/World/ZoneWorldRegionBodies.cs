@@ -30,7 +30,7 @@ internal sealed record SkillDamageMessage(
 /// template applies one; the barrier runs the land roll and the application on the target.
 /// </summary>
 internal sealed record AbnormalApplyMessage(
-    int AttackerObjectId, int TargetObjectId, int SkillId, int Level, long NowUnixMs)
+    int AttackerObjectId, int TargetObjectId, int SkillId, int Level, long NowUnixMs, int SpiritshotAtEffect = 0)
     : ZoneRegionMessage(TargetObjectId);
 
 /// <summary>
@@ -136,7 +136,15 @@ public sealed partial class ZoneWorld
                     ZoneLog.Info($"[region] abnormal {apply.SkillId} lv{apply.Level} from {apply.AttackerObjectId} on {apply.TargetObjectId} dropped: target died with the hit");
                     break;
                 }
-                ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs, attacker: caster);
+                caster.EffectSpiritshotCharge = apply.SpiritshotAtEffect;
+                try
+                {
+                    ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs, attacker: caster);
+                }
+                finally
+                {
+                    caster.EffectSpiritshotCharge = 0;
+                }
                 break;
             case SkillEffectMessage effect:
                 if (!_byId.TryGetValue(effect.HolderObjectId, out var holder))
@@ -146,8 +154,21 @@ public sealed partial class ZoneWorld
                 }
                 if (effect.Hit.Apply is not { } applyDelegate)
                     throw new InvalidOperationException($"skill effect message for holder {effect.HolderObjectId} carries no Apply delegate");
-                // DeferredEffect (player) and Action<ZoneEntity,long> (NPC support) share the (target, now) shape.
-                applyDelegate.DynamicInvoke(target, effect.NowUnixMs);
+                var effectTemplate = _game.Skills.Require(effect.Hit.SkillId);
+                int spiritAtEffect = effect.Hit.SpiritshotAtEffect;
+                holder.EffectSpiritshotCharge = spiritAtEffect > 0 ? spiritAtEffect : 0;
+                try
+                {
+                    applyDelegate.DynamicInvoke(target, effect.NowUnixMs);
+                }
+                finally
+                {
+                    if (spiritAtEffect >= 0 &&
+                        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(effectTemplate) &&
+                        spiritAtEffect > 0)
+                        DischargeCastShots(holder, soulshot: false, spiritAtEffect);
+                    holder.EffectSpiritshotCharge = 0;
+                }
                 break;
             default:
                 throw new InvalidOperationException($"region message {message.GetType().Name} has no handler");

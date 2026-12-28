@@ -25,8 +25,17 @@ public sealed partial class ZoneWorld
             return SkillProtocol.Hp;
 
         var ps = PlayerStats(player);
-        // hit + cool of THIS rank from the skills.json template: the one source (skill-combat.json stores no timing, #1276).
-        var times = ZoneCombat.SkillCast(template.HitTimeMsAt(level), template.CoolTimeMsAt(level), combat.Magic, ps.MAtkSpd, ps.PAtkSpd);
+        bool spiritAtStart = combat.Magic && ZoneCombat.ShotCastRules.SpiritshotCastSpeedAtStart(player.SpiritshotCharge);
+        bool effectWhileCasting = ZoneCombat.ShotCastRules.EffectWhileCasting(template, SignetSkillIds);
+        var times = ZoneCombat.AcisPlayerSkillCastTimes(
+            template.HitTimeMsAt(level),
+            template.CoolTimeMsAt(level),
+            combat.Magic,
+            ps.MAtkSpd,
+            ps.PAtkSpd,
+            spiritAtStart,
+            template.StaticHitTime,
+            effectWhileCasting);
         int hitTime = times.HitMs;
         int reuse = SkillReuseMsFor(player, combat.Magic, combat.ReuseDelayMs);
         int castMs = times.CastMs;
@@ -130,15 +139,10 @@ public sealed partial class ZoneWorld
         if (consumeResources && share != null && !share.ShotsCaptured)
         {
             if (combat.IsPhysical)
-            {
                 share.Soulshot = player.SoulshotCharged;
-                player.SoulshotCharged = false;
-            }
-            else
-            {
+            else if (_game.Skills.Find(combat.SkillId) is { } shotTpl &&
+                     ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(shotTpl))
                 share.Spiritshot = player.SpiritshotCharge;
-                player.SpiritshotCharge = 0;
-            }
             share.ShotsCaptured = true;
         }
 
@@ -153,12 +157,6 @@ public sealed partial class ZoneWorld
             int spirit = share != null
                 ? share.Spiritshot
                 : (consumeResources ? player.SpiritshotCharge : 0);
-            if (consumeResources && share == null)
-            {
-                player.SpiritshotCharge = 0;
-                if (spirit > 0)
-                    RechargeAutoShots(player);
-            }
             double mAtk = ps.MAtkPrecise * ZoneCombat.SpiritshotMAtkMultiplier(spirit);
             // Mobius skill magicLevel (skill-combat.json); missing table → attacker level.
             int magicLevel = combat.MagicLevelAt(level);
@@ -188,12 +186,7 @@ public sealed partial class ZoneWorld
         bool ss = share != null
             ? share.Soulshot
             : player.SoulshotCharged;
-        if (consumeResources && share == null)
-        {
-            player.SoulshotCharged = false;
-            if (ss)
-                RechargeAutoShots(player);
-        }
+        // Soulshot spend + recharge lands after the whole cast (see ResolvePendingHit / area handler).
         byte ssFlag = ss ? ZoneCombat.HitFlagSoulshot : (byte)0;
         // FatalBlow / Backstab run calcPhysicalSkillEvasion inside their own calcSuccess, and the Lethal effect of the
         // same skill still rolls afterwards (each instant effect succeeds on its own), so a blow owns its evasion roll.
@@ -304,15 +297,24 @@ public sealed partial class ZoneWorld
 
         PayCastHpAtHit(player, hit);
         var victims = HostileAffectTargets(player, primary, template, hit.Level);
+        var share = new SkillCastResourceShare { MpPaid = true };
+        if (_game.Skills.Find(combat.SkillId) is { } areaTpl &&
+            ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(areaTpl))
+        {
+            share.Spiritshot = player.SpiritshotCharge;
+            share.ShotsCaptured = true;
+        }
+
         if (victims.Count == 0)
         {
+            if (share.ShotsCaptured)
+                DischargeCastShots(player, share.Soulshot, share.Spiritshot);
             FanoutSkillLaunched(player, combat.SkillId, hit.Level, [], []);
             ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);
             return;
         }
 
         var rows = new SkillHitRow[victims.Count];
-        var share = new SkillCastResourceShare { MpPaid = true };
         bool consumeResources = true;
         for (int i = 0; i < victims.Count; i++)
         {
@@ -326,11 +328,12 @@ public sealed partial class ZoneWorld
                 roll.Lethal));
             if (victim.Summon == null && (roll.Damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
                 template.AppliesAbnormal && template.TryLevelData(hit.Level, out _))
-                Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now));
+                Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now,
+                    share.Spiritshot));
         }
 
-        if (share.ShotsCaptured && (share.Soulshot || share.Spiritshot > 0))
-            RechargeAutoShots(player);
+        if (share.ShotsCaptured)
+            DischargeCastShots(player, share.Soulshot, share.Spiritshot);
 
         FanoutSkillLaunched(player, combat.SkillId, hit.Level, victims.ToArray(), rows);
         ApplyFocusEnergyAfterCombatHit(player, combat.SkillId, hit.Level);

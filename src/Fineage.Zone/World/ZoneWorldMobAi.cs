@@ -119,8 +119,8 @@ public sealed partial class ZoneWorld
             ? RollSkillDamage(player, target, hit.Combat, hit.Level, share: share)
             : new SkillHitRoll(hit.Damage, 0);
         int damage = roll.Damage;
-        if (share != null && share.ShotsCaptured && (share.Soulshot || share.Spiritshot > 0))
-            RechargeAutoShots(player);
+        if (share != null && share.ShotsCaptured)
+            DischargeCastShots(player, share.Soulshot, share.Spiritshot);
         if (hit.Combat != null)
         {
             FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
@@ -142,7 +142,8 @@ public sealed partial class ZoneWorld
             _game.Skills.Find(hit.Combat.SkillId) is { AppliesAbnormal: true } nuke &&
             nuke.TryLevelData(hit.Level, out _))
         {
-            Post(new AbnormalApplyMessage(player.ObjectId, target.ObjectId, hit.Combat.SkillId, hit.Level, now));
+            Post(new AbnormalApplyMessage(player.ObjectId, target.ObjectId, hit.Combat.SkillId, hit.Level, now,
+                share?.Spiritshot ?? 0));
         }
     }
 

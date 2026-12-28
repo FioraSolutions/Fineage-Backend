@@ -297,6 +297,15 @@ sealed partial class ZoneEntity
         set => EnsureStatus().SpiritshotCharge = value;
     }
 
+    /// <summary>
+    /// Spirit charge captured for the in-flight magic effect (debuff land / heal bonus). 0 = none; read only during effect.
+    /// </summary>
+    public int EffectSpiritshotCharge
+    {
+        get => Status?.EffectSpiritshotCharge ?? 0;
+        set => EnsureStatus().EffectSpiritshotCharge = Math.Max(0, value);
+    }
+
     /// <summary>Mobius RollingDice flood protector: unix ms when the next dice roll is allowed.</summary>
     public long DiceReadyAtMs
     {

@@ -248,6 +248,17 @@ public sealed partial class ZoneWorld
         }
     }
 
+    /// <summary>Spend a captured soulshot or spiritshot after a skill effect lands (aCis onMagicHitTimer).</summary>
+    internal void DischargeCastShots(ZoneEntity player, bool soulshot, int spiritshotCharge)
+    {
+        if (soulshot)
+            player.SoulshotCharged = false;
+        if (spiritshotCharge > 0)
+            player.SpiritshotCharge = 0;
+        if (soulshot || spiritshotCharge > 0)
+            RechargeAutoShots(player);
+    }
+
     /// <summary>Test seam: fire the soulshot charge as a swing would, then run the auto recharge.</summary>
     internal void DischargeSoulshot(ZoneEntity player)
     {

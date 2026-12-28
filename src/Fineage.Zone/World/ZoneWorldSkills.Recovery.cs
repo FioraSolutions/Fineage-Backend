@@ -27,6 +27,32 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius S1_CPS_HAVE_BEEN_RESTORED / S1_RESTORES_S2_CP.</summary>
     public const int SysMsgCpRestored = 1405, SysMsgCpRestoredBy = 1406;
 
+    static bool AcisHealStaticPowerOnly(ZoneEntity caster, SkillDefinition template, double power) =>
+        ZoneCombat.ShotCastRules.IsHealStatic(template.SkillId);
+
+    double AcisHealRowPower(ZoneEntity caster, SkillDefinition template, SkillLevelData levelData, double power)
+    {
+        if (ZoneCombat.ShotCastRules.IsHealStatic(template.SkillId))
+            return power;
+        int spirit = caster.EffectSpiritshotCharge;
+        if (spirit <= 0)
+            return power;
+        var ps = PlayerStats(caster);
+        bool mage = caster.Kind == ZoneEntityKind.Player && ZoneCombat.IsMageClass(caster.ClassId);
+        bool summon = caster.Summon != null;
+        bool npc = caster.Kind == ZoneEntityKind.Npc && caster.Summon == null;
+        int mpLaunch = SkillMpLaunchCost(caster, template, levelData);
+        return ZoneCombat.AcisHealPowerBeforeTargetEffectiveness(
+            power,
+            healStatic: false,
+            spirit,
+            mage,
+            summon,
+            npc,
+            ps.MAtk,
+            mpLaunch);
+    }
+
     static bool HasRecoveryRow(SkillEffectCatalog.Effect[] rows)
     {
         foreach (var row in rows)
@@ -63,11 +89,19 @@ public sealed partial class ZoneWorld
             switch (row.Name.ToLowerInvariant())
             {
                 case "heal":
-                    hp |= RestoreHp(caster, target, HealedAmount(target, (int)power));
+                {
+                    int amount = (int)AcisHealRowPower(caster, template, levelData, power);
+                    hp |= RestoreHp(caster, target, HealedAmount(target, amount));
                     break;
+                }
                 case "healpercent":
-                    hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, power));
+                {
+                    double pctPower = AcisHealStaticPowerOnly(caster, template, power)
+                        ? power
+                        : AcisHealRowPower(caster, template, levelData, power);
+                    hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, pctPower));
                     break;
+                }
                 case "cpheal":
                     cp |= RestoreCp(caster, target, (int)power);
                     break;

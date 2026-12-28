@@ -229,7 +229,7 @@ public sealed partial class ZoneWorld
         };
     }
 
-    /// <summary>Mobius calcEffectSuccess mAtkMod for magic debuffs: sqrt(mAtk)/mDef·11 (no BSS yet).</summary>
+    /// <summary>aCis magic debuff land rate: BSS (charge 2) multiplies mAtk inside sqrt; SPS does not.</summary>
     double DebuffMAtkMod(ZoneEntity attacker, ZoneEntity target)
     {
         double mAtk = attacker.Kind == ZoneEntityKind.Player
@@ -238,7 +238,8 @@ public sealed partial class ZoneWorld
         double mDef = target.Kind == ZoneEntityKind.Player
             ? PlayerStats(target).MDef
             : Math.Max(1d, target.MDef > 0 ? target.MDef : target.Level * 30d);
-        return Math.Sqrt(Math.Max(0, mAtk)) / Math.Max(1d, mDef) * 11d;
+        int spirit = attacker.EffectSpiritshotCharge;
+        return ZoneCombat.DebuffMagicAtkLandMod(mAtk, mDef, bssOnlyCharge2: true, spirit);
     }
 
     void ApplyAbnormalPlaytest(
