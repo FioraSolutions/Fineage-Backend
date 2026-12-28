@@ -91,9 +91,37 @@ def direct(node: ET.Element, tag: str) -> ET.Element | None:
     return None
 
 
+def leveled_child_values(el: ET.Element, levels: int):
+    """Mobius CT_0 xsd: <tag><value level=\"n\">…</value></tag>."""
+    by_level: dict[int, float] = {}
+    for child in list(el):
+        if child.tag.split("}")[-1] != "value":
+            continue
+        lvl = parse_num(child.get("level") or "")
+        if lvl is None:
+            continue
+        n = parse_num((child.text or "").strip())
+        if n is not None:
+            by_level[int(lvl)] = n
+    if not by_level:
+        return None
+    max_lvl = max(by_level)
+    return [by_level.get(i, by_level.get(max_lvl)) for i in range(1, levels + 1)]
+
+
+def skill_level_count(node: ET.Element) -> int:
+    raw = node.get("toLevel") or node.get("levels") or "1"
+    n = parse_num(raw)
+    return max(1, int(n)) if n is not None else 1
+
+
 def resolve(node: ET.Element, tag: str, tables: dict[str, list[str]], levels: int, fallback_table: str | None = None):
     """Return a per-level numeric list, or None if Mobius does not publish the field."""
     el = direct(node, tag)
+    if el is not None:
+        leveled = leveled_child_values(el, levels)
+        if leveled is not None:
+            return leveled
     text = (el.text or "").strip() if el is not None else ""
     if text.startswith("#"):
         vals = tables.get(text) or tables.get(text.lstrip("#"))
@@ -180,7 +208,7 @@ def parse_mobius_skills(src: Path) -> dict[int, dict]:
         root = ET.parse(path).getroot()
         for node in root.iter("skill"):
             sid = int(node.get("id"))
-            levels = int(node.get("levels", "1"))
+            levels = skill_level_count(node)
             tables = skill_tables(node)
             skills[sid] = {
                 "skillId": sid,

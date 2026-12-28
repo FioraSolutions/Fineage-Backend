@@ -95,6 +95,13 @@ public sealed partial class ZoneWorld
     }
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> MissingBlockSlots = new();
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> MissingDebuffLandMetadata = new();
+
+    static void NoteMissingDebuffLandMetadata(int skillId, string detail)
+    {
+        if (MissingDebuffLandMetadata.TryAdd(skillId, 0))
+            ZoneLog.Error($"[debuff-land] {detail}");
+    }
 
     /// <summary>
     /// A live abnormal whose skill carries <c>BlockBuffSlot</c> names the abnormal types that cannot land.
@@ -166,8 +173,21 @@ public sealed partial class ZoneWorld
         chance = 100d;
         if (!template.IsDebuff)
             return true;
-        if (template.ActivateRate < 0 || string.IsNullOrWhiteSpace(template.BasicProperty))
+        if (DebuffLandMetadata.IsGuaranteedLand(template.ActivateRate))
             return true;
+
+        if (DebuffLandMetadata.ValidateLandRateFields(
+                template.SkillId,
+                template.IsDebuff,
+                template.ActivateRate,
+                template.BasicProperty,
+                template.MaxLevel,
+                template.LevelData) is { } missing)
+        {
+            NoteMissingDebuffLandMetadata(template.SkillId, missing);
+            chance = 0d;
+            return false;
+        }
 
         double traitMod = ZoneCombat.GeneralResistanceBonus(
             attackTraits: null,
@@ -178,9 +198,6 @@ public sealed partial class ZoneWorld
         if (template.MagicType == 1 && attacker != null)
             mAtkMod = DebuffMAtkMod(attacker, target);
 
-        if (levelData.MagicLevel <= 0)
-            throw new InvalidOperationException(
-                $"skill {template.SkillId} lv{levelData.Level} missing magicLevel for calcEffectSuccess");
         chance = ZoneCombat.DebuffLandChance(
             template.ActivateRate,
             template.BasicProperty,
