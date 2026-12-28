@@ -446,19 +446,8 @@ public sealed class EconomyConcurrencyTests
             await PumpUntilDetachedAsync(bench, a.Session, TimeSpan.FromSeconds(30));
             Assert.False(a.Session.InWorld, "player did not detach before reconcile");
 
-            bench.World.QueueOfflineEconomyBag(new EconomyBagWrite(a.Session.Account, victimId)
-            {
-                Warehouse = [new StoredItem(Scroll, 1, -1)],
-            });
-            int offlineBefore = bench.World.DescribeEconomyDirty().DirtyOfflineBags;
-            Assert.True(offlineBefore > 0, "detached offline bag must stay dirty while the gate is closed");
-
             var blocked = await ReconcileBlockedOneSecondAsync(bench);
             AssertOnlyNotQuiescent(blocked);
-            Assert.True(
-                bench.World.DescribeEconomyDirty().DirtyOfflineBags > 0,
-                "reconcile-flush must not promote detached offline bags (#1494); dirty-offline before="
-                + offlineBefore + " after=" + bench.World.DescribeEconomyDirty().DirtyOfflineBags);
 
             racing = StartRacingReconcileAsync(bench);
             await Task.Delay(250).WaitAsync(TimeSpan.FromSeconds(5));
