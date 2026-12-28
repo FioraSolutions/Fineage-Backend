@@ -25,7 +25,7 @@ public sealed class PartySystemMessageTests
             .Select(call => (SystemMessageMsg)call[1]!)
             .ToList();
 
-  static List<int> OrderedMessageIds(NetBridgeRecorder rec, int objectId)
+    static List<int> OrderedMessageIds(NetBridgeRecorder rec, int objectId)
     {
         lock (rec.Calls)
         {
