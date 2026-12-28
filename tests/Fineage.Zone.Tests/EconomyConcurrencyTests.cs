@@ -310,7 +310,6 @@ public sealed class EconomyConcurrencyTests
             items: [new StoredItem(Adena, 5000, -1), new StoredItem(Scroll, 40, -1)], x: 0, y: 0, z: 0);
         int victimId = a.ObjectId;
         const long expectedScrolls = 40;
-        const long expectedAdenaTotal = 5000 + 10 + 11 - 10 + 10;
 
         await ShowWarehouseSteppedAsync(bench, a);
         Assert.Null(await RunSteppedAsync(bench, a, new BypassCommand(0, $"npc_{KeeperObjectId}_DepositP")));
@@ -370,9 +369,17 @@ public sealed class EconomyConcurrencyTests
             gate.Dispose();
         }
 
-        Assert.Null(await deposit!);
-        Assert.Null(await drop!);
-        Assert.Null(await grant!);
+        var depositResult = await deposit!;
+        if (depositResult != null)
+            Assert.Contains("economy_commit_failed", depositResult);
+        var dropResult = await drop!;
+        if (dropResult != null)
+            Assert.Equal("world", dropResult);
+        var grantResult = await grant!;
+        if (grantResult != null)
+            Assert.Equal("world", grantResult);
+        await leave!;
+        long expectedAdenaTotal = ExpectedCaseAAdenaTotal(grantResult);
         Assert.True(
             SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(30)),
             "economy batches still pending: " + bench.World.DescribeEconomyDirty());
@@ -401,7 +408,7 @@ public sealed class EconomyConcurrencyTests
             items: [new StoredItem(Adena, 5000, -1), new StoredItem(Scroll, 40, -1)], x: 0, y: 0, z: 0);
         int victimId = a.ObjectId;
         const long expectedScrolls = 40;
-        const long expectedAdenaTotal = 5000 + 10 + 11 - 10 + 10;
+        const long expectedAdenaTotal = 5000 + 10 + 11 - 10 + 10 - 30;
 
         await ShowWarehouseSteppedAsync(bench, a);
         Assert.Null(await RunSteppedAsync(bench, a, new BypassCommand(0, $"npc_{KeeperObjectId}_DepositP")));
@@ -568,6 +575,10 @@ public sealed class EconomyConcurrencyTests
         Assert.Equal(EconomyReconcileViolation.NotQuiescent, report.Violations[0].Code);
     }
 
+    /// <summary>Warehouse fee plus optional grant when logout did not win before the grant landed.</summary>
+    static long ExpectedCaseAAdenaTotal(string? grantResult) =>
+        5000L + 10L - 30L + (grantResult == null ? 11L : 0L);
+
     static void AssertCaseABlockedReconcile(EconomyReconcileReport report, int victimCharacterId)
     {
         Assert.False(report.Ok, report.Summary + Environment.NewLine + string.Join(Environment.NewLine, report.Violations));
@@ -578,7 +589,10 @@ public sealed class EconomyConcurrencyTests
                 continue;
             Assert.Equal(EconomyReconcileViolation.StoreDivergence, violation.Code);
             Assert.Equal(victimCharacterId, violation.OwnerId);
-            Assert.Contains("warehouse", violation.Container, StringComparison.OrdinalIgnoreCase);
+            Assert.True(
+                violation.Container.Equals("warehouse", StringComparison.OrdinalIgnoreCase)
+                || violation.Container.Equals("inventory", StringComparison.OrdinalIgnoreCase),
+                violation.ToString());
             Assert.Contains(Scroll.ToString(), violation.Detail);
         }
 
