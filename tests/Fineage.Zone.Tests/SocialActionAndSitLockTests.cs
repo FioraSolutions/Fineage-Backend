@@ -82,6 +82,7 @@ public sealed class SocialActionAndSitLockTests
         Assert.Empty(rec.Of(nameof(IWorldEventPublisher.FanoutSocialAction)));
 
         await kit.FinishSitTransitionAsync();
+        rec.Calls.Clear();
         Assert.Null(await kit.World.TryCharacterActionAsync(a, ActionProtocol.SocialGreeting, 0, default));
         Assert.Single(rec.Of(nameof(IWorldEventPublisher.FanoutSocialAction)));
     }
