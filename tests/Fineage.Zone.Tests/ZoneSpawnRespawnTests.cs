@@ -2,7 +2,6 @@ using Fineage.Accounts;
 using Fineage.Testing;
 using Fineage.Login;
 using Fineage.Protocol;
-using Fineage.Zone;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
@@ -82,9 +81,7 @@ public sealed class ZoneSpawnRespawnTests
             "gremlin must be dead before corpse decay and respawn timing are asserted");
 
         // Corpse stays for Mobius DEFAULT_CORPSE_TIME, then decays and the respawn timer starts.
-        // AdvanceSpawnSystem pins tick time to the step grid (see SimulationClock.TickAt); pad one step so decay
-        // is not off-by-one tick when death time and the hook's pinned instant disagree by < StepMilliseconds.
-        clock.Advance(TimeSpan.FromMilliseconds(ZoneCombat.CorpseDecayMs + ZoneSimulationSettings.StepMilliseconds));
+        clock.Advance(TimeSpan.FromMilliseconds(ZoneCombat.CorpseDecayMs));
         world.AdvanceSpawnSystem();
         Assert.DoesNotContain(gremlin.ObjectId, world.NpcObjectIds);
 

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Fineage.Accounts;
 using Fineage.Login;
 using Fineage.Testing;
@@ -297,10 +298,11 @@ public sealed class EconomyConcurrencyTests
             entry.Transaction.Kind == LedgerTxKind.StoreSale && entry.Transaction.Postings.Any(p => p.InstanceIds.Contains(piece)));
     }
 
-    /// <summary>#1477 Case A: a step economy commit is blocked, then logout; reconcile only after detach.</summary>
+    /// <summary>#1477 Case A: warehouse commit gated, then logout; reconcile only after detach.</summary>
     [Fact]
     public async Task Case_A_reconcile_flush_while_blocked_step_commit_then_logout_cleans_up()
     {
+        var sw = Stopwatch.StartNew();
         var rig = new Rig();
         var bench = Boot(rig);
         var other = await bench.EnterAsync("cao", "CaO", items: [new StoredItem(Adena, 10, -1)], x: 20, y: 0, z: 0);
@@ -308,6 +310,7 @@ public sealed class EconomyConcurrencyTests
             items: [new StoredItem(Adena, 5000, -1), new StoredItem(Scroll, 40, -1)], x: 0, y: 0, z: 0);
         int victimId = a.ObjectId;
         const long expectedScrolls = 40;
+        const long expectedAdenaTotal = 5000 + 10 + 11 - 10 + 10;
 
         await ShowWarehouseSteppedAsync(bench, a);
         Assert.Null(await RunSteppedAsync(bench, a, new BypassCommand(0, $"npc_{KeeperObjectId}_DepositP")));
@@ -315,57 +318,82 @@ public sealed class EconomyConcurrencyTests
         int adena = a.Slot(Adena);
 
         var gate = new ManualResetEventSlim(false);
-        rig.Store.Gate = gate;
-        rig.Store.GateWhen = null;
-        rig.Store.ResetEnteredSignal();
-
-        var deposit = bench.World.ExecuteAsync(
-            a.Session, new WarehouseDepositCommand(KeeperObjectId, [new WarehouseLine(scrolls, 1)]), CancellationToken.None);
-        Assert.True(
-            SpinWait.SpinUntil(() =>
-            {
-                if (!rig.Store.Entered.IsSet)
-                    bench.World.StepSimulationWithoutEconomyWait();
-                return rig.Store.Entered.IsSet;
-            }, TimeSpan.FromSeconds(15)),
-            "economy commit never reached the store gate");
-        AssertWarehouseStepCommit(rig.Store, victimId);
-        Assert.True(a.Session.InWorld, "player should still be in world before logout");
-
-        var drop = bench.World.ExecuteAsync(a.Session, new DropItemCommand(adena, 7, 10, 0, 0), CancellationToken.None);
-        var grant = bench.World.TryGiveItemAsync(a.Session, Adena, 11, CancellationToken.None);
-        var leave = bench.World.LeaveAsync(a.Session, CancellationToken.None);
-        await PumpUntilDetachedAsync(bench, a.Session, TimeSpan.FromSeconds(30));
-        Assert.False(a.Session.InWorld, "player did not detach before reconcile");
-
+        Task<string?>? deposit = null;
+        Task<string?>? drop = null;
+        Task<string?>? grant = null;
+        Task? leave = null;
+        Task<EconomyReconcileReport>? racing = null;
         try
         {
-            await RunBlockedThenRacingReconcileAsync(bench, gate, rig, storeMayLagWhileGated: true);
-            await WaitAllWithStepsAsync(bench, [deposit, drop, grant, leave], TimeSpan.FromSeconds(120));
+            rig.Store.ResetEnteredSignal();
+            rig.Store.Gate = gate;
+            rig.Store.GateWhen = null;
+
+            deposit = bench.World.ExecuteAsync(
+                a.Session, new WarehouseDepositCommand(KeeperObjectId, [new WarehouseLine(scrolls, 1)]), CancellationToken.None);
             Assert.True(
-                SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(30)),
-                "economy batches still pending: " + bench.World.DescribeEconomyDirty());
-            foreach (int ground in GroundStacks(bench))
-                Assert.Null(await RunSteppedAsync(bench, other, new PickupCommand(ground)));
+                SpinWait.SpinUntil(() =>
+                {
+                    if (!rig.Store.Entered.IsSet)
+                        bench.World.StepSimulationWithoutEconomyWait();
+                    return rig.Store.Entered.IsSet;
+                }, TimeSpan.FromSeconds(15)),
+                "economy commit never reached the store gate");
+            AssertWarehouseStepCommit(rig.Store, victimId);
+            Assert.True(a.Session.InWorld, "player should still be in world before logout");
+
+            drop = bench.World.ExecuteAsync(a.Session, new DropItemCommand(adena, 7, 10, 0, 0), CancellationToken.None);
+            grant = bench.World.TryGiveItemAsync(a.Session, Adena, 11, CancellationToken.None);
+            leave = bench.World.LeaveAsync(a.Session, CancellationToken.None);
+            await PumpUntilDetachedAsync(bench, a.Session, TimeSpan.FromSeconds(30));
+            Assert.False(a.Session.InWorld, "player did not detach before reconcile");
+
+            var blocked = await ReconcileBlockedOneSecondAsync(bench);
+            AssertCaseABlockedReconcile(blocked, victimId);
+
+            int offlineBeforeRacing = bench.World.DescribeEconomyDirty().DirtyOfflineBags;
+            racing = StartRacingReconcileAsync(bench);
+            await Task.Delay(250).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(racing.IsCompleted, "racing reconcile finished before the store gate opened");
+            Assert.False(gate.IsSet, "gate must still be closed while racing reconcile waits");
+            Assert.Equal(offlineBeforeRacing, bench.World.DescribeEconomyDirty().DirtyOfflineBags);
         }
         finally
         {
-            rig.Store.Gate = null;
-            if (!gate.IsSet)
-                gate.Set();
+            await ReleaseGateAndDrainAsync(
+                bench, rig, gate,
+                racing,
+                deposit != null && drop != null && grant != null && leave != null
+                    ? [deposit, drop, grant, leave]
+                    : null,
+                TimeSpan.FromSeconds(120));
             gate.Dispose();
         }
 
+        Assert.Null(await deposit!);
+        Assert.Null(await drop!);
+        Assert.Null(await grant!);
+        Assert.True(
+            SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(30)),
+            "economy batches still pending: " + bench.World.DescribeEconomyDirty());
+        foreach (int ground in GroundStacks(bench))
+            Assert.Null(await RunSteppedAsync(bench, other, new PickupCommand(ground)));
+
         AssertScrollConservation(bench, rig, victimId, other.ObjectId, expectedScrolls);
+        AssertAdenaConservation(bench, rig, victimId, other.ObjectId, expectedAdenaTotal);
         bench.World.ReconcileEconomyFlushed("case-a-after-release").ThrowIfViolations();
         a = await ReenterAsync(bench, a);
         AssertScrollConservation(bench, rig, victimId, other.ObjectId, expectedScrolls);
+        AssertAdenaConservation(bench, rig, victimId, other.ObjectId, expectedAdenaTotal);
+        sw.Stop();
+        Xunit.Assert.True(sw.Elapsed < TimeSpan.FromMinutes(3), $"Case A wall time {sw.Elapsed}");
     }
 
     /// <summary>#1477 Case B: sibling economy commits land, then logout commit alone is gated.</summary>
     [Fact]
     public async Task Case_B_reconcile_flush_while_logout_commit_blocked_after_sibling_economy_landed()
     {
+        var sw = Stopwatch.StartNew();
         var rig = new Rig();
         var bench = Boot(rig);
         var other = await bench.EnterAsync("cbo", "CbO", items: [new StoredItem(Adena, 10, -1)], x: 20, y: 0, z: 0);
@@ -373,6 +401,7 @@ public sealed class EconomyConcurrencyTests
             items: [new StoredItem(Adena, 5000, -1), new StoredItem(Scroll, 40, -1)], x: 0, y: 0, z: 0);
         int victimId = a.ObjectId;
         const long expectedScrolls = 40;
+        const long expectedAdenaTotal = 5000 + 10 + 11 - 10 + 10;
 
         await ShowWarehouseSteppedAsync(bench, a);
         Assert.Null(await RunSteppedAsync(bench, a, new BypassCommand(0, $"npc_{KeeperObjectId}_DepositP")));
@@ -388,47 +417,66 @@ public sealed class EconomyConcurrencyTests
             "sibling economy never quiesced before logout gate");
 
         var gate = new ManualResetEventSlim(false);
-        rig.Store.Gate = gate;
-        rig.Store.GateWhen = bags => bags.Any(b => b.CharacterId == victimId);
-        rig.Store.ResetEnteredSignal();
-
-        var leave = bench.World.LeaveAsync(a.Session, CancellationToken.None);
-        Assert.True(
-            SpinWait.SpinUntil(() =>
-            {
-                if (!rig.Store.Entered.IsSet)
-                    bench.World.StepSimulationWithoutEconomyWait();
-                return rig.Store.Entered.IsSet;
-            }, TimeSpan.FromSeconds(15)),
-            "logout economy commit never reached the store gate");
-        AssertLogoutCommit(rig.Store, victimId);
-
-        await PumpUntilDetachedAsync(bench, a.Session, TimeSpan.FromSeconds(30));
-        Assert.False(a.Session.InWorld, "player did not detach before reconcile");
-
+        Task? leave = null;
+        Task<EconomyReconcileReport>? racing = null;
         try
         {
-            await RunBlockedThenRacingReconcileAsync(bench, gate, rig, storeMayLagWhileGated: false);
-            await leave.WaitAsync(TimeSpan.FromSeconds(60));
+            rig.Store.ResetEnteredSignal();
+            rig.Store.Gate = gate;
+            rig.Store.GateWhen = bags => bags.Any(b => b.CharacterId == victimId);
+
+            leave = bench.World.LeaveAsync(a.Session, CancellationToken.None);
             Assert.True(
-                SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(30)),
-                "economy batches still pending: " + bench.World.DescribeEconomyDirty());
-            foreach (int ground in GroundStacks(bench))
-                Assert.Null(await RunSteppedAsync(bench, other, new PickupCommand(ground)));
+                SpinWait.SpinUntil(() =>
+                {
+                    if (!rig.Store.Entered.IsSet)
+                        bench.World.StepSimulationWithoutEconomyWait();
+                    return rig.Store.Entered.IsSet;
+                }, TimeSpan.FromSeconds(15)),
+                "logout economy commit never reached the store gate");
+            AssertLogoutCommit(rig.Store, victimId);
+
+            await PumpUntilDetachedAsync(bench, a.Session, TimeSpan.FromSeconds(30));
+            Assert.False(a.Session.InWorld, "player did not detach before reconcile");
+
+            bench.World.QueueOfflineEconomyBag(new EconomyBagWrite(a.Session.Account, victimId)
+            {
+                Warehouse = [new StoredItem(Scroll, 1, -1)],
+            });
+            int offlineBefore = bench.World.DescribeEconomyDirty().DirtyOfflineBags;
+            Assert.True(offlineBefore > 0, "detached offline bag must stay dirty while the gate is closed");
+
+            var blocked = await ReconcileBlockedOneSecondAsync(bench);
+            AssertOnlyNotQuiescent(blocked);
+            Assert.True(
+                bench.World.DescribeEconomyDirty().DirtyOfflineBags > 0,
+                "reconcile-flush must not promote detached offline bags (#1494); dirty-offline before="
+                + offlineBefore + " after=" + bench.World.DescribeEconomyDirty().DirtyOfflineBags);
+
+            racing = StartRacingReconcileAsync(bench);
+            await Task.Delay(250).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.False(racing.IsCompleted, "racing reconcile finished before the store gate opened");
         }
         finally
         {
-            rig.Store.Gate = null;
-            rig.Store.GateWhen = null;
-            if (!gate.IsSet)
-                gate.Set();
+            await ReleaseGateAndDrainAsync(bench, rig, gate, racing, leave != null ? [leave] : null, TimeSpan.FromSeconds(120));
             gate.Dispose();
         }
 
+        Assert.True(
+            SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(30)),
+            "economy batches still pending: " + bench.World.DescribeEconomyDirty());
+        foreach (int ground in GroundStacks(bench))
+            Assert.Null(await RunSteppedAsync(bench, other, new PickupCommand(ground)));
+
         AssertScrollConservation(bench, rig, victimId, other.ObjectId, expectedScrolls);
+        AssertAdenaConservation(bench, rig, victimId, other.ObjectId, expectedAdenaTotal);
         bench.World.ReconcileEconomyFlushed("case-b-after-release").ThrowIfViolations();
         a = await ReenterAsync(bench, a);
         AssertScrollConservation(bench, rig, victimId, other.ObjectId, expectedScrolls);
+        AssertAdenaConservation(bench, rig, victimId, other.ObjectId, expectedAdenaTotal);
+        sw.Stop();
+        Xunit.Assert.True(sw.Elapsed < TimeSpan.FromMinutes(3), $"Case B wall time {sw.Elapsed}");
     }
 
     static async Task<string?> RunSteppedAsync(WorldBench bench, BenchPlayer player, ZoneCommand command)
@@ -467,6 +515,36 @@ public sealed class EconomyConcurrencyTests
         await Task.WhenAll(tasks);
     }
 
+    static async Task ReleaseGateAndDrainAsync(
+        WorldBench bench,
+        Rig rig,
+        ManualResetEventSlim gate,
+        Task<EconomyReconcileReport>? racing,
+        Task[]? workers,
+        TimeSpan workerBudget)
+    {
+        rig.Store.Gate = null;
+        rig.Store.GateWhen = null;
+        if (!gate.IsSet)
+            gate.Set();
+        if (racing != null)
+            await WaitForReconcileTaskAsync(bench, racing, TimeSpan.FromSeconds(25));
+        if (workers != null)
+            await WaitAllWithStepsAsync(bench, workers, workerBudget);
+    }
+
+    static async Task WaitForReconcileTaskAsync(WorldBench bench, Task<EconomyReconcileReport> racing, TimeSpan budget)
+    {
+        using var timeout = new CancellationTokenSource(budget);
+        while (!racing.IsCompleted)
+        {
+            bench.World.StepSimulationWithoutEconomyWait();
+            await Task.Delay(1, timeout.Token);
+        }
+
+        (await racing).ThrowIfViolations();
+    }
+
     static async Task ShowWarehouseSteppedAsync(WorldBench bench, BenchPlayer actor)
     {
         Assert.Null(await RunSteppedAsync(bench, actor, new NpcTalkCommand(KeeperObjectId)));
@@ -490,30 +568,23 @@ public sealed class EconomyConcurrencyTests
         Assert.Equal(EconomyReconcileViolation.NotQuiescent, report.Violations[0].Code);
     }
 
-    /// <summary>
-    /// Blocked flush while the store gate holds a worker: ledger can reflect applied commands before the store.
-    /// </summary>
-    static void AssertBlockedReconcileWhileGated(EconomyReconcileReport report, bool storeMayLag)
+    static void AssertCaseABlockedReconcile(EconomyReconcileReport report, int victimCharacterId)
     {
         Assert.False(report.Ok, report.Summary + Environment.NewLine + string.Join(Environment.NewLine, report.Violations));
         Assert.Contains(report.Violations, v => v.Code == EconomyReconcileViolation.NotQuiescent);
-        if (storeMayLag)
+        foreach (var violation in report.Violations)
         {
-            foreach (var violation in report.Violations)
-            {
-                Assert.True(
-                    violation.Code == EconomyReconcileViolation.NotQuiescent
-                    || violation.Code == EconomyReconcileViolation.StoreDivergence,
-                    violation.ToString());
-            }
-            Assert.DoesNotContain(report.Violations, v => v.Code == EconomyReconcileViolation.PieceInTwoPlaces);
-            Assert.DoesNotContain(report.Violations, v => v.Code == EconomyReconcileViolation.LiveDivergence);
-            Assert.DoesNotContain(report.Violations, v => v.Code == EconomyReconcileViolation.LedgerInvariant);
+            if (violation.Code == EconomyReconcileViolation.NotQuiescent)
+                continue;
+            Assert.Equal(EconomyReconcileViolation.StoreDivergence, violation.Code);
+            Assert.Equal(victimCharacterId, violation.OwnerId);
+            Assert.Contains("warehouse", violation.Container, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains(Scroll.ToString(), violation.Detail);
         }
-        else
-        {
-            AssertOnlyNotQuiescent(report);
-        }
+
+        Assert.DoesNotContain(report.Violations, v => v.Code == EconomyReconcileViolation.PieceInTwoPlaces);
+        Assert.DoesNotContain(report.Violations, v => v.Code == EconomyReconcileViolation.LiveDivergence);
+        Assert.DoesNotContain(report.Violations, v => v.Code == EconomyReconcileViolation.LedgerInvariant);
     }
 
     static void AssertWarehouseStepCommit(DurableStore store, int characterId)
@@ -573,33 +644,115 @@ public sealed class EconomyConcurrencyTests
         Assert.Equal(expected, store);
     }
 
-    static async Task RunBlockedThenRacingReconcileAsync(
-        WorldBench bench, ManualResetEventSlim gate, Rig rig, bool storeMayLagWhileGated)
+    static long AdenaOnGround(WorldBench bench)
     {
-        Assert.Equal(0, bench.World.DescribeEconomyDirty().DirtyOfflineBags);
-
-        var blocked = await Task.Run(() => bench.World.ReconcileEconomyFlushed("blocked-1s", TimeSpan.FromSeconds(1)))
-            .WaitAsync(TimeSpan.FromSeconds(15));
-        AssertBlockedReconcileWhileGated(blocked, storeMayLagWhileGated);
-        Assert.Equal(0, bench.World.DescribeEconomyDirty().DirtyOfflineBags);
-
-        var racing = Task.Run(() => bench.World.ReconcileEconomyFlushed("racing-15s", TimeSpan.FromSeconds(15)));
-        await Task.Delay(250).WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.False(racing.IsCompleted, "racing reconcile finished before the store gate opened");
-        Assert.False(gate.IsSet, "gate must still be closed while racing reconcile waits");
-
-        rig.Store.Gate = null;
-        gate.Set();
-
-        using var racingWait = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-        while (!racing.IsCompleted)
+        long total = 0;
+        foreach (var (account, holdings) in bench.World.Ledger.NonEmptyAccounts())
         {
-            bench.World.StepSimulationWithoutEconomyWait();
-            await Task.Delay(1, racingWait.Token);
+            if (account.Container == LedgerContainer.Ground)
+                total += holdings.CountOf(Adena);
         }
 
-        var racingReport = await racing;
-        racingReport.ThrowIfViolations();
+        return total;
+    }
+
+    static long AdenaInStore(Rig rig, int characterId)
+    {
+        var row = rig.Store.Inner.FindByCharacterId(characterId)
+            ?? throw new Xunit.Sdk.XunitException($"store row missing for character {characterId}");
+        long total = 0;
+        total += row.Items?.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count) ?? 0;
+        total += row.Warehouse?.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count) ?? 0;
+        total += row.Freight?.Where(r => r.ItemId == Adena).Sum(r => (long)r.Count) ?? 0;
+        return total;
+    }
+
+    static long AdenaLedgerTotal(WorldBench bench, int victimId, int otherId)
+    {
+        long total = 0;
+        total += bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(victimId)).CountOf(Adena);
+        total += bench.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(victimId)).CountOf(Adena);
+        total += bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(otherId)).CountOf(Adena);
+        total += AdenaOnGround(bench);
+        return total;
+    }
+
+    static void AssertAdenaConservation(WorldBench bench, Rig rig, int victimId, int otherId, long expected)
+    {
+        long ledger = AdenaLedgerTotal(bench, victimId, otherId);
+        long store = AdenaInStore(rig, victimId) + AdenaInStore(rig, otherId);
+        Assert.Equal(expected, ledger);
+        Assert.Equal(expected, store);
+    }
+
+    static async Task<EconomyReconcileReport> ReconcileBlockedOneSecondAsync(WorldBench bench)
+    {
+        var blocked = await Task.Run(() => bench.World.ReconcileEconomyFlushed("blocked-1s", TimeSpan.FromSeconds(1)))
+            .WaitAsync(TimeSpan.FromSeconds(15));
+        return blocked;
+    }
+
+    static Task<EconomyReconcileReport> StartRacingReconcileAsync(WorldBench bench) =>
+        Task.Run(() => bench.World.ReconcileEconomyFlushed("racing-15s", TimeSpan.FromSeconds(15)));
+
+    [Fact]
+    public async Task Disconnect_reconcile_while_logout_commit_is_blocked_stays_not_quiescent_then_cleans_up()
+    {
+        var rig = new Rig();
+        var bench = Boot(rig);
+        bench.World.StartEconomyPersist();
+        var a = await bench.EnterAsync("dba", "DbA",
+            items: [new StoredItem(Adena, 5000, -1), new StoredItem(Scroll, 40, -1)], x: 0, y: 0, z: 0);
+        int characterId = a.ObjectId;
+        long scrollTotalBefore = bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(characterId)).CountOf(Scroll)
+            + bench.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(characterId)).CountOf(Scroll);
+
+        var gate = new ManualResetEventSlim(false);
+        Task<string?>? grant = null;
+        Task? leave = null;
+        try
+        {
+            rig.Store.ResetEnteredSignal();
+            rig.Store.Gate = gate;
+
+            grant = bench.World.TryGiveItemAsync(a.Session, Adena, 11, CancellationToken.None);
+            leave = bench.World.LeaveAsync(a.Session, CancellationToken.None);
+            bench.World.StepSimulationWithoutEconomyWait();
+            Assert.True(
+                SpinWait.SpinUntil(() =>
+                {
+                    if (!rig.Store.Entered.IsSet)
+                        bench.World.StepSimulationWithoutEconomyWait();
+                    return rig.Store.Entered.IsSet;
+                }, TimeSpan.FromSeconds(10)),
+                "logout economy commit never reached the store");
+
+            var blocked = bench.World.ReconcileEconomy("while-logout-blocked");
+            Assert.True(blocked.Violations.Exists(v => v.Code == EconomyReconcileViolation.NotQuiescent),
+                blocked.Summary + Environment.NewLine + string.Join(Environment.NewLine, blocked.Violations));
+            var blockedFlush = bench.World.ReconcileEconomyFlushed("while-logout-blocked-flush", TimeSpan.FromSeconds(10));
+            Assert.True(blockedFlush.Violations.Exists(v => v.Code == EconomyReconcileViolation.NotQuiescent),
+                blockedFlush.Summary + Environment.NewLine + string.Join(Environment.NewLine, blockedFlush.Violations));
+        }
+        finally
+        {
+            rig.Store.Gate = null;
+            if (!gate.IsSet)
+                gate.Set();
+            if (grant != null && leave != null)
+                await WaitAllWithStepsAsync(bench, [grant, leave], TimeSpan.FromSeconds(60));
+            gate.Dispose();
+        }
+
+        Assert.True(SpinWait.SpinUntil(() => bench.World.EconomyPersistPending == 0, TimeSpan.FromSeconds(30)));
+
+        bench.World.ReconcileEconomyFlushed("after-blocked-release").ThrowIfViolations();
+        Assert.True(bench.World.FlushLedgerOnShutdown(TimeSpan.FromSeconds(60)));
+        bench.World.StopEconomyPersist();
+
+        long scrollTotalAfter = bench.World.Ledger.HoldingsOf(LedgerAccount.Inventory(characterId)).CountOf(Scroll)
+            + bench.World.Ledger.HoldingsOf(LedgerAccount.Warehouse(characterId)).CountOf(Scroll);
+        Assert.Equal(scrollTotalBefore, scrollTotalAfter);
     }
 
     [Fact]
