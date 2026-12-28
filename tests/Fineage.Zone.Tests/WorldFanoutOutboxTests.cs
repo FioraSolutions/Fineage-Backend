@@ -72,10 +72,10 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([1], 7, 1u,  0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutMoveState([1], 7, 1u, 0, 0, 0, 100, 0, 0, true);
         bridge.FanoutAttackStance([1], 7, 1u, true);
-        bridge.FanoutMoveState([1], 8, 1u,  0, 0, 0, 5, 0, 0, true);
-        bridge.FanoutMoveState([1], 8, 1u,  0, 0, 0, 6, 0, 0, true);
+        bridge.FanoutMoveState([1], 8, 1u, 0, 0, 0, 5, 0, 0, true);
+        bridge.FanoutMoveState([1], 8, 1u, 0, 0, 0, 6, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -103,10 +103,10 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([2], 7, 1u,  0, 0, 0, 100, 0, 0, true);
+        bridge.FanoutMoveState([2], 7, 1u, 0, 0, 0, 100, 0, 0, true);
         bridge.FanoutKnownlistDiff(2, added: [], removed: [7]);
         bridge.FanoutKnownlistDiff(2, added: [7], removed: []);
-        bridge.FanoutMoveState([2], 7, 1u,  100, 0, 0, 200, 0, 0, true);
+        bridge.FanoutMoveState([2], 7, 1u, 100, 0, 0, 200, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
@@ -435,8 +435,8 @@ public sealed class WorldFanoutOutboxTests
         var (bridge, rec, fanout) = Outbox();
 
         fanout.Begin();
-        bridge.FanoutMoveState([2, 1], 7, 1u,  0, 0, 0, 4, 0, 0, true);
-        bridge.FanoutMoveState([1, 2], 7, 1u,  0, 0, 0, 9, 0, 0, true);
+        bridge.FanoutMoveState([2, 1], 7, 1u, 0, 0, 0, 4, 0, 0, true);
+        bridge.FanoutMoveState([1, 2], 7, 1u, 0, 0, 0, 9, 0, 0, true);
         fanout.Seal();
         fanout.Drain();
 
