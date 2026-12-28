@@ -254,7 +254,7 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// Mobius <c>Player.checkPlayerSkills</c> (<c>:12602-12640</c>) under <c>DecreaseSkillOnDelevel</c>: a trainer
-    /// skill whose row is now more than nine levels above the character (Expertise is exempt) drops to the highest
+    /// skill whose row is now more than nine levels above the character (Expertise without the +9 margin) drops to the highest
     /// row still in range, or leaves the book when there is none. Auto-get rows are re-derived from the level by
     /// <see cref="RefreshKnownSkills"/>, so only the learned list is touched here.
     /// </summary>

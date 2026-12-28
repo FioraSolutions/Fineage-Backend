@@ -53,7 +53,7 @@ public sealed partial class ZoneWorld
     /// Mobius <c>AdminLevel.admin_set_level</c>: set exp for the target level, then refresh. Does not SP-grant or
     /// persist NPC-tree rows (trainer testing stays manual); auto-get rows and Expertise follow the same
     /// <see cref="RefreshKnownSkills"/> path as ordinary level-up. On delevel, aCis
-    /// <see cref="DecreaseSkillsOnDelevel"/> trims persisted learned rows above level+9 (Expertise exempt).
+    /// <see cref="DecreaseSkillsOnDelevel"/> trims persisted learned rows above level+9 (Expertise without the +9 margin).
     /// </summary>
     string? AdminSetLevel(ZoneSession session, ZoneEntity player, int level)
     {
