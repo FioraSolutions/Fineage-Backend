@@ -242,9 +242,10 @@ public sealed partial class ZoneWorld
     {
         using (_affinity.Step())
         {
-            if (!ApplyExpSp(killer, exp, sp))
+            if (exp == 0 && sp == 0)
                 return;
-            if (killer.Session != null)
+            bool levelled = ApplyExpSpAndNotifyPlayer(killer, exp, sp);
+            if (levelled && killer.Session != null)
                 ApplyLevelUp(killer.Session, killer);
         }
     }
@@ -404,7 +405,6 @@ public sealed partial class ZoneWorld
 
     void Publish(ZoneSession session, ZoneEntity player, QuestOutcome outcome, int npcObjectId, int npcId)
     {
-        bool levelled = ApplyProgress(player, outcome);
         if (outcome.Spawns.Count > 0 && _byId.TryGetValue(npcObjectId, out var anchor))
             ApplyQuestSpawns(player, anchor, outcome.Spawns);
         foreach (var point in outcome.SpawnsAt)
@@ -423,6 +423,10 @@ public sealed partial class ZoneWorld
             };
             SaveInventory(session, player.Inventory);
         }
+
+        bool levelled = outcome.Exp != 0 || outcome.Sp != 0
+            ? ApplyExpSpAndNotifyPlayer(player, outcome.Exp, outcome.Sp)
+            : false;
 
         foreach (var line in outcome.Lines)
         {
