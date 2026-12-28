@@ -115,7 +115,11 @@ public sealed partial class ZoneWorld
             return;
         RefreshWeightPenalty(entity);
         // Gauge numbers change even when the penalty level does not — keep CurrWeight/MaxWeight in sync.
-        if (session.InWorld)
+        if (!session.InWorld)
+            return;
+        if (InventoryPersistDeferred)
+            MarkPendingDeferredWeightUserInfo(entity);
+        else
             SelfUserInfo(entity);
     }
 

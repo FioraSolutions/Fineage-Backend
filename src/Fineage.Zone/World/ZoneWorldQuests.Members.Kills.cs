@@ -166,7 +166,7 @@ public sealed partial class ZoneWorld
         if (exp <= 0 && sp <= 0)
             return;
 
-        bool levelled = ApplyExpSp(player, exp, sp);
+        bool levelled = ApplyExpSpAndNotifyPlayer(player, exp, sp);
         var notice = new SystemMessageMsg
         {
             Id = KillRewardMessageId,
@@ -199,8 +199,6 @@ public sealed partial class ZoneWorld
                 player.MaxMp
             ]
         };
-        SelfUserInfo(player);
-
         if (NetBridge != null)
         {
             int[] self = [player.ObjectId];
