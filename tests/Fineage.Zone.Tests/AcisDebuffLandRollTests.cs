@@ -611,6 +611,7 @@ public sealed class AcisDebuffLandRollTests
         }
     }
 
+
     [Fact]
     public void Skill_1290_blizzard_validates_in_catalog()
     {

@@ -381,13 +381,27 @@ public sealed partial class ZoneWorld
         return landed;
     }
 
-    /// <summary>aCis <c>calcSkillReflect</c> gate for cubics (ReflectSkillMagic stat only; no vengeance yet).</summary>
+    /// <summary>aCis <c>calcCubicSkillSuccess</c>: any <c>calcSkillReflect</c> result blocks the cubic debuff on the target.</summary>
     bool CubicSkillReflectBlocksLand(Random rng, ZoneEntity target, SkillDefinition skill)
     {
-        if (skill.IgnoreResists || skill.MagicType != 1)
-            return false;
-        double reflectPct = StatMods(target).Apply(CombatStat.ReflectSkillMagic, 0d);
-        return reflectPct > 0 && rng.Next(100) < reflectPct;
+        var reflect = ZoneCombat.CalcSkillReflect(rng, BuildAcisSkillReflectRequest(target, skill));
+        return ZoneCombat.SkillReflectBlocksEffect(reflect);
+    }
+
+    ZoneCombat.AcisSkillReflectRequest BuildAcisSkillReflectRequest(ZoneEntity target, SkillDefinition skill)
+    {
+        var mods = StatMods(target);
+        bool isMagic = skill.MagicType == 1;
+        return new ZoneCombat.AcisSkillReflectRequest(
+            skill.IgnoreResists,
+            skill.CanBeReflected,
+            isMagic,
+            skill.AcisCastRange,
+            skill.AcisSkillType,
+            mods.Apply(CombatStat.ReflectSkillPhysic, 0d),
+            mods.Apply(CombatStat.ReflectSkillMagic, 0d),
+            mods.Apply(CombatStat.VengeancePdam, 0d),
+            mods.Apply(CombatStat.VengeanceMdam, 0d));
     }
 
     void NotifyDebuffResist(ZoneEntity? attacker, ZoneEntity target, SkillDefinition template)

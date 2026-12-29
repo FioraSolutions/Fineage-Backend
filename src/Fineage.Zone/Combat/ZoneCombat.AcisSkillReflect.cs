@@ -1,0 +1,79 @@
+namespace Fineage.Zone.Combat;
+
+public static partial class ZoneCombat
+{
+    /// <summary>aCis 382 <c>MELEE_ATTACK_RANGE</c> for <c>calcSkillReflect</c>.</summary>
+    public const int AcisMeleeAttackRange = 40;
+
+    [Flags]
+    public enum AcisSkillReflect : byte
+    {
+        Failed = 0,
+        Succeed = 1,
+        Vengeance = 2,
+    }
+
+    public readonly record struct AcisSkillReflectRequest(
+        bool IgnoreResists,
+        bool CanBeReflected,
+        bool IsMagic,
+        int AcisCastRange,
+        string AcisSkillType,
+        double ReflectSkillPhysicPct,
+        double ReflectSkillMagicPct,
+        double VengeancePdamPct,
+        double VengeanceMdamPct);
+
+    static readonly HashSet<string> ExcludedSkillTypes = new(StringComparer.Ordinal)
+    {
+        "BUFF",
+        "REFLECT",
+        "HEAL_PERCENT",
+        "MANAHEAL_PERCENT",
+        "HOT",
+        "CPHOT",
+        "MPHOT",
+        "UNDEAD_DEFENSE",
+        "AGGDEBUFF",
+        "CONT",
+    };
+
+    static readonly HashSet<string> VengeanceSkillTypes = new(StringComparer.Ordinal)
+    {
+        "PDAM",
+        "BLOW",
+        "MDAM",
+        "DEATHLINK",
+        "CHARGEDAM",
+    };
+
+    /// <summary>Pinned aCis 382 <c>Formulas.calcSkillReflect</c> (PR A #1536).</summary>
+    public static AcisSkillReflect CalcSkillReflect(Random rng, in AcisSkillReflectRequest req)
+    {
+        if (req.IgnoreResists || !req.CanBeReflected)
+            return AcisSkillReflect.Failed;
+
+        if (!req.IsMagic && (req.AcisCastRange == -1 || req.AcisCastRange > AcisMeleeAttackRange))
+            return AcisSkillReflect.Failed;
+
+        string skillType = (req.AcisSkillType ?? "").Trim().ToUpperInvariant();
+        if (ExcludedSkillTypes.Contains(skillType))
+            return AcisSkillReflect.Failed;
+
+        byte reflect = 0;
+        if (VengeanceSkillTypes.Contains(skillType))
+        {
+            double vengeanceChance = req.IsMagic ? req.VengeanceMdamPct : req.VengeancePdamPct;
+            if (vengeanceChance > rng.Next(100))
+                reflect |= (byte)AcisSkillReflect.Vengeance;
+        }
+
+        double reflectChance = req.IsMagic ? req.ReflectSkillMagicPct : req.ReflectSkillPhysicPct;
+        if (rng.Next(100) < reflectChance)
+            reflect |= (byte)AcisSkillReflect.Succeed;
+
+        return (AcisSkillReflect)reflect;
+    }
+
+    public static bool SkillReflectBlocksEffect(AcisSkillReflect reflect) => reflect != AcisSkillReflect.Failed;
+}

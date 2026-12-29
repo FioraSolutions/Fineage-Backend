@@ -192,8 +192,19 @@ public sealed class SkillCatalog
                 ChannelingSkillId = Math.Max(0, row.ChannelingSkillId),
                 CanBeDispeled = row.CanBeDispeled,
                 StaticHitTime = row.StaticHitTime,
-                StaticReuse = row.StaticReuse
+                StaticReuse = row.StaticReuse,
+                AcisSkillType = (row.AcisSkillType ?? "").Trim().ToUpperInvariant(),
+                CanBeReflected = row.CanBeReflected,
+                AcisCastRange = row.AcisCastRange,
             });
+        }
+
+        var reflectErrors = AcisSkillReflectMetadata.CollectValidationErrors(skills);
+        if (reflectErrors.Count > 0)
+        {
+            throw new InvalidDataException(
+                $"{where} aCis skill reflect metadata invalid: {string.Join("; ", reflectErrors.Take(8))}"
+                + (reflectErrors.Count > 8 ? $" … and {reflectErrors.Count - 8} more" : ""));
         }
 
         return new SkillCatalog(skills, where);
@@ -333,6 +344,9 @@ public sealed class SkillCatalog
         public int ChannelingSkillId { get; set; }
         public bool StaticHitTime { get; set; }
         public bool StaticReuse { get; set; }
+        public string? AcisSkillType { get; set; }
+        public bool CanBeReflected { get; set; } = true;
+        public int AcisCastRange { get; set; } = -1;
         public List<PlayerConditionDto>? PlayerConditions { get; set; }
         public List<LevelDto>? LevelData { get; set; }
     }
