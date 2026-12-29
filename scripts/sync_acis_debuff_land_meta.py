@@ -376,7 +376,7 @@ def main() -> int:
     for i, arg in enumerate(sys.argv):
         if arg == "--diff-report" and i + 1 < len(sys.argv):
             diff_report = Path(sys.argv[i + 1])
-    return run_patch(check=check, diff_report=diff_report, write_audit=write_audit or not check)
+    return run_patch(check=check, diff_report=diff_report, write_audit=write_audit)
 
 
 if __name__ == "__main__":
