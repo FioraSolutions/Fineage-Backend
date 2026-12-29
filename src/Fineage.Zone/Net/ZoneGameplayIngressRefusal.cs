@@ -19,9 +19,7 @@ static class ZoneGameplayIngressRefusal
         if (!ShouldLog(session.ObjectId, code))
             return;
 
-        string cmd = SanitizeCommand(command);
-        ZoneLog.Warn(
-            $"bypass refused session={session.WireSessionId} object={session.ObjectId} npc={npcObjectId} code={code} command={cmd}");
+        ZoneLog.Warn(FormatBypassRefusalLog(session, npcObjectId, command, code));
     }
 
     internal static void LogUserCommandRefused(ZoneSession session, int commandId, string code)
@@ -29,8 +27,36 @@ static class ZoneGameplayIngressRefusal
         if (!ShouldLog(session.ObjectId, code))
             return;
 
-        ZoneLog.Warn(
-            $"user_command refused session={session.WireSessionId} object={session.ObjectId} commandId={commandId} code={code}");
+        ZoneLog.Warn(FormatUserCommandRefusalLog(session, commandId, code));
+    }
+
+    internal static void LogActionRefused(ZoneSession session, int actionId, string code)
+    {
+        if (!ShouldLog(session.ObjectId, code))
+            return;
+
+        ZoneLog.Warn(FormatActionRefusalLog(session, actionId, code));
+    }
+
+    internal static string FormatBypassRefusalLog(ZoneSession session, int npcObjectId, string? command, string code)
+    {
+        string cmd = SanitizeCommand(command);
+        return
+            $"bypass refused session={session.WireSessionId} object={session.ObjectId} npc={npcObjectId} code={code} command={cmd}";
+    }
+
+    internal static string FormatUserCommandRefusalLog(ZoneSession session, int commandId, string code) =>
+        $"user_command refused session={session.WireSessionId} object={session.ObjectId} commandId={commandId} code={code}";
+
+    internal static string FormatActionRefusalLog(ZoneSession session, int actionId, string code) =>
+        $"action refused session={session.WireSessionId} object={session.ObjectId} actionId={actionId} code={code}";
+
+    internal static bool WouldLog(int objectId, string code) => ShouldLog(objectId, code);
+
+    internal static void ClearLogBudgetForTests()
+    {
+        lock (Gate)
+            LastLogMsByKey.Clear();
     }
 
     static bool ShouldLog(int objectId, string code)

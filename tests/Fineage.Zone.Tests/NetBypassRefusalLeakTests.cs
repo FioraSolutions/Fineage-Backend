@@ -17,10 +17,12 @@ namespace Fineage.Zone.Tests;
 /// #1513: game-level bypass failures must not fan <c>Reject</c> frames whose <c>Message</c> echoes internal codes
 /// (the Unity client prints unknown reject messages verbatim in SystemChat).
 /// </summary>
+[Collection(nameof(NetOutboundTraceCollection))]
 public sealed class NetBypassRefusalLeakTests
 {
     const int LotterySellerObjectId = 88_091;
     const int LotterySellerNpcId = 30_991;
+    const int UnknownUserCommandId = 99_999;
     static readonly CancellationToken Ct = CancellationToken.None;
     static readonly DateTimeOffset LotteryStart = new(2027, 1, 13, 12, 0, 0, TimeSpan.Zero);
 
@@ -98,12 +100,8 @@ public sealed class NetBypassRefusalLeakTests
         await bypassTask;
 
         Assert.Empty(rejects);
-        Assert.Contains(LotteryProtocol.NotEnoughAdena, SystemMessageLines(bench, player.ObjectId));
-        foreach (RejectMsg reject in rejects)
-        {
-            Assert.DoesNotContain("Bypass", reject.Message, StringComparison.Ordinal);
-            Assert.DoesNotContain("refused:", reject.Message, StringComparison.Ordinal);
-        }
+        List<int> lines = SystemMessageLines(bench, player.ObjectId);
+        Assert.Equal([LotteryProtocol.NotEnoughAdena], lines);
     }
 
     [Fact]
@@ -141,6 +139,45 @@ public sealed class NetBypassRefusalLeakTests
         await bypassTask;
 
         Assert.Empty(rejects);
+        Assert.Empty(SystemMessageLines(bench, player.ObjectId));
+    }
+
+    [Fact]
+    public async Task Malformed_bypass_command_sends_no_system_message_and_no_reject()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer player = await bench.EnterAsync("bad1513", "Bad1513");
+
+        var rejects = new List<RejectMsg>();
+        var handler = new CharacterActionPacketHandler(bench.World,
+            (_, _, _, _) =>
+            {
+                rejects.Add(new RejectMsg());
+                return Task.CompletedTask;
+            });
+
+        using var wire = new LoopbackConnection(helloCompleted: true);
+        var envelope = new PacketEnvelope
+        {
+            Opcode = NetOpcode.BypassRequest,
+            Payload = NetCodec.EncodeBypassRequest(new BypassRequestNetMsg
+            {
+                NpcObjectId = 1,
+                Command = "not_a_valid_npc_bypass"
+            })
+        };
+
+        var bypassTask = handler.OnBypassAsync(
+            wire.Connection,
+            player.Session,
+            EntityId.FromObjectId(player.ObjectId, 0),
+            envelope,
+            Ct);
+        bench.World.RunSimulationStep();
+        await bypassTask;
+
+        Assert.Empty(rejects);
+        Assert.Empty(SystemMessageLines(bench, player.ObjectId));
     }
 
     [Fact]
@@ -174,35 +211,113 @@ public sealed class NetBypassRefusalLeakTests
     }
 
     [Fact]
-    public async Task Unsupported_panel_action_reject_carries_no_internal_detail_message()
+    public async Task Refused_user_command_sends_no_reject_packet()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer player = await bench.EnterAsync("ucmd1513", "Ucmd1513");
+
+        var outbound = new List<ushort>();
+        var previousTrace = NetConnection.OutboundTrace;
+        NetConnection.OutboundTrace = (_, env) => outbound.Add(env.Opcode);
+
+        try
+        {
+            var userHandler = new UserCommandPacketHandler(bench.World);
+            using var wire = new LoopbackConnection(helloCompleted: true);
+            var envelope = new PacketEnvelope
+            {
+                Opcode = NetOpcode.BypassUserCmd,
+                Payload = NetCodec.EncodeBypassUserCmd(new BypassUserCmdNetMsg { CommandId = UnknownUserCommandId })
+            };
+
+            var task = userHandler.OnBypassAsync(wire.Connection, player.Session, envelope, Ct);
+            bench.World.RunSimulationStep();
+            await task;
+
+            Assert.DoesNotContain(NetOpcode.Reject, outbound);
+        }
+        finally
+        {
+            NetConnection.OutboundTrace = previousTrace;
+        }
+    }
+
+    [Fact]
+    public async Task Unsupported_panel_action_logs_refusal_and_sends_no_reject()
     {
         var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         BenchPlayer player = await bench.EnterAsync("act1513", "Act1513");
 
-        string? message = null;
+        int rejectCount = 0;
         var handler = new ShortcutActionPacketHandler(bench.World,
-            (_, _, msg, _) =>
+            (_, _, _, _) =>
             {
-                message = msg;
+                rejectCount++;
                 return Task.CompletedTask;
             });
 
+        const int unsupportedActionId = 99_999;
         var envelope = new PacketEnvelope
         {
             Opcode = NetOpcode.RequestActionUse,
-            Payload = NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = 99_999 })
+            Payload = NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = unsupportedActionId })
         };
 
+        ZoneGameplayIngressRefusal.ClearLogBudgetForTests();
         await handler.OnActionUseAsync(null!, player.Session, envelope, Ct);
-        Assert.Equal("", message);
+
+        Assert.Equal(0, rejectCount);
+        string expected =
+            ZoneGameplayIngressRefusal.FormatActionRefusalLog(player.Session, unsupportedActionId, ActionProtocol.Unsupported);
+        Assert.Equal(
+            $"action refused session={player.Session.WireSessionId} object={player.ObjectId} actionId={unsupportedActionId} code={ActionProtocol.Unsupported}",
+            expected);
     }
 
     [Fact]
-    public void Bypass_refusal_catalog_lists_silent_gate_codes_not_retail_lottery_adena()
+    public async Task Bypass_refusal_log_sanitizes_control_characters_in_command()
     {
-        Assert.Contains(NpcHtmlProtocol.HtmlAction, BypassRefusalWithoutRetailMessage.Codes);
-        Assert.Contains("range", BypassRefusalWithoutRetailMessage.Codes);
-        Assert.DoesNotContain(LotteryProtocol.Adena, BypassRefusalWithoutRetailMessage.Codes);
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer player = await bench.EnterAsync("log1513a", "Log1513a");
+        player.Session.WireSessionId = 3;
+
+        string line = ZoneGameplayIngressRefusal.FormatBypassRefusalLog(
+            player.Session,
+            npcObjectId: 9,
+            command: "npc_9_chat\r\ninjected",
+            code: NpcHtmlProtocol.HtmlAction);
+        Assert.Contains("command=[control_chars]", line);
+        Assert.DoesNotContain("\r", line);
+        Assert.DoesNotContain("\n", line);
+    }
+
+    [Fact]
+    public void Bypass_refusal_log_is_rate_limited_per_object_and_code()
+    {
+        const int objectId = 77;
+        ZoneGameplayIngressRefusal.ClearLogBudgetForTests();
+        Assert.True(ZoneGameplayIngressRefusal.WouldLog(objectId, NpcHtmlProtocol.HtmlAction));
+        Assert.False(ZoneGameplayIngressRefusal.WouldLog(objectId, NpcHtmlProtocol.HtmlAction));
+        Assert.True(ZoneGameplayIngressRefusal.WouldLog(objectId, "range"));
+    }
+
+    [Fact]
+    public async Task Bypass_refusal_log_includes_structured_session_npc_and_code_fields()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        BenchPlayer player = await bench.EnterAsync("log1513b", "Log1513b");
+        player.Session.WireSessionId = 12;
+
+        string line = ZoneGameplayIngressRefusal.FormatBypassRefusalLog(
+            player.Session,
+            100,
+            "npc_100_Loto 6",
+            LotteryProtocol.Picks);
+        Assert.Contains("session=12", line);
+        Assert.Contains($"object={player.ObjectId}", line);
+        Assert.Contains("npc=100", line);
+        Assert.Contains($"code={LotteryProtocol.Picks}", line);
+        Assert.Contains("command=npc_100_Loto 6", line);
     }
 
     /// <summary>Loopback <see cref="NetConnection"/> for packet-handler tests.</summary>
