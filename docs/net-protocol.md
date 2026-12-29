@@ -93,7 +93,7 @@ Account column `last_server_id` stores the last `SelectServer` choice. Catalog e
 
 ### Zone health probe
 
-`FeatureZoneHealthProbe` (`1 << 5`) in zone `Hello` / `HelloAck`. A probe may send `Hello`, receive `HelloAck`, optionally exchange one `Ping`/`Pong`, then disconnect without `ZoneAuth`. It must not create a world session or log errors on a clean disconnect. Probe traffic stays on the normal pre-authentication deadline and inbound byte cap until `ZoneAuth` would have authenticated the transport; Hello plus one small ping easily fits within those limits. After `Hello`, only `Ping` is admitted until disconnect—`ZoneAuth` and gameplay opcodes are rejected with `health_probe_only`.
+`FeatureZoneHealthProbe` (`1 << 5`) in zone `Hello` / `HelloAck`. The client must set this bit in `Hello` (it is not implied by `FeatureFlags==0` legacy hello). A probe may send `Hello`, receive `HelloAck`, optionally exchange one `Ping`/`Pong`, then disconnect without `ZoneAuth`. It must not create a world session or log errors on a clean disconnect. Probe traffic stays on the normal pre-authentication deadline and inbound byte cap until `ZoneAuth` would have authenticated the transport; Hello plus one small ping easily fits within those limits. After `Hello`, only `Ping` is admitted until disconnect—`ZoneAuth` and gameplay opcodes are rejected with `health_probe_only`.
 
 ## Lobby roster (CharSelect)
 

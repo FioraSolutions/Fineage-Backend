@@ -15,6 +15,16 @@ public sealed class NetZoneHealthProbeTests
         | ProtocolCapabilities.FeatureZoneHealthProbe;
 
     [Fact]
+    public async Task Hello_without_probe_flag_allows_normal_zone_auth()
+    {
+        using var timeout = NetTestDeadline.Exchange();
+        await using var host = await NetZoneHost.StartAsync();
+        await using var session = await host.ConnectAsync();
+        await session.HelloAsync(timeout.Token);
+        await session.AuthAsync("legacy", "LegacyHero", timeout.Token);
+    }
+
+    [Fact]
     public async Task HelloAck_probe_disconnects_without_creating_a_player_session()
     {
         using var timeout = NetTestDeadline.Exchange();

@@ -71,6 +71,11 @@ sealed partial class SessionLifecyclePacketHandler
             return;
         }
 
+        // Legacy Hello uses FeatureFlags==0 and receives the full granted mask, but zone health
+        // probe is opt-in: only connections that set FeatureZoneHealthProbe in Hello may ping/auth-lock.
+        if ((hello.FeatureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) == 0)
+            featureFlags &= ~ProtocolCapabilities.FeatureZoneHealthProbe;
+
         conn.HelloCompleted = true;
         conn.FeatureFlags = featureFlags;
         conn.ZoneHealthProbe = (featureFlags & ProtocolCapabilities.FeatureZoneHealthProbe) != 0;
