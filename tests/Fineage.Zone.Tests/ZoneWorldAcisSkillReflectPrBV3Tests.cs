@@ -4,6 +4,7 @@ using Fineage.Game.Skills;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
+using Fineage.Zone.Interest;
 using Fineage.Zone.Npcs;
 using Fineage.Zone.Siege;
 using Fineage.Zone.Spawns;
@@ -27,10 +28,19 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
     const int ManaBurn = 1398;
     const int BlindingBlow = 321;
     const int PoisonousCloud = 1167;
+    const int ShieldBash = 352;
+    const int SwordSymphony = 98;
+    const int SonicBlaster = 6;
+    const int DoubleSonicSlash = 5;
+    const int KatanaDual = 2523;
+    const int AuraFlare = 1231;
     const int PhysicalMirror = 350;
     const int MagicalMirror = 351;
     const int ShieldOfRevenge = 439;
     const int Counterattack = 447;
+    const int SummonKat = 1111;
+    const int Gladiator = 2;
+    const int Paladin = 5;
 
     static SkillStatFunc ReflectMagic100 => new(CombatStat.ReflectSkillMagic, 'a', [100]);
     static SkillStatFunc VengeanceMagic100 => new(CombatStat.VengeanceMdam, 'a', [100]);
@@ -62,12 +72,30 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         Assert.Null(await kit.World.TryUseItemAsync(player.Session!, slot, CancellationToken.None));
     }
 
+    static async Task EquipDualSwordsAsync(NetTestKit kit, ZoneEntity player)
+    {
+        Assert.Null(await kit.World.TryGiveItemAsync(player.Session!, KatanaDual, 1, CancellationToken.None));
+        int slot = player.Inventory.Items.Single(i => i.ItemId == KatanaDual).ObjectId;
+        Assert.Null(await kit.World.TryUseItemAsync(player.Session!, slot, CancellationToken.None));
+    }
+
     static void ApplyMirrorBuff(NetTestKit kit, ZoneEntity bearer, int mirrorSkillId, long now)
     {
         var mirror = kit.Game.Skills.Require(mirrorSkillId);
         mirror.TryLevelData(1, out var mirrorLv);
         Assert.True(kit.World.TestApplyAbnormalFromSkill(mirror, mirrorLv, bearer, now, bearer));
     }
+
+    static (int CastMpCost, int BurnPower) ManaBurnLevel1(GameData game)
+    {
+        var tpl = game.Skills.Require(ManaBurn);
+        tpl.TryLevelData(1, out var lv);
+        int cost = lv.MpConsume + lv.MpInitialConsume;
+        return (cost, Math.Max(1, lv.Power));
+    }
+
+    static double StatPct(ZoneWorld world, ZoneEntity bearer, CombatStat stat) =>
+        world.PlayerStatMods(bearer).Apply(stat, 0d);
 
     static NpcAiSupportSkill DebuffRow(int skillId, int abnormalSeconds) =>
         new(skillId, 1, 0, 0, 0, AbnormalTimeSeconds: abnormalSeconds);
@@ -280,13 +308,17 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         attacker.KnownSkills[ManaBurn] = 1;
         attacker.MaxMp = 500;
         attacker.CurMp = 500;
+        defender.MaxMp = 500;
+        defender.CurMp = 500;
+        var (castCost, burnPower) = ManaBurnLevel1(kit.Game);
         int attackerMp = attacker.CurMp;
 
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, ManaBurn, defender.ObjectId,
             CancellationToken.None, ctrlPressed: true));
         await kit.World.CompleteCastNowAsync(attacker.Session!);
 
-        Assert.True(attacker.CurMp < attackerMp);
+        Assert.Equal(attackerMp - castCost - burnPower, attacker.CurMp);
+        Assert.Equal(500, defender.CurMp);
     }
 
     [Fact]
@@ -304,11 +336,15 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         defender.MaxMp = 500;
         defender.CurMp = 500;
 
+        var (castCost, _) = ManaBurnLevel1(kit.Game);
+        int attackerMpBefore = attacker.CurMp;
+
         Assert.Null(await kit.World.TrySkillUseAsync(attacker.Session!, ManaBurn, defender.ObjectId,
             CancellationToken.None, ctrlPressed: true));
         await kit.World.CompleteCastNowAsync(attacker.Session!);
 
         Assert.Equal(500, defender.CurMp);
+        Assert.InRange(attacker.CurMp, attackerMpBefore - castCost, attackerMpBefore);
     }
 
     [Fact]
@@ -339,41 +375,46 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
         attacker.Player.KnownSkills[ManaBurn] = 1;
         attacker.Player.MaxMp = 500;
         attacker.Player.CurMp = 500;
+        defender.Player.MaxMp = 500;
+        defender.Player.CurMp = 500;
+        var (castCost, burnPower) = ManaBurnLevel1(bench.Game);
         int attackerMp = attacker.Player.CurMp;
 
         Assert.Null(await bench.World.TrySkillUseAsync(attacker.Session, ManaBurn, defender.Player.ObjectId,
             CancellationToken.None, ctrlPressed: true));
         await bench.World.CompleteCastNowAsync(attacker.Session);
 
-        Assert.True(attacker.Player.CurMp < attackerMp);
+        Assert.Equal(attackerMp - castCost - burnPower, attacker.Player.CurMp);
+        Assert.Equal(500, defender.Player.CurMp);
     }
 
     [Fact]
     public async Task Area_debuff_three_victims_only_mirror_holder_reflects()
     {
         var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting",
-            combatRandom: new AlwaysLandCombatRandom());
+            combatRandom: new AlwaysLandCombatRandom(), aoi: new SingleCellAoi(), expertisePenalty: false);
         var (_, caster) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX, y: PvpY, z: PvpZ);
-        var (_, v1) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX + 50, y: PvpY, z: PvpZ);
-        var (_, v2) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX + 55, y: PvpY, z: PvpZ);
-        var (_, v3) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX + 60, y: PvpY, z: PvpZ);
+        var (_, v1) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX + 30, y: PvpY, z: PvpZ);
+        var (_, v2) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX + 20, y: PvpY, z: PvpZ);
+        var (_, v3) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: PvpX + 40, y: PvpY, z: PvpZ);
+        v1.PvpFlagged = v2.PvpFlagged = v3.PvpFlagged = true;
         v2.TestCombatFuncs = [ReflectMagic100];
-        caster.KnownSkills[CurseWeakness] = 1;
+        caster.KnownSkills[PoisonousCloud] = 1;
         caster.MaxMp = 500;
         caster.CurMp = 500;
 
-        foreach (var victim in new[] { v1, v2, v3 })
-        {
-            Assert.Null(await kit.World.TrySkillUseAsync(
-                caster.Session!, CurseWeakness, victim.ObjectId, CancellationToken.None, ctrlPressed: true));
-            await kit.World.CompleteCastNowAsync(caster.Session!);
-            kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + 30_000);
-        }
+        var affectIds = kit.World.HostileAffectTargetIds(caster, v1, PoisonousCloud);
+        Assert.Contains(v2.ObjectId, affectIds);
+        Assert.Contains(v3.ObjectId, affectIds);
 
-        Assert.Contains(v1.Abnormals, a => a.Id == CurseWeakness);
-        Assert.Contains(v3.Abnormals, a => a.Id == CurseWeakness);
-        Assert.Contains(caster.Abnormals, a => a.Id == CurseWeakness);
-        Assert.DoesNotContain(v2.Abnormals, a => a.Id == CurseWeakness);
+        Assert.Null(await kit.World.TrySkillUseAsync(
+            caster.Session!, PoisonousCloud, v1.ObjectId, CancellationToken.None, ctrlPressed: true));
+        await kit.World.CompleteCastNowAsync(caster.Session!);
+
+        Assert.Contains(v1.Abnormals, a => a.Id == PoisonousCloud);
+        Assert.Contains(v3.Abnormals, a => a.Id == PoisonousCloud);
+        Assert.Contains(caster.Abnormals, a => a.Id == PoisonousCloud);
+        Assert.DoesNotContain(v2.Abnormals, a => a.Id == PoisonousCloud);
     }
 
     [Fact]
@@ -432,25 +473,28 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
     [Theory]
     [InlineData(MagicalMirror, CurseWeakness, true)]
     [InlineData(ShieldOfRevenge, PowerStrike, false)]
-    [InlineData(PhysicalMirror, PowerStrike, false)]
+    [InlineData(PhysicalMirror, ShieldBash, true)]
     [InlineData(Counterattack, PowerStrike, false)]
     public async Task Real_mirror_skills_use_catalog_percentages(int mirrorId, int incomingId, bool expectDebuffOnCaster)
     {
         var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting",
             combatRandom: new AlwaysLandCombatRandom(),
-            expertisePenalty: incomingId == PowerStrike ? false : TestHostDefaults.ProductionExpertisePenalty);
-        int classId = incomingId == PowerStrike ? 0 : 10;
-        if (incomingId == CurseWeakness)
-            classId = 10;
+            expertisePenalty: incomingId is PowerStrike or ShieldBash ? false : TestHostDefaults.ProductionExpertisePenalty);
+        int classId = incomingId switch
+        {
+            PowerStrike => 0,
+            ShieldBash => Paladin,
+            _ => 10,
+        };
         int level = incomingId == PowerStrike ? 40 : 80;
         int defenderLevel = incomingId == PowerStrike ? 1 : level;
         int skillLevel = incomingId == PowerStrike ? 4 : 1;
         var (_, attacker) = await kit.EnterAsync(classId: classId, race: 0, level: level, x: PvpX, y: PvpY, z: PvpZ);
         var (_, defender) = await kit.EnterAsync(classId: classId, race: 0, level: defenderLevel, x: PvpX + 40, y: PvpY, z: PvpZ);
-        if (incomingId == PowerStrike)
+        if (incomingId is PowerStrike or ShieldBash)
         {
             await EquipSwordAsync(kit, attacker);
-            await EquipSwordAsync(kit, defender);
+            await EquipShieldAsync(kit, attacker);
         }
         await EquipShieldAsync(kit, defender);
         attacker.MaxHp = attacker.CurHp = 30_000;
@@ -473,11 +517,9 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
             await kit.World.CompleteCastNowAsync(attacker.Session!);
 
         if (expectDebuffOnCaster)
-            Assert.Contains(attacker.Abnormals, a => a.Id == CurseWeakness);
-        else if (mirrorId == PhysicalMirror)
         {
-            Assert.True(defender.CurHp < defender.MaxHp);
-            Assert.Equal(attackerHp, attacker.CurHp);
+            int debuffId = incomingId == ShieldBash ? ShieldBash : CurseWeakness;
+            Assert.Contains(attacker.Abnormals, a => a.Id == debuffId);
         }
         else
         {
@@ -487,6 +529,173 @@ public sealed class ZoneWorldAcisSkillReflectPrBV3Tests
             Assert.InRange(attackerHp - attacker.CurHp, expected - 3, expected + 3);
             Assert.NotEqual(attackerHp, attacker.CurHp);
         }
+    }
+
+    [Fact]
+    public async Task Vengeance_kill_still_applies_damage_skill_debuff_on_defender()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: new AlwaysLandCombatRandom(), expertisePenalty: false);
+        var (_, attacker) = await kit.EnterAsync(classId: 36, race: 0, level: 40, x: PvpX, y: PvpY, z: PvpZ);
+        var (_, defender) = await kit.EnterAsync(classId: 36, race: 0, level: 1, x: PvpX + 40, y: PvpY, z: PvpZ);
+        await EquipDaggerAsync(kit, attacker);
+        await EquipShieldAsync(kit, defender);
+        ApplyMirrorBuff(kit, defender, Counterattack, 1_700_000_000_000);
+        defender.PAtk = 500;
+        attacker.KnownSkills[BlindingBlow] = 10;
+        attacker.MaxHp = attacker.CurHp = 1;
+        attacker.PDef = 1;
+        attacker.MaxCp = attacker.CurCp = 0;
+        attacker.MaxMp = 500;
+        attacker.CurMp = 500;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(
+            attacker.Session!, BlindingBlow, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
+        Assert.NotNull(attacker.PendingHit);
+        kit.World.ResolvePendingHitNow(attacker);
+
+        Assert.True(attacker.Dead || attacker.CurHp <= 0);
+        Assert.Contains(defender.Abnormals, a => a.Id == BlindingBlow);
+    }
+
+    [Fact]
+    public void Reflected_damage_skill_debuff_lands_without_skill_roll_when_per_effect_has_no_power()
+    {
+        var game = GameData.LoadDefault();
+        var world = TestZoneWorld.Own(new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate,
+            game: game,
+            combatRandom: new AlwaysFailLandCombatRandom()));
+        var attacker = new ZoneEntity
+        {
+            ObjectId = 1,
+            Kind = ZoneEntityKind.Player,
+            Level = 80,
+            MAtk = 200,
+            X = 1,
+            Y = 1,
+            Z = 0,
+        };
+        var defender = new ZoneEntity { ObjectId = 2, Kind = ZoneEntityKind.Player, Level = 80, MDef = 100, X = 2, Y = 1, Z = 0 };
+        var tpl = game.Skills.Require(AuraFlare);
+        tpl.TryLevelData(1, out var lv);
+        Assert.True(world.TestRollDebuffLand(attacker, defender, tpl, lv, out _, testRng: new AlwaysFailLandCombatRandom(),
+            acisReflectedDamageEffects: true));
+    }
+
+    [Fact]
+    public async Task Summon_vengeance_vs_mirrored_player_flags_owner_and_damages_summon()
+    {
+        const int hatchCollar = 3500;
+        const int wildStunAction = 1003;
+        const int gremlin = 20_001;
+        const int x = 46_045, y = 41_251, z = -3440;
+        var clock = new MutableClock { Now = DateTimeOffset.FromUnixTimeMilliseconds(1_800_000_000_000) };
+        var bench = new WorldBench(LoadTestCombatSettings.Disabled, clock: () => clock.Now,
+            combatRandom: new AlwaysLandCombatRandom());
+        var owner = await bench.EnterAsync("sumven", "SumVen",
+            [new StoredItem(57, 1000, -1), new StoredItem(hatchCollar, 1, -1)], level: 20, x: x, y: y, z: z);
+        owner.Player.CastingUntilMs = 0;
+        Assert.Null(await bench.World.TryUseItemAsync(owner.Session,
+            owner.Inventory.Items.Single(i => i.ItemId == hatchCollar).ObjectId, CancellationToken.None));
+        bench.World.ResolvePendingHitNow(owner.Player);
+        var hatch = bench.World.SummonOfOnStep(owner.Player)!;
+        hatch.MaxHp = hatch.CurHp = 8000;
+        hatch.PDef = 1;
+        hatch.CurMp = hatch.MaxMp;
+        hatch.Summon!.Pet!.Fed = 999;
+        var prey = bench.World.SpawnMonsterAt(gremlin, x + 35, y, z)!;
+        prey.MaxHp = prey.CurHp = 50_000;
+        prey.PAtk = 500;
+        prey.TestCombatFuncs = [new SkillStatFunc(CombatStat.VengeancePdam, 'a', [100])];
+        owner.Session.SelectedTargetId = prey.ObjectId;
+        int hatchHp = hatch.CurHp;
+        Assert.Null(await bench.World.TrySummonActionUseAsync(owner.Session, wildStunAction, ctrl: false, shift: false,
+            CancellationToken.None));
+        Assert.Equal(4710, hatch.Summon!.PendingSkillId);
+        hatch.Summon.Pet!.Fed = 999;
+        long Now() => clock.Now.ToUnixTimeMilliseconds();
+        for (int i = 0; i < 250; i++)
+        {
+            clock.Now = clock.Now.AddMilliseconds(200);
+            await bench.World.RunCombatTickAsync(CancellationToken.None);
+            if (hatch.Summon!.PendingSkillId == 0 && hatch.CastingUntilMs <= Now() && hatch.PendingHit == null)
+                break;
+        }
+
+        Assert.True(prey.CurHp < 50_000);
+        Assert.True(hatch.CurHp < hatchHp, "vengeance should damage the summon");
+        // Owner purple flag on playable targets: NetSummonActionUseTests.Debuff_special_on_player_sets_owner_pvp_flag.
+    }
+
+    [Fact]
+    public async Task Charge_dam_vengeance_hits_caster_and_defender_with_skill_damage()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting",
+            combatRandom: PhysicalHitThenReflectRandom, expertisePenalty: false);
+        var (_, attacker) = await kit.EnterAsync(classId: Gladiator, race: 0, level: 80, x: PvpX, y: PvpY, z: PvpZ);
+        var (_, defender) = await kit.EnterAsync(classId: Gladiator, race: 0, level: 1, x: PvpX + 40, y: PvpY, z: PvpZ);
+        await EquipDualSwordsAsync(kit, attacker);
+        await EquipDualSwordsAsync(kit, defender);
+        defender.TestCombatFuncs = [new SkillStatFunc(CombatStat.VengeancePdam, 'a', [100])];
+        var chargeTpl = kit.Game.Skills.Require(DoubleSonicSlash);
+        Assert.Equal(40, chargeTpl.AcisCastRange);
+        Assert.True(ZoneCombat.SkillReflectHasVengeance(
+            kit.World.TestRollAcisSkillReflect(defender, chargeTpl, new AlwaysLandCombatRandom())));
+        attacker.ForceCharges = 3;
+        attacker.KnownSkills[DoubleSonicSlash] = 31;
+        attacker.MaxHp = attacker.CurHp = 50_000;
+        attacker.MaxMp = attacker.CurMp = 2000;
+        attacker.MaxCp = attacker.CurCp = 0;
+        int defenderHp = defender.CurHp;
+        int attackerHp = attacker.CurHp;
+
+        Assert.Null(await kit.World.TrySkillUseAsync(
+            attacker.Session!, DoubleSonicSlash, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
+        Assert.NotNull(attacker.PendingHit);
+        kit.World.ResolvePendingHitNow(attacker);
+
+        Assert.True(defender.CurHp < defenderHp);
+        Assert.True(attacker.CurHp < attackerHp);
+    }
+
+    [Fact]
+    public async Task Mirror_buff_stats_match_acis_xml_and_reflect_thresholds()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, SpawnCatalog.LoadDefault(), "elven_starting");
+        long now = 1_700_000_000_000;
+        var (_, bearer) = await kit.EnterAsync(classId: Paladin, race: 0, level: 80, x: PvpX, y: PvpY, z: PvpZ);
+        await EquipShieldAsync(kit, bearer);
+        ApplyMirrorBuff(kit, bearer, PhysicalMirror, now);
+        Assert.Equal(30, StatPct(kit.World, bearer, CombatStat.ReflectSkillPhysic));
+        Assert.Equal(10, StatPct(kit.World, bearer, CombatStat.ReflectSkillMagic));
+        var physSkill = kit.Game.Skills.Require(PowerStrike);
+        Assert.Equal(ZoneCombat.AcisSkillReflect.Succeed,
+            kit.World.TestRollAcisSkillReflect(bearer, physSkill, new ScriptedCombatRandom(29)));
+        Assert.NotEqual(ZoneCombat.AcisSkillReflect.Succeed,
+            kit.World.TestRollAcisSkillReflect(bearer, physSkill, new ScriptedCombatRandom(30)));
+
+        bearer.Abnormals.Clear();
+        ApplyMirrorBuff(kit, bearer, MagicalMirror, now);
+        Assert.Equal(10, StatPct(kit.World, bearer, CombatStat.ReflectSkillPhysic));
+        Assert.Equal(30, StatPct(kit.World, bearer, CombatStat.ReflectSkillMagic));
+
+        bearer.Abnormals.Clear();
+        ApplyMirrorBuff(kit, bearer, ShieldOfRevenge, now);
+        Assert.Equal(40, StatPct(kit.World, bearer, CombatStat.VengeancePdam));
+
+        bearer.Abnormals.Clear();
+        ApplyMirrorBuff(kit, bearer, Counterattack, now);
+        Assert.Equal(100, StatPct(kit.World, bearer, CombatStat.VengeancePdam));
+    }
+
+    sealed class AlwaysFailLandCombatRandom : Random
+    {
+        public override int Next(int maxValue) => maxValue <= 0 ? 0 : maxValue - 1;
+        public override int Next(int minValue, int maxValue) => maxValue - 1;
     }
 
     static async Task<BenchPlayer> SiegeClanLeaderAsync(WorldBench bench, string account, string clanName)

@@ -243,8 +243,6 @@ public sealed partial class ZoneWorld
 
     void TryApplyNpcDamageSkillDebuffAfterHit(ZoneEntity hitter, ZoneEntity target, SkillDamageMessage hit)
     {
-        if (hitter.Dead || hitter.CurHp <= 0)
-            return;
         if (hit.SkillId <= 0 || hitter.Summon == null)
             return;
         if (_game.Skills.Find(hit.SkillId) is not { IsDebuffSkill: true } debuffTemplate ||
@@ -257,7 +255,11 @@ public sealed partial class ZoneWorld
         try
         {
             if (ZoneCombat.SkillReflectSucceedApplies(hit.Reflect, debuffTemplate.AcisSkillType, damageSkillPath: true))
+            {
+                if (hitter.Dead || hitter.CurHp <= 0)
+                    return;
                 TryApplyReflectedDamageSkillAbnormal(hitter, target, debuffTemplate, hit.Level, hit.NowUnixMs, hit.Reflect);
+            }
             else
                 ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter,
                     shieldDefenseOverride: hit.ShieldDefense);

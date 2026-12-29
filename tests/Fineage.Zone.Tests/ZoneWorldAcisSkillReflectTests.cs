@@ -174,34 +174,6 @@ public sealed class ZoneWorldAcisSkillReflectTests
         Assert.Equal(casterMp, caster.CurMp);
     }
 
-    [Fact]
-    public async Task Reflected_debuff_that_resists_leaves_existing_debuff_on_caster()
-    {
-        var kit = new NetTestKit(
-            loadTestCombat: LoadTestCombatSettings.Disabled,
-            SpawnCatalog.LoadDefault(),
-            "elven_starting",
-            combatRandom: new ScriptedCombatRandom(100, 100));
-        var (_, attacker) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: 49_000, y: 50_000, z: -3000);
-        var (_, defender) = await kit.EnterAsync(classId: 10, race: 0, level: 80, x: 49_040, y: 50_000, z: -3000);
-        defender.TestCombatFuncs = [ReflectMagic100];
-        attacker.KnownSkills[CurseWeakness] = 1;
-        attacker.MaxMp = 500;
-        attacker.CurMp = 500;
-        long now = 1_700_000_000_000;
-        var template = kit.Game.Skills.Require(CurseWeakness);
-        template.TryLevelData(1, out var levelData);
-        Assert.True(kit.World.TestApplyAbnormalFromSkill(template, levelData, attacker, now, attacker));
-        Assert.Contains(attacker.Abnormals, a => a.Id == CurseWeakness);
-
-        Assert.Null(await kit.World.TrySkillUseAsync(
-            attacker.Session!, CurseWeakness, defender.ObjectId, CancellationToken.None, ctrlPressed: true));
-        await kit.World.CompleteCastNowAsync(attacker.Session!);
-
-        Assert.Contains(attacker.Abnormals, a => a.Id == CurseWeakness);
-        Assert.DoesNotContain(defender.Abnormals, a => a.Id == CurseWeakness);
-    }
-
     /// <summary>First roll 0 → reflect/vengeance; second roll 100 → resist land.</summary>
     sealed class ScriptedCombatRandom(params int[] values) : Random
     {

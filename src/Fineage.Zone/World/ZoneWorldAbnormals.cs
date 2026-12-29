@@ -189,9 +189,11 @@ public sealed partial class ZoneWorld
         double? debuffMAtkOverride = null,
         byte? shieldDefenseOverride = null,
         int? raidRollOverride = null,
-        Random? testRng = null) =>
+        Random? testRng = null,
+        bool acisReflectedDamageEffects = false) =>
         RollDebuffLand(attacker, target, template, levelData, out chance, debuffMAtkOverride,
-            shieldDefenseOverride, raidRollOverride, testRng, resistNotices: false);
+            shieldDefenseOverride, raidRollOverride, testRng, resistNotices: false,
+            acisReflectedDamageEffects: acisReflectedDamageEffects);
 
     /// <summary>aCis <c>calcSkillSuccess</c> then per-template <c>calcEffectSuccess</c> for debuffs.</summary>
     bool RollDebuffLand(
@@ -253,7 +255,10 @@ public sealed partial class ZoneWorld
             && (target.NpcType is "RaidBoss" or "GrandBoss" || target.RaidMinion);
         int raidRoll = raidRollOverride ?? (raidRelated ? rng.Next(1000) : -1);
 
-        bool rollSkill = AcisDebuffLandCatalog.RollsSkillSuccess(template)
+        // aCis Pdam/Mdam/Blow reflected getEffects(target,caster): no calcSkillSuccess; per-effectPower rolls only.
+        // Raid gate on per-effect rolls is unchanged (Fineage keeps calcRaidAffected there when enabled).
+        bool rollSkill = !acisReflectedDamageEffects
+            && AcisDebuffLandCatalog.RollsSkillSuccess(template)
             && Cubics.Action(template.SkillId) is not { Debuff: true };
         bool perEffect = AcisDebuffLandPath.UsesPerEffectLand(template);
 
@@ -310,6 +315,8 @@ public sealed partial class ZoneWorld
             {
                 if (skippedNonAppliedEffects)
                 {
+                    if (acisReflectedDamageEffects)
+                        return true;
                     chance = 0d;
                     if (resistNotices)
                         NotifyDebuffResist(attacker, target, template);
@@ -328,6 +335,8 @@ public sealed partial class ZoneWorld
 
         if (!rollSkill)
         {
+            if (acisReflectedDamageEffects)
+                return true;
             string? effectType = template.EffectType;
             double baseChance = template.EffectPowerAt(levelData.Level);
             bool nullTypePlain = string.IsNullOrWhiteSpace(effectType);

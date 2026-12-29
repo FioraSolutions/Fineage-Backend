@@ -166,12 +166,8 @@ public sealed partial class ZoneWorld
                         TryApplyReflectedDamageSkillAbnormal(caster, target, abnormalTemplate, apply.Level, apply.NowUnixMs,
                             apply.Reflect);
                     else
-                    {
-                        if (caster.Dead || caster.CurHp <= 0)
-                            break;
                         ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs,
                             attacker: caster, shieldDefenseOverride: apply.ShieldDefense);
-                    }
                 }
                 finally
                 {

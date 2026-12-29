@@ -914,8 +914,6 @@ public sealed partial class ZoneWorld
         }
 
         FanoutSkillHitLaunched(s, skillId, level, target, displayed, roll.Flags);
-        if (s.Dead || s.CurHp <= 0)
-            return;
         if (template.IsDebuffSkill && template.TryLevelData(level, out var debuffLevel))
         {
             int prev = s.EffectSpiritshotCharge;
@@ -924,7 +922,11 @@ public sealed partial class ZoneWorld
             try
             {
                 if (ZoneCombat.SkillReflectSucceedApplies(reflect, template.AcisSkillType, damageSkillPath: true))
+                {
+                    if (s.Dead || s.CurHp <= 0)
+                        return;
                     TryApplyReflectedDamageSkillAbnormal(s, target, template, level, now, reflect);
+                }
                 else
                     ApplyAbnormalFromSkill(template, debuffLevel, target, now, attacker: s,
                         shieldDefenseOverride: roll.AcisShieldDefense);
