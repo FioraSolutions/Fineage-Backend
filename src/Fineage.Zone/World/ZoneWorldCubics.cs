@@ -506,11 +506,30 @@ public sealed partial class ZoneWorld
             BasicProperty = action.BasicProperty.Equals("NONE", StringComparison.OrdinalIgnoreCase) ? "" : action.BasicProperty,
             Trait = action.Trait,
             LvlBonusRate = action.LvlBonusRate,
-            // Fineage: fold owner M.Atk into calcEffectSuccess (Mobius Interlude still TODO on cubics).
+            // aCis calcCubicSkillSuccess: baseChance = getEffectPower(), type = getEffectType().
+            EffectPower = Math.Max(1, action.ActivateRate),
+            EffectType = CubicAcisEffectType(action),
+            LevelDepend = 0,
             MagicType = 1
         };
         _cubicActionSkills[action.SkillId] = def;
         return def;
+    }
+
+    static string CubicAcisEffectType(CubicAction action)
+    {
+        if (!string.IsNullOrWhiteSpace(action.Trait))
+            return action.Trait.Trim().ToUpperInvariant();
+        return action.Kind.Trim().ToUpperInvariant() switch
+        {
+            "paralyze" => "PARALYZE",
+            "poison" => "POISON",
+            "dot" => "POISON",
+            "debuff" => "DEBUFF",
+            "hold" => "ROOT",
+            "shock" => "STUN",
+            _ => action.Kind.Trim().ToUpperInvariant(),
+        };
     }
 
     /// <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary>
