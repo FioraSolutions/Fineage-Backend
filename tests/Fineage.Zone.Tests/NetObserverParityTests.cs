@@ -252,8 +252,10 @@ public sealed class NetObserverParityTests
         AssertSameStream(launch, Payloads(fw, NetOpcode.MagicSkillLaunched, LaunchBy(a.ObjectId)), "caster watcher");
         Assert.Empty(Payloads(fe, NetOpcode.MagicSkillLaunched, LaunchBy(a.ObjectId)));
 
-        // Single-target MDAM to an NPC applies HP at hit time without necessarily queuing HitTargetForDamage
-        // (area skills queue it in ResolveHostileAreaSkillDamage); watchers still must not get private combat lines.
+        // Damage number: the caster's own line; the watcher only sees the mob's HP bar move.
+        var mob = rig.EntityOf(MobId);
+        if (mob.CurHp < mob.MaxHp)
+            Assert.Contains(Lines(fa), l => l.Id == CombatProtocol.HitTargetForDamage && l.Params[0] == mob.Name);
         Assert.DoesNotContain(Lines(fw), l => PrivateCombatLines.Contains(l.Id));
     }
 
