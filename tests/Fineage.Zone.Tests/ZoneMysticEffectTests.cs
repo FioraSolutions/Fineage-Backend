@@ -34,6 +34,7 @@ public sealed class ZoneMysticEffectTests
     const int SpellForce = 5105;
     const int MagicSymbol = 8876;
     const int BlockShield = 1358;
+    const int GremlinNpcId = 20001;
     const int MobId = 9_401_901;
     const int MateId = 9_401_902;
 
@@ -48,14 +49,14 @@ public sealed class ZoneMysticEffectTests
     {
         var npcs = new List<SpawnNpcDefinition>
         {
-            new(MobId, 90000 + 1901, "Gremlin",
+            new(MobId, GremlinNpcId, "Gremlin",
                 NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
                 ClanHelpRange: 400, Clans: ["ogre_clan"], Lethalable: true)
         };
         if (twoMobs)
         {
-            npcs.Add(new(MateId, 90000 + 1902, "Gremlin Mate",
+            npcs.Add(new(MateId, GremlinNpcId, "Gremlin Mate",
                 NetTestKit.ElfX + 60, NetTestKit.ElfY, NetTestKit.ElfZ, 0, true, 50_000, 1f, 1f, 60, 0, "", "Monster",
                 Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0,
                 ClanHelpRange: 400, Clans: ["ogre_clan"], Lethalable: true));
