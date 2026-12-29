@@ -83,6 +83,13 @@ public sealed partial class ZoneWorld
             ApplyPlayerDeath(player, killer.ObjectId);
     }
 
+    /// <summary>Test hook: run <see cref="SummonDied"/> on the simulation thread.</summary>
+    internal void SummonDiedOnStep(ZoneEntity summon, ZoneEntity? killer, long now)
+    {
+        using (_affinity.Step())
+            SummonDied(summon, killer, now);
+    }
+
     /// <summary>Test hook: run Mobius <c>checkPlayerSkills</c> without going through a death.</summary>
     internal void DecreaseSkillsOnDelevelOnStep(ZoneEntity player)
     {
