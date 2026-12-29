@@ -76,7 +76,7 @@ public sealed class TargetDamageWorldTests
         var (kit, attacker, target, _) = await SetupAsync();
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 150);
 
-        Assert.Equal(new DamageSplit(150, 0), dealt);
+        Assert.Equal(new DamageSplit(150, 0), dealt.Split);
         Assert.Equal(50, target.CurCp);
         Assert.Equal(1_000, target.CurHp);
     }
@@ -89,7 +89,7 @@ public sealed class TargetDamageWorldTests
 
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100);
 
-        Assert.Equal(new DamageSplit(40, 60), dealt);
+        Assert.Equal(new DamageSplit(40, 60), dealt.Split);
         Assert.Equal(0, target.CurCp);
         Assert.Equal(940, target.CurHp);
     }
@@ -102,7 +102,7 @@ public sealed class TargetDamageWorldTests
 
         var dealt = kit.World.ApplyTargetDamageOnStep(target, npc, 100);
 
-        Assert.Equal(new DamageSplit(0, 100), dealt);
+        Assert.Equal(new DamageSplit(0, 100), dealt.Split);
         Assert.Equal(target.MaxCp, target.CurCp);
         Assert.Equal(900, target.CurHp);
     }
@@ -114,7 +114,7 @@ public sealed class TargetDamageWorldTests
 
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker: null, 100);
 
-        Assert.Equal(new DamageSplit(0, 100), dealt);
+        Assert.Equal(new DamageSplit(0, 100), dealt.Split);
         Assert.Equal(target.MaxCp, target.CurCp);
     }
 
@@ -125,7 +125,7 @@ public sealed class TargetDamageWorldTests
 
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 100, ignoreCp: true);
 
-        Assert.Equal(new DamageSplit(0, 100), dealt);
+        Assert.Equal(new DamageSplit(0, 100), dealt.Split);
         Assert.Equal(target.MaxCp, target.CurCp);
     }
 
@@ -201,7 +201,7 @@ public sealed class TargetDamageWorldTests
         target.CurHp = 50;
 
         var dealt = kit.World.ApplyTargetDamageOnStep(target, attacker, 250);
-        Assert.Equal(new DamageSplit(200, 50), dealt);
+        Assert.Equal(new DamageSplit(200, 50), dealt.Split);
         Assert.Equal(0, target.CurCp);
         Assert.Equal(0, target.CurHp);
 

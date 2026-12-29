@@ -35,8 +35,8 @@ public sealed partial class ZoneWorld
                 ("dist", (int)Math.Sqrt(Math.Pow(attacker.X - (double)target.X, 2) + Math.Pow(attacker.Y - (double)target.Y, 2))));
             return;
         }
-        // Mobius onHitTimer -> sendDamageMessage: the attacker's own damage / miss / crit lines at hit time.
-        if (hit.AttackerLine)
+        // Mobius onHitTimer -> sendDamageMessage: attacker lines at hit time on mobs/servitors use the rolled amount.
+        if (hit.AttackerLine && target.Kind != ZoneEntityKind.Player)
             QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
         if (CombatTrace.Enabled)
             CombatTrace.Write("combat.hit",
@@ -52,10 +52,15 @@ public sealed partial class ZoneWorld
         if (attackerPc.Kind == ZoneEntityKind.Player && targetPc.Kind == ZoneEntityKind.Player && !ReferenceEquals(attackerPc, targetPc))
             UpdatePvPStatus(attackerPc, targetPc, now);
 
-        SendVictimHitLines(attacker, target, hit.Damage, hit.Damage <= 0 ? (byte)(hit.Flags | ZoneCombat.HitFlagMiss) : hit.Flags);
-
+        byte victimFlags = hit.Damage <= 0 ? (byte)(hit.Flags | ZoneCombat.HitFlagMiss) : hit.Flags;
         if (hit.Damage <= 0)
         {
+            if (hit.AttackerLine)
+            {
+                if (target.Kind == ZoneEntityKind.Player)
+                    QueueAttackerDamageLine(attacker, target, hit.Damage, hit.Flags);
+            }
+            SendVictimHitLines(attacker, target, hit.Damage, victimFlags);
             // Miss (Attack carried HitFlagMiss): no HP change / StatusUpdate. Mobius onHitTimer on a miss only sends
             // EVT_EVADED to the target AI (a no-op in CreatureAI/AttackableAI, Creature.java:4842-4848); EVT_ATTACKED,
             // reduceCurrentHp and so hate sit inside `if (!miss && damage > 0)` (Creature.java:4886, 4955-4959). So a
@@ -87,7 +92,11 @@ public sealed partial class ZoneWorld
         // stands it up before the damage lands.
         if (target.FakeDeath)
             WakeUpFromFakeDeath(target, "damage");
-        ApplyTargetDamage(target, attacker, hit.Damage);
+        var outcome = ApplyTargetDamage(target, attacker, hit.Damage);
+        if (hit.AttackerLine)
+            QueueAttackerDamageLine(attacker, target, outcome.OwnerDamageAfterRedirects, hit.Flags);
+        if (target.Kind == ZoneEntityKind.Player)
+            FanoutPlayableHitMessages(attacker, target, outcome, hit.Flags);
         ApplyReflectAndAbsorb(attacker, target, hit.Damage);
         if (_olympiadArena.Contains(attacker.ObjectId))
             _olympiad.Board.NoteDamage(attacker.ObjectId, hit.Damage);

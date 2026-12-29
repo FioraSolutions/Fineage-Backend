@@ -12,6 +12,15 @@ public readonly record struct DamageSplit(int CpLoss, int HpLoss)
 }
 
 /// <summary>
+/// Result of <see cref="Fineage.Zone.World.ZoneWorld.ApplyTargetDamage"/>: CP/HP loss on the target plus transfer-pain
+/// metadata for combat chat (aCis <c>PcStatus.reduceHp</c> announces post-redirect owner damage, not the raw roll).
+/// </summary>
+public readonly record struct TargetDamageOutcome(DamageSplit Split, int TransferPainToServitor, int OwnerDamageAfterRedirects)
+{
+    public static readonly TargetDamageOutcome None = new(DamageSplit.None, 0, 0);
+}
+
+/// <summary>
 /// Pure CP barrier from Mobius CT0 <c>PlayerStatus.reduceHp</c> (<c>PlayerStatus.java:212-222</c>):
 /// <code>
 /// if (!ignoreCP &amp;&amp; (attacker.isPlayable() || attacker.isFakePlayer())) {

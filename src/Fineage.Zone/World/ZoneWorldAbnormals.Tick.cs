@@ -113,9 +113,9 @@ public sealed partial class ZoneWorld
             ZoneEntity? attacker = ab.EffectorObjectId > 0 &&
                 _byId.TryGetValue(ab.EffectorObjectId, out var effector) ? effector : null;
             var dealt = ApplyTargetDamage(entity, attacker, amount);
-            totalDmg += dealt.TotalLoss;
+            totalDmg += dealt.Split.TotalLoss;
             ab.NextDotAtUnixMs = now + dot.TickMs;
-            hurt |= dealt.TotalLoss > 0;
+            hurt |= dealt.Split.TotalLoss > 0;
         }
 
         if (!hurt || totalDmg <= 0)
