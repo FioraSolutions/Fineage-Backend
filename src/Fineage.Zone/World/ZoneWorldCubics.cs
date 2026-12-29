@@ -478,7 +478,8 @@ public sealed partial class ZoneWorld
         else if (OwnerOf(target) is { } victimOwner)
             UpdatePvPStatus(owner, victimOwner, now);
         // A failed roll answers with the shared resist line (Mobius sends YOUR_ATTACK_HAS_FAILED here).
-        if (!ApplyAbnormalFromSkill(template, levelData, target, now, attacker: owner))
+        double cubicMAtk = row.Power > 0 ? row.Power : 1d;
+        if (!ApplyAbnormalFromSkill(template, levelData, target, now, attacker: owner, debuffMAtkOverride: cubicMAtk))
             return;
         if (target.Kind == ZoneEntityKind.Npc && target.Summon == null)
         {

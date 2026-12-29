@@ -30,7 +30,7 @@ public sealed partial class ZoneWorld
             case NpcSupportKind.Silence:
                 if (skill.AbnormalTimeSeconds <= 0)
                     return;
-                // Debuffs/control roll Mobius calcEffectSuccess so jewelry DefenceTrait resists apply.
+                // Debuffs/control roll pinned aCis calcSkillSuccess / calcEffectSuccess.
                 if (kind is not NpcSupportKind.Buff)
                 {
                     var template = _game.Skills.Find(skill.SkillId);
