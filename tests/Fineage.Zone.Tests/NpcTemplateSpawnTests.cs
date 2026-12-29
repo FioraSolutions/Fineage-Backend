@@ -38,7 +38,7 @@ public sealed class NpcTemplateSpawnTests
         Assert.False(lector.Attackable);
         Assert.False(lector.Aggressive);
         Assert.Equal(3862, lector.Hp);
-        Assert.Equal(1493, lector.Mp);
+        Assert.Equal(1641, lector.Mp); // aCis XML mp 1345.8 · MEN fold
         Assert.Equal(120f, lector.RunSpeed);
         Assert.Equal(50f, lector.WalkSpeed);
 
@@ -48,7 +48,7 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal("Monster", gremlin.Type);
         Assert.True(gremlin.Attackable);
         Assert.False(gremlin.Aggressive);
-        Assert.Equal(62, gremlin.Hp); // 40 · CON bonus 1.58, Mobius max HP
+        Assert.Equal(62, gremlin.Hp); // spawn datapack maxHp (aCis template folds to 40; Cedric rows override)
         Assert.Equal(50f, gremlin.RunSpeed);
         Assert.Equal(20f, gremlin.WalkSpeed);
 

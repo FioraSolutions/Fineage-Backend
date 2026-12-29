@@ -28,9 +28,20 @@ public static class NpcHtmlPaths
         31942, 31943, 31944
     };
 
-    /// <summary>Typed folder for an NPC: the Four Sepulchers script ids first, then the instance type.</summary>
+    /// <summary>
+    /// Mobius script class <c>PetManager</c> serves <c>data/html/petmanager/</c>. aCis wholesale types are
+    /// <c>Merchant</c>; route by npc id so multisell and exchange pages resolve.
+    /// </summary>
+    public static readonly IReadOnlySet<int> PetManagerNpcIds = new HashSet<int>
+    {
+        30731, 30827, 30828, 30829, 30830, 30831, 30869, 31067, 31265, 31309, 31954
+    };
+
+    /// <summary>Typed folder for an NPC: script-specific ids first, then the instance type.</summary>
     public static string Folder(string? npcType, int npcId) =>
-        FourSepulchersTalkIds.Contains(npcId) ? "SepulcherNpc" : Folder(npcType);
+        FourSepulchersTalkIds.Contains(npcId) ? "SepulcherNpc"
+        : PetManagerNpcIds.Contains(npcId) ? "petmanager"
+        : Folder(npcType);
 
     public static string Folder(string? npcType)
     {
