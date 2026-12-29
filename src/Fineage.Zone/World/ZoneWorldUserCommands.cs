@@ -70,17 +70,25 @@ public sealed partial class ZoneWorld
     {
         var session = player.Session!;
         int locId = RegionLocId(player);
+        int x = player.X;
+        int y = player.Y;
+        int z = player.Z;
+
         if (locId > 0)
         {
-            SelfLine(session, locId, "Current location",
-                player.X.ToString(CultureInfo.InvariantCulture),
-                player.Y.ToString(CultureInfo.InvariantCulture),
-                player.Z.ToString(CultureInfo.InvariantCulture));
-            return null;
-        }
+            var line = UserCommandLines.CurrentLocation(locId, x, y, z);
+            if (line != null)
+            {
+                SelfLocalizedLine(session, line);
+                return null;
+            }
 
-        ZoneLog.Error($"[user-command] loc obj={player.ObjectId} has no map region at {player.X},{player.Y}");
-        SelfLine(session, 0, $"Current location: {player.X}, {player.Y}, {player.Z}");
+            ZoneLog.Error($"[user-command] loc obj={player.ObjectId} unknown locId={locId} at {x},{y},{z}");
+        }
+        else
+            ZoneLog.Error($"[user-command] loc obj={player.ObjectId} has no map region at {x},{y}");
+
+        SelfLocalizedLine(session, UserCommandLines.UnknownRegionCoordinates(x, y, z));
         return null;
     }
 

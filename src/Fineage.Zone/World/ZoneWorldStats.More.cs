@@ -13,19 +13,14 @@ public sealed partial class ZoneWorld
         return baseSpeed <= 0 ? 0f : FoldSpeed(entity, baseSpeed, mods, runSpeedBoost);
     }
 
-    /// <summary>Players and servitors fold DEX in <see cref="FoldSpeed"/>; monsters and pets do not in this PR.</summary>
-    static bool UsesDexMoveSpeed(ZoneEntity entity) =>
-        entity.Kind == ZoneEntityKind.Player
-        || entity.Summon is { Kind: SummonKindNet.Servitor };
-
     /// <summary>
-    /// aCis <c>Creature.addFuncsToNewCharacter</c> registers <c>FuncMoveSpeed</c> on every creature; Mobius
-    /// <c>Formulas.getStdNPCCalculators</c> omits it on NPC templates. Monsters and pets stay Mobius-style until
-    /// <c>#1511</c> follow-up (Nikita sign-off on monster +10% kiting). One <c>Stat.MOVE_SPEED</c> evaluation in Mobius order:
+    /// aCis Interlude C6 <c>Creature.addFuncsToNewCharacter</c> registers <c>FuncMoveSpeed</c> on every creature
+    /// (#1511). Mobius <c>Formulas.getStdNPCCalculators</c> omits it on NPC templates. One <c>Stat.MOVE_SPEED</c>
+    /// evaluation in Mobius order:
     /// <list type="number">
     /// <item><c>FuncMoveSpeed</c> × DEX bonus — order 1, so it runs before every XML func
-    /// (<c>FuncMoveSpeed.java:34-45</c>). Registered for players and summons on aCis; Fineage applies it to players
-    /// and servitors here (Mobius behaviour for now; aCis applies DEX to all creatures).</item>
+    /// (<c>FuncMoveSpeed.java:34-45</c>). All creatures (players, servitors, pets, monsters): template DEX through
+    /// <c>stat-bonuses.json</c>; players use live DEX (+ henna) via <see cref="EffectiveAttributes"/>.</item>
     /// <item>XML funcs by <c>order</c>: <c>SET</c> 0 → <c>DIV</c>/<c>MUL</c> 20 → <c>ADD</c>/<c>SUB</c> 30
     /// (<c>StatFunction.java:24-31</c>).</item>
     /// <item>Players only: <c>+Config.RUN_SPD_BOOST</c> then the <c>MaxRunSpeed</c> cap
@@ -37,11 +32,9 @@ public sealed partial class ZoneWorld
     float FoldSpeed(ZoneEntity entity, float baseSpeed, CombatStatMods mods, int runSpeedBoost)
     {
         bool player = entity.Kind == ZoneEntityKind.Player;
-        double speed = UsesDexMoveSpeed(entity)
-            ? baseSpeed * (player
-                ? EffectiveAttributes(entity).DexBonus
-                : StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, entity.Dex))
-            : baseSpeed;
+        double speed = baseSpeed * (player
+            ? EffectiveAttributes(entity).DexBonus
+            : NpcDexMoveMultiplier(entity));
         speed = mods.Apply(CombatStat.RunSpd, speed);
         // Mobius CreatureStat.getRunSpeed folds the //gmspeed multiplier after the stat funcs.
         speed *= entity.GmSpeedMultiplier;
@@ -123,6 +116,18 @@ public sealed partial class ZoneWorld
     /// Stat bonus table lookup. Out-of-range values (henna push, bad data) clamp and warn —
     /// never silently return 1.0 like the old SafeBonus swallow. Prefer <see cref="EffectiveAttributes"/> for players.
     /// </summary>
+    /// <summary>aCis <c>FuncMoveSpeed</c> on template DEX; missing DEX must not silently apply the 0→0.84 penalty.</summary>
+    double NpcDexMoveMultiplier(ZoneEntity entity)
+    {
+        if (entity.Dex > 0)
+            return StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, entity.Dex);
+        if (entity.Kind == ZoneEntityKind.Npc && entity.NpcId != 0)
+            ZoneLog.Error(
+                $"[speed] npcId={entity.NpcId} object={entity.ObjectId} \"{entity.Name}\" has invalid template DEX " +
+                $"({entity.Dex}); FuncMoveSpeed multiplier omitted until data is fixed");
+        return 1d;
+    }
+
     static double StatBonus(StatBonusTable table, StatSlot slot, int value)
     {
         double result = table.BonusClamped(slot, value, out bool clamped);
