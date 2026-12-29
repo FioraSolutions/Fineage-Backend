@@ -54,6 +54,7 @@ public enum CombatStat
     SkillCritical,         // skillCritical
     SkillCriticalProbability, // skillCriticalProbability
     AtkCountMax,   // atkCountMax
+    PowerAttackAngle, // powerAttackAngle (Mobius/aCis Stats.POWER_ATTACK_ANGLE; pole frontal arc)
     PAtkRange,     // pAtkRange
     Breath,        // breath
     Fall,          // fall
