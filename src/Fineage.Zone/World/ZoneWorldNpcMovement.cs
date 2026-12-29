@@ -50,7 +50,11 @@ public sealed partial class ZoneWorld
         CommitNpcMoveStart(npc, destX, destY, destZ, now);
     }
 
-    void SuspendIdleNpcMove(ZoneEntity npc)
+    /// <summary>
+    /// Mobius/aCis region-idle suspend: halt authoritative movement at the tick's interpolated spot (#1547).
+    /// Inactive pawns may still carry a stale geo path without <see cref="ZoneEntity.MoveActive"/>.
+    /// </summary>
+    internal void SuspendIdleNpcMove(ZoneEntity npc, long now)
     {
         if (npc.PathfindPending)
         {
@@ -59,10 +63,15 @@ public sealed partial class ZoneWorld
         }
 
         if (!npc.MoveActive)
+        {
+            npc.MovePath.Clear();
+            npc.MoveSegmentDirty = false;
             return;
-        SetMoveActive(npc, false);
-        npc.MovePath.Clear();
-        npc.MoveSegmentDirty = false;
+        }
+
+        StopTimedMove(npc, now);
+        if (AnyLivePlayerWatching(npc.ObjectId))
+            BroadcastNpcMove(npc, npc.X, npc.Y, npc.Z);
     }
 
     /// <summary>
@@ -357,7 +366,7 @@ public sealed partial class ZoneWorld
             }
             if (e.Kind == ZoneEntityKind.Npc && !NpcRegionAwake(e))
             {
-                SuspendIdleNpcMove(e);
+                SuspendIdleNpcMove(e, now);
                 continue;
             }
 

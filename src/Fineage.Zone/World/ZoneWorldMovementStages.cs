@@ -74,7 +74,7 @@ public sealed partial class ZoneWorld
 
         if (e.Kind == ZoneEntityKind.Npc && !NpcRegionAwake(e))
         {
-            SuspendIdleNpcMove(e);
+            SuspendIdleNpcMove(e, now);
             return;
         }
 
