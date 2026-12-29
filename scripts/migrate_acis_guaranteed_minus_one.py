@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""PR B2: remove audit migrate_to_rolling_in_pr_b2 skills from guaranteed -1 registry."""
+"""PR B2 one-shot: remove audit migrate_to_rolling_in_pr_b2 skills from guaranteed -1 registry.
+
+Idempotent when re-run (pinned set already migrated). Kept for reproducing data/skills.json history;
+normal CI uses sync_acis_debuff_land_meta.py --check instead.
+"""
 from __future__ import annotations
 
 import json
