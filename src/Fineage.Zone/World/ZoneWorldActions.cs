@@ -356,7 +356,8 @@ public sealed partial class ZoneWorld
 
     /// <summary>
     /// Self (players) + live players in the actor's own knownlist. Equals <see cref="NetWatchersOf"/> for a player
-    /// actor (player knownlists are symmetric); an NPC actor keeps no knownlist, so its audience is empty.
+    /// actor (player knownlists are symmetric). An NPC keeps no knownlist; its move-speed audience is every live
+    /// player in the watcher index (<see cref="TrackWatcher"/>) — servitors, pets and visible mobs alike.
     /// </summary>
     SnapshottedWatchers KnownNetPlayersOf(ZoneEntity actor)
     {
@@ -377,6 +378,15 @@ public sealed partial class ZoneWorld
                 continue;
             if (_byId.TryGetValue(id, out var w) && w.Session != null && w.Kind == ZoneEntityKind.Player)
                 list.Add(id);
+        }
+
+        if (!self && actor.Kind == ZoneEntityKind.Npc)
+        {
+            foreach (int id in WatcherPlayerIds(actor.ObjectId))
+            {
+                if (_byId.TryGetValue(id, out var w) && w.Session != null && w.Kind == ZoneEntityKind.Player)
+                    list.Add(id);
+            }
         }
 
         if (list.Count == 0)
