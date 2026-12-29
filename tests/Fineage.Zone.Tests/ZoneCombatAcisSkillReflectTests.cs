@@ -60,7 +60,7 @@ public sealed class ZoneCombatAcisSkillReflectTests
     [InlineData("BUFF")]
     [InlineData("HOT")]
     [InlineData("CONT")]
-  public void Excluded_skill_types_never_reflect(string skillType)
+    public void Excluded_skill_types_never_reflect(string skillType)
     {
         var req = BaseRequest() with { AcisSkillType = skillType, ReflectSkillMagicPct = 100, VengeanceMdamPct = 100 };
         Assert.Equal(ZoneCombat.AcisSkillReflect.Failed,
