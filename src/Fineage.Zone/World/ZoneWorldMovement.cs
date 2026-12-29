@@ -243,6 +243,8 @@ public sealed partial class ZoneWorld
 
     long AoiCellKeyAt(int x, int y) => _aoi is Interest.GridAoi grid ? grid.CellKeyAt(x, y) : 0;
 
+    static long GeoCellKeyAt(int x, int y) => SpatialCells.KeyAt(x, y, GeoEngine.CellSize);
+
     /// <summary>
     /// Grid AOI: refresh knownlist when the mover crosses a cell (Mobius region revalidate). Range AOI (tests): distance gate.
     /// </summary>

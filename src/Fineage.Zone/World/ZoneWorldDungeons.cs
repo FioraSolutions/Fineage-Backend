@@ -198,6 +198,7 @@ public sealed partial class ZoneWorld
         entity.X = x;
         entity.Y = y;
         entity.Z = z;
+        entity.ClearMoveGeoHeightCache();
         session.X = x;
         session.Y = y;
         session.Z = z;

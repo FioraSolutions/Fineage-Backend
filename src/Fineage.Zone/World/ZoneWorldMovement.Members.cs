@@ -2,6 +2,7 @@ using Fineage.Zone.Combat;
 using Fineage.Protocol;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Movement;
+using Fineage.Zone.Simulation;
 
 namespace Fineage.Zone.World;
 
@@ -104,6 +105,7 @@ public sealed partial class ZoneWorld
             e.X = e.MoveDestX;
             e.Y = e.MoveDestY;
             e.Z = e.MoveDestZ;
+            StampMoveGeoHeightAfterSnap(e);
             (e.MoveDestX, e.MoveDestY, e.MoveDestZ) = e.MovePath.Dequeue();
             int lx = e.MoveDestX, ly = e.MoveDestY, lz = e.MoveDestZ;
             if (ClipDoors(e, ref lx, ref ly, ref lz))
@@ -119,6 +121,7 @@ public sealed partial class ZoneWorld
             e.X = e.MoveDestX;
             e.Y = e.MoveDestY;
             e.Z = e.MoveDestZ;
+            StampMoveGeoHeightAfterSnap(e);
             SetMoveActive(e, false);
         }
         else
@@ -131,8 +134,15 @@ public sealed partial class ZoneWorld
             e.MoveCarryY = ny - iy;
             e.X = ix;
             e.Y = iy;
-            e.Z += (int)Math.Round((e.MoveDestZ - e.Z) * k);
-            ApplyMoveGeoHeight(e);
+            if (ShouldSkipGroundSnap(e))
+            {
+                if (!_geo.HasGeo(e.X, e.Y))
+                    e.Z += (int)Math.Round((e.MoveDestZ - e.Z) * k);
+            }
+            else if (_geo.HasGeo(e.X, e.Y))
+                ApplyMoveGeoHeight(e);
+            else
+                e.Z += (int)Math.Round((e.MoveDestZ - e.Z) * k);
         }
         MoveAoi(e.ObjectId, e.X, e.Y);
         if (e.Session != null)
@@ -232,9 +242,7 @@ public sealed partial class ZoneWorld
         if (!_geo.HasGeo(entity.X, entity.Y))
             return;
         entity.Z = _geo.GetHeight(entity.X, entity.Y, referenceZ);
-        long cell = AoiCellKeyAt(entity.X, entity.Y);
-        if (cell != 0)
-            entity.MoveGeoHeightCell = cell;
+        StampMoveGeoHeightAfterSnap(entity);
     }
 
     bool ShouldSkipGroundSnap(ZoneEntity entity)
@@ -249,15 +257,28 @@ public sealed partial class ZoneWorld
         return entity.Kind == ZoneEntityKind.Player && entity.Mount is { WyvernRent: true };
     }
 
-    /// <summary>GetHeight only when the mover enters a new grid cell; interpolation covers ticks inside a cell.</summary>
+    /// <summary>Mid-move snap only on L2 geodata cell (16 u) change; same cell keeps the current ground Z.</summary>
     void ApplyMoveGeoHeight(ZoneEntity e)
     {
-        if (!_geo.HasGeo(e.X, e.Y))
+        if (ShouldSkipGroundSnap(e) || !_geo.HasGeo(e.X, e.Y))
             return;
-        long cell = AoiCellKeyAt(e.X, e.Y);
-        if (cell != 0 && cell == e.MoveGeoHeightCell)
+        long cell = GeoCellKeyAt(e.X, e.Y);
+        if (e.MoveGeoHeightCellValid && cell == e.MoveGeoHeightCell)
             return;
         e.Z = _geo.GetHeight(e.X, e.Y, e.Z);
         e.MoveGeoHeightCell = cell;
+        e.MoveGeoHeightCellValid = true;
+    }
+
+    void StampMoveGeoHeightAfterSnap(ZoneEntity e)
+    {
+        if (ShouldSkipGroundSnap(e) || !_geo.HasGeo(e.X, e.Y))
+        {
+            e.ClearMoveGeoHeightCache();
+            return;
+        }
+
+        e.MoveGeoHeightCell = GeoCellKeyAt(e.X, e.Y);
+        e.MoveGeoHeightCellValid = true;
     }
 }

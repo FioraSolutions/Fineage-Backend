@@ -80,15 +80,15 @@ cover them.
 | `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:524` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
 | `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:600` | test hooks |
 | `ApplyPlayerDeathOnStep` | `src/Fineage.Zone/World/ZoneWorldDeath.cs:41` | <summary>Test hook: full player death pipeline with a killer object id.</summary> |
-| `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:708` | test hooks |
-| `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:723` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
+| `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:709` | test hooks |
+| `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:724` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
 | `SocialListsOf` | `src/Fineage.Zone/World/ZoneWorldFriends.cs:18` | <summary>Test hook: the live lists of a player in the world.</summary> |
 | `DropDeathLoot` | `src/Fineage.Zone/World/ZoneWorldGround.cs:101` | <summary>Test hook: roll + drop death loot for <paramref name="npcId"/> as if <paramref name="killer"/> killed it here.</summary> |
 | `StageCharacterDeletedClosure` | `src/Fineage.Zone/World/ZoneWorldGroundBoot.cs:216` | Test hook: stages one event's closing moves into the journal and hands the rows to the store with the marks, the |
 | `RemoveGround` | `src/Fineage.Zone/World/ZoneWorldGroundLedger.cs:48` | <summary>Test seam: despawn a ground stack without posting a ledger move.</summary> |
 | `SpawnFolkNpc` | `src/Fineage.Zone/World/ZoneWorldMammon.cs:39` | <summary>Test hook: a talkable (non-attackable) template NPC at a point.</summary> |
 | `SpawnMonsterAt` | `src/Fineage.Zone/World/ZoneWorldManor.Sow.cs:218` | <summary>Test hook: spawn a template monster at a point (no respawn bookkeeping beyond the normal spawn).</summary> |
-| `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:349` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
+| `LeashReset` | `src/Fineage.Zone/World/ZoneWorldNpcMovement.cs:350` | <summary>Test seam: run the leash check with explicit ini values and no outbound buffer.</summary> |
 | `CastNpcSupport` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:411` | <summary>Test hook: force a support cast (heal/buff/debuff) ignoring AI chance gates.</summary> |
 | `CastNpcSuicide` | `src/Fineage.Zone/World/ZoneWorldNpcSkills.Members.cs:429` | <summary>Test hook: force Death Bomb (AoE + self-die) ignoring HP%/chance gates.</summary> |
 | `SetPlayerHp` | `src/Fineage.Zone/World/ZoneWorldParty.cs:195` | <summary>Test hook: set a player's HP through the normal vitals fanout (party bars included).</summary> |

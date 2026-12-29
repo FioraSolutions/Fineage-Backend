@@ -263,8 +263,10 @@ sealed class ZoneEntityMovePayload
     public int AoiRefreshY { get; set; }
     /// <summary>AOI grid cell of the last knownlist refresh (<see cref="Interest.GridAoi.CellKeyAt"/>).</summary>
     public long AoiRefreshCell { get; set; }
-    /// <summary>Grid cell where <see cref="Geo.GeoEngine.GetHeight"/> was last applied during a move.</summary>
+    /// <summary>L2 geodata cell (16 u, <see cref="SpatialCells.KeyAt"/>) of the last mid-move <see cref="Geo.GeoEngine.GetHeight"/> snap.</summary>
     public long MoveGeoHeightCell { get; set; }
+    /// <summary>Whether <see cref="MoveGeoHeightCell"/> is set (cell key 0 is a valid geo cell).</summary>
+    public bool MoveGeoHeightCellValid { get; set; }
     /// <summary>A* path not ready yet; resolved by the <c>npc.paths</c> stage before movement runs.</summary>
     public bool PathfindPending { get; set; }
     public int PathWantX { get; set; }
