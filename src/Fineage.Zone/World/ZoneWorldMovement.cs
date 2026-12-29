@@ -122,10 +122,13 @@ public sealed partial class ZoneWorld
     }
 
     /// <summary>Stop in place (StopMove / attack / cast). Returns current server position.</summary>
-    internal void StopTimedMove(ZoneEntity entity)
+    internal void StopTimedMove(ZoneEntity entity) => StopTimedMove(entity, NowUnixMs());
+
+    /// <summary>Stop in place using the simulation tick clock (NPC suspend, movement stages).</summary>
+    internal void StopTimedMove(ZoneEntity entity, long now)
     {
         bool wasMoving = entity.MoveActive;
-        AdvanceMove(entity, NowUnixMs());
+        AdvanceMove(entity, now);
         if (wasMoving)
             TrySnapGroundZAtCurrentXY(entity, entity.Z);
         SetMoveActive(entity, false);
