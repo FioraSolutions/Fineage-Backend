@@ -27,6 +27,29 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius S1_CPS_HAVE_BEEN_RESTORED / S1_RESTORES_S2_CP.</summary>
     public const int SysMsgCpRestored = 1405, SysMsgCpRestoredBy = 1406;
 
+    double AcisHealRowPower(ZoneEntity caster, SkillDefinition template, SkillLevelData levelData, double power)
+    {
+        if (ZoneCombat.ShotCastRules.IsHealStatic(template))
+            return power;
+        int spirit = caster.EffectSpiritshotCharge;
+        double mAtk = caster.Kind == ZoneEntityKind.Player
+            ? PlayerStats(caster).MAtk
+            : Math.Max(0, caster.MAtk);
+        bool mage = caster.Kind == ZoneEntityKind.Player && ZoneCombat.IsMageClass(caster.ClassId);
+        bool summon = caster.Summon != null;
+        bool npc = caster.Kind == ZoneEntityKind.Npc && caster.Summon == null;
+        int mpLaunch = SkillMpLaunchCost(caster, template, levelData);
+        return ZoneCombat.AcisHealPowerBeforeTargetEffectiveness(
+            power,
+            healStatic: false,
+            spirit,
+            mage,
+            summon,
+            npc,
+            mAtk,
+            mpLaunch);
+    }
+
     static bool HasRecoveryRow(SkillEffectCatalog.Effect[] rows)
     {
         foreach (var row in rows)
@@ -63,11 +86,17 @@ public sealed partial class ZoneWorld
             switch (row.Name.ToLowerInvariant())
             {
                 case "heal":
-                    hp |= RestoreHp(caster, target, HealedAmount(target, (int)power));
-                    break;
+                    {
+                        int amount = (int)AcisHealRowPower(caster, template, levelData, power);
+                        hp |= RestoreHp(caster, target, HealedAmount(target, amount));
+                        break;
+                    }
                 case "healpercent":
-                    hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, power));
-                    break;
+                    {
+                        // aCis HealPercent: percentage of MaxHp only — no flat spirit-shot bonus on the rate.
+                        hp |= RestoreHp(caster, target, PercentOf(target.MaxHp, power));
+                        break;
+                    }
                 case "cpheal":
                     cp |= RestoreCp(caster, target, (int)power);
                     break;

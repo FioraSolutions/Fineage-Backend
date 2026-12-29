@@ -180,7 +180,9 @@ public sealed class SkillCatalog
                 ChannelingTickMs = row.ChannelingTickInterval > 0 ? row.ChannelingTickInterval * 1000 : 0,
                 MpPerChanneling = Math.Max(0, row.MpPerChanneling),
                 ChannelingSkillId = Math.Max(0, row.ChannelingSkillId),
-                CanBeDispeled = row.CanBeDispeled
+                CanBeDispeled = row.CanBeDispeled,
+                StaticHitTime = row.StaticHitTime,
+                StaticReuse = row.StaticReuse
             });
         }
 
@@ -256,6 +258,8 @@ public sealed class SkillCatalog
         public int ChannelingTickInterval { get; set; }
         public int MpPerChanneling { get; set; }
         public int ChannelingSkillId { get; set; }
+        public bool StaticHitTime { get; set; }
+        public bool StaticReuse { get; set; }
         public List<PlayerConditionDto>? PlayerConditions { get; set; }
         public List<LevelDto>? LevelData { get; set; }
     }
