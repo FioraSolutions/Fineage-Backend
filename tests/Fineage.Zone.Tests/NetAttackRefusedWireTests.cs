@@ -187,8 +187,10 @@ public sealed class NetAttackRefusedWireTests
         AssertSingleRefused(await SendAttackAsync(caster, MobId, forced: true, selectFirst: false), MobId);
 
         // Elven Village spawn tile is inside a peace poly (see <see cref="ProvokeSkillTests.Players_in_a_peace_zone_are_not_forced_to_attack"/>).
+        // NetMoveVisibilityRig uses injected geo, so load peace rows explicitly (production loads them only with default geo).
         await using var peaceRig = await NetMoveVisibilityRig.StartAsync(Ct, SpawnCatalog.LoadDefault(), "elven_starting",
             combatRandom: new AlwaysLandCombatRandom());
+        peaceRig.World.Peace = PeaceZones.LoadDefault();
         var peaceA = await peaceRig.JoinAsync(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ);
         var peaceB = await peaceRig.JoinAsync(NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ);
         peaceA.Entity.Inventory!.Equip(peaceA.Entity.Inventory.Add(SquiresSword));
