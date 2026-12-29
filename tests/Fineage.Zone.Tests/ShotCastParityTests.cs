@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
@@ -12,11 +13,13 @@ namespace Fineage.Zone.Tests;
 /// <summary>aCis Interlude 382 spirit-shot cast time, spend timing, heal, and debuff land parity (#1512).</summary>
 public sealed class ShotCastParityTests
 {
-    static readonly SkillCombatCatalog CombatCatalog = SkillCombatCatalog.LoadDefault();
-    static readonly SkillEffectCatalog EffectCatalog = SkillEffectCatalog.LoadDefault();
-
     static bool ConsumesOnEffect(SkillDefinition template) =>
-        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template, CombatCatalog, EffectCatalog);
+        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template);
+
+    sealed class FixedDebuffRoll(int roll) : Random
+    {
+        public override int Next(int maxValue) => roll % maxValue;
+    }
     [Theory]
     [InlineData(4000, 0, 500, true, 1864)]
     [InlineData(700, 0, 500, true, 500)]
@@ -43,11 +46,25 @@ public sealed class ShotCastParityTests
     }
 
     [Fact]
-    public void Reuse_delay_does_not_shorten_with_spiritshot()
+    public async Task Reuse_delay_does_not_shorten_with_spiritshot()
     {
-        int reuse = ZoneCombat.SkillReuseMs(10_000, magic: true, mAtkSpd: 500, pAtkSpd: 333);
-        int reuseAgain = ZoneCombat.SkillReuseMs(10_000, magic: true, mAtkSpd: 500, pAtkSpd: 333);
-        Assert.Equal(reuse, reuseAgain);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
+        player.KnownSkills[Heal] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        long now = kit.Now.ToUnixTimeMilliseconds();
+
+        player.SpiritshotCharge = 0;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Heal, player.ObjectId, CancellationToken.None));
+        long reusePlain = player.SkillReuseUntilMs[Heal] - now;
+
+        kit.Now = kit.Now.AddMilliseconds(reusePlain + 1);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        now = kit.Now.ToUnixTimeMilliseconds();
+        player.SpiritshotCharge = 2;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Heal, player.ObjectId, CancellationToken.None));
+        long reuseWithBss = player.SkillReuseUntilMs[Heal] - now;
+        Assert.Equal(reusePlain, reuseWithBss);
     }
 
     [Fact]
@@ -86,6 +103,45 @@ public sealed class ShotCastParityTests
         Assert.Equal(435, v);
     }
 
+    [Fact]
+    public void Heal_no_shot_still_adds_sqrt_matk()
+    {
+        const double mAtk = 144;
+        double v = ZoneCombat.AcisHealPowerBeforeTargetEffectiveness(
+            50, healStatic: false, spiritCharge: 0,
+            casterIsMageClass: true, casterIsSummon: false, casterIsNpc: false,
+            mAtk, mpLaunchConsume: 8);
+        Assert.Equal(50 + Math.Sqrt(mAtk), v, 3);
+    }
+
+    [Fact]
+    public void Catalog_item_and_potion_heal_skills_stay_matk_static()
+    {
+        var game = GameData.LoadDefault();
+        var path = TeleportCatalog.FindFile("skill-effects.json")
+            ?? throw new InvalidOperationException("skill-effects.json not found");
+        using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+        foreach (var skillRow in doc.RootElement.GetProperty("skills").EnumerateArray())
+        {
+            int skillId = skillRow.GetProperty("skillId").GetInt32();
+            bool hasHeal = false;
+            foreach (var eff in skillRow.GetProperty("effects").EnumerateArray())
+            {
+                if (eff.GetProperty("name").GetString()?.Equals("Heal", StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    hasHeal = true;
+                    break;
+                }
+            }
+            if (!hasHeal || game.Skills.Find(skillId) is not { } template)
+                continue;
+            if (template.MagicType is not (0 or 2))
+                continue;
+            Assert.True(ZoneCombat.ShotCastRules.IsHealStatic(template),
+                $"item/potion heal {template.SkillId} ({template.Name}) must stay M.Atk-static");
+        }
+    }
+
     const int MobId = 9_301_512;
     const int Heal = 1011;
     const int DeathSpike = 1148;
@@ -99,7 +155,14 @@ public sealed class ShotCastParityTests
     const int Resurrection = 1016;
     const int Cancellation = 1056;
     const int QuickHealingPotion = 2038;
+    const int QuickHealingPotionItem = 1540;
     const int FakeDeath = 60;
+    const int PowerStrike = 3;
+    const int IceBolt = 1184;
+    const int AuraFlare = 1231;
+    const int Whirlwind = 36;
+    const int GreatSpear = 16;
+    const int SoulshotNoGrade = 1835;
 
     static SpawnCatalog Map() =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -179,14 +242,22 @@ public sealed class ShotCastParityTests
         player.CurMp = player.MaxMp = 5000;
         player.CurHp = Math.Max(1, player.MaxHp / 2);
         player.SpiritshotCharge = 0;
-        var (bridge, _) = NetBridgeRecorder.Create();
-        kit.World.NetBridge = bridge;
         int hpBeforeCast = player.CurHp;
+        var template = kit.Game.Skills.Require(Heal);
+        template.TryLevelData(1, out var levelData);
+        double mAtk = kit.World.PlayerStats(player).MAtk;
+        int mpLaunch = 8;
+        double expectedPower = ZoneCombat.AcisHealPowerBeforeTargetEffectiveness(
+            levelData.Power, healStatic: false, spiritCharge: 2,
+            casterIsMageClass: true, casterIsSummon: false, casterIsNpc: false,
+            mAtk, mpLaunch);
+        int expectedHpGain = kit.World.HealedAmount(player, (int)expectedPower);
+
         Assert.Null(await kit.World.TrySkillUseAsync(session, Heal, player.ObjectId, CancellationToken.None));
         player.SpiritshotCharge = 2;
         kit.Now = kit.Now.AddSeconds(10);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
-        Assert.True(player.CurHp > hpBeforeCast);
+        Assert.Equal(hpBeforeCast + expectedHpGain, player.CurHp);
         Assert.Equal(0, player.SpiritshotCharge);
     }
 
@@ -233,17 +304,30 @@ public sealed class ShotCastParityTests
     }
 
     [Fact]
-    public void HealPercent_power_is_not_inflated_by_spiritshot_flat_bonus()
+    public async Task HealPercent_power_is_not_inflated_by_spiritshot_flat_bonus()
     {
-        var game = GameData.LoadDefault();
-        Assert.True(ConsumesOnEffect(game.Skills.Require(RestoreLife)));
-        const int maxHp = 10_000;
-        const double percentPower = 30;
-        int expected = (int)(maxHp * percentPower / 100);
-        double shotInflatedPercent = percentPower + 80;
-        int inflated = (int)(maxHp * shotInflatedPercent / 100);
-        Assert.Equal(3000, expected);
-        Assert.True(inflated > expected, "adding flat shot bonus to HealPercent rate would over-heal");
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
+        player.KnownSkills[RestoreLife] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.CurHp = player.MaxHp / 2;
+        player.SpiritshotCharge = 0;
+        int hpBefore = player.CurHp;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, RestoreLife, player.ObjectId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(12);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        int plainGain = player.CurHp - hpBefore;
+
+        player.CurHp = player.MaxHp / 2;
+        player.SpiritshotCharge = 2;
+        hpBefore = player.CurHp;
+        kit.Now = kit.Now.AddSeconds(130);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.Null(await kit.World.TrySkillUseAsync(session, RestoreLife, player.ObjectId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(12);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        int bssGain = player.CurHp - hpBefore;
+        Assert.Equal(plainGain, bssGain);
     }
 
     [Fact]
@@ -376,5 +460,230 @@ public sealed class ShotCastParityTests
         kit.Now = kit.Now.AddSeconds(20);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
         Assert.Equal(stack - per, bag.FindByItemId(2509)!.Count);
+    }
+
+    static int GrantItem(ZoneEntity player, int itemId, int count = 1)
+    {
+        var item = player.Inventory!.Add(itemId, count);
+        player.Inventory.DiscardChanges();
+        return item.ObjectId;
+    }
+
+    [Theory]
+    [InlineData(25, true, 0)]
+    [InlineData(25, true, 1)]
+    [InlineData(25, true, 2)]
+    [InlineData(0, false, 0)]
+    [InlineData(0, false, 1)]
+    [InlineData(0, false, 2)]
+    public async Task Heal_amount_matches_acis_for_mage_and_fighter(int classId, bool mage, int spiritAtEffect)
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (session, player) = await kit.EnterAsync(classId: classId, race: 0, level: 70);
+        player.KnownSkills[Heal] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.CurHp = Math.Max(1, player.MaxHp / 3);
+        player.SpiritshotCharge = 0;
+        int hp0 = player.CurHp;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Heal, player.ObjectId, CancellationToken.None));
+        player.SpiritshotCharge = spiritAtEffect;
+        kit.Now = kit.Now.AddSeconds(10);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        var template = kit.Game.Skills.Require(Heal);
+        template.TryLevelData(1, out var levelData);
+        double mAtk = kit.World.PlayerStats(player).MAtk;
+        double expected = ZoneCombat.AcisHealPowerBeforeTargetEffectiveness(
+            levelData.Power, healStatic: false, spiritAtEffect, mage, false, false, mAtk, levelData.MpConsume);
+        int expectedGain = kit.World.HealedAmount(player, (int)expected);
+        Assert.Equal(hp0 + expectedGain, player.CurHp);
+    }
+
+    [Fact]
+    public async Task Potion_heal_is_unchanged_at_low_and_high_matk()
+    {
+        const int healAmount = 435;
+        async Task<int> GainAtLevel(int level)
+        {
+            var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+            var (session, player) = await kit.EnterAsync(classId: level < 40 ? 0 : 25, race: 0, level: level);
+            player.MaxHp = Math.Max(player.MaxHp, healAmount + 500);
+            player.CurHp = 200;
+            int before = player.CurHp;
+            int obj = GrantItem(player, QuickHealingPotionItem);
+            Assert.Null(await kit.World.TryUseItemAsync(session, obj, CancellationToken.None));
+            return player.CurHp - before;
+        }
+        int low = await GainAtLevel(5);
+        int high = await GainAtLevel(70);
+        Assert.True(low > 0 && high > 0);
+        Assert.Equal(low, high);
+    }
+
+    [Fact]
+    public async Task Physical_single_target_spends_exactly_one_soulshot()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512", combatRandom: new AlwaysHitRandom());
+        var (session, player) = await kit.EnterAsync(classId: 0, race: 0, level: 20);
+        player.KnownSkills[PowerStrike] = 1;
+        player.CurMp = player.MaxMp = 500;
+        var bag = player.Inventory!;
+        if (bag.GetEquipped(PaperdollSlot.RHand)?.Template.Soulshots is not > 0)
+            bag.Equip(bag.Add(219));
+        int per = bag.GetEquipped(PaperdollSlot.RHand)!.Template.Soulshots;
+        bag.Add(SoulshotNoGrade, per * 4);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, SoulshotNoGrade, true, CancellationToken.None));
+        Assert.True(player.SoulshotCharged);
+        int stack = bag.FindByItemId(SoulshotNoGrade)!.Count;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, PowerStrike, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.Equal(stack - per, bag.FindByItemId(SoulshotNoGrade)!.Count);
+        Assert.True(player.SoulshotCharged, "auto soulshot recharges after the skill hit");
+    }
+
+    sealed class AlwaysHitRandom : Random
+    {
+        public override int Next(int maxValue) => 0;
+        public override int Next(int minValue, int maxValue) => minValue;
+    }
+
+    [Fact]
+    public async Task Physical_aoe_spends_exactly_one_soulshot()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, WarlordAoEMap(), "shot-1512-warlord",
+            combatRandom: new AlwaysHitRandom());
+        var (session, player) = await kit.EnterAsync(classId: 3, race: 0, level: 60);
+        player.KnownSkills[Whirlwind] = 5;
+        player.CurMp = player.MaxMp = 5000;
+        var bag = player.Inventory!;
+        bag.Equip(bag.Add(GreatSpear));
+        kit.World.RefreshGearSkills(player);
+        int per = bag.GetEquipped(PaperdollSlot.RHand)!.Template.Soulshots;
+        bag.Add(SoulshotNoGrade, per * 4);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, SoulshotNoGrade, true, CancellationToken.None));
+        Assert.True(player.SoulshotCharged);
+        int stack = bag.FindByItemId(SoulshotNoGrade)!.Count;
+        foreach (int id in new[] { MobId, MobId + 1 })
+        {
+            Assert.True(kit.World.TryGetEntityById(id, out var mob));
+            mob!.MaxHp = mob.CurHp = 80_000;
+        }
+        Assert.Null(await kit.World.TrySkillUseAsync(session, Whirlwind, 0, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.Equal(stack - per, bag.FindByItemId(SoulshotNoGrade)!.Count);
+        Assert.True(player.SoulshotCharged);
+    }
+
+    static SpawnCatalog WarlordAoEMap() =>
+        SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            ["shot-1512-warlord"] = new("shot-1512-warlord", true,
+            [
+                new SpawnNpcDefinition(MobId, 90_301, "Gremlin", NetTestKit.ElfX + 50, NetTestKit.ElfY, NetTestKit.ElfZ,
+                    0, true, 80_000, 1f, 1f, 60, 0, "", "Monster",
+                    Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0,
+                    Clans: [], Lethalable: true, MDef: 30, MAtk: 10),
+                new SpawnNpcDefinition(MobId + 1, 90_301, "Gremlin", NetTestKit.ElfX + 50, NetTestKit.ElfY + 40, NetTestKit.ElfZ,
+                    0, true, 80_000, 1f, 1f, 60, 0, "", "Monster",
+                    Level: 20, AttackRange: 40, AttackSpeed: 253, Aggressive: false, AggroRange: 0, ClanHelpRange: 0,
+                    Clans: [], Lethalable: true, MDef: 30, MAtk: 10)
+            ])
+        });
+
+    static int MarginalDebuffRoll(ZoneWorld world, ZoneEntity caster, ZoneEntity target, SkillDefinition template,
+        SkillLevelData levelData)
+    {
+        double mAtk = world.PlayerStats(caster).MAtk;
+        double mDef = target.MDef > 0 ? target.MDef : target.Level * 30d;
+        double mod0 = ZoneCombat.DebuffMagicAtkLandMod(mAtk, mDef, true, 0);
+        double mod2 = ZoneCombat.DebuffMagicAtkLandMod(mAtk, mDef, true, 2);
+        double chance0 = ZoneCombat.DebuffLandChance(
+            template.ActivateRate, template.BasicProperty, levelData.MagicLevel, template.LvlBonusRate,
+            target.Level, 0, 1d, mod0);
+        double chance2 = ZoneCombat.DebuffLandChance(
+            template.ActivateRate, template.BasicProperty, levelData.MagicLevel, template.LvlBonusRate,
+            target.Level, 0, 1d, mod2);
+        Assert.True(chance2 > chance0 + 0.5, $"BSS must raise land chance (no={chance0}, bss={chance2})");
+        int roll = Math.Clamp((int)Math.Ceiling(chance0), 0, 99);
+        Assert.True(roll < chance2, $"need marginal roll: ceil(c0)={roll} must be < c2={chance2} (c0={chance0})");
+        return roll;
+    }
+
+    [Fact]
+    public async Task Pure_debuff_bss_raises_land_chance_on_real_cast()
+    {
+        var template = GameData.LoadDefault().Skills.Require(CurseDiscord);
+        template.TryLevelData(1, out var levelData);
+        var kitProbe = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (_, probe) = await kitProbe.EnterAsync(classId: 25, race: 1, level: 28);
+        Assert.True(kitProbe.World.TryGetEntityById(MobId, out var mobProbe));
+        mobProbe!.Level = 70;
+        int roll = MarginalDebuffRoll(kitProbe.World, probe, mobProbe, template, levelData);
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512",
+            combatRandom: new FixedDebuffRoll(roll));
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 28);
+        Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
+        mob!.Level = 70;
+        player.KnownSkills[CurseDiscord] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.SpiritshotCharge = 0;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, CurseDiscord, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.DoesNotContain(mob.Abnormals, a => a.Slot.Equals("DISTRUST", StringComparison.OrdinalIgnoreCase));
+
+        kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512",
+            combatRandom: new FixedDebuffRoll(roll));
+        (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 28);
+        Assert.True(kit.World.TryGetEntityById(MobId, out mob));
+        mob!.Level = 70;
+        player.KnownSkills[CurseDiscord] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.SpiritshotCharge = 2;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, CurseDiscord, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.Contains(mob!.Abnormals, a => a.Slot.Equals("DISTRUST", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task Damage_debuff_bss_raises_land_chance_on_real_cast()
+    {
+        var template = GameData.LoadDefault().Skills.Require(IceBolt);
+        template.TryLevelData(1, out var levelData);
+        var kitProbe = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (_, probe) = await kitProbe.EnterAsync(classId: 25, race: 1, level: 28);
+        Assert.True(kitProbe.World.TryGetEntityById(MobId, out var mobProbe));
+        mobProbe!.MaxHp = mobProbe.CurHp = 50_000;
+        mobProbe.Level = 70;
+        int roll = MarginalDebuffRoll(kitProbe.World, probe, mobProbe, template, levelData);
+
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512",
+            combatRandom: new FixedDebuffRoll(roll));
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 28);
+        Assert.True(kit.World.TryGetEntityById(MobId, out var mob));
+        mob!.MaxHp = mob.CurHp = 50_000;
+        mob.Level = 70;
+        player.KnownSkills[IceBolt] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.SpiritshotCharge = 0;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, IceBolt, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.DoesNotContain(mob.Abnormals, a => a.Id == IceBolt);
+
+        kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512",
+            combatRandom: new FixedDebuffRoll(roll));
+        (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 28);
+        Assert.True(kit.World.TryGetEntityById(MobId, out mob));
+        mob!.MaxHp = mob.CurHp = 50_000;
+        mob.Level = 70;
+        player.KnownSkills[IceBolt] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        player.SpiritshotCharge = 2;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, MobId, CancellationToken.None));
+        Assert.Null(await kit.World.TrySkillUseAsync(session, IceBolt, MobId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        Assert.Contains(mob.Abnormals, a => a.Id == IceBolt);
     }
 }

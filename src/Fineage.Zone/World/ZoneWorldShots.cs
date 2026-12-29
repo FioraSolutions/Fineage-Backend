@@ -251,7 +251,7 @@ public sealed partial class ZoneWorld
     }
 
     internal bool ConsumesSpiritshotOnEffect(SkillDefinition template) =>
-        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template, _skillCombat, _skillEffects);
+        ZoneCombat.ShotCastRules.ConsumesSpiritshotOnEffect(template);
 
     /// <summary>Spend a captured soulshot or spiritshot after a skill effect lands (aCis onMagicHitTimer).</summary>
     internal void DischargeCastShots(ZoneEntity player, bool soulshot, int spiritshotCharge)

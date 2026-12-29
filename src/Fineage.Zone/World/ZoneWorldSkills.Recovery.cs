@@ -29,11 +29,9 @@ public sealed partial class ZoneWorld
 
     double AcisHealRowPower(ZoneEntity caster, SkillDefinition template, SkillLevelData levelData, double power)
     {
-        if (ZoneCombat.ShotCastRules.IsHealStatic(template.SkillId))
+        if (ZoneCombat.ShotCastRules.IsHealStatic(template))
             return power;
         int spirit = caster.EffectSpiritshotCharge;
-        if (spirit <= 0)
-            return power;
         double mAtk = caster.Kind == ZoneEntityKind.Player
             ? PlayerStats(caster).MAtk
             : Math.Max(0, caster.MAtk);

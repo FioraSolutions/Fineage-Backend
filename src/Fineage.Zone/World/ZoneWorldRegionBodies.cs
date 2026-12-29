@@ -143,7 +143,8 @@ public sealed partial class ZoneWorld
                 }
                 finally
                 {
-                    caster.EffectSpiritshotCharge = 0;
+                    if (caster.Status != null)
+                        caster.EffectSpiritshotCharge = 0;
                 }
                 break;
             case SkillEffectMessage effect:
@@ -154,20 +155,21 @@ public sealed partial class ZoneWorld
                 }
                 if (effect.Hit.Apply is not { } applyDelegate)
                     throw new InvalidOperationException($"skill effect message for holder {effect.HolderObjectId} carries no Apply delegate");
-                var effectTemplate = _game.Skills.Require(effect.Hit.SkillId);
                 int spiritAtEffect = effect.Hit.SpiritshotAtEffect;
-                holder.EffectSpiritshotCharge = spiritAtEffect > 0 ? spiritAtEffect : 0;
+                if (spiritAtEffect > 0)
+                    holder.EffectSpiritshotCharge = spiritAtEffect;
                 try
                 {
                     applyDelegate.DynamicInvoke(target, effect.NowUnixMs);
                 }
                 finally
                 {
-                    if (spiritAtEffect >= 0 &&
-                        ConsumesSpiritshotOnEffect(effectTemplate) &&
-                        spiritAtEffect > 0)
+                    if (spiritAtEffect > 0 &&
+                        _game.Skills.Find(effect.Hit.SkillId) is { } effectTemplate &&
+                        ConsumesSpiritshotOnEffect(effectTemplate))
                         DischargeCastShots(holder, soulshot: false, spiritAtEffect);
-                    holder.EffectSpiritshotCharge = 0;
+                    if (holder.Status != null)
+                        holder.EffectSpiritshotCharge = 0;
                 }
                 break;
             default:

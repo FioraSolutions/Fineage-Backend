@@ -303,7 +303,16 @@ sealed partial class ZoneEntity
     public int EffectSpiritshotCharge
     {
         get => Status?.EffectSpiritshotCharge ?? 0;
-        set => EnsureStatus().EffectSpiritshotCharge = Math.Max(0, value);
+        set
+        {
+            if (value <= 0)
+            {
+                if (Status != null)
+                    Status.EffectSpiritshotCharge = 0;
+                return;
+            }
+            EnsureStatus().EffectSpiritshotCharge = value;
+        }
     }
 
     /// <summary>Mobius RollingDice flood protector: unix ms when the next dice roll is allowed.</summary>

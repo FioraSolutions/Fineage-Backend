@@ -11,32 +11,23 @@ public static partial class ZoneCombat
         /// aCis <c>L2Skill.useSpiritShot</c> (<c>return isMagic()</c>) discharged at effect time
         /// (<c>Creature.onMagicHitTimer</c>). Every magic skill spends except potions, toggles, and static-reuse skills.
         /// </summary>
-        public static bool ConsumesSpiritshotOnEffect(
-            SkillDefinition template,
-            SkillCombatCatalog combat,
-            SkillEffectCatalog effects)
+        public static bool ConsumesSpiritshotOnEffect(SkillDefinition template)
         {
-            _ = combat;
-            _ = effects;
             if (template.MagicType != 1)
                 return false;
             if (IsToggleOperateType(template))
                 return false;
-            if (template.StaticReuse)
-                return false;
-            if (IsPotionLike(template))
-                return false;
             return true;
         }
 
-        public static bool IsHealStatic(int skillId) => skillId is 2038 or 2287;
+        /// <summary>
+        /// aCis <c>Heal._static</c>: item/potion/herb (<c>magicType</c> 2) and NPC static heals (0) skip M.Atk / spirit scaling.
+        /// Cast heals (<c>magicType</c> 1) always apply the sqrt(mAtk) term (shot or not).
+        /// </summary>
+        public static bool IsHealStatic(SkillDefinition template) => template.MagicType is 0 or 2;
 
         static bool IsToggleOperateType(SkillDefinition template) =>
             string.Equals(template.OperateType, "T", StringComparison.OrdinalIgnoreCase);
-
-        /// <summary>Item/potion skills in our catalog (magicType 2 self heals with zero mp).</summary>
-        static bool IsPotionLike(SkillDefinition template) =>
-            template.MagicType == 2 && template.SkillId is 2038 or 2287;
 
         /// <summary>FUSION / SIGNET_CASTTIME: no atk-spd scaling or shot cast-speed (aCis <c>effectWhileCasting</c>).</summary>
         public static bool EffectWhileCasting(SkillDefinition template, IReadOnlySet<int>? signetSkillIds) =>
@@ -103,7 +94,7 @@ public static partial class ZoneCombat
         double mAtk,
         int mpLaunchConsume)
     {
-        if (healStatic || spiritCharge <= 0)
+        if (healStatic)
             return powerWithProficiency;
 
         double staticShotBonus = 0;

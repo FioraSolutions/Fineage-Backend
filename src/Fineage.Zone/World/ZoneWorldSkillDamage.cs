@@ -132,6 +132,10 @@ public sealed partial class ZoneWorld
     SkillHitRoll RollSkillDamageCore(ZoneEntity player, ZoneEntity target, SkillCombatData combat, int level,
         bool consumeResources, SkillCastResourceShare? share = null)
     {
+        if (consumeResources && share == null)
+            throw new InvalidOperationException(
+                $"skill {combat.SkillId} lv{level}: RollSkillDamage with consumeResources requires SkillCastResourceShare (prevents free soul/spirit shots)");
+
         if (consumeResources && share != null && !share.MpPaid)
             throw new InvalidOperationException(
                 $"skill {combat.SkillId} lv{level}: launch MP must be paid before RollSkillDamage (onMagicHitTimer)");
@@ -154,9 +158,7 @@ public sealed partial class ZoneWorld
         {
             double mDef = StatMods(target).Apply(CombatStat.MDef, target.MDef > 0 ? target.MDef : Math.Max(1, target.Level) * 30d);
             // Mobius calcMagicDam: blessed spiritshot ×4 M.Atk, spiritshot ×2; the charge fires on this cast.
-            int spirit = share != null
-                ? share.Spiritshot
-                : (consumeResources ? player.SpiritshotCharge : 0);
+            int spirit = share?.Spiritshot ?? 0;
             double mAtk = ps.MAtkPrecise * ZoneCombat.SpiritshotMAtkMultiplier(spirit);
             // Mobius skill magicLevel (skill-combat.json); missing table → attacker level.
             int magicLevel = combat.MagicLevelAt(level);
