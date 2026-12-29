@@ -53,6 +53,12 @@ public sealed record CubicAction(
     string AbnormalType,
     int AbnormalTimeSec,
     int ActivateRate,
+    /// <summary>aCis <c>getEffectPower()</c> from pinned XML (land base chance).</summary>
+    int EffectPower,
+    /// <summary>aCis <c>getEffectType()</c> from pinned XML.</summary>
+    string EffectType,
+    /// <summary>aCis <c>lvlDepend</c> from pinned XML.</summary>
+    int LevelDepend,
     string BasicProperty,
     string Trait,
     int LvlBonusRate,
@@ -107,6 +113,15 @@ public sealed class CubicCatalog
     public bool IsActionSkill(int skillId) => _actions.ContainsKey(skillId);
 
     public IReadOnlyCollection<CubicAction> Actions => _actions.Values;
+
+    /// <summary>Actions that run through <c>CubicAbnormal</c> (not mdam/drain/aggro).</summary>
+    public static bool ReachesCubicAbnormal(CubicAction action) =>
+        !action.Kind.Equals("mdam", StringComparison.OrdinalIgnoreCase)
+        && !action.Kind.Equals("drain", StringComparison.OrdinalIgnoreCase)
+        && !action.Kind.Equals("aggro", StringComparison.OrdinalIgnoreCase);
+
+    public static bool HarmfulCubicAbnormal(CubicAction action) =>
+        ReachesCubicAbnormal(action) && !action.Kind.Equals("heal", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Mobius <c>CubicMastery</c>: max cubics for a known mastery skill level; null when not a mastery skill.</summary>
     public int? MasteryCount(int skillId, int level) =>
@@ -192,7 +207,21 @@ public sealed class CubicCatalog
         {
             if (a.SkillId <= 0 || a.Levels is not { Count: > 0 })
                 throw new InvalidDataException($"{source} has an invalid cubic action {a.SkillId}.");
-            actions[a.SkillId] = a with { Stats = a.Stats ?? [], AbnormalType = a.AbnormalType ?? "", BasicProperty = a.BasicProperty ?? "NONE", Trait = a.Trait ?? "" };
+            var action = a with
+            {
+                Stats = a.Stats ?? [],
+                AbnormalType = a.AbnormalType ?? "",
+                BasicProperty = a.BasicProperty ?? "NONE",
+                Trait = a.Trait ?? "",
+                EffectType = a.EffectType ?? "",
+            };
+            if (action.Debuff)
+            {
+                if (action.EffectPower <= 0 || string.IsNullOrWhiteSpace(action.EffectType))
+                    throw new InvalidDataException(
+                        $"{source} cubic action {action.SkillId} ({action.Name}) missing aCis effectPower/effectType; run scripts/sync_acis_cubic_land_meta.py");
+            }
+            actions[action.SkillId] = action;
         }
 
         foreach (var t in templates.Values)

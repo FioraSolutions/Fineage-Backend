@@ -1,4 +1,5 @@
 using Fineage.Game;
+using Fineage.Game.Services;
 using Fineage.Game.Skills;
 using Fineage.Protocol;
 using Fineage.Zone.Combat;
@@ -226,6 +227,10 @@ public sealed partial class ZoneWorld
             return false;
         }
 
+        if (Cubics.Action(template.SkillId) is { Debuff: true })
+            return RollCubicDebuffLand(attacker, target, template, levelData, rng, ref chance,
+                mAtk, mDef, shieldDefense: shld, raidRollOverride, resistNotices);
+
         bool isMagic = template.MagicType == 1;
         int attackerLevel = attacker?.Level ?? levelData.MagicLevel;
         var (targetCon, targetMen) = TargetConMen(target);
@@ -328,6 +333,61 @@ public sealed partial class ZoneWorld
         }
 
         return true;
+    }
+
+    /// <summary>aCis <c>calcCubicSkillSuccess</c>: raid gate + one land roll (no skill-then-effect double roll).</summary>
+    bool RollCubicDebuffLand(
+        ZoneEntity? attacker,
+        ZoneEntity target,
+        SkillDefinition template,
+        SkillLevelData levelData,
+        Random rng,
+        ref double chance,
+        double mAtk,
+        double mDef,
+        byte shieldDefense,
+        int? raidRollOverride,
+        bool resistNotices)
+    {
+        if (CubicSkillReflectBlocksLand(rng, target, template))
+        {
+            chance = 0d;
+            if (resistNotices)
+                NotifyDebuffResist(attacker, target, template);
+            return false;
+        }
+
+        int attackerLevel = attacker?.Level ?? levelData.MagicLevel;
+        var (targetCon, targetMen) = TargetConMen(target);
+        double elemental = AcisDebuffLandElementalSqrtMultiplier(attacker, target, template);
+        bool raidRelated = target.Kind == ZoneEntityKind.Npc
+            && (target.NpcType is "RaidBoss" or "GrandBoss" || target.RaidMinion);
+        int raidRoll = raidRollOverride ?? (raidRelated ? rng.Next(1000) : -1);
+
+        string? effectType = template.EffectType;
+        double baseChance = template.EffectPowerAt(levelData.Level);
+        bool nullTypePlain = string.IsNullOrWhiteSpace(effectType);
+        double vuln = TargetAcisVulnMultiplier(target, effectType, template.Trait, elemental);
+        var req = BuildDebuffLandRequest(
+            baseChance, effectType, nullTypePlain, true, attackerLevel, levelData, template,
+            target, targetCon, targetMen, mAtk, mDef, bss: false, vuln, shieldDefense, raidRelated, raidRoll);
+        chance = ZoneCombat.CalcSkillSuccessChancePercent(in req);
+        bool landed = ZoneCombat.RollAcisDebuffLand(rng, chance);
+        ZoneHotPathLogs.DebuffLand(
+            template.SkillId, levelData.Level, levelData.MagicLevel, (int)baseChance, template.Trait,
+            vuln, mAtk / Math.Max(1, mDef), chance, landed, attacker?.ObjectId ?? 0, target.ObjectId);
+        if (!landed && resistNotices)
+            NotifyDebuffResist(attacker, target, template);
+        return landed;
+    }
+
+    /// <summary>aCis <c>calcSkillReflect</c> gate for cubics (ReflectSkillMagic stat only; no vengeance yet).</summary>
+    bool CubicSkillReflectBlocksLand(Random rng, ZoneEntity target, SkillDefinition skill)
+    {
+        if (skill.IgnoreResists || skill.MagicType != 1)
+            return false;
+        double reflectPct = StatMods(target).Apply(CombatStat.ReflectSkillMagic, 0d);
+        return reflectPct > 0 && rng.Next(100) < reflectPct;
     }
 
     void NotifyDebuffResist(ZoneEntity? attacker, ZoneEntity target, SkillDefinition template)

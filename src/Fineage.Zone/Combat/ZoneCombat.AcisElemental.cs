@@ -56,7 +56,7 @@ public static partial class ZoneCombat
     /// <summary>aCis <c>getDefenseElementValue</c>: 1.0 with no resist; resist % lowers the value.</summary>
     static double DefenseElementValue(ZoneEntity target, byte element, Func<ZoneEntity, CombatStatMods> statMods)
     {
-        double resistPercent = Math.Clamp(statMods(target).Apply(DefenseElementStat(element), 0d), 0d, 100d);
+        double resistPercent = statMods(target).Apply(DefenseElementStat(element), 0d);
         return 1d - resistPercent / 100d;
     }
 

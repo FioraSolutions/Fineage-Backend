@@ -51,7 +51,7 @@ public sealed class AcisDebuffLandRollTests
         }
     }
 
-    sealed class ScriptedRandom(params int[] values) : Random
+    internal sealed class ScriptedRandom(params int[] values) : Random
     {
         int _i;
         public override int Next(int maxExclusive)
@@ -74,7 +74,7 @@ public sealed class AcisDebuffLandRollTests
         }
     }
 
-    static (ZoneWorld World, ZoneEntity Caster, ZoneEntity Target) Bench(
+    internal static (ZoneWorld World, ZoneEntity Caster, ZoneEntity Target) Bench(
         Random? combatRandom = null,
         double targetMDef = 300,
         int targetNpcId = 20001,
@@ -165,7 +165,7 @@ public sealed class AcisDebuffLandRollTests
         };
 
     [Fact]
-    public void Skill_roll_with_one_effect_landing_succeeds_when_other_fails()
+    public void Skill_roll_with_two_effects_fails_when_applied_effect_roll_fails()
     {
         var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 99));
         var skill = DualRollSkill();
@@ -191,6 +191,22 @@ public sealed class AcisDebuffLandRollTests
         Assert.NotNull(skill);
         Assert.True(skill!.TryLevelData(1, out var lv));
         Assert.False(world.TestRollDebuffLand(caster, target, skill, lv, out _));
+    }
+
+    [Theory]
+    [InlineData(101)]
+    [InlineData(342)]
+    [InlineData(361)]
+    public void Multi_abnormal_skill_lands_with_skill_and_effect_rolls_both_zero(int skillId)
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(skillId);
+        Assert.NotNull(tpl);
+        var (world, caster, target) = Bench();
+        Assert.True(tpl!.TryLevelData(1, out var lv));
+        var rng = new CountingRng(0);
+        Assert.True(world.TestRollDebuffLand(caster, target, tpl, lv, out _, testRng: rng));
+        Assert.Equal(2, rng.LandRollCount);
     }
 
     [Theory]
@@ -586,12 +602,12 @@ public sealed class AcisDebuffLandRollTests
         var (world, owner, target) = Bench();
         foreach (var action in cubics.Actions.Where(a => a.Debuff))
         {
-            Assert.True(action.ActivateRate > 0, $"cubic action {action.SkillId} activateRate");
+            Assert.True(action.EffectPower > 0, $"cubic action {action.SkillId} effectPower");
             var skill = world.TestCubicActionSkill(action);
             Assert.True(skill.TryLevelData(1, out var lv));
             Assert.False(string.IsNullOrWhiteSpace(skill.EffectType));
             Assert.True(world.TestRollDebuffLand(owner, target, skill, lv, out _,
-                debuffMAtkOverride: action.Levels[0].Power, testRng: new ScriptedRandom(0)));
+                debuffMAtkOverride: 900, testRng: new ScriptedRandom(0)));
         }
     }
 
@@ -632,7 +648,7 @@ public sealed class AcisDebuffLandRollTests
 
     }
 
-    sealed class CountingRng(int firstRoll = 0) : Random
+    internal sealed class CountingRng(int firstRoll = 0) : Random
     {
         public int LandRollCount { get; private set; }
         public override int Next(int maxExclusive)
@@ -732,7 +748,8 @@ public sealed class AcisDebuffLandRollTests
     /// <summary>Legitimate 1% floors documented in PR #1530 (ignoreResists or pinned clamp_min_1 style).</summary>
     public static IReadOnlyList<int> LegitimateOnePercentLandExceptions { get; } =
     [
-        // NPC poison/aoe debuffs: magic level far above the standard lv80 bench clamp to 1%.
+        // NPC skills evaluated at rank 1 vs lv80 bench target: (magicLevel + levelDepend) << target level
+        // drives AcisLevelModifier negative enough that composed rate clamps to 1%.
         4118, 4259, 4657, 4658,
     ];
 
