@@ -7,6 +7,10 @@ Source of truth: L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills/*.xml
 Registry: data/debuff-land-rate-guaranteed.json (minusOneSkillIds + per-id Mobius sources).
 Every activateRate:-1 must be listed with a documented reason.
 
+aCis rolling debuffs (data/debuff-land-rate-acis-audit.json recommendation
+migrate_to_rolling_in_pr_b2) skip Mobius activateRate/basicProperty sync; gaps use
+effectPower/effectType/levelDepend like Fineage.Game.DebuffLandMetadata (PR B2).
+
 Surgical writes only (replace_skill_objects); never reformat the whole catalog.
 
 Usage:
@@ -27,6 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SKILLS_JSON = ROOT / "data" / "skills.json"
 GUARANTEED_JSON = ROOT / "data/debuff-land-rate-guaranteed.json"
+ACIS_AUDIT_JSON = ROOT / "data/debuff-land-rate-acis-audit.json"
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_skill_defs_from_mobius as mobius  # noqa: E402
@@ -69,31 +74,129 @@ def mobius_has_positive_rate(rates: list[int] | None) -> bool:
     return rates is not None and any(int(r) > 0 for r in rates)
 
 
-def land_rate_gap(row: dict, minus_one: set[int]) -> str | None:
+def load_acis_rolling_skill_ids() -> set[int]:
+    if not ACIS_AUDIT_JSON.is_file():
+        return set()
+    audit = json.loads(ACIS_AUDIT_JSON.read_text())
+    return {
+        int(sid)
+        for sid, row in (audit.get("entries") or {}).items()
+        if row.get("recommendation") == "migrate_to_rolling_in_pr_b2"
+    }
+
+
+def effect_power_at(row: dict, level_idx: int = 0) -> int | None:
+    ep = row.get("effectPower")
+    if ep is None:
+        return None
+    if isinstance(ep, list):
+        if not ep:
+            return None
+        idx = min(level_idx, len(ep) - 1)
+        return int(ep[idx])
+    return int(ep)
+
+
+def uses_per_effect_land(row: dict) -> bool:
+    for tpl in row.get("landEffectTemplates") or []:
+        power = tpl.get("resolvedEffectPower")
+        et = (tpl.get("resolvedEffectType") or "").strip()
+        if power is not None and int(power) > 0 and et:
+            return True
+    return False
+
+
+def rolls_despite_minus_one_activate_rate(row: dict, minus_one: set[int]) -> bool:
+    sid = int(row["skillId"])
+    if sid not in minus_one or row.get("activateRate") != -1:
+        return False
+    return (
+        (effect_power_at(row, 0) or 0) > 0
+        and bool((row.get("effectType") or "").strip())
+        and "levelDepend" in row
+    )
+
+
+def acis_land_metadata_gap(row: dict, minus_one: set[int]) -> str | None:
+    if uses_per_effect_land(row):
+        return None
+    if rolls_despite_minus_one_activate_rate(row, minus_one):
+        pass
+    else:
+        ar = row.get("activateRate")
+        if ar is None:
+            return "missing activateRate"
+        if isinstance(ar, list):
+            if any(int(r) < 0 for r in ar):
+                return "invalid activateRate"
+        elif int(ar) < 0:
+            return "invalid activateRate"
+    if (effect_power_at(row, 0) or 0) <= 0:
+        return "missing effectPower for calcSkillSuccess"
+    if not (row.get("effectType") or "").strip():
+        return "missing effectType for calcSkillSuccess"
+    if "levelDepend" not in row:
+        return "missing levelDepend for calcSkillSuccess"
+    return None
+
+
+def _land_rate_level_gaps(
+    row: dict,
+    ar,
+    *,
+    require_magic_level: bool = True,
+    validate_activate_rate: bool = True,
+) -> str | None:
+    ldata = row.get("levelData") or []
+    if not ldata:
+        return "missing levelData"
+    rates = None
+    if validate_activate_rate and ar is not None:
+        rates = ar if isinstance(ar, list) else [int(ar)] * len(ldata)
+    for i, lv in enumerate(ldata):
+        if require_magic_level and int(lv.get("magicLevel") or 0) <= 0:
+            return f"missing magicLevel level {i + 1}"
+        if rates is not None and i < len(rates) and int(rates[i]) < 0:
+            return f"invalid activateRate level {i + 1}"
+    return None
+
+
+def land_rate_gap(row: dict, minus_one: set[int], acis_rolling: set[int] | None = None) -> str | None:
     if not row.get("isDebuff"):
         return None
+    if acis_rolling is None:
+        acis_rolling = load_acis_rolling_skill_ids()
     sid = row["skillId"]
     ar = row.get("activateRate")
     if sid in minus_one:
         if ar != -1:
             return f"skill {sid} must be activateRate -1 (pinned guaranteed registry)"
+        if rolls_despite_minus_one_activate_rate(row, minus_one):
+            gap = acis_land_metadata_gap(row, minus_one)
+            if gap:
+                return gap
+            return _land_rate_level_gaps(
+                row,
+                ar,
+                require_magic_level=False,
+                validate_activate_rate=False,
+            )
         return None
     if ar == -1:
         return f"skill {sid} activateRate -1 is not in debuff-land-rate-guaranteed.json"
+    if sid in acis_rolling or uses_per_effect_land(row):
+        gap = acis_land_metadata_gap(row, minus_one)
+        if gap:
+            return gap
+        return _land_rate_level_gaps(row, ar, require_magic_level=False)
     if ar is None:
         return "missing activateRate"
     bp = (row.get("basicProperty") or "").strip()
     if not bp or bp.upper() == "NONE":
         return "missing basicProperty"
-    ldata = row.get("levelData") or []
-    if not ldata:
-        return "missing levelData"
-    rates = ar if isinstance(ar, list) else [int(ar)] * len(ldata)
-    for i, lv in enumerate(ldata):
-        if int(lv.get("magicLevel") or 0) <= 0:
-            return f"missing magicLevel level {i + 1}"
-        if i < len(rates) and int(rates[i]) < 0:
-            return f"invalid activateRate level {i + 1}"
+    level_gap = _land_rate_level_gaps(row, ar)
+    if level_gap:
+        return level_gap
     return None
 
 
@@ -233,12 +336,22 @@ def check_minus_one_registry(mob: dict, minus_one: set[int], sources: dict[str, 
     return problems
 
 
-def collect_debuff_patches(data: dict, mob: dict, minus_one: set[int]) -> dict[int, dict]:
+def collect_debuff_patches(
+    data: dict,
+    mob: dict,
+    minus_one: set[int],
+    *,
+    acis_rolling: set[int] | None = None,
+) -> dict[int, dict]:
+    if acis_rolling is None:
+        acis_rolling = load_acis_rolling_skill_ids()
     updated: dict[int, dict] = {}
     for row in data["skills"]:
         if not row.get("isDebuff"):
             continue
         sid = row["skillId"]
+        if sid in acis_rolling:
+            continue
         ms = mob.get(sid)
         if not ms:
             continue
@@ -344,7 +457,7 @@ def run_self_test() -> int:
         mob = mobius.parse_mobius_skills(mob_dir)
         data = json.loads(skills.read_text())
         minus_one = {99012}
-        updated = collect_debuff_patches(data, mob, minus_one)
+        updated = collect_debuff_patches(data, mob, minus_one, acis_rolling=set())
         if not updated:
             print("FAIL: expected mobius drift for fixture skills", file=sys.stderr)
             return 1
@@ -390,6 +503,7 @@ def main() -> int:
 
     src = Path(args[0])
     minus_one, sources = load_guaranteed_registry()
+    acis_rolling = load_acis_rolling_skill_ids()
     mob = mobius.parse_mobius_skills(src)
 
     skills_path = Path(os.environ.get("FINEAGE_DEBUFF_LAND_TEST_SKILLS_JSON", SKILLS_JSON))
@@ -413,7 +527,7 @@ def main() -> int:
             )
             return 1
 
-    updated = collect_debuff_patches(data, mob, minus_one)
+    updated = collect_debuff_patches(data, mob, minus_one, acis_rolling=acis_rolling)
 
     if content_report:
         after_raw = raw if not updated else mobius.replace_skill_objects(raw, updated, indent, obj_indent)
@@ -435,7 +549,7 @@ def main() -> int:
                 problems.append(f"... and {len(updated) - 40} more patched skills")
         gaps = []
         for row in data["skills"]:
-            reason = land_rate_gap(row, minus_one)
+            reason = land_rate_gap(row, minus_one, acis_rolling)
             if reason:
                 gaps.append({"skillId": row["skillId"], "name": row.get("name"), "reason": reason})
         for p in problems:
@@ -448,14 +562,17 @@ def main() -> int:
                 file=sys.stderr,
             )
             return 1
-        print(f"OK: debuff land-rate metadata matches Mobius ({len(minus_one)} pinned -1)")
+        print(
+            f"OK: debuff land-rate metadata matches Mobius "
+            f"({len(minus_one)} pinned -1, {len(acis_rolling)} aCis rolling)"
+        )
         return 0
 
     if verify_idempotent:
         simulated = json.loads(
             mobius.replace_skill_objects(raw, updated, indent, obj_indent) if updated else raw
         )
-        second = collect_debuff_patches(simulated, mob, minus_one)
+        second = collect_debuff_patches(simulated, mob, minus_one, acis_rolling=acis_rolling)
         if second:
             print(f"FAIL: idempotent re-run would change {len(second)} skill(s): {sorted(second)}", file=sys.stderr)
             return 1
@@ -469,7 +586,7 @@ def main() -> int:
 
     gaps = []
     for row in data["skills"]:
-        reason = land_rate_gap(row, minus_one)
+        reason = land_rate_gap(row, minus_one, acis_rolling)
         if reason:
             gaps.append({"skillId": row["skillId"], "name": row.get("name"), "reason": reason})
 
