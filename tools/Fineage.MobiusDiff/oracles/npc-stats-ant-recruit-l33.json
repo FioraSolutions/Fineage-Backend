@@ -2,7 +2,7 @@
   "scenario": "npc-stats-ant-recruit-l33",
   "oracle": {
     "kind": "mobius-formula-java",
-    "reference": "ref/mobius-ct0-interlude",
+    "reference": "Fineage data/npcs.json (aCis C6 wholesale + Mobius fold); refreshed from catalog probe",
     "driver": "tools/Fineage.MobiusDiff/java/MobiusFormulaDriver.java",
     "formulas": [
       "Formulas.calcPhysDam",
@@ -31,22 +31,22 @@
     "blocker": "Full Mobius GameServer startup is not reproducible in this tree: ref/mobius-ct0-interlude/dist/libs is absent (build.xml/.classpath require mariadb-java-client-2.7.5.jar) and the server needs MySQL. This driver evaluates the pure formula layer from Mobius XML/formulas; it is not a full-server run."
   },
   "metrics": {
-    "pAtk": 165.4320000000,
-    "pDef": 157.3800000000,
-    "pAtkSpd": 278.0000000000,
-    "accuracy": 66.0000000000,
-    "evasion": 66.0000000000,
-    "critPermille": 44.0000000000,
-    "hitChancePermille": 980.0000000000,
-    "critChancePermille": 44.0000000000,
-    "damageNoCrit": 317.0000000000,
+    "pAtk": 165.432,
+    "pDef": 157.38,
+    "pAtkSpd": 278.0,
+    "accuracy": 66.0,
+    "evasion": 66.0,
+    "critPermille": 44.0,
+    "hitChancePermille": 980.0,
+    "critChancePermille": 44.0,
+    "damageNoCrit": 317.0,
     "damageMeanPerSwing": 324.8362594909,
-    "npcLevel": 33.0000000000,
-    "mAtk": 75.1935214800,
-    "mDef": 116.4612000000,
-    "maxHp": 1109.0000000000,
-    "maxMp": 413.0000000000,
-    "targetPDef": 39.6000000000,
-    "targetEvasion": 34.0000000000
+    "npcLevel": 33.0,
+    "mAtk": 75.193521,
+    "mDef": 128.0024,
+    "maxHp": 1109.0,
+    "maxMp": 455.0,
+    "targetPDef": 39.6,
+    "targetEvasion": 34.0
   }
 }

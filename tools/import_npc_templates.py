@@ -379,6 +379,43 @@ def load_templates(npc_dir: Path) -> list[dict]:
 # Fields --check compares against the committed data/npcs.json. Identity, level,
 # vitals and rewards are included so a wrong-chronicle regeneration (Epilogue /
 # HighFive levels, HP, exp) fails the check, not only a stripped combat block.
+# Owned by scripts/sync_npc_templates_from_acis.py after regen; Mobius --check skips them on committed data.
+ACIS_OWNED_FIELDS: frozenset[str] = frozenset(
+    {
+        "name",
+        "title",
+        "type",
+        "level",
+        "hp",
+        "mp",
+        "exp",
+        "sp",
+        "attackable",
+        "aggressive",
+        "collisionRadius",
+        "collisionHeight",
+        "runSpeed",
+        "walkSpeed",
+        "str",
+        "con",
+        "int",
+        "wit",
+        "men",
+        "pAtk",
+        "mAtk",
+        "pDef",
+        "mDef",
+        "critical",
+        "attackSpeed",
+        "dex",
+        "aggroRange",
+        "clanHelpRange",
+        "clans",
+        "hpRegen",
+        "mpRegen",
+    }
+)
+
 COMBAT_FIELDS: tuple[str, ...] = (
     "name",
     "title",
@@ -487,6 +524,8 @@ def compare_with_committed(templates: list[dict], committed: dict[int, dict]) ->
             problems.append(f"npc {npc_id}: missing from data/npcs.json")
             continue
         for field in COMBAT_FIELDS:
+            if field in ACIS_OWNED_FIELDS:
+                continue
             want = old.get(field, "<absent>")
             got = row.get(field, "<absent>")
             if isinstance(want, list) or isinstance(got, list):

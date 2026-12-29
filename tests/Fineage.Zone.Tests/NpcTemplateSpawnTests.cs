@@ -30,7 +30,7 @@ public sealed class NpcTemplateSpawnTests
 
         var lector = templates.Get(30001);
         Assert.Equal("Lector", lector.Name);
-        Assert.Equal("Trader", lector.Title);
+        Assert.Equal("Weapon Merchant", lector.Title);
         Assert.Equal("Merchant", lector.Type);
         Assert.Equal(70, lector.Level);
         Assert.Equal(10f, lector.CollisionRadius);
@@ -102,7 +102,7 @@ public sealed class NpcTemplateSpawnTests
 
         var silvia = Assert.Single(village.Npcs, row => row.NpcId == 30003);
         Assert.Equal("Silvia", silvia.Name);
-        Assert.Equal("Trader", silvia.Title);
+        Assert.Equal("Accessory Merchant", silvia.Title);
         Assert.Equal("Merchant", silvia.NpcType);
         Assert.False(silvia.Attackable);
         Assert.Equal(3862, silvia.MaxHp);
@@ -212,7 +212,7 @@ public sealed class NpcTemplateSpawnTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var info = world.BuildNpcInfoByTemplate(30003);
         Assert.Equal("Silvia", info.Name);
-        Assert.Equal("Trader", info.Title);
+        Assert.Equal("Accessory Merchant", info.Title);
         Assert.Equal("Merchant", info.NpcType);
         Assert.False(info.Attackable);
         Assert.Equal(30003, info.NpcId);

@@ -13,6 +13,7 @@ tools/import_npc_templates.py):
   6. scripts/gen_npc_ai_skills.py       AI attack skills, min/max skill chance
   7. scripts/gen_npc_weapon_traits.py   defenceTraits from skillList passives
   8. scripts/gen_npc_lethalable.py      setLethalable(false) AI scripts -> lethalable:false
+  9. scripts/sync_npc_templates_from_acis.py  wholesale aCis C6 stats (Refs #1535)
 
 Each pass reads the same pinned tree. Usage:
 
@@ -50,6 +51,7 @@ def main() -> None:
     run("scripts/gen_npc_ai_skills.py", str(data))
     run("scripts/gen_npc_weapon_traits.py", str(data))
     run("scripts/gen_npc_lethalable.py", str(data))
+    run("scripts/sync_npc_templates_from_acis.py")
 
 
 if __name__ == "__main__":

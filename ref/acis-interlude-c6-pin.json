@@ -12,6 +12,12 @@
       "path": "aCis_datapack/data/xml/skills/",
       "localCopy": "ref/acis-382-stable/data/xml/skills/",
       "manifest": "ref/acis-382-stable/data/xml/skills/SHA256SUMS.txt"
+    },
+    "npcsXml": {
+      "path": "aCis_datapack/data/xml/npcs/",
+      "localCopy": "ref/acis-382-stable/data/xml/npcs/",
+      "manifest": "ref/acis-382-stable/data/xml/npcs/SHA256SUMS.txt",
+      "svnRevision": 1
     }
   },
   "landRateOracle": {

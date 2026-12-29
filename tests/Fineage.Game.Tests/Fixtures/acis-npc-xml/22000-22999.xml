@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Retail Interlude excerpt: Tyrannosaurus 22215 (DEX 35 move-speed parity sample). -->
+<!-- Pinned aCis excerpt: Tyrannosaurus 22215 (dex 30 matches ref/acis-382-stable). -->
 <list>
   <npc id="22215" name="Tyrannosaurus">
-    <set name="dex" val="35"/>
+    <set name="dex" val="30"/>
     <set name="runSpd" val="220"/>
     <set name="walkSpd" val="105"/>
   </npc>

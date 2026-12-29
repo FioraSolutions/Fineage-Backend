@@ -108,5 +108,13 @@ jobs:
           python3 tools/regen_npcs.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude"
           git diff --stat --exit-code data/npcs.json
 
+      - name: aCis wholesale NPC overlay matches pinned ref (Refs #1535)
+        run: python3 scripts/sync_npc_templates_from_acis.py --check
+
+      - name: acis-npc-import-goldens.json matches generator
+        run: |
+          python3 scripts/gen_acis_npc_import_goldens.py
+          git diff --exit-code data/acis-npc-import-goldens.json
+
       - name: npcs.json lethalable == AI scripts that call setLethalable(false)
         run: python3 scripts/gen_npc_lethalable.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude/dist/game/data" --check

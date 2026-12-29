@@ -1,0 +1,26 @@
+{
+  "attributeDefaults": {
+    "str": 40,
+    "con": 21,
+    "dex": 30,
+    "int": 20,
+    "wit": 43,
+    "men": 20
+  },
+  "source": "CreatureTemplate.java defaults applied when XML omits attribute",
+  "allSixOmittedCount": 0,
+  "allSixOmittedSample": [],
+  "handVerifiedNpcIds": [
+    20001,
+    20002,
+    22196
+  ],
+  "partialOmissionCount": 0,
+  "npcsUsingDefaultAttributesCount": 0,
+  "npcsUsingDefaultAttributesSample": [],
+  "handVerifiedXmlPaths": [
+    "ref/acis-382-stable/data/xml/npcs/20000-20999.xml#npc id=\"20001\"",
+    "ref/acis-382-stable/data/xml/npcs/20000-20999.xml#npc id=\"20002\"",
+    "ref/acis-382-stable/data/xml/npcs/22000-22999.xml#npc id=\"22196\""
+  ]
+}
