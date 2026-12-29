@@ -410,7 +410,7 @@ public sealed partial class ZoneWorld
     {
         var session = owner.Session!;
         var row = pet.Template.At(s.Level);
-        int use = s.CombatUntilUnixMs > now ? row.MealBattle : row.MealNormal;
+        int use = owner.CombatUntilUnixMs > now ? row.MealBattle : row.MealNormal;
         pet.Fed = pet.Fed > use ? pet.Fed - use : 0;
         if (pet.Fed <= 0)
         {

@@ -299,6 +299,8 @@ public sealed partial class ZoneWorld
         }
         if (watchers.Count > 0)
             NetBridge?.FanoutDie(watchers, summon.ObjectId, RequireWireGeneration(summon), killer == null ? 0 : CreditOf(killer).ObjectId);
+        summon.CombatUntilUnixMs = 0;
+        StopSummonAttackStanceDisplay(summon);
         SendSummonInfo(summon);
     }
 
@@ -306,8 +308,9 @@ public sealed partial class ZoneWorld
     DamageSplit DamageSummon(ZoneEntity attacker, ZoneEntity summon, int damage, long now)
     {
         DuelNoteOutsideHit(attacker, summon);
-        attacker.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
-        summon.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        RefreshCombatStanceActor(attacker, now);
+        if (OwnerOf(summon) is { } dmgOwner)
+            RefreshSharedOwnerCombatStance(dmgOwner, now);
         if (damage <= 0 || summon.Dead)
             return DamageSplit.None;
         var dealt = ApplyTargetDamage(summon, attacker, damage);
@@ -348,7 +351,6 @@ public sealed partial class ZoneWorld
         SetMoveActive(summon, false);
         summon.MovePath.Clear();
         summon.Abnormals.Clear();
-        summon.CombatUntilUnixMs = 0;
     }
 
     /// <summary>Mobius <c>Player.teleToLocation</c> takes the summon along.</summary>
@@ -639,7 +641,8 @@ public sealed partial class ZoneWorld
         int pAtkSpd = NpcPAtkSpd(s);
         int atkMs = ZoneCombat.AttackTimeMs(pAtkSpd);
         var (damage, flags) = NpcMeleeRoll(s, target);
-        s.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        if (OwnerOf(s) is { } owner)
+            RefreshSharedOwnerCombatStance(owner, now);
         var attack = new AttackMsg
         {
             AttackerObjectId = s.ObjectId,
@@ -714,7 +717,7 @@ public sealed partial class ZoneWorld
             if (CastSummonCombatSkill(s, owner, target, skillId, level, combat, forced, now))
             {
                 st.NextAttackMs = s.CastingUntilMs;
-                s.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+                RefreshSharedOwnerCombatStance(owner, now);
             }
             return;
         }
@@ -1009,7 +1012,8 @@ public sealed partial class ZoneWorld
             UpdatePvPStatus(owner, targetPc, now);
         else if (!template.IsDebuffSkill && kind != NpcSupportKind.Debuff)
             FlagForcedSupport(owner, target, forced, now);
-        caster.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+        if (OwnerOf(caster) is { } supportOwner && SummonSupportRefreshesOwnerCombat(template, kind))
+            RefreshSharedOwnerCombatStance(supportOwner, now);
         if (HasRecoveryAmount(template, levelData, level))
             ApplyRecoveryEffects(caster, target, template, levelData, level);
         if (_skillEffects.TryGet(template.SkillId, out var rows))
@@ -1035,6 +1039,10 @@ public sealed partial class ZoneWorld
         else if (kind == NpcSupportKind.Heal && !HasRecoveryAmount(template, levelData, level) && skill.Amount > 0)
             ApplyNpcSupportEffect(caster, target, skill, NpcSupportKind.Heal, now);
     }
+
+    static bool SummonSupportRefreshesOwnerCombat(SkillDefinition template, NpcSupportKind kind) =>
+        template.IsDebuffSkill || kind == NpcSupportKind.Debuff
+        || (kind != NpcSupportKind.Heal && kind != NpcSupportKind.Buff && !template.IsBuffSkill);
 
     // ---------------------------------------------------------------- commands
 

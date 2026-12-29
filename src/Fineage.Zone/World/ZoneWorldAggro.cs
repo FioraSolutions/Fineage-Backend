@@ -251,9 +251,14 @@ public sealed partial class ZoneWorld
             return;
         foreach (var e in Players())
             NoteStance(e, now);
+        foreach (int id in _summonIds)
+        {
+            if (_byId.TryGetValue(id, out var summon))
+                NoteSummonStance(summon, now);
+        }
         foreach (int id in Active(ActiveSets.AiBusy))
         {
-            if (_byId.TryGetValue(id, out var npc))
+            if (_byId.TryGetValue(id, out var npc) && npc.Summon == null)
                 NoteStance(npc, now);
         }
     }
@@ -270,7 +275,7 @@ public sealed partial class ZoneWorld
             return;
         e.StanceShown = inStance;
         var watchers = NetWatchersOf(e);
-        if (watchers.Count > 0)
-            NetBridge!.FanoutAttackStance(watchers, e.ObjectId, RequireWireGeneration(e), inStance);
+        if (watchers.Count > 0 && NetBridge != null)
+            NetBridge.FanoutAttackStance(watchers, e.ObjectId, RequireWireGeneration(e), inStance);
     }
 }

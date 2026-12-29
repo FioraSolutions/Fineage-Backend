@@ -373,7 +373,7 @@ public sealed partial class ZoneWorld
     void EnterCombatStanceOnCast(ZoneEntity player, SkillDefinition template, int level, long now)
     {
         if (IsBadSkillForStance(template, level))
-            player.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            RefreshSharedOwnerCombatStance(player, now);
     }
 
     /// <summary>

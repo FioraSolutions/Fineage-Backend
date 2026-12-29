@@ -219,8 +219,7 @@ public sealed partial class ZoneWorld
         }
     }
 
-    bool InAttackStance(ZoneEntity owner, long now) =>
-        owner.CombatUntilUnixMs > now || SummonOf(owner) is { } s && s.CombatUntilUnixMs > now;
+    bool InAttackStance(ZoneEntity owner, long now) => owner.CombatUntilUnixMs > now;
 
     void TickCubic(ZoneEntity owner, CubicState cubic, long now)
     {

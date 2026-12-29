@@ -226,10 +226,10 @@ public sealed class NetPetTests
         Assert.Equal(17, owner.Inventory.Find(CollarOf(owner))!.EnchantLevel);
         long exp = wolf.Summon.Pet.Exp;
 
-        wolf.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
+        owner.Player.CombatUntilUnixMs = clock.Now.ToUnixTimeMilliseconds() + 10_000;
         Assert.Null(await Order(bench, owner, SummonCommandKind.Unsummon));
         Assert.Equal(ZoneWorld.SysMsgPetInBattle, Lines(bench).Last().Id);
-        wolf.CombatUntilUnixMs = 0;
+        owner.Player.CombatUntilUnixMs = 0;
         wolf.Summon.Pet.Fed = 100; // < 40 %
         Assert.Null(await Order(bench, owner, SummonCommandKind.Unsummon));
         Assert.Equal(ZoneWorld.SysMsgHungryPetNoReturn, Lines(bench).Last().Id);
