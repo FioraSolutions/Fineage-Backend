@@ -4,6 +4,7 @@ using Fineage.Net.Contract;
 using Fineage.Protocol;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -35,7 +36,7 @@ public sealed class NetAttackRefusedWireTests
             ])
         });
 
-    static async Task SendAttackAsync(NetMoveVisibilityRig.Player who, int targetId, bool forced, bool selectFirst = true)
+    static async Task<List<PacketEnvelope>> SendAttackAsync(NetMoveVisibilityRig.Player who, int targetId, bool forced, bool selectFirst = true)
     {
         if (selectFirst && who.Entity.Session!.SelectedTargetId != targetId)
         {
@@ -46,7 +47,22 @@ public sealed class NetAttackRefusedWireTests
 
         await who.Net.SendAsync(NetOpcode.AttackRequest,
             NetCodec.EncodeAttackRequest(new AttackRequestNetMsg { TargetObjectId = targetId, Forced = forced }), Ct);
-        await who.DrainAsync();
+        return await who.DrainAsync();
+    }
+
+    static async Task<int> ClanAsync(NetMoveVisibilityRig rig, NetMoveVisibilityRig.Player p, string name)
+    {
+        p.Entity.Level = 10;
+        Assert.Null(await rig.World.ExecuteAsync(p.Entity.Session!, new ClanCreateCommand(new ClanCreateRequestMsg { Name = name }), Ct));
+        return p.Entity.ClanId;
+    }
+
+    static async Task InviteAndJoinAsync(NetMoveVisibilityRig rig, NetMoveVisibilityRig.Player leader, NetMoveVisibilityRig.Player member)
+    {
+        Assert.Null(await rig.World.ExecuteAsync(leader.Entity.Session!,
+            new ClanInviteCommand(new ClanInviteRequestMsg { TargetObjectId = member.ObjectId }), Ct));
+        Assert.Null(await rig.World.ExecuteAsync(member.Entity.Session!,
+            new ClanAnswerCommand(new ClanAnswerJoinRequestMsg { RequestorObjectId = leader.ObjectId, Response = 1 }), Ct));
     }
 
     static List<AttackRefusedNetMsg> RefusedOf(IEnumerable<PacketEnvelope> frames) =>
@@ -65,7 +81,7 @@ public sealed class NetAttackRefusedWireTests
     static async Task<(NetMoveVisibilityRig Rig, NetMoveVisibilityRig.Player A, NetMoveVisibilityRig.Player B,
         NetMoveVisibilityRig.Player W)> FieldTrioAsync(SpawnCatalog? map = null)
     {
-        var rig = await NetMoveVisibilityRig.StartAsync(Ct, map ?? MobMap(FieldX, FieldY, FieldZ), "ar");
+        var rig = await NetMoveVisibilityRig.StartAsync(Ct, map ?? MobMap(FieldX, FieldY, FieldZ), "ar", combatRandom: new AlwaysLandCombatRandom());
         var a = await rig.JoinAsync(FieldX, FieldY, FieldZ);
         var b = await rig.JoinAsync(FieldX + 35, FieldY, FieldZ);
         var w = await rig.JoinAsync(FieldX + 400, FieldY, FieldZ);
@@ -84,8 +100,8 @@ public sealed class NetAttackRefusedWireTests
         var (rig, a, b, w) = await FieldTrioAsync();
         await using var _ = rig;
 
-        await SendAttackAsync(a, b.ObjectId, forced: false);
-        var refused = AssertSingleRefused(await a.DrainAsync(), b.ObjectId);
+        var frames = await SendAttackAsync(a, b.ObjectId, forced: false);
+        var refused = AssertSingleRefused(frames, b.ObjectId);
         Assert.Equal(0, refused.Forced);
         Assert.Equal(0, refused.AttackActive);
         Assert.Empty(RefusedOf(await w.DrainAsync()));
@@ -97,40 +113,38 @@ public sealed class NetAttackRefusedWireTests
         var (rig, a, b, w) = await FieldTrioAsync();
         await using var _ = rig;
 
-        rig.World.FormQuestParty(a.Entity, b.Entity);
-        await SendAttackAsync(a, b.ObjectId, forced: false);
-        var refused = AssertSingleRefused(await a.DrainAsync(), b.ObjectId);
+        rig.World.RunOnWorldThread(() => rig.World.FormQuestParty(a.Entity, b.Entity));
+        var partyFrames = await SendAttackAsync(a, b.ObjectId, forced: false);
+        var refused = AssertSingleRefused(partyFrames, b.ObjectId);
         Assert.Equal(0, refused.AttackActive);
         Assert.Empty(RefusedOf(await w.DrainAsync()));
 
-        await using var rig2 = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(FieldX, FieldY, FieldZ), "ar");
+        await using var rig2 = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(FieldX, FieldY, FieldZ), "ar",
+            combatRandom: new AlwaysLandCombatRandom());
         var leader = await rig2.JoinAsync(FieldX, FieldY, FieldZ);
         var member = await rig2.JoinAsync(FieldX + 40, FieldY, FieldZ);
         leader.Entity.Inventory!.Equip(leader.Entity.Inventory.Add(SquiresSword));
-        Assert.Null(await rig2.World.TryClanCreateAsync(leader.Entity.Session!, new ClanCreateRequestMsg { Name = "RefuseClan" },
-            rig2.Clock(), Ct));
-        Assert.True(rig2.World.SetClanLevel(leader.Entity.ClanId, 5));
-        Assert.Null(await rig2.World.TryClanInviteAsync(leader.Entity.Session!,
-            new ClanInviteRequestMsg { TargetObjectId = member.ObjectId }, rig2.Clock(), Ct));
-        Assert.Null(await rig2.World.TryClanAnswerAsync(member.Entity.Session!,
-            new ClanAnswerJoinRequestMsg { RequestorObjectId = leader.ObjectId, Response = 1 }, rig2.Clock(), Ct));
+        int clanId = await ClanAsync(rig2, leader, "RefuseClan");
+        Assert.True(rig2.World.SetClanLevel(clanId, 5));
+        await InviteAndJoinAsync(rig2, leader, member);
         await leader.DrainAsync();
-        await SendAttackAsync(leader, member.ObjectId, forced: false);
-        refused = AssertSingleRefused(await leader.DrainAsync(), member.ObjectId);
+        var clanFrames = await SendAttackAsync(leader, member.ObjectId, forced: false);
+        refused = AssertSingleRefused(clanFrames, member.ObjectId);
         Assert.Equal(0, refused.AttackActive);
     }
 
     [Fact]
     public async Task Plain_click_on_own_summon_emits_refusal_with_attack_inactive()
     {
-        await using var rig = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(-90518, 248260, -3568), "ar");
+        await using var rig = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(-90518, 248260, -3568), "ar",
+            combatRandom: new AlwaysLandCombatRandom());
         var owner = await rig.JoinAsync(-90518, 248260, -3568);
         owner.Entity.KnownSkills[SummonKat] = 1;
         owner.Entity.Inventory!.Equip(owner.Entity.Inventory.Add(SquiresSword));
-        var kat = rig.World.SpawnServitor(owner.Entity, SummonKat, 1)!;
+        var kat = rig.World.RunOnWorldThread(() => rig.World.SpawnServitor(owner.Entity, SummonKat, 1)!);
         await owner.DrainAsync();
-        await SendAttackAsync(owner, kat.ObjectId, forced: false);
-        var refused = AssertSingleRefused(await owner.DrainAsync(), kat.ObjectId);
+        var summonFrames = await SendAttackAsync(owner, kat.ObjectId, forced: false);
+        var refused = AssertSingleRefused(summonFrames, kat.ObjectId);
         Assert.Equal(0, refused.AttackActive);
     }
 
@@ -146,8 +160,8 @@ public sealed class NetAttackRefusedWireTests
         Assert.True(b.Entity.CurHp < hp || a.Entity.Intent.AutoAttackTargetId == b.ObjectId);
         hp = b.Entity.CurHp;
 
-        await SendAttackAsync(a, b.ObjectId, forced: false, selectFirst: false);
-        var refused = AssertSingleRefused(await a.DrainAsync(), b.ObjectId);
+        var plainFrames = await SendAttackAsync(a, b.ObjectId, forced: false, selectFirst: false);
+        var refused = AssertSingleRefused(plainFrames, b.ObjectId);
         Assert.Equal(0, refused.Forced);
         Assert.Equal(1, refused.AttackActive);
 
@@ -159,36 +173,34 @@ public sealed class NetAttackRefusedWireTests
     public async Task Attack_during_cast_peace_zone_and_no_los_each_emit_one_refusal()
     {
         var map = MobMap(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ);
-        await using var rig = await NetMoveVisibilityRig.StartAsync(Ct, map, "ar");
+        await using var rig = await NetMoveVisibilityRig.StartAsync(Ct, map, "ar", combatRandom: new AlwaysLandCombatRandom());
         var caster = await rig.JoinAsync(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ);
         caster.Entity.Inventory!.Equip(caster.Entity.Inventory.Add(SquiresSword));
         caster.Entity.KnownSkills[PowerStrike] = 1;
         await caster.DrainAsync();
-        Assert.Null(await rig.World.TrySelectTargetAsync(caster.Entity.Session!, MobId, Ct));
+        Assert.Null(await rig.World.ExecuteAsync(caster.Entity.Session!, new SelectTargetCommand(MobId), Ct));
         await caster.Net.SendAsync(NetOpcode.UseSkill,
             NetCodec.EncodeUseSkill(new UseSkillNetMsg { SkillId = PowerStrike, TargetObjectId = MobId }), Ct);
         await caster.DrainAsync();
         Assert.True(caster.Entity.CastingUntilMs > rig.NowMs);
 
-        await SendAttackAsync(caster, MobId, forced: true, selectFirst: false);
-        AssertSingleRefused(await caster.DrainAsync(), MobId);
+        AssertSingleRefused(await SendAttackAsync(caster, MobId, forced: true, selectFirst: false), MobId);
 
-        await using var peaceRig = await NetMoveVisibilityRig.StartAsync(Ct, SpawnCatalog.LoadDefault(), SpawnCatalog.DefaultMapId);
+        await using var peaceRig = await NetMoveVisibilityRig.StartAsync(Ct, SpawnCatalog.LoadDefault(), SpawnCatalog.DefaultMapId,
+            combatRandom: new AlwaysLandCombatRandom());
         var peaceA = await peaceRig.JoinAsync(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ);
         var peaceB = await peaceRig.JoinAsync(NetTestKit.ElfX + 40, NetTestKit.ElfY, NetTestKit.ElfZ);
         peaceA.Entity.Inventory!.Equip(peaceA.Entity.Inventory.Add(SquiresSword));
         Assert.True(peaceRig.World.Peace.Contains(peaceA.Entity.X, peaceA.Entity.Y, peaceA.Entity.Z));
-        await SendAttackAsync(peaceA, peaceB.ObjectId, forced: true);
-        AssertSingleRefused(await peaceA.DrainAsync(), peaceB.ObjectId);
+        AssertSingleRefused(await SendAttackAsync(peaceA, peaceB.ObjectId, forced: true), peaceB.ObjectId);
 
         var losGeo = NetPlayerLosTestsFixture.GeoWithWall();
-        await using var losRig = await NetMoveVisibilityRig.StartAsync(Ct, map, "ar", geo: losGeo);
+        await using var losRig = await NetMoveVisibilityRig.StartAsync(Ct, map, "ar", combatRandom: new AlwaysLandCombatRandom(), geo: losGeo);
         var losAtk = await losRig.JoinAsync(NetTestKit.ElfX, NetTestKit.ElfY, NetTestKit.ElfZ);
         losAtk.Entity.Inventory!.Equip(losAtk.Entity.Inventory.Add(SquiresSword));
         await losAtk.DrainAsync();
-        Assert.Null(await losRig.World.TrySelectTargetAsync(losAtk.Entity.Session!, MobId, Ct));
-        await SendAttackAsync(losAtk, MobId, forced: true, selectFirst: false);
-        AssertSingleRefused(await losAtk.DrainAsync(), MobId);
+        Assert.Null(await losRig.World.ExecuteAsync(losAtk.Entity.Session!, new SelectTargetCommand(MobId), Ct));
+        AssertSingleRefused(await SendAttackAsync(losAtk, MobId, forced: true, selectFirst: false), MobId);
     }
 
     [Fact]
@@ -207,28 +219,31 @@ public sealed class NetAttackRefusedWireTests
         await rig.AdvanceAsync(1500);
         Assert.Empty(RefusedOf(await a.DrainAsync()));
 
-        await using var warRig = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(FieldX, FieldY, FieldZ), "ar");
+        await using var warRig = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(FieldX, FieldY, FieldZ), "ar",
+            combatRandom: new AlwaysLandCombatRandom());
         var aWar = await warRig.JoinAsync(FieldX, FieldY, FieldZ);
         var bWar = await warRig.JoinAsync(FieldX + 40, FieldY, FieldZ);
         aWar.Entity.Inventory!.Equip(aWar.Entity.Inventory.Add(SquiresSword));
-        Assert.Null(await warRig.World.TryClanCreateAsync(aWar.Entity.Session!, new ClanCreateRequestMsg { Name = "WarA" }, warRig.Clock(), Ct));
-        Assert.Null(await warRig.World.TryClanCreateAsync(bWar.Entity.Session!, new ClanCreateRequestMsg { Name = "WarB" }, warRig.Clock(), Ct));
-        Assert.True(warRig.World.SetClanLevel(aWar.Entity.ClanId, 5));
-        Assert.True(warRig.World.SetClanLevel(bWar.Entity.ClanId, 5));
-        Assert.True(warRig.World.SetMutualWar(aWar.Entity.ClanId, bWar.Entity.ClanId));
+        int warA = await ClanAsync(warRig, aWar, "WarA");
+        int warB = await ClanAsync(warRig, bWar, "WarB");
+        Assert.True(warRig.World.SetClanLevel(warA, 5));
+        Assert.True(warRig.World.SetClanLevel(warB, 5));
+        Assert.True(warRig.World.SetMutualWar(warA, warB));
         await SendAttackAsync(aWar, bWar.ObjectId, forced: false);
         await warRig.AdvanceAsync(1500);
         Assert.Empty(RefusedOf(await aWar.DrainAsync()));
 
         const int duelX = 46_045, duelY = 41_251, duelZ = -3_440;
-        await using var duelRig = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(duelX, duelY, duelZ), "ar");
+        await using var duelRig = await NetMoveVisibilityRig.StartAsync(Ct, MobMap(duelX, duelY, duelZ), "ar",
+            combatRandom: new AlwaysLandCombatRandom());
         var duelA = await duelRig.JoinAsync(duelX, duelY, duelZ);
         var duelB = await duelRig.JoinAsync(duelX + 80, duelY, duelZ);
         duelA.Entity.Inventory!.Equip(duelA.Entity.Inventory.Add(SquiresSword));
-        Assert.Null(await duelRig.World.TryDuelCommandAsync(duelA.Entity.Session!,
-            new DuelCommandNetMsg { Kind = DuelCommandKind.Request, TargetName = duelB.Entity.Name }, Ct));
-        Assert.Null(await duelRig.World.TryDuelCommandAsync(duelB.Entity.Session!,
-            new DuelCommandNetMsg { Kind = DuelCommandKind.Answer, Response = 1 }, Ct));
+        duelA.Entity.Level = duelB.Entity.Level = 60;
+        Assert.Null(await duelRig.World.ExecuteAsync(duelA.Entity.Session!,
+            new DuelCommand(new DuelCommandNetMsg { Kind = DuelCommandKind.Request, TargetName = duelB.Entity.Name }), Ct));
+        Assert.Null(await duelRig.World.ExecuteAsync(duelB.Entity.Session!,
+            new DuelCommand(new DuelCommandNetMsg { Kind = DuelCommandKind.Answer, Response = 1 }), Ct));
         for (int i = 0; i < 9; i++)
         {
             await duelRig.AdvanceAsync(1000);
