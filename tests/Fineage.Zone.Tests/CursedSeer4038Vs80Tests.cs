@@ -1,5 +1,6 @@
 using Fineage.Zone.Npcs;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.Tests.Support;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
@@ -57,9 +58,4 @@ public sealed class CursedSeer4038Vs80Tests
         Assert.Contains(player.Abnormals, a => a.Id == 4038);
     }
 
-    sealed class AlwaysLandCombatRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-        public override int Next(int minValue, int maxValue) => minValue;
-    }
 }

@@ -105,8 +105,12 @@ def leveled_child_values(el: ET.Element, levels: int):
             by_level[int(lvl)] = n
     if not by_level:
         return None
-    max_lvl = max(by_level)
-    return [by_level.get(i, by_level.get(max_lvl)) for i in range(1, levels + 1)]
+    out: list[float] = []
+    for i in range(1, levels + 1):
+        if i not in by_level:
+            raise ValueError(f"Mobius <value level=\"{i}\"> missing under <{el.tag.split('}')[-1]}>")
+        out.append(by_level[i])
+    return out
 
 
 def skill_level_count(node: ET.Element) -> int:

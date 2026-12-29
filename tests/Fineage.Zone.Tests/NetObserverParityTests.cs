@@ -3,6 +3,7 @@ using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Npcs;
 using Fineage.Zone.Spawns;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -359,10 +360,4 @@ public sealed class NetObserverParityTests
                                             NetCodec.DecodeAbnormalStatusUpdate(f.Payload).ObjectId == late.ObjectId);
     }
 
-    /// <summary>Every combat roll succeeds so activate-rate debuffs land when the test is about observer packets.</summary>
-    sealed class AlwaysLandCombatRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-        public override int Next(int minValue, int maxValue) => minValue;
-    }
 }

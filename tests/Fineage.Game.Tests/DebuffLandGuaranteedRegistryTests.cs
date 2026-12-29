@@ -16,6 +16,9 @@ public sealed class DebuffLandGuaranteedRegistryTests
             .Select(e => e.GetInt32())
             .OrderBy(x => x)
             .ToHashSet();
+        var sources = doc.RootElement.GetProperty("sources");
+        foreach (int id in pinned)
+            Assert.True(sources.TryGetProperty(id.ToString(), out _), $"missing sources entry for skill {id}");
 
         var catalog = GameData.LoadDefault().Skills;
         var minusOneInCatalog = catalog.Skills

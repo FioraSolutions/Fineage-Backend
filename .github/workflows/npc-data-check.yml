@@ -16,7 +16,6 @@ on:
       - 'tools/mobius_pin.py'
       - 'scripts/sync_skill_defs_from_mobius.py'
       - 'scripts/sync_debuff_land_meta_from_mobius.py'
-      - 'data/debuff-land-rate-overrides.json'
       - 'data/debuff-land-rate-guaranteed.json'
       - 'docs/data/skill-combat-ct0.md'
       - 'tools/import_npc_templates.py'
@@ -65,6 +64,7 @@ jobs:
       - name: skills.json debuff land-rate metadata == Mobius CT 0 (activateRate / basicProperty / magicLevel)
         run: |
           mob="$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude/dist/game/data/stats/skills"
+          python3 scripts/sync_debuff_land_meta_from_mobius.py --self-test
           python3 scripts/sync_debuff_land_meta_from_mobius.py --check "$mob"
           python3 scripts/sync_debuff_land_meta_from_mobius.py --verify-idempotent "$mob"
 

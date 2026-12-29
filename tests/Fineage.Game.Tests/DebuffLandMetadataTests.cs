@@ -20,7 +20,7 @@ public sealed class DebuffLandMetadataTests
         var skill = GameData.LoadDefault().Skills.Require(4038);
         Assert.True(skill.IsDebuff);
         Assert.Equal(80, skill.ActivateRate);
-        Assert.Equal("WIT", skill.BasicProperty);
+        Assert.Equal("MEN", skill.BasicProperty);
         Assert.Equal(10, skill.LevelData(1).MagicLevel);
         Assert.Equal(80, skill.ActivateRateAt(1));
         Assert.Equal(70, skill.LevelData(5).MagicLevel);
@@ -32,12 +32,44 @@ public sealed class DebuffLandMetadataTests
         foreach (int skillId in new[] { 4705, 4706 })
         {
             var skill = GameData.LoadDefault().Skills.Require(skillId);
-            Assert.Equal("WIT", skill.BasicProperty);
+            Assert.Equal("MEN", skill.BasicProperty);
             Assert.True(skill.ActivateRateLevels.Length >= 13);
             Assert.Equal(40, skill.ActivateRateAt(1));
             Assert.Equal(43, skill.ActivateRateAt(6));
             Assert.Equal(50, skill.ActivateRateAt(13));
         }
+    }
+
+    [Fact]
+    public void Skill_1170_land_metadata_matches_mobius_at_first_middle_and_last_rank()
+    {
+        var skill = GameData.LoadDefault().Skills.Require(1170);
+        Assert.Equal("MEN", skill.BasicProperty);
+        Assert.Equal(20, skill.ActivateRateAt(1));
+        Assert.Equal(25, skill.ActivateRateAt(7));
+        Assert.Equal(25, skill.ActivateRateAt(13));
+        Assert.Equal(44, skill.LevelData(1).MagicLevel);
+        Assert.Equal(62, skill.LevelData(7).MagicLevel);
+        Assert.Equal(74, skill.LevelData(13).MagicLevel);
+    }
+
+    [Fact]
+    public void Sync_debuff_land_meta_self_test_passes()
+    {
+        string repo = DebuffLandGuaranteedRegistryTests.FindRepoRoot();
+        var psi = new System.Diagnostics.ProcessStartInfo
+        {
+            FileName = "python3",
+            Arguments = "scripts/sync_debuff_land_meta_from_mobius.py --self-test",
+            WorkingDirectory = repo,
+            RedirectStandardError = true,
+            RedirectStandardOutput = true,
+        };
+        using var proc = System.Diagnostics.Process.Start(psi)!;
+        string err = proc.StandardError.ReadToEnd();
+        string stdout = proc.StandardOutput.ReadToEnd();
+        proc.WaitForExit(30_000);
+        Assert.True(proc.ExitCode == 0, stdout + err);
     }
 
     [Fact]

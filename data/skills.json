@@ -38112,7 +38112,7 @@
       "isDebuff": true,
       "effectRange": 90,
       "abnormalType": "HIT_DOWN",
-      "activateRate": 80,
+      "activateRate": 30,
       "lvlBonusRate": 2,
       "basicProperty": "MEN",
       "effectPoint": [
@@ -65312,8 +65312,8 @@
       "magicType": 1,
       "effectRange": 1400,
       "abnormalType": "SPEED_DOWN",
-      "activateRate": -1,
-      "lvlBonusRate": 0,
+      "activateRate": 40,
+      "lvlBonusRate": 1,
       "effectPoint": [
         -4200
       ],
@@ -65321,7 +65321,8 @@
         "op": "player",
         "elementSeed": "WATER",
         "elementSeedCount": 2
-      }
+      },
+      "basicProperty": "MEN"
     },
     {
       "skillId": 1291,
@@ -84600,7 +84601,7 @@
       "effectRange": 1000,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 70,
       "lvlBonusRate": 3,
       "abnormalTimeSeconds": 60,
@@ -84632,7 +84633,7 @@
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 3
     },
     {
@@ -85306,7 +85307,7 @@
       "magicType": 1,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 60,
       "abnormalTimeSeconds": 60,
       "effectPoint": [
@@ -85368,7 +85369,7 @@
       "abnormalType": "PA_DOWN",
       "magicType": 1,
       "activateRate": 70,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -85432,7 +85433,7 @@
       "abnormalType": "ATTACK_TIME_UP",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -86065,7 +86066,7 @@
       "abnormalType": "PD_DOWN",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -86092,7 +86093,7 @@
       "abnormalType": "PARALYZE",
       "abnormalVisualEffect": "PARALYZE",
       "trait": "PARALYZE",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 90,
       "abnormalTimeSeconds": 120,
       "effectPoint": [
@@ -86123,7 +86124,7 @@
       "isDebuff": true,
       "abnormalType": "PARALYZE",
       "activateRate": 30,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "PARALYZE"
     },
     {
@@ -87216,7 +87217,7 @@
       "abnormalType": "SPEED_DOWN",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -88433,7 +88434,7 @@
       "isDebuff": true,
       "abnormalType": "ANTARAS_DEBUFF",
       "activateRate": 90,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1,
       "trait": "DERANGEMENT"
     },
@@ -88492,7 +88493,7 @@
       "isDebuff": true,
       "abnormalType": "TURN_STONE",
       "abnormalVisualEffect": "FLESH_STONE",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 50,
       "abnormalTimeSeconds": 60,
       "effectPoint": [
@@ -88699,7 +88700,7 @@
       "abnormalType": "PARALYZE",
       "magicType": 1,
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1,
       "trait": "PARALYZE"
     },
@@ -88827,7 +88828,7 @@
       "abnormalType": "PARALYZE",
       "magicType": 1,
       "activateRate": 20,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1,
       "trait": "PARALYZE"
     },
@@ -88874,7 +88875,7 @@
       "abnormalType": "HIT_DOWN",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -90976,7 +90977,7 @@
       "magicType": 1,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 60,
       "abnormalTimeSeconds": 60,
       "effectPoint": [
@@ -93369,7 +93370,7 @@
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
       "activateRate": 90,
-      "basicProperty": "WIT"
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4184,
@@ -93494,7 +93495,7 @@
       "isDebuff": true,
       "abnormalType": "ATTACK_TIME_UP",
       "activateRate": 90,
-      "basicProperty": "WIT"
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4185,
@@ -93619,7 +93620,7 @@
       "isDebuff": true,
       "abnormalType": "SLEEP",
       "activateRate": 70,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "SLEEP"
     },
     {
@@ -93745,7 +93746,7 @@
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 70,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "HOLD"
     },
     {
@@ -93871,7 +93872,7 @@
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
       "activateRate": 50,
-      "basicProperty": "WIT"
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4189,
@@ -93996,7 +93997,7 @@
       "isDebuff": true,
       "abnormalType": "PARALYZE",
       "activateRate": 20,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "PARALYZE"
     },
     {
@@ -94631,7 +94632,7 @@
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 70,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "HOLD"
     },
     {
@@ -94757,7 +94758,7 @@
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
       "activateRate": 90,
-      "basicProperty": "WIT"
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4200,
@@ -94882,7 +94883,7 @@
       "isDebuff": true,
       "abnormalType": "ATTACK_TIME_UP",
       "activateRate": 90,
-      "basicProperty": "WIT"
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4201,
@@ -95007,7 +95008,7 @@
       "isDebuff": true,
       "abnormalType": "SLEEP",
       "activateRate": 70,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "SLEEP"
     },
     {
@@ -95133,7 +95134,7 @@
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 70,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "HOLD"
     },
     {
@@ -95259,7 +95260,7 @@
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
       "activateRate": 50,
-      "basicProperty": "WIT"
+      "basicProperty": "MEN"
     },
     {
       "skillId": 4205,
@@ -95384,7 +95385,7 @@
       "isDebuff": true,
       "abnormalType": "PARALYZE",
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "trait": "PARALYZE"
     },
     {
@@ -96846,7 +96847,7 @@
       "effectRange": 1400,
       "isDebuff": true,
       "abnormalType": "HEAL_EFFECT_DOWN",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 90,
       "abnormalTimeSeconds": 120,
       "effectPoint": [
@@ -96876,7 +96877,7 @@
       "effectRange": 400,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 90,
       "abnormalTimeSeconds": 60,
       "effectPoint": [
@@ -97255,7 +97256,7 @@
       "magicType": 1,
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 60,
       "abnormalTimeSeconds": 60,
       "effectPoint": [
@@ -103722,7 +103723,7 @@
       "abnormalType": "HIT_DOWN",
       "magicType": 1,
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -103991,7 +103992,7 @@
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -104117,7 +104118,7 @@
       "isDebuff": true,
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2,
       "trait": "HOLD"
     },
@@ -104415,7 +104416,7 @@
       "abnormalType": "AVOID_DOWN",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -104542,7 +104543,7 @@
       "abnormalType": "PA_DOWN",
       "magicType": 1,
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -104669,7 +104670,7 @@
       "abnormalType": "SPEED_DOWN",
       "magicType": 1,
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -104796,7 +104797,7 @@
       "abnormalType": "SPEED_DOWN",
       "magicType": 1,
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -104923,7 +104924,7 @@
       "abnormalType": "SPEED_DOWN",
       "magicType": 1,
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -105050,7 +105051,7 @@
       "abnormalType": "PD_DOWN",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -105177,7 +105178,7 @@
       "abnormalType": "PD_DOWN",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -105304,7 +105305,7 @@
       "abnormalType": "PD_DOWN",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2
     },
     {
@@ -105469,7 +105470,7 @@
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
       "activateRate": 40,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -107866,7 +107867,7 @@
       "abnormalType": "ROOT_MAGICALLY",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2,
       "trait": "HOLD"
     },
@@ -107994,7 +107995,7 @@
       "abnormalType": "ROOT_MAGICALLY",
       "magicType": 1,
       "activateRate": 80,
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 2,
       "trait": "HOLD"
     },
@@ -108070,7 +108071,7 @@
       "effectRange": 1100,
       "isDebuff": true,
       "abnormalType": "DRAGON_BREATH",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 80,
       "lvlBonusRate": 2,
       "abnormalTimeSeconds": 10,
@@ -108101,7 +108102,7 @@
       "effectRange": 1400,
       "isDebuff": true,
       "abnormalType": "DRAGON_BREATH",
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "activateRate": 80,
       "lvlBonusRate": 2,
       "abnormalTimeSeconds": 10,
@@ -109139,7 +109140,7 @@
         49,
         50
       ],
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -109289,7 +109290,7 @@
         49,
         50
       ],
-      "basicProperty": "WIT",
+      "basicProperty": "MEN",
       "lvlBonusRate": 1
     },
     {
@@ -121094,7 +121095,7 @@
       "abnormalType": "STUN",
       "abnormalVisualEffect": "STUN",
       "trait": "SHOCK",
-      "basicProperty": "WIT",
+      "basicProperty": "CON",
       "activateRate": 30,
       "abnormalTimeSeconds": 9,
       "effectPoint": [

@@ -175,8 +175,7 @@ public sealed partial class ZoneWorld
             return true;
         int activateRate = template.ActivateRateAt(levelData.Level);
         if (DebuffLandMetadata.IsGuaranteedLand(template.ActivateRate)
-            || DebuffLandMetadata.IsGuaranteedLand(activateRate)
-            || DebuffLandMetadata.IsGuaranteedByBasicProperty(template.BasicProperty))
+            || DebuffLandMetadata.IsGuaranteedLand(activateRate))
             return true;
 
         if (DebuffLandMetadata.ValidateLandRateFields(template) is { } missing)

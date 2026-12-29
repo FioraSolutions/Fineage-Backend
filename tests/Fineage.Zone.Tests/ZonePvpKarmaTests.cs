@@ -1,3 +1,4 @@
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -101,11 +102,4 @@ public sealed class ZonePvpKarmaTests
         Assert.Equal(3, again.PvpKills);
     }
 
-    /// <summary>Combat rolls always succeed so magic damage and PvP assertions are not RNG-flaky.</summary>
-    sealed class AlwaysLandCombatRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-
-        public override int Next(int minValue, int maxValue) => minValue;
-    }
 }

@@ -1,5 +1,6 @@
 using Fineage.Protocol;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -9,11 +10,6 @@ namespace Fineage.Zone.Tests;
 public sealed class ZoneNpcAiSupportTests
 {
     /// <summary>Activate-rate debuffs must land when the test asserts abnormal / immobilize behavior.</summary>
-    sealed class AlwaysLandCombatRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-        public override int Next(int minValue, int maxValue) => minValue;
-    }
 
     static NetTestKit DebuffTestKit() =>
         new(loadTestCombat: LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting",
