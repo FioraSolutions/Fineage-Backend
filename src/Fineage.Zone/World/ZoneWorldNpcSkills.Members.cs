@@ -35,9 +35,15 @@ public sealed partial class ZoneWorld
                 {
                     var template = _game.Skills.Find(skill.SkillId);
                     if (template != null &&
-                        template.TryLevelData(Math.Max(1, skill.Level), out var levelData) &&
-                        !RollDebuffLand(caster, target, template, levelData, out _))
-                        return;
+                        template.TryLevelData(Math.Max(1, skill.Level), out var levelData))
+                    {
+                        FlagHostileSkillPvP(caster, target, now);
+                        var victim = ResolveHostileAffectVictim(caster, target, template,
+                            Rng(_combatRandom, caster), out _);
+                        if (!RollDebuffLand(caster, victim, template, levelData, out _))
+                            return;
+                        target = victim;
+                    }
                 }
                 int abnormal = skill.AbnormalLevel > 0 ? skill.AbnormalLevel : skill.Level;
                 string slot = skill.Slot;
@@ -193,9 +199,14 @@ public sealed partial class ZoneWorld
             roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
         int damage = roll.Damage;
         var template = _game.Skills.Find(hit.Combat.SkillId) ?? _game.Skills.Require(hit.Combat.SkillId);
-        var reflect = RollAcisSkillReflect(target, template);
-        var (_, magicRedirect, physicalVengeance) = ResolveSkillReflectDamage(npc, target, template, damage, reflect);
-        FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
+        if (target.Kind == ZoneEntityKind.Player)
+            FlagHostileSkillPvP(npc, target, now);
+        var reflect = RollAcisSkillReflect(target, template, npc);
+        var (resolvedDamage, magicRedirect, physicalVengeance) =
+            ResolveSkillReflectDamage(npc, target, template, damage, reflect);
+        int displayed = magicRedirect ? 0 : resolvedDamage;
+        FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, displayed, roll.Flags);
+        damage = resolvedDamage;
         ZoneHotPathLogs.NpcSkillHit(hit.Combat.SkillId, hit.Level, damage);
         // The target may be owned by another region: HP, triggers, death land at the stage barrier.
         int spiritAtEffect = spiritCap > 0 ? spiritCap : 0;

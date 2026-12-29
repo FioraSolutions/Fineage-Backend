@@ -331,10 +331,13 @@ public sealed partial class ZoneWorld
             var victim = victims[i];
             var roll = RollSkillDamage(player, victim, combat, hit.Level, consumeResources, share);
             consumeResources = false;
-            var reflect = RollAcisSkillReflect(victim, template);
+            if (victim.Kind == ZoneEntityKind.Player)
+                FlagHostileSkillPvP(player, victim, now);
+            var reflect = RollAcisSkillReflect(victim, template, player);
             var (damage, magicRedirect, physicalVengeance) =
                 ResolveSkillReflectDamage(player, victim, template, roll.Damage, reflect);
-            rows[i] = new SkillHitRow(victim.ObjectId, damage, roll.Flags);
+            int displayed = magicRedirect ? 0 : damage;
+            rows[i] = new SkillHitRow(victim.ObjectId, displayed, roll.Flags);
             if (damage > 0 && victim.Kind != ZoneEntityKind.Player && !magicRedirect)
                 QueueAttackerDamageLine(player, victim, damage, roll.Flags);
             Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, damage, combat.SkillId, hit.Level, now,

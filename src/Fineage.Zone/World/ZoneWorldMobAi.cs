@@ -122,18 +122,21 @@ public sealed partial class ZoneWorld
         var combatTemplate = hit.Combat != null
             ? (_game.Skills.Find(hit.Combat.SkillId) ?? _game.Skills.Require(hit.Combat.SkillId))
             : null;
+        if (combatTemplate != null && target.Kind == ZoneEntityKind.Player)
+            FlagHostileSkillPvP(player, target, now);
         var reflect = combatTemplate != null
-            ? RollAcisSkillReflect(target, combatTemplate)
+            ? RollAcisSkillReflect(target, combatTemplate, player)
             : ZoneCombat.AcisSkillReflect.Failed;
         var (reportedDamage, magicRedirect, physicalVengeance) = combatTemplate != null
             ? ResolveSkillReflectDamage(player, target, combatTemplate, damage, reflect)
             : (damage, false, 0);
+        int launchedDamage = magicRedirect ? 0 : damage;
         damage = reportedDamage;
         if (share != null && share.ShotsCaptured)
             DischargeCastShots(player, share.Soulshot, share.Spiritshot);
         if (hit.Combat != null)
         {
-            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
+            FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, launchedDamage, roll.Flags);
             ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
             // Mobius onMagicHitTimer → sendDamageMessage for mobs: same moment as hostile area skills (see

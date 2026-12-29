@@ -101,43 +101,27 @@ public sealed partial class ZoneWorld
                     ZoneLog.Info($"[region] skill damage from {hit.AttackerObjectId} on {hit.TargetObjectId} dropped: target already dead");
                     break;
                 }
-                var damageVictim = hit.MagicVengeanceRedirect ? hitter : target;
-                if (damageVictim.CurHp <= 0 || damageVictim.Dead)
-                    break;
                 if (hitter.Kind == ZoneEntityKind.Npc)
                 {
-                    ApplyNpcSkillDamage(hitter, damageVictim, hit.Damage, hit.NowUnixMs, hit.SkillId, hit.Flags);
-                    if (hitter.Summon != null && hit.SkillId > 0 &&
-                        _game.Skills.Find(hit.SkillId) is { IsDebuffSkill: true } debuffTemplate &&
-                        debuffTemplate.TryLevelData(hit.Level, out var debuffLevel))
-                    {
-                        int prevSpirit = hitter.EffectSpiritshotCharge;
-                        if (hit.SpiritshotAtEffect > 0)
-                            hitter.EffectSpiritshotCharge = hit.SpiritshotAtEffect;
-                        try
-                        {
-                            var debuffVictim = ResolveDamageSkillAbnormalVictim(hitter, target, debuffTemplate, hit.Reflect);
-                            ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, debuffVictim, hit.NowUnixMs,
-                                attacker: hitter, shieldDefenseOverride: hit.ShieldDefense);
-                        }
-                        finally
-                        {
-                            if (hitter.Status != null)
-                                hitter.EffectSpiritshotCharge = 0;
-                            else
-                                hitter.EffectSpiritshotCharge = prevSpirit;
-                        }
-                    }
+                    if (!hit.MagicVengeanceRedirect)
+                        ApplyNpcSkillDamage(hitter, target, hit.Damage, hit.NowUnixMs, hit.SkillId, hit.Flags);
+                    else
+                        ApplyAcisMagicVengeanceRedirect(target, hitter, hit.Damage, hit.NowUnixMs, hit.Flags);
+                    TryApplyNpcDamageSkillDebuffAfterHit(hitter, target, hit);
                 }
                 else
                 {
                     if (hit.MagicVengeanceRedirect)
-                        ApplySkillDamageToPlayer(target, hitter, hit.Damage, hit.NowUnixMs, hit.Flags);
+                        ApplyAcisMagicVengeanceRedirect(target, hitter, hit.Damage, hit.NowUnixMs, hit.Flags);
                     else
                         ApplyPlayerSkillDamage(hitter, target, hit.Damage, hit.SkillId, hit.Level, hit.NowUnixMs, hit.Flags);
                 }
                 if (hit.PhysicalVengeanceDamage > 0)
-                    ApplyPhysicalVengeanceDamage(target, hitter, hit.PhysicalVengeanceDamage, hit.SkillId, hit.NowUnixMs);
+                {
+                    bool chargeStyle = hit.SkillId > 0 && _game.Skills.Find(hit.SkillId) is { AcisSkillType: "CHARGEDAM" };
+                    ApplyAcisSkillVengeanceDamage(target, hitter, hit.PhysicalVengeanceDamage, hit.SkillId, hit.NowUnixMs,
+                        hit.Flags, chargeDamStyle: chargeStyle);
+                }
                 // Mobius writes a damage skill's Lethal on the victim after notifyDamageReceived, whatever the victim
                 // kind: a player takes CP/HP, a monster or summon HP. The row travelled beside the damage
                 // (`hit.Lethal`), never inside it, so it is applied here — the one place where every kind of victim
@@ -171,12 +155,17 @@ public sealed partial class ZoneWorld
                     ZoneLog.Info($"[region] abnormal {apply.SkillId} lv{apply.Level} from {apply.AttackerObjectId} on {apply.TargetObjectId} dropped: target died with the hit");
                     break;
                 }
+                if (caster.Dead || caster.CurHp <= 0)
+                    break;
                 caster.EffectSpiritshotCharge = apply.SpiritshotAtEffect;
                 try
                 {
-                    var abnormalVictim = ResolveDamageSkillAbnormalVictim(caster, target, abnormalTemplate, apply.Reflect);
-                    ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, abnormalVictim, apply.NowUnixMs,
-                        attacker: caster, shieldDefenseOverride: apply.ShieldDefense);
+                    if (ZoneCombat.SkillReflectSucceedApplies(apply.Reflect, abnormalTemplate.AcisSkillType, damageSkillPath: true))
+                        TryApplyReflectedDamageSkillAbnormal(caster, target, abnormalTemplate, apply.Level, apply.NowUnixMs,
+                            apply.Reflect, apply.ShieldDefense);
+                    else
+                        ApplyAbnormalFromSkill(abnormalTemplate, abnormalLevel, target, apply.NowUnixMs,
+                            attacker: caster, shieldDefenseOverride: apply.ShieldDefense);
                 }
                 finally
                 {

@@ -93,4 +93,30 @@ public static partial class ZoneCombat
 
     public static bool SkillReflectHasVengeance(AcisSkillReflect reflect) =>
         (reflect & AcisSkillReflect.Vengeance) != 0;
+
+    static readonly HashSet<string> DisablersSkillTypes = new(StringComparer.Ordinal)
+    {
+        "STUN", "ROOT", "SLEEP", "CONFUSION", "AGGDAMAGE", "AGGREDUCE", "AGGREDUCE_CHAR", "AGGREMOVE", "MUTE",
+        "FAKE_DEATH", "NEGATE", "CANCEL_DEBUFF", "PARALYZE", "ERASE", "BETRAY",
+    };
+
+    static readonly HashSet<string> DisablersReflectSwapTypes = new(StringComparer.Ordinal)
+    {
+        "ROOT", "STUN", "SLEEP", "PARALYZE", "MUTE", "CONFUSION",
+    };
+
+    public static bool AcisDisablersSkillType(string? acisSkillType) =>
+        DisablersSkillTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
+
+    public static bool AcisDisablersReflectSwap(string? acisSkillType) =>
+        DisablersReflectSwapTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
+
+  /// <summary>Continuous handler swaps on exact succeed; excludes types that fail in <c>calcSkillReflect</c> upfront.</summary>
+    public static bool AcisContinuousReflectSwap(string? acisSkillType)
+    {
+        string t = (acisSkillType ?? "").Trim().ToUpperInvariant();
+        if (ExcludedSkillTypes.Contains(t))
+            return false;
+        return AcisDisablersSkillType(t) is false;
+    }
 }

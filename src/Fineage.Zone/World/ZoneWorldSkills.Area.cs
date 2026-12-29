@@ -48,9 +48,12 @@ public sealed partial class ZoneWorld
                 entity.ObjectId != caster.ObjectId &&
                 !VisibleTo(caster.ObjectId, entity.ObjectId))
                 continue;
-            if (entity.Kind == ZoneEntityKind.Player)
-                UpdatePvPStatus(caster, entity, nowUnixMs);
-            if (!ApplyAbnormalFromSkill(template, levelData, entity, nowUnixMs, attacker: caster))
+            FlagHostileSkillPvP(caster, entity, nowUnixMs);
+            var victim = ResolveHostileAffectVictim(caster, entity, template, Rng(_combatRandom, caster),
+                out ZoneCombat.AcisSkillReflect reflect);
+            if (!ReferenceEquals(victim, entity))
+                NotifyReflectedSkillEffect(caster, template);
+            if (!ApplyAbnormalFromSkill(template, levelData, victim, nowUnixMs, attacker: caster))
                 continue;
             if (entity.Kind == ZoneEntityKind.Npc)
                 AddHate(entity, caster, hate: hate);
@@ -190,11 +193,18 @@ public sealed partial class ZoneWorld
         {
             foreach (var t in victims)
             {
+                if (t.Dead || t.CurMp <= 0)
+                    continue;
+                if (t.Kind == ZoneEntityKind.Player &&
+                    (SiegeFriendRefused(session, player, t) ||
+                     PeacePlayableRefused(session, player, t, notify: false)))
+                    continue;
+                FlagHostileSkillPvP(player, t, at);
                 var drainTarget = ResolveContinuousReflectVictim(
-                    player, t, template, Rng(_combatRandom, t), out ZoneCombat.AcisSkillReflect _);
+                    player, t, template, Rng(_combatRandom, player), out ZoneCombat.AcisSkillReflect _);
                 if (drainTarget.Dead || drainTarget.CurMp <= 0)
                     continue;
-                if (drainTarget.Kind == ZoneEntityKind.Player &&
+                if (drainTarget.Kind == ZoneEntityKind.Player && !ReferenceEquals(drainTarget, t) &&
                     (SiegeFriendRefused(session, player, drainTarget) ||
                      PeacePlayableRefused(session, player, drainTarget, notify: false)))
                     continue;

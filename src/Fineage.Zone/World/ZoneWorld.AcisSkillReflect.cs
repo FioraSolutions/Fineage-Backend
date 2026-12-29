@@ -1,4 +1,5 @@
 using Fineage.Game.Skills;
+using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Simulation;
 
@@ -15,25 +16,68 @@ public sealed partial class ZoneWorld
     /// <summary>Mobius <c>S1_PERFORMING_COUNTERATTACK</c>.</summary>
     public const int SysMsgPerformingCounterattack = 1998;
 
-    ZoneCombat.AcisSkillReflect RollAcisSkillReflect(ZoneEntity defender, SkillDefinition skill, Random? rng = null)
+    /// <summary>
+    /// Mobius callSkill PvP flag on the original victim before any reflect swap (aCis: caster flags against target).
+    /// </summary>
+    void FlagHostileSkillPvP(ZoneEntity caster, ZoneEntity originalVictim, long now)
     {
-        var roll = rng ?? Rng(_combatRandom, defender);
+        if (originalVictim.Kind == ZoneEntityKind.Player)
+            UpdatePvPStatus(caster, originalVictim, now);
+        else if (originalVictim.Summon != null)
+            UpdatePvPStatus(caster, CreditOf(originalVictim), now);
+    }
+
+    /// <summary>Roll reflect using <paramref name="rngOwner"/>'s region RNG (parallel-region safe).</summary>
+    ZoneCombat.AcisSkillReflect RollAcisSkillReflect(
+        ZoneEntity defender, SkillDefinition skill, ZoneEntity rngOwner, Random? rng = null)
+    {
+        var roll = rng ?? Rng(_combatRandom, rngOwner);
         return ZoneCombat.CalcSkillReflect(roll, BuildAcisSkillReflectRequest(defender, skill));
     }
 
-    internal ZoneCombat.AcisSkillReflect TestRollAcisSkillReflect(ZoneEntity defender, SkillDefinition skill, Random rng) =>
-        RollAcisSkillReflect(defender, skill, rng);
+    internal ZoneCombat.AcisSkillReflect TestRollAcisSkillReflect(
+        ZoneEntity defender, SkillDefinition skill, Random rng) =>
+        RollAcisSkillReflect(defender, skill, defender, rng);
+
+    internal void TestApplyAcisSkillVengeanceDamage(ZoneEntity defender, ZoneEntity caster, int damage, int skillId, long now) =>
+        ApplyAcisSkillVengeanceDamage(defender, caster, damage, skillId, now);
+
+    bool AcisHostileAffectReflectSwap(SkillDefinition template) =>
+        ZoneCombat.AcisContinuousReflectSwap(template.AcisSkillType)
+        || (ZoneCombat.AcisDisablersSkillType(template.AcisSkillType)
+            && ZoneCombat.AcisDisablersReflectSwap(template.AcisSkillType));
 
     /// <summary>
     /// aCis <c>Continuous</c>/<c>Disablers</c>/<c>Manadam</c>: exact <c>SKILL_REFLECT_SUCCEED</c> swaps the skill victim to the caster.
     /// </summary>
     ZoneEntity ResolveContinuousReflectVictim(
-        ZoneEntity caster, ZoneEntity originalVictim, SkillDefinition skill, Random rng, out ZoneCombat.AcisSkillReflect reflect)
+        ZoneEntity caster,
+        ZoneEntity originalVictim,
+        SkillDefinition skill,
+        Random rng,
+        out ZoneCombat.AcisSkillReflect reflect)
     {
-        reflect = RollAcisSkillReflect(originalVictim, skill, rng);
+        reflect = RollAcisSkillReflect(originalVictim, skill, caster, rng);
         if (reflect == ZoneCombat.AcisSkillReflect.Succeed)
             return caster;
         return originalVictim;
+    }
+
+    /// <summary>Continuous/Disablers path with per-skill aCis filtering (BETRAY, ERASE, … do not swap).</summary>
+    ZoneEntity ResolveHostileAffectVictim(
+        ZoneEntity caster,
+        ZoneEntity originalVictim,
+        SkillDefinition skill,
+        Random rng,
+        out ZoneCombat.AcisSkillReflect reflect)
+    {
+        if (!AcisHostileAffectReflectSwap(skill))
+        {
+            reflect = ZoneCombat.AcisSkillReflect.Failed;
+            return originalVictim;
+        }
+
+        return ResolveContinuousReflectVictim(caster, originalVictim, skill, rng, out reflect);
     }
 
     void NotifyReflectedSkillEffect(ZoneEntity recipient, SkillDefinition skill)
@@ -51,7 +95,7 @@ public sealed partial class ZoneWorld
             ShotNotice(attacker.Session, SysMsgPerformingCounterattack, $"{defender.Name} is performing a counterattack.");
     }
 
-    (int ReportedDamage, bool MagicRedirect, int PhysicalVengeance) ResolveSkillReflectDamage(
+    (int DefenderDisplayedDamage, bool MagicRedirect, int PhysicalOrChargeVengeance) ResolveSkillReflectDamage(
         ZoneEntity caster,
         ZoneEntity defender,
         SkillDefinition template,
@@ -62,30 +106,71 @@ public sealed partial class ZoneWorld
             return (rolledDamage, false, 0);
 
         bool magic = template.MagicType == 1;
+        string skillType = (template.AcisSkillType ?? "").Trim().ToUpperInvariant();
         if (magic && ZoneCombat.SkillReflectHasVengeance(reflect))
             return (rolledDamage, true, 0);
 
         int vengeance = 0;
         if (!magic && ZoneCombat.SkillReflectHasVengeance(reflect))
         {
-            var defenderNumbers = NumbersOf(defender);
-            var casterNumbers = NumbersOf(caster);
-            vengeance = ZoneCombat.AcisVengeanceCounterDamage(defenderNumbers.PAtk, casterNumbers.PDef);
+            if (skillType == "CHARGEDAM")
+                vengeance = rolledDamage;
+            else
+            {
+                var defenderNumbers = NumbersOf(defender);
+                var casterNumbers = NumbersOf(caster);
+                vengeance = ZoneCombat.AcisVengeanceCounterDamage(defenderNumbers.PAtk, casterNumbers.PDef);
+            }
         }
 
         return (rolledDamage, false, vengeance);
     }
 
-    void ApplyPhysicalVengeanceDamage(
-        ZoneEntity defender, ZoneEntity caster, int damage, int skillId, long now)
+    /// <summary>
+    /// Plain vengeance damage (aCis <c>reduceCurrentHp</c> on caster): no melee reflect, absorb, HP drain, or PvP flag on defender.
+    /// </summary>
+    void ApplyAcisSkillVengeanceDamage(
+        ZoneEntity defender,
+        ZoneEntity caster,
+        int damage,
+        int skillId,
+        long now,
+        byte flags = 0,
+        bool chargeDamStyle = false)
     {
         if (damage <= 0 || caster.Dead || caster.CurHp <= 0)
             return;
-        NotifyVengeanceCounter(defender, caster);
+
+        if (!chargeDamStyle)
+            NotifyVengeanceCounter(defender, caster);
+
+        if (caster.Summon != null && caster.Kind == ZoneEntityKind.Npc)
+        {
+            var summonLoss = DamageSummon(defender, caster, damage, now);
+            if (damage > 0 && OwnerOf(caster) is { } owner)
+                QueueAttackerDamageLine(owner, caster, summonLoss.HpLoss, flags);
+            return;
+        }
+
         if (caster.Kind == ZoneEntityKind.Player)
         {
-            var loss = ApplySkillDamageToPlayer(defender, caster, damage, now);
-            _ = loss;
+            if (DuelBlocksHit(defender, caster))
+                return;
+            if (caster.FakeDeath)
+                WakeUpFromFakeDeath(caster, "damage");
+            var dealt = ApplyTargetDamage(caster, defender, damage);
+            caster.CombatUntilUnixMs = now + ClanProtocol.CombatStanceMillis;
+            FanoutVitals(caster, PlayerVitalsStatus(caster));
+            if (damage > 0 && defender.Kind == ZoneEntityKind.Player)
+                QueueAttackerDamageLine(defender, caster, dealt.OwnerDamageAfterRedirects, flags);
+            FanoutPlayableHitMessages(defender, caster, dealt, flags);
+            if (caster.CurHp > 0)
+            {
+                MaybeBreakCast(caster, damage);
+                return;
+            }
+
+            ApplyPlayerDeath(caster, defender.ObjectId);
             return;
         }
 
@@ -93,34 +178,70 @@ public sealed partial class ZoneWorld
         {
             var npcLoss = ApplyTargetDamage(caster, defender, damage);
             FanoutVitals(caster, StatusFor(caster));
-            if (skillId > 0 && npcLoss.Split.HpLoss > 0)
-                ApplyHpDrainAfterDamage(defender, caster, npcLoss.Split.HpLoss, skillId);
-            if (caster.CurHp <= 0 && caster.Summon == null)
+            if (caster.CurHp <= 0)
                 RemoveDeadNpc(caster, killer: defender.Kind == ZoneEntityKind.Player ? defender : CreditOf(defender));
+            return;
         }
     }
 
-    ZoneEntity ResolveDamageSkillAbnormalVictim(
+    /// <summary>aCis magic vengeance: full rolled damage on caster, defender shows 0 on the hit row.</summary>
+    void ApplyAcisMagicVengeanceRedirect(
+        ZoneEntity defender, ZoneEntity caster, int damage, long now, byte flags = 0)
+    {
+        if (damage <= 0 || caster.Dead || caster.CurHp <= 0)
+            return;
+        ApplyAcisSkillVengeanceDamage(defender, caster, damage, skillId: 0, now, flags, chargeDamStyle: true);
+    }
+
+    bool TryApplyReflectedDamageSkillAbnormal(
         ZoneEntity caster,
         ZoneEntity defender,
         SkillDefinition template,
-        ZoneCombat.AcisSkillReflect reflect)
+        int level,
+        long now,
+        ZoneCombat.AcisSkillReflect reflect,
+        byte? shieldDefense)
     {
+        if (caster.Dead || caster.CurHp <= 0)
+            return false;
         if (!ZoneCombat.SkillReflectSucceedApplies(reflect, template.AcisSkillType, damageSkillPath: true))
-            return defender;
+            return false;
+        if (!template.TryLevelData(level, out var levelData))
+            return false;
+
         NotifyReflectedSkillEffect(caster, template);
-        ClearSkillAbnormalStack(caster, template.SkillId);
-        return caster;
+        return ApplyAbnormalFromSkill(template, levelData, caster, now, attacker: defender,
+            shieldDefenseOverride: shieldDefense);
     }
 
-    void ClearSkillAbnormalStack(ZoneEntity entity, int skillId)
+    void TryApplyNpcDamageSkillDebuffAfterHit(ZoneEntity hitter, ZoneEntity target, SkillDamageMessage hit)
     {
-        int removed = entity.Abnormals.RemoveAll(a => a.Id == skillId);
-        if (removed > 0)
+        if (hitter.Dead || hitter.CurHp <= 0)
+            return;
+        if (hit.SkillId <= 0 || hitter.Summon == null)
+            return;
+        if (_game.Skills.Find(hit.SkillId) is not { IsDebuffSkill: true } debuffTemplate ||
+            !debuffTemplate.TryLevelData(hit.Level, out var debuffLevel))
+            return;
+
+        int prevSpirit = hitter.EffectSpiritshotCharge;
+        if (hit.SpiritshotAtEffect > 0)
+            hitter.EffectSpiritshotCharge = hit.SpiritshotAtEffect;
+        try
         {
-            if (entity.Abnormals.Count == 0)
-                _byId.Leave(entity, ActiveSets.WithAbnormals);
-            FanoutAbnormal(entity);
+            if (ZoneCombat.SkillReflectSucceedApplies(hit.Reflect, debuffTemplate.AcisSkillType, damageSkillPath: true))
+                TryApplyReflectedDamageSkillAbnormal(hitter, target, debuffTemplate, hit.Level, hit.NowUnixMs, hit.Reflect,
+                    hit.ShieldDefense);
+            else
+                ApplyAbnormalFromSkill(debuffTemplate, debuffLevel, target, hit.NowUnixMs, attacker: hitter,
+                    shieldDefenseOverride: hit.ShieldDefense);
+        }
+        finally
+        {
+            if (hitter.Status != null)
+                hitter.EffectSpiritshotCharge = 0;
+            else
+                hitter.EffectSpiritshotCharge = prevSpirit;
         }
     }
 }

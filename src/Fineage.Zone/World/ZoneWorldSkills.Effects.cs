@@ -223,18 +223,14 @@ public sealed partial class ZoneWorld
             : (primary != null ? new List<ZoneEntity> { primary } : new List<ZoneEntity>());
         foreach (var t in targets)
         {
-            var victim = ResolveContinuousReflectVictim(
-                caster, t, template, Rng(_combatRandom, t), out ZoneCombat.AcisSkillReflect _);
-            if (victim.Kind == ZoneEntityKind.Player)
-                UpdatePvPStatus(caster, victim, now);
+            FlagHostileSkillPvP(caster, t, now);
+            var victim = ResolveHostileAffectVictim(
+                caster, t, template, Rng(_combatRandom, caster), out ZoneCombat.AcisSkillReflect reflect);
             if (template.AppliesAbnormal)
             {
                 if (!ReferenceEquals(victim, t))
-                {
                     NotifyReflectedSkillEffect(caster, template);
-                    ClearSkillAbnormalStack(caster, template.SkillId);
-                }
-                ApplyAbnormalFromSkill(template, levelData, victim, now, attacker: caster);
+                _ = ApplyAbnormalFromSkill(template, levelData, victim, now, attacker: caster);
             }
             if (victim.Kind == ZoneEntityKind.Npc)
                 ApplyEffectPointHate(caster, victim, effectPoint, template, template.SkillId);

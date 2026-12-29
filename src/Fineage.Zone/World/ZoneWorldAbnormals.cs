@@ -14,6 +14,14 @@ public sealed partial class ZoneWorld
     /// Apply a skill abnormal. Debuffs roll pinned aCis <c>calcSkillSuccess</c> / <c>calcEffectSuccess</c>
     /// unless <paramref name="force"/> (admin packs). Returns false when resisted (no abnormal written).
     /// </summary>
+    internal bool TestApplyAbnormalFromSkill(
+        SkillDefinition template,
+        SkillLevelData levelData,
+        ZoneEntity target,
+        long nowUnixMs,
+        ZoneEntity? attacker = null) =>
+        ApplyAbnormalFromSkill(template, levelData, target, nowUnixMs, attacker);
+
     bool ApplyAbnormalFromSkill(
         SkillDefinition template,
         SkillLevelData levelData,
