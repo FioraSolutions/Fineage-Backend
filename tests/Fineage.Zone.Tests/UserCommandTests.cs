@@ -1,3 +1,4 @@
+using Fineage.Game.L10n;
 using Fineage.Game.Services;
 using Fineage.Net.Contract;
 using Fineage.Protocol;
@@ -79,10 +80,13 @@ public sealed class UserCommandTests
         var kit = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
         var me = await kit.EnterAsync();
         int locId = MapRegionCatalog.LoadDefault().At(me.Player.X, me.Player.Y)!.LocId;
+        Assert.True(LocSystemMessageCatalog.TryGet(locId, out var entry));
+        string expected = LocSystemMessageCatalog.FormatEnglish(entry, me.Player.X, me.Player.Y, me.Player.Z);
 
         Assert.Null(await kit.World.TryUserCommandAsync(me.Session, UserCommandProtocol.Loc, CancellationToken.None));
         var line = Assert.IsType<SystemMessageMsg>(kit.Rec.Of(nameof(IWorldEventPublisher.FanoutSystemMessage)).Last()[1]);
         Assert.Equal(locId, line.Id);
+        Assert.Equal(expected, line.Text);
         Assert.Equal(me.Player.X.ToString(), line.Params[0]);
         Assert.Equal(me.Player.Y.ToString(), line.Params[1]);
         Assert.Equal(me.Player.Z.ToString(), line.Params[2]);
