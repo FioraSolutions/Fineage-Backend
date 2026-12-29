@@ -16,7 +16,11 @@ on:
       - 'tools/mobius_pin.py'
       - 'scripts/sync_skill_defs_from_mobius.py'
       - 'scripts/sync_debuff_land_meta_from_mobius.py'
+      - 'scripts/sync_acis_debuff_land_meta.py'
+      - 'ref/acis-382-stable/**'
+      - 'ref/acis-interlude-c6-pin.json'
       - 'data/debuff-land-rate-guaranteed.json'
+      - 'data/debuff-land-rate-acis-audit.json'
       - 'docs/data/skill-combat-ct0.md'
       - 'tools/import_npc_templates.py'
       - 'tools/regen_npcs.py'
@@ -67,6 +71,9 @@ jobs:
           python3 scripts/sync_debuff_land_meta_from_mobius.py --self-test
           python3 scripts/sync_debuff_land_meta_from_mobius.py --check "$mob"
           python3 scripts/sync_debuff_land_meta_from_mobius.py --verify-idempotent "$mob"
+
+      - name: skills.json aCis debuff land metadata (PR B1 catalog fields, pinned ref/acis-382-stable)
+        run: python3 scripts/sync_acis_debuff_land_meta.py --check
 
       - name: npc-ai-support.json reproduces from pinned CT 0
         run: python3 scripts/gen_npc_ai_support.py "$RUNNER_TEMP/mobius/L2J_Mobius_CT_0_Interlude" --check

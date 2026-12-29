@@ -4509,7 +4509,20 @@
         -6499,
         -6542
       ],
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 20,
+      "effectType": "AGGDAMAGE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "TargetMe",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 19,
@@ -6190,7 +6203,20 @@
         -6542
       ],
       "effectRange": 900,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 20,
+      "effectType": "AGGDAMAGE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "TargetMe",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 29,
@@ -8520,6 +8546,19 @@
       },
       "usingKinds": [
         "POLE"
+      ],
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -11845,6 +11884,19 @@
       },
       "usingKinds": [
         "DUALFIST"
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "StunSelf",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -11988,6 +12040,19 @@
       },
       "usingKinds": [
         "DUAL"
+      ],
+      "effectPower": 35,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": "35",
+          "rawEffectType": "POISON",
+          "resolvedEffectPower": 35,
+          "resolvedEffectType": "POISON"
+        }
       ]
     },
     {
@@ -12681,6 +12746,19 @@
       },
       "usingKinds": [
         "SHIELD"
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -12956,6 +13034,19 @@
       },
       "usingKinds": [
         "DUALFIST"
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -13048,6 +13139,19 @@
       },
       "usingKinds": [
         "DAGGER"
+      ],
+      "effectPower": 100,
+      "effectType": "BLEED",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -13182,7 +13286,20 @@
       "castCondition": {
         "op": "target",
         "race": "UNDEAD"
-      }
+      },
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 98,
@@ -13256,7 +13373,20 @@
         -487
       ],
       "abnormalVisualEffect": "SILENCE",
-      "affectRange": 150
+      "affectRange": 150,
+      "effectPower": 60,
+      "effectType": "FEAR",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Fear",
+          "rawEffectPower": "60",
+          "rawEffectType": "FEAR",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "FEAR"
+        }
+      ]
     },
     {
       "skillId": 99,
@@ -13479,6 +13609,19 @@
       },
       "usingKinds": [
         "BLUNT"
+      ],
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -13911,6 +14054,26 @@
       },
       "usingKinds": [
         "BOW"
+      ],
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        },
+        {
+          "name": "RemoveTarget",
+          "rawEffectPower": "50",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -14109,6 +14272,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -14174,7 +14350,20 @@
         -635
       ],
       "abnormalVisualEffect": "DOT_POISON",
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 35,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 104,
@@ -14486,6 +14675,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -14631,7 +14833,20 @@
       "abnormalType": "TURN_PASSIVE",
       "trait": "DERANGEMENT",
       "activateRate": 70,
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 70,
+      "effectType": "AGGREMOVE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 107,
@@ -14748,7 +14963,20 @@
       "castCondition": {
         "op": "target",
         "race": "UNDEAD"
-      }
+      },
+      "effectPower": 40,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 109,
@@ -15154,6 +15382,19 @@
         -318,
         -323,
         -328
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -15315,7 +15556,20 @@
         -323,
         -328
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 118,
@@ -15521,6 +15775,19 @@
       },
       "usingKinds": [
         "DUALFIST"
+      ],
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -15769,6 +16036,19 @@
         -318,
         -323,
         -328
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -15995,7 +16275,20 @@
         -646,
         -655
       ],
-      "magicType": 1
+      "magicType": 1,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 129,
@@ -16074,7 +16367,20 @@
         -611,
         -655
       ],
-      "abnormalVisualEffect": "DOT_POISON"
+      "abnormalVisualEffect": "DOT_POISON",
+      "effectPower": 70,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 130,
@@ -22346,6 +22652,19 @@
         "SWORD",
         "DAGGER",
         "DUAL"
+      ],
+      "effectPower": 50,
+      "effectType": "BLEED",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": "50",
+          "rawEffectType": "BLEED",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "BLEED"
+        }
       ]
     },
     {
@@ -29746,6 +30065,19 @@
       },
       "usingKinds": [
         "BLUNT"
+      ],
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -31397,7 +31729,20 @@
         -958,
         -987
       ],
-      "abnormalVisualEffect": "FLESH_STONE"
+      "abnormalVisualEffect": "FLESH_STONE",
+      "effectPower": 25,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": "25",
+          "rawEffectType": "PARALYZE",
+          "resolvedEffectPower": 25,
+          "resolvedEffectType": "PARALYZE"
+        }
+      ]
     },
     {
       "skillId": 280,
@@ -32193,6 +32538,19 @@
       },
       "usingKinds": [
         "DUALFIST"
+      ],
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -36206,7 +36564,27 @@
       "castCondition": {
         "op": "player",
         "hp": 75
-      }
+      },
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        },
+        {
+          "name": "Cancel",
+          "rawEffectPower": "80",
+          "rawEffectType": "CANCEL",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "CANCEL"
+        }
+      ]
     },
     {
       "skillId": 343,
@@ -36555,6 +36933,26 @@
       },
       "usingKinds": [
         "SHIELD"
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "RemoveTarget",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -36597,6 +36995,26 @@
       },
       "usingKinds": [
         "SHIELD"
+      ],
+      "effectPower": 40,
+      "effectType": "MUTE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "PhysicalMute",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "RemoveTarget",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -36637,6 +37055,19 @@
       },
       "usingKinds": [
         "BOW"
+      ],
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "40",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -36790,6 +37221,33 @@
       "usingKinds": [
         "DAGGER",
         "DUALDAGGER"
+      ],
+      "effectPower": 40,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "40",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "STUN"
+        },
+        {
+          "name": "Bluff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "RemoveTarget",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -36886,6 +37344,26 @@
       },
       "usingKinds": [
         "POLE"
+      ],
+      "effectPower": 40,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "40",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "STUN"
+        },
+        {
+          "name": "RemoveTarget",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -36931,6 +37409,19 @@
       "usingKinds": [
         "BLUNT",
         "SWORD"
+      ],
+      "effectPower": 40,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "40",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -37103,6 +37594,19 @@
       },
       "usingKinds": [
         "DUAL"
+      ],
+      "effectPower": 40,
+      "effectType": "PARALYZE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Petrification",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -38137,6 +38641,26 @@
       "usingKinds": [
         "SWORD",
         "BLUNT"
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        },
+        {
+          "name": "TargetMe",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -38269,6 +38793,19 @@
       "usingKinds": [
         "SWORD",
         "BLUNT"
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -38392,7 +38929,27 @@
         -331,
         -360
       ],
-      "abnormalVisualEffect": "ROOT"
+      "abnormalVisualEffect": "ROOT",
+      "effectPower": 70,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "TargetMe",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 403,
@@ -38515,7 +39072,20 @@
         -331,
         -360
       ],
-      "abnormalVisualEffect": "ROOT"
+      "abnormalVisualEffect": "ROOT",
+      "effectPower": 80,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 404,
@@ -38587,7 +39157,20 @@
         -597,
         -611
       ],
-      "abnormalVisualEffect": "ROOT"
+      "abnormalVisualEffect": "ROOT",
+      "effectPower": 40,
+      "effectType": "ROOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 405,
@@ -38903,7 +39486,20 @@
         -669,
         -669
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "40",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 408,
@@ -39033,6 +39629,19 @@
       },
       "usingKinds": [
         "DUAL"
+      ],
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "40",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -39383,7 +39992,20 @@
         -100,
         -100
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 413,
@@ -40555,7 +41177,20 @@
         -523
       ],
       "abnormalVisualEffect": "SILENCE",
-      "affectRange": 150
+      "affectRange": 150,
+      "effectPower": 40,
+      "effectType": "MUTE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "SilenceMagicPhysical",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 438,
@@ -41231,6 +41866,26 @@
       },
       "usingKinds": [
         "POLE"
+      ],
+      "effectPower": 50,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "RemoveTarget",
+          "rawEffectPower": "50",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -44508,7 +45163,20 @@
       "castCondition": {
         "op": "target",
         "race": "UNDEAD"
-      }
+      },
+      "effectPower": 40,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1043,
@@ -44990,7 +45658,20 @@
       "castCondition": {
         "op": "target",
         "race": "UNDEAD"
-      }
+      },
+      "effectPower": 35,
+      "effectType": "AGGREMOVE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1050,
@@ -45465,7 +46146,20 @@
         -646,
         -655
       ],
-      "abnormalVisualEffect": "SILENCE"
+      "abnormalVisualEffect": "SILENCE",
+      "effectPower": 80,
+      "effectType": "MUTE",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Mute",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1068,
@@ -46002,7 +46696,20 @@
         -650,
         -655
       ],
-      "abnormalVisualEffect": "SLEEP"
+      "abnormalVisualEffect": "SLEEP",
+      "effectPower": 70,
+      "effectType": "SLEEP",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1071,
@@ -46178,6 +46885,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "WEAKNESS",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -46258,7 +46978,20 @@
         -635
       ],
       "abnormalVisualEffect": "SLEEP",
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "SLEEP",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1073,
@@ -46472,6 +47205,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "WEAKNESS",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -46972,7 +47718,20 @@
         -646,
         -655
       ],
-      "effectRange": 1250
+      "effectRange": 1250,
+      "effectPower": 80,
+      "effectType": "WEAKNESS",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1085,
@@ -47421,7 +48180,20 @@
         -100,
         -100
       ],
-      "abnormalVisualEffect": "TURN_FLEE"
+      "abnormalVisualEffect": "TURN_FLEE",
+      "effectPower": 40,
+      "effectType": "FEAR",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Fear",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1095,
@@ -47500,7 +48272,20 @@
         -379,
         -495
       ],
-      "abnormalVisualEffect": "DOT_POISON"
+      "abnormalVisualEffect": "DOT_POISON",
+      "effectPower": 70,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1096,
@@ -47698,7 +48483,20 @@
         -646,
         -655
       ],
-      "affectRange": 450
+      "affectRange": 450,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1097,
@@ -47942,7 +48740,20 @@
         -646,
         -655
       ],
-      "abnormalVisualEffect": "SLEEP"
+      "abnormalVisualEffect": "SLEEP",
+      "effectPower": 80,
+      "effectType": "SLEEP",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1099,
@@ -48129,7 +48940,20 @@
         -646,
         -655
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1100,
@@ -48174,7 +48998,20 @@
         -121,
         -162
       ],
-      "abnormalVisualEffect": "DOT_BLEEDING"
+      "abnormalVisualEffect": "DOT_BLEEDING",
+      "effectPower": 70,
+      "effectType": "DOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1101,
@@ -48219,7 +49056,20 @@
         -331
       ],
       "abnormalVisualEffect": "DOT_BLEEDING",
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 35,
+      "effectType": "DOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1102,
@@ -48308,7 +49158,20 @@
         -597,
         -635
       ],
-      "abnormalVisualEffect": "DOT_BLEEDING"
+      "abnormalVisualEffect": "DOT_BLEEDING",
+      "effectPower": 80,
+      "effectType": "MDOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "MDOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "MDOT"
+        }
+      ]
     },
     {
       "skillId": 1104,
@@ -48484,7 +49347,20 @@
         -646,
         -655
       ],
-      "affectRange": 450
+      "affectRange": 450,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1105,
@@ -48743,7 +49619,20 @@
         -204,
         -285
       ],
-      "abnormalVisualEffect": "DOT_BLEEDING"
+      "abnormalVisualEffect": "DOT_BLEEDING",
+      "effectPower": 70,
+      "effectType": "DOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1108,
@@ -48810,7 +49699,20 @@
         -409
       ],
       "abnormalVisualEffect": "DOT_BLEEDING",
-      "affectRange": 450
+      "affectRange": 450,
+      "effectPower": 35,
+      "effectType": "DOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1111,
@@ -51941,6 +52843,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -52116,7 +53031,20 @@
         -655
       ],
       "basicProperty": "MEN",
-      "activateRate": 20
+      "activateRate": 20,
+      "effectPower": 20,
+      "effectType": "CONFUSION",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ConfuseMob",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1164,
@@ -52347,6 +53275,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -52438,7 +53379,20 @@
         -655
       ],
       "abnormalVisualEffect": "DOT_POISON",
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 35,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1168,
@@ -52539,7 +53493,20 @@
         -582,
         -646
       ],
-      "abnormalVisualEffect": "DOT_POISON"
+      "abnormalVisualEffect": "DOT_POISON",
+      "effectPower": 70,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1169,
@@ -52717,7 +53684,20 @@
         -100,
         -100
       ],
-      "abnormalVisualEffect": "TURN_FLEE"
+      "abnormalVisualEffect": "TURN_FLEE",
+      "effectPower": 40,
+      "effectType": "FEAR",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Fear",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1170,
@@ -52911,7 +53891,20 @@
         -646,
         -655
       ],
-      "abnormalVisualEffect": "FLESH_STONE"
+      "abnormalVisualEffect": "FLESH_STONE",
+      "effectPower": 20,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1171,
@@ -54125,7 +55118,20 @@
         -746,
         -818
       ],
-      "abnormalVisualEffect": "DOT_BLEEDING"
+      "abnormalVisualEffect": "DOT_BLEEDING",
+      "effectPower": 70,
+      "effectType": "DOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1184,
@@ -54213,6 +55219,19 @@
         -162,
         -182,
         -204
+      ],
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -54696,7 +55715,20 @@
         -646,
         -655
       ],
-      "abnormalVisualEffect": "ROOT"
+      "abnormalVisualEffect": "ROOT",
+      "effectPower": 80,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1204,
@@ -54967,6 +55999,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -55178,7 +56223,20 @@
         -655
       ],
       "abnormalVisualEffect": "ROOT",
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1209,
@@ -55268,7 +56326,20 @@
         -635
       ],
       "abnormalVisualEffect": "DOT_POISON",
-      "affectRange": 450
+      "affectRange": 450,
+      "effectPower": 40,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1210,
@@ -55335,7 +56406,20 @@
         -646
       ],
       "abnormalVisualEffect": "DOT_BLEEDING",
-      "affectRange": 450
+      "affectRange": 450,
+      "effectPower": 60,
+      "effectType": "MDOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": "60",
+          "rawEffectType": "MDOT",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "MDOT"
+        }
+      ]
     },
     {
       "skillId": 1213,
@@ -56955,6 +58039,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -57142,7 +58239,20 @@
         -646,
         -655
       ],
-      "effectRange": 1250
+      "effectRange": 1250,
+      "effectPower": 80,
+      "effectType": "WEAKNESS",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1224,
@@ -57352,6 +58462,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "WEAKNESS",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -59225,7 +60348,20 @@
         -520,
         -524
       ],
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 20,
+      "effectType": "PARALYZE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Buff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1232,
@@ -59343,7 +60479,20 @@
         -597,
         -655
       ],
-      "abnormalVisualEffect": "DOT_BLEEDING"
+      "abnormalVisualEffect": "DOT_BLEEDING",
+      "effectPower": 70,
+      "effectType": "DOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1234,
@@ -60223,6 +61372,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -60433,7 +61595,20 @@
         -646,
         -653
       ],
-      "abnormalVisualEffect": "DOT_BLEEDING"
+      "abnormalVisualEffect": "DOT_BLEEDING",
+      "effectPower": 50,
+      "effectType": "BLEED",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": "50",
+          "rawEffectType": "BLEED",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "BLEED"
+        }
+      ]
     },
     {
       "skillId": 1238,
@@ -61062,7 +62237,20 @@
         -597,
         -646
       ],
-      "abnormalVisualEffect": "DOT_BLEEDING"
+      "abnormalVisualEffect": "DOT_BLEEDING",
+      "effectPower": 70,
+      "effectType": "DOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1245,
@@ -61388,7 +62576,20 @@
         -655
       ],
       "abnormalVisualEffect": "SILENCE",
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "MUTE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Mute",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1247,
@@ -61565,7 +62766,20 @@
         -646,
         -655
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1248,
@@ -61719,7 +62933,20 @@
         -646,
         -655
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1249,
@@ -62767,6 +63994,19 @@
         -318,
         -323,
         -328
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -63388,6 +64628,19 @@
         -635,
         -646,
         -655
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -63586,7 +64839,20 @@
         -655
       ],
       "abnormalVisualEffect": "TURN_FLEE",
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 30,
+      "effectType": "FEAR",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Fear",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1273,
@@ -65277,7 +66543,20 @@
         "elementSeed": "FIRE",
         "elementSeedCount": 2
       },
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 80,
+      "effectType": "DOT",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "DOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DOT"
+        }
+      ]
     },
     {
       "skillId": 1290,
@@ -65322,7 +66601,20 @@
         "elementSeed": "WATER",
         "elementSeedCount": 2
       },
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 1291,
@@ -65365,7 +66657,20 @@
         "elementSeed": "WIND",
         "elementSeedCount": 2
       },
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 1292,
@@ -66002,7 +67307,20 @@
         -650,
         -655
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1299,
@@ -68694,7 +70012,20 @@
       "effectPoint": [
         -666
       ],
-      "abnormalVisualEffect": "SILENCE"
+      "abnormalVisualEffect": "SILENCE",
+      "effectPower": 80,
+      "effectType": "MUTE",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "SilenceMagicPhysical",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1337,
@@ -68728,6 +70059,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -669
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -68762,6 +70106,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -669
+      ],
+      "effectPower": 40,
+      "effectType": "MDOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -68795,6 +70152,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -999
+      ],
+      "effectPower": 80,
+      "effectType": "MDOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "MDOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "MDOT"
+        }
       ]
     },
     {
@@ -68828,6 +70198,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -999
+      ],
+      "effectPower": 80,
+      "effectType": "MDOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "MDOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "MDOT"
+        }
       ]
     },
     {
@@ -68861,6 +70244,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -999
+      ],
+      "effectPower": 80,
+      "effectType": "MDOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "MDOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "MDOT"
+        }
       ]
     },
     {
@@ -68894,6 +70290,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -993
+      ],
+      "effectPower": 80,
+      "effectType": "MDOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "MDOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "MDOT"
+        }
       ]
     },
     {
@@ -68927,6 +70336,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -993
+      ],
+      "effectPower": 80,
+      "effectType": "MDOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "MDOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "MDOT"
+        }
       ]
     },
     {
@@ -69372,6 +70794,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -666
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -69405,6 +70840,19 @@
       "basicProperty": "MEN",
       "effectPoint": [
         -666
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -69438,7 +70886,20 @@
       "effectPoint": [
         -666
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1361,
@@ -69471,7 +70932,20 @@
       "effectPoint": [
         -669
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1362,
@@ -69623,7 +71097,20 @@
       "effectPoint": [
         -669
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1367,
@@ -69657,7 +71144,20 @@
       "effectPoint": [
         -662
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1368,
@@ -69806,7 +71306,20 @@
       "activateRate": 80,
       "basicProperty": "MEN",
       "lvlBonusRate": 1,
-      "trait": "DERANGEMENT"
+      "trait": "DERANGEMENT",
+      "effectPower": 80,
+      "effectType": "MUTE",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "SilenceMagicPhysical",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1376,
@@ -69842,7 +71355,20 @@
       "activateRate": 80,
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "trait": "DERANGEMENT"
+      "trait": "DERANGEMENT",
+      "effectPower": 80,
+      "effectType": "FEAR",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Fear",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1380,
@@ -69995,6 +71521,19 @@
         -418,
         -418,
         -418
+      ],
+      "effectPower": 80,
+      "effectType": "BETRAY",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Betray",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -70159,7 +71698,20 @@
         -597,
         -611
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1383,
@@ -70247,7 +71799,20 @@
         -597,
         -611
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "WEAKNESS",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1384,
@@ -70335,7 +71900,20 @@
         -597,
         -611
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "WEAKNESS",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1385,
@@ -70423,7 +72001,20 @@
         -597,
         -611
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 40,
+      "effectType": "WEAKNESS",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1386,
@@ -70555,6 +72146,19 @@
         -210,
         -210,
         -210
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -71168,7 +72772,20 @@
         -331,
         -360
       ],
-      "abnormalVisualEffect": "SLEEP"
+      "abnormalVisualEffect": "SLEEP",
+      "effectPower": 80,
+      "effectType": "SLEEP",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 1395,
@@ -71446,6 +73063,19 @@
         -322,
         -331,
         -360
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -77038,7 +78668,20 @@
       "effectPoint": [
         -100
       ],
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": true,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 2248,
@@ -84607,6 +86250,19 @@
       "abnormalTimeSeconds": 60,
       "effectPoint": [
         -100
+      ],
+      "effectPower": 70,
+      "effectType": "DEBUFF",
+      "levelDepend": 3,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "70",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 70,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -84634,7 +86290,20 @@
       "abnormalType": "SPEED_DOWN",
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 3
+      "lvlBonusRate": 3,
+      "effectPower": 70,
+      "effectType": "DEBUFF",
+      "levelDepend": 3,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "70",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 70,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4025,
@@ -85324,7 +86993,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4037,
@@ -85370,7 +87052,20 @@
       "magicType": 1,
       "activateRate": 70,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 70,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4038,
@@ -85434,7 +87129,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4040,
@@ -85770,7 +87478,20 @@
       "activateRate": 80,
       "basicProperty": "WIT",
       "lvlBonusRate": 2,
-      "trait": "SLEEP"
+      "trait": "SLEEP",
+      "effectPower": 80,
+      "effectType": "SLEEP",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4047,
@@ -85898,7 +87619,20 @@
       "activateRate": 80,
       "basicProperty": "WIT",
       "lvlBonusRate": 2,
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 80,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4049,
@@ -86067,7 +87801,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4063,
@@ -86098,6 +87845,19 @@
       "abnormalTimeSeconds": 120,
       "effectPoint": [
         -100
+      ],
+      "effectPower": 90,
+      "effectType": "PARALYZE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": "90",
+          "rawEffectType": "PARALYZE",
+          "resolvedEffectPower": 90,
+          "resolvedEffectType": "PARALYZE"
+        }
       ]
     },
     {
@@ -86125,7 +87885,20 @@
       "abnormalType": "PARALYZE",
       "activateRate": 30,
       "basicProperty": "MEN",
-      "trait": "PARALYZE"
+      "trait": "PARALYZE",
+      "effectPower": 30,
+      "effectType": "PARALYZE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4065,
@@ -86871,7 +88644,20 @@
         -100
       ],
       "affectRange": 150,
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 30,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "30",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 30,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4073,
@@ -87014,7 +88800,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4074,
@@ -87172,7 +88971,20 @@
       "activateRate": 80,
       "basicProperty": "CON",
       "lvlBonusRate": 2,
-      "trait": "SHOCK"
+      "trait": "SHOCK",
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4076,
@@ -87218,7 +89030,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4077,
@@ -87916,7 +89741,20 @@
       "activateRate": 80,
       "basicProperty": "WIT",
       "lvlBonusRate": 2,
-      "trait": "DERANGEMENT"
+      "trait": "DERANGEMENT",
+      "effectPower": 80,
+      "effectType": "MUTE",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Mute",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4099,
@@ -88378,7 +90216,20 @@
         -100
       ],
       "affectRange": 1100,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": true,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "100",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 100,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4107,
@@ -88408,7 +90259,27 @@
         -100
       ],
       "affectRange": 1500,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": true,
+      "landEffectTemplates": [
+        {
+          "name": "ThrowUp",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "Stun",
+          "rawEffectPower": "100",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 100,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4109,
@@ -88436,7 +90307,20 @@
       "activateRate": 90,
       "basicProperty": "MEN",
       "lvlBonusRate": 1,
-      "trait": "DERANGEMENT"
+      "trait": "DERANGEMENT",
+      "effectPower": 90,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4110,
@@ -88500,7 +90384,20 @@
         -100
       ],
       "affectRange": 700,
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 50,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Petrification",
+          "rawEffectPower": "50",
+          "rawEffectType": "PARALYZE",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "PARALYZE"
+        }
+      ]
     },
     {
       "skillId": 4112,
@@ -88702,7 +90599,20 @@
       "activateRate": 40,
       "basicProperty": "MEN",
       "lvlBonusRate": 1,
-      "trait": "PARALYZE"
+      "trait": "PARALYZE",
+      "effectPower": 40,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4118,
@@ -88830,7 +90740,20 @@
       "activateRate": 20,
       "basicProperty": "MEN",
       "lvlBonusRate": 1,
-      "trait": "PARALYZE"
+      "trait": "PARALYZE",
+      "effectPower": 25,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4119,
@@ -88876,7 +90799,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4120,
@@ -89022,7 +90958,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4124,
@@ -89767,7 +91716,20 @@
       "isDebuff": true,
       "abnormalType": "DOT_MP",
       "magicType": 2,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "MDOT",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ManaDamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4141,
@@ -90994,7 +92956,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4155,
@@ -92027,6 +94002,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -92403,7 +94391,20 @@
         -100,
         -100
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4173,
@@ -93122,6 +95123,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -93370,7 +95384,20 @@
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
       "activateRate": 90,
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 90,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4184,
@@ -93495,7 +95522,20 @@
       "isDebuff": true,
       "abnormalType": "ATTACK_TIME_UP",
       "activateRate": 90,
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 90,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4185,
@@ -93621,7 +95661,20 @@
       "abnormalType": "SLEEP",
       "activateRate": 70,
       "basicProperty": "MEN",
-      "trait": "SLEEP"
+      "trait": "SLEEP",
+      "effectPower": 70,
+      "effectType": "SLEEP",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4186,
@@ -93747,7 +95800,20 @@
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 70,
       "basicProperty": "MEN",
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 70,
+      "effectType": "ROOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4187,
@@ -93872,7 +95938,20 @@
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
       "activateRate": 50,
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 50,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4189,
@@ -93998,7 +96077,20 @@
       "abnormalType": "PARALYZE",
       "activateRate": 20,
       "basicProperty": "MEN",
-      "trait": "PARALYZE"
+      "trait": "PARALYZE",
+      "effectPower": 20,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4191,
@@ -94507,6 +96599,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -94633,7 +96738,20 @@
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 70,
       "basicProperty": "MEN",
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 70,
+      "effectType": "ROOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4199,
@@ -94758,7 +96876,20 @@
       "isDebuff": true,
       "abnormalType": "PA_DOWN",
       "activateRate": 90,
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 90,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4200,
@@ -94883,7 +97014,20 @@
       "isDebuff": true,
       "abnormalType": "ATTACK_TIME_UP",
       "activateRate": 90,
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 90,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4201,
@@ -95009,7 +97153,20 @@
       "abnormalType": "SLEEP",
       "activateRate": 70,
       "basicProperty": "MEN",
-      "trait": "SLEEP"
+      "trait": "SLEEP",
+      "effectPower": 70,
+      "effectType": "SLEEP",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4202,
@@ -95135,7 +97292,20 @@
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 70,
       "basicProperty": "MEN",
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 70,
+      "effectType": "ROOT",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4203,
@@ -95260,7 +97430,20 @@
       "isDebuff": true,
       "abnormalType": "SPEED_DOWN",
       "activateRate": 50,
-      "basicProperty": "MEN"
+      "basicProperty": "MEN",
+      "effectPower": 50,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4205,
@@ -95386,7 +97569,20 @@
       "abnormalType": "PARALYZE",
       "activateRate": 40,
       "basicProperty": "MEN",
-      "trait": "PARALYZE"
+      "trait": "PARALYZE",
+      "effectPower": 30,
+      "effectType": "PARALYZE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4207,
@@ -95651,6 +97847,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -96117,7 +98326,20 @@
       "activateRate": -1,
       "abnormalVisualEffect": "SILENCE",
       "magicType": 0,
-      "canBeDispeled": false
+      "canBeDispeled": false,
+      "effectPower": 100,
+      "effectType": "MUTE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "SilenceMagicPhysical",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4220,
@@ -96853,7 +99075,20 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 90,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "90",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 90,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4237,
@@ -96883,7 +99118,20 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 200
+      "affectRange": 200,
+      "effectPower": 90,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "90",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 90,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4244,
@@ -97273,7 +99521,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 60,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "60",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4250,
@@ -98271,7 +100532,20 @@
       "activateRate": 35,
       "basicProperty": "CON",
       "lvlBonusRate": 1,
-      "trait": "POISON"
+      "trait": "POISON",
+      "effectPower": 35,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4260,
@@ -99653,6 +101927,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "BigHead",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -100030,7 +102317,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4477,
@@ -100318,7 +102618,20 @@
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 40,
       "basicProperty": "MEN",
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 40,
+      "effectType": "ROOT",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4486,
@@ -100445,7 +102758,20 @@
       "magicType": 1,
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4488,
@@ -100571,7 +102897,20 @@
       "abnormalType": "ROOT_MAGICALLY",
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "ROOT",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4490,
@@ -100977,6 +103316,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "BigHead",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -101242,6 +103594,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -101270,7 +103635,20 @@
       "abnormalType": "TURN_STONE",
       "activateRate": -1,
       "abnormalVisualEffect": "FLESH_STONE",
-      "magicType": 1
+      "magicType": 1,
+      "effectPower": 100,
+      "effectType": "PARALYZE",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Petrification",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4522,
@@ -101388,7 +103766,20 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "DANCE_OF_INSPIRATION",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4534,
@@ -101413,7 +103804,20 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "DANCE_OF_FURY",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4535,
@@ -101438,7 +103842,20 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "DANCE_OF_VAMPIRE",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4536,
@@ -101463,7 +103880,20 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "SONG_OF_WIND",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4537,
@@ -101488,7 +103918,20 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "SONG_OF_WATER",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4538,
@@ -101513,7 +103956,20 @@
       "abnormalTimeSeconds": 600,
       "isDebuff": true,
       "abnormalType": "SONG_OF_VENGEANCE",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4539,
@@ -101539,7 +103995,20 @@
       "isDebuff": true,
       "abnormalType": "HIT_UP",
       "magicType": 1,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4540,
@@ -101565,7 +104034,20 @@
       "isDebuff": true,
       "abnormalType": "PD_UP",
       "magicType": 1,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4541,
@@ -101591,7 +104073,20 @@
       "isDebuff": true,
       "abnormalType": "PA_UP",
       "magicType": 1,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4544,
@@ -103724,7 +106219,20 @@
       "magicType": 1,
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4579,
@@ -103867,6 +106375,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 100,
+      "effectType": "BLEED",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -103993,7 +106514,20 @@
       "abnormalType": "PA_DOWN",
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4581,
@@ -104120,7 +106654,20 @@
       "activateRate": 80,
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 80,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4584,
@@ -104251,6 +106798,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -104417,7 +106977,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4587,
@@ -104544,7 +107117,20 @@
       "magicType": 1,
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4589,
@@ -104671,7 +107257,20 @@
       "magicType": 1,
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4590,
@@ -104798,7 +107397,20 @@
       "magicType": 1,
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4591,
@@ -104925,7 +107537,20 @@
       "magicType": 1,
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4592,
@@ -105052,7 +107677,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4593,
@@ -105179,7 +107817,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4594,
@@ -105306,7 +107957,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4595,
@@ -105471,7 +108135,20 @@
       "abnormalType": "SPEED_DOWN",
       "activateRate": 40,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4600,
@@ -105614,7 +108291,20 @@
         -100
       ],
       "affectRange": 150,
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "40",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4601,
@@ -105806,6 +108496,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -105932,7 +108635,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "WIT",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4604,
@@ -106085,6 +108801,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DEBUFF"
+        }
       ]
     },
     {
@@ -106227,7 +108956,20 @@
         -100,
         -100
       ],
-      "affectRange": 80
+      "affectRange": 80,
+      "effectPower": 80,
+      "effectType": "WEAKNESS",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "80",
+          "rawEffectType": "WEAKNESS",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "WEAKNESS"
+        }
+      ]
     },
     {
       "skillId": 4606,
@@ -106370,7 +109112,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 35,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": "35",
+          "rawEffectType": "POISON",
+          "resolvedEffectPower": 35,
+          "resolvedEffectType": "POISON"
+        }
+      ]
     },
     {
       "skillId": 4607,
@@ -106862,7 +109617,20 @@
       "activateRate": 50,
       "basicProperty": "WIT",
       "lvlBonusRate": 1,
-      "trait": "PARALYZE"
+      "trait": "PARALYZE",
+      "effectPower": 50,
+      "effectType": "PARALYZE",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Paralyze",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4630,
@@ -107477,7 +110245,33 @@
       "activateRate": 40,
       "basicProperty": "WIT",
       "lvlBonusRate": 1,
-      "trait": "SLEEP"
+      "trait": "SLEEP",
+      "effectPower": [
+        42,
+        46,
+        50,
+        52,
+        56,
+        60,
+        62,
+        66,
+        70,
+        72,
+        76,
+        80
+      ],
+      "effectType": "SLEEP",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Sleep",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4641,
@@ -107741,7 +110535,20 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": "40",
+          "rawEffectType": "DEBUFF",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "DEBUFF"
+        }
+      ]
     },
     {
       "skillId": 4657,
@@ -107869,7 +110676,33 @@
       "activateRate": 80,
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": [
+        18,
+        26,
+        38,
+        52,
+        68,
+        85,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "effectType": "DRAIN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4658,
@@ -107997,7 +110830,33 @@
       "activateRate": 80,
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": [
+        18,
+        26,
+        38,
+        52,
+        68,
+        85,
+        20,
+        20,
+        20,
+        20,
+        20,
+        20
+      ],
+      "effectType": "DRAIN",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4681,
@@ -108078,7 +110937,20 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 1200
+      "affectRange": 1200,
+      "effectPower": 80,
+      "effectType": "DOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "DOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DOT"
+        }
+      ]
     },
     {
       "skillId": 4684,
@@ -108109,7 +110981,20 @@
       "effectPoint": [
         -100
       ],
-      "affectRange": 1700
+      "affectRange": 1700,
+      "effectPower": 80,
+      "effectType": "DOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": "80",
+          "rawEffectType": "DOT",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "DOT"
+        }
+      ]
     },
     {
       "skillId": 4685,
@@ -108186,7 +111071,27 @@
         -100
       ],
       "affectRange": 250,
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "ThrowUp",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4690,
@@ -108234,7 +111139,20 @@
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ULTIMATE_DEBUFF",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4695,
@@ -108259,7 +111177,20 @@
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ULTIMATE_DEBUFF",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4696,
@@ -108284,7 +111215,20 @@
       "abnormalTimeSeconds": 30,
       "isDebuff": true,
       "abnormalType": "ULTIMATE_DEBUFF",
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4699,
@@ -109141,7 +112085,41 @@
         50
       ],
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": [
+        40,
+        40,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "TargetMe",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4706,
@@ -109291,7 +112269,41 @@
         50
       ],
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": [
+        40,
+        40,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "effectType": "DEBUFF",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "TargetMe",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 4707,
@@ -109531,7 +112543,20 @@
         -341,
         -342
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "50",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 50,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4709,
@@ -109779,7 +112804,20 @@
         -246,
         -248
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 15,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "15",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 15,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 4711,
@@ -111143,6 +114181,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -111285,6 +114336,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -111427,6 +114491,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -111569,6 +114646,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -111711,6 +114801,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -113698,6 +116801,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -113840,6 +116956,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -113982,6 +117111,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -114124,6 +117266,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -114266,6 +117421,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -115638,6 +118806,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -115780,6 +118961,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -115922,6 +119116,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -116064,6 +119271,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -116206,6 +119426,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -116963,6 +120196,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -117105,6 +120351,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -117247,6 +120506,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -117389,6 +120661,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -117531,6 +120816,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        }
       ]
     },
     {
@@ -118712,7 +122010,11 @@
       "isDebuff": true,
       "abnormalType": "STUN",
       "activateRate": -1,
-      "trait": "SHOCK"
+      "trait": "SHOCK",
+      "effectPower": 20,
+      "effectType": "PASSIVE",
+      "levelDepend": 0,
+      "ignoreResists": false
     },
     {
       "skillId": 4993,
@@ -118835,7 +122137,27 @@
       "abnormalType": "FLY_AWAY",
       "activateRate": -1,
       "abnormalTimeSeconds": 15,
-      "affectRange": 300
+      "affectRange": 300,
+      "effectPower": 100,
+      "effectType": "STUN",
+      "levelDepend": 0,
+      "ignoreResists": true,
+      "landEffectTemplates": [
+        {
+          "name": "ThrowUp",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "Stun",
+          "rawEffectPower": "100",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 100,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 5009,
@@ -120381,6 +123703,19 @@
         -100,
         -100,
         -100
+      ],
+      "effectPower": 40,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "PhysicalMute",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
       ]
     },
     {
@@ -120495,7 +123830,27 @@
         -100,
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 80,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "80",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 80,
+          "resolvedEffectType": "STUN"
+        },
+        {
+          "name": "RemoveTarget",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5084,
@@ -120940,7 +124295,20 @@
       "activateRate": 30,
       "basicProperty": "CON",
       "lvlBonusRate": 1,
-      "trait": "SHOCK"
+      "trait": "SHOCK",
+      "effectPower": 50,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5114,
@@ -121068,7 +124436,20 @@
       "activateRate": 80,
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 80,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5117,
@@ -121102,7 +124483,20 @@
         -100
       ],
       "affectRange": 300,
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 30,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "30",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 30,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 5119,
@@ -121160,7 +124554,20 @@
       "effectPoint": [
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 40,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "40",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 40,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 5122,
@@ -121435,7 +124842,20 @@
       "activateRate": 61,
       "basicProperty": "MEN",
       "lvlBonusRate": 2,
-      "trait": "HOLD"
+      "trait": "HOLD",
+      "effectPower": 80,
+      "effectType": "ROOT",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Root",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5138,
@@ -121468,7 +124888,20 @@
       "effectPoint": [
         -100
       ],
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 60,
+      "effectType": "STUN",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Stun",
+          "rawEffectPower": "60",
+          "rawEffectType": "STUN",
+          "resolvedEffectPower": 60,
+          "resolvedEffectType": "STUN"
+        }
+      ]
     },
     {
       "skillId": 5139,
@@ -121523,7 +124956,20 @@
       "magicType": 1,
       "activateRate": 60,
       "basicProperty": "MEN",
-      "lvlBonusRate": 1
+      "lvlBonusRate": 1,
+      "effectPower": 60,
+      "effectType": "POISON",
+      "levelDepend": 1,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "DamOverTime",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5141,
@@ -121624,7 +125070,27 @@
       "isDebuff": true,
       "abnormalType": "MULTI_DEBUFF",
       "magicType": 2,
-      "activateRate": -1
+      "activateRate": -1,
+      "effectPower": 100,
+      "effectType": "DEBUFF",
+      "levelDepend": 0,
+      "ignoreResists": true,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        },
+        {
+          "name": "BlockBuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5178,
@@ -121895,7 +125361,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5197,
@@ -121941,7 +125420,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5198,
@@ -121987,7 +125479,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 5199,
@@ -122033,7 +125538,20 @@
       "magicType": 1,
       "activateRate": 80,
       "basicProperty": "MEN",
-      "lvlBonusRate": 2
+      "lvlBonusRate": 2,
+      "effectPower": 80,
+      "effectType": "DEBUFF",
+      "levelDepend": 2,
+      "ignoreResists": false,
+      "landEffectTemplates": [
+        {
+          "name": "Debuff",
+          "rawEffectPower": null,
+          "rawEffectType": null,
+          "resolvedEffectPower": null,
+          "resolvedEffectType": null
+        }
+      ]
     },
     {
       "skillId": 7029,
