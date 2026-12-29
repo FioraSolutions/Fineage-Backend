@@ -92,7 +92,14 @@ public sealed class ShotCastParityTests
     const int CurseDiscord = 1163;
     const int SleepingCloud = 1072;
     const int WindWalk = 1204;
+    const int Shield = 1040;
+    const int Acumen = 1085;
     const int RestoreLife = 1258;
+    const int Recharge = 1013;
+    const int Resurrection = 1016;
+    const int Cancellation = 1056;
+    const int QuickHealingPotion = 2038;
+    const int FakeDeath = 60;
 
     static SpawnCatalog Map() =>
         SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
@@ -209,22 +216,27 @@ public sealed class ShotCastParityTests
     public void Spiritshot_spend_categories_match_acis_handler_table()
     {
         var game = GameData.LoadDefault();
-        Assert.False(ConsumesOnEffect(game.Skills.Require(60)));
-        Assert.False(ConsumesOnEffect(game.Skills.Require(2038)));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(FakeDeath)));
+        Assert.False(ConsumesOnEffect(game.Skills.Require(QuickHealingPotion)));
         Assert.True(ConsumesOnEffect(game.Skills.Require(Heal)));
         Assert.True(ConsumesOnEffect(game.Skills.Require(DeathSpike)));
         Assert.True(ConsumesOnEffect(game.Skills.Require(CurseDiscord)));
-        Assert.False(ConsumesOnEffect(game.Skills.Require(WindWalk)));
-        Assert.False(ConsumesOnEffect(game.Skills.Require(1040)));
-        Assert.False(ConsumesOnEffect(game.Skills.Require(1085)));
-        Assert.False(ConsumesOnEffect(game.Skills.Require(RestoreLife)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(WindWalk)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(Shield)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(Acumen)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(RestoreLife)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(Recharge)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(Resurrection)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(Cancellation)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(1050)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(1111)));
     }
 
     [Fact]
     public void HealPercent_power_is_not_inflated_by_spiritshot_flat_bonus()
     {
         var game = GameData.LoadDefault();
-        Assert.False(ConsumesOnEffect(game.Skills.Require(RestoreLife)));
+        Assert.True(ConsumesOnEffect(game.Skills.Require(RestoreLife)));
         const int maxHp = 10_000;
         const double percentPower = 30;
         int expected = (int)(maxHp * percentPower / 100);
@@ -235,7 +247,7 @@ public sealed class ShotCastParityTests
     }
 
     [Fact]
-    public async Task Magic_buff_does_not_spend_spiritshot_on_effect()
+    public async Task Magic_buff_spends_spiritshot_on_effect()
     {
         var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
         var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
@@ -245,7 +257,85 @@ public sealed class ShotCastParityTests
         Assert.Null(await kit.World.TrySkillUseAsync(session, WindWalk, player.ObjectId, CancellationToken.None));
         kit.Now = kit.Now.AddSeconds(10);
         await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
-        Assert.Equal(2, player.SpiritshotCharge);
+        Assert.Equal(0, player.SpiritshotCharge);
+    }
+
+    static async Task<int> CastAndAssertAutoSpiritshotSpent(NetTestKit kit, ZoneSession session, ZoneEntity player, int skillId, int targetId, int perShot, int stackBefore)
+    {
+        Assert.Null(await kit.World.TrySkillUseAsync(session, skillId, targetId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(15);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        int expected = stackBefore - perShot;
+        Assert.Equal(expected, player.Inventory!.FindByItemId(2509)!.Count);
+        Assert.True(player.SpiritshotCharge > 0);
+        return expected;
+    }
+
+    [Fact]
+    public async Task Mana_heal_resurrection_cancel_and_toggle_spiritshot_spend_rules()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Fineage.Zone.Spawns.SpawnCatalog.LoadDefault(), "elven_starting");
+        var mob = kit.World.FirstAttackableNpc()!;
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70, x: mob.X, y: mob.Y, z: mob.Z);
+        var (_, dead) = await kit.EnterAsync(classId: 0, level: 20, x: mob.X + 20, y: mob.Y, z: mob.Z);
+        kit.World.KillPlayerByNpcOnStep(dead, mob);
+
+        player.KnownSkills[Recharge] = 1;
+        player.KnownSkills[Resurrection] = 1;
+        player.KnownSkills[Cancellation] = 1;
+        player.KnownSkills[FakeDeath] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        var bag = player.Inventory!;
+        bag.Equip(bag.Add(99));
+        int per = bag.GetEquipped(PaperdollSlot.RHand)!.Template.Spiritshots;
+        bag.Add(2509, per * 12);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 2509, true, CancellationToken.None));
+        int stack = bag.FindByItemId(2509)!.Count;
+
+        mob.MaxMp = 500;
+        mob.CurMp = 400;
+        Assert.Null(await kit.World.TrySelectTargetAsync(session, mob.ObjectId, CancellationToken.None));
+        stack = await CastAndAssertAutoSpiritshotSpent(kit, session, player, Cancellation, mob.ObjectId, per, stack);
+
+        player.CurHp = Math.Max(1, player.MaxHp / 2);
+        stack = await CastAndAssertAutoSpiritshotSpent(kit, session, player, Recharge, player.ObjectId, per, stack);
+
+        session.SelectedTargetId = dead.ObjectId;
+        stack = await CastAndAssertAutoSpiritshotSpent(kit, session, player, Resurrection, dead.ObjectId, per, stack);
+
+        int chargeBeforeToggle = player.SpiritshotCharge;
+        int stackBeforeToggle = bag.FindByItemId(2509)!.Count;
+        Assert.Null(await kit.World.TrySkillUseAsync(session, FakeDeath, player.ObjectId, CancellationToken.None));
+        kit.Now = kit.Now.AddSeconds(15);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        await kit.World.RunPlayerCombatTickAsync(CancellationToken.None);
+        Assert.Equal(chargeBeforeToggle, player.SpiritshotCharge);
+        Assert.Equal(stackBeforeToggle, bag.FindByItemId(2509)!.Count);
+
+        Assert.False(ConsumesOnEffect(kit.Game.Skills.Require(QuickHealingPotion)));
+    }
+
+    [Fact]
+    public async Task Three_buffs_in_a_row_with_auto_spiritshot_spend_one_charge_each()
+    {
+        var kit = new NetTestKit(LoadTestCombatSettings.Disabled, Map(), "shot-1512");
+        var (session, player) = await kit.EnterAsync(classId: 25, race: 1, level: 70);
+        player.KnownSkills[WindWalk] = 1;
+        player.KnownSkills[Shield] = 1;
+        player.KnownSkills[Acumen] = 1;
+        player.CurMp = player.MaxMp = 5000;
+        var bag = player.Inventory!;
+        bag.Equip(bag.Add(99));
+        int per = bag.GetEquipped(PaperdollSlot.RHand)!.Template.Spiritshots;
+        bag.Add(2509, per * 8);
+        Assert.Null(await kit.World.TryAutoSoulShotAsync(session, 2509, true, CancellationToken.None));
+        int stack = bag.FindByItemId(2509)!.Count;
+
+        stack = await CastAndAssertAutoSpiritshotSpent(kit, session, player, WindWalk, player.ObjectId, per, stack);
+        stack = await CastAndAssertAutoSpiritshotSpent(kit, session, player, Shield, player.ObjectId, per, stack);
+        stack = await CastAndAssertAutoSpiritshotSpent(kit, session, player, Acumen, player.ObjectId, per, stack);
+        Assert.Equal(stack, bag.FindByItemId(2509)!.Count);
     }
 
     [Fact]
