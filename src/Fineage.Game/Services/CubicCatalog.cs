@@ -104,6 +104,8 @@ public sealed class CubicCatalog
 
     public CubicAction? Action(int skillId) => _actions.TryGetValue(skillId, out var a) ? a : null;
 
+    public bool IsActionSkill(int skillId) => _actions.ContainsKey(skillId);
+
     public IReadOnlyCollection<CubicAction> Actions => _actions.Values;
 
     /// <summary>Mobius <c>CubicMastery</c>: max cubics for a known mastery skill level; null when not a mastery skill.</summary>

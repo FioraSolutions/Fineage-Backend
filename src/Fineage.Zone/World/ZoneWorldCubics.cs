@@ -478,13 +478,8 @@ public sealed partial class ZoneWorld
         else if (OwnerOf(target) is { } victimOwner)
             UpdatePvPStatus(owner, victimOwner, now);
         // A failed roll answers with the shared resist line (Mobius sends YOUR_ATTACK_HAS_FAILED here).
-        if (row.Power <= 0)
-        {
-            ZoneLog.Error(
-                $"[cubic] action {action.SkillId} lv{row.Level} missing power; refusing debuff land");
-            return;
-        }
-        double cubicMAtk = row.Power;
+        // Paralyze/debuff rows often carry power 0; land rate uses activateRate and the owner's M.Atk.
+        double? cubicMAtk = row.Power > 0 ? row.Power : null;
         if (!ApplyAbnormalFromSkill(template, levelData, target, now, attacker: owner, debuffMAtkOverride: cubicMAtk))
             return;
         if (target.Kind == ZoneEntityKind.Npc && target.Summon == null)
@@ -505,19 +500,16 @@ public sealed partial class ZoneWorld
             abnormalLevel: l.AbnormalLevel > 0 ? l.AbnormalLevel : 1, magicLevel: Math.Max(1, l.MagicLevel))).ToArray();
         def = new SkillDefinition(action.SkillId, action.Name, passive: false, operateType: "A2", targetType: "ONE",
             castRange: CubicRange, reuseDelayMs: 0, abnormalTimeSeconds: action.AbnormalTimeSec,
-            isDebuff: true, levels: levels)
+            isDebuff: action.Debuff, levels: levels)
         {
             AbnormalType = action.AbnormalType,
             ActivateRate = action.ActivateRate,
             BasicProperty = action.BasicProperty.Equals("NONE", StringComparison.OrdinalIgnoreCase) ? "" : action.BasicProperty,
             Trait = action.Trait,
             LvlBonusRate = action.LvlBonusRate,
-            EffectPower = action.ActivateRate > 0
-                ? action.ActivateRate
-                : throw new InvalidDataException(
-                    $"cubic action {action.SkillId} ({action.Name}) missing activateRate for aCis effectPower"),
-            EffectType = CubicAcisEffectType(action),
-            LevelDepend = action.LvlBonusRate,
+            EffectPower = CubicLandEffectPower(action),
+            EffectType = action.Debuff ? CubicAcisEffectType(action) : "",
+            LevelDepend = 0,
             MagicType = 1
         };
         _cubicActionSkills[action.SkillId] = def;
@@ -543,9 +535,28 @@ public sealed partial class ZoneWorld
             _ => raw.Trim().ToUpperInvariant(),
         };
 
+    /// <summary>aCis <c>calcCubicSkillSuccess</c> base chance from <c>getEffectPower()</c> (Mobius <c>activateRate</c>).</summary>
+    static int CubicLandEffectPower(CubicAction action)
+    {
+        if (!action.Debuff)
+            return 0;
+        if (action.ActivateRate > 0)
+            return action.ActivateRate;
+        if (action.ActivateRate < 0)
+            return Math.Max(1, action.ActivateRate);
+        throw new InvalidDataException(
+            $"cubic action {action.SkillId} ({action.Name}) missing activateRate for aCis effectPower");
+    }
+
     /// <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary>
-    internal bool CubicActionUsesMagicAtk(int skillId) =>
-        Cubics.Action(skillId) is { } action && CubicActionSkill(action).MagicType == 1;
+    internal bool CubicActionUsesMagicAtk(int skillId)
+    {
+        if (Cubics.Action(skillId) is not { } action)
+            return false;
+        if (action.Kind is "mdam" or "drain")
+            return true;
+        return action.Debuff && CubicActionSkill(action).MagicType == 1;
+    }
 
     internal SkillDefinition TestCubicActionSkill(CubicAction action) => CubicActionSkill(action);
 

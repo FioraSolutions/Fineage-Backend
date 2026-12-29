@@ -13,6 +13,7 @@ public static class AcisDebuffLandCatalog
     static readonly FrozenSet<int> ServerForceApplySkillIds;
     static readonly FrozenDictionary<int, bool> RollsSkillSuccessById;
     static readonly FrozenDictionary<int, string> AcisSkillTypeById;
+    static readonly Lazy<CubicCatalog> CubicActions = new(CubicCatalog.LoadDefault);
 
     static readonly string[] NoSkillRollSkillTypes =
     [
@@ -74,6 +75,8 @@ public static class AcisDebuffLandCatalog
     public static bool RollsSkillSuccess(SkillDefinition skill)
     {
         if (!skill.IsDebuff || AcisDebuffLandPath.IsGuaranteed(skill))
+            return false;
+        if (CubicActions.Value.IsActionSkill(skill.SkillId))
             return false;
         if (skill.SkillId is >= TestSkillIdMin and <= TestSkillIdMax)
             return AcisDebuffLandPath.UsesPerEffectLand(skill);
