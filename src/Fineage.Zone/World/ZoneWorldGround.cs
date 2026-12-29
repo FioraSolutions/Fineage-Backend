@@ -193,7 +193,7 @@ public sealed partial class ZoneWorld
         player.Intent.PendingPickupId = 0;
         player.Intent.PendingPickupAtUnixMs = 0;
         player.Intent.ClearApproach();
-        StopForGroundPickup(player, session);
+        StopForGroundPickup(player, session, now);
         // Mobius Item.pickupMe: the picker's tutorial hears "CE" + itemId before the item is handed out.
         NotifyTutorial(player, TutorialScript.PickedUp(ground.GroundItemId));
 
