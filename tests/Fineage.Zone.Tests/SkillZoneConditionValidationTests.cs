@@ -35,6 +35,7 @@ public sealed class SkillZoneConditionValidationTests
             {
               "skillId": 2234, "name": "Disrupting Arrow", "operateType": "A1", "targetType": "ONE",
               "castRange": 900,
+              "acisSkillType": "PDAM", "canBeReflected": true, "acisCastRange": 900,
               "levelData": [ { "level": 1, "power": 2320, "hitTimeMs": 500, "coolTimeMs": 0 } ],
               "castCondition": { "op": "player", "insideZoneId": {{zoneId}} }
             }
@@ -76,6 +77,7 @@ public sealed class SkillZoneConditionValidationTests
                 {
                   "skillId": 2234, "name": "Disrupting Arrow", "operateType": "A1", "targetType": "ONE",
                   "castRange": 900,
+                  "acisSkillType": "PDAM", "canBeReflected": true, "acisCastRange": 900,
                   "levelData": [ { "level": 1, "power": 2320, "hitTimeMs": 500, "coolTimeMs": 0 } ],
                   "castCondition": {
                     "op": "and",
@@ -103,6 +105,7 @@ public sealed class SkillZoneConditionValidationTests
               "skills": [
                 {
                   "skillId": 2234, "name": "Disrupting Arrow", "operateType": "A1", "targetType": "ONE",
+                  "acisSkillType": "PDAM", "canBeReflected": true, "acisCastRange": 900,
                   "levelData": [ { "level": 1, "power": 2320, "hitTimeMs": 500, "coolTimeMs": 0 } ],
                   "castCondition": { "op": "player", "insideZoneId": "castle" }
                 }
