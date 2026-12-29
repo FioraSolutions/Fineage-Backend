@@ -333,37 +333,39 @@ public sealed class ZoneMobChaseAcis382Tests(ITestOutputHelper output)
     [Fact]
     public async Task Wall_blocks_los_mob_paths_or_stops_without_melee_stack()
     {
+        // NetPlayerLosTests wall (region 21_19): ~60u apart, LOS blocked until path wraps.
         var region = GeoEngine.Region.Flat1((short)NetTestKit.ElfZ);
         region.SetComplexBlock(103, 66, (cx, cy) =>
-            cx >= 6 ? ((short)NetTestKit.ElfZ, (byte)0) : ((short)NetTestKit.ElfZ, GeoEngine.All));
+            cx >= 6 ? ((short)(NetTestKit.ElfZ + 600), (byte)0) : ((short)NetTestKit.ElfZ, GeoEngine.All));
         var geo = new GeoEngine();
         geo.SetRegion(21, 19, region);
 
         int mobOid = _nextObj++;
-        int px = NetTestKit.ElfX + 40, py = NetTestKit.ElfY, pz = NetTestKit.ElfZ;
-        int mx = px - 45;
+        int px = NetTestKit.ElfX, py = NetTestKit.ElfY, pz = NetTestKit.ElfZ;
+        int mx = NetTestKit.ElfX + 60;
         var kit = CreateKit([MobFromTemplate(mobOid, WatchmanNpcId, mx, py, pz)], geo);
-        var (session, player, world, rec) = await EnterAsync(kit, px, py, pz);
+        var (_, player, world, _) = await EnterAsync(kit, px, py, pz);
         world.TryGetEntityById(mobOid, out var mob);
         world.RefreshRunSpeed(mob!);
-        player.SetLiveRunSpeed(80f);
+        StopMove(world, null!, player);
+        Assert.False(world.CanSeeTarget(mob!, player), "wall must block initial LOS");
         world.SetAggroTarget(mob!, player.ObjectId);
         mob!.AttackTimeoutAtMs = kit.Now.ToUnixTimeMilliseconds() + 600_000;
-        await StartRunAsync(world, session, player, px + 200);
 
         int hp0 = player.CurHp;
-        for (int t = 0; t < 200; t++)
+        for (int t = 0; t < 400; t++)
         {
             kit.AdvanceToTickCovering(kit.Now.ToUnixTimeMilliseconds() + ZoneSimulationSettings.StepMilliseconds);
             world.StepSimulationWithoutEconomyWait();
         }
 
-        bool los = world.CanSeeTarget(mob, player);
-        if (!los)
-            Assert.True(player.CurHp < hp0 || !mob.PathfindPending || mob.MovePath.Count > 0 || world.NpcHasCachedNoRoute(mob, mob.X, mob.Y, player.X, player.Y),
-                "blocked LOS should path, land a hit around the wall, or cache no-route");
-        else
-            Assert.True(player.CurHp < hp0, "open LOS close range should still deal damage");
+        bool hit = player.CurHp < hp0;
+        bool pathing = mob.PathfindPending || mob.MovePath.Count > 0;
+        bool noRoute = world.NpcHasCachedNoRoute(mob, mob.X, mob.Y, player.X, player.Y);
+        Assert.True(hit || pathing || noRoute,
+            $"expected path around wall, a hit, or no-route cache; hpLost={hp0 - player.CurHp} dist={Dist(mob, player):F0} path={mob.MovePath.Count}");
+        Assert.False(!hit && !world.CanSeeTarget(mob, player) && Dist(mob, player) < 12,
+            "must not slide into melee on the player while LOS stays blocked without a hit");
     }
 
     [Fact]
