@@ -60,7 +60,7 @@ public static partial class ZoneCombat
         return 1 + (((attack / 10d) / 100d) - (1 - defense));
     }
 
-  /// <summary>aCis <c>sqrt(calcElemental(...))</c> folded into <c>calcSkillVulnerability</c>.</summary>
+    /// <summary>aCis <c>sqrt(calcElemental(...))</c> folded into <c>calcSkillVulnerability</c>.</summary>
     internal static double AcisElementalLandSqrtMultiplier(
         ZoneEntity? attacker, ZoneEntity target, string elementName,
         Func<ZoneEntity, CombatStatMods> statMods,
