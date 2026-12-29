@@ -263,7 +263,6 @@ public sealed class NetBypassRefusalLeakTests
             Payload = NetCodec.EncodeActionUse(new ActionUseNetMsg { ActionId = unsupportedActionId })
         };
 
-        ZoneGameplayIngressRefusal.ClearLogBudgetForTests();
         await handler.OnActionUseAsync(null!, player.Session, envelope, Ct);
 
         Assert.Equal(0, rejectCount);
@@ -294,11 +293,12 @@ public sealed class NetBypassRefusalLeakTests
     [Fact]
     public void Bypass_refusal_log_is_rate_limited_per_object_and_code()
     {
-        const int objectId = 77;
-        ZoneGameplayIngressRefusal.ClearLogBudgetForTests();
-        Assert.True(ZoneGameplayIngressRefusal.WouldLog(objectId, NpcHtmlProtocol.HtmlAction));
-        Assert.False(ZoneGameplayIngressRefusal.WouldLog(objectId, NpcHtmlProtocol.HtmlAction));
-        Assert.True(ZoneGameplayIngressRefusal.WouldLog(objectId, "range"));
+        const int objectId = 901_513;
+        const string codeA = "ingress_refusal_rate_a";
+        const string codeB = "ingress_refusal_rate_b";
+        Assert.True(ZoneGameplayIngressRefusal.WouldLog(objectId, codeA));
+        Assert.False(ZoneGameplayIngressRefusal.WouldLog(objectId, codeA));
+        Assert.True(ZoneGameplayIngressRefusal.WouldLog(objectId, codeB));
     }
 
     [Fact]

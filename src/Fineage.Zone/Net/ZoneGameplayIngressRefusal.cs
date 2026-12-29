@@ -53,12 +53,6 @@ static class ZoneGameplayIngressRefusal
 
     internal static bool WouldLog(int objectId, string code) => ShouldLog(objectId, code);
 
-    internal static void ClearLogBudgetForTests()
-    {
-        lock (Gate)
-            LastLogMsByKey.Clear();
-    }
-
     static bool ShouldLog(int objectId, string code)
     {
         long key = ((long)objectId << 32) | (uint)StringComparer.Ordinal.GetHashCode(code);
