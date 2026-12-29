@@ -57,10 +57,15 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+
+def npcs_json_path(repo: Path) -> Path:
+    return Path(os.environ.get("FINEAGE_NPCS_JSON", repo / "data" / "npcs.json"))
 
 # Mobius CT 0 Interlude commit the committed data/npcs.json is transcribed from
 # (gitlab.com/MobiusDevelopment/L2J_Mobius, master 2026-11-16).
@@ -587,6 +592,8 @@ SOURCE_TEXT = (
 def with_custom_rows(repo: Path, templates: list[dict]) -> list[dict]:
     """Append CUSTOM_NPC_IDS rows from the committed file (sorted by npcId)."""
     path = repo / "data" / "npcs.json"
+    if not path.is_file():
+        path = npcs_json_path(repo)
     committed = {row["npcId"]: row for row in json.loads(path.read_text(encoding="utf-8"))["npcs"]}
     by_id = {row["npcId"]: row for row in templates}
     for npc_id, why in CUSTOM_NPC_IDS.items():
@@ -653,7 +660,7 @@ def verify_source(root: Path, npc_dir: Path, allow_unpinned: bool) -> str:
 
 
 def write_templates(repo: Path, templates: list[dict]) -> None:
-    path = repo / "data" / "npcs.json"
+    path = npcs_json_path(repo)
     lines = [
         "{",
         "  \"source\": " + json.dumps(SOURCE_TEXT) + ",",

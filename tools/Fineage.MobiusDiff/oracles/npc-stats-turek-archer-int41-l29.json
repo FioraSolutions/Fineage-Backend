@@ -2,7 +2,7 @@
   "scenario": "npc-stats-turek-archer-int41-l29",
   "oracle": {
     "kind": "mobius-formula-java",
-    "reference": "Fineage data/npcs.json (aCis C6 wholesale + Mobius fold); refreshed from catalog probe",
+    "reference": "Pinned ref/acis-382-stable/data/xml/npcs/*.xml combat fields + Mobius fold (regen pipeline @ /tmp/mobius-ci/L2J_Mobius_CT_0_Interlude); probed after regen, not copied from stale oracle",
     "driver": "tools/Fineage.MobiusDiff/java/MobiusFormulaDriver.java",
     "formulas": [
       "Formulas.calcPhysDam",

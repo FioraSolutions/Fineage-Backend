@@ -15,13 +15,16 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import sys
 from pathlib import Path
 
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
-NPCS_JSON = ROOT / "data" / "npcs.json"
+NPCS_JSON = Path(
+    os.environ.get("FINEAGE_NPCS_JSON", str(ROOT / "data" / "npcs.json"))
+)
 ACIS_NPC_DIR = ROOT / "ref" / "acis-382-stable" / "data" / "xml" / "npcs"
 PIN_JSON = ROOT / "ref" / "acis-interlude-c6-pin.json"
 MANIFEST = ACIS_NPC_DIR / "SHA256SUMS.txt"
@@ -145,11 +148,9 @@ ACIS_ATTACKABLE_TYPES = frozenset(
 )
 
 # Fields transcribed from aCis XML (Mobius-only fields such as accuracy stay on the row)
+# Approved for wholesale aCis import in #1535 — NOT name/title/type (Mobius instance routing).
 ACIS_OWNED_FIELDS = frozenset(
     {
-        "name",
-        "title",
-        "type",
         "level",
         "collisionRadius",
         "collisionHeight",
@@ -176,8 +177,6 @@ ACIS_OWNED_FIELDS = frozenset(
         "aggroRange",
         "clanHelpRange",
         "clans",
-        "aggressive",
-        "attackable",
     }
 )
 

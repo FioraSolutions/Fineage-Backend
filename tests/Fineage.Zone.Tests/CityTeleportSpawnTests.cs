@@ -116,10 +116,10 @@ public sealed class CityTeleportSpawnTests
         {
             var template = templates.Get(npcId);
             Assert.Equal(name, template.Name);
-            Assert.Equal("Gatekeeper", template.Type);
+            Assert.Equal("Teleporter", template.Type);
             var row = Assert.Single(catalog.GetMap(mapId).Npcs, npc => npc.NpcId == npcId);
             Assert.Equal(name, row.Name);
-            Assert.Equal("Gatekeeper", row.NpcType);
+            Assert.Equal("Teleporter", row.NpcType);
             Assert.Contains(row.ObjectId, spawned);
             Assert.NotNull(teleports.Find(npcId, TeleportRules.Normal));
         }

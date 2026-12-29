@@ -1,0 +1,1043 @@
+{
+  "changedNpcRows": 6457,
+  "perFieldCount": {
+    "men": 5213,
+    "aggroRange": 4742,
+    "clanHelpRange": 4358,
+    "clans": 2139,
+    "hpRegen": 647,
+    "sp": 518,
+    "critical": 489,
+    "int": 411,
+    "mpRegen": 399,
+    "exp": 127,
+    "mAtk": 122,
+    "mDef": 122,
+    "pAtk": 122,
+    "pDef": 122,
+    "mp": 121,
+    "dex": 104,
+    "str": 98,
+    "con": 97,
+    "level": 96,
+    "hp": 93,
+    "wit": 42,
+    "collisionHeight": 39,
+    "collisionRadius": 20,
+    "attackSpeed": 6,
+    "walkSpeed": 6,
+    "runSpeed": 5
+  },
+  "examplesPerField": {
+    "clanHelpRange": [
+      {
+        "npcId": 12077,
+        "name": "Wolf",
+        "mobius": null,
+        "acis": 0,
+        "acisXml": "Wolf"
+      },
+      {
+        "npcId": 12311,
+        "name": "Hatchling of the Wind",
+        "mobius": null,
+        "acis": 0,
+        "acisXml": "Hatchling of the Wind"
+      },
+      {
+        "npcId": 12312,
+        "name": "Hatchling of the Stars",
+        "mobius": null,
+        "acis": 0,
+        "acisXml": "Hatchling of the Stars"
+      },
+      {
+        "npcId": 12313,
+        "name": "Hatchling of Twilight",
+        "mobius": null,
+        "acis": 0,
+        "acisXml": "Hatchling of Twilight"
+      },
+      {
+        "npcId": 12526,
+        "name": "Wind Strider",
+        "mobius": null,
+        "acis": 0,
+        "acisXml": "Wind Strider"
+      }
+    ],
+    "hpRegen": [
+      {
+        "npcId": 12564,
+        "name": "Sin Eater",
+        "mobius": 7.251,
+        "acis": 7.2513,
+        "acisXml": "Sin Eater"
+      },
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 11.85,
+        "acis": 8.5,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 11.85,
+        "acis": 8.5,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 7.11,
+        "acis": 3.5,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 8.69,
+        "acis": 4.5,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "aggroRange": [
+      {
+        "npcId": 12774,
+        "name": "Young Squash",
+        "mobius": 1000,
+        "acis": 0,
+        "acisXml": "Young Squash"
+      },
+      {
+        "npcId": 12775,
+        "name": "High Quality Squash",
+        "mobius": 1000,
+        "acis": 0,
+        "acisXml": "High Quality Squash"
+      },
+      {
+        "npcId": 12776,
+        "name": "Low Quality Squash",
+        "mobius": 1000,
+        "acis": 0,
+        "acisXml": "Low Quality Squash"
+      },
+      {
+        "npcId": 12777,
+        "name": "Large Young Squash",
+        "mobius": 1000,
+        "acis": 0,
+        "acisXml": "Large Young Squash"
+      },
+      {
+        "npcId": 12778,
+        "name": "High Quality Large Squash",
+        "mobius": 1000,
+        "acis": 0,
+        "acisXml": "High Quality Large Squash"
+      }
+    ],
+    "collisionHeight": [
+      {
+        "npcId": 13006,
+        "name": "Christmas Tree",
+        "mobius": 0.01,
+        "acis": 0.1,
+        "acisXml": "Christmas Tree"
+      },
+      {
+        "npcId": 13007,
+        "name": "Special Christmas Tree",
+        "mobius": 0.01,
+        "acis": 0.1,
+        "acisXml": "Special Christmas Tree"
+      },
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 18.5,
+        "acis": 0.1,
+        "acisXml": ""
+      },
+      {
+        "npcId": 18344,
+        "name": "Ancient Egg",
+        "mobius": 11.5,
+        "acis": 33.5,
+        "acisXml": "Ancient Egg"
+      },
+      {
+        "npcId": 20965,
+        "name": "Chimera Piece",
+        "mobius": 28,
+        "acis": 22.0,
+        "acisXml": "Chimera Piece"
+      }
+    ],
+    "collisionRadius": [
+      {
+        "npcId": 13006,
+        "name": "Christmas Tree",
+        "mobius": 0.01,
+        "acis": 0.1,
+        "acisXml": "Christmas Tree"
+      },
+      {
+        "npcId": 13007,
+        "name": "Special Christmas Tree",
+        "mobius": 0.01,
+        "acis": 0.1,
+        "acisXml": "Special Christmas Tree"
+      },
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 16,
+        "acis": 0.1,
+        "acisXml": ""
+      },
+      {
+        "npcId": 18344,
+        "name": "Ancient Egg",
+        "mobius": 53,
+        "acis": 43.0,
+        "acisXml": "Ancient Egg"
+      },
+      {
+        "npcId": 20965,
+        "name": "Chimera Piece",
+        "mobius": 34,
+        "acis": 13.0,
+        "acisXml": "Chimera Piece"
+      }
+    ],
+    "clans": [
+      {
+        "npcId": 13014,
+        "name": "Effects For Valakas",
+        "mobius": [
+          "FIRE"
+        ],
+        "acis": [
+          "fire_clan"
+        ],
+        "acisXml": ""
+      },
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": [
+          "ANDREAS"
+        ],
+        "acis": [
+          "fire_clan"
+        ],
+        "acisXml": ""
+      },
+      {
+        "npcId": 13031,
+        "name": "Huge Pig",
+        "mobius": [
+          "PIG"
+        ],
+        "acis": [
+          "pig_clan"
+        ],
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13032,
+        "name": "Huge Pig",
+        "mobius": [
+          "PIG"
+        ],
+        "acis": [
+          "pig_clan"
+        ],
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13033,
+        "name": "Huge Pig",
+        "mobius": [
+          "PIG"
+        ],
+        "acis": [
+          "pig_clan"
+        ],
+        "acisXml": "Huge Pig"
+      }
+    ],
+    "walkSpeed": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 10,
+        "acis": 1.0,
+        "acisXml": ""
+      },
+      {
+        "npcId": 27185,
+        "name": "Fairy Tree of Wind",
+        "mobius": 0.1,
+        "acis": 50.0,
+        "acisXml": "Fairy Tree of Wind"
+      },
+      {
+        "npcId": 27186,
+        "name": "Fairy Tree of Star",
+        "mobius": 0.1,
+        "acis": 50.0,
+        "acisXml": "Fairy Tree of Star"
+      },
+      {
+        "npcId": 27187,
+        "name": "Fairy Tree of Twilight",
+        "mobius": 0.1,
+        "acis": 50.0,
+        "acisXml": "Fairy Tree of Twilight"
+      },
+      {
+        "npcId": 27188,
+        "name": "Fairy Tree of Abyss",
+        "mobius": 0.1,
+        "acis": 50.0,
+        "acisXml": "Fairy Tree of Abyss"
+      }
+    ],
+    "mp": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 1493,
+        "acis": 1846.8,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 1493,
+        "acis": 1674.8,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 458,
+        "acis": 286.92,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 679,
+        "acis": 358.32,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 957,
+        "acis": 432.72,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "mAtk": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 468.0,
+        "acis": 671.29428,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 468.0,
+        "acis": 611.00409,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 81.42,
+        "acis": 51.20928,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 141.36,
+        "acis": 72.49711,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 208.56,
+        "acis": 100.26304,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "hp": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 2444,
+        "acis": 3046.70947,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 2444,
+        "acis": 2880.37628,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 1069,
+        "acis": 824.285696,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 1681,
+        "acis": 1069.554112,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 2273,
+        "acis": 1355.708064,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "pDef": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 296.1,
+        "acis": 361.78814,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 296.1,
+        "acis": 341.375,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 128.35,
+        "acis": 108.28767,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 167.7,
+        "acis": 125.57727,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 197.38,
+        "acis": 144.47758,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "pAtk": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 683.28,
+        "acis": 983.0479,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 683.28,
+        "acis": 894.75854,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 107.8,
+        "acis": 74.99121,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 202.15,
+        "acis": 106.16525,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 305.4,
+        "acis": 146.82587,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "runSpeed": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 1,
+        "acis": 160.0,
+        "acisXml": ""
+      },
+      {
+        "npcId": 27185,
+        "name": "Fairy Tree of Wind",
+        "mobius": 0.1,
+        "acis": 1.0,
+        "acisXml": "Fairy Tree of Wind"
+      },
+      {
+        "npcId": 27186,
+        "name": "Fairy Tree of Star",
+        "mobius": 0.1,
+        "acis": 1.0,
+        "acisXml": "Fairy Tree of Star"
+      },
+      {
+        "npcId": 27187,
+        "name": "Fairy Tree of Twilight",
+        "mobius": 0.1,
+        "acis": 1.0,
+        "acisXml": "Fairy Tree of Twilight"
+      },
+      {
+        "npcId": 27188,
+        "name": "Fairy Tree of Abyss",
+        "mobius": 0.1,
+        "acis": 1.0,
+        "acisXml": "Fairy Tree of Abyss"
+      }
+    ],
+    "mDef": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 206.28,
+        "acis": 264.74086,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 206.28,
+        "acis": 249.80341,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 107.92,
+        "acis": 79.24022,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 141.4,
+        "acis": 91.89199,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 169.0,
+        "acis": 105.72243,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "mpRegen": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 2.78,
+        "acis": 3.0,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 2.78,
+        "acis": 3.0,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 1.84,
+        "acis": 1.5,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 2.14,
+        "acis": 1.8,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 2.14,
+        "acis": 1.8,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "exp": [
+      {
+        "npcId": 13016,
+        "name": "King Squash",
+        "mobius": 0,
+        "acis": 7133,
+        "acisXml": "King Squash"
+      },
+      {
+        "npcId": 13017,
+        "name": "Emperor Squash",
+        "mobius": 0,
+        "acis": 7557,
+        "acisXml": "Emperor Squash"
+      },
+      {
+        "npcId": 16019,
+        "name": "Tiny Baby Buffalo",
+        "mobius": 2145,
+        "acis": 0,
+        "acisXml": "Tiny Baby Buffalo"
+      },
+      {
+        "npcId": 16020,
+        "name": "Tame Tiny Baby Buffalo",
+        "mobius": 2145,
+        "acis": 0,
+        "acisXml": "Tame Tiny Baby Buffalo"
+      },
+      {
+        "npcId": 16021,
+        "name": "Tiny Baby Cougar",
+        "mobius": 2275,
+        "acis": 0,
+        "acisXml": "Tiny Baby Cougar"
+      }
+    ],
+    "sp": [
+      {
+        "npcId": 13016,
+        "name": "King Squash",
+        "mobius": 0,
+        "acis": 810,
+        "acisXml": "King Squash"
+      },
+      {
+        "npcId": 13017,
+        "name": "Emperor Squash",
+        "mobius": 0,
+        "acis": 858,
+        "acisXml": "Emperor Squash"
+      },
+      {
+        "npcId": 16019,
+        "name": "Tiny Baby Buffalo",
+        "mobius": 200,
+        "acis": 0,
+        "acisXml": "Tiny Baby Buffalo"
+      },
+      {
+        "npcId": 16020,
+        "name": "Tame Tiny Baby Buffalo",
+        "mobius": 200,
+        "acis": 0,
+        "acisXml": "Tame Tiny Baby Buffalo"
+      },
+      {
+        "npcId": 16021,
+        "name": "Tiny Baby Cougar",
+        "mobius": 218,
+        "acis": 0,
+        "acisXml": "Tiny Baby Cougar"
+      }
+    ],
+    "critical": [
+      {
+        "npcId": 13031,
+        "name": "Huge Pig",
+        "mobius": 8,
+        "acis": 1,
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13032,
+        "name": "Huge Pig",
+        "mobius": 8,
+        "acis": 1,
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13033,
+        "name": "Huge Pig",
+        "mobius": 8,
+        "acis": 1,
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13034,
+        "name": "Super Huge Pig",
+        "mobius": 8,
+        "acis": 1,
+        "acisXml": "Super Huge Pig"
+      },
+      {
+        "npcId": 13035,
+        "name": "Golden Pig",
+        "mobius": 8,
+        "acis": 1,
+        "acisXml": "Golden Pig"
+      }
+    ],
+    "men": [
+      {
+        "npcId": 13031,
+        "name": "Huge Pig",
+        "mobius": null,
+        "acis": 20,
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13032,
+        "name": "Huge Pig",
+        "mobius": null,
+        "acis": 20,
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13033,
+        "name": "Huge Pig",
+        "mobius": null,
+        "acis": 20,
+        "acisXml": "Huge Pig"
+      },
+      {
+        "npcId": 13034,
+        "name": "Super Huge Pig",
+        "mobius": null,
+        "acis": 20,
+        "acisXml": "Super Huge Pig"
+      },
+      {
+        "npcId": 13035,
+        "name": "Golden Pig",
+        "mobius": null,
+        "acis": 20,
+        "acisXml": "Golden Pig"
+      }
+    ],
+    "level": [
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 32,
+        "acis": 27,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 42,
+        "acis": 32,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 50,
+        "acis": 37,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14115,
+        "name": "Kat the Cat",
+        "mobius": 58,
+        "acis": 42,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14116,
+        "name": "Kat the Cat",
+        "mobius": 27,
+        "acis": 46,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "attackSpeed": [
+      {
+        "npcId": 21277,
+        "name": "Kookaburra",
+        "mobius": 253,
+        "acis": 247,
+        "acisXml": "Kookaburra"
+      },
+      {
+        "npcId": 21281,
+        "name": "Antelope",
+        "mobius": 253,
+        "acis": 247,
+        "acisXml": "Antelope"
+      },
+      {
+        "npcId": 21285,
+        "name": "Bandersnatch",
+        "mobius": 253,
+        "acis": 178,
+        "acisXml": "Bandersnatch"
+      },
+      {
+        "npcId": 21289,
+        "name": "Buffalo",
+        "mobius": 253,
+        "acis": 178,
+        "acisXml": "Buffalo"
+      },
+      {
+        "npcId": 21293,
+        "name": "Grendel",
+        "mobius": 253,
+        "acis": 178,
+        "acisXml": "Grendel"
+      }
+    ],
+    "dex": [
+      {
+        "npcId": 22139,
+        "name": "Old Aristocrat's Soldier",
+        "mobius": 26,
+        "acis": 30,
+        "acisXml": "Old Aristocrat's Soldier"
+      },
+      {
+        "npcId": 22140,
+        "name": "Zombie Worker",
+        "mobius": 25,
+        "acis": 30,
+        "acisXml": "Zombie Worker"
+      },
+      {
+        "npcId": 22141,
+        "name": "Forgotten Victim",
+        "mobius": 25,
+        "acis": 30,
+        "acisXml": "Forgotten Victim"
+      },
+      {
+        "npcId": 22144,
+        "name": "Resurrected Temple Knight",
+        "mobius": 26,
+        "acis": 30,
+        "acisXml": "Resurrected Temple Knight"
+      },
+      {
+        "npcId": 22154,
+        "name": "Ritual Sacrifice",
+        "mobius": 31,
+        "acis": 30,
+        "acisXml": "Ritual Sacrifice"
+      }
+    ],
+    "con": [
+      {
+        "npcId": 22215,
+        "name": "Tyrannosaurus",
+        "mobius": 63,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 22216,
+        "name": "Tyrannosaurus",
+        "mobius": 63,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 22217,
+        "name": "Tyrannosaurus",
+        "mobius": 63,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 29054,
+        "name": "Benom",
+        "mobius": null,
+        "acis": 57,
+        "acisXml": "Benom"
+      },
+      {
+        "npcId": 29056,
+        "name": "Ice Fairy Sirra",
+        "mobius": null,
+        "acis": 57,
+        "acisXml": "Ice Fairy Sirra"
+      }
+    ],
+    "str": [
+      {
+        "npcId": 22215,
+        "name": "Tyrannosaurus",
+        "mobius": 60,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 22216,
+        "name": "Tyrannosaurus",
+        "mobius": 60,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 22217,
+        "name": "Tyrannosaurus",
+        "mobius": 60,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 29054,
+        "name": "Benom",
+        "mobius": null,
+        "acis": 60,
+        "acisXml": "Benom"
+      },
+      {
+        "npcId": 29056,
+        "name": "Ice Fairy Sirra",
+        "mobius": null,
+        "acis": 60,
+        "acisXml": "Ice Fairy Sirra"
+      }
+    ],
+    "wit": [
+      {
+        "npcId": 22215,
+        "name": "Tyrannosaurus",
+        "mobius": 24,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 22216,
+        "name": "Tyrannosaurus",
+        "mobius": 24,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 22217,
+        "name": "Tyrannosaurus",
+        "mobius": 24,
+        "acis": null,
+        "acisXml": "Tyrannosaurus"
+      },
+      {
+        "npcId": 29054,
+        "name": "Benom",
+        "mobius": null,
+        "acis": 70,
+        "acisXml": "Benom"
+      },
+      {
+        "npcId": 29056,
+        "name": "Ice Fairy Sirra",
+        "mobius": null,
+        "acis": 70,
+        "acisXml": "Ice Fairy Sirra"
+      }
+    ],
+    "int": [
+      {
+        "npcId": 25002,
+        "name": "Guard of Kutus",
+        "mobius": 41,
+        "acis": null,
+        "acisXml": "Guard of Kutus"
+      },
+      {
+        "npcId": 25003,
+        "name": "Pawn of Kutus",
+        "mobius": 41,
+        "acis": null,
+        "acisXml": "Pawn of Kutus"
+      },
+      {
+        "npcId": 25005,
+        "name": "Turek Mercenary Archer",
+        "mobius": 41,
+        "acis": null,
+        "acisXml": "Turek Mercenary Archer"
+      },
+      {
+        "npcId": 25006,
+        "name": "Turek Mercenary Warrior",
+        "mobius": 41,
+        "acis": null,
+        "acisXml": "Turek Mercenary Warrior"
+      },
+      {
+        "npcId": 25008,
+        "name": "Cletu's Retainer",
+        "mobius": 41,
+        "acis": null,
+        "acisXml": "Cletu's Retainer"
+      }
+    ]
+  },
+  "ownedFields": [
+    "aggroRange",
+    "attackSpeed",
+    "clanHelpRange",
+    "clans",
+    "collisionHeight",
+    "collisionRadius",
+    "con",
+    "critical",
+    "dex",
+    "exp",
+    "hp",
+    "hpRegen",
+    "int",
+    "level",
+    "mAtk",
+    "mDef",
+    "men",
+    "mp",
+    "mpRegen",
+    "pAtk",
+    "pDef",
+    "runSpeed",
+    "sp",
+    "str",
+    "walkSpeed",
+    "wit"
+  ]
+}

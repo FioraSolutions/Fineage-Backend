@@ -85,7 +85,7 @@ public sealed class LocalizedHtml
             return NpcHtmlPaths.LinkPage.Rejected();
 
         if (relative.StartsWith("teleporter/", StringComparison.OrdinalIgnoreCase) &&
-            !NpcHtmlPaths.IsTeleporterNpcType(npcType))
+            !string.Equals(npcType, "Teleporter", StringComparison.Ordinal))
             return NpcHtmlPaths.LinkPage.Body(NpcHtmlText.NothingToSay);
 
         string? html = File(locale, relative);

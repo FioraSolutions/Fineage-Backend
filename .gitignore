@@ -53,6 +53,7 @@ data/*
 !data/acis-npc-omitted-attribute-report.json
 !data/acis-npc-import-diff-vs-dev.json
 !data/acis-npc-import-material-142.json
+!data/acis-npc-import-field-breakdown.json
 !data/dungeons.json
 !data/dimensional-rift.json
 !data/seven-signs-festival.json

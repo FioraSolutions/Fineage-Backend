@@ -30,7 +30,7 @@ public sealed class NpcTemplateSpawnTests
 
         var lector = templates.Get(30001);
         Assert.Equal("Lector", lector.Name);
-        Assert.Equal("Weapon Merchant", lector.Title);
+        Assert.Equal("Trader", lector.Title);
         Assert.Equal("Merchant", lector.Type);
         Assert.Equal(70, lector.Level);
         Assert.Equal(10f, lector.CollisionRadius);
@@ -48,7 +48,7 @@ public sealed class NpcTemplateSpawnTests
         Assert.Equal("Monster", gremlin.Type);
         Assert.True(gremlin.Attackable);
         Assert.False(gremlin.Aggressive);
-        Assert.Equal(62, gremlin.Hp); // spawn datapack maxHp (aCis template folds to 40; Cedric rows override)
+        Assert.Equal(62, gremlin.Hp); // 40 · CON bonus 1.58, Mobius max HP
         Assert.Equal(50f, gremlin.RunSpeed);
         Assert.Equal(20f, gremlin.WalkSpeed);
 
@@ -79,7 +79,7 @@ public sealed class NpcTemplateSpawnTests
             Assert.Equal("", row.Title);
             Assert.Equal("Monster", row.NpcType);
             Assert.True(row.Attackable);
-            Assert.Equal(TalkingIsland.GremlinMaxHp, row.MaxHp);
+            Assert.Equal(TestCatalogs.Npcs.Get(TalkingIsland.GremlinNpcId).Hp, row.MaxHp);
             Assert.Equal(80f, row.RunSpeed);
             Assert.Equal(40f, row.WalkSpeed);
         });
@@ -102,7 +102,7 @@ public sealed class NpcTemplateSpawnTests
 
         var silvia = Assert.Single(village.Npcs, row => row.NpcId == 30003);
         Assert.Equal("Silvia", silvia.Name);
-        Assert.Equal("Accessory Merchant", silvia.Title);
+        Assert.Equal("Trader", silvia.Title);
         Assert.Equal("Merchant", silvia.NpcType);
         Assert.False(silvia.Attackable);
         Assert.Equal(3862, silvia.MaxHp);
