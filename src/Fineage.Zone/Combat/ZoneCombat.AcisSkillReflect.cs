@@ -111,7 +111,7 @@ public static partial class ZoneCombat
     public static bool AcisDisablersReflectSwap(string? acisSkillType) =>
         DisablersReflectSwapTypes.Contains((acisSkillType ?? "").Trim().ToUpperInvariant());
 
-  /// <summary>Continuous handler swaps on exact succeed; excludes types that fail in <c>calcSkillReflect</c> upfront.</summary>
+    /// <summary>Continuous handler swaps on exact succeed; excludes types that fail in <c>calcSkillReflect</c> upfront.</summary>
     public static bool AcisContinuousReflectSwap(string? acisSkillType)
     {
         string t = (acisSkillType ?? "").Trim().ToUpperInvariant();
