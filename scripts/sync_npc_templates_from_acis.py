@@ -325,11 +325,20 @@ def emit_optional_attrs(row: dict) -> dict:
     return out
 
 
+def apply_acis_aggressive_flag(merged: dict) -> None:
+    """aCis NpcTemplate: aggro 0 is not proactive; use Mobius instance type (unchanged by overlay)."""
+    aggro = int(merged.get("aggroRange") or 0)
+    npc_type = merged.get("type") or "Folk"
+    merged["aggressive"] = aggro > 0 and npc_type in ("Monster", "RaidBoss", "GrandBoss")
+
+
 def merge_row(old: dict, acis: dict) -> dict:
     merged = dict(old)
     for key in ACIS_OWNED_FIELDS:
         if key in acis:
             merged[key] = acis[key]
+    if "aggroRange" in acis:
+        apply_acis_aggressive_flag(merged)
     return emit_optional_attrs(merged)
 
 

@@ -308,114 +308,40 @@
         "acisXml": "Fairy Tree of Abyss"
       }
     ],
-    "mp": [
+    "mDef": [
       {
         "npcId": 13015,
         "name": "Effects For Valakas",
-        "mobius": 1493,
-        "acis": 1846.8,
+        "mobius": 206.28,
+        "acis": 264.74086,
         "acisXml": ""
       },
       {
         "npcId": 13036,
         "name": "Alchemist's Chest",
-        "mobius": 1493,
-        "acis": 1674.8,
+        "mobius": 206.28,
+        "acis": 249.80341,
         "acisXml": "Alchemist's Chest"
       },
       {
         "npcId": 14112,
         "name": "Kat the Cat",
-        "mobius": 458,
-        "acis": 286.92,
+        "mobius": 107.92,
+        "acis": 79.24022,
         "acisXml": "Kat the Cat"
       },
       {
         "npcId": 14113,
         "name": "Kat the Cat",
-        "mobius": 679,
-        "acis": 358.32,
+        "mobius": 141.4,
+        "acis": 91.89199,
         "acisXml": "Kat the Cat"
       },
       {
         "npcId": 14114,
         "name": "Kat the Cat",
-        "mobius": 957,
-        "acis": 432.72,
-        "acisXml": "Kat the Cat"
-      }
-    ],
-    "mAtk": [
-      {
-        "npcId": 13015,
-        "name": "Effects For Valakas",
-        "mobius": 468.0,
-        "acis": 671.29428,
-        "acisXml": ""
-      },
-      {
-        "npcId": 13036,
-        "name": "Alchemist's Chest",
-        "mobius": 468.0,
-        "acis": 611.00409,
-        "acisXml": "Alchemist's Chest"
-      },
-      {
-        "npcId": 14112,
-        "name": "Kat the Cat",
-        "mobius": 81.42,
-        "acis": 51.20928,
-        "acisXml": "Kat the Cat"
-      },
-      {
-        "npcId": 14113,
-        "name": "Kat the Cat",
-        "mobius": 141.36,
-        "acis": 72.49711,
-        "acisXml": "Kat the Cat"
-      },
-      {
-        "npcId": 14114,
-        "name": "Kat the Cat",
-        "mobius": 208.56,
-        "acis": 100.26304,
-        "acisXml": "Kat the Cat"
-      }
-    ],
-    "hp": [
-      {
-        "npcId": 13015,
-        "name": "Effects For Valakas",
-        "mobius": 2444,
-        "acis": 3046.70947,
-        "acisXml": ""
-      },
-      {
-        "npcId": 13036,
-        "name": "Alchemist's Chest",
-        "mobius": 2444,
-        "acis": 2880.37628,
-        "acisXml": "Alchemist's Chest"
-      },
-      {
-        "npcId": 14112,
-        "name": "Kat the Cat",
-        "mobius": 1069,
-        "acis": 824.285696,
-        "acisXml": "Kat the Cat"
-      },
-      {
-        "npcId": 14113,
-        "name": "Kat the Cat",
-        "mobius": 1681,
-        "acis": 1069.554112,
-        "acisXml": "Kat the Cat"
-      },
-      {
-        "npcId": 14114,
-        "name": "Kat the Cat",
-        "mobius": 2273,
-        "acis": 1355.708064,
+        "mobius": 169.0,
+        "acis": 105.72243,
         "acisXml": "Kat the Cat"
       }
     ],
@@ -456,43 +382,6 @@
         "acisXml": "Kat the Cat"
       }
     ],
-    "pAtk": [
-      {
-        "npcId": 13015,
-        "name": "Effects For Valakas",
-        "mobius": 683.28,
-        "acis": 983.0479,
-        "acisXml": ""
-      },
-      {
-        "npcId": 13036,
-        "name": "Alchemist's Chest",
-        "mobius": 683.28,
-        "acis": 894.75854,
-        "acisXml": "Alchemist's Chest"
-      },
-      {
-        "npcId": 14112,
-        "name": "Kat the Cat",
-        "mobius": 107.8,
-        "acis": 74.99121,
-        "acisXml": "Kat the Cat"
-      },
-      {
-        "npcId": 14113,
-        "name": "Kat the Cat",
-        "mobius": 202.15,
-        "acis": 106.16525,
-        "acisXml": "Kat the Cat"
-      },
-      {
-        "npcId": 14114,
-        "name": "Kat the Cat",
-        "mobius": 305.4,
-        "acis": 146.82587,
-        "acisXml": "Kat the Cat"
-      }
-    ],
     "runSpeed": [
       {
         "npcId": 13015,
@@ -530,40 +419,114 @@
         "acisXml": "Fairy Tree of Abyss"
       }
     ],
-    "mDef": [
+    "mAtk": [
       {
         "npcId": 13015,
         "name": "Effects For Valakas",
-        "mobius": 206.28,
-        "acis": 264.74086,
+        "mobius": 468.0,
+        "acis": 671.29428,
         "acisXml": ""
       },
       {
         "npcId": 13036,
         "name": "Alchemist's Chest",
-        "mobius": 206.28,
-        "acis": 249.80341,
+        "mobius": 468.0,
+        "acis": 611.00409,
         "acisXml": "Alchemist's Chest"
       },
       {
         "npcId": 14112,
         "name": "Kat the Cat",
-        "mobius": 107.92,
-        "acis": 79.24022,
+        "mobius": 81.42,
+        "acis": 51.20928,
         "acisXml": "Kat the Cat"
       },
       {
         "npcId": 14113,
         "name": "Kat the Cat",
-        "mobius": 141.4,
-        "acis": 91.89199,
+        "mobius": 141.36,
+        "acis": 72.49711,
         "acisXml": "Kat the Cat"
       },
       {
         "npcId": 14114,
         "name": "Kat the Cat",
-        "mobius": 169.0,
-        "acis": 105.72243,
+        "mobius": 208.56,
+        "acis": 100.26304,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "pAtk": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 683.28,
+        "acis": 983.0479,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 683.28,
+        "acis": 894.75854,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 107.8,
+        "acis": 74.99121,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 202.15,
+        "acis": 106.16525,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 305.4,
+        "acis": 146.82587,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "hp": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 2444,
+        "acis": 3046.70947,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 2444,
+        "acis": 2880.37628,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 1069,
+        "acis": 824.285696,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 1681,
+        "acis": 1069.554112,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 2273,
+        "acis": 1355.708064,
         "acisXml": "Kat the Cat"
       }
     ],
@@ -601,6 +564,43 @@
         "name": "Kat the Cat",
         "mobius": 2.14,
         "acis": 1.8,
+        "acisXml": "Kat the Cat"
+      }
+    ],
+    "mp": [
+      {
+        "npcId": 13015,
+        "name": "Effects For Valakas",
+        "mobius": 1493,
+        "acis": 1846.8,
+        "acisXml": ""
+      },
+      {
+        "npcId": 13036,
+        "name": "Alchemist's Chest",
+        "mobius": 1493,
+        "acis": 1674.8,
+        "acisXml": "Alchemist's Chest"
+      },
+      {
+        "npcId": 14112,
+        "name": "Kat the Cat",
+        "mobius": 458,
+        "acis": 286.92,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14113,
+        "name": "Kat the Cat",
+        "mobius": 679,
+        "acis": 358.32,
+        "acisXml": "Kat the Cat"
+      },
+      {
+        "npcId": 14114,
+        "name": "Kat the Cat",
+        "mobius": 957,
+        "acis": 432.72,
         "acisXml": "Kat the Cat"
       }
     ],

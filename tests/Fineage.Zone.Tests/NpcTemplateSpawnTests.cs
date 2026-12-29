@@ -212,7 +212,7 @@ public sealed class NpcTemplateSpawnTests
         var world = TestZoneWorld.Own(new ZoneWorld(loadTestCombat: LoadTestCombatSettings.Disabled, expertisePenalty: true, trainerSpLearn: true, activeMapId: SpawnCatalog.TalkingIslandVillageMapId, adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
         var info = world.BuildNpcInfoByTemplate(30003);
         Assert.Equal("Silvia", info.Name);
-        Assert.Equal("Accessory Merchant", info.Title);
+        Assert.Equal("Trader", info.Title);
         Assert.Equal("Merchant", info.NpcType);
         Assert.False(info.Attackable);
         Assert.Equal(30003, info.NpcId);
