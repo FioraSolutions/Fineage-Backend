@@ -1,18 +1,22 @@
+using System.Linq;
 using Fineage.Accounts;
 using Fineage.Game;
+using Fineage.Login;
 using Fineage.Net.Contract;
+using Fineage.Net.Host;
 using Fineage.Protocol;
+using Fineage.Testing;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Net;
 using Fineage.Zone.Npcs;
+using Fineage.Zone.Spawns;
 using Fineage.Zone.World;
 using Xunit;
 
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Servitor <c>FuncMoveSpeed</c> / <c>runSpd</c> parity (#1511). Monsters and pets stay Mobius-style (no template DEX)
-/// until the <c>#1511</c> follow-up; aCis applies DEX to all creatures.
+/// aCis Interlude C6 <c>FuncMoveSpeed</c> / <c>runSpd</c> parity (#1511): template DEX × base speed for all creatures.
 /// </summary>
 public sealed class ServitorRunSpeedTests
 {
@@ -212,13 +216,35 @@ public sealed class ServitorRunSpeedTests
     }
 
     [Fact]
-    public async Task Normal_monster_runSpd_buff_adds_flat_bonus_mobius_style_no_template_dex()
+    public async Task Monster_spawn_folds_dex_and_wire_spawn_carries_live_speeds()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (_, player) = await kit.EnterAsync();
+
+        const int Gremlin = 20001;
+        var template = NpcCatalog.LoadDefault().Get(Gremlin);
+        var mob = kit.World.SpawnFolkNpc(Gremlin, player.X, player.Y, player.Z);
+
+        Assert.Equal(template.RunSpeed, mob.BaseRunSpeed, 3);
+        Assert.Equal(template.WalkSpeed, mob.BaseWalkSpeed, 3);
+        Assert.Equal(template.RunSpeed * Dex30Bonus, mob.RunSpeed, 3);
+        Assert.Equal(template.WalkSpeed * Dex30Bonus, mob.WalkSpeed, 3);
+
+        var spawn = NetEnterWorldProjector.BuildNpcSpawn(mob, EntityId.FromObjectId(mob.ObjectId, 1));
+        Assert.Equal(mob.RunSpeed, spawn.RunSpeed, 3);
+        Assert.Equal(mob.WalkSpeed, spawn.WalkSpeed, 3);
+    }
+
+    [Fact]
+    public async Task Monster_runSpd_buff_applies_on_dex_folded_base()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
         await kit.EnterAsync();
 
         const int SplinterStakatoDrone = 21511;
         var template = NpcCatalog.LoadDefault().Get(SplinterStakatoDrone);
+        float liveRun = template.RunSpeed * Dex30Bonus;
+        float liveWalk = template.WalkSpeed * Dex30Bonus;
         var mob = new ZoneEntity
         {
             ObjectId = 90_151,
@@ -230,13 +256,121 @@ public sealed class ServitorRunSpeedTests
             Level = template.Level
         };
         kit.World.RefreshRunSpeed(mob);
-        Assert.Equal(185f, mob.RunSpeed, 3);
-        Assert.Equal(25f, mob.WalkSpeed, 3);
+        Assert.Equal(liveRun, mob.RunSpeed, 3);
+        Assert.Equal(liveWalk, mob.WalkSpeed, 3);
 
         ZoneAbnormals.Apply(mob.Abnormals, 1204, 1, 1200, kit.Now.ToUnixTimeMilliseconds(), 1);
         kit.World.RefreshRunSpeed(mob);
-        Assert.Equal(205f, mob.RunSpeed, 3);
-        Assert.Equal(45f, mob.WalkSpeed, 3);
+        Assert.Equal(liveRun + 20f, mob.RunSpeed, 3);
+        Assert.Equal(liveWalk + 20f, mob.WalkSpeed, 3);
+    }
+
+    [Fact]
+    public async Task Pet_spawn_folds_dex_at_level()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (session, player) = await kit.EnterAsync(classId: 0, level: 20);
+        const int WolfCollar = 2375;
+        const int Wolf = 12077;
+        player.Inventory?.AddRestored(99, WolfCollar, 1, 0);
+        int collarId = player.Inventory!.Items.Single(i => i.ItemId == WolfCollar).ObjectId;
+        player.CastingUntilMs = 0;
+        Assert.Null(await kit.World.TryUseItemAsync(session, collarId, CancellationToken.None));
+        kit.World.ResolvePendingHitNow(player);
+        var wolf = kit.World.SummonOfOnStep(player);
+        Assert.NotNull(wolf);
+        Assert.Equal(Wolf, wolf!.NpcId);
+
+        var template = NpcCatalog.LoadDefault().Get(Wolf);
+        Assert.Equal(30, wolf.Dex);
+        Assert.Equal(template.RunSpeed * Dex30Bonus, wolf.RunSpeed, 3);
+        Assert.Equal(template.WalkSpeed * Dex30Bonus, wolf.WalkSpeed, 3);
+        Assert.Equal(template.RunSpeed, wolf.BaseRunSpeed, 3);
+
+        var wire = NetEnterWorldProjector.BuildNpcSpawn(wolf, EntityId.FromObjectId(wolf.ObjectId, 1));
+        Assert.Equal(template.RunSpeed * Dex30Bonus, wire.RunSpeed, 3);
+        Assert.Equal(template.WalkSpeed * Dex30Bonus, wire.WalkSpeed, 3);
+    }
+
+    [Fact]
+    public async Task Monster_template_dex_35_uses_stat_bonus_table()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (_, player) = await kit.EnterAsync();
+
+        const int Tyrannosaurus = 22215;
+        var template = NpcCatalog.LoadDefault().Get(Tyrannosaurus);
+        var mob = kit.World.SpawnFolkNpc(Tyrannosaurus, player.X, player.Y, player.Z);
+
+        Assert.Equal(35, mob.Dex);
+        Assert.Equal(template.RunSpeed * Dex35Bonus, mob.RunSpeed, 3);
+        Assert.Equal(template.WalkSpeed * Dex35Bonus, mob.WalkSpeed, 3);
+        Assert.Equal(template.RunSpeed, mob.BaseRunSpeed, 3);
+        Assert.Equal(template.RunSpeed * Dex35Bonus, kit.World.RunSpeedStat(mob, CombatStatMods.None, 0), 3);
+    }
+
+    [Fact]
+    public async Task Monster_respawn_keeps_dex_scaled_run_speed()
+    {
+        using var _zone = ZoneHandoffTestKit.PinZoneId(out string zoneId);
+        var gremlin = TalkingIsland.Gremlins[0];
+        // Spawn rows override template bases (Cedric gremlins run 80/40); FuncMoveSpeed scales the live base.
+        float liveRun = gremlin.RunSpeed * Dex30Bonus;
+        float liveWalk = gremlin.WalkSpeed * Dex30Bonus;
+        var row = new SpawnNpcDefinition(
+            gremlin.ObjectId,
+            gremlin.NpcId,
+            gremlin.Name,
+            gremlin.X,
+            gremlin.Y,
+            gremlin.Z,
+            gremlin.Heading,
+            gremlin.Attackable,
+            TalkingIsland.GremlinMaxHp,
+            gremlin.RunSpeed,
+            gremlin.WalkSpeed,
+            RespawnDelaySeconds: 1,
+            RespawnRandomSeconds: 0,
+            Title: gremlin.Title ?? "",
+            NpcType: string.IsNullOrEmpty(gremlin.NpcType) ? "Monster" : gremlin.NpcType,
+            Lethalable: true);
+        var catalog = SpawnCatalog.From(new Dictionary<string, SpawnMapDefinition>
+        {
+            [SpawnCatalog.DefaultMapId] = new(SpawnCatalog.DefaultMapId, Enabled: true, [row])
+        });
+        var clock = new SteppedRespawnClock(DateTimeOffset.UtcNow);
+        var world = ZoneHandoffTestKit.OwnForZone(zoneId, new ZoneWorld(
+            loadTestCombat: LoadTestCombatSettings.Disabled,
+            expertisePenalty: true,
+            trainerSpLearn: true,
+            spawnCatalog: catalog,
+            clock: () => clock.Now,
+            spawnRandom: new Random(0),
+            adminPolicy: ZoneTestAdminPolicy.DefaultWorldGate));
+
+        Assert.True(world.TryGetEntityById(gremlin.ObjectId, out var spawned));
+        Assert.Equal(liveRun, spawned.RunSpeed, 3);
+        Assert.Equal(liveWalk, spawned.WalkSpeed, 3);
+
+        world.DespawnNpcNow(gremlin.ObjectId);
+        Assert.DoesNotContain(gremlin.ObjectId, world.NpcObjectIds);
+        clock.Advance(TimeSpan.FromSeconds(2));
+        world.AdvanceSpawnSystem();
+        Assert.True(world.TryGetEntityById(gremlin.ObjectId, out var respawned));
+        Assert.Equal(liveRun, respawned.RunSpeed, 3);
+        Assert.Equal(liveWalk, respawned.WalkSpeed, 3);
+    }
+
+    [Fact]
+    public async Task Repeated_refresh_run_speed_does_not_double_apply_dex()
+    {
+        var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var (_, player) = await kit.EnterAsync();
+        var mob = kit.World.SpawnFolkNpc(20001, player.X, player.Y, player.Z);
+        float once = mob.RunSpeed;
+        Assert.False(kit.World.RefreshRunSpeed(mob));
+        Assert.Equal(once, mob.RunSpeed, 3);
+        Assert.False(kit.World.RefreshRunSpeed(mob));
     }
 
     [Fact]
@@ -282,5 +416,12 @@ public sealed class ServitorRunSpeedTests
         bench.World.DespawnNpcNow(mob.ObjectId);
         bench.World.AssertWatcherIndexConsistent();
         Assert.Empty(bench.World.CopyNetWatcherIds(mob.ObjectId));
+    }
+
+    sealed class SteppedRespawnClock(DateTimeOffset start)
+    {
+        public DateTimeOffset Now { get; private set; } = start;
+
+        public void Advance(TimeSpan delta) => Now += delta;
     }
 }
