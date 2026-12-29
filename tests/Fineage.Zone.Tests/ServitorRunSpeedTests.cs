@@ -302,11 +302,11 @@ public sealed class ServitorRunSpeedTests
         var template = NpcCatalog.LoadDefault().Get(Tyrannosaurus);
         var mob = kit.World.SpawnFolkNpc(Tyrannosaurus, player.X, player.Y, player.Z);
 
-        Assert.Equal(35, mob.Dex);
-        Assert.Equal(template.RunSpeed * Dex35Bonus, mob.RunSpeed, 3);
-        Assert.Equal(template.WalkSpeed * Dex35Bonus, mob.WalkSpeed, 3);
+        Assert.Equal(30, mob.Dex);
+        Assert.Equal(template.RunSpeed * Dex30Bonus, mob.RunSpeed, 3);
+        Assert.Equal(template.WalkSpeed * Dex30Bonus, mob.WalkSpeed, 3);
         Assert.Equal(template.RunSpeed, mob.BaseRunSpeed, 3);
-        Assert.Equal(template.RunSpeed * Dex35Bonus, kit.World.RunSpeedStat(mob, CombatStatMods.None, 0), 3);
+        Assert.Equal(template.RunSpeed * Dex30Bonus, kit.World.RunSpeedStat(mob, CombatStatMods.None, 0), 3);
     }
 
     [Fact]

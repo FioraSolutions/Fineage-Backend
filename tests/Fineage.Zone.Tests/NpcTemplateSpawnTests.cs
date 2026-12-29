@@ -38,7 +38,7 @@ public sealed class NpcTemplateSpawnTests
         Assert.False(lector.Attackable);
         Assert.False(lector.Aggressive);
         Assert.Equal(3862, lector.Hp);
-        Assert.Equal(1493, lector.Mp);
+        Assert.Equal(1641, lector.Mp); // aCis XML mp 1345.8 · MEN fold
         Assert.Equal(120f, lector.RunSpeed);
         Assert.Equal(50f, lector.WalkSpeed);
 
@@ -79,7 +79,7 @@ public sealed class NpcTemplateSpawnTests
             Assert.Equal("", row.Title);
             Assert.Equal("Monster", row.NpcType);
             Assert.True(row.Attackable);
-            Assert.Equal(TalkingIsland.GremlinMaxHp, row.MaxHp);
+            Assert.Equal(TestCatalogs.Npcs.Get(TalkingIsland.GremlinNpcId).Hp, row.MaxHp);
             Assert.Equal(80f, row.RunSpeed);
             Assert.Equal(40f, row.WalkSpeed);
         });

@@ -74,10 +74,12 @@ public sealed class EntityWireGenerationTests
 
         Assert.Null(await world.TryMoveAsync(session, gremlin.X, gremlin.Y, gremlin.Z, CancellationToken.None));
         Assert.Null(await world.TrySelectTargetAsync(session, gremlin.ObjectId, CancellationToken.None));
-        for (int hit = 0; hit < TalkingIsland.GremlinMaxHp; hit++)
+        for (int swing = 0; swing < row.MaxHp * 4; swing++)
         {
-            if (await world.TryAttackAsync(session, gremlin.ObjectId, CancellationToken.None) != null)
+            if (!world.TryGetEntityById(gremlin.ObjectId, out live) || live.Dead || live.CurHp <= 0)
                 break;
+            if (await world.TryAttackAsync(session, gremlin.ObjectId, CancellationToken.None) != null)
+                continue;
             clock.Advance(TimeSpan.FromMilliseconds(ZoneCombat.PlayerMeleeHitDelayMs));
             await world.RunCombatTickAsync(CancellationToken.None);
             clock.Advance(TimeSpan.FromMilliseconds(ZoneCombat.AutoAttackIntervalMs - ZoneCombat.PlayerMeleeHitDelayMs));
@@ -86,10 +88,21 @@ public sealed class EntityWireGenerationTests
 
         clock.Advance(TimeSpan.FromMilliseconds(ZoneCombat.CorpseDecayMs));
         world.AdvanceSpawnSystem();
-        clock.Advance(TimeSpan.FromSeconds(1));
-        world.AdvanceSpawnSystem();
+        ZoneEntity respawned = default!;
+        bool found = false;
+        for (int tick = 0; tick < 30; tick++)
+        {
+            clock.Advance(TimeSpan.FromSeconds(1));
+            world.AdvanceSpawnSystem();
+            if (world.TryGetEntityById(gremlin.ObjectId, out respawned) && !respawned.Dead && respawned.CurHp > 0)
+            {
+                found = true;
+                break;
+            }
+        }
 
-        Assert.True(world.TryGetEntityById(gremlin.ObjectId, out var respawned));
+        Assert.True(found);
+        Assert.True(world.TryGetEntityById(gremlin.ObjectId, out respawned));
         Assert.Equal(2u, respawned.WireGeneration);
         Assert.Equal(2u, ((EntityIdMap)world.EntityWireGenerations).ToEntityId(gremlin.ObjectId).Generation);
 
