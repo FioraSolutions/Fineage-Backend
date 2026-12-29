@@ -190,25 +190,27 @@ public sealed partial class ZoneWorld
         {
             foreach (var t in victims)
             {
-                if (t.Dead || t.CurMp <= 0)
+                var drainTarget = ResolveContinuousReflectVictim(
+                    player, t, template, Rng(_combatRandom, t), out ZoneCombat.AcisSkillReflect _);
+                if (drainTarget.Dead || drainTarget.CurMp <= 0)
                     continue;
-                if (t.Kind == ZoneEntityKind.Player &&
-                    (SiegeFriendRefused(session, player, t) ||
-                     PeacePlayableRefused(session, player, t, notify: false)))
+                if (drainTarget.Kind == ZoneEntityKind.Player &&
+                    (SiegeFriendRefused(session, player, drainTarget) ||
+                     PeacePlayableRefused(session, player, drainTarget, notify: false)))
                     continue;
-                int burned = Math.Min(t.CurMp, power);
+                int burned = Math.Min(drainTarget.CurMp, power);
                 if (burned <= 0)
                     continue;
-                t.CurMp = Math.Max(0, t.CurMp - burned);
-                FanoutVitals(t, new StatusUpdateMsg
+                drainTarget.CurMp = Math.Max(0, drainTarget.CurMp - burned);
+                FanoutVitals(drainTarget, new StatusUpdateMsg
                 {
-                    ObjectId = t.ObjectId,
-                    WireGeneration = RequireWireGeneration(t),
+                    ObjectId = drainTarget.ObjectId,
+                    WireGeneration = RequireWireGeneration(drainTarget),
                     AttributeIds = [InterludeStatus.CurMp, InterludeStatus.MaxMp],
-                    Values = [t.CurMp, t.MaxMp]
+                    Values = [drainTarget.CurMp, drainTarget.MaxMp]
                 });
-                if (t.Kind == ZoneEntityKind.Npc)
-                    AddHate(t, player, hate: Math.Max(1, burned));
+                if (drainTarget.Kind == ZoneEntityKind.Npc)
+                    AddHate(drainTarget, player, hate: Math.Max(1, burned));
             }
         });
         return null;

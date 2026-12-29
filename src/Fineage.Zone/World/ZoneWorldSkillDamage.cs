@@ -331,15 +331,18 @@ public sealed partial class ZoneWorld
             var victim = victims[i];
             var roll = RollSkillDamage(player, victim, combat, hit.Level, consumeResources, share);
             consumeResources = false;
-            rows[i] = new SkillHitRow(victim.ObjectId, roll.Damage, roll.Flags);
-            if (roll.Damage > 0 && victim.Kind != ZoneEntityKind.Player)
-                QueueAttackerDamageLine(player, victim, roll.Damage, roll.Flags);
-            Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, roll.Damage, combat.SkillId, hit.Level, now,
-                roll.Lethal, roll.Flags, 0, roll.AcisShieldDefense));
-            if (victim.Summon == null && (roll.Damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
+            var reflect = RollAcisSkillReflect(victim, template);
+            var (damage, magicRedirect, physicalVengeance) =
+                ResolveSkillReflectDamage(player, victim, template, roll.Damage, reflect);
+            rows[i] = new SkillHitRow(victim.ObjectId, damage, roll.Flags);
+            if (damage > 0 && victim.Kind != ZoneEntityKind.Player && !magicRedirect)
+                QueueAttackerDamageLine(player, victim, damage, roll.Flags);
+            Post(new SkillDamageMessage(player.ObjectId, victim.ObjectId, damage, combat.SkillId, hit.Level, now,
+                roll.Lethal, roll.Flags, 0, roll.AcisShieldDefense, reflect, magicRedirect, physicalVengeance));
+            if (victim.Summon == null && (damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
                 template.AppliesAbnormal && template.TryLevelData(hit.Level, out _))
                 Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now,
-                    share.Spiritshot, roll.AcisShieldDefense));
+                    share.Spiritshot, roll.AcisShieldDefense, reflect));
         }
 
         if (share.ShotsCaptured)

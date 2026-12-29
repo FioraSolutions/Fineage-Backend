@@ -171,6 +171,25 @@ public sealed class ZoneCombatAcisSkillReflectTests
             ZoneCombat.CalcSkillReflect(new ScriptedRandom(0), req));
     }
 
+    [Theory]
+    [InlineData("MDAM", (byte)3, true, true)]
+    [InlineData("MDAM", (byte)1, true, true)]
+    [InlineData("BLOW", (byte)3, true, false)]
+    [InlineData("BLOW", (byte)1, true, true)]
+    [InlineData("DEBUFF", (byte)3, false, false)]
+    [InlineData("DEBUFF", (byte)1, false, true)]
+    public void SkillReflectSucceedApplies_matches_acis_handler_semantics(
+        string skillType, byte reflect, bool damagePath, bool expected) =>
+        Assert.Equal(expected,
+            ZoneCombat.SkillReflectSucceedApplies((ZoneCombat.AcisSkillReflect)reflect, skillType, damagePath));
+
+    [Fact]
+    public void Vengeance_counter_formula_matches_acis_pdam()
+    {
+        int damage = ZoneCombat.AcisVengeanceCounterDamage(1000, 500);
+        Assert.Equal(1400, damage);
+    }
+
     sealed class ScriptedRandom(int next) : Random
     {
         int _next = next;

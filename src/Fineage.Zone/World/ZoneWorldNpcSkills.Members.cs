@@ -192,12 +192,16 @@ public sealed partial class ZoneWorld
         else
             roll = RollNpcSkillDamage(npc, target, hit.Combat, hit.Level);
         int damage = roll.Damage;
+        var template = _game.Skills.Find(hit.Combat.SkillId) ?? _game.Skills.Require(hit.Combat.SkillId);
+        var reflect = RollAcisSkillReflect(target, template);
+        var (_, magicRedirect, physicalVengeance) = ResolveSkillReflectDamage(npc, target, template, damage, reflect);
         FanoutSkillHitLaunched(npc, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
         ZoneHotPathLogs.NpcSkillHit(hit.Combat.SkillId, hit.Level, damage);
         // The target may be owned by another region: HP, triggers, death land at the stage barrier.
         int spiritAtEffect = spiritCap > 0 ? spiritCap : 0;
         Post(new SkillDamageMessage(npc.ObjectId, target.ObjectId, damage, hit.Combat.SkillId, hit.Level, now,
-            roll.Lethal, roll.Flags, spiritAtEffect, roll.AcisShieldDefense));
+            roll.Lethal, roll.Flags, spiritAtEffect, roll.AcisShieldDefense, reflect, magicRedirect,
+            physicalVengeance));
     }
 
     /// <summary>

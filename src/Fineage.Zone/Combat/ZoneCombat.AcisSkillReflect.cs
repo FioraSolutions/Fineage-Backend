@@ -76,4 +76,21 @@ public static partial class ZoneCombat
     }
 
     public static bool SkillReflectBlocksEffect(AcisSkillReflect reflect) => reflect != AcisSkillReflect.Failed;
+
+    /// <summary>aCis <c>Pdam</c>/<c>Blow</c> vengeance counter: <c>700 * targetPAtk / casterPDef</c>.</summary>
+    public static int AcisVengeanceCounterDamage(double defenderPAtk, double attackerPDef) =>
+        (int)(700d * defenderPAtk / Math.Max(1d, attackerPDef));
+
+    public static bool SkillReflectSucceedApplies(AcisSkillReflect reflect, string? acisSkillType, bool damageSkillPath)
+    {
+        if (damageSkillPath &&
+            string.Equals((acisSkillType ?? "").Trim(), "BLOW", StringComparison.OrdinalIgnoreCase))
+            return reflect == AcisSkillReflect.Succeed;
+        if (damageSkillPath)
+            return (reflect & AcisSkillReflect.Succeed) != 0;
+        return reflect == AcisSkillReflect.Succeed;
+    }
+
+    public static bool SkillReflectHasVengeance(AcisSkillReflect reflect) =>
+        (reflect & AcisSkillReflect.Vengeance) != 0;
 }
