@@ -14,10 +14,10 @@ one PR per seam, not one PR per hook.
 
 | measure | value |
 |---|---|
-| declarations `*ForTest` / `*ForTests` in `src/` | **4** |
-| distinct hooks (file + name) | **4** |
-| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **4** |
-| referenced by at least one test or tool | 4 |
+| declarations `*ForTest` / `*ForTests` in `src/` | **3** |
+| distinct hooks (file + name) | **3** |
+| frozen in `docs/audit/for-tests-hooks.baseline.txt` | **3** |
+| referenced by at least one test or tool | 3 |
 | referenced by nothing (dead) | 0 |
 | reachable from production code (`dangerous`) | 0 |
 | test seams **without** `ForTest` in the name (below) | 75 |
@@ -26,7 +26,7 @@ The issue estimated ~106. A plain `rg ForTests src/` returns 104 **lines**, whic
 `ForTest` hook, every overload and the field/property forms — that is why the numbers differ. The
 declaration count above is the real number, and the baseline freezes it.
 
-Of the 4, 0 are already on the production path (batch 1), 0 are dead (batch 0), and the remaining 4 are
+Of the 3, 0 are already on the production path (batch 1), 0 are dead (batch 0), and the remaining 3 are
 reached only from `tests/` and `tools/`.
 
 There was no baseline to compare against before this PR (`rg ForTests scripts/ .github/ tools/` finds
@@ -43,7 +43,7 @@ nothing), so there was no existing guard: this was the first one and it started 
 | `network` — network observation | 0 | fan-out and audience: who received a packet, what entered a frame | assert on the packets the fake `NetBridge` already records, instead of reading world indexes |
 | `combat` — combat pipeline | 2 | damage, kills, swings, casts: a test-injected shortcut into the combat pipeline | drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that |
 | `fixture` — world fixture | 0 | state setup: spawn, placement, party, stats — what a player or the spawn system does in production | no production seam needed: a world builder in the test project (spawn through the real enter path), then delete the hook from `src/` |
-| `state` — domain state | 2 | reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence) | go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour |
+| `state` — domain state | 1 | reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence) | go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour |
 
 Removal tag in the tables: **(a)** a real public API/port already exists; **(b)** a shared seam is needed
 (`IZoneTime`/`IRegionRandom`/a persistence worker, one interface for the whole group); **(c)** the test checks
@@ -145,7 +145,7 @@ rest are the same kind of seam as a `*ForTests` setter, just without the name.
 | `FishingTable` | `src/Fineage.Zone/World/ZoneWorldFishing.cs:56` | `NetFishingTests.cs:60` |
 | `EnterChainBudget` | `src/Fineage.Zone/World/ZoneWorldLogoutChain.cs:23` | `RelogChainsAfterLogoutSaveTests.cs:59` |
 | `SubclassRequireQuests` | `src/Fineage.Zone/World/ZoneWorldSubclass.cs:52` | `NetSubclassTests.cs:226` |
-| `WireSessionId` | `src/Fineage.Zone/ZoneSession.cs:19` | `NetBypassRefusalLeakTests.cs:282`, `NetBypassRefusalLeakTests.cs:309` |
+| `WireSessionId` | `src/Fineage.Zone/ZoneSession.cs:19` | `NetBypassRefusalLeakTests.cs:281`, `NetBypassRefusalLeakTests.cs:309` |
 
 ## First: hooks that change production behaviour
 
@@ -179,13 +179,12 @@ only tests start is a hook chain, not production.
 | `SetEnableExtendedAttackSplashForTests` | `src/Fineage.Zone/ZoneCombatSettings.cs:50` | 1: `AttackExtendedSplashTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 | `ResetEnableExtendedAttackSplashForTests` | `src/Fineage.Zone/ZoneCombatSettings.cs:53` | 1: `AttackExtendedSplashTests.cs` | the combat pipeline | (a) drive the pipeline through its real entry (`AttackRequest`, target death, the NPC think tick); where a trace already exists (`CombatTrace`) assert on that | S |
 
-### domain state (`state`) — 2
+### domain state (`state`) — 1
 
 **What they stand in for:** reading or forcing domain internals: a collection, a state machine, a stored value (clan, hall, siege, pets, fishing, telemetry, the enter sequence).
 
 | hook | file:line | tests using it | substitutes | how it leaves `src/` | S/M/L |
 |---|---|---|---|---|---|
-| `ClearLogBudgetForTests` | `src/Fineage.Zone/Net/ZoneGameplayIngressRefusal.cs:56` | 1: `NetBypassRefusalLeakTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 | `ResetTruncationWarnForTests` | `src/Fineage.Zone/World/AttackSplashWireSnapshot.cs:53` | 1: `AttackExtendedSplashTests.cs` | internal state — forces a domain transition | (a) go through the real entry (packet, bypass, command) that already exists, or rewrite the assertion to observable behaviour | M |
 
 ## Order of removal — one PR per batch
@@ -207,13 +206,12 @@ varied group for last, split per domain.
 **Batch 2 — file-write port (#1242):** former `BeforeReplaceForTests` / `BeforeDirectorySyncForTests` statics are removed. Durable steps are `IDurableFileOps.WriteExclusiveWithFlushToDisk`, `AtomicReplace`, `SyncDirectory` with production `OsDurableFileOps`; `AtomicJsonDurableWriter` requires the port in its constructor (no nullable observer). Durability tests use delegating `IDurableFileOps` implementations in the test assembly.
 
 | 5 | combat pipeline | 2 | drive `AttackRequest`/death/NPC think, or assert on `CombatTrace` | combat hooks are the bulk of the test-injected shortcuts and share one entry |
-| 7 | domain state — split per domain | 2 | real command/bypass entry per domain, or observable assertions | largest and most varied; a single PR for it would be unreviewable |
+| 7 | domain state — split per domain | 1 | real command/bypass entry per domain, or observable assertions | largest and most varied; a single PR for it would be unreviewable |
 | — | randomness | 0 named hooks | no batch of its own | no `*ForTest` hook substitutes a roll. The random seam already exists (`IRegionRandom` with `SeededRegionRandom`), and the only test control over randomness is a settable `SoulCrystalRandom`/`forceSuccess` — both leave with their owner's batch |
 
-Batch 7 splits into one PR per domain, because 2 hooks in one diff cannot be reviewed:
+Batch 7 splits into one PR per domain, because 1 hooks in one diff cannot be reviewed:
 
-- **7.1 telemetry, enter, packets** — 1: `ClearLogBudgetForTests`
-- **7.2 other domain state** — 1: `ResetTruncationWarnForTests`
+- **7.1 other domain state** — 1: `ResetTruncationWarnForTests`
 
 ## How the guard works
 
