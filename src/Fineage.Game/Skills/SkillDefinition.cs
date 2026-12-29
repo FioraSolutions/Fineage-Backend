@@ -122,9 +122,25 @@ public sealed class SkillDefinition
 
     /// <summary>
     /// Mobius <c>activateRate</c> for <c>calcSkillSuccess</c>.
-    /// −1 = always land (no roll); 0 = missing / treat as always land for non-debuffs.
+    /// −1 = always land (no roll); per-level table uses <see cref="ActivateRateLevels"/>.
     /// </summary>
     public int ActivateRate { get; init; }
+
+    /// <summary>Per-rank <c>activateRate</c> when Mobius uses a level table (e.g. Curse of Shade 4705).</summary>
+    public int[] ActivateRateLevels { get; init; } = [];
+
+    /// <summary>Mobius <c>activateRate</c> at <paramref name="skillLevel"/>.</summary>
+    public int ActivateRateAt(int skillLevel)
+    {
+        if (DebuffLandMetadata.IsGuaranteedLand(ActivateRate))
+            return ActivateRate;
+        if (ActivateRateLevels.Length > 0)
+        {
+            int index = Math.Clamp(Math.Max(1, skillLevel), 1, ActivateRateLevels.Length) - 1;
+            return ActivateRateLevels[index];
+        }
+        return ActivateRate;
+    }
 
     /// <summary>Mobius <c>lvlBonusRate</c> in calcSkillSuccess (default 1).</summary>
     public int LvlBonusRate { get; init; } = 1;

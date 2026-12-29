@@ -39,6 +39,18 @@ public sealed class DebuffLandRateTests
     }
 
     [Fact]
+    public void Debuff_land_chance_scales_with_target_WIT()
+    {
+        double lowWit = ZoneCombat.DebuffLandChance(
+            activateRate: 80, basicProperty: "WIT", magicLevel: 50, lvlBonusRate: 1,
+            targetLevel: 50, targetBaseStat: 20, traitMod: 1d);
+        double highWit = ZoneCombat.DebuffLandChance(
+            activateRate: 80, basicProperty: "WIT", magicLevel: 50, lvlBonusRate: 1,
+            targetLevel: 50, targetBaseStat: 40, traitMod: 1d);
+        Assert.True(lowWit > highWit, $"lower WIT should land more often: {lowWit} vs {highWit}");
+    }
+
+    [Fact]
     public void Debuff_land_chance_scales_with_skill_magic_level()
     {
         double low = ZoneCombat.DebuffLandChance(

@@ -7,6 +7,7 @@ using Fineage.Protocol;
 using Fineage.Zone.Combat;
 using Fineage.Zone.Geo;
 using Fineage.Zone.Siege;
+using Fineage.Zone.Tests.Support;
 using Fineage.Zone.World;
 using Xunit;
 
@@ -44,12 +45,6 @@ public sealed class SummonSpecialActionMatrixTests
             geo: Geo.GeoEngine.Empty,
             siege: mobiusSiege ? SiegeSettings.Mobius : null,
             combatRandom: new AlwaysLandCombatRandom()), clock);
-    }
-
-    sealed class AlwaysLandCombatRandom : Random
-    {
-        public override int Next(int maxValue) => 0;
-        public override int Next(int minValue, int maxValue) => minValue;
     }
 
     sealed class NeverLandCombatRandom : Random
