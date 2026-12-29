@@ -117,43 +117,6 @@ public sealed partial class ZoneWorld
             AbortCast(actor, "fear", notify: false);
     }
 
-    void ChaseStep(ZoneEntity npc, ZoneEntity target, long now)
-    {
-        if (IsTreasureBox(npc.NpcId))
-            return;
-        double dx = target.X - npc.X;
-        double dy = target.Y - npc.Y;
-        double dist = Math.Sqrt(dx * dx + dy * dy);
-        double stopAt = ApproachStopDistance(AttackReachAgainst(npc, target), Math.Abs(target.Z - npc.Z));
-        if (dist <= stopAt)
-            return;
-
-        // Destination: point at stopAt from the target on the npc side (Mobius moveToPawn offset).
-        int destX = (int)Math.Round(target.X - dx / dist * stopAt);
-        int destY = (int)Math.Round(target.Y - dy / dist * stopAt);
-        int destZ = target.Z;
-
-        long ddx = destX - (long)npc.ChaseDestX, ddy = destY - (long)npc.ChaseDestY;
-        if (!npc.Chasing || !npc.MoveActive || ddx * ddx + ddy * ddy > 40L * 40L)
-        {
-            if (!npc.HomeSet)
-            {
-                npc.HomeSet = true;
-                (npc.HomeX, npc.HomeY, npc.HomeZ) = (npc.X, npc.Y, npc.Z);
-            }
-            SetReturningHome(npc, false);
-            if (!npc.Running)
-            {
-                // Mobius AttackableAI: setRunning() on attack intention -> ChangeMoveType(run).
-                npc.Running = true;
-                FanoutMoveType(npc);
-            }
-            npc.Chasing = true;
-            npc.ChaseDestX = destX;
-            npc.ChaseDestY = destY;
-            StartNpcMove(npc, destX, destY, destZ, now);
-        }
-    }
 
     void BroadcastNpcMove(ZoneEntity npc, int destX, int destY, int destZ)
     {

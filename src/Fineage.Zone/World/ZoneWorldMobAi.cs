@@ -301,12 +301,20 @@ public sealed partial class ZoneWorld
         // CC immobilize: no chase and no swing. ImmobileBuff: no chase, but adjacent melee still runs (Mobius).
         if (MobAttackThinkStoppedByImmobilize(npc, player))
             return;
-        // Mobius thinkAttack: no LOS to the most hated → moveTo(target) instead of swinging.
-        if (!ZoneCombat.Within(npc.X, npc.Y, player.X, player.Y, AttackReachAgainst(npc, player)) ||
-            !CanSeeTarget(npc, player))
+        // aCis 382 AttackableAI.thinkAttack melee gate: dynamic range, then LOS; chase uses live pawn offset / pathfind.
+        var think = MobMeleeThinkRangeFor(npc, player);
+        double meleeDist = PlanarDistance(npc, player);
+        bool inMeleeReach = meleeDist <= think.Range;
+        bool los = CanSeeTarget(npc, player);
+        if (!inMeleeReach)
         {
-            // Mobius AttackableAI.thinkAttack -> moveToPawn(target, range): mob runs to the attacker.
-            ChaseStep(npc, player, now);
+            MobDirectChaseStep(npc, player, think.ChaseOffset, now);
+            return;
+        }
+
+        if (!los)
+        {
+            MobLosChaseStep(npc, player, now);
             return;
         }
         if (npc.Chasing)
