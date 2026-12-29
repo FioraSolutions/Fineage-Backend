@@ -70,6 +70,7 @@ public sealed class SkillStatEffectCatalog
         ["skillCritical"] = CombatStat.SkillCritical,
         ["skillCriticalProbability"] = CombatStat.SkillCriticalProbability,
         ["atkCountMax"] = CombatStat.AtkCountMax,
+        ["powerAttackAngle"] = CombatStat.PowerAttackAngle,
         ["pAtkRange"] = CombatStat.PAtkRange,
         ["breath"] = CombatStat.Breath,
         ["fall"] = CombatStat.Fall,

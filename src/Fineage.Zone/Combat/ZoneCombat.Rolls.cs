@@ -73,12 +73,51 @@ public static partial class ZoneCombat
         return angle < 0 ? angle + 360 : angle;
     }
 
+    const double HeadingToDegrees = 182.044444444;
+
+    static double WrapAngleDiff(double angleDiff, double maxAngleDiff)
+    {
+        if (angleDiff <= -360 + maxAngleDiff)
+            angleDiff += 360;
+        if (angleDiff >= 360 - maxAngleDiff)
+            angleDiff -= 360;
+        return angleDiff;
+    }
+
     static bool WithinAngle(double angleChar, int heading, double maxDiff = 60)
     {
-        double diff = angleChar - heading / 182.044444444;
-        if (diff <= -360 + maxDiff) diff += 360;
-        if (diff >= 360 - maxDiff) diff -= 360;
+        double diff = WrapAngleDiff(angleChar - heading / HeadingToDegrees, maxDiff);
         return Math.Abs(diff) <= maxDiff;
+    }
+
+    /// <summary>
+    /// aCis <c>L2Character.isFacing</c> / Mobius <c>Creature.isFacing</c>: bearing from
+    /// (<paramref name="fromX"/>,<paramref name="fromY"/>) to the target lies within
+    /// <paramref name="attackArcDegrees"/> of <paramref name="heading"/> (half-arc each side).
+    /// </summary>
+    /// <remarks>
+    /// Zero XY distance: stock aCis uses <c>atan2(0,0)=0°</c>, which rejects melee-stack victims when heading
+    /// is not east. Fineage returns <c>true</c> here so co-located splash candidates are not dropped (#1539).
+    /// </remarks>
+    public static bool IsFacing(int fromX, int fromY, int toX, int toY, int heading, int attackArcDegrees)
+    {
+        if (fromX == toX && fromY == toY)
+            return true;
+        double maxAngleDiff = attackArcDegrees / 2.0;
+        double angleTarget = AngleFrom(fromX, fromY, toX, toY);
+        double angleChar = heading / HeadingToDegrees;
+        double angleDiff = WrapAngleDiff(angleChar - angleTarget, maxAngleDiff);
+        return Math.Abs(angleDiff) <= maxAngleDiff;
+    }
+
+    /// <summary>Exposes the signed degree gap used by <see cref="IsFacing"/> (for combat trace / tests).</summary>
+    public static double FacingAngleDiffDegrees(int fromX, int fromY, int toX, int toY, int heading)
+    {
+        if (fromX == toX && fromY == toY)
+            return 0;
+        double angleTarget = AngleFrom(fromX, fromY, toX, toY);
+        double angleChar = heading / HeadingToDegrees;
+        return WrapAngleDiff(angleChar - angleTarget, 180);
     }
 
     /// <summary>Mobius <c>Creature.isBehind</c>: angle attacker→target within 60° of the target's heading.</summary>

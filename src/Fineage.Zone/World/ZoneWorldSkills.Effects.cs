@@ -613,36 +613,106 @@ public sealed partial class ZoneWorld
         _aoi.CollectVisible(player.ObjectId, visible);
         visible.Sort();
         int attackerRadius = CollisionRadiusOf(player);
+        int attackArc = ps.PowerAttackAngle;
         int queued = 0;
         foreach (int id in visible)
         {
             if (queued >= extra)
+            {
+                if (CombatTrace.Enabled)
+                    TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity: null, "splash_cap");
                 break;
+            }
+
             if (!_byId.TryGetValue(id, out var entity))
+            {
+                if (CombatTrace.Enabled)
+                    TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity: null, "unknown_id");
                 continue;
+            }
+
             if (ReferenceEquals(entity, primary) || ReferenceEquals(entity, player))
                 continue;
             if (entity.Dead || entity.CurHp <= 0)
+            {
+                TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "dead");
                 continue;
+            }
+
             if (!SameInstance(player.ObjectId, entity.ObjectId))
+            {
+                TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "instance");
                 continue;
+            }
+
             if (!IsAttackable(player, entity))
+            {
+                TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "not_attackable");
                 continue;
+            }
+
             if (RefusedHostileSkillVictim(player, entity, primary: primary))
+            {
+                TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "refused_victim");
                 continue;
+            }
+
             int reach = ZoneCombat.AttackReach(ps.AttackRange, attackerRadius, CollisionRadiusOf(entity));
+            int dist = ZoneCombat.DistanceXy(player.X, player.Y, entity.X, entity.Y);
             if (!ZoneCombat.Within(player.X, player.Y, entity.X, entity.Y, reach))
+            {
+                TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "out_of_reach", dist, reach);
                 continue;
-            // Mobius doAttackHitByPole: splash victims must be in the attacker's frontal arc (120°).
-            if (!ZoneCombat.IsInFrontOf(entity.X, entity.Y, player.X, player.Y, player.Heading))
+            }
+
+            double bearing = ZoneCombat.AngleFrom(player.X, player.Y, entity.X, entity.Y);
+            double angleDiff = ZoneCombat.FacingAngleDiffDegrees(player.X, player.Y, entity.X, entity.Y, player.Heading);
+            if (!ZoneCombat.IsFacing(player.X, player.Y, entity.X, entity.Y, player.Heading, attackArc))
+            {
+                TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "out_of_arc",
+                    dist, reach, bearing, angleDiff, attackArc);
                 continue;
+            }
+
             var (damage, flags) = RollPlayerMelee(player, ps, entity, soulshot);
-            // Mobius onHitTimer -> sendDamageMessage per splash target, at hit time.
             hits.Add(new PendingMeleeHit(player.ObjectId, entity.ObjectId, damage, due, flags, AttackerLine: true));
             queued++;
+            TracePoleSplashCandidate(player, primary, ps, extra, queued, id, entity, "hit",
+                dist, reach, bearing, angleDiff, attackArc);
         }
 
         return hits;
+    }
+
+    void TracePoleSplashCandidate(
+        ZoneEntity player, ZoneEntity primary, PlayerCombatStats ps, int splashCap, int queued,
+        int candidateId, ZoneEntity? entity, string reason, int dist = -1, int reach = -1,
+        double bearingDeg = double.NaN, double angleDiffDeg = double.NaN, int attackArc = 0)
+    {
+        if (!CombatTrace.Enabled)
+            return;
+        int ex = entity?.X ?? 0;
+        int ey = entity?.Y ?? 0;
+        bool coLocatedPlayer = entity != null && entity.X == player.X && entity.Y == player.Y;
+        bool coLocatedPrimary = entity != null && entity.X == primary.X && entity.Y == primary.Y;
+        CombatTrace.Write("combat.pole.splash",
+            ("atk", player.ObjectId),
+            ("primary", primary.ObjectId),
+            ("cand", candidateId),
+            ("px", player.X), ("py", player.Y),
+            ("ex", ex), ("ey", ey),
+            ("dist", dist),
+            ("reach", reach),
+            ("bearing", double.IsNaN(bearingDeg) ? null : Math.Round(bearingDeg, 2)),
+            ("angleDiff", double.IsNaN(angleDiffDeg) ? null : Math.Round(angleDiffDeg, 2)),
+            ("heading", player.Heading),
+            ("arc", attackArc > 0 ? attackArc : ps.PowerAttackAngle),
+            ("atkCountMax", ps.AtkCountMax),
+            ("splashCap", splashCap),
+            ("queued", queued),
+            ("coLocPlayer", coLocatedPlayer),
+            ("coLocPrimary", coLocatedPrimary),
+            ("reason", reason));
     }
 
     [ThreadStatic] static List<int>? t_splashCandidates;
