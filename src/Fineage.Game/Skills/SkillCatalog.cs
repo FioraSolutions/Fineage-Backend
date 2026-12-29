@@ -149,6 +149,7 @@ public sealed class SkillCatalog
 
             var (affectScalar, affectLevels) = ParseAffectRange(row.AffectRange);
             var (activateScalar, activateLevels) = ParseActivateRate(row.ActivateRate, row.SkillId);
+            var (effectScalar, effectLevels) = ParseEffectPower(row.EffectPower, row.SkillId);
 
             skills.Add(new SkillDefinition(
                 row.SkillId,
@@ -173,6 +174,12 @@ public sealed class SkillCatalog
                 ActivateRateLevels = activateLevels,
                 LvlBonusRate = row.LvlBonusRate <= 0 ? 1 : row.LvlBonusRate,
                 BasicProperty = (row.BasicProperty ?? "").Trim().ToUpperInvariant(),
+                LevelDepend = row.LevelDepend,
+                IgnoreResists = row.IgnoreResists,
+                EffectType = (row.EffectType ?? "").Trim().ToUpperInvariant(),
+                EffectPower = effectScalar,
+                EffectPowerLevels = effectLevels,
+                LandEffectTemplates = ReadLandEffectTemplates(row.LandEffectTemplates),
                 EffectPoints = row.EffectPoint is { Count: > 0 } ep ? ep : [],
                 UsingKinds = (row.UsingKinds ?? []).Where(k => !string.IsNullOrWhiteSpace(k)).Select(k => k.Trim().ToUpperInvariant()).ToArray(),
                 CastCondition = row.CastCondition is { ValueKind: JsonValueKind.Object } cc
@@ -191,6 +198,44 @@ public sealed class SkillCatalog
         return new SkillCatalog(skills, where);
     }
 
+
+    static IReadOnlyList<AcisLandEffectTemplate> ReadLandEffectTemplates(List<LandEffectTemplateDto>? rows)
+    {
+        if (rows is not { Count: > 0 })
+            return [];
+        var list = new List<AcisLandEffectTemplate>(rows.Count);
+        foreach (var row in rows)
+        {
+            string name = (row.Name ?? "").Trim();
+            if (name.Length == 0)
+                continue;
+            list.Add(new AcisLandEffectTemplate(
+                name,
+                row.RawEffectPower,
+                row.RawEffectType,
+                row.ResolvedEffectPower,
+                string.IsNullOrWhiteSpace(row.ResolvedEffectType) ? null : row.ResolvedEffectType.Trim().ToUpperInvariant()));
+        }
+        return list;
+    }
+
+    static (int Scalar, int[] Levels) ParseEffectPower(JsonElement raw, int skillId)
+    {
+        if (raw.ValueKind is JsonValueKind.Undefined or JsonValueKind.Null)
+            return (0, []);
+        if (raw.ValueKind == JsonValueKind.Number)
+            return (raw.GetInt32(), []);
+        if (raw.ValueKind != JsonValueKind.Array)
+            throw new InvalidDataException(
+                $"skills.json skill {skillId} effectPower must be a number or array, got {raw.ValueKind}.");
+        var levels = new int[raw.GetArrayLength()];
+        int i = 0;
+        foreach (var item in raw.EnumerateArray())
+            levels[i++] = item.GetInt32();
+        if (levels.Length == 0)
+            return (0, []);
+        return levels.All(v => v == levels[0]) ? (levels[0], []) : (levels[0], levels);
+    }
 
     static (int Scalar, int[] Levels) ParseActivateRate(JsonElement raw, int skillId)
     {
@@ -267,6 +312,11 @@ public sealed class SkillCatalog
         public JsonElement ActivateRate { get; set; }
         public int LvlBonusRate { get; set; } = 1;
         public string? BasicProperty { get; set; }
+        public int? LevelDepend { get; set; }
+        public bool IgnoreResists { get; set; }
+        public string? EffectType { get; set; }
+        public JsonElement EffectPower { get; set; }
+        public List<LandEffectTemplateDto>? LandEffectTemplates { get; set; }
         public int MagicType { get; set; }
         public int EffectRange { get; set; }
         public JsonElement? AffectRange { get; set; }
@@ -282,6 +332,15 @@ public sealed class SkillCatalog
         public bool StaticReuse { get; set; }
         public List<PlayerConditionDto>? PlayerConditions { get; set; }
         public List<LevelDto>? LevelData { get; set; }
+    }
+
+    sealed class LandEffectTemplateDto
+    {
+        public string? Name { get; set; }
+        public string? RawEffectPower { get; set; }
+        public string? RawEffectType { get; set; }
+        public int? ResolvedEffectPower { get; set; }
+        public string? ResolvedEffectType { get; set; }
     }
 
     sealed class PlayerConditionDto

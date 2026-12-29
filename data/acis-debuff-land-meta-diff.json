@@ -1,0 +1,2831 @@
+{
+  "skillCount": 257,
+  "skills": [
+    {
+      "skillId": 18,
+      "name": "Aura of Hate",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 28,
+      "name": "Aggression",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 48,
+      "name": "Thunder Storm",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 81,
+      "name": "Punch of Doom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 84,
+      "name": "Poison Blade Dance",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 92,
+      "name": "Shield Stun",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 95,
+      "name": "Cripple",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 96,
+      "name": "Bleed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 97,
+      "name": "Sanctuary",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 98,
+      "name": "Sword Symphony",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 100,
+      "name": "Stun Attack",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 101,
+      "name": "Stunning Shot",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 102,
+      "name": "Entangle",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 103,
+      "name": "Corpse Plague",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 105,
+      "name": "Freezing Strike",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 106,
+      "name": "Veil",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 107,
+      "name": "Holy Aura",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 115,
+      "name": "Power Break",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 116,
+      "name": "Howl",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 120,
+      "name": "Stunning Fist",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 122,
+      "name": "Hex",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 127,
+      "name": "Hamstring",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 129,
+      "name": "Poison",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 223,
+      "name": "Sting",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 260,
+      "name": "Hammer Crush",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 279,
+      "name": "Lightning Strike",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 281,
+      "name": "Soul Breaker",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 342,
+      "name": "Touch of Death",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 352,
+      "name": "Shield Bash",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 353,
+      "name": "Shield Slam",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 354,
+      "name": "Hamstring Shot",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 358,
+      "name": "Bluff",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 361,
+      "name": "Shock Blast",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 362,
+      "name": "Armor Crush",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 367,
+      "name": "Dance of Medusa",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 400,
+      "name": "Tribunal",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 401,
+      "name": "Judgment",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 402,
+      "name": "Arrest",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 403,
+      "name": "Shackle",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 404,
+      "name": "Mass Shackling",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 407,
+      "name": "Psycho Symphony",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 408,
+      "name": "Demonic Blade Dance",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 412,
+      "name": "Sand Bomb",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 437,
+      "name": "Song of Silence",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 452,
+      "name": "Shock Stomp",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1042,
+      "name": "Hold Undead",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1049,
+      "name": "Requiem",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1064,
+      "name": "Silence",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1069,
+      "name": "Sleep",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1071,
+      "name": "Surrender To Water",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1072,
+      "name": "Sleeping Cloud",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1074,
+      "name": "Surrender To Wind",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1083,
+      "name": "Surrender To Fire",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1092,
+      "name": "Fear",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1095,
+      "name": "Venom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1096,
+      "name": "Seal of Chaos",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1097,
+      "name": "Dreaming Spirit",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1099,
+      "name": "Seal of Slow",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1100,
+      "name": "Chill Flame",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1101,
+      "name": "Blaze Quake",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1102,
+      "name": "Aura Sink",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1104,
+      "name": "Seal of Winter",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1107,
+      "name": "Frost Flame",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1108,
+      "name": "Seal of Flame",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1160,
+      "name": "Slow",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1163,
+      "name": "Curse Discord",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1164,
+      "name": "Curse: Weakness",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1167,
+      "name": "Poisonous Cloud",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1168,
+      "name": "Curse: Poison",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1169,
+      "name": "Curse Fear",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1170,
+      "name": "Anchor",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1183,
+      "name": "Freezing Shackle",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1184,
+      "name": "Ice Bolt",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1201,
+      "name": "Dryad Root",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1206,
+      "name": "Wind Shackle",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1208,
+      "name": "Seal of Binding",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1209,
+      "name": "Seal of Poison",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1210,
+      "name": "Seal of Gloom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1222,
+      "name": "Curse Chaos",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1223,
+      "name": "Surrender To Earth",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1224,
+      "name": "Surrender To Poison",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1231,
+      "name": "Aura Flare",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1233,
+      "name": "Decay",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1236,
+      "name": "Frost Bolt",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1237,
+      "name": "Ice Dagger",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1244,
+      "name": "Freezing Flame",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1246,
+      "name": "Seal of Silence",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1247,
+      "name": "Seal of Scourge",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1248,
+      "name": "Seal of Suspension",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1263,
+      "name": "Curse Gloom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1269,
+      "name": "Curse Disease",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1272,
+      "name": "Word of Fear",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1289,
+      "name": "Inferno",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1290,
+      "name": "Blizzard",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1291,
+      "name": "Demon Wind",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1298,
+      "name": "Mass Slow",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1336,
+      "name": "Curse of Doom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1337,
+      "name": "Curse of Abyss",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1338,
+      "name": "Arcane Chaos",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1339,
+      "name": "Fire Vortex",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1340,
+      "name": "Ice Vortex",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1341,
+      "name": "Wind Vortex",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1342,
+      "name": "Light Vortex",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1343,
+      "name": "Dark Vortex",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1358,
+      "name": "Block Shield",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1359,
+      "name": "Block Wind Walk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1360,
+      "name": "Mass Block Shield",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1361,
+      "name": "Mass Block Wind Walk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1366,
+      "name": "Seal of Despair",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1367,
+      "name": "Seal of Disease",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1375,
+      "name": "Heroic Grandeur",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1376,
+      "name": "Heroic Dread",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1380,
+      "name": "Betray",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1382,
+      "name": "Mass Gloom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1383,
+      "name": "Mass Surrender to Fire",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1384,
+      "name": "Mass Surrender to Water",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1385,
+      "name": "Mass Surrender to Wind",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1386,
+      "name": "Arcane Disruption",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1394,
+      "name": "Trance",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 1396,
+      "name": "Magical Backfire",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 2234,
+      "name": "Disrupting Arrow",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4018,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4019,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4034,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4037,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4038,
+      "name": "Decrease Atk.Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4046,
+      "name": "Sleep",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4047,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4054,
+      "name": "Decrease P. Def",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4063,
+      "name": "Paralysis",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4064,
+      "name": "Paralysis",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4072,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4073,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4075,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4076,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4098,
+      "name": "Silence",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4106,
+      "name": "Antharas Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4107,
+      "name": "Antharas Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4109,
+      "name": "Curse of Antharas",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4111,
+      "name": "Antharas Fossilization",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4117,
+      "name": "Paralysis",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4118,
+      "name": "Paralysis",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4119,
+      "name": "Decrease Accuracy",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4120,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4140,
+      "name": "Contract Payment",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4153,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4169,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4172,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4180,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4183,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4184,
+      "name": "Decrease Atk.Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4185,
+      "name": "Sleep",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4186,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4187,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4189,
+      "name": "Paralysis",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4196,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4197,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4199,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4200,
+      "name": "Decrease Atk.Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4201,
+      "name": "Sleep",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4202,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4203,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4205,
+      "name": "Paralysis",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4208,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4215,
+      "name": "Raid Curse",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4236,
+      "name": "Decrease Heal",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4237,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4249,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4259,
+      "name": "Toxic Smoke",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4382,
+      "name": "Curse of Lake Ghost",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4473,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4483,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4486,
+      "name": "Decrease P. Def",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4488,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4492,
+      "name": "Enlarging Head Curse",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4496,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4515,
+      "name": "Raid Curse",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4533,
+      "name": "Dance of Resistance",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4534,
+      "name": "Dance of Nihil",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4535,
+      "name": "Dance of Weakness",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4536,
+      "name": "Song of Seduce",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4537,
+      "name": "Song of Sweet Whisper",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4538,
+      "name": "Song of Temptation",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4539,
+      "name": "Curse of Vague",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4540,
+      "name": "Curse of Weakness",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4541,
+      "name": "Curse of Nihil",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4577,
+      "name": "Decrease Accuracy",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4579,
+      "name": "Bleed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4580,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4581,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4584,
+      "name": "Reducing P. Def Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4586,
+      "name": "Decrease Evasion",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4587,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4589,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4590,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4591,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4592,
+      "name": "Decrease P. Def",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4593,
+      "name": "Decrease P. Def",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4594,
+      "name": "Decrease P. Def",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4599,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4600,
+      "name": "Reducing P. Def Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4602,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4603,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4604,
+      "name": "Decrease P.Atk",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4605,
+      "name": "Surrender To Fire",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4606,
+      "name": "Poison",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4620,
+      "name": "Paralysis",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4640,
+      "name": "Sleep",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4643,
+      "name": "Decrease Speed",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4657,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4658,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4683,
+      "name": "Valakas Dragon Breath",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4684,
+      "name": "Valakas Dragon Breath",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4688,
+      "name": "Valakas Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4694,
+      "name": "Ultimate Debuff",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4695,
+      "name": "Ultimate Debuff",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4696,
+      "name": "Ultimate Debuff",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4705,
+      "name": "Curse of Shade",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4706,
+      "name": "Mass Curse of Shade",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4708,
+      "name": "Cursed Strike",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4710,
+      "name": "Wild Stun",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4724,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4725,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4726,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4727,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4728,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4744,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4745,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4746,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4747,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4748,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4759,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4760,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4761,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4762,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4763,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4769,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4770,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4771,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4772,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4773,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 4992,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5004,
+      "name": "Dimensional Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5081,
+      "name": "Silence",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5083,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5112,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5114,
+      "name": "Hold",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5117,
+      "name": "Stun",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5120,
+      "name": "Shock",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5137,
+      "name": "Hold of King",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5138,
+      "name": "Whiplash",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5140,
+      "name": "Force Curse",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5145,
+      "name": "Day of Doom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5196,
+      "name": "Pet Wind Shackle",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5197,
+      "name": "Pet Hex",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5198,
+      "name": "Pet Slow",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    },
+    {
+      "skillId": 5199,
+      "name": "Pet Curse Gloom",
+      "fields": [
+        "effectPower",
+        "effectType",
+        "ignoreResists",
+        "landEffectTemplates",
+        "levelDepend"
+      ]
+    }
+  ]
+}
