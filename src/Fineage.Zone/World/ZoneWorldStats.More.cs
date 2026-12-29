@@ -34,7 +34,7 @@ public sealed partial class ZoneWorld
         bool player = entity.Kind == ZoneEntityKind.Player;
         double speed = baseSpeed * (player
             ? EffectiveAttributes(entity).DexBonus
-            : StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, entity.Dex));
+            : NpcDexMoveMultiplier(entity));
         speed = mods.Apply(CombatStat.RunSpd, speed);
         // Mobius CreatureStat.getRunSpeed folds the //gmspeed multiplier after the stat funcs.
         speed *= entity.GmSpeedMultiplier;
@@ -116,6 +116,18 @@ public sealed partial class ZoneWorld
     /// Stat bonus table lookup. Out-of-range values (henna push, bad data) clamp and warn —
     /// never silently return 1.0 like the old SafeBonus swallow. Prefer <see cref="EffectiveAttributes"/> for players.
     /// </summary>
+    /// <summary>aCis <c>FuncMoveSpeed</c> on template DEX; missing DEX must not silently apply the 0→0.84 penalty.</summary>
+    double NpcDexMoveMultiplier(ZoneEntity entity)
+    {
+        if (entity.Dex > 0)
+            return StatBonus(PlayerClasses.StatBonuses, StatSlot.Dex, entity.Dex);
+        if (entity.Kind == ZoneEntityKind.Npc && entity.NpcId != 0)
+            ZoneLog.Error(
+                $"[speed] npcId={entity.NpcId} object={entity.ObjectId} \"{entity.Name}\" has invalid template DEX " +
+                $"({entity.Dex}); FuncMoveSpeed multiplier omitted until data is fixed");
+        return 1d;
+    }
+
     static double StatBonus(StatBonusTable table, StatSlot slot, int value)
     {
         double result = table.BonusClamped(slot, value, out bool clamped);

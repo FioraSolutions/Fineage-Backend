@@ -273,7 +273,6 @@ public sealed partial class ZoneWorld
             entity.CurHp = Math.Min(entity.MaxHp, stored.CurHp);
             entity.CurMp = Math.Min(entity.MaxMp, stored.CurMp);
         }
-        RefreshRunSpeed(entity);
         RegisterNpcPawn(entity);
         _summonIds.Add(objectId);
         owner.SummonObjectId = objectId;
