@@ -77,8 +77,8 @@ cover them.
 | `RunDamageTriggersOnStep` | `src/Fineage.Zone/World/ZoneWorldCastInterrupt.cs:72` | <summary>Test hook: hand damage to a player from an attacker (Mobius onCreatureDamageReceived path).</summary> |
 | `ReloadClansFromStore` | `src/Fineage.Zone/World/ZoneWorldClan.cs:135` | <summary>Test hook: reread clan rows the store gained after boot (siege registration reads this cache).</summary> |
 | `ProtectionBlessingRefusesAttack` | `src/Fineage.Zone/World/ZoneWorldCombat.cs:335` | <summary>Test hook: the PlayableAI blessing gate using the live effect, not a skill id.</summary> |
-| `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:517` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
-| `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:585` | test hooks |
+| `CubicActionUsesMagicAtk` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:536` | <summary>Test hook: offensive cubic actions participate in M.Atk debuff land rolls.</summary> |
+| `AdvanceCubics` | `src/Fineage.Zone/World/ZoneWorldCubics.cs:604` | test hooks |
 | `ApplyPlayerDeathOnStep` | `src/Fineage.Zone/World/ZoneWorldDeath.cs:41` | <summary>Test hook: full player death pipeline with a killer object id.</summary> |
 | `AdvanceDuels` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:708` | test hooks |
 | `SkillDamagePlayer` | `src/Fineage.Zone/World/ZoneWorldDuels.cs:723` | <summary>Test hook: a skill hit of <paramref name="damage"/> from <paramref name="attacker"/> on a player.</summary> |
