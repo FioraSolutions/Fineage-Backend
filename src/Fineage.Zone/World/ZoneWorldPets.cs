@@ -268,6 +268,7 @@ public sealed partial class ZoneWorld
             Pet = pet
         };
         ApplyPetLevel(entity, pet, npc, level);
+        RefreshRunSpeed(entity);
         if (stored != null)
         {
             entity.CurHp = Math.Min(entity.MaxHp, stored.CurHp);

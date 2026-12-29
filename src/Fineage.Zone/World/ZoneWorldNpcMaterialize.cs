@@ -28,7 +28,7 @@ public sealed partial class ZoneWorld
     {
         def = MergeSpawnCombatStats(def);
 
-        return new ZoneEntity
+        var entity = new ZoneEntity
         {
             ObjectId = def.ObjectId,
             Kind = ZoneEntityKind.Npc,
@@ -93,11 +93,13 @@ public sealed partial class ZoneWorld
             AiImmobilizeSkills = _npcAiSupport.Get(def.NpcId)?.Immobilize,
             AiSilenceSkills = _npcAiSupport.Get(def.NpcId)?.Silence,
             AiSuicideSkills = _npcAiSupport.Get(def.NpcId)?.Suicide,
-            RunSpeed = def.RunSpeed,
-            WalkSpeed = def.WalkSpeed,
             GlobalAggro = -10,
             RandomAnimationEnabled = ResolveRandomAnimationEnabled(def),
         };
+        entity.BaseRunSpeed = def.RunSpeed;
+        entity.BaseWalkSpeed = def.WalkSpeed;
+        RefreshRunSpeed(entity);
+        return entity;
     }
 
     bool ResolveRandomAnimationEnabled(SpawnNpcDefinition def)

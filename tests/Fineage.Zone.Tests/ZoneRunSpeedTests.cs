@@ -205,31 +205,30 @@ public sealed class ZoneRunSpeedTests
     }
 
     [Fact]
-    public async Task Npc_speed_is_not_capped_and_not_dex_scaled()
+    public async Task Npc_speed_follows_acis_dex_fold_without_player_cap()
     {
         var (kit, _, _, _) = await SetupAsync();
+        const float Dex30 = 1.1f;
 
-        // NpcStat inherits CreatureStat without PlayerStat's cap; NPC calculators also have no MOVE_SPEED entry,
-        // so Formulas never registers FuncMoveSpeed (Formulas.java:206 is players/summons only).
+        // aCis FuncMoveSpeed on all creatures; NpcStat has no MaxRunSpeed clamp (PlayerStat.java cap is players only).
         var boss = new ZoneEntity
         {
             ObjectId = 90_001,
             Kind = ZoneEntityKind.Npc,
             NpcId = 29019,
             Name = "Valakas",
-            RunSpeed = 300f,
-            WalkSpeed = 180f,
+            BaseRunSpeed = 300f,
+            BaseWalkSpeed = 180f,
             Dex = 30,
             Level = 80
         };
         kit.World.RefreshRunSpeed(boss);
-        Assert.Equal(300f, boss.RunSpeed, 3);
-        Assert.Equal(180f, boss.WalkSpeed, 3);
+        Assert.Equal(300f * Dex30, boss.RunSpeed, 3);
+        Assert.Equal(180f * Dex30, boss.WalkSpeed, 3);
 
-        // Buffs still apply, but no cap and no DEX multiplier.
         ZoneAbnormals.Apply(boss.Abnormals, 1204, 1, 1200, kit.Now.ToUnixTimeMilliseconds(), 1);
         kit.World.RefreshRunSpeed(boss);
-        Assert.Equal(320f, boss.RunSpeed, 3);
+        Assert.Equal(300f * Dex30 + 20f, boss.RunSpeed, 3);
     }
 
     [Fact]
@@ -246,9 +245,9 @@ public sealed class ZoneRunSpeedTests
         // The boost is added before the clamp, so a silly value simply saturates at 250.
         Assert.Equal(ZoneCombat.MaxRunSpeed, kit.World.RunSpeedStat(player, CombatStatMods.None, runSpeedBoost: 500), 3);
 
-        // NPCs never get the player-only boost.
-        var npc = new ZoneEntity { ObjectId = 90_002, Kind = ZoneEntityKind.Npc, RunSpeed = 100f, Dex = 30 };
-        Assert.Equal(100f, kit.World.RunSpeedStat(npc, CombatStatMods.None, runSpeedBoost: 30), 3);
+        // NPCs never get the player-only boost; they still fold FuncMoveSpeed DEX.
+        var npc = new ZoneEntity { ObjectId = 90_002, Kind = ZoneEntityKind.Npc, BaseRunSpeed = 100f, Dex = 30 };
+        Assert.Equal(110f, kit.World.RunSpeedStat(npc, CombatStatMods.None, runSpeedBoost: 30), 3);
     }
 
     [Theory]

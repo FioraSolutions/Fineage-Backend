@@ -11,8 +11,7 @@ using Xunit;
 namespace Fineage.Zone.Tests;
 
 /// <summary>
-/// Servitor <c>FuncMoveSpeed</c> / <c>runSpd</c> parity (#1511). Monsters and pets stay Mobius-style (no template DEX)
-/// until the <c>#1511</c> follow-up; aCis applies DEX to all creatures.
+/// aCis Interlude C6 <c>FuncMoveSpeed</c> / <c>runSpd</c> parity (#1511): template DEX folds for servitors, monsters, and pets.
 /// </summary>
 public sealed class ServitorRunSpeedTests
 {
@@ -212,31 +211,48 @@ public sealed class ServitorRunSpeedTests
     }
 
     [Fact]
-    public async Task Normal_monster_runSpd_buff_adds_flat_bonus_mobius_style_no_template_dex()
+    public async Task Monster_spawn_and_runSpd_buff_fold_template_dex_acis_style()
     {
         var kit = new NetTestKit(loadTestCombat: LoadTestCombatSettings.Disabled);
-        await kit.EnterAsync();
+        var (_, player) = await kit.EnterAsync();
 
-        const int SplinterStakatoDrone = 21511;
-        var template = NpcCatalog.LoadDefault().Get(SplinterStakatoDrone);
-        var mob = new ZoneEntity
-        {
-            ObjectId = 90_151,
-            Kind = ZoneEntityKind.Npc,
-            NpcId = SplinterStakatoDrone,
-            RunSpeed = template.RunSpeed,
-            WalkSpeed = template.WalkSpeed,
-            Dex = template.Dex,
-            Level = template.Level
-        };
-        kit.World.RefreshRunSpeed(mob);
-        Assert.Equal(185f, mob.RunSpeed, 3);
-        Assert.Equal(25f, mob.WalkSpeed, 3);
+        const int Gremlin = 20001;
+        var template = NpcCatalog.LoadDefault().Get(Gremlin);
+        var mob = kit.World.SpawnMonsterAt(Gremlin, player.X + 80, player.Y, player.Z);
+        Assert.Equal(Gremlin, mob.NpcId);
+        Assert.Equal(template.Dex, mob.Dex);
+        Assert.Equal(template.RunSpeed, mob.BaseRunSpeed, 3);
+        float liveRun = template.RunSpeed * Dex30Bonus;
+        float liveWalk = template.WalkSpeed * Dex30Bonus;
+        Assert.Equal(liveRun, mob.RunSpeed, 3);
+        Assert.Equal(liveWalk, mob.WalkSpeed, 3);
 
         ZoneAbnormals.Apply(mob.Abnormals, 1204, 1, 1200, kit.Now.ToUnixTimeMilliseconds(), 1);
         kit.World.RefreshRunSpeed(mob);
-        Assert.Equal(205f, mob.RunSpeed, 3);
-        Assert.Equal(45f, mob.WalkSpeed, 3);
+        Assert.Equal(liveRun + 20f, mob.RunSpeed, 3);
+        Assert.Equal(liveWalk + 20f, mob.WalkSpeed, 3);
+    }
+
+    [Fact]
+    public async Task Pet_template_materialize_carries_dex_folded_speeds_on_wire()
+    {
+        var bench = new WorldBench(loadTestCombat: LoadTestCombatSettings.Disabled);
+        var owner = await bench.EnterAsync(level: 20);
+        const int Wolf = 12077;
+        var template = NpcCatalog.LoadDefault().Get(Wolf);
+        var pet = bench.World.SpawnFolkNpc(Wolf, owner.Player.X + 10, owner.Player.Y, owner.Player.Z);
+
+        Assert.Equal(template.RunSpeed, pet.BaseRunSpeed, 3);
+        Assert.Equal(template.RunSpeed * Dex30Bonus, pet.RunSpeed, 3);
+        Assert.Equal(template.WalkSpeed * Dex30Bonus, pet.WalkSpeed, 3);
+
+        float runBefore = pet.RunSpeed;
+        bench.World.RefreshRunSpeed(pet);
+        Assert.Equal(runBefore, pet.RunSpeed, 3);
+
+        var spawn = NetEnterWorldProjector.BuildNpcSpawn(pet, EntityId.FromObjectId(pet.ObjectId, 1));
+        Assert.Equal(pet.RunSpeed, spawn.RunSpeed, 3);
+        Assert.Equal(pet.WalkSpeed, spawn.WalkSpeed, 3);
     }
 
     [Fact]
