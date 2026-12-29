@@ -48,7 +48,7 @@ public sealed class NetServerSelectTests
         PacketEnvelope ack = await link.ReadAsync();
         Assert.Equal(NetOpcode.HelloAck, ack.Opcode);
         uint ackFlags = NetCodec.DecodeHelloAck(ack.Payload).FeatureFlags;
-        Assert.Equal(0, ackFlags & ProtocolCapabilities.FeatureServerSelect);
+        Assert.True((ackFlags & ProtocolCapabilities.FeatureServerSelect) == 0);
 
         await AuthAsync(link, "zero", "secretsecret1");
 
@@ -193,9 +193,9 @@ public sealed class NetServerSelectTests
         Assert.Equal(NetOpcode.HelloAck, ack.Opcode);
         uint ackFlags = NetCodec.DecodeHelloAck(ack.Payload).FeatureFlags;
         if (withServerSelect)
-            Assert.NotEqual(0, ackFlags & ProtocolCapabilities.FeatureServerSelect);
+            Assert.True((ackFlags & ProtocolCapabilities.FeatureServerSelect) != 0);
         else
-            Assert.Equal(0, ackFlags & ProtocolCapabilities.FeatureServerSelect);
+            Assert.True((ackFlags & ProtocolCapabilities.FeatureServerSelect) == 0);
     }
 
     static async Task AuthAsync(NetLink link, string account, string password)
