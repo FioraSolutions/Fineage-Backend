@@ -126,6 +126,10 @@ public sealed partial class ZoneWorld
             FanoutSkillHitLaunched(player, hit.Combat.SkillId, hit.Level, target, damage, roll.Flags);
             ApplyFocusEnergyAfterCombatHit(player, hit.Combat.SkillId, hit.Level);
             ZoneHotPathLogs.MobSkillHit(hit.Combat.SkillId, hit.Level, target.ObjectId, damage);
+            // Mobius onMagicHitTimer → sendDamageMessage for mobs: same moment as hostile area skills (see
+            // ResolveHostileAreaSkillDamage). Playable victims get the line in ApplySkillDamageToPlayer at the barrier.
+            if (damage > 0 && target.Kind != ZoneEntityKind.Player)
+                QueueAttackerDamageLine(player, target, damage, roll.Flags);
         }
 
         // The target may be owned by another region: HP, hate, death and rewards travel as region messages and land
