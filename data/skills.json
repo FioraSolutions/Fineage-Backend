@@ -14688,7 +14688,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 106,
@@ -37607,7 +37608,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "EARTH"
     },
     {
       "skillId": 368,
@@ -38661,7 +38663,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "HOLY"
     },
     {
       "skillId": 401,
@@ -38806,7 +38809,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 402,
@@ -49011,7 +49015,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1101,
@@ -49069,7 +49074,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1102,
@@ -49632,7 +49638,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1108,
@@ -49712,7 +49719,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1111,
@@ -55131,7 +55139,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1184,
@@ -55232,7 +55241,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1189,
@@ -56004,7 +56014,6 @@
       "effectType": "DEBUFF",
       "levelDepend": 2,
       "ignoreResists": false,
-      "element": "WIND",
       "landEffectTemplates": [
         {
           "name": "Debuff",
@@ -60493,7 +60502,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "EARTH"
     },
     {
       "skillId": 1234,
@@ -61386,7 +61396,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1237,
@@ -61609,7 +61620,8 @@
           "resolvedEffectPower": 50,
           "resolvedEffectType": "BLEED"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1238,
@@ -62251,7 +62263,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1245,
@@ -66557,7 +66570,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1290,
@@ -66615,7 +66629,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1291,
@@ -66671,7 +66686,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WIND"
     },
     {
       "skillId": 1292,
@@ -70166,7 +70182,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 1340,
@@ -70212,7 +70229,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 1341,
@@ -70258,7 +70276,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "WIND"
     },
     {
       "skillId": 1342,
@@ -70304,7 +70323,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "HOLY"
     },
     {
       "skillId": 1343,
@@ -70350,7 +70370,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "MDOT"
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 1344,
@@ -87007,7 +87028,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4037,
@@ -90230,7 +90252,8 @@
           "resolvedEffectPower": 100,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4107,
@@ -90280,7 +90303,8 @@
           "resolvedEffectPower": 100,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4109,
@@ -90398,7 +90422,8 @@
           "resolvedEffectPower": 50,
           "resolvedEffectType": "PARALYZE"
         }
-      ]
+      ],
+      "element": "EARTH"
     },
     {
       "skillId": 4112,
@@ -96613,7 +96638,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4197,
@@ -99089,7 +99115,8 @@
           "resolvedEffectPower": 90,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WIND"
     },
     {
       "skillId": 4237,
@@ -99132,7 +99159,8 @@
           "resolvedEffectPower": 90,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4244,
@@ -99535,7 +99563,8 @@
           "resolvedEffectPower": 60,
           "resolvedEffectType": "DEBUFF"
         }
-      ]
+      ],
+      "element": "WATER"
     },
     {
       "skillId": 4250,
@@ -110951,7 +110980,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4684,
@@ -110995,7 +111025,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "DOT"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4685,
@@ -111092,7 +111123,8 @@
           "resolvedEffectPower": 80,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "FIRE"
     },
     {
       "skillId": 4690,
@@ -112120,7 +112152,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 4706,
@@ -112304,7 +112337,8 @@
           "resolvedEffectPower": null,
           "resolvedEffectType": null
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 4707,
@@ -122158,7 +122192,8 @@
           "resolvedEffectPower": 100,
           "resolvedEffectType": "STUN"
         }
-      ]
+      ],
+      "element": "DARK"
     },
     {
       "skillId": 5009,

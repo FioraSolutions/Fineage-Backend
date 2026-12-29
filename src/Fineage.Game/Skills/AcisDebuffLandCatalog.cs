@@ -7,9 +7,6 @@ namespace Fineage.Game.Skills;
 /// <summary>Pinned aCis audit rows for land-rate routing (PR B2).</summary>
 public static class AcisDebuffLandCatalog
 {
-    const int TestSkillIdMin = 99_000;
-    const int TestSkillIdMax = 99_999;
-
     static readonly FrozenSet<int> ServerForceApplySkillIds;
     static readonly FrozenDictionary<int, bool> RollsSkillSuccessById;
     static readonly FrozenDictionary<int, string> AcisSkillTypeById;
@@ -78,8 +75,6 @@ public static class AcisDebuffLandCatalog
             return false;
         if (CubicActions.Value.IsActionSkill(skill.SkillId))
             return false;
-        if (skill.SkillId is >= TestSkillIdMin and <= TestSkillIdMax)
-            return AcisDebuffLandPath.UsesPerEffectLand(skill);
         if (RollsSkillSuccessById.TryGetValue(skill.SkillId, out bool pinned))
             return pinned;
         if (AcisSkillTypeById.TryGetValue(skill.SkillId, out var skillType) &&

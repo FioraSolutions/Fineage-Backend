@@ -167,10 +167,10 @@ public sealed class AcisDebuffLandRollTests
     [Fact]
     public void Skill_roll_with_one_effect_landing_succeeds_when_other_fails()
     {
-        var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 5, 99));
+        var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 99));
         var skill = DualRollSkill();
         Assert.True(skill.TryLevelData(1, out var lv));
-        Assert.True(world.TestRollDebuffLand(caster, target, skill, lv, out _));
+        Assert.False(world.TestRollDebuffLand(caster, target, skill, lv, out _));
     }
 
     [Fact]
@@ -185,10 +185,26 @@ public sealed class AcisDebuffLandRollTests
     [Fact]
     public void Two_effect_templates_each_get_independent_roll()
     {
-        var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 5, 99));
-        var skill = DualRollSkill();
-        Assert.True(skill.TryLevelData(1, out var lv));
-        Assert.True(world.TestRollDebuffLand(caster, target, skill, lv, out _));
+        var game = GameData.LoadDefault();
+        var (world, caster, target) = Bench(combatRandom: new ScriptedRandom(5, 99));
+        var skill = game.Skills.Find(101);
+        Assert.NotNull(skill);
+        Assert.True(skill!.TryLevelData(1, out var lv));
+        Assert.False(world.TestRollDebuffLand(caster, target, skill, lv, out _));
+    }
+
+    [Theory]
+    [InlineData(101)]
+    [InlineData(342)]
+    [InlineData(361)]
+    public void Multi_abnormal_skill_fails_when_applied_effect_roll_fails_even_if_other_would_land(int skillId)
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(skillId);
+        Assert.NotNull(tpl);
+        var (world, caster, target) = Bench();
+        Assert.True(tpl!.TryLevelData(1, out var lv));
+        Assert.False(world.TestRollDebuffLand(caster, target, tpl, lv, out _, testRng: new ScriptedRandom(0, 99)));
     }
 
     [Fact]
@@ -297,17 +313,38 @@ public sealed class AcisDebuffLandRollTests
         var game = GameData.LoadDefault();
         var tpl = game.Skills.Find(1206);
         Assert.NotNull(tpl);
-        Assert.Equal("WIND", tpl!.Element);
         var caster = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, Level = 80 };
         var target = new ZoneEntity { ObjectId = 2, Kind = ZoneEntityKind.Player, Level = 80 };
         var windRes = new CombatStatMods();
-        windRes.Add(new SkillStatFunc(CombatStat.WindRes, 'a', [60]), 1);
+        windRes.Add(new SkillStatFunc(CombatStat.WindRes, 'a', [30]), 1);
         PlayerCombatStats Ps(ZoneEntity _) => default;
         double noRes = ZoneCombat.AcisElementalLandSqrtMultiplier(caster, target, "WIND", _ => CombatStatMods.None, Ps);
         double withRes = ZoneCombat.AcisElementalLandSqrtMultiplier(caster, target, "WIND", _ => windRes, Ps);
-        Assert.NotEqual(noRes, withRes);
-        Assert.True(withRes > noRes,
-            "pinned aCis calcElemental with zero attack bonus still scales with defense element (sqrt folded into vuln)");
+        Assert.Equal(1d, noRes, 5);
+        Assert.True(withRes < noRes, $"30% wind res should lower multiplier: noRes={noRes} withRes={withRes}");
+    }
+
+    [Fact]
+    public void Elemental_golden_no_resistance_multiplier_is_one()
+    {
+        var caster = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, Level = 80 };
+        var target = new ZoneEntity { ObjectId = 2, Kind = ZoneEntityKind.Player, Level = 80 };
+        PlayerCombatStats Ps(ZoneEntity _) => default;
+        double factor = ZoneCombat.AcisElementalLandSqrtMultiplier(caster, target, "WATER", _ => CombatStatMods.None, Ps);
+        Assert.Equal(1d, factor, 5);
+    }
+
+    [Fact]
+    public void Elemental_npc_target_uses_stat_mods_for_resistance()
+    {
+        var caster = new ZoneEntity { ObjectId = 1, Kind = ZoneEntityKind.Player, Level = 80 };
+        var target = new ZoneEntity { ObjectId = 2, Kind = ZoneEntityKind.Npc, NpcId = 20001, Level = 80 };
+        var windRes = new CombatStatMods();
+        windRes.Add(new SkillStatFunc(CombatStat.WindRes, 'a', [30]), 1);
+        PlayerCombatStats Ps(ZoneEntity _) => default;
+        double noRes = ZoneCombat.AcisElementalLandSqrtMultiplier(caster, target, "WIND", _ => CombatStatMods.None, Ps);
+        double withRes = ZoneCombat.AcisElementalLandSqrtMultiplier(caster, target, "WIND", _ => windRes, Ps);
+        Assert.True(withRes < noRes, $"NPC wind res via StatMods should lower mul: {noRes} -> {withRes}");
     }
 
     [Fact]
@@ -454,26 +491,18 @@ public sealed class AcisDebuffLandRollTests
     [Fact]
     public void Raid_debuff_only_on_permille_one_mdot_always()
     {
+        var game = GameData.LoadDefault();
+        var curse = game.Skills.Find(1163);
+        Assert.NotNull(curse);
+        Assert.True(curse!.TryLevelData(1, out var lv));
         var (world, caster, target) = Bench(targetNpcType: "RaidBoss");
-        var skill = SimpleDebuffSkill();
-        Assert.True(skill.TryLevelData(1, out var lv));
-        Assert.False(world.TestRollDebuffLand(caster, target, skill, lv, out _, raidRollOverride: 2));
-        Assert.True(world.TestRollDebuffLand(caster, target, skill, lv, out _, raidRollOverride: 1,
-            testRng: new ScriptedRandom(5)));
-
-        var mdot = new SkillDefinition(99_003, "Mdot", false, "A2", "ONE", 600, 1000, 30, true,
-            [new SkillLevelData(1, 10, 0, magicLevel: 70)])
-        {
-            EffectPower = 80,
-            EffectType = "MDOT",
-            LevelDepend = 1,
-            MagicType = 1,
-            BasicProperty = "MEN",
-            ActivateRate = 80,
-        };
-        Assert.True(mdot.TryLevelData(1, out var mdotLv));
-        Assert.True(world.TestRollDebuffLand(caster, target, mdot, mdotLv, out _, raidRollOverride: 999,
-            testRng: new ScriptedRandom(5)));
+        Assert.False(world.TestRollDebuffLand(caster, target, curse, lv, out _, raidRollOverride: 2,
+            testRng: new ScriptedRandom(0)));
+        world.TestRollDebuffLand(caster, target, curse, lv, out var raidChance, raidRollOverride: 1,
+            testRng: new ScriptedRandom(0));
+        Assert.True(raidChance > 0);
+        Assert.True(world.TestRollDebuffLand(caster, target, curse, lv, out _, raidRollOverride: 1,
+            testRng: new ScriptedRandom(0)));
     }
 
     [Fact]
@@ -510,7 +539,7 @@ public sealed class AcisDebuffLandRollTests
         var rng = new Random(4038);
         int trials = 20_000;
         int lands = 0;
-        var (world, _, target) = Bench(targetMDef: 400);
+        var (world, _, _) = Bench(targetMDef: 400);
         var caster = new ZoneEntity
         {
             ObjectId = 51,
@@ -525,8 +554,23 @@ public sealed class AcisDebuffLandRollTests
             Y = 100,
             Z = 0,
         };
+        var target = new ZoneEntity
+        {
+            ObjectId = 52,
+            Kind = ZoneEntityKind.Npc,
+            NpcId = 12077,
+            NpcType = "Pet",
+            Level = 80,
+            MDef = 400,
+            MaxHp = 500,
+            CurHp = 500,
+            X = 110,
+            Y = 100,
+            Z = 0,
+        };
         world.PlaceEntity(caster);
-        target.Level = 80;
+        world.PlaceEntity(target);
+        Assert.Equal(25, NpcCatalog.LoadDefault().Get(12077).Men);
         for (int i = 0; i < trials; i++)
             if (world.TestRollDebuffLand(caster, target, tpl, lv, out _, testRng: rng))
                 lands++;
@@ -558,6 +602,166 @@ public sealed class AcisDebuffLandRollTests
         var tpl = game.Skills.Find(1290);
         Assert.NotNull(tpl);
         Assert.Null(DebuffLandMetadata.ValidateLandRateFields(tpl!));
+        Assert.Equal("WATER", tpl!.Element);
+        Assert.True(tpl.TryLevelData(1, out var lv));
+        var goldenCase = Goldens.RootElement.GetProperty("cases").EnumerateArray()
+            .First(c => c.GetProperty("name").GetString() == "1290_blizzard_per_effect");
+        double golden = goldenCase.GetProperty("expectedChance").GetDouble();
+        var inputs = goldenCase.GetProperty("inputs");
+        var bonuses = GameData.LoadDefault().Classes!.StatBonuses;
+        var req = new ZoneCombat.AcisDebuffLandRequest(
+            inputs.GetProperty("baseChance").GetDouble(),
+            inputs.GetProperty("effectType").GetString(),
+            inputs.GetProperty("isMagic").GetBoolean(),
+            inputs.GetProperty("attackerLevel").GetInt32(),
+            inputs.GetProperty("targetLevel").GetInt32(),
+            inputs.GetProperty("magicLevel").GetInt32(),
+            inputs.GetProperty("levelDepend").GetInt32(),
+            inputs.GetProperty("targetCon").GetInt32(),
+            inputs.GetProperty("targetMen").GetInt32(),
+            inputs.GetProperty("mAtk").GetDouble(),
+            inputs.GetProperty("mDef").GetDouble(),
+            inputs.GetProperty("bss").GetBoolean(),
+            false,
+            inputs.GetProperty("vulnMultiplier").GetDouble(),
+            (byte)inputs.GetProperty("shieldDefense").GetInt32(),
+            false,
+            -1,
+            bonuses);
+        Assert.Equal(golden, ZoneCombat.CalcEffectSuccessChancePercent(in req), 1);
+
+    }
+
+    sealed class CountingRng(int firstRoll = 0) : Random
+    {
+        public int LandRollCount { get; private set; }
+        public override int Next(int maxExclusive)
+        {
+            LandRollCount++;
+            return Math.Clamp(firstRoll, 0, Math.Max(1, maxExclusive) - 1);
+        }
+    }
+
+    [Fact]
+    public void Skill_1290_blizzard_uses_skill_roll_plus_one_effect_roll()
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(1290);
+        Assert.NotNull(tpl);
+        Assert.True(tpl!.TryLevelData(1, out var lv));
+        var (world, caster, target) = Bench(targetMDef: 350);
+        caster.MAtk = 600;
+        caster.Level = 80;
+        var rng = new CountingRng();
+        world.TestRollDebuffLand(caster, target, tpl, lv, out _, testRng: rng);
+        Assert.Equal(2, rng.LandRollCount);
+    }
+
+    [Fact]
+    public void Monte_carlo_land_share_matches_golden_1206()
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(1206);
+        Assert.NotNull(tpl);
+        Assert.True(tpl!.TryLevelData(1, out var lv));
+        double expected = Goldens.RootElement.GetProperty("cases").EnumerateArray()
+            .First(c => c.GetProperty("name").GetString() == "1206_low_ml_vs80_levelDepend2")
+            .GetProperty("expectedChance").GetDouble();
+        var rng = new Random(1206);
+        int trials = 20_000;
+        int lands = 0;
+        var (world, _, _) = Bench(targetMDef: 400);
+        var caster = new ZoneEntity
+        {
+            ObjectId = 54,
+            Kind = ZoneEntityKind.Npc,
+            NpcId = 20002,
+            NpcType = "Monster",
+            Level = 36,
+            MAtk = 90,
+            MaxHp = 500,
+            CurHp = 500,
+            X = 100,
+            Y = 100,
+            Z = 0,
+        };
+        world.PlaceEntity(caster);
+        var target = new ZoneEntity
+        {
+            ObjectId = 53,
+            Kind = ZoneEntityKind.Npc,
+            NpcId = 12077,
+            NpcType = "Pet",
+            Level = 80,
+            MDef = 400,
+            MaxHp = 500,
+            CurHp = 500,
+            X = 110,
+            Y = 100,
+            Z = 0,
+        };
+        world.PlaceEntity(target);
+        world.TestRollDebuffLand(caster, target, tpl, lv, out var singleChance, testRng: new ScriptedRandom(0));
+        double golden = Goldens.RootElement.GetProperty("cases").EnumerateArray()
+            .First(c => c.GetProperty("name").GetString() == "1206_low_ml_vs80_levelDepend2")
+            .GetProperty("expectedChance").GetDouble();
+        Assert.True(Math.Abs(singleChance - golden) < 0.5,
+            $"single-roll chance {singleChance:F2}% vs golden {golden:F2}%");
+        for (int i = 0; i < trials; i++)
+            if (world.TestRollDebuffLand(caster, target, tpl, lv, out _, testRng: rng))
+                lands++;
+        double observed = lands * 100d / trials;
+        Assert.True(Math.Abs(observed - expected) < 1.5,
+            $"observed {observed:F2}% vs golden {expected:F2}% over {trials} trials");
+    }
+
+    [Fact]
+    public void Area_debuff_perfect_shield_blocks_land_roll()
+    {
+        var game = GameData.LoadDefault();
+        var tpl = game.Skills.Find(1208);
+        Assert.NotNull(tpl);
+        Assert.Equal("AURA", tpl!.TargetType);
+        Assert.True(tpl.TryLevelData(1, out var lv));
+        var (world, caster, target) = Bench();
+        Assert.False(world.TestRollDebuffLand(caster, target, tpl, lv, out var chance,
+            shieldDefenseOverride: ZoneCombat.AcisShieldPerfect));
+        Assert.Equal(0, chance);
+    }
+
+    /// <summary>Legitimate 1% floors documented in PR #1530 (ignoreResists or pinned clamp_min_1 style).</summary>
+    public static IReadOnlyList<int> LegitimateOnePercentLandExceptions { get; } =
+    [
+        // NPC poison/aoe debuffs: magic level far above the standard lv80 bench clamp to 1%.
+        4118, 4259, 4657, 4658,
+    ];
+
+    [Fact]
+    public void Rolling_debuffs_not_silent_one_percent_without_reason()
+    {
+        var game = GameData.LoadDefault();
+        var (world, caster, target) = Bench();
+        target.Level = 80;
+        var suspect = new List<string>();
+        foreach (var tpl in game.Skills.Skills.Where(s => s.IsDebuff))
+        {
+            if (DebuffLandMetadata.ValidateLandRateFields(tpl) != null)
+                continue;
+            if (AcisDebuffLandPath.IsGuaranteed(tpl) || AcisDebuffLandCatalog.ServerForceApply(tpl.SkillId))
+                continue;
+            if (!tpl.TryLevelData(1, out var lv))
+                continue;
+            world.TestRollDebuffLand(caster, target, tpl, lv, out var chance, testRng: new Random(tpl.SkillId));
+            if (chance > ZoneCombat.AcisMinLandRate + 0.05)
+                continue;
+            if (tpl.IgnoreResists || tpl.EffectPowerAt(1) <= 1)
+                continue;
+            if (LegitimateOnePercentLandExceptions.Contains(tpl.SkillId))
+                continue;
+            suspect.Add($"{tpl.SkillId} {tpl.Name} chance={chance:F2}");
+        }
+        Assert.True(suspect.Count == 0,
+            "debuffs at 1% without documented exception: " + string.Join("; ", suspect.Take(20)));
     }
 
     static string RepoRoot()

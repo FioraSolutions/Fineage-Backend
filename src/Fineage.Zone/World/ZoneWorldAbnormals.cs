@@ -195,7 +195,7 @@ public sealed partial class ZoneWorld
         bool resistNotices = true)
     {
         chance = 100d;
-        var rng = testRng ?? Rng(_combatRandom, attacker ?? target);
+        var rng = testRng ?? Rng(_combatRandom, target);
         if (!template.IsDebuff)
             return true;
         if (AcisDebuffLandPath.IsGuaranteed(template))
@@ -261,14 +261,20 @@ public sealed partial class ZoneWorld
         if (perEffect)
         {
             int effectRolls = 0;
-            int effectLands = 0;
+            bool appliedEffectLanded = false;
+            bool skippedNonAppliedEffects = false;
             foreach (var landTpl in template.LandEffectTemplates)
             {
                 if (landTpl.ResolvedEffectPower is not > 0 ||
                     string.IsNullOrWhiteSpace(landTpl.ResolvedEffectType))
                     continue;
-                effectRolls++;
                 string effectType = landTpl.ResolvedEffectType!;
+                if (!AcisDebuffLandPath.LandEffectDecidesApply(template, effectType))
+                {
+                    skippedNonAppliedEffects = true;
+                    continue;
+                }
+                effectRolls++;
                 double baseChance = landTpl.ResolvedEffectPower!.Value;
                 double vuln = TargetAcisVulnMultiplier(target, effectType, template.Trait, elemental);
                 var req = BuildDebuffLandRequest(
@@ -276,15 +282,23 @@ public sealed partial class ZoneWorld
                     target, targetCon, targetMen, mAtk, mDef, bss, vuln, shld, raidRelated: false, raidRoll: -1);
                 chance = ZoneCombat.CalcEffectSuccessChancePercent(in req);
                 bool landed = ZoneCombat.RollAcisDebuffLand(rng, chance);
-                if (landed)
-                    effectLands++;
+                appliedEffectLanded = landed;
                 ZoneHotPathLogs.DebuffLand(
                     template.SkillId, levelData.Level, levelData.MagicLevel, (int)baseChance, template.Trait,
                     vuln, mAtk / Math.Max(1, mDef), chance, landed, attacker?.ObjectId ?? 0, target.ObjectId);
             }
             if (effectRolls == 0)
+            {
+                if (skippedNonAppliedEffects)
+                {
+                    chance = 0d;
+                    if (resistNotices)
+                        NotifyDebuffResist(attacker, target, template);
+                    return false;
+                }
                 return true;
-            if (effectLands == 0)
+            }
+            if (!appliedEffectLanded)
             {
                 if (resistNotices)
                     NotifyDebuffResist(attacker, target, template);

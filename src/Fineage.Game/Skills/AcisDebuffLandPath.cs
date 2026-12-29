@@ -26,6 +26,23 @@ public static class AcisDebuffLandPath
     }
 
     /// <summary>
+    /// Fineage applies one abnormal per skill: when several effect templates roll, only the row matching
+    /// <see cref="SkillDefinition.EffectType"/> (the applied abnormal) may decide the land result.
+    /// </summary>
+    public static bool LandEffectDecidesApply(SkillDefinition skill, string resolvedEffectType)
+    {
+        int rolling = 0;
+        foreach (var t in skill.LandEffectTemplates)
+        {
+            if (t.ResolvedEffectPower is > 0 && !string.IsNullOrWhiteSpace(t.ResolvedEffectType))
+                rolling++;
+        }
+        if (rolling <= 1 || string.IsNullOrWhiteSpace(skill.EffectType))
+            return true;
+        return string.Equals(resolvedEffectType, skill.EffectType, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
     /// <c>activateRate &lt; 0</c> Mobius guaranteed rows that aCis still rolls (audit migrate_to_rolling_in_pr_b2).
     /// </summary>
     public static bool RollsDespiteMinusOneActivateRate(SkillDefinition skill) =>

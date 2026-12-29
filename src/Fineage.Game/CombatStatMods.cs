@@ -68,6 +68,10 @@ public enum CombatStat
     DerangementVuln, // derangementVuln (mute/fear/confusion/…)
     HolyPower,     // holyPower
     FirePower,     // firePower (Infernal Form)
+    WaterPower,    // waterPower
+    WindPower,     // windPower
+    EarthPower,    // earthPower
+    DarkPower,     // darkPower
     DarkRes,       // darkRes
     HolyRes,       // holyRes
     FireRes,       // fireRes

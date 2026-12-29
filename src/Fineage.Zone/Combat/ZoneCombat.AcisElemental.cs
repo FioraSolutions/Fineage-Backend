@@ -20,19 +20,25 @@ public static partial class ZoneCombat
         return element > 0;
     }
 
+    static CombatStat AttackElementStat(byte element) =>
+        element switch
+        {
+            1 => CombatStat.FirePower,
+            2 => CombatStat.WaterPower,
+            3 => CombatStat.WindPower,
+            4 => CombatStat.EarthPower,
+            5 => CombatStat.HolyPower,
+            6 => CombatStat.DarkPower,
+            _ => CombatStat.FirePower,
+        };
+
     static double AttackElementValue(
         ZoneEntity? attacker, byte element,
         Func<ZoneEntity, CombatStatMods> statMods)
     {
         if (attacker == null)
             return 0d;
-        var mods = statMods(attacker);
-        return element switch
-        {
-            1 => mods.Apply(CombatStat.FirePower, 0d),
-            5 => mods.Apply(CombatStat.HolyPower, 0d),
-            _ => 0d,
-        };
+        return statMods(attacker).Apply(AttackElementStat(element), 0d);
     }
 
     static CombatStat DefenseElementStat(byte element) =>
@@ -47,16 +53,22 @@ public static partial class ZoneCombat
             _ => CombatStat.FireRes,
         };
 
+    /// <summary>aCis <c>getDefenseElementValue</c>: 1.0 with no resist; resist % lowers the value.</summary>
+    static double DefenseElementValue(ZoneEntity target, byte element, Func<ZoneEntity, CombatStatMods> statMods)
+    {
+        double resistPercent = Math.Clamp(statMods(target).Apply(DefenseElementStat(element), 0d), 0d, 100d);
+        return 1d - resistPercent / 100d;
+    }
+
     /// <summary>aCis <c>Formulas.calcElemental(attacker, target, skill)</c> for skill resist checks.</summary>
     internal static double AcisElementalFactor(
         ZoneEntity? attacker, ZoneEntity target, byte element,
         Func<ZoneEntity, CombatStatMods> statMods,
         Func<ZoneEntity, PlayerCombatStats> playerStats)
     {
+        _ = playerStats;
         double attack = AttackElementValue(attacker, element, statMods);
-        double defense = target.Kind == ZoneEntityKind.Player
-            ? Math.Clamp(statMods(target).Apply(DefenseElementStat(element), 0d), 0d, 100d) / 100d
-            : 0d;
+        double defense = DefenseElementValue(target, element, statMods);
         return 1 + (((attack / 10d) / 100d) - (1 - defense));
     }
 

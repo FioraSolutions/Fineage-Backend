@@ -1,45 +1,12 @@
 {
   "minusOneSkillIds": [
-    18,
     28,
     1231,
-    1289,
-    1291,
-    1396,
     2234,
-    4106,
-    4107,
-    4140,
-    4215,
-    4382,
-    4492,
-    4515,
-    4533,
-    4534,
-    4535,
-    4536,
-    4537,
-    4538,
-    4539,
-    4540,
-    4541,
-    4694,
-    4695,
-    4696,
     4992,
-    5004,
-    5081,
     5145
   ],
   "entries": {
-    "18": {
-      "acisSkillType": "AGGDAMAGE",
-      "acisEffectType": "AGGDAMAGE",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 20,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
     "28": {
       "acisSkillType": "AGGDAMAGE",
       "acisEffectType": "AGGDAMAGE",
@@ -56,30 +23,6 @@
       "acisUsesCalcSkillSuccessPath": false,
       "recommendation": "keep_minus_one_special_effect_path"
     },
-    "1289": {
-      "acisSkillType": "MDAM",
-      "acisEffectType": "DOT",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 80,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "1291": {
-      "acisSkillType": "MDAM",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 80,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "1396": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 2,
-      "acisEffectPowerRank1": 80,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
     "2234": {
       "acisSkillType": "PDAM",
       "acisEffectType": "STUN",
@@ -88,158 +31,6 @@
       "acisUsesCalcSkillSuccessPath": false,
       "recommendation": "keep_minus_one_special_effect_path"
     },
-    "4106": {
-      "acisSkillType": "PDAM",
-      "acisEffectType": "STUN",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4107": {
-      "acisSkillType": "PDAM",
-      "acisEffectType": "STUN",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4140": {
-      "acisSkillType": "MDOT",
-      "acisEffectType": "MDOT",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4215": {
-      "acisSkillType": "MUTE",
-      "acisEffectType": "MUTE",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4382": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 80,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4492": {
-      "acisSkillType": "PDAM",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 2,
-      "acisEffectPowerRank1": 80,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4515": {
-      "acisSkillType": "PARALYZE",
-      "acisEffectType": "PARALYZE",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4533": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4534": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4535": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4536": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4537": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4538": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4539": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4540": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4541": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4694": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4695": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "4696": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
     "4992": {
       "acisSkillType": "PASSIVE",
       "acisEffectType": "PASSIVE",
@@ -247,22 +38,6 @@
       "acisEffectPowerRank1": 20,
       "acisUsesCalcSkillSuccessPath": false,
       "recommendation": "keep_minus_one_special_effect_path"
-    },
-    "5004": {
-      "acisSkillType": "PDAM",
-      "acisEffectType": "STUN",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 100,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
-    },
-    "5081": {
-      "acisSkillType": "DEBUFF",
-      "acisEffectType": "DEBUFF",
-      "acisLevelDepend": 0,
-      "acisEffectPowerRank1": 40,
-      "acisUsesCalcSkillSuccessPath": true,
-      "recommendation": "migrate_to_rolling_in_pr_b2"
     },
     "5145": {
       "acisSkillType": "DEBUFF",

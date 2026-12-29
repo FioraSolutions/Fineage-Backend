@@ -29,8 +29,18 @@ ACIS_META_KEYS = frozenset(
         "effectType",
         "effectPower",
         "landEffectTemplates",
+        "element",
     }
 )
+
+ACIS_ELEMENT_NAMES = {
+    1: "WIND",
+    2: "FIRE",
+    3: "WATER",
+    4: "EARTH",
+    5: "HOLY",
+    6: "DARK",
+}
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sync_skill_defs_from_mobius as mobius  # noqa: E402
@@ -205,6 +215,14 @@ def parse_acis_skill(node: ET.Element) -> dict:
     if any(t != effect_type for t in types):
         effect_type = types[0]  # store per-level via templates; headline type from rank 1
 
+    element_val = get_set(node, "element")
+    element_name = None
+    if element_val:
+        try:
+            element_name = ACIS_ELEMENT_NAMES.get(int(element_val.strip()))
+        except ValueError:
+            element_name = None
+
     return {
         "skillId": sid,
         "levelDepend": lvl_depend,
@@ -215,6 +233,7 @@ def parse_acis_skill(node: ET.Element) -> dict:
         "skillType": (skill_type or "").upper(),
         "isDebuff": parse_bool(get_set(node, "isDebuff")),
         "hasEffectChance": any(eff.get("chance") for eff in effects),
+        "element": element_name,
     }
 
 
@@ -251,6 +270,10 @@ def apply_acis_meta(merged: dict, acis: dict) -> None:
     merged["ignoreResists"] = bool(acis["ignoreResists"])
     if acis["landEffectTemplates"]:
         merged["landEffectTemplates"] = acis["landEffectTemplates"]
+    if acis.get("element"):
+        merged["element"] = acis["element"]
+    elif "element" in merged and not merged.get("element"):
+        merged.pop("element", None)
 
 
 def meta_slice(skill: dict) -> dict:

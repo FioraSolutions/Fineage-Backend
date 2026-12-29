@@ -339,7 +339,7 @@ public sealed partial class ZoneWorld
             if (victim.Summon == null && (roll.Damage > 0 || victim.Kind == ZoneEntityKind.Npc) &&
                 template.AppliesAbnormal && template.TryLevelData(hit.Level, out _))
                 Post(new AbnormalApplyMessage(player.ObjectId, victim.ObjectId, combat.SkillId, hit.Level, now,
-                    share.Spiritshot));
+                    share.Spiritshot, roll.AcisShieldDefense));
         }
 
         if (share.ShotsCaptured)
