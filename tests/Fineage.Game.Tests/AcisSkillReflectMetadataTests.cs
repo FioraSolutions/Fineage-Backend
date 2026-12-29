@@ -1,5 +1,6 @@
 using Fineage.Game;
 using Fineage.Game.Skills;
+using Xunit;
 
 namespace Fineage.Game.Tests;
 

@@ -1,4 +1,5 @@
 using Fineage.Zone.Combat;
+using Xunit;
 
 namespace Fineage.Zone.Tests;
 
